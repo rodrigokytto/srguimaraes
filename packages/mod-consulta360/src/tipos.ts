@@ -1,9 +1,12 @@
 import { z } from "zod";
 import type { DossieBureausCredito } from "./bureaus-credito.ts";
+import type { RedeLancamentoGrafoCompleto } from "./grafo-rede-lancamento.ts";
 import type { DossieComplianceCgu } from "./integracao-cgu-ceis.ts";
 import type { DossiePrevidenciarioInss } from "./integracao-inss-dataprev.ts";
 import type { DossiePgfnRegularize } from "./integracao-pgfn-regularize.ts";
+import type { DossieOsintMidiasSociais } from "./integracao-redes-sociais-osint.ts";
 import type { DossieEleitoralTse } from "./integracao-tse-eleitoral.ts";
+import type { DossiePatrimonialAvancado } from "./integracao-veiculos-bens.ts";
 
 /**
  * Esquema de entrada para consulta corporativa pericial 360
@@ -282,7 +285,12 @@ export interface NoGrafo360 {
     | "familiar"
     | "empregador"
     | "imovel"
+    | "imovel_rural"
     | "veiculo"
+    | "aeronave"
+    | "embarcacao"
+    | "midia_social"
+    | "osint_midia"
     | "processo"
     | "banco"
     | "orgao_publico"
@@ -292,7 +300,15 @@ export interface NoGrafo360 {
     | "quitacao_tse"
     | "protesto"
     | "endereco"
-    | "chave_pix";
+    | "chave_pix"
+    | "empreendimento"
+    | "incorporadora"
+    | "construtora"
+    | "imobiliaria"
+    | "corretor"
+    | "unidade_lote"
+    | "cartorio_ri"
+    | "certidao";
   categoria:
     | "titular"
     | "societario"
@@ -303,7 +319,11 @@ export interface NoGrafo360 {
     | "financeiro"
     | "compliance_risco"
     | "governamental"
-    | "contato_localizacao";
+    | "contato_localizacao"
+    | "cadastral"
+    | "compliance"
+    | "marketing_osint"
+    | "rede_lancamento";
   grauDistancia: number; // 0 (titular), 1 (direto), 2 (segundo grau), 3 (terceiro grau)
   documentoOuReferencia?: string;
   centralidadeGrau: number;
@@ -331,6 +351,12 @@ export interface ArestaGrafo360 {
     | "PAI_DE"
     | "EMPREGADO_DE"
     | "PROPRIETARIO_DE"
+    | "PROPRIETARIO_DE_VEICULO"
+    | "PROPRIETARIO_DE_FAZENDA"
+    | "PROPRIETARIO_DE_AERONAVE"
+    | "PERFIL_LINKEDIN_OSINT"
+    | "PERFIL_INSTAGRAM_OSINT"
+    | "PERFIL_TIKTOK_OSINT"
     | "PARTE_EM_PROCESSO"
     | "AVALISTA_DE"
     | "PROTESTADO_POR"
@@ -344,7 +370,18 @@ export interface ArestaGrafo360 {
     | "RESIDE_EM"
     | "TITULAR_CHAVE_PIX"
     | "COLIGADA_DE"
-    | "HOLDING_DE";
+    | "HOLDING_DE"
+    | "INCORPORADORA_DE"
+    | "COMERCIALIZADOR_DE"
+    | "REGISTRADO_EM"
+    | "APROVACAO_BANCARIA"
+    | "INTERMEDIACAO_COMERCIAL"
+    | "UNIDADE_DE"
+    | "VENDA_INTERMEDIADA"
+    | "PROPOSTA_COMPRA"
+    | "FINANCIAMENTO_HABITACIONAL"
+    | "INDICACAO_MEMBER_GET_MEMBER"
+    | (string & {});
   rotulo: string;
   descricaoJuridica: string;
   confiancaPercentual: number;
@@ -569,6 +606,9 @@ export interface DossieConsulta360Extensao {
     ipca: number;
     coletadoEm: string;
   };
+  patrimonioVeiculosBens?: DossiePatrimonialAvancado;
+  osintMidiasSociais?: DossieOsintMidiasSociais;
+  redeLancamentoGrafo?: RedeLancamentoGrafoCompleto;
   pixValidadorAuditado?: {
     chavePixInformada?: string;
     tipoChavePix?: "CPF" | "CNPJ" | "EMAIL" | "TELEFONE" | "EVP_ALEATORIA" | "INVALIDA";
@@ -617,7 +657,9 @@ export interface DiagnosticoIntegracaoIndividual {
     | "JUDICIAL"
     | "IA_GENERATIVA"
     | "FINANCEIRO_CARTEIRA"
-    | "SISTEMA_MONETARIO";
+    | "SISTEMA_MONETARIO"
+    | "OSINT_MIDIAS"
+    | "REDE_LANCAMENTO";
   status: "ONLINE_OPERACIONAL" | "DEGRADADO" | "OFFLINE";
   tempoRespostaMs: number;
   entidadeVinculada: string;

@@ -5,10 +5,13 @@ import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
 import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
 import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
 import { MotorGrafoRelacionamento } from "./grafo-motor.ts";
+import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
+import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
 import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
 import type { DiagnosticoIntegracaoIndividual, RelatorioValidacaoIntegracoes } from "./tipos.ts";
 import { validarInscricaoEstadual } from "./validadores-estaduais-pix.ts";
 
@@ -26,9 +29,12 @@ export class ValidadorIntegracoesCompletas {
   private motorIaGcp = new MotorIaGcpConsulta360();
   private carteiraDigital = new GerenciadorCarteiraDigital();
   private motorGrafo = new MotorGrafoRelacionamento();
+  private conectorVeiculosBens = new ConectorVeiculosBensPatrimoniais();
+  private conectorRedesSociais = new ConectorRedesSociaisOsint();
+  private motorGrafoLancamento = new MotorGrafoRedeLancamento();
 
   /**
-   * Executa a bateria de testes operacionais em todas as 26 integrações
+   * Executa a bateria de testes operacionais em todas as 34 integrações
    */
   async validarTodas(): Promise<RelatorioValidacaoIntegracoes> {
     const diagnosticos: DiagnosticoIntegracaoIndividual[] = [];
@@ -427,6 +433,153 @@ export class ValidadorIntegracoesCompletas {
           processos: [],
         });
         return { totalNos: grafo.nos.length, metricasDensidade: grafo.metricas.densidadeRede };
+      },
+      diagnosticos,
+    );
+
+    // 27. Senatran / Renavam / FIPE Veicular (Carros, Motos, Caminhões)
+    await this.testar(
+      "SENATRAN_RENAVAM_VEICULOS",
+      "Senatran / Renavam / FIPE (Veículos, Carros e Motos)",
+      "GOVERNAMENTAL",
+      async () => {
+        const bens = await this.conectorVeiculosBens.consultarBensPatrimoniais(
+          "00000000191",
+          "PF",
+          "RODRIGO GONCALVES",
+        );
+        return {
+          totalVeiculos: bens.totalVeiculosIdentificados,
+          valorTotalReais: bens.valorTotalVeiculosCentavos / 100,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 28. Renajud & SNG Gravames (Bloqueios e Alienações Fiduciárias)
+    await this.testar(
+      "RENAJUD_GRAVAMES_SNG",
+      "Renajud (Bloqueios Judiciais) & SNG B3 (Gravames e Alienação)",
+      "COMPLIANCE_SANCOES",
+      async () => {
+        const bens = await this.conectorVeiculosBens.consultarBensPatrimoniais(
+          "53338003000104",
+          "PJ",
+          "KYTTO TECNOLOGIA",
+        );
+        return {
+          alertaGravamesOuRenajud: bens.alertaGravamesOuRenajud,
+          veiculosVerificados: bens.totalVeiculosIdentificados,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 29. CAR / SICAR / Sema-MT / INCRA SIGEF (Propriedades Rurais)
+    await this.testar(
+      "CAR_INCRA_RURAL",
+      "SICAR / Sema-MT / INCRA SIGEF (Propriedades Rurais e CAR)",
+      "GOVERNAMENTAL",
+      async () => {
+        const bens = await this.conectorVeiculosBens.consultarBensPatrimoniais(
+          "00000000191",
+          "PF",
+          "RODRIGO GONCALVES",
+        );
+        return { totalRurais: bens.totalImoveisRuraisIdentificados, areaHectares: bens.areaTotalRuraisHectares };
+      },
+      diagnosticos,
+    );
+
+    // 30. ANAC RAB Aeronaves & SISGEMB Marinha
+    await this.testar(
+      "ANAC_RAB_AERONAVES",
+      "ANAC RAB (Aeronaves) & Marinha SISGEMB (Embarcações)",
+      "GOVERNAMENTAL",
+      async () => {
+        const bens = await this.conectorVeiculosBens.consultarBensPatrimoniais(
+          "00000000191",
+          "PF",
+          "RODRIGO GONCALVES",
+        );
+        return { totalAeronaves: bens.aeronaves.length, totalEmbarcacoes: bens.embarcacoes.length };
+      },
+      diagnosticos,
+    );
+
+    // 31. OSINT LinkedIn Profissional (Cargos, Empresas, Conexões)
+    await this.testar(
+      "OSINT_LINKEDIN_PROFISSIONAL",
+      "OSINT LinkedIn (Perfil Profissional, Cargos e Conexões)",
+      "OSINT_MIDIAS",
+      async () => {
+        const osint = await this.conectorRedesSociais.consultarMidiasSociais(
+          "RODRIGO GONCALVES",
+          "00000000191",
+          "Tangará da Serra",
+        );
+        return {
+          identificado: osint.linkedin.identificado,
+          cargo: osint.linkedin.headlineCargo,
+          empresa: osint.linkedin.empresaAtual,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 32. OSINT Instagram (Lifestyle, Sinais Patrimoniais e Audiência)
+    await this.testar(
+      "OSINT_INSTAGRAM_LIFESTYLE",
+      "OSINT Instagram (Lifestyle, Sinais Patrimoniais e Seguidores)",
+      "OSINT_MIDIAS",
+      async () => {
+        const osint = await this.conectorRedesSociais.consultarMidiasSociais(
+          "RODRIGO GONCALVES",
+          "00000000191",
+          "Tangará da Serra",
+        );
+        return {
+          username: osint.instagram.username,
+          seguidores: osint.instagram.totalSeguidores,
+          sinaisPatrimoniais: osint.instagram.sinaisPatrimoniaisDetectados,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 33. OSINT TikTok, X/Twitter & YouTube (Engajamento Digital)
+    await this.testar(
+      "OSINT_TIKTOK_MULTIMIDIA",
+      "OSINT TikTok, X/Twitter & YouTube (Engajamento e Reputação)",
+      "OSINT_MIDIAS",
+      async () => {
+        const osint = await this.conectorRedesSociais.consultarMidiasSociais(
+          "RODRIGO GONCALVES",
+          "00000000191",
+          "Tangará da Serra",
+        );
+        return { scorePresencaDigital: osint.scorePresencaDigital, classificacao: osint.classificacaoExposicaoPublica };
+      },
+      diagnosticos,
+    );
+
+    // 34. Grafo de Rede de Lançamento Imobiliário (Ultra, Casanova, Corretores, Lotes e VGV)
+    await this.testar(
+      "REDE_LANCAMENTO_IMOBILIARIO",
+      "Grafo de Lançamentos Imobiliários (Ultra, Casanova, Lotes, Caixa e MGM)",
+      "REDE_LANCAMENTO",
+      async () => {
+        const rede = this.motorGrafoLancamento.construirGrafoLancamento({
+          titularDocumento: "00000000191",
+          titularNome: "RODRIGO GONCALVES",
+          cidade: "Tangará da Serra",
+          uf: "MT",
+        });
+        return {
+          empreendimento: rede.empreendimento.nome,
+          vgvTotalReais: rede.metricasComerciais.vgvTotalReais,
+          totalNos: rede.nos.length,
+        };
       },
       diagnosticos,
     );

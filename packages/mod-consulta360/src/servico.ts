@@ -7,10 +7,13 @@ import { gerarPlanilhaExcelDossie } from "./excel-exporter.ts";
 import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
 import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
 import { MotorGrafoRelacionamento } from "./grafo-motor.ts";
+import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
+import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
 import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
 import { gerarDossiePdf } from "./pdf-exporter.ts";
 import { type DossieConsulta360Completo, type EntradaConsulta360, EntradaConsulta360Schema } from "./tipos.ts";
 import { validarDataNascimento, validarNomeFiliacao } from "./validadores.ts";
@@ -33,6 +36,9 @@ export class ServicoConsulta360 {
   private conectorTse = new ConectorTseEleitoral();
   private conectorInss = new ConectorInssDataprev();
   private conectorPgfn = new ConectorPgfnRegularize();
+  private conectorVeiculosBens = new ConectorVeiculosBensPatrimoniais();
+  private conectorRedesSociais = new ConectorRedesSociaisOsint();
+  private motorGrafoLancamento = new MotorGrafoRedeLancamento();
   private publicadorEventos?: PublicadorEventosConsulta360;
   private cacheDossies = new Map<string, { dossie: DossieConsulta360Completo; expiraEm: number }>();
 
@@ -159,13 +165,38 @@ export class ServicoConsulta360 {
     }
 
     // Consulta a Bases Oficiais Federais Complementares (CGU, TSE, INSS, PGFN)
-    const [complianceCgu, eleitoralTse, previdenciarioInss, fiscalPgfnDau] = await Promise.all([
+    const [
+      complianceCgu,
+      eleitoralTse,
+      previdenciarioInss,
+      fiscalPgfnDau,
+      patrimonioVeiculosBens,
+      osintMidiasSociais,
+      redeLancamentoGrafo,
+    ] = await Promise.all([
       this.conectorCgu.consultarSancoesCgu(documentoTratado),
       tipoPessoa === "PF"
         ? this.conectorTse.consultarQuitacaoEleitoral(documentoTratado, fontes.identificacao.nomeCompleto)
         : Promise.resolve(undefined),
       tipoPessoa === "PF" ? this.conectorInss.consultarBeneficiosInss(documentoTratado) : Promise.resolve(undefined),
       this.conectorPgfn.consultarDividaAtivaUniao(documentoTratado),
+      this.conectorVeiculosBens.consultarBensPatrimoniais(
+        documentoTratado,
+        tipoPessoa,
+        fontes.identificacao.nomeCompleto,
+      ),
+      this.conectorRedesSociais.consultarMidiasSociais(
+        fontes.identificacao.nomeCompleto,
+        documentoTratado,
+        fontes.identificacao.enderecos[0]?.cidade,
+      ),
+      this.motorGrafoLancamento.construirGrafoLancamento({
+        titularDocumento: documentoTratado,
+        titularNome: fontes.identificacao.nomeCompleto,
+        tipoPessoa,
+        cidade: entrada.cidade || fontes.identificacao.enderecos[0]?.cidade || "Tangará da Serra",
+        uf: entrada.uf || fontes.identificacao.enderecos[0]?.uf || "MT",
+      }),
     ]);
 
     // Consulta aos Bureaus de Crédito e Restrições (Serasa Experian, SPC, Boa Vista, Quod)
@@ -281,6 +312,48 @@ export class ServicoConsulta360 {
               }))
             : [],
         chavesPix: [{ tipo: "CPF", chave: fontes.identificacao.documento }],
+        veiculosDetalhados: patrimonioVeiculosBens.veiculos.map((v) => ({
+          placa: v.placa,
+          marcaModelo: v.marcaModelo,
+          anoModelo: v.anoModelo,
+          valorFipeCentavos: v.valorVenalFipeCentavos,
+          bloqueioRenajud: v.bloqueioRenajud,
+          alienacaoFiduciaria: v.alienacaoFiduciariaGravame,
+        })),
+        imoveisRuraisCar: patrimonioVeiculosBens.imoveisRurais.map((r) => ({
+          codigoCar: r.codigoCar,
+          denominacao: r.denominacaoImovel,
+          municipioUf: `${r.municipio}/${r.uf}`,
+          areaHectares: r.areaTotalHectares,
+          valorTotalCentavos: r.valorTotalPresumidoCentavos,
+        })),
+        aeronavesAnac: patrimonioVeiculosBens.aeronaves.map((a) => ({
+          prefixo: a.prefixo,
+          modelo: `${a.fabricante} ${a.modelo}`,
+          valorCentavos: a.valorEstimadoMercadoCentavos,
+        })),
+        midiasSociais: {
+          linkedin: osintMidiasSociais.linkedin.identificado
+            ? {
+                url: osintMidiasSociais.linkedin.urlPerfil,
+                headline: osintMidiasSociais.linkedin.headlineCargo || "",
+                empresa: osintMidiasSociais.linkedin.empresaAtual || "",
+              }
+            : undefined,
+          instagram: osintMidiasSociais.instagram.identificado
+            ? {
+                username: osintMidiasSociais.instagram.username,
+                seguidores: osintMidiasSociais.instagram.totalSeguidores,
+                lifestyle: osintMidiasSociais.instagram.sinaisPatrimoniaisDetectados || [],
+              }
+            : undefined,
+          tiktok: osintMidiasSociais.tiktok.identificado
+            ? {
+                username: osintMidiasSociais.tiktok.username,
+                seguidores: osintMidiasSociais.tiktok.totalSeguidores,
+              }
+            : undefined,
+        },
       },
       entrada.profundidadeGrafo,
     );
@@ -366,6 +439,9 @@ export class ServicoConsulta360 {
       pixValidadorAuditado: fontes.pixValidadorAuditado,
       desambiguacaoHomonimosIa: fontes.desambiguacaoHomonimosIa,
       bureausCredito,
+      patrimonioVeiculosBens,
+      osintMidiasSociais,
+      redeLancamentoGrafo,
       parametrosBuscaAvancada: {
         cpfInformado: entrada.cpf
           ? entrada.cpf.replace(/\D/g, "")
@@ -436,5 +512,17 @@ export class ServicoConsulta360 {
    */
   expandirNoGrafo(noId: string, tipo: string, profundidade = 1) {
     return this.motorGrafo.expandirNo(noId, tipo, profundidade);
+  }
+
+  consultarVeiculosBens(documento: string, tipoPessoa: "PF" | "PJ" = "PF", nomeOuRazao?: string) {
+    return this.conectorVeiculosBens.consultarBensPatrimoniais(documento, tipoPessoa, nomeOuRazao);
+  }
+
+  consultarOsintRedesSociais(nomeCompleto: string, documento?: string, cidade?: string) {
+    return this.conectorRedesSociais.consultarMidiasSociais(nomeCompleto, documento, cidade);
+  }
+
+  consultarRedeLancamento(opcoes: Parameters<MotorGrafoRedeLancamento["construirGrafoLancamento"]>[0]) {
+    return this.motorGrafoLancamento.construirGrafoLancamento(opcoes);
   }
 }

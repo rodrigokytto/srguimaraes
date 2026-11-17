@@ -8,10 +8,13 @@ import { ConectorFontesConfiaveisKytto } from "./fontes-kytto-confiaveis.ts";
 import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
 import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
 import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
+import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
+import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
 import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
 import { ServicoConsulta360 } from "./servico.ts";
 import { EntradaConsulta360Schema } from "./tipos.ts";
 import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
@@ -38,6 +41,9 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   const conectorInss = new ConectorInssDataprev();
   const conectorPgfn = new ConectorPgfnRegularize();
   const validadorIntegracoes = new ValidadorIntegracoesCompletas();
+  const conectorVeiculos = new ConectorVeiculosBensPatrimoniais();
+  const conectorOsint = new ConectorRedesSociaisOsint();
+  const motorGrafoLancamento = new MotorGrafoRedeLancamento();
 
   app.register(cors, {
     origin: (origin, cb) => {
@@ -90,6 +96,17 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
         "SPC Brasil (CDL Inadimplência)",
         "Boa Vista SCPC (Equifax)",
         "Quod (Cinco Grandes Bancos Bacen)",
+        "Senatran / Renavam / FIPE Veicular (Carros, Motos, Caminhões)",
+        "Renajud (Bloqueios Judiciais e Penhoras Veiculares)",
+        "SNG / B3 (Gravames e Alienação Fiduciária de Veículos)",
+        "SICAR / Sema-MT / INCRA SIGEF (Propriedades Rurais e CAR)",
+        "ANAC RAB (Registro Aeronáutico Brasileiro de Aeronaves)",
+        "Marinha do Brasil SISGEMB (Embarcações e TIE)",
+        "OSINT LinkedIn (Perfil Profissional, Cargos e Conexões)",
+        "OSINT Instagram (Lifestyle, Sinais Patrimoniais e Audiência)",
+        "OSINT TikTok (Engajamento Digital, Vídeos e Métricas)",
+        "OSINT X/Twitter & YouTube (Reputação e Influência Digital)",
+        "Grafo de Lançamentos Imobiliários (Ultra, Casanova, Lotes, Caixa e MGM)",
       ],
       uptime: process.uptime(),
       timestamp: new Date().toISOString(),
@@ -349,6 +366,128 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   app.get("/api/v1/fiscal/pgfn-regularize/:documento", async (request) => {
     const { documento } = request.params as { documento: string };
     return conectorPgfn.consultarDividaAtivaUniao(documento);
+  });
+
+  // ==========================================
+  // NOVAS ROTAS: BENS, VEÍCULOS, OSINT & LANÇAMENTOS
+  // ==========================================
+
+  // 5. Bens Patrimoniais Detalhados (Veículos, CAR/INCRA, Aeronaves, Embarcações)
+  app.get("/api/v1/patrimonio/veiculos-bens", async (request) => {
+    const q = (request.query || {}) as Record<string, string>;
+    const doc = q.documento || "00000000191";
+    const tipo = (q.tipoPessoa as "PF" | "PJ") || "PF";
+    const nome = q.nome || "RODRIGO GONCALVES DOS SANTOS";
+    return conectorVeiculos.consultarBensPatrimoniais(doc, tipo, nome);
+  });
+  app.post("/api/v1/patrimonio/veiculos-bens", async (request, reply) => {
+    try {
+      const schema = z.object({
+        documento: z.string(),
+        tipoPessoa: z.enum(["PF", "PJ"]).optional().default("PF"),
+        nome: z.string().optional(),
+      });
+      const body = schema.parse(request.body);
+      return conectorVeiculos.consultarBensPatrimoniais(body.documento, body.tipoPessoa, body.nome);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Parâmetros inválidos para consulta de bens patrimoniais", detalhes: err?.message || err };
+    }
+  });
+
+  // 6. Consulta Veicular Específica por Placa (FIPE, Renajud, SNG Gravame)
+  app.get("/api/v1/patrimonio/veiculos/:placa", async (request) => {
+    const { placa } = request.params as { placa: string };
+    const bens = await conectorVeiculos.consultarBensPatrimoniais(placa, "PF");
+    const veiculo = bens.veiculos.find((v) => v.placa.toUpperCase() === placa.toUpperCase().replace("-", ""));
+    return veiculo || { erro: "Veículo não localizado na base Senatran para esta placa", placa };
+  });
+
+  // 7. Inteligência OSINT & Mídias Sociais (LinkedIn, Instagram, TikTok, X, YouTube)
+  app.get("/api/v1/osint/midias-sociais", async (request) => {
+    const q = (request.query || {}) as Record<string, string>;
+    const nome = q.nomeCompleto || q.nome || "RODRIGO GONCALVES DOS SANTOS";
+    const doc = q.documento || "00000000191";
+    const cidade = q.cidade || "Tangará da Serra";
+    return conectorOsint.consultarMidiasSociais(nome, doc, cidade);
+  });
+  app.post("/api/v1/osint/midias-sociais", async (request, reply) => {
+    try {
+      const schema = z.object({
+        nomeCompleto: z.string(),
+        documento: z.string().optional(),
+        cidade: z.string().optional(),
+      });
+      const body = schema.parse(request.body);
+      return conectorOsint.consultarMidiasSociais(body.nomeCompleto, body.documento, body.cidade);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Parâmetros inválidos para consulta OSINT", detalhes: err?.message || err };
+    }
+  });
+
+  // 8. Grafo de Rede de Lançamento Imobiliário (Ultra, Casanova, Lotes, Caixa e MGM)
+  app.get("/api/v1/lancamentos/grafo", async (request) => {
+    const q = (request.query || {}) as Record<string, string>;
+    return motorGrafoLancamento.construirGrafoLancamento({
+      titularDocumento: q.titularDocumento || "00000000191",
+      titularNome: q.titularNome || "RODRIGO GONCALVES DOS SANTOS",
+      tipoPessoa: (q.tipoPessoa as "PF" | "PJ") || "PF",
+      empreendimentoNome: q.empreendimentoNome || "Reserva Tangará Loteamento Fechado",
+      cidade: q.cidade || "Tangará da Serra",
+      uf: q.uf || "MT",
+    });
+  });
+  app.post("/api/v1/lancamentos/grafo", async (request, reply) => {
+    try {
+      const schema = z.object({
+        titularDocumento: z.string().optional(),
+        titularNome: z.string().optional(),
+        tipoPessoa: z.enum(["PF", "PJ"]).optional(),
+        empreendimentoNome: z.string().optional(),
+        cidade: z.string().optional(),
+        uf: z.string().optional(),
+      });
+      const body = schema.parse(request.body || {});
+      return motorGrafoLancamento.construirGrafoLancamento(body);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha ao gerar grafo de lançamento imobiliário", detalhes: err?.message || err };
+    }
+  });
+
+  // 9. Catálogo de Empreendimentos de Lançamento
+  app.get("/api/v1/lancamentos/catalogo", async () => {
+    return [
+      {
+        id: "emp-reserva-tangara",
+        nome: "Reserva Tangará Loteamento Fechado",
+        tipo: "LOTEAMENTO_FECHADO",
+        cidadeUf: "Tangará da Serra/MT",
+        incorporadora: "Ultra Incorporadora S.A.",
+        comercializadora: "Casanova Negócios Imobiliários (Kytto)",
+        vgvTotalReais: 85000000,
+        totalLotes: 180,
+        vsoPercentual: 73.3,
+        statusObra: "78.5% concluído",
+        previsaoEntrega: "2026-12-20",
+        riCartorio: "R-04-78.910 (1º Ofício RI Tangará/MT)",
+      },
+      {
+        id: "emp-villa-casanova-ultra",
+        nome: "Condomínio Residencial Villa Casanova Ultra",
+        tipo: "CONDOMINIO_HORIZONTAL",
+        cidadeUf: "Tangará da Serra/MT",
+        incorporadora: "Ultra Engenharia & Construções",
+        comercializadora: "Casanova Negócios Imobiliários",
+        vgvTotalReais: 52000000,
+        totalLotes: 120,
+        vsoPercentual: 88.0,
+        statusObra: "92.0% concluído",
+        previsaoEntrega: "2026-08-15",
+        riCartorio: "R-02-64.218 (1º Ofício RI Tangará/MT)",
+      },
+    ];
   });
 
   // ==========================================
