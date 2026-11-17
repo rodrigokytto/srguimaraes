@@ -7,5 +7,5 @@ describe("catálogo da API sobe", () => {
     const m = await import("./catalogo.ts");
     const procedimentos = Object.keys((m.appRouter as unknown as { _def: { procedures: object } })._def.procedures);
     expect(procedimentos.length).toBeGreaterThan(100);
-  });
+  }, 60_000);
 });

@@ -515,8 +515,19 @@ automacao.motor.definirAutorizador((ctx) =>
     agendadorLiberado: () => process.env.AUTOMACAO_AGENDADA === "1" && automacao.motor.modo === "postgres",
   }),
 );
+// Algumas telas antigas mandam o valor guardado no navegador como veio ({"token":...,"expiraEm":...}).
+// Aceita esse formato extraindo só o token; a validação continua a mesma.
+function normalizarCabecalhoBearer(cabecalho: string | undefined): string | undefined {
+  if (!cabecalho?.startsWith("Bearer {")) return cabecalho;
+  try {
+    const { token } = JSON.parse(cabecalho.slice(7)) as { token?: unknown };
+    return typeof token === "string" ? `Bearer ${token}` : undefined;
+  } catch {
+    return undefined;
+  }
+}
 async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | null> {
-  const sessao = lerToken(cabecalho);
+  const sessao = lerToken(normalizarCabecalhoBearer(cabecalho));
   if (!sessao || sessao.versaoUsuario === undefined) return null;
   const u = await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, sessao.versaoUsuario);
   return u ? { ...sessao, permissoes: permissoesUsuario(u) } : null;

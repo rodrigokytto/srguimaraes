@@ -1157,7 +1157,13 @@ it("não fabrica dossiê ou conformidade bancária em produção", async () => {
     producao: true,
     habilitado: () => true,
     resolverSite: async () => null,
-    sessaoEquipe: async () => null,
+    sessaoEquipe: async () => ({
+      tenantId: "t1",
+      usuarioId: "u1",
+      site: "casanova",
+      permissoes: ["portal.gerenciar"],
+      expiraEm: Date.now() + 60_000,
+    }),
   });
   try {
     for (const [method, caminho] of [
@@ -1171,6 +1177,30 @@ it("não fabrica dossiê ou conformidade bancária em produção", async () => {
       });
       expect(r.statusCode).toBe(503);
       expect(r.json()).toEqual({ erro: "Dossiê demonstrativo indisponível em produção." });
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+it("rotas de gestão do portal exigem sessão da equipe (cérebro do Casito, consultas, Corban)", async () => {
+  const app = Fastify();
+  await registrarPortal(app, {
+    portal: new ServicoPortal(new RegistrosMemoria(), false),
+    producao: true,
+    habilitado: () => true,
+    resolverSite: async () => null,
+    sessaoEquipe: async () => null,
+  });
+  try {
+    for (const url of [
+      "/api/gestao-portal/casito/cerebro/prontuarios",
+      "/api/gestao-portal/casito/cerebro/status",
+      "/api/gestao-portal/casito/cerebro/perguntas-cruzadas",
+      "/api/gestao-portal/consulta-cep/78300000",
+    ]) {
+      const r = await app.inject({ method: "GET", url });
+      expect(r.statusCode).toBe(401);
     }
   } finally {
     await app.close();
