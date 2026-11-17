@@ -50,11 +50,6 @@ export interface DimensaoCincoCs {
   status: "excelente" | "adequado" | "atencao" | "critico";
   motivo: string;
   evidencias: string[];
-  dimensao?: string;
-  nome?: string;
-  pesoPct?: number;
-  score?: number;
-  scorePonderado?: number;
 }
 
 export interface ResultadoCincoCs {

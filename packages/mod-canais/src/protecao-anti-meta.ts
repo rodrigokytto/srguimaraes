@@ -137,6 +137,11 @@ export class ProtecaoAntiMetaEngine {
   /**
    * Aplica Spin-Syntax / Paráfraseamento dinâmico para evitar hashes de texto duplicados
    */
+  public sanitizarMensagemCasito(texto: string, primeiroNome = "Amigo(a)"): string {
+    if (!texto) return "";
+    return this.variarTextoAntiSpam(texto, primeiroNome);
+  }
+
   public variarTextoAntiSpam(textoBase: string, primeiroNome = "Amigo(a)"): string {
     this.totalVariacoes += 1;
     let resultado = (textoBase || "").trim();

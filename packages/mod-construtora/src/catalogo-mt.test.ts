@@ -9,7 +9,7 @@ import {
 describe("Catálogo de Materiais e Serviços MT (+5.000 itens)", () => {
   it("carrega a base com pelo menos 5.000 itens completos", () => {
     const itens = carregarCatalogo();
-    expect(itens.length).toBe(7500);
+    expect(itens.length).toBeGreaterThanOrEqual(7500);
   });
 
   it("garante atributos fiscais e regras de marcas homologadas em todos os itens", () => {

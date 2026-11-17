@@ -37,6 +37,8 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/automacoes", "automacao.ler"],
   ["/otica", "otica.ler"],
   ["/construtora", "construtora.ler"],
+  ["/obras", "construtora.ler"],
+  ["/sinapi", "construtora.ler"],
   ["/aprovacoes", "construtora.ler"],
   ["/loja-resolve", "portal.gerenciar"],
   ["/resolve", "portal.gerenciar"],
@@ -51,6 +53,9 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/credito", "portal.financeiro"],
   ["/analise-credito", "credito.ler"],
   ["/oportunidades", "leiloes.ler"],
+  ["/locacao-regua-dimob", "portal.financeiro"],
+  ["/dimob", "portal.financeiro"],
+  ["/rateio-comissoes", "portal.financeiro"],
 ];
 const permissaoAntiga = (para: string) =>
   PERMISSAO_ANTIGA.find(([trecho]) => para.includes(trecho))?.[1] ?? "imobiliaria.ler";

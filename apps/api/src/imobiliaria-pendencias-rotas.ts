@@ -991,6 +991,12 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
         endereco: "Endereço cadastrado",
         kmTrecho: 2.5,
         minTrecho: 6,
+        valorVenda: 500000,
+        fotoFachada: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80",
+        quartos: 2,
+        suites: 1,
+        vagas: 1,
+        gavetaClaviculario: "Recepção Central",
       };
       totalKm += dados.kmTrecho;
       totalMin += dados.minTrecho + 30; // 30 minutos em cada imóvel
@@ -1011,7 +1017,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
         suites: dados.suites,
         vagas: dados.vagas,
         gavetaClaviculario: dados.gavetaClaviculario,
-        statusTrecho: idx === 0 ? "a_caminho" : "aguardando",
+        statusTrecho: (idx === 0 ? "a_caminho" : "aguardando") as "a_caminho" | "aguardando",
         checklist: {
           chavesRetiradas: true,
           proprietarioNotificado: true,

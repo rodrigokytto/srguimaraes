@@ -10,8 +10,8 @@
  *   orquestração multi-servidor com failover automático (WAHA GCP, Meta Cloud API e Servidor Standby).
  */
 
-import { casitoCerebroCognitivo, type ProntuarioCognitivoCliente } from "./casito-cerebro-cognitivo.ts";
 import { baseConhecimentoPlataforma } from "./base-conhecimento-plataforma.ts";
+import { casitoCerebroCognitivo, type ProntuarioCognitivoCliente } from "./casito-cerebro-cognitivo.ts";
 import {
   consultarBureauTangara,
   extrairCpf,
