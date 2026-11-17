@@ -503,4 +503,72 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rDoc5.respostaTexto).toContain("Rodrigo Gonçalves");
     expect(rDoc5.respostaTexto).toContain("CRECI J 6949");
   });
+
+  it("deve atender pós-venda emitindo 2ª via de boleto com linha digitável e Pix", async () => {
+    const res = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5514997462929",
+      mensagem: "preciso da segunda via do boleto do aluguel ou código de barras",
+      nomeCliente: "Cauã Gonçalves",
+    });
+    expect(res.acaoDeterminada).toBe("pos_venda_boleto_emitido");
+    expect(res.respostaTexto).toContain("Linha Digitável:");
+    expect(res.respostaTexto).toContain("Chave Pix Copia e Cola:");
+    expect(res.posVenda?.tipo).toBe("boleto");
+    expect(res.posVenda?.valor).toBe(2450.0);
+  });
+
+  it("deve atender pós-venda abrindo Ordem de Serviço na Resolve Casa Nova com protocolo", async () => {
+    const res = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5514997462929",
+      mensagem: "estou com vazamento no registro do banheiro e preciso de manutenção urgente",
+      nomeCliente: "Cauã Gonçalves",
+    });
+    expect(res.acaoDeterminada).toBe("pos_venda_os_aberta");
+    expect(res.respostaTexto).toContain("Resolve Casa Nova");
+    expect(res.respostaTexto).toContain("OS-RES-2026-");
+    expect(res.posVenda?.tipo).toBe("os_resolve");
+  });
+
+  it("deve atender pós-venda informando status da obra e cronograma físico na Construtora", async () => {
+    const res = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5514997462929",
+      mensagem: "como está o status da obra da minha casa no Tangará Garden?",
+      nomeCliente: "Rodrigo Gonçalves",
+    });
+    expect(res.acaoDeterminada).toBe("pos_venda_status_obra_consultado");
+    expect(res.respostaTexto).toContain("74,2% concluído");
+    expect(res.posVenda?.tipo).toBe("status_obra");
+  });
+
+  it("deve responder a consultas normativas com citação formal de documento, versão e página", async () => {
+    const res = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5514997462929",
+      mensagem: "qual a regra do regimento sobre responsabilidade de reparo na locação?",
+      nomeCliente: "Cauã Gonçalves",
+    });
+    expect(res.acaoDeterminada).toBe("base_conhecimento_citada");
+    expect(res.respostaTexto).toContain("[Documento Homologado:");
+    expect(res.respostaTexto).toContain("Pág. 12");
+    expect(res.respostaTexto).toContain("Hash SHA-256:");
+    expect(res.citacaoDocumental?.pagina).toBe(12);
+  });
+  it("deve qualificar lead com metodologia SDR BANT em tempo real", async () => {
+    const res = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565992223344",
+      mensagem: "quero alugar uma casa térrea no Jardim Tarumã de 3 quartos, segue meu cpf 06988722661",
+      nomeCliente: "Lucas dos Passos Silva",
+    });
+    expect(res.qualificacaoBant).toBeDefined();
+    expect(res.qualificacaoBant?.scoreSdr).toBeGreaterThanOrEqual(75);
+    expect(res.qualificacaoBant?.qualificado).toBe(true);
+    expect(res.qualificacaoBant?.authority).toContain("069.887.226-61");
+    expect(res.qualificacaoBant?.need).toContain("Jardim Tarumã");
+  });
+
+  it("deve expor status de IA com suporte a modelos abertos em nuvem privada e Vertex", () => {
+    const status = iaKyttoCasanova.obterStatusIa();
+    expect(status.ativo).toBe(true);
+    expect(status.provedorAtivo).toBeDefined();
+    expect(["gemini", "modelo_aberto_compativel", "soberano_local"]).toContain(status.provedorAtivo);
+  });
 });

@@ -9,7 +9,7 @@ export function criarPonteLeadsMeta(c: { pessoas: ServicoCliente360; eventos: Ba
       lead.tenantId,
       {
         empresaId: lead.empresaId,
-        empresaTipo: lead.negocio,
+        empresaTipo: lead.negocio === "resolve" ? "outra" : lead.negocio,
         empresaNome: lead.empresaNome,
         sistema: "meta-leads",
         idExterno: lead.leadId,
