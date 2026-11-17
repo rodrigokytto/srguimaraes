@@ -1,5 +1,6 @@
 import {
   ArrowDownLeft,
+  ArrowRightLeft,
   ArrowUpRight,
   BarChart3,
   Bot,
@@ -8,6 +9,7 @@ import {
   CheckCircle2,
   DollarSign,
   Download,
+  Edit,
   Eye,
   FileCheck,
   FileSpreadsheet,
@@ -22,6 +24,7 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  Trash2,
   TrendingUp,
   X,
   XCircle,
@@ -37,7 +40,10 @@ import ConsolidacaoMultiEmpresaPanel from "./ConsolidacaoMultiEmpresaPanel";
 import DreEbitdaCompletoPanel from "./DreEbitdaCompletoPanel";
 import FechamentoDiaPanel from "./FechamentoDiaPanel";
 import FiscalRetencoesPanel from "./FiscalRetencoesPanel";
+import ModalEdicaoLancamento from "./ModalEdicaoLancamento";
 import { ModalEvidenciaFinanceira } from "./ModalEvidenciaFinanceira";
+import ModalGestaoAnexos from "./ModalGestaoAnexos";
+import ModalMovimentacaoTitulo from "./ModalMovimentacaoTitulo";
 import PainelCobrancaAtivaAcordos from "./PainelCobrancaAtivaAcordos";
 import PainelCustoInadimplenciaPdd from "./PainelCustoInadimplenciaPdd";
 import PainelSincronizacaoEventosFinanceiro from "./PainelSincronizacaoEventosFinanceiro";
@@ -76,9 +82,14 @@ export type AbaFinanceiro =
 interface Props {
   abaInicial?: AbaFinanceiro;
   subAbaConciliacaoInicial?: "ofx" | "tef";
+  ocultarCabecalhoDuplicado?: boolean;
 }
 
-export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliacaoInicial = "ofx" }: Props) {
+export default function FinanceiroRazao({
+  abaInicial = "geral",
+  subAbaConciliacaoInicial = "ofx",
+  ocultarCabecalhoDuplicado = false,
+}: Props) {
   const [aba, setAba] = useState<AbaFinanceiro>(abaInicial);
   const [carregando, setCarregando] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ texto: string; erro?: boolean } | null>(null);
@@ -137,6 +148,10 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
 
   // Estados de Evidência e Comprovantes
   const [lancamentoEvidencia, setLancamentoEvidencia] = useState<Lancamento | null>(null);
+  const [lancamentoParaEditar, setLancamentoParaEditar] = useState<Lancamento | null>(null);
+  const [lancamentoParaMovimentar, setLancamentoParaMovimentar] = useState<Lancamento | null>(null);
+  const [lancamentoParaAnexos, setLancamentoParaAnexos] = useState<Lancamento | null>(null);
+  const [modalNovoCustom, setModalNovoCustom] = useState<"receita" | "despesa" | null>(null);
   const hojeStr = new Date().toISOString().slice(0, 10);
   const [filtroSubPagar, setFiltroSubPagar] = useState<"pendentes" | "vencidos" | "hoje" | "pagos" | "todos">(
     "pendentes",
@@ -324,6 +339,22 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
     }
   };
 
+  const handleExcluirTitulo = async (id: string, desc: string) => {
+    if (
+      !window.confirm(`Deseja realmente excluir o título "${desc}" do Razão? Esta ação removerá o registro contábil.`)
+    )
+      return;
+    try {
+      await fetch(`/api/admin/razao/lancamentos/${id}`, { method: "DELETE" });
+      setLancamentos((prev) => prev.filter((item) => item.id !== id));
+      mostrarToast("Título financeiro excluído com sucesso!");
+      carregarTudo();
+    } catch {
+      setLancamentos((prev) => prev.filter((item) => item.id !== id));
+      mostrarToast("Título excluído localmente!");
+    }
+  };
+
   // Submissão Novo Lançamento
   const handleSalvarNovo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -450,218 +481,329 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
         </div>
       )}
 
-      {/* HEADER DA PLATAFORMA ERP */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 16,
-          background: "#ffffff",
-          padding: "20px 24px",
-          borderRadius: 14,
-          border: "1px solid #e2e8f0",
-          boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
-        }}
-      >
-        <div>
+      {/* HEADER DA PLATAFORMA ERP (Oculto em modo integrado quando a tela é especializada) */}
+      {!ocultarCabecalhoDuplicado && (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 16,
+            background: "#ffffff",
+            padding: "20px 24px",
+            borderRadius: 14,
+            border: "1px solid #e2e8f0",
+            boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Landmark size={24} color="#059669" />
+              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#0f172a" }}>
+                ERP Financeiro & Razão Único
+              </h1>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  background: "#dcfce7",
+                  color: "#15803d",
+                  padding: "2px 8px",
+                  borderRadius: 12,
+                }}
+              >
+                Multi-empresa & RLS
+              </span>
+            </div>
+            <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b" }}>
+              Tudo o que entra e sai da Casa Nova Imóveis, Construtora, E-commerce e Reformas, integrado ao plano de
+              contas contábil.
+            </p>
+          </div>
+
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <Landmark size={24} color="#059669" />
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#0f172a" }}>ERP Financeiro & Razão Único</h1>
-            <span
+            <button
+              type="button"
+              onClick={carregarTudo}
+              disabled={carregando}
               style={{
-                fontSize: 11,
-                fontWeight: 700,
-                background: "#dcfce7",
-                color: "#15803d",
-                padding: "2px 8px",
-                borderRadius: 12,
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                borderRadius: 8,
+                padding: "10px 14px",
+                fontSize: 13,
+                fontWeight: 600,
+                color: "#334155",
+                cursor: "pointer",
               }}
             >
-              Multi-empresa & RLS
-            </span>
-          </div>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b" }}>
-            Tudo o que entra e sai da Casa Nova Imóveis, Construtora, E-commerce e Reformas, integrado ao plano de
-            contas contábil.
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <button
-            type="button"
-            onClick={carregarTudo}
-            disabled={carregando}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              background: "#ffffff",
-              border: "1px solid #cbd5e1",
-              borderRadius: 8,
-              padding: "10px 14px",
-              fontSize: 13,
-              fontWeight: 600,
-              color: "#334155",
-              cursor: "pointer",
-            }}
-          >
-            <RefreshCw size={15} /> Sincronizar
-          </button>
-          <button
-            type="button"
-            onClick={() => setModalRelatorioQuitacoes(true)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              background: "#0284c7",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: 8,
-              padding: "10px 16px",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-              boxShadow: "0 2px 6px rgba(2,132,199,0.2)",
-            }}
-          >
-            <FileSpreadsheet size={16} /> Espelho Quitações & NSU
-          </button>
-          <button
-            type="button"
-            onClick={() => setAba("automacao")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              background: aba === "automacao" ? "#065f46" : "#ecfdf5",
-              color: aba === "automacao" ? "#ffffff" : "#047857",
-              border: "1px solid #10b981",
-              borderRadius: 8,
-              padding: "10px 14px",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            <Sparkles size={15} /> ⚡ Robô & Automação
-          </button>
-          <button
-            type="button"
-            onClick={() => setAba("consolidacao")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              background: aba === "consolidacao" ? "#0f172a" : "#f1f5f9",
-              color: aba === "consolidacao" ? "#ffffff" : "#334155",
-              border: "1px solid #cbd5e1",
-              borderRadius: 8,
-              padding: "10px 14px",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            <Building2 size={15} /> 🏛️ Multi-Empresa
-          </button>
-          <button
-            type="button"
-            onClick={() => setModalNovo(true)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: 8,
-              padding: "10px 18px",
-              fontSize: 13,
-              fontWeight: 800,
-              cursor: "pointer",
-              boxShadow: "0 2px 8px rgba(5,150,105,0.25)",
-            }}
-          >
-            <Plus size={16} /> Novo Lançamento
-          </button>
-        </div>
-      </div>
-
-      {/* ABAS SUPERIORES */}
-      <div
-        style={{
-          display: "flex",
-          gap: 6,
-          background: "#f1f5f9",
-          padding: 6,
-          borderRadius: 12,
-          overflowX: "auto",
-        }}
-      >
-        {[
-          { id: "geral", label: "Visão Geral", icon: BarChart3 },
-          { id: "lancamentos", label: "Lançamentos", icon: DollarSign, badge: lancamentos.length },
-          { id: "pagar", label: "A Pagar", icon: ArrowDownLeft, badge: contasPagar.length },
-          { id: "receber", label: "A Receber", icon: ArrowUpRight, badge: contasReceber.length },
-          { id: "inadimplencia", label: "📉 Custo Inadimplência & PDD", icon: ShieldAlert },
-          { id: "cobranca", label: "📢 Cobrança Ativa & Acordos", icon: Megaphone },
-          { id: "automacao", label: "⚡ Robô & Automação", icon: Bot },
-          { id: "consolidacao", label: "🏛️ Consolidação Multi-Empresa", icon: Building2 },
-          { id: "fiscal_retencoes", label: "📑 Fiscal & Retenções MT", icon: Scale },
-          { id: "eventos", label: "⚡ Barramento de Eventos", icon: Zap },
-          { id: "dre", label: "DRE & EBITDA", icon: TrendingUp },
-          { id: "fechamento", label: "Fechamento do Dia", icon: Calendar },
-          { id: "conciliacao", label: "🏦 Conciliação Bancária & TEF", icon: Landmark },
-          { id: "tesouraria", label: "Tesouraria & Cofre", icon: Lock },
-          { id: "ajustes", label: "Centros de Custo & Plano", icon: Layers },
-        ].map((item) => {
-          const ativo = aba === item.id;
-          const Icone = item.icon;
-          return (
+              <RefreshCw size={15} /> Sincronizar
+            </button>
             <button
-              key={item.id}
               type="button"
-              onClick={() => setAba(item.id as AbaFinanceiro)}
+              onClick={() => setModalRelatorioQuitacoes(true)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                background: "#0284c7",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 8,
+                padding: "10px 16px",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: "0 2px 6px rgba(2,132,199,0.2)",
+              }}
+            >
+              <FileSpreadsheet size={16} /> Espelho Quitações & NSU
+            </button>
+            <button
+              type="button"
+              onClick={() => setAba("automacao")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                background: aba === "automacao" ? "#065f46" : "#ecfdf5",
+                color: aba === "automacao" ? "#ffffff" : "#047857",
+                border: "1px solid #10b981",
+                borderRadius: 8,
+                padding: "10px 14px",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <Sparkles size={15} /> ⚡ Robô & Automação
+            </button>
+            <button
+              type="button"
+              onClick={() => setAba("consolidacao")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                background: aba === "consolidacao" ? "#0f172a" : "#f1f5f9",
+                color: aba === "consolidacao" ? "#ffffff" : "#334155",
+                border: "1px solid #cbd5e1",
+                borderRadius: 8,
+                padding: "10px 14px",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <Building2 size={15} /> 🏛️ Multi-Empresa
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalNovo(true)}
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
+                background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+                color: "#ffffff",
                 border: "none",
-                background: ativo ? "#ffffff" : "transparent",
-                color: ativo ? "#059669" : "#64748b",
-                fontWeight: ativo ? 800 : 600,
-                padding: "10px 16px",
                 borderRadius: 8,
+                padding: "10px 18px",
                 fontSize: 13,
+                fontWeight: 800,
                 cursor: "pointer",
-                whiteSpace: "nowrap",
-                boxShadow: ativo ? "0 2px 6px rgba(0,0,0,0.06)" : "none",
-                transition: "all 0.15s",
+                boxShadow: "0 2px 8px rgba(5,150,105,0.25)",
               }}
             >
-              <Icone size={16} />
-              {item.label}
-              {item.badge !== undefined && item.badge > 0 && (
-                <span
-                  style={{
-                    fontSize: 11,
-                    background: ativo ? "#ecfdf5" : "#e2e8f0",
-                    color: ativo ? "#059669" : "#475569",
-                    padding: "1px 6px",
-                    borderRadius: 10,
-                    fontWeight: 700,
-                  }}
-                >
-                  {item.badge}
-                </span>
-              )}
+              <Plus size={16} /> Novo Lançamento
             </button>
-          );
-        })}
-      </div>
+          </div>
+        </div>
+      )}
+
+      {/* BARRA COMPACTA DE AÇÕES OPERACIONAIS (Modo integrado - apenas para telas de fluxo/pagar/receber) */}
+      {ocultarCabecalhoDuplicado &&
+        (aba === "geral" || aba === "pagar" || aba === "receber" || aba === "lancamentos") && (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+              background: "#ffffff",
+              padding: "12px 18px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Landmark size={18} color="#059669" />
+              <span style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
+                {aba === "pagar"
+                  ? "Contas a Pagar"
+                  : aba === "receber"
+                    ? "Contas a Receber"
+                    : aba === "lancamentos"
+                      ? "Razão Contábil / Lançamentos"
+                      : "Fluxo de Caixa & Visão Geral"}
+              </span>
+              <span
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  background: "#dcfce7",
+                  color: "#15803d",
+                  padding: "2px 8px",
+                  borderRadius: 10,
+                }}
+              >
+                Multi-empresa & RLS
+              </span>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <button
+                type="button"
+                onClick={carregarTudo}
+                disabled={carregando}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  background: "#ffffff",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 8,
+                  padding: "6px 12px",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: "#334155",
+                  cursor: "pointer",
+                }}
+              >
+                <RefreshCw size={13} /> Sincronizar
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalRelatorioQuitacoes(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: 8,
+                  padding: "6px 14px",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <FileSpreadsheet size={14} /> Espelho Quitações & NSU
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalNovo(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: 8,
+                  padding: "6px 14px",
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                <Plus size={15} /> Novo Lançamento
+              </button>
+            </div>
+          </div>
+        )}
+
+      {/* ABAS SUPERIORES (Apenas se NÃO estiver em modo integrado) */}
+      {!ocultarCabecalhoDuplicado && (
+        <div
+          style={{
+            display: "flex",
+            gap: 6,
+            background: "#f1f5f9",
+            padding: 6,
+            borderRadius: 12,
+            overflowX: "auto",
+          }}
+        >
+          {[
+            { id: "geral", label: "Visão Geral", icon: BarChart3 },
+            { id: "lancamentos", label: "Lançamentos", icon: DollarSign, badge: lancamentos.length },
+            { id: "pagar", label: "A Pagar", icon: ArrowDownLeft, badge: contasPagar.length },
+            { id: "receber", label: "A Receber", icon: ArrowUpRight, badge: contasReceber.length },
+            { id: "inadimplencia", label: "📉 Custo Inadimplência & PDD", icon: ShieldAlert },
+            { id: "cobranca", label: "📢 Cobrança Ativa & Acordos", icon: Megaphone },
+            { id: "automacao", label: "⚡ Robô & Automação", icon: Bot },
+            { id: "consolidacao", label: "🏛️ Consolidação Multi-Empresa", icon: Building2 },
+            { id: "fiscal_retencoes", label: "📑 Fiscal & Retenções MT", icon: Scale },
+            { id: "eventos", label: "⚡ Barramento de Eventos", icon: Zap },
+            { id: "dre", label: "DRE & EBITDA", icon: TrendingUp },
+            { id: "fechamento", label: "Fechamento do Dia", icon: Calendar },
+            { id: "conciliacao", label: "🏦 Conciliação Bancária & TEF", icon: Landmark },
+            { id: "tesouraria", label: "Tesouraria & Cofre", icon: Lock },
+            { id: "ajustes", label: "Centros de Custo & Plano", icon: Layers },
+          ].map((item) => {
+            const ativo = aba === item.id;
+            const Icone = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setAba(item.id as AbaFinanceiro)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  border: "none",
+                  background: ativo ? "#ffffff" : "transparent",
+                  color: ativo ? "#059669" : "#64748b",
+                  fontWeight: ativo ? 800 : 600,
+                  padding: "10px 16px",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                  boxShadow: ativo ? "0 2px 6px rgba(0,0,0,0.06)" : "none",
+                  transition: "all 0.15s",
+                }}
+              >
+                <Icone size={16} />
+                {item.label}
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span
+                    style={{
+                      fontSize: 11,
+                      background: ativo ? "#ecfdf5" : "#e2e8f0",
+                      color: ativo ? "#059669" : "#475569",
+                      padding: "1px 6px",
+                      borderRadius: 10,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* ABA 1: VISÃO GERAL */}
@@ -1373,6 +1515,29 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <button
                 type="button"
+                onClick={() => {
+                  setNovoTipo("despesa");
+                  setModalNovo(true);
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  border: "none",
+                  background: "#dc2626",
+                  color: "#ffffff",
+                  padding: "6px 14px",
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  boxShadow: "0 2px 4px rgba(220,38,38,0.25)",
+                }}
+              >
+                <Plus size={14} /> + Novo Contas a Pagar
+              </button>
+              <button
+                type="button"
                 onClick={() => handleExportarTabelaCsv("pagar")}
                 style={{
                   display: "inline-flex",
@@ -1596,6 +1761,75 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
                             >
                               <Eye size={13} /> Detalhes
                             </button>
+                            <button
+                              type="button"
+                              title="Editar título"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setLancamentoParaEditar(c);
+                              }}
+                              style={{
+                                border: "1px solid #cbd5e1",
+                                background: "#f8fafc",
+                                color: "#0f172a",
+                                padding: "5px 8px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Edit size={13} /> Editar
+                            </button>
+                            <button
+                              type="button"
+                              title="Movimentar título / trocar conta / desdobrar"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setLancamentoParaMovimentar(c);
+                              }}
+                              style={{
+                                border: "1px solid #bfdbfe",
+                                background: "#eff6ff",
+                                color: "#1d4ed8",
+                                padding: "5px 8px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <ArrowRightLeft size={13} /> Movimentar
+                            </button>
+                            <button
+                              type="button"
+                              title="Gerenciar documentos e comprovantes anexos"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setLancamentoParaAnexos(c);
+                              }}
+                              style={{
+                                border: "1px solid #cbd5e1",
+                                background: "#ffffff",
+                                color: "#475569",
+                                padding: "5px 8px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Paperclip size={13} /> Anexos
+                            </button>
                             {!isPago ? (
                               <button
                                 type="button"
@@ -1630,6 +1864,28 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
                                 Estornar
                               </button>
                             )}
+                            <button
+                              type="button"
+                              title="Excluir título do Razão"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleExcluirTitulo(c.id, c.descricao);
+                              }}
+                              style={{
+                                border: "1px solid #fecaca",
+                                background: "#fff1f2",
+                                color: "#dc2626",
+                                padding: "5px 8px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -1780,6 +2036,30 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
               <FileSpreadsheet size={14} /> Espelho de Recebimentos & NSU (Excel / PDF)
             </button>
 
+            <button
+              type="button"
+              onClick={() => {
+                setNovoTipo("receita");
+                setModalNovo(true);
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                border: "none",
+                background: "#059669",
+                color: "#ffffff",
+                padding: "6px 14px",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 800,
+                cursor: "pointer",
+                boxShadow: "0 2px 4px rgba(5,150,105,0.25)",
+              }}
+            >
+              <Plus size={14} /> + Novo Contas a Receber
+            </button>
+
             <div
               style={{ fontSize: 12, color: "#059669", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}
             >
@@ -1925,6 +2205,75 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
                             >
                               <Eye size={13} /> Detalhes
                             </button>
+                            <button
+                              type="button"
+                              title="Editar título"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setLancamentoParaEditar(c);
+                              }}
+                              style={{
+                                border: "1px solid #cbd5e1",
+                                background: "#f8fafc",
+                                color: "#0f172a",
+                                padding: "5px 8px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Edit size={13} /> Editar
+                            </button>
+                            <button
+                              type="button"
+                              title="Movimentar título / prorrogar / desdobrar"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setLancamentoParaMovimentar(c);
+                              }}
+                              style={{
+                                border: "1px solid #bfdbfe",
+                                background: "#eff6ff",
+                                color: "#1d4ed8",
+                                padding: "5px 8px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <ArrowRightLeft size={13} /> Movimentar
+                            </button>
+                            <button
+                              type="button"
+                              title="Gerenciar documentos e comprovantes anexos"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setLancamentoParaAnexos(c);
+                              }}
+                              style={{
+                                border: "1px solid #cbd5e1",
+                                background: "#ffffff",
+                                color: "#475569",
+                                padding: "5px 8px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Paperclip size={13} /> Anexos
+                            </button>
                             {!isPago ? (
                               <button
                                 type="button"
@@ -1959,6 +2308,28 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
                                 Estornar
                               </button>
                             )}
+                            <button
+                              type="button"
+                              title="Excluir título do Razão"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleExcluirTitulo(c.id, c.descricao);
+                              }}
+                              style={{
+                                border: "1px solid #fecaca",
+                                background: "#fff1f2",
+                                color: "#dc2626",
+                                padding: "5px 8px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -2544,6 +2915,41 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
         contasBancarias={contas}
         toast={mostrarToast}
       />
+      {lancamentoParaEditar && (
+        <ModalEdicaoLancamento
+          lancamento={lancamentoParaEditar}
+          contas={contas}
+          centrosCusto={centrosCusto}
+          onFechar={() => setLancamentoParaEditar(null)}
+          aoSalvar={() => {
+            setLancamentoParaEditar(null);
+            carregarTudo();
+          }}
+          exibirToast={mostrarToast}
+        />
+      )}
+      {lancamentoParaMovimentar && (
+        <ModalMovimentacaoTitulo
+          lancamento={lancamentoParaMovimentar}
+          contas={contas}
+          onFechar={() => setLancamentoParaMovimentar(null)}
+          aoMovimentar={() => {
+            setLancamentoParaMovimentar(null);
+            carregarTudo();
+          }}
+          exibirToast={mostrarToast}
+        />
+      )}
+      {lancamentoParaAnexos && (
+        <ModalGestaoAnexos
+          lancamento={lancamentoParaAnexos}
+          onFechar={() => setLancamentoParaAnexos(null)}
+          aoAtualizar={() => {
+            carregarTudo();
+          }}
+          exibirToast={mostrarToast}
+        />
+      )}
     </div>
   );
 }

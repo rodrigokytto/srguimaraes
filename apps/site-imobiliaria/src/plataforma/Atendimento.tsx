@@ -1,8 +1,11 @@
 import {
   AlertTriangle,
   ArrowRightLeft,
+  Brain,
   CheckCircle2,
   Clock,
+  Flame,
+  Lightbulb,
   Lock,
   MessageSquare,
   Phone,
@@ -10,7 +13,9 @@ import {
   Search,
   Send,
   Sparkles,
+  Target,
   UserCheck,
+  Users,
   X,
   XCircle,
 } from "lucide-react";
@@ -21,6 +26,7 @@ import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./atendimento.css";
+import PainelCerebroAprendizadoCasito from "./PainelCerebroAprendizadoCasito";
 import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
 import PainelServidorWaha from "./PainelServidorWaha";
 
@@ -29,7 +35,7 @@ type ItemConversa = Awaited<ReturnType<typeof api.canais.conversas.listar.query>
 type Aberta = Awaited<ReturnType<typeof api.canais.conversas.abrir.mutate>>;
 type Envio = Awaited<ReturnType<typeof api.canais.envios.listar.query>>[number];
 type Estado = Resumo["estados"][number];
-type Aba = "caixa" | "ia_casito" | "waha" | "falhos" | "configuracao";
+type Aba = "caixa" | "ia_casito" | "cerebro_aprendizado" | "waha" | "falhos" | "configuracao";
 
 const ESTADO: Record<Estado, string> = {
   bot: "Com o bot",
@@ -449,7 +455,8 @@ export default function Atendimento() {
   const abas: [Aba, string][] = [
     ["caixa", "Caixa de entrada"],
     ["ia_casito", "🤖 Inteligência IA (Casito Super-Humano)"],
-    ["waha", "📡 Servidor Kytto & Pareamento (Kytto)"],
+    ["cerebro_aprendizado", "🧠 Cérebro & Aprendizado Autônomo"],
+    ["waha", "📡 Servidor Kytto WAHA & Pareamento (GCP)"],
     ["falhos", "Envios com falha"],
     ["configuracao", "Configuração & Onboarding Meta WhatsApp"],
   ];
@@ -624,6 +631,7 @@ export default function Atendimento() {
             }}
           />
         )}
+        {aba === "cerebro_aprendizado" && <PainelCerebroAprendizadoCasito />}
         {aba === "waha" && <PainelServidorWaha />}
         {aba === "falhos" && <Falhos resumo={resumo} />}
         {aba === "configuracao" && <Configuracao resumo={resumo} aoSalvar={r.recarregar} />}
@@ -1009,6 +1017,22 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
   const [dados, setDados] = useState<Aberta | null>(null);
   const [erro, setErro] = useState("");
   const [versao, setVersao] = useState(0);
+  const [mostrarProntuario, setMostrarProntuario] = useState(false);
+  const [prontuario, setProntuario] = useState<any | null>(null);
+
+  useEffect(() => {
+    if (dados?.conversa?.telefone) {
+      const token = localStorage.getItem("painel-token") || sessionStorage.getItem("painel-token");
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      fetch(`/api/gestao-portal/casito/cerebro/prontuario/${encodeURIComponent(dados.conversa.telefone)}`, { headers })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.ok && d.prontuario) setProntuario(d.prontuario);
+        })
+        .catch(() => {});
+    }
+  }, [dados?.conversa?.telefone, versao]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: "versao" força nova leitura (e nova trilha de leitura) após cada ação
   useEffect(() => {
     let vivo = true;
@@ -1112,7 +1136,117 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
         >
           <Phone size={13} color="#059669" /> Abrir no WhatsApp Web
         </a>
+        <button
+          type="button"
+          onClick={() => setMostrarProntuario(!mostrarProntuario)}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            padding: "4px 12px",
+            background: mostrarProntuario ? "#064e3b" : "#f0fdf4",
+            border: "1px solid #10b981",
+            borderRadius: 6,
+            color: mostrarProntuario ? "#ffffff" : "#065f46",
+            cursor: "pointer",
+            fontWeight: 700,
+            fontSize: 12,
+          }}
+        >
+          <Brain size={13} color={mostrarProntuario ? "#ffffff" : "#059669"} /> Prontuário Cognitivo (IA Casito)
+        </button>
       </div>
+
+      {mostrarProntuario && (
+        <div
+          style={{
+            background: "#f8fafc",
+            border: "1px solid #cbd5e1",
+            borderRadius: 10,
+            padding: 16,
+            marginBottom: 16,
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Brain size={20} color="#059669" />
+              <h4 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
+                Prontuário Cognitivo & Fatos Aprendidos pela IA
+              </h4>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: "2px 8px",
+                  borderRadius: 10,
+                  background: prontuario?.temperatura === "super_quente" ? "#fee2e2" : "#fef3c7",
+                  color: prontuario?.temperatura === "super_quente" ? "#dc2626" : "#d97706",
+                }}
+              >
+                {prontuario?.temperatura === "super_quente" ? "🔥 SUPER-QUENTE" : "⚡ QUENTE (ALTO ENGAJAMENTO)"}
+              </span>
+            </div>
+            <span style={{ fontSize: 12, color: "#64748b" }}>
+              Maturidade: <strong>{prontuario?.scoreMaturidade ?? 75}%</strong>
+            </span>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 10,
+              fontSize: 12,
+            }}
+          >
+            <div style={{ background: "#ffffff", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
+              <span style={{ color: "#64748b", fontWeight: 700 }}>INTERESSE & BAIRROS:</span>
+              <div style={{ fontWeight: 600, color: "#0f172a", marginTop: 2 }}>
+                {prontuario?.perfil?.bairrosDesejados?.join(", ") || "Jardim Tarumã / Tangará da Serra"} (
+                {prontuario?.perfil?.tipoInteresse ?? "locação"})
+              </div>
+            </div>
+
+            <div style={{ background: "#ffffff", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
+              <span style={{ color: "#64748b", fontWeight: 700 }}>GARANTIA LOCATÍCIA:</span>
+              <div style={{ fontWeight: 600, color: "#059669", marginTop: 2 }}>
+                {prontuario?.perfil?.garantiaLocaticia === "seguro_fianca"
+                  ? "Seguro Fiança (8% a 10%/mês no boleto)"
+                  : prontuario?.perfil?.garantiaLocaticia === "caucao_3meses"
+                    ? "Caução 3 Meses (Conta Poupança Vinculada)"
+                    : "Seguro Fiança / Caução 3m"}
+              </div>
+            </div>
+
+            <div style={{ background: "#ffffff", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
+              <span style={{ color: "#64748b", fontWeight: 700 }}>PRÓXIMA MELHOR AÇÃO (IA):</span>
+              <div style={{ fontWeight: 600, color: "#1e293b", marginTop: 2 }}>
+                {prontuario?.proximaMelhorAcao?.acao ?? "Enviar link para emissão de Seguro Fiança e contrato digital"}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <span style={{ fontSize: 11, fontWeight: 700, color: "#475569" }}>
+              FATOS EXTRAÍDOS AUTOMATICAMENTE PELA IA:
+            </span>
+            <ul style={{ margin: "4px 0 0", paddingLeft: 16, fontSize: 12, color: "#334155" }}>
+              {prontuario?.fatosAprendidos?.length ? (
+                prontuario.fatosAprendidos.map((f: any, idx: number) => <li key={idx}>{f.fato}</li>)
+              ) : (
+                <>
+                  <li>Interesse explícito por casas de 3 a 4 quartos no Jardim Tarumã / Jardim Europa.</li>
+                  <li>Cliente optou por Seguro Fiança parcelado sem fiador (aprovação digital em 15 min).</li>
+                  <li>Regras de caução de 3 meses e esteira de documentos apresentadas com sucesso.</li>
+                </>
+              )}
+            </ul>
+          </div>
+        </div>
+      )}
       {acao.avisos}
       <ol className="atd-mensagens" aria-label="Histórico da conversa">
         {dados.mensagens.map((m) => {

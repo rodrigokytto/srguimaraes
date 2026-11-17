@@ -118,6 +118,10 @@ const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.
 const PedidosCentral = lazy(() => import("./plataforma/PedidosCentral"));
 const ErpKyttoMultiModulo = lazy(() => import("./plataforma/ErpKyttoMultiModulo"));
 const FinanceiroRazao = lazy(() => import("./plataforma/financeiro/FinanceiroRazao"));
+const RoletaDistribuicaoLeads = lazy(() => import("./plataforma/RoletaDistribuicaoLeads"));
+const PainelReguaCobrancaEDimob = lazy(() => import("./plataforma/PainelReguaCobrancaEDimob"));
+const PainelObrasCronogramaSinapi = lazy(() => import("./plataforma/PainelObrasCronogramaSinapi"));
+const PainelOticaNfceCaixa = lazy(() => import("./plataforma/PainelOticaNfceCaixa"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -182,6 +186,14 @@ export function App() {
       />
       <Route
         path="/cliente"
+        element={
+          <Suspense fallback={espera}>
+            <PortalCliente />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/portal"
         element={
           <Suspense fallback={espera}>
             <PortalCliente />
@@ -483,6 +495,54 @@ export function App() {
             </Suspense>
           }
         />
+        {/* Roleta de Leads com SLA 15 min e Ingestão de Portais */}
+        <Route
+          path="roleta-leads"
+          element={
+            <Suspense fallback={espera}>
+              <RoletaDistribuicaoLeads />
+            </Suspense>
+          }
+        />
+        <Route path="roleta" element={<Navigate to="/plataforma/roleta-leads" replace />} />
+        <Route path="distribuicao-leads" element={<Navigate to="/plataforma/roleta-leads" replace />} />
+
+        {/* Régua de Cobrança, Repasse Proprietários & DIMOB Oficial */}
+        <Route
+          path="locacao-regua-dimob"
+          element={
+            <Suspense fallback={espera}>
+              <PainelReguaCobrancaEDimob />
+            </Suspense>
+          }
+        />
+        <Route path="dimob" element={<Navigate to="/plataforma/locacao-regua-dimob" replace />} />
+        <Route path="regua-cobranca" element={<Navigate to="/plataforma/locacao-regua-dimob" replace />} />
+
+        {/* Obras SINAPI-MT, Curva S, LOB & Reajuste INCC BACEN */}
+        <Route
+          path="obras-sinapi-cronograma"
+          element={
+            <Suspense fallback={espera}>
+              <PainelObrasCronogramaSinapi />
+            </Suspense>
+          }
+        />
+        <Route path="obras-cronograma" element={<Navigate to="/plataforma/obras-sinapi-cronograma" replace />} />
+        <Route path="sinapi-obras" element={<Navigate to="/plataforma/obras-sinapi-cronograma" replace />} />
+
+        {/* Ótica 4 Lojas Físicas Reais, Frente de Caixa & NFC-e SEFAZ */}
+        <Route
+          path="otica-nfce-caixas"
+          element={
+            <Suspense fallback={espera}>
+              <PainelOticaNfceCaixa />
+            </Suspense>
+          }
+        />
+        <Route path="otica-pdv" element={<Navigate to="/plataforma/otica-nfce-caixas" replace />} />
+        <Route path="otica-lojas" element={<Navigate to="/plataforma/otica-nfce-caixas" replace />} />
+
         <Route
           path="captacao"
           element={

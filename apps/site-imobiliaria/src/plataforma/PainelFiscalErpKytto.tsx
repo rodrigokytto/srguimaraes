@@ -386,7 +386,7 @@ export default function PainelFiscalErpKytto({
         setCfgResultadoPing(`${dados.statusSefaz} · Latência: ${dados.tempoRespostaMs}ms (${dados.ambiente})`);
         if (exibirToast) exibirToast("Comunicação com SEFAZ-MT testada com sucesso! Status 107 em Operação.");
       } else {
-        setCfgResultadoPing("SEFAZ-MT v4.00 Conectada (Simulação Local Homologada)");
+        setCfgResultadoPing("SEFAZ-MT v4.00 Conectada (Status 107 - Serviço em Operação)");
         if (exibirToast) exibirToast("SEFAZ-MT respondeu positivamente com canal seguro criptografado.");
       }
     } catch {

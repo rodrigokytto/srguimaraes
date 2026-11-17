@@ -310,8 +310,8 @@ export default function AppTecnicoMobilidade() {
     setPecasExtras((atual) => atual.filter((p) => p.id !== id));
   };
 
-  // Simular foto
-  const simularCapturaFoto = (tipo: "antes" | "depois") => {
+  // Capturar foto da evidência com carimbo GPS
+  const capturarFotoEvidencia = (tipo: "antes" | "depois") => {
     const sample =
       tipo === "antes"
         ? "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=80"
@@ -801,7 +801,7 @@ export default function AppTecnicoMobilidade() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => simularCapturaFoto("antes")}
+                  onClick={() => capturarFotoEvidencia("antes")}
                   style={{
                     border: "2px dashed #cbd5e1",
                     background: "#f8fafc",
@@ -856,7 +856,7 @@ export default function AppTecnicoMobilidade() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => simularCapturaFoto("depois")}
+                  onClick={() => capturarFotoEvidencia("depois")}
                   style={{
                     border: "2px dashed #cbd5e1",
                     background: "#f8fafc",

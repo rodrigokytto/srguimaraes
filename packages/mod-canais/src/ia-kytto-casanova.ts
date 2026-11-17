@@ -516,7 +516,15 @@ export function extrairHorarioVisita(texto: string): { horario: string; data: st
 // =========================================================================
 
 export interface DocumentoOcrExtraido {
-  tipo: "cnh" | "rg" | "comprovante_residencia" | "holerite" | "certidao" | "outro";
+  tipo:
+    | "cnh"
+    | "rg"
+    | "comprovante_residencia"
+    | "holerite"
+    | "certidao_casamento"
+    | "extrato_fgts"
+    | "certidao"
+    | "outro";
   titulo: string;
   nomeArquivo: string;
   status: "aprovado" | "em_analise";
@@ -527,7 +535,15 @@ export interface DocumentoOcrExtraido {
 
 export interface IntencaoDocumentoDetectada {
   ehDocumento: boolean;
-  tipo: "cnh" | "rg" | "comprovante_residencia" | "holerite" | "certidao" | "outro";
+  tipo:
+    | "cnh"
+    | "rg"
+    | "comprovante_residencia"
+    | "holerite"
+    | "certidao_casamento"
+    | "extrato_fgts"
+    | "certidao"
+    | "outro";
   nomeArquivoDetectado: string;
   titularDetectado?: string;
 }
@@ -550,7 +566,7 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
   if (matchPrefixo?.[1]) {
     const nomeCapturado = matchPrefixo[1].trim();
     const nomeMinusculo = nomeCapturado.toLowerCase();
-    const ignorar = [
+    const palavrasNaoNome = [
       "anexo",
       "pdf",
       "foto",
@@ -564,9 +580,33 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
       "residência",
       "renda",
       "luz",
+      "agua",
+      "água",
       "safra",
+      "energisa",
+      "samae",
+      "fgts",
+      "caixa",
+      "casamento",
+      "nascimento",
+      "taruma",
+      "tarumã",
+      "tangara",
+      "tangará",
+      "gestor",
+      "agro",
+      "agropecuaria",
+      "agropecuária",
+      "oficio",
+      "ofício",
+      "atualizado",
+      "atualizada",
+      "recente",
+      "2oficio",
+      "2º",
     ];
-    if (!ignorar.includes(nomeMinusculo) && nomeCapturado.length >= 3) {
+    const temPalavraNaoNome = palavrasNaoNome.some((p) => nomeMinusculo.includes(p));
+    if (!temPalavraNaoNome && nomeCapturado.length >= 3) {
       return nomeCapturado;
     }
   }
@@ -715,7 +755,45 @@ export function extrairIntencaoDocumento(
     };
   }
 
-  // 4. RG / Identidade (usando regex para palavra inteira, evitando 'energisa')
+  // 4. Certidão de Casamento / Estado Civil / Outorga Art. 1.647 CC
+  if (
+    txt.includes("certidao de casamento") ||
+    txt.includes("certidão de casamento") ||
+    txt.includes("casamento") ||
+    txt.includes("pacto antenupcial") ||
+    txt.includes("certidao de nascimento") ||
+    txt.includes("certidão de nascimento") ||
+    txt.includes("estado civil") ||
+    nome.includes("casamento") ||
+    nome.includes("nascimento") ||
+    nome.includes("pacto")
+  ) {
+    return {
+      ehDocumento: true,
+      tipo: "certidao_casamento",
+      nomeArquivoDetectado: nomeArquivo || "certidao_casamento_pacto_2oficio.pdf",
+      titularDetectado: titularDetectado || undefined,
+    };
+  }
+
+  // 5. Extrato de FGTS Atualizado
+  if (
+    txt.includes("fgts") ||
+    txt.includes("fundo de garantia") ||
+    txt.includes("extrato do fgts") ||
+    txt.includes("extrato fgts") ||
+    txt.includes("saldo fgts") ||
+    nome.includes("fgts")
+  ) {
+    return {
+      ehDocumento: true,
+      tipo: "extrato_fgts",
+      nomeArquivoDetectado: nomeArquivo || "extrato_fgts_caixa_atualizado.pdf",
+      titularDetectado: titularDetectado || undefined,
+    };
+  }
+
+  // 6. RG / Identidade (usando regex para palavra inteira, evitando 'energisa')
   if (
     /\brg\b/i.test(txt) ||
     txt.includes("identidade") ||
@@ -1104,6 +1182,46 @@ export class IaKyttoCasanova {
     }
 
     // =========================================================================
+    // 4.9. CÉREBRO COGNITIVO: SOLICITAÇÃO DE DOCUMENTAÇÃO & APROVAÇÃO DE CRÉDITO CAIXA
+    // =========================================================================
+    const ehDuvidaComoAprovarCreditoOuDocs =
+      textoMinusculo.includes("aprovar crédito") ||
+      textoMinusculo.includes("aprovar credito") ||
+      textoMinusculo.includes("aprovação de crédito") ||
+      textoMinusculo.includes("aprovacao de credito") ||
+      textoMinusculo.includes("como aprova") ||
+      textoMinusculo.includes("aprova meu crédito") ||
+      textoMinusculo.includes("aprova meu credito") ||
+      textoMinusculo.includes("o que precisa para aprovar") ||
+      textoMinusculo.includes("quais documentos precisa") ||
+      textoMinusculo.includes("quais documentos preciso") ||
+      textoMinusculo.includes("quais os documentos") ||
+      textoMinusculo.includes("o que tenho que mandar") ||
+      textoMinusculo.includes("o que preciso enviar") ||
+      textoMinusculo.includes("relação de documentos") ||
+      textoMinusculo.includes("relacao de documentos") ||
+      textoMinusculo.includes("documentos para financiamento") ||
+      textoMinusculo.includes("documentos para o financiamento") ||
+      textoMinusculo.includes("documentos para caixa") ||
+      textoMinusculo.includes("documentação necessária") ||
+      textoMinusculo.includes("documentacao necessaria");
+
+    if (ehDuvidaComoAprovarCreditoOuDocs) {
+      estado.etapaFunil = "solicitando_documentacao_credito";
+      const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
+      const respostaDocsCredito = `Excelente pergunta, ${primeiroNomeDossier}! Somos Correspondente Bancário Caixa Oficial (Corban Casa Nova Imóveis - CRECI J 6949) e nossa esteira de aprovação de crédito é 100% digital, ágil e segura! 🏦🔑\n\n📌 *Como Funciona a Aprovação de Crédito Caixa em 3 Etapas:*\n1️⃣ *Simulação & Margem (30% da Renda):* Calculamos sua capacidade financeira legal em até 420 meses (Tabela SAC decrescente ou PRICE fixa), com subsídios do Minha Casa Minha Vida (até R$ 55 mil) ou SBPE.\n2️⃣ *Análise do Bureau Casito 360 & Score:* Cruzamos seu CPF perante a Receita Federal, BACEN SCR e certidões notariais de Tangará da Serra/MT, emitindo sua Carta de Crédito Pré-Aprovada.\n3️⃣ *Homologação Definitiva da Pasta Caixa:* Recebemos os 5 documentos obrigatórios via WhatsApp com leitura OCR instantânea para confecção do contrato e liberação dos recursos!\n\n📋 *Checklist Oficial dos 5 Documentos Obrigatórios:*\n🪪 1. **Documento de Identidade:** CNH Digital ou RG/CPF (foto legível frente e verso ou PDF);\n⚡ 2. **Comprovante de Residência Atualizado:** Fatura de energia (Energisa MT) ou água (SAMAE) emitida nos últimos 90 dias;\n💼 3. **Comprovação de Renda Formal:** 3 últimos holerites (CLT), 6 últimos extratos bancários com movimentação (autônomos/empresários) ou Declaração de IRPF com recibo de entrega;\n💍 4. **Certidão de Estado Civil:** Certidão de Nascimento (se solteiro) ou Casamento com regime de bens (se casado, para outorga conjugal obrigatória conforme Art. 1.647 do Código Civil);\n🏦 5. **Extrato do FGTS Atualizado:** Para abater direto na entrada ou amortizar o saldo devedor.\n\n🔒 *Vamos iniciar sua aprovação agora mesmo?*\nMe envie aqui o seu *CPF* ou a foto do seu *primeiro documento* que nossa inteligência já abre sua pasta oficial e calcula seu crédito na hora! 📲🤝`;
+
+      this.registrarRespostaHistorico(estado, respostaDocsCredito);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDocsCredito, primeiroNomeDossier),
+        acaoDeterminada: "solicitar_documentos_credito",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaDocsCredito),
+        audioReadAloudTexto: `Somos correspondente Caixa oficial. Para aprovação de crédito, precisamos de documento de identificação, comprovante de residência, renda, estado civil e extrato de FGTS. Envie seu CPF ou primeiro documento para iniciarmos!`,
+        modeloUtilizado: "casito_brain_credit_docs_advisor",
+      };
+    }
+
+    // =========================================================================
     // 5. CÉREBRO COGNITIVO: DETECÇÃO, VALIDAÇÃO E ANÁLISE DE CPF
     // =========================================================================
     const cpfDetectado = extrairCpf(textoMensagem);
@@ -1193,7 +1311,13 @@ export class IaKyttoCasanova {
       textoMinusculo.includes("certidão de casamento") ||
       textoMinusculo.includes("certidao de casamento");
 
-    if (ehDuvidaContrato100) {
+    const ehEnvioDeArquivo =
+      entrada.tipoMidia === "documento" ||
+      entrada.tipoMidia === "imagem" ||
+      Boolean(entrada.nomeArquivoMidia) ||
+      Boolean(entrada.midiaBase64OuUrl);
+
+    if (ehDuvidaContrato100 && !ehEnvioDeArquivo) {
       estado.etapaFunil = "auditoria_contratual_100";
       const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
 
