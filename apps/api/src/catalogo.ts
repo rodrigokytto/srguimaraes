@@ -17,6 +17,7 @@ import {
   SinapiPostgres,
   solicitarCarimboTempo,
 } from "@plataforma/mod-construtora";
+import { criarModuloConsulta360 } from "@plataforma/mod-consulta360";
 import { moduloCore } from "@plataforma/mod-core";
 import {
   bancosMensageriaConectados,
@@ -1483,6 +1484,9 @@ export const pessoas = criarModuloPessoas({
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 
+export const consulta360 = criarModuloConsulta360({
+  apiKeyGemini: process.env.GEMINI_API_KEY,
+});
 export const catalogoModulos = [
   moduloPortal,
   moduloCore,
@@ -1501,6 +1505,8 @@ export const catalogoModulos = [
   canais.modulo,
   documentos.modulo,
   credito.modulo,
+  // consulta360 fica fora do tRPC: o router do pacote usa um 'router' de compatibilidade (objeto comum),
+  // que estoura a pilha ao unir com o appRouter (RangeError na subida). Por ora só as rotas REST protegidas.
 ];
 export const microsoftIA = criarMicrosoftIA({
   repositorio: registros("ia"),
@@ -1577,6 +1583,8 @@ export const appRouter = router({
   canais: canais.router,
   documentos: documentos.router,
   credito: credito.router,
+  // consulta360 fica fora do tRPC: o router do pacote usa um 'router' de compatibilidade (objeto comum),
+  // que estoura a pilha ao unir com o appRouter (RangeError na subida). Por ora só as rotas REST protegidas.
 });
 export type AppRouter = typeof appRouter;
 

@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-export const CPFS_FICTICIOS = new Set(["52998224725", "12345678909", "11144477735", "10987654357"]);
+export const CPFS_FICTICIOS = new Set(["52998224725", "12345678909", "11144477735", "10987654357", "00000000191"]);
 // Perfis oficiais das empresas do grupo (não são pessoa física).
 const PERFIS_DO_GRUPO = /instagram\.com\/casanovaimoveistga/i;
 const EXTENSOES = /\.(m?[jt]sx?|json|sql|html)$/;

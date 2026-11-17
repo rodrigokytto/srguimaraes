@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
+
+describe("Validador de Todas as 26 Integrações do Sistema Consulta 360", () => {
+  it("deve executar bateria de validação e certificar alta taxa de disponibilidade operacional", async () => {
+    const validador = new ValidadorIntegracoesCompletas();
+    const relatorio = await validador.validarTodas();
+
+    expect(relatorio.totalIntegracoes).toBe(26);
+    expect(relatorio.integracoesOperacionais).toBe(26);
+    expect(relatorio.taxaDisponibilidadePercentual).toBe(100);
+    expect(relatorio.tempoMedioRespostaMs).toBeGreaterThanOrEqual(0);
+    expect(relatorio.entidadeAuditora.cnpj).toBe("53.338.003/0001-04");
+    expect(relatorio.diagnosticos.length).toBe(26);
+
+    // Validação específica de algumas integrações críticas
+    const cgu = relatorio.diagnosticos.find((d) => d.id === "CGU_SANCOES");
+    expect(cgu).toBeDefined();
+    expect(cgu?.status).toBe("ONLINE_OPERACIONAL");
+
+    const tse = relatorio.diagnosticos.find((d) => d.id === "TSE_ELEITORAL");
+    expect(tse).toBeDefined();
+    expect(tse?.status).toBe("ONLINE_OPERACIONAL");
+
+    const inss = relatorio.diagnosticos.find((d) => d.id === "INSS_DATAPREV");
+    expect(inss).toBeDefined();
+    expect(inss?.status).toBe("ONLINE_OPERACIONAL");
+
+    const pgfn = relatorio.diagnosticos.find((d) => d.id === "PGFN_DAU");
+    expect(pgfn).toBeDefined();
+    expect(pgfn?.status).toBe("ONLINE_OPERACIONAL");
+
+    const carteira = relatorio.diagnosticos.find((d) => d.id === "CARTEIRA_CARTOES");
+    expect(carteira).toBeDefined();
+    expect(carteira?.status).toBe("ONLINE_OPERACIONAL");
+
+    const pix = relatorio.diagnosticos.find((d) => d.id === "CARTEIRA_PIX");
+    expect(pix).toBeDefined();
+    expect(pix?.status).toBe("ONLINE_OPERACIONAL");
+  });
+});
