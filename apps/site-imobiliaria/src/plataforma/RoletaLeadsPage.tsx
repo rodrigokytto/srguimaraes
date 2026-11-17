@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, RotateCcw, Users, Zap } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { fetchPainel } from "../lib/fetch-painel";
 
 interface Corretor {
   id: string;
@@ -56,7 +57,7 @@ export function RoletaLeadsPage() {
 
   const carregarDados = useCallback(async () => {
     try {
-      const res = await fetch("/api/crm/roleta-leads");
+      const res = await fetchPainel("/api/crm/roleta-leads");
       const data = await res.json();
       if (data.ok) {
         setRegras(data.regras);
@@ -76,7 +77,7 @@ export function RoletaLeadsPage() {
 
   const alterarStatusCorretor = async (corretorId: string, status: Corretor["status"]) => {
     try {
-      const res = await fetch("/api/crm/roleta-leads/status-corretor", {
+      const res = await fetchPainel("/api/crm/roleta-leads/status-corretor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ corretorId, status }),
@@ -92,7 +93,7 @@ export function RoletaLeadsPage() {
 
   const simularEntradaLead = async () => {
     try {
-      const res = await fetch("/api/crm/roleta-leads/distribuir", {
+      const res = await fetchPainel("/api/crm/roleta-leads/distribuir", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -115,7 +116,7 @@ export function RoletaLeadsPage() {
 
   const _salvarConfiguracoes = async (novasRegras: Partial<RegrasRoleta>) => {
     try {
-      const res = await fetch("/api/crm/roleta-leads/configurar", {
+      const res = await fetchPainel("/api/crm/roleta-leads/configurar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(novasRegras),
@@ -123,7 +124,9 @@ export function RoletaLeadsPage() {
       const data = await res.json();
       if (data.ok) {
         setRegras(data.regras);
-        setMensagem("Regras da roleta atualizadas no servidor com sucesso!");
+        setMensagem("Regras da roleta atualizadas.");
+      } else {
+        setMensagem(data.erro ?? "Não foi possível concluir. Tente de novo ou fale com o administrador.");
       }
     } catch (err) {
       console.error(err);

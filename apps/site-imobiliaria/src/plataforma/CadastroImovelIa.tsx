@@ -16,6 +16,7 @@ import {
   Video,
 } from "lucide-react";
 import { useState } from "react";
+import { fetchPainel } from "../lib/fetch-painel";
 
 interface ImovelExtraido {
   id: string;
@@ -57,7 +58,7 @@ export function CadastroImovelIa() {
     setProcessando(true);
     setMensagemSucesso("");
     try {
-      const res = await fetch("/api/imoveis/cadastro-inteligente-ia/analisar", {
+      const res = await fetchPainel("/api/imoveis/cadastro-inteligente-ia/analisar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -81,15 +82,19 @@ export function CadastroImovelIa() {
     if (!imovel) return;
     setProcessando(true);
     try {
-      const res = await fetch("/api/imoveis/cadastro-inteligente-ia/salvar", {
+      const res = await fetchPainel("/api/imoveis/cadastro-inteligente-ia/salvar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(imovel),
       });
       const data = await res.json();
       if (data.ok) {
-        setImovel((prev) => (prev ? { ...prev, publicadoSite: true } : null));
-        setMensagemSucesso(`Imóvel ${imovel.codigo} salvo com sucesso no acervo e publicado no site!`);
+        setImovel((prev) => (prev ? { ...prev, publicadoSite: false } : null));
+        setMensagemSucesso(
+          `Rascunho ${imovel.codigo} salvo para revisão. Ele ainda não entra no acervo nem no site: cadastre em Imóveis.`,
+        );
+      } else {
+        setMensagemSucesso(data.erro ?? "Não foi possível concluir. Tente de novo ou fale com o administrador.");
       }
     } catch (err) {
       console.error("Erro ao salvar imóvel:", err);

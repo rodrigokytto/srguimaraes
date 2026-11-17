@@ -1,6 +1,7 @@
 import { CheckCircle2, Handshake } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { fetchPainel } from "../lib/fetch-painel";
 
 interface Corretor {
   id: string;
@@ -39,7 +40,7 @@ export function ParceriasImobiliarias() {
 
   const carregarDados = useCallback(async () => {
     try {
-      const res = await fetch("/api/mercado/parcerias");
+      const res = await fetchPainel("/api/mercado/parcerias");
       const data = await res.json();
       if (data.ok) {
         setCorretores(data.corretores || []);
@@ -58,7 +59,7 @@ export function ParceriasImobiliarias() {
     e.preventDefault();
     if (!novoCorretor.nome || !novoCorretor.creci) return;
     try {
-      const res = await fetch("/api/mercado/parcerias/corretores", {
+      const res = await fetchPainel("/api/mercado/parcerias/corretores", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(novoCorretor),

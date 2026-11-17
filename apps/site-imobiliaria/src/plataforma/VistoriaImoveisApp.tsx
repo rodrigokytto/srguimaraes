@@ -1,5 +1,6 @@
 import { CheckCircle2, ClipboardCheck, Droplet, Key, MapPin, Plus, Printer, ShieldCheck, Zap } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { fetchPainel } from "../lib/fetch-painel";
 
 interface VistoriaItem {
   id: string;
@@ -47,7 +48,7 @@ export function VistoriaImoveisApp() {
 
   const carregarVistorias = useCallback(async () => {
     try {
-      const res = await fetch("/api/locacao/vistorias");
+      const res = await fetchPainel("/api/locacao/vistorias");
       const data = await res.json();
       if (data.ok && data.vistorias) {
         setVistorias(data.vistorias);
@@ -70,7 +71,7 @@ export function VistoriaImoveisApp() {
     if (!selecionada) return;
     setAssinando(true);
     try {
-      const res = await fetch(`/api/locacao/vistorias/${selecionada.id}/assinar`, {
+      const res = await fetchPainel(`/api/locacao/vistorias/${selecionada.id}/assinar`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tipoSignatario: tipo }),
@@ -79,7 +80,9 @@ export function VistoriaImoveisApp() {
       if (data.ok && data.vistoria) {
         setSelecionada(data.vistoria);
         setVistorias((prev) => prev.map((v) => (v.id === data.vistoria.id ? data.vistoria : v)));
-        setMensagem(`Assinatura eletrônica do ${tipo} registrada com sucesso com carimbo ICP-Brasil!`);
+        setMensagem(data.mensagem ?? `Assinatura do ${tipo} registrada.`);
+      } else {
+        setMensagem(data.erro ?? "Não foi possível concluir. Tente de novo ou fale com o administrador.");
       }
     } catch (err) {
       console.error("Erro ao assinar:", err);

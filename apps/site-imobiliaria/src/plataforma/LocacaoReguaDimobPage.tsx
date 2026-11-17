@@ -1,5 +1,6 @@
 import { CalendarClock, CheckCircle2, DollarSign, Download, Send } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { fetchPainel } from "../lib/fetch-painel";
 
 interface ContratoRegua {
   id: string;
@@ -31,7 +32,7 @@ export function LocacaoReguaDimobPage() {
 
   const carregarContratos = useCallback(async () => {
     try {
-      const res = await fetch("/api/locacao/regua-dimob/contratos");
+      const res = await fetchPainel("/api/locacao/regua-dimob/contratos");
       const data = await res.json();
       if (data.ok && data.contratos) {
         setContratos(data.contratos);
@@ -50,15 +51,17 @@ export function LocacaoReguaDimobPage() {
   const dispararAcaoRegua = async (contratoId: string, acao: string) => {
     setProcessandoAcao(true);
     try {
-      const res = await fetch("/api/locacao/regua-dimob/disparar-acao", {
+      const res = await fetchPainel("/api/locacao/regua-dimob/disparar-acao", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contratoId, acao }),
       });
       const data = await res.json();
-      if (data.ok) {
-        setMensagem(data.mensagem);
-      }
+      setMensagem(
+        data.ok
+          ? data.mensagem
+          : (data.erro ?? "Não foi possível concluir. Tente de novo ou fale com o administrador."),
+      );
     } catch (err) {
       console.error(err);
     } finally {
@@ -69,7 +72,7 @@ export function LocacaoReguaDimobPage() {
   const repassarProprietario = async (contratoId: string) => {
     setProcessandoAcao(true);
     try {
-      const res = await fetch("/api/locacao/regua-dimob/repassar-proprietario", {
+      const res = await fetchPainel("/api/locacao/regua-dimob/repassar-proprietario", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contratoId }),
@@ -78,6 +81,8 @@ export function LocacaoReguaDimobPage() {
       if (data.ok) {
         setMensagem(data.mensagem);
         setContratos((prev) => prev.map((c) => (c.id === contratoId ? data.contrato : c)));
+      } else {
+        setMensagem(data.erro ?? "Não foi possível concluir. Tente de novo ou fale com o administrador.");
       }
     } catch (err) {
       console.error(err);
@@ -86,8 +91,19 @@ export function LocacaoReguaDimobPage() {
     }
   };
 
-  const baixarDimobTxt = () => {
-    window.open("/api/locacao/regua-dimob/dimob-txt", "_blank");
+  const baixarDimobTxt = async () => {
+    const res = await fetchPainel("/api/locacao/regua-dimob/dimob-txt");
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setMensagem(data.erro ?? "Não foi possível concluir. Tente de novo ou fale com o administrador.");
+      return;
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "DIMOB.txt";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (

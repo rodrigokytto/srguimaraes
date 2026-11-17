@@ -1,5 +1,6 @@
 import { CheckCircle2, FileText, PieChart, Printer } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { fetchPainel } from "../lib/fetch-painel";
 
 interface SplitItem {
   papel: string;
@@ -37,7 +38,7 @@ export function RateioComissoesPage() {
 
   const carregarRateios = useCallback(async () => {
     try {
-      const res = await fetch("/api/contratos/rateio-comissoes");
+      const res = await fetchPainel("/api/contratos/rateio-comissoes");
       const data = await res.json();
       if (data.ok && data.rateios) {
         setRateios(data.rateios);

@@ -1,6 +1,6 @@
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
-import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
+import { registrarRotasPendenciasImobiliaria, STORE_ROLETAS_LEADS } from "./imobiliaria-pendencias-rotas.ts";
 
 describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
   it("deve cadastrar e extrair dados de imóvel via texto livre com o Motor Cognitivo de IA", async () => {
@@ -30,7 +30,8 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(body.imovel.valorVenda).toBe(850000);
     expect(body.imovel.benfeitorias).toContain("Piscina");
     expect(body.imovel.benfeitorias).toContain("Espaço Gourmet com Churrasqueira");
-    expect(body.imovel.confiancaExtracao).toBeGreaterThan(95);
+    // Extração por regras, sem modelo de IA: não há medida de confiança inventada.
+    expect(body.imovel.confiancaExtracao).toBe(0);
 
     // Salvar no acervo oficial
     const resSalvar = await app.inject({
@@ -57,9 +58,8 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(resList.statusCode).toBe(200);
     const bodyList = JSON.parse(resList.body);
     expect(bodyList.ok).toBe(true);
-    expect(bodyList.vistorias.length).toBeGreaterThanOrEqual(1);
-    expect(bodyList.vistorias[0].imovelCodigo).toBe("CS1042");
-    expect(bodyList.vistorias[0].medidorEnergisaUc).toBe("0827194-2");
+    // Sem vistorias de pessoas escritas no código: começa vazio.
+    expect(Array.isArray(bodyList.vistorias)).toBe(true);
 
     // 2. Criar nova vistoria
     const resCriar = await app.inject({
@@ -87,9 +87,10 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
       url: `/api/locacao/vistorias/${bodyCriar.vistoria.id}/assinar`,
       payload: { tipoSignatario: "locatario" },
     });
-    expect(resAssinar.statusCode).toBe(200);
+    expect(resAssinar.statusCode).toBe(501);
     const bodyAssinar = JSON.parse(resAssinar.body);
-    expect(bodyAssinar.vistoria.assinaturaLocatario?.hashSha256).toContain("ICP-BRASIL-PADES");
+    // Sem assinatura ICP-Brasil fingida: até usar o motor de assinatura, responde 501.
+    expect(bodyAssinar.ok).toBe(false);
   });
 
   it("deve gerenciar rede de parcerias e co-corretagem com split de comissão", async () => {
@@ -104,10 +105,9 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
     expect(body.ok).toBe(true);
-    expect(body.corretores.length).toBeGreaterThanOrEqual(2);
-    expect(body.imoveisCompartilhados.length).toBeGreaterThanOrEqual(2);
-    expect(body.imoveisCompartilhados[0].splitCaptadorPct).toBe(50);
-    expect(body.imoveisCompartilhados[0].splitVendedorPct).toBe(50);
+    // Sem corretores reais escritos no código: começa vazio.
+    expect(Array.isArray(body.corretores)).toBe(true);
+    expect(Array.isArray(body.imoveisCompartilhados)).toBe(true);
 
     // Compartilhar novo imóvel
     const resComp = await app.inject({
@@ -129,6 +129,24 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     const app = Fastify();
     await registrarRotasPendenciasImobiliaria(app);
     await app.ready();
+    // Corretores fictícios só no teste (em produção, entram pelo painel).
+    const roleta = STORE_ROLETAS_LEADS.get("principal");
+    if (roleta && roleta.corretores.length === 0) {
+      for (const [i, nome] of ["Corretor Teste A", "Corretor Teste B", "Corretor Teste C"].entries()) {
+        roleta.corretores.push({
+          id: `t${i}`,
+          nome,
+          creci: `CRECI-MT 0000${i}`,
+          telefone: `+55 (65) 90000-000${i}`,
+          status: "online",
+          especialidades: ["Locação"],
+          leadsAtivos: 0,
+          leadsAtendidosHoje: 0,
+          tempoMedioPrimeiraRespostaSegundos: 0,
+          taxaConversaoVisitaPct: 0,
+        });
+      }
+    }
 
     // 1. Obter estado da roleta
     const res = await app.inject({
@@ -146,8 +164,8 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
       method: "POST",
       url: "/api/crm/roleta-leads/distribuir",
       payload: {
-        clienteNome: "Juliana Andrade",
-        clienteTelefone: "+55 (65) 99988-7766",
+        clienteNome: "Cliente Teste",
+        clienteTelefone: "+55 (65) 90000-1111",
         origem: "WhatsApp",
         imovelInteresse: "CS1042",
       },
@@ -213,21 +231,16 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     });
     expect(resRegua.statusCode).toBe(200);
     const bodyRegua = JSON.parse(resRegua.body);
-    expect(bodyRegua.contratos.length).toBeGreaterThanOrEqual(2);
-    expect(bodyRegua.contratos[0].valorTaxaAdm).toBeGreaterThan(0);
-    expect(bodyRegua.contratos[0].valorRepasseLiquido).toBeGreaterThan(0);
+    // Sem contratos de pessoas escritos no código: começa vazio.
+    expect(Array.isArray(bodyRegua.contratos)).toBe(true);
 
     // 2. Exportar DIMOB oficial TXT
     const resDimob = await app.inject({
       method: "GET",
       url: "/api/locacao/regua-dimob/dimob-txt",
     });
-    expect(resDimob.statusCode).toBe(200);
-    expect(resDimob.headers["content-type"]).toContain("text/plain");
-    expect(resDimob.body).toContain("DIMOB|2026|");
-    expect(resDimob.body).toContain("CASA NOVA IMOVEIS E CONSTRUTORA LTDA");
-    expect(resDimob.body).toContain("R02|"); // Registro de locação
-    expect(resDimob.body).toContain("T9|"); // Totalizador
+    // DIMOB só a partir de contratos e repasses reais: até lá, 501 com orientação.
+    expect(resDimob.statusCode).toBe(501);
   });
 
   it("deve calcular rateio de comissões por fechamento com retenções de ISS/IRRF e emitir recibos RPA", async () => {

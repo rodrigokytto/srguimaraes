@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { fetchPainel } from "../lib/fetch-painel";
 
 interface TrechoRoteiro {
   sequencia: number;
@@ -123,7 +124,7 @@ export function RoteiroVisitasOtimizado() {
 
   const carregarCatalogo = useCallback(async () => {
     try {
-      const res = await fetch("/api/crm/visitas-roteiro/imoveis-catalogo");
+      const res = await fetchPainel("/api/crm/visitas-roteiro/imoveis-catalogo");
       const data = await res.json();
       if (data.ok && data.imoveis) {
         setCatalogo(data.imoveis);
@@ -137,11 +138,11 @@ export function RoteiroVisitasOtimizado() {
     setCarregando(true);
     setMensagem("");
     try {
-      const res = await fetch("/api/crm/visitas-roteiro/otimizar", {
+      const res = await fetchPainel("/api/crm/visitas-roteiro/otimizar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          clienteNome: "Lucas dos Passos Silva",
+          clienteNome: "",
           clienteTelefone: "+55 (65) 99877-3311",
           dataVisita: "2026-11-18",
           pontoPartida: "Sede Casa Nova (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
@@ -249,7 +250,7 @@ export function RoteiroVisitasOtimizado() {
     e.preventDefault();
     if (!roteiro) return;
     try {
-      const res = await fetch(`/api/crm/visitas-roteiro/${roteiro.id}/opiniao`, {
+      const res = await fetchPainel(`/api/crm/visitas-roteiro/${roteiro.id}/opiniao`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

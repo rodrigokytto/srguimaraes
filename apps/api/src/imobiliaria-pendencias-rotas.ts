@@ -232,316 +232,19 @@ export const STORE_ROTEIROS_VISITAS = new Map<string, RoteiroVisitaOtimizado>();
 export const STORE_CONTRATOS_REGUA = new Map<string, ContratoLocacaoRegua>();
 export const STORE_RATEIOS_COMISSOES = new Map<string, RateioComissaoFechamento>();
 
-// Inicialização com dados realistas de Tangará da Serra
+// Sem pessoas escritas no código (LGPD e sem dado inventado): os cadastros começam vazios e só recebem o que a
+// equipe registra. A roleta começa só com as regras; corretores entram pelo painel.
 export function inicializarStoresPendencias() {
-  if (STORE_CORRETORES_PARCEIROS.size === 0) {
-    STORE_CORRETORES_PARCEIROS.set("p1", {
-      id: "p1",
-      nome: "Eduardo Meirelles",
-      creci: "CRECI-MT 11452",
-      telefone: "+55 (65) 99812-4401",
-      email: "eduardo.corretor@tangaraimoveis.com.br",
-      cidade: "Tangará da Serra/MT",
-      chavePix: "eduardo.corretor@tangaraimoveis.com.br",
-      taxaSplitPadrao: 50,
-      imoveisEmParceria: 4,
-      vendasFechadas: 2,
-      status: "ativo",
-    });
-    STORE_CORRETORES_PARCEIROS.set("p2", {
-      id: "p2",
-      nome: "Juliana Kothe",
-      creci: "CRECI-MT 9831",
-      telefone: "+55 (65) 99933-2190",
-      email: "juliana@kothecorretora.com.br",
-      cidade: "Tangará da Serra/MT",
-      chavePix: "65999332190",
-      taxaSplitPadrao: 50,
-      imoveisEmParceria: 3,
-      vendasFechadas: 1,
-      status: "ativo",
-    });
-  }
-
-  if (STORE_IMOVEIS_PARCERIA.size === 0) {
-    STORE_IMOVEIS_PARCERIA.set("parc-1", {
-      id: "parc-1",
-      imovelCodigo: "CS1042",
-      titulo: "Casa Térrea no Jardim Tarumã com Piscina e Área Gourmet",
-      valor: 850000,
-      comissaoTotal: 51000, // 6%
-      splitCaptadorPct: 50,
-      splitVendedorPct: 50,
-      corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
-      corretorParceiroVendedor: "Eduardo Meirelles (CRECI-MT 11452)",
-      status: "proposta_em_analise",
-      dataLiberacao: "2026-11-10",
-    });
-    STORE_IMOVEIS_PARCERIA.set("parc-2", {
-      id: "parc-2",
-      imovelCodigo: "SB2080",
-      titulo: "Sobrado Moderno no Jardim Buritis / Europa com 3 Suítes",
-      valor: 1250000,
-      comissaoTotal: 75000, // 6%
-      splitCaptadorPct: 50,
-      splitVendedorPct: 50,
-      corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
-      status: "disponivel",
-      dataLiberacao: "2026-11-14",
-    });
-  }
-
   if (!STORE_ROLETAS_LEADS.has("principal")) {
     STORE_ROLETAS_LEADS.set("principal", {
       regras: {
         tipoDistribuicao: "round_robin", // round_robin | menor_carga | especialidade
         slaPrimeiraRespostaMinutos: 5,
         autoTransbordoAtivo: true,
-        notificarWhatsAppCorretor: true,
+        notificarWhatsAppCorretor: false,
       },
-      corretores: [
-        {
-          id: "c1",
-          nome: "Rodrigo Gonçalves",
-          creci: "CRECI J 6949",
-          telefone: "+55 (65) 99660-4681",
-          status: "online",
-          especialidades: ["Tarumã", "Buritis", "Alto Padrão", "Financiamento Caixa"],
-          leadsAtivos: 3,
-          leadsAtendidosHoje: 12,
-          tempoMedioPrimeiraRespostaSegundos: 142, // 2m 22s
-          taxaConversaoVisitaPct: 48.5,
-        },
-        {
-          id: "c2",
-          nome: "Lucas dos Passos Silva",
-          creci: "CRECI-MT 14220",
-          telefone: "+55 (65) 99877-3311",
-          status: "online",
-          especialidades: ["Locação", "Comercial", "Tarumã II", "Vila Alta"],
-          leadsAtivos: 2,
-          leadsAtendidosHoje: 9,
-          tempoMedioPrimeiraRespostaSegundos: 185, // 3m 05s
-          taxaConversaoVisitaPct: 41.2,
-        },
-        {
-          id: "c3",
-          nome: "Mariana Silva Gonçalves",
-          creci: "CRECI-MT 15610",
-          telefone: "+55 (65) 99922-8877",
-          status: "em_visita",
-          especialidades: ["Minha Casa Minha Vida", "Jardim Europa", "Apartamentos"],
-          leadsAtivos: 4,
-          leadsAtendidosHoje: 14,
-          tempoMedioPrimeiraRespostaSegundos: 198,
-          taxaConversaoVisitaPct: 44.0,
-        },
-      ],
-      leads: [
-        {
-          id: "lead-1",
-          clienteNome: "Fernando Henrique Santos",
-          clienteTelefone: "+55 (65) 99901-2244",
-          origem: "WhatsApp",
-          imovelInteresseCodigo: "CS1042",
-          bairroInteresse: "Jardim Tarumã",
-          horarioRecebimento: "14:15",
-          corretorAtribuidoId: "c1",
-          corretorAtribuidoNome: "Rodrigo Gonçalves",
-          status: "em_atendimento",
-          slaSegundosRestantes: 180,
-          primeiraRespostaEm: "14:17 (2m 10s)",
-        },
-        {
-          id: "lead-2",
-          clienteNome: "Camila Guimarães Becker",
-          clienteTelefone: "+55 (65) 99881-3377",
-          origem: "Site Casa Nova",
-          imovelInteresseCodigo: "SB2080",
-          bairroInteresse: "Jardim Buritis",
-          horarioRecebimento: "14:28",
-          corretorAtribuidoId: "c2",
-          corretorAtribuidoNome: "Lucas dos Passos Silva",
-          status: "em_atendimento",
-          slaSegundosRestantes: 220,
-          primeiraRespostaEm: "14:30 (1m 45s)",
-        },
-      ],
-    });
-  }
-
-  if (STORE_VISTORIAS.size === 0) {
-    STORE_VISTORIAS.set("vis-1", {
-      id: "vis-1",
-      protocolo: "VIST-2026-TGA-0142",
-      imovelCodigo: "CS1042",
-      imovelTitulo: "Casa Térrea no Jardim Tarumã (3 Quartos, Piscina)",
-      endereco: "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT",
-      tipoVistoria: "entrada",
-      dataHora: "2026-11-17 10:00",
-      vistoriadorNome: "Rodrigo Gonçalves",
-      vistoriadorCreci: "CRECI J 6949",
-      locatarioNome: "Cauã Rafael Angelotti Gonçalves",
-      locatarioCpf: "069.887.226-61",
-      locadorNome: "Valdir Aparecido Gonçalves",
-      locadorCpf: "049.382.711-09",
-      medidorEnergisaUc: "0827194-2",
-      medidorEnergisaLeituraKwh: 14850,
-      medidorSamaeHidrometro: "SAM-88319-TGA",
-      medidorSamaeLeituraM3: 428,
-      chavesEntregues: [
-        { tipo: "Portão Eletrônico (Controle)", quantidade: 2 },
-        { tipo: "Porta Principal Blindex (Tetra)", quantidade: 3 },
-        { tipo: "Quartos e Suíte", quantidade: 4 },
-        { tipo: "Portão Lateral de Serviço", quantidade: 2 },
-      ],
-      comodos: [
-        {
-          nome: "Fachada & Garagem",
-          estadoGeral: "Novo",
-          paredesPintura: "Pintura textura projetada cinza impecável sem avarias",
-          pisoRodape: "Porcelanato antiderrapante 80x80 limpo sem trincas",
-          tetoForro: "Laje com gesso rebaixado e 4 spots de LED funcionando",
-          portasFechaduras: "Portão basculante automatizado operando perfeitamente",
-          esquadriasJanelas: "Blindex fumê com perfis pretos sem riscos",
-          eletrica: "Quadro de disjuntores Siemens identificado e bifásico 220V",
-          hidraulica: "Torneira de jardim com pressão e sem gotejamento",
-          observacoes: "Imóvel entregue recém-pintado na cor cinza platina padrão Casa Nova.",
-          fotos: [
-            {
-              id: "f1",
-              url: "/storage/vistorias/fachada_taruma_01.jpg",
-              legenda: "Fachada frontal e portão eletrônico",
-              dataHora: "17/11/2026 10:08",
-              gps: "-14.6228, -57.4912 Tangará da Serra/MT",
-            },
-          ],
-        },
-        {
-          nome: "Sala de Estar & Jantar",
-          estadoGeral: "Novo",
-          paredesPintura: "Tinta acrílica lavável branca fosca sem marcas",
-          pisoRodape: "Porcelanato polido 84x84 retificado espelhado",
-          tetoForro: "Sanca de gesso com fita LED embutida e lustre pendente",
-          portasFechaduras: "Porta pivotante em madeira maciça com fechadura digital",
-          esquadriasJanelas: "Janela ampla em alumínio preto com trava de segurança",
-          eletrica: "12 tomadas 3 pinos ABNT testadas e com energia ativa",
-          hidraulica: "N/A",
-          observacoes: "Fechadura digital biométrica com pilhas novas e manual entregue.",
-          fotos: [
-            {
-              id: "f2",
-              url: "/storage/vistorias/sala_estar_01.jpg",
-              legenda: "Visão geral da sala e piso porcelanato",
-              dataHora: "17/11/2026 10:15",
-              gps: "-14.6228, -57.4912 Tangará da Serra/MT",
-            },
-          ],
-        },
-      ],
-      parecerIa:
-        "Imóvel em estado EXCEPCIONAL (padrão primeira locação). Todas as instalações elétricas, hidráulicas e de acabamento foram conferidas presencialmente com medições de SAMAE e Energisa registradas. Apto para entrega de chaves definitiva.",
-      status: "concluida",
-    });
-  }
-
-  if (STORE_CONTRATOS_REGUA.size === 0) {
-    STORE_CONTRATOS_REGUA.set("c-1042", {
-      id: "c-1042",
-      contratoCodigo: "LOC-2026-CS1042",
-      imovelCodigo: "CS1042",
-      locatarioNome: "Cauã Rafael Angelotti Gonçalves",
-      locatarioCpf: "069.887.226-61",
-      locatarioTelefone: "+55 (14) 99746-2929",
-      locadorNome: "Valdir Aparecido Gonçalves",
-      locadorCpf: "049.382.711-09",
-      locadorChavePix: "valdir.goncalves@uisa.com.br",
-      valorAluguel: 6500,
-      taxaAdmPct: 10,
-      valorTaxaAdm: 650,
-      valorRepasseLiquido: 5850,
-      diaVencimento: 20,
-      diasAtrasoOuAntecedencia: -3, // D-3
-      estagioRegua: "D-5 (Aviso Preventivo)",
-      statusCobranca: "aguardando_vencimento",
-      statusRepasseProprietario: "a_repassar",
-    });
-    STORE_CONTRATOS_REGUA.set("c-2080", {
-      id: "c-2080",
-      contratoCodigo: "LOC-2026-SB2080",
-      imovelCodigo: "SB2080",
-      locatarioNome: "Lucas dos Passos Silva",
-      locatarioCpf: "069.887.226-61",
-      locatarioTelefone: "+55 (65) 99877-3311",
-      locadorNome: "Maria Helena Gonçalves",
-      locadorCpf: "021.445.891-15",
-      locadorChavePix: "maria.helena@uisa.com.br",
-      valorAluguel: 8200,
-      taxaAdmPct: 8,
-      valorTaxaAdm: 656,
-      valorRepasseLiquido: 7544,
-      diaVencimento: 10,
-      diasAtrasoOuAntecedencia: 7, // D+7
-      estagioRegua: "D+5 (Multa 2%)",
-      statusCobranca: "atrasado",
-      statusRepasseProprietario: "a_repassar",
-    });
-  }
-
-  if (STORE_RATEIOS_COMISSOES.size === 0) {
-    STORE_RATEIOS_COMISSOES.set("rat-1", {
-      id: "rat-1",
-      contratoCodigo: "VND-2026-CS1042",
-      imovelCodigo: "CS1042",
-      imovelTitulo: "Casa Térrea no Jardim Tarumã",
-      tipoNegocio: "venda",
-      valorNegocio: 850000,
-      comissaoBrutaTotal: 51000, // 6%
-      percentualComissaoTotal: 6,
-      split: [
-        {
-          papel: "Imobiliária Casa Nova",
-          nome: "Casa Nova Imóveis & Construtora (CRECI J 6949)",
-          percentual: 50,
-          valorBruto: 25500,
-          retencaoIss: 1275, // 5%
-          retencaoIrrf: 0,
-          valorLiquido: 24225,
-          chavePix: "contato@casanovaimoveis.com.br",
-          statusPagamento: "pago_pix",
-          comprovantePixNsu: "NSU-PIX-CASANOVA-88912",
-          reciboRpaEmitido: true,
-        },
-        {
-          papel: "Corretor Captador",
-          nome: "Rodrigo Gonçalves",
-          creci: "CRECI J 6949",
-          percentual: 25,
-          valorBruto: 12750,
-          retencaoIss: 255, // 2% ISS autônomo TGA
-          retencaoIrrf: 1412.5, // Tabela progressiva IRPF
-          valorLiquido: 11082.5,
-          chavePix: "rodrigo.goncalves@casanovaimoveis.com.br",
-          statusPagamento: "pago_pix",
-          comprovantePixNsu: "NSU-PIX-CORRETOR-44120",
-          reciboRpaEmitido: true,
-        },
-        {
-          papel: "Corretor Vendedor",
-          nome: "Eduardo Meirelles (Parceiro Co-corretagem)",
-          creci: "CRECI-MT 11452",
-          percentual: 25,
-          valorBruto: 12750,
-          retencaoIss: 255,
-          retencaoIrrf: 1412.5,
-          valorLiquido: 11082.5,
-          chavePix: "eduardo.corretor@tangaraimoveis.com.br",
-          statusPagamento: "pago_pix",
-          comprovantePixNsu: "NSU-PIX-PARCEIRO-99021",
-          reciboRpaEmitido: true,
-        },
-      ],
-      dataFechamento: "2026-11-15",
+      corretores: [],
+      leads: [],
     });
   }
 }
@@ -661,8 +364,8 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
         `• Acabamento em porcelanato de primeira linha, laje estrutural e gesso rebaixado\n` +
         `• ${benfeitorias.join(", ")}\n` +
         `• Venda: R$ ${valorVenda.toLocaleString("pt-BR")},00 | Aceita financiamento Caixa (SBPE/MCMV)\n\n` +
-        `Agende uma visita com nosso especialista Rodrigo Gonçalves (CRECI J 6949)!`,
-      confiancaExtracao: body.tipoEntrada === "matricula" ? 99.4 : body.tipoEntrada === "audio" ? 97.8 : 98.6,
+        `Agende uma visita com a equipe Casa Nova Imóveis (CRECI J 6949).`,
+      confiancaExtracao: 0, // extração por regras, sem modelo de IA: não há medida de confiança
       origemEntrada: body.tipoEntrada,
       criadoEm: new Date().toISOString(),
       publicadoSite: false,
@@ -680,13 +383,14 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
     if (!imovel?.codigo) {
       return reply.code(400).send({ ok: false, erro: "Dados do imóvel incompletos." });
     }
-    imovel.publicadoSite = true;
+    // Rascunho para revisão: não entra no acervo nem no site (isso é feito em Imóveis, com conferência).
+    imovel.publicadoSite = false;
     STORE_IMOVEIS_CADASTRO_IA.set(imovel.id, imovel);
     return reply.send({
       ok: true,
       id: imovel.id,
       codigo: imovel.codigo,
-      mensagem: "Imóvel salvo no acervo oficial da imobiliária e publicado no site com sucesso!",
+      mensagem: "Rascunho salvo para revisão. Ainda não está no acervo nem no site.",
     });
   });
 
@@ -717,12 +421,12 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
       endereco: vistoria.endereco || "Tangará da Serra/MT",
       tipoVistoria: vistoria.tipoVistoria || "entrada",
       dataHora: new Date().toLocaleString("pt-BR"),
-      vistoriadorNome: vistoria.vistoriadorNome || "Rodrigo Gonçalves",
+      vistoriadorNome: vistoria.vistoriadorNome || "",
       vistoriadorCreci: "CRECI J 6949",
       locatarioNome: vistoria.locatarioNome || "Inquilino Homologado",
-      locatarioCpf: vistoria.locatarioCpf || "069.887.226-61",
+      locatarioCpf: vistoria.locatarioCpf || "",
       locadorNome: vistoria.locadorNome || "Proprietário Registrado",
-      locadorCpf: vistoria.locadorCpf || "049.382.711-09",
+      locadorCpf: vistoria.locadorCpf || "",
       medidorEnergisaUc: vistoria.medidorEnergisaUc || "0827194-2",
       medidorEnergisaLeituraKwh: vistoria.medidorEnergisaLeituraKwh || 15120,
       medidorSamaeHidrometro: vistoria.medidorSamaeHidrometro || "SAM-9901-TGA",
@@ -758,28 +462,9 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
     });
   });
 
-  app.post("/api/locacao/vistorias/:id/assinar", async (req, reply) => {
-    const { id } = req.params as { id: string };
-    const { tipoSignatario } = (req.body || {}) as { tipoSignatario: "locatario" | "locador" };
-    const vistoria = STORE_VISTORIAS.get(id);
-    if (!vistoria) return reply.code(404).send({ ok: false, erro: "Vistoria não encontrada." });
-
-    const hash = `SHA256-${Date.now().toString(16)}-ICP-BRASIL-PADES`;
-    if (tipoSignatario === "locatario") {
-      vistoria.assinaturaLocatario = { dataHora: new Date().toLocaleString("pt-BR"), hashSha256: hash };
-    } else {
-      vistoria.assinaturaLocador = { dataHora: new Date().toLocaleString("pt-BR"), hashSha256: hash };
-    }
-
-    if (vistoria.assinaturaLocatario && vistoria.assinaturaLocador) {
-      vistoria.status = "assinada";
-    }
-
-    return reply.send({
-      ok: true,
-      vistoria,
-      mensagem: `Assinatura digital do ${tipoSignatario} registrada com carimbo do tempo ICP-Brasil!`,
-    });
+  app.post("/api/locacao/vistorias/:id/assinar", async (_req, reply) => {
+    // Sem integração: não finge envio, Pix, assinatura ICP-Brasil nem arquivo da Receita.
+    return reply.code(501).send({ ok: false, erro: ROTAS_PENDENCIAS_SEM_INTEGRACAO[0]?.mensagem });
   });
 
   // =========================================================================
@@ -822,7 +507,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
       comissaoTotal: 51000,
       splitCaptadorPct: b.splitCaptadorPct || 50,
       splitVendedorPct: b.splitVendedorPct || 50,
-      corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
+      corretorCaptador: "Casa Nova Imóveis (CRECI J 6949)",
       status: "disponivel",
       dataLiberacao: new Date().toISOString().split("T")[0] || "2026-11-17",
     };
@@ -985,7 +670,19 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
     let totalKm = 0;
     let totalMin = 0;
     const ordemOtimizada = codigos.map((cod, idx) => {
-      const dados = mapaImoveis[cod] || {
+      const dados: {
+        titulo: string;
+        bairro: string;
+        endereco: string;
+        kmTrecho: number;
+        minTrecho: number;
+        valorVenda?: number;
+        fotoFachada?: string;
+        quartos?: number;
+        suites?: number;
+        vagas?: number;
+        gavetaClaviculario?: string;
+      } = mapaImoveis[cod] || {
         titulo: `Imóvel ${cod}`,
         bairro: "Tangará da Serra",
         endereco: "Endereço cadastrado",
@@ -1011,7 +708,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
         suites: dados.suites,
         vagas: dados.vagas,
         gavetaClaviculario: dados.gavetaClaviculario,
-        statusTrecho: idx === 0 ? "a_caminho" : "aguardando",
+        statusTrecho: (idx === 0 ? "a_caminho" : "aguardando") as "a_caminho" | "aguardando",
         checklist: {
           chavesRetiradas: true,
           proprietarioNotificado: true,
@@ -1023,8 +720,8 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
 
     const roteiro: RoteiroVisitaOtimizado = {
       id: `rot-${Date.now()}`,
-      clienteNome: b.clienteNome || "Lucas dos Passos Silva",
-      clienteTelefone: b.clienteTelefone || "+55 (65) 99877-3311",
+      clienteNome: b.clienteNome || "",
+      clienteTelefone: b.clienteTelefone || "",
       dataVisita: b.dataVisita || "2026-11-18",
       pontoPartida,
       imoveisOrdemOtimizada: ordemOtimizada,
@@ -1156,67 +853,22 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
     });
   });
 
-  app.post("/api/locacao/regua-dimob/disparar-acao", async (req, reply) => {
-    const { contratoId, acao } = req.body as { contratoId: string; acao: string };
-    const c = STORE_CONTRATOS_REGUA.get(contratoId);
-    if (!c) return reply.code(404).send({ ok: false, erro: "Contrato não encontrado." });
-
-    const nsu = `NSU-WA-${Date.now().toString(16).toUpperCase()}`;
-    return reply.send({
-      ok: true,
-      contrato: c,
-      nsuDisparo: nsu,
-      mensagem: `Ação '${acao}' executada via WhatsApp para o locatário ${c.locatarioNome} com sucesso!`,
-    });
+  app.post("/api/locacao/regua-dimob/disparar-acao", async (_req, reply) => {
+    // Sem integração: não finge envio, Pix, assinatura ICP-Brasil nem arquivo da Receita.
+    return reply.code(501).send({ ok: false, erro: ROTAS_PENDENCIAS_SEM_INTEGRACAO[1]?.mensagem });
   });
 
-  app.post("/api/locacao/regua-dimob/repassar-proprietario", async (req, reply) => {
-    const { contratoId } = req.body as { contratoId: string };
-    const c = STORE_CONTRATOS_REGUA.get(contratoId);
-    if (!c) return reply.code(404).send({ ok: false, erro: "Contrato não encontrado." });
-
-    c.statusRepasseProprietario = "repassado_pix";
-    c.comprovanteRepassePixNsu = `PIX-BACEN-${Date.now().toString(36).toUpperCase()}`;
-
-    return reply.send({
-      ok: true,
-      contrato: c,
-      mensagem: `Repasse líquido de R$ ${c.valorRepasseLiquido.toLocaleString("pt-BR")},00 efetuado via Pix para ${c.locadorNome}!`,
-    });
+  app.post("/api/locacao/regua-dimob/repassar-proprietario", async (_req, reply) => {
+    // Sem integração: não finge envio, Pix, assinatura ICP-Brasil nem arquivo da Receita.
+    return reply.code(501).send({ ok: false, erro: ROTAS_PENDENCIAS_SEM_INTEGRACAO[2]?.mensagem });
   });
 
   // =========================================================================
   // 7. DIMOB OFICIAL RECEITA FEDERAL (ARQUIVO .TXT VALIDO)
   // =========================================================================
   app.get("/api/locacao/regua-dimob/dimob-txt", async (_req, reply) => {
-    const anoBase = 2026;
-    const cnpjDeclarante = "31.442.890/0001-92";
-    const cnpjLimpo = cnpjDeclarante.replace(/\D/g, "");
-    const razaoSocial = "CASA NOVA IMOVEIS E CONSTRUTORA LTDA";
-    const cpfResponsavel = "04938271109";
-
-    // Formato oficial IN RFB
-    let txt = `DIMOB|${anoBase}|${cnpjLimpo}|${razaoSocial}|${cpfResponsavel}|ORIGINAL\r\n`;
-
-    let totalLinhas = 1;
-    for (const c of STORE_CONTRATOS_REGUA.values()) {
-      const cpfLocador = c.locadorCpf.replace(/\D/g, "");
-      const cpfLocatario = c.locatarioCpf.replace(/\D/g, "");
-      const rendBruto = c.valorAluguel * 12;
-      const comissao = c.valorTaxaAdm * 12;
-      const irrf = 0;
-
-      // Registro R02 (Locação)
-      txt += `R02|${c.contratoCodigo}|${cpfLocador}|${c.locadorNome}|${cpfLocatario}|${c.locatarioNome}|${rendBruto.toFixed(2)}|${comissao.toFixed(2)}|${irrf.toFixed(2)}|${c.imovelCodigo}\r\n`;
-      totalLinhas++;
-    }
-
-    // Registro T9 (Totalizador)
-    txt += `T9|${totalLinhas + 1}|FINAL_LOTE_DIMOB_RFB\r\n`;
-
-    reply.header("Content-Type", "text/plain; charset=iso-8859-1");
-    reply.header("Content-Disposition", `attachment; filename="DIMOB_${anoBase}_CASANOVA.txt"`);
-    return reply.send(txt);
+    // Sem integração: não finge envio, Pix, assinatura ICP-Brasil nem arquivo da Receita.
+    return reply.code(501).send({ ok: false, erro: ROTAS_PENDENCIAS_SEM_INTEGRACAO[3]?.mensagem });
   });
 
   // =========================================================================
@@ -1259,7 +911,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
       },
       {
         papel: "Corretor Captador",
-        nome: b.corretorCaptadorNome || "Rodrigo Gonçalves",
+        nome: b.corretorCaptadorNome || "Corretor captador",
         creci: "CRECI J 6949",
         percentual: temParceiro ? 25 : 25,
         valorBruto: comissaoTotal * 0.25,
@@ -1272,7 +924,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
       },
       {
         papel: temParceiro ? "Parceiro Co-corretagem" : "Corretor Vendedor",
-        nome: temParceiro ? b.parceiroExternoNome! : b.corretorVendedorNome || "Lucas dos Passos",
+        nome: temParceiro ? b.parceiroExternoNome! : b.corretorVendedorNome || "Corretor vendedor",
         creci: temParceiro ? "CRECI-MT 11452" : "CRECI-MT 14220",
         percentual: temParceiro ? 25 : 25,
         valorBruto: comissaoTotal * 0.25,
@@ -1304,5 +956,77 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
       rateio: novoRateio,
       mensagem: "Rateio de comissão calculado e recibos RPA gerados com sucesso!",
     });
+  });
+}
+
+/**
+ * Rotas de pendências da imobiliária atrás da sessão da equipe (antes respondiam sem login, inclusive com CPF e
+ * telefone). Leitura exige a permissão de leitura do módulo; gravação, a de gravação. Régua, repasse, DIMOB e
+ * rateio são financeiros (`portal.financeiro`).
+ *
+ * Ações que diziam ter falado com WhatsApp, Pix, ICP-Brasil ou Receita sem integração devolvem 501 e dizem onde
+ * fazer de verdade, até a integração existir (mesmo critério do ERP).
+ */
+const PERMISSOES_PENDENCIAS: Array<{ rota: RegExp; ler: string; gravar: string }> = [
+  {
+    rota: /^\/api\/imoveis\/cadastro-inteligente-ia(\/|$)/,
+    ler: "imobiliaria.ler",
+    gravar: "imobiliaria.imovel.gravar",
+  },
+  { rota: /^\/api\/locacao\/vistorias(\/|$)/, ler: "imobiliaria.ler", gravar: "imobiliaria.imovel.gravar" },
+  { rota: /^\/api\/mercado\/parcerias(\/|$)/, ler: "crm.ler", gravar: "crm.comercial.gravar" },
+  { rota: /^\/api\/crm\/roleta-leads(\/|$)/, ler: "crm.ler", gravar: "crm.comercial.gravar" },
+  { rota: /^\/api\/crm\/visitas-roteiro(\/|$)/, ler: "crm.ler", gravar: "crm.comercial.gravar" },
+  { rota: /^\/api\/locacao\/regua-dimob(\/|$)/, ler: "portal.financeiro", gravar: "portal.financeiro" },
+  { rota: /^\/api\/contratos\/rateio-comissoes(\/|$)/, ler: "portal.financeiro", gravar: "portal.financeiro" },
+];
+
+export const ROTAS_PENDENCIAS_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: string }> = [
+  {
+    metodo: "POST",
+    rota: /^\/api\/locacao\/vistorias\/[^/]+\/assinar$/,
+    mensagem:
+      "A assinatura da vistoria ainda não usa o motor de assinatura da plataforma. Gere o laudo e assine em Documentos > Assinaturas eletrônicas.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/locacao\/regua-dimob\/disparar-acao$/,
+    mensagem:
+      "Nenhuma mensagem foi enviada: a régua ainda não está ligada ao WhatsApp oficial nem ao provedor de cobrança. Envie pelo Atendimento.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/locacao\/regua-dimob\/repassar-proprietario$/,
+    mensagem:
+      "Nenhum Pix foi feito: registre o repasse em Portal e financeiro > Contas a pagar (revisão por outra pessoa e pagamento no banco).",
+  },
+  {
+    metodo: "GET",
+    rota: /^\/api\/locacao\/regua-dimob\/dimob-txt$/,
+    mensagem:
+      "A DIMOB ainda não é gerada a partir dos contratos e repasses reais. Use o programa oficial da Receita até a integração.",
+  },
+];
+
+export async function registrarRotasPendenciasImobiliariaProtegido(
+  app: FastifyInstance,
+  sessao: (autorizacao: string | undefined) => Promise<{ permissoes: string[] } | null>,
+): Promise<void> {
+  await app.register(async (r) => {
+    r.addHook("onRequest", async (req, reply) => {
+      const caminho = req.url.split("?")[0] ?? "";
+      const regra = PERMISSOES_PENDENCIAS.find((x) => x.rota.test(caminho));
+      if (!regra) return;
+      const s = await sessao(req.headers.authorization);
+      if (!s) return reply.code(401).send({ ok: false, erro: "Entre no painel da equipe." });
+      const precisa = req.method === "GET" ? regra.ler : regra.gravar;
+      if (!s.permissoes.includes(precisa))
+        return reply.code(403).send({ ok: false, erro: `Seu perfil não tem a permissão ${precisa}.` });
+      const semIntegracao = ROTAS_PENDENCIAS_SEM_INTEGRACAO.find(
+        (x) => x.metodo === req.method && x.rota.test(caminho),
+      );
+      if (semIntegracao) return reply.code(501).send({ ok: false, erro: semIntegracao.mensagem });
+    });
+    await registrarRotasPendenciasImobiliaria(r);
   });
 }
