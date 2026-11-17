@@ -23,10 +23,7 @@ export const pessoas = pessoasSchema.table(
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [
-    uniqueIndex("pessoa_documento_unico").on(t.tenantId, t.documento),
-    index("pessoa_id_global").on(t.idGlobal),
-  ],
+  (t) => [uniqueIndex("pessoa_documento_unico").on(t.tenantId, t.documento), index("pessoa_id_global").on(t.idGlobal)],
 );
 
 export const tipoContato = pessoasSchema.enum("tipo_contato", ["whatsapp", "celular", "fixo", "email"]);
@@ -36,7 +33,9 @@ export const contatos = pessoasSchema.table(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     tenantId: uuid("tenant_id").notNull(),
-    pessoaId: uuid("pessoa_id").notNull().references(() => pessoas.id),
+    pessoaId: uuid("pessoa_id")
+      .notNull()
+      .references(() => pessoas.id),
     tipo: tipoContato("tipo").notNull(),
     valor: text("valor").notNull(),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
@@ -61,7 +60,9 @@ export const vinculos = pessoasSchema.table(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     tenantId: uuid("tenant_id").notNull(),
-    pessoaId: uuid("pessoa_id").notNull().references(() => pessoas.id),
+    pessoaId: uuid("pessoa_id")
+      .notNull()
+      .references(() => pessoas.id),
     empresaId: uuid("empresa_id").notNull(),
     papel: papelVinculo("papel").notNull(),
     desde: timestamp("desde", { withTimezone: true }).notNull().defaultNow(),

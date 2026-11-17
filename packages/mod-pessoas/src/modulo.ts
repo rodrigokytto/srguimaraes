@@ -30,6 +30,7 @@ import { ErroRegra } from "./jsonlogic.ts";
 import { ferramentaBuscarCliente, pessoasRouterLegado } from "./legado.ts";
 import { ErroDadoSaude } from "./lgpd.ts";
 import { type AcervoParaPessoas, criteriosBusca, paraAderencia } from "./perfil-busca.ts";
+import { REDES_SOCIAIS } from "./perfis-sociais.ts";
 import { CAMPOS_SEGMENTO } from "./scores.ts";
 import { FINALIDADES, NOME_SERVICO_VINCULOS, type ServicoVinculos } from "./tipos.ts";
 
@@ -198,6 +199,34 @@ export function criarModuloPessoas(config: ConfigPessoas) {
             cnpjsConsultados: config.consultarCnpj ? cnpjs.length : 0,
           };
         }),
+      perfilSocial: router({
+        listar: procedimentoComPermissao("pessoas.ver_dados_completos")
+          .input(z.object({ pessoaId: id }))
+          .query(({ ctx, input }) => regra(() => servico.perfisSociais(ctx.tenantId, input.pessoaId))),
+        registrar: procedimentoComPermissao("pessoas.ver_dados_completos")
+          .input(
+            z.object({
+              pessoaId: id,
+              empresaId: id.optional(),
+              rede: z.enum(Object.keys(REDES_SOCIAIS) as [keyof typeof REDES_SOCIAIS]),
+              usuario: z.string().trim().min(2).max(200),
+              autorizado: z.literal(true),
+            }),
+          )
+          .mutation(({ ctx, input }) => {
+            if (!tem(ctx, "pessoas.gravar"))
+              throw new TRPCError({ code: "FORBIDDEN", message: "Exige pessoas.gravar." });
+            const { pessoaId, ...entrada } = input;
+            return regra(() => servico.registrarPerfilSocial(ctx.tenantId, pessoaId, entrada, autor(ctx)));
+          }),
+        remover: procedimentoComPermissao("pessoas.ver_dados_completos")
+          .input(z.object({ pessoaId: id, perfilId: id }))
+          .mutation(({ ctx, input }) => {
+            if (!tem(ctx, "pessoas.gravar"))
+              throw new TRPCError({ code: "FORBIDDEN", message: "Exige pessoas.gravar." });
+            return regra(() => servico.removerPerfilSocial(ctx.tenantId, input.pessoaId, input.perfilId, autor(ctx)));
+          }),
+      }),
       preferencia: router({
         registrar: procedimentoComPermissao("pessoas.ver_dados_completos")
           .input(

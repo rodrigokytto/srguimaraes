@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unificarCadastros, type CadastroOrigem } from "./unificacao.ts";
+import { type CadastroOrigem, unificarCadastros } from "./unificacao.ts";
 
 const id = (ids: string[]) => `g:${ids[0]}`;
 
@@ -11,7 +11,11 @@ describe("unificação de cadastros entre empresas", () => {
     ];
     const r = unificarCadastros(cadastros, id);
     expect(r.grupos).toHaveLength(1);
-    expect(r.grupos[0]).toMatchObject({ empresas: ["imobiliaria", "otica"], documento: "52998224725", regras: ["documento"] });
+    expect(r.grupos[0]).toMatchObject({
+      empresas: ["imobiliaria", "otica"],
+      documento: "52998224725",
+      regras: ["documento"],
+    });
   });
 
   it("junta por telefone + primeiro nome quando falta documento", () => {
@@ -41,8 +45,20 @@ describe("unificação de cadastros entre empresas", () => {
   it("vira conflito quando o mesmo e-mail aparece com CPFs diferentes", () => {
     const r = unificarCadastros(
       [
-        { id: "imob:1", empresaId: "imobiliaria", nome: "Carlos Souza", documento: "529.982.247-25", email: "familia@exemplo.com" },
-        { id: "emp:1", empresaId: "empreiteira", nome: "Carla Souza", documento: "111.444.777-35", email: "Familia@Exemplo.com" },
+        {
+          id: "imob:1",
+          empresaId: "imobiliaria",
+          nome: "Carlos Souza",
+          documento: "529.982.247-25",
+          email: "familia@exemplo.com",
+        },
+        {
+          id: "emp:1",
+          empresaId: "empreiteira",
+          nome: "Carla Souza",
+          documento: "111.444.777-35",
+          email: "Familia@Exemplo.com",
+        },
       ],
       id,
     );
@@ -54,10 +70,22 @@ describe("unificação de cadastros entre empresas", () => {
   it("encadeia regras: e-mail liga um cadastro sem CPF a um grupo com CPF", () => {
     const r = unificarCadastros(
       [
-        { id: "otica:1", empresaId: "otica", nome: "Mariana Alves", documento: "52998224725", email: "mari@exemplo.com" },
+        {
+          id: "otica:1",
+          empresaId: "otica",
+          nome: "Mariana Alves",
+          documento: "52998224725",
+          email: "mari@exemplo.com",
+        },
         { id: "imob:9", empresaId: "imobiliaria", nome: "Mariana", email: "mari@exemplo.com" },
         { id: "emp:3", empresaId: "empreiteira", nome: "Mariana Alves", telefones: ["65 99876-5432"] },
-        { id: "imob:10", empresaId: "imobiliaria", nome: "Mariana Alves", email: "mari@exemplo.com", telefones: ["65 99876-5432"] },
+        {
+          id: "imob:10",
+          empresaId: "imobiliaria",
+          nome: "Mariana Alves",
+          email: "mari@exemplo.com",
+          telefones: ["65 99876-5432"],
+        },
       ],
       id,
     );

@@ -15,6 +15,7 @@
 import { createHash } from "node:crypto";
 import { lerPreferencias, situacaoConsentimentos } from "./apoio-venda.ts";
 import { mascararEmail, mascararTelefone } from "./lgpd.ts";
+import { lerPerfisSociais } from "./perfis-sociais.ts";
 import type { Consentimento360, Evento360, RegistroFonte, Vinculo360 } from "./tipos.ts";
 
 export type TipoNoGrafo =
@@ -224,6 +225,26 @@ export function montarGrafoRelacionamento(e: {
       fonte: `Declarado (${p.origemRotulo}) · registrado por ${p.registradaPor}`,
       em: p.registradaEm,
       baseLegal: "Informação dada pelo titular para o atendimento.",
+    });
+  }
+
+  // Perfis em redes sociais que o próprio titular informou e autorizou para atendimento.
+  for (const p of lerPerfisSociais(eventos)) {
+    const id = no({
+      id: `rs:${p.id}`,
+      tipo: "canal_social",
+      rotulo: `${p.redeNome}: ${e.completo ? `@${p.usuario}` : `@${p.usuario.slice(0, 2)}***`}`,
+      detalhe: "informado pelo titular",
+      tom: "neutro",
+    });
+    ligar({
+      de: T,
+      para: id,
+      rotulo: "perfil informado",
+      categoria: "rede_social_propria",
+      fonte: `Declarado ao atendimento · registrado por ${p.registradoPor}`,
+      em: p.registradoEm,
+      baseLegal: "Informado e autorizado pelo titular para contato e atendimento; não é usado para crédito.",
     });
   }
 

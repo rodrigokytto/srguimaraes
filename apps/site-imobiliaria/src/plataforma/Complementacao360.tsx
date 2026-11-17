@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import PerfisSociaisInformados from "./PerfisSociaisInformados";
 
 const ROTULOS: Record<string, string> = {
   documento: "Documento válido",
@@ -374,6 +375,8 @@ function ApoioVenda({
           {aviso.texto}
         </p>
       )}
+
+      <PerfisSociaisInformados pessoaId={pessoaId} empresaId={empresaId} podeGravar={p.podeGravarPreferencias} />
 
       {p.bairrosReferencia.length > 0 && (
         <>

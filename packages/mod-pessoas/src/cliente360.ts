@@ -46,6 +46,15 @@ import {
   mascararTelefone,
 } from "./lgpd.ts";
 import { completude, validarCriterios } from "./perfil-busca.ts";
+import {
+  CANAL_PERFIL_SOCIAL,
+  ErroPerfilSocial,
+  lerPerfisSociais,
+  normalizarUsuario,
+  REDES_SOCIAIS,
+  type RedeSocial,
+  referenciaPerfilSocial,
+} from "./perfis-sociais.ts";
 import { decidirPar, LIMIARES } from "./pontuacao.ts";
 import {
   calcularScores,
@@ -1783,6 +1792,78 @@ export class ServicoCliente360 {
       });
       await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
       return { id, pessoaId };
+    });
+  }
+
+  /**
+   * Perfil em rede social informado pelo titular, com a autorização dele para contato e atendimento.
+   * Nunca é procurado pela plataforma; não serve para crédito.
+   */
+  async registrarPerfilSocial(
+    tenantId: string,
+    pessoaIdPedido: string,
+    entrada: { rede: string; usuario: string; autorizado: boolean; empresaId?: string },
+    autor: string,
+  ) {
+    if (!Object.hasOwn(REDES_SOCIAIS, entrada.rede)) throw new ErroCliente360("Rede social inválida.");
+    if (entrada.autorizado !== true)
+      throw new ErroCliente360("Registre só o perfil que o titular informou e autorizou usar no atendimento.");
+    const rede = entrada.rede as RedeSocial;
+    let usuario: string;
+    try {
+      usuario = normalizarUsuario(rede, entrada.usuario);
+    } catch (e) {
+      throw new ErroCliente360(e instanceof ErroPerfilSocial ? e.message : "Usuário inválido.");
+    }
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const d = await this.dados(tx, pessoaId);
+      const ativos = d.registros
+        .filter((r) => !r.anonimizadoEm)
+        .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+      if (!ativos.length) throw new ErroCliente360("Pessoa sem cadastro ativo para registrar o perfil.");
+      const situacao = situacaoConsentimentos(d.consentimentos, d.registros).atendimento;
+      if (situacao === "revogado" || situacao === "negado")
+        throw new ErroCliente360("O titular recusou atendimento; o perfil não pode ser registrado.");
+      const perfis = lerPerfisSociais(d.eventos);
+      if (perfis.some((p) => p.rede === rede && p.usuario.toLowerCase() === usuario.toLowerCase()))
+        throw new ErroCliente360("Este perfil já está registrado.");
+      if (perfis.length >= 12) throw new ErroCliente360("Limite de 12 perfis por pessoa.");
+      const empresas = new Set(ativos.map((r) => r.empresaId));
+      if (!entrada.empresaId && empresas.size > 1)
+        throw new ErroCliente360("Selecione a empresa responsável pelo atendimento.");
+      const registro = ativos.find((r) => !entrada.empresaId || r.empresaId === entrada.empresaId);
+      if (!registro) throw new ErroCliente360("Empresa sem cadastro ativo para esta pessoa.");
+      const id = await this.inserirEvento(tx, tenantId, registro, {
+        tipo: "atendimento",
+        ocorridoEm: this.agora().toISOString(),
+        canal: CANAL_PERFIL_SOCIAL,
+        referencia: referenciaPerfilSocial(rede, autor),
+        resumo: usuario,
+      });
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      return { id, pessoaId };
+    });
+  }
+
+  async perfisSociais(tenantId: string, pessoaIdPedido: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      return lerPerfisSociais((await this.dados(tx, pessoaId)).eventos);
+    });
+  }
+
+  /** Retira o perfil a pedido do titular: o usuário é apagado, o evento fica na auditoria. */
+  async removerPerfilSocial(tenantId: string, pessoaIdPedido: string, eventoId: string, autor: string) {
+    z.string().uuid().parse(eventoId);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const d = await this.dados(tx, pessoaId);
+      if (!lerPerfisSociais(d.eventos).some((p) => p.id === eventoId))
+        throw new ErroCliente360("Perfil não encontrado para esta pessoa.");
+      await tx.apagarResumoEvento(eventoId);
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      return { ok: true };
     });
   }
 

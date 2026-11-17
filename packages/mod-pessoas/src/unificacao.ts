@@ -45,14 +45,7 @@ export interface ResultadoUnificacao {
 }
 
 function primeiroNome(nome: string): string {
-  return (
-    nome
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .trim()
-      .toLowerCase()
-      .split(/\s+/)[0] ?? ""
-  );
+  return nome.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase().split(/\s+/)[0] ?? "";
 }
 
 /** Union-find simples com registro da regra que uniu cada par. */
@@ -127,7 +120,10 @@ export function unificarCadastros(
     const docA = documentoDoGrupo(outro);
     const docB = documentoDoGrupo(id);
     if (docA && docB && docA !== docB) {
-      conflitos.push({ cadastros: [outro, id], motivo: `Mesmo ${regra === "email" ? "e-mail" : "telefone"} com documentos diferentes` });
+      conflitos.push({
+        cadastros: [outro, id],
+        motivo: `Mesmo ${regra === "email" ? "e-mail" : "telefone"} com documentos diferentes`,
+      });
       return;
     }
     conjuntos.unir(outro, id, regra);
@@ -169,9 +165,7 @@ export function unificarCadastros(
     };
   });
 
-  const comDocumentoNoGrupo = new Set(
-    grupos.filter((g) => g.documento !== null).flatMap((g) => g.cadastros),
-  );
+  const comDocumentoNoGrupo = new Set(grupos.filter((g) => g.documento !== null).flatMap((g) => g.cadastros));
   return {
     grupos,
     conflitos,

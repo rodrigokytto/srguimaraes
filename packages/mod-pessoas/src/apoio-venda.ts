@@ -150,7 +150,7 @@ export function montarApoioVenda(e: EntradaApoioVenda) {
   const preferencias = lerPreferencias(eventos);
   // "cadastro" é a chegada do registro pela integração, não uma conversa com a pessoa.
   const historico = eventos
-    .filter((x) => x.canal !== CANAL_PREFERENCIA && x.tipo !== "cadastro")
+    .filter((x) => x.canal !== CANAL_PREFERENCIA && x.canal !== "perfil_social_declarado" && x.tipo !== "cadastro")
     .sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm));
   const empresas = new Map(registros.map((r) => [r.empresaId, { nome: r.empresaNome, tipo: r.empresaTipo }]));
   const contagem = new Map<string, number>();
