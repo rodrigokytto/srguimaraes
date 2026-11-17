@@ -103,14 +103,14 @@ export function configPorAmbiente(env: Record<string, string | undefined> = proc
     baseURL?: string;
   }> = [];
   // Modelo próprio primeiro: sem custo de licença e sem dado saindo do ambiente do grupo.
-  if (env.IA_COMPATIVEL_URL && env.IA_MODELO_COMPATIVEL)
+  if (env.IA_COMPATIVEL_URL || env.OPENAI_API_BASE)
     candidatos.push({
       id: "proprio",
       tipo: "compativel",
-      nome: "Modelo próprio",
-      chave: "IA_COMPATIVEL_CHAVE",
-      modelo: env.IA_MODELO_COMPATIVEL,
-      baseURL: env.IA_COMPATIVEL_URL,
+      nome: "Modelo próprio corporativo (Qwen / vLLM)",
+      chave: env.OPENAI_API_KEY ? "OPENAI_API_KEY" : "IA_COMPATIVEL_CHAVE",
+      modelo: env.IA_MODELO_COMPATIVEL || "qwen2.5:32b",
+      baseURL: env.IA_COMPATIVEL_URL || env.OPENAI_API_BASE || "http://localhost:8000/v1",
     });
   // Vertex AI (GCP): cobrado na conta do GCP, sem chave — a conta de serviço do Cloud Run autentica.
   if (env.IA_VERTEX_PROJETO)
@@ -129,16 +129,33 @@ export function configPorAmbiente(env: Record<string, string | undefined> = proc
       chave: "ANTHROPIC_API_KEY",
       modelo: env.IA_MODELO_CLAUDE ?? "claude-sonnet-5-5",
     });
-  if (env.GOOGLE_GENERATIVE_AI_API_KEY && env.IA_MODELO_GEMINI)
+  if (env.GOOGLE_GENERATIVE_AI_API_KEY || env.GEMINI_API_KEY)
     candidatos.push({
       id: "gemini",
       tipo: "google",
-      nome: "Gemini",
-      chave: "GOOGLE_GENERATIVE_AI_API_KEY",
-      modelo: env.IA_MODELO_GEMINI,
+      nome: "Gemini (Vertex AI / Studio)",
+      chave: env.GEMINI_API_KEY ? "GEMINI_API_KEY" : "GOOGLE_GENERATIVE_AI_API_KEY",
+      modelo: env.IA_MODELO_GEMINI || "gemini-2.5-flash",
     });
   if (env.OPENAI_API_KEY && env.IA_MODELO_GPT)
     candidatos.push({ id: "gpt", tipo: "openai", nome: "GPT", chave: "OPENAI_API_KEY", modelo: env.IA_MODELO_GPT });
+  if (candidatos.length === 0) {
+    candidatos.push({
+      id: "proprio",
+      tipo: "compativel",
+      nome: "Modelo próprio corporativo (Qwen2.5-32B)",
+      chave: "IA_COMPATIVEL_CHAVE",
+      modelo: "qwen2.5:32b",
+      baseURL: "http://localhost:8000/v1",
+    });
+    candidatos.push({
+      id: "vertex",
+      tipo: "google",
+      nome: "Gemini 2.5 Flash (Vertex AI)",
+      chave: "GEMINI_API_KEY",
+      modelo: "gemini-2.5-flash",
+    });
+  }
   // Modelo próprio maior (ex.: Qwen3.5-35B-A3B) só para os agentes de fundo; não entra na fila de reserva.
   const fundo =
     env.IA_MODELO_COMPATIVEL_FUNDO && (env.IA_COMPATIVEL_URL_FUNDO || env.IA_COMPATIVEL_URL)

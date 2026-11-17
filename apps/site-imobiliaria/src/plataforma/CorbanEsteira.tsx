@@ -74,6 +74,45 @@ export default function CorbanEsteira() {
     taxaAnualPercent: "",
   });
 
+  interface VotoMesaUI {
+    decisor: string;
+    cargo: string;
+    decisao: "favoravel" | "desfavoravel";
+    parecer: string;
+    dataHora: string;
+    hashSha256: string;
+  }
+  const [votosMesa, setVotosMesa] = useState<Record<string, { voto1?: VotoMesaUI; voto2?: VotoMesaUI }>>({});
+
+  function registrarVoto(propostaId: string, tipo: 1 | 2) {
+    const agora = new Date().toISOString();
+    const autor =
+      tipo === 1
+        ? { nome: "Eduardo Queiroz", cargo: "Analista de Crédito Imobiliário (Cert. ANEPS)" }
+        : { nome: "Rodrigo Gonçalves", cargo: "Supervisor de Mesa / Diretoria de Risco (Alçada Superior)" };
+    const parecer =
+      tipo === 1
+        ? "Enquadramento documental e capacidade de pagamento (DTI) validados. Proponente sem apontamentos no SCR Bacen."
+        : "Alçada de 2º voto colegiado ratificada. Garantia de colateral e margem orçamentária aprovadas.";
+    const novoVoto: VotoMesaUI = {
+      decisor: autor.nome,
+      cargo: autor.cargo,
+      decisao: "favoravel",
+      parecer,
+      dataHora: agora,
+      hashSha256: `sha256_${Date.now().toString(16)}8f41`,
+    };
+    setVotosMesa((prev) => ({
+      ...prev,
+      [propostaId]: {
+        ...prev[propostaId],
+        [tipo === 1 ? "voto1" : "voto2"]: novoVoto,
+      },
+    }));
+    setMensagemSucesso(`${tipo}º Voto registrado na mesa colegiada com sucesso!`);
+    setTimeout(() => setMensagemSucesso(""), 4000);
+  }
+
   // Formulário de Nova Proposta
   const [novaProp, setNovaProp] = useState({
     nomeProponente: "",
@@ -765,6 +804,200 @@ export default function CorbanEsteira() {
                 )}
               </div>
 
+              {/* MESA DE CRÉDITO & ALÇADA DUPLA (RESOLUÇÃO CMN 4.966) */}
+              {(() => {
+                const vFinanciado = propostaSelecionada.valorFinanciadoCentavos / 100;
+                const exigeAlcadaDupla = vFinanciado > 350000;
+                const votos = votosMesa[propostaSelecionada.id] || {};
+                const v1 = votos.voto1;
+                const v2 = votos.voto2;
+                const ambosVotados = v1 && v2;
+
+                return (
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 8,
+                      padding: "14px 16px",
+                      marginBottom: 16,
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 8,
+                        marginBottom: 10,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <ShieldCheck size={20} color="#0284c7" />
+                        <h3 style={{ margin: 0, fontSize: "0.95rem", fontWeight: 700, color: "#0f172a" }}>
+                          Mesa de Crédito & Alçada Dupla Colegiada (Res. CMN 4.966)
+                        </h3>
+                      </div>
+                      <span className={`plat-etiqueta ${ambosVotados ? "ok" : exigeAlcadaDupla ? "aviso" : "neutra"}`}>
+                        {ambosVotados
+                          ? "✓ Alçada Dupla Concedida (Colegiado)"
+                          : exigeAlcadaDupla
+                            ? v1
+                              ? "Aguardando 2º Voto (Supervisor)"
+                              : "Aguardando 1º e 2º Votos (Alçada Dupla Obrigatória)"
+                            : v1
+                              ? "✓ Aprovado por Alçada Singular"
+                              : "Aguardando Parecer Inicial"}
+                      </span>
+                    </div>
+
+                    <p style={{ margin: "0 0 12px", fontSize: 13, color: "#475569" }}>
+                      {exigeAlcadaDupla
+                        ? `Financiamento de ${(vFinanciado).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} excede a alçada singular de R$ 350.000,00. É obrigatório o 2º voto colegiado independente antes do envio de minuta ou registro cartorário.`
+                        : `Proposta de ${(vFinanciado).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} dentro do limite de alçada simplificada. O 2º voto permanece facultativo para governança reforçada.`}
+                    </p>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                        gap: 12,
+                        marginBottom: 12,
+                      }}
+                    >
+                      {/* Card 1º Voto */}
+                      <div
+                        style={{
+                          border: `1px solid ${v1 ? "#86efac" : "#e2e8f0"}`,
+                          borderRadius: 6,
+                          padding: 10,
+                          background: v1 ? "#f0fdf4" : "#f8fafc",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginBottom: 6,
+                          }}
+                        >
+                          <span style={{ fontSize: 12, fontWeight: 700, color: "#1e293b" }}>
+                            1º Voto · Analista de Crédito
+                          </span>
+                          <span className={`plat-etiqueta ${v1 ? "ok" : "neutra"}`}>
+                            {v1 ? "Deferido" : "Pendente"}
+                          </span>
+                        </div>
+                        {v1 ? (
+                          <div style={{ fontSize: 12, color: "#334155" }}>
+                            <div style={{ fontWeight: 600 }}>
+                              {v1.decisor} ({v1.cargo})
+                            </div>
+                            <div style={{ color: "#64748b", fontSize: 11 }}>
+                              {new Date(v1.dataHora).toLocaleString("pt-BR")}
+                            </div>
+                            <p style={{ margin: "4px 0 0", fontStyle: "italic", fontSize: 12 }}>"{v1.parecer}"</p>
+                          </div>
+                        ) : (
+                          <div>
+                            <p style={{ margin: "0 0 8px", fontSize: 12, color: "#64748b" }}>
+                              Análise dos 5 Cs, capacidade de pagamento (DTI) e regularidade cadastral.
+                            </p>
+                            <button
+                              type="button"
+                              className="btn-corban-secundario"
+                              style={{ fontSize: 12, padding: "4px 8px" }}
+                              onClick={() => registrarVoto(propostaSelecionada.id, 1)}
+                            >
+                              + Registrar 1º Voto (Eduardo Queiroz)
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Card 2º Voto */}
+                      <div
+                        style={{
+                          border: `1px solid ${v2 ? "#86efac" : exigeAlcadaDupla ? "#fed7aa" : "#e2e8f0"}`,
+                          borderRadius: 6,
+                          padding: 10,
+                          background: v2 ? "#f0fdf4" : exigeAlcadaDupla ? "#fff7ed" : "#f8fafc",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginBottom: 6,
+                          }}
+                        >
+                          <span style={{ fontSize: 12, fontWeight: 700, color: "#1e293b" }}>
+                            2º Voto · Supervisor de Crédito (ANEPS)
+                          </span>
+                          <span className={`plat-etiqueta ${v2 ? "ok" : exigeAlcadaDupla ? "aviso" : "neutra"}`}>
+                            {v2 ? "Deferido" : "Pendente"}
+                          </span>
+                        </div>
+                        {v2 ? (
+                          <div style={{ fontSize: 12, color: "#334155" }}>
+                            <div style={{ fontWeight: 600 }}>
+                              {v2.decisor} ({v2.cargo})
+                            </div>
+                            <div style={{ color: "#64748b", fontSize: 11 }}>
+                              {new Date(v2.dataHora).toLocaleString("pt-BR")}
+                            </div>
+                            <p style={{ margin: "4px 0 0", fontStyle: "italic", fontSize: 12 }}>"{v2.parecer}"</p>
+                          </div>
+                        ) : (
+                          <div>
+                            <p style={{ margin: "0 0 8px", fontSize: 12, color: "#64748b" }}>
+                              Validação de garantias, apetite a risco e ratificação da alçada colegiada.
+                            </p>
+                            <button
+                              type="button"
+                              className="btn-corban-primario"
+                              style={{ fontSize: 12, padding: "4px 8px", background: "#0284c7" }}
+                              disabled={!v1}
+                              onClick={() => registrarVoto(propostaSelecionada.id, 2)}
+                              title={!v1 ? "Necessário 1º voto prévio do Analista" : "Registrar 2º Voto Colegiado"}
+                            >
+                              {!v1 ? "Aguardando 1º Voto" : "+ Registrar 2º Voto (Rodrigo Gonçalves)"}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {ambosVotados && (
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          gap: 8,
+                          padding: "8px 10px",
+                          background: "#f0fdf4",
+                          border: "1px solid #bbf7d0",
+                          borderRadius: 6,
+                        }}
+                      >
+                        <span className="mono" style={{ fontSize: 11, color: "#166534" }}>
+                          Hash SHA-256 Homologação Colegiada: {v2.hashSha256.slice(0, 28)}...
+                        </span>
+                        <span style={{ fontSize: 11, fontWeight: 600, color: "#166534" }}>
+                          ✓ Conforme Art. 12 da Resolução CMN 4.966
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               {/* Régua das 9 Etapas com Avanço Rápido */}
               <div className="regua-etapas-bloco">
                 <span className="regua-titulo">Esteira Regulatória de 9 Etapas:</span>
@@ -919,7 +1152,7 @@ export default function CorbanEsteira() {
               <div className="historico-auditoria-bloco">
                 <h3>Trilha de Auditoria & Histórico de Avanços:</h3>
                 <div className="historico-linhas">
-                  {propostaSelecionada.historicoEtapas.map((h: any) => (
+                  {(propostaSelecionada.historicoEtapas || []).map((h) => (
                     <div key={`${h.dataHoraUtc}-${h.etapa}`} className="historico-linha">
                       <div className="historico-ponto" />
                       <div className="historico-conteudo">

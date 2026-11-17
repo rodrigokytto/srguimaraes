@@ -17,9 +17,20 @@ export const FERRAMENTAS_ATENDENTE = [
   "oportunidades_listar_novas",
   "oportunidades_resumir",
   "canais_status_protocolo",
+  "construtora_status_obra",
+  "credito_status_dossie",
+  "financeiro_consultar_boleto",
 ] as const;
 /** Permissões do agente atendente: só leitura. Receita oftalmológica, nunca. */
-export const PERMISSOES_AGENTE_ATENDENTE = ["imobiliaria.ler", "otica.ler", "leiloes.ler", "canais.ler"] as const;
+export const PERMISSOES_AGENTE_ATENDENTE = [
+  "imobiliaria.ler",
+  "otica.ler",
+  "leiloes.ler",
+  "canais.ler",
+  "construtora.ler",
+  "credito.ler",
+  "financeiro.ler",
+] as const;
 
 export type MensagemModelo =
   | { role: "system"; content: string }

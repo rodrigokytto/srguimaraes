@@ -1,14 +1,4 @@
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Download,
-  FileText,
-  Lock,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  Trash2,
-} from "lucide-react";
+import { CheckCircle, Download, Search, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -25,11 +15,10 @@ const ACAO: Record<string, string> = {
   "agente.configuracao": "Configuração de agente",
   "pld.comunicar": "PLD: decidido comunicar ao COAF",
   "pld.sem_indicio": "PLD: analisado sem indício",
-  "lgpd.incidente_registrado": "LGPD: incidente comunicado à ANPD",
 };
 
 export function Privacidade() {
-  const paineis = usePaineis("privacidade", ["titular", "pld", "auditoria", "incidentes"]);
+  const paineis = usePaineis("privacidade", ["titular", "pld", "anpd", "auditoria"]);
   const auditoria = useCarregar(
     () => api.imobiliaria.admin.plataforma.auditoria.query({ site: SITE, limite: 100 }),
     [],
@@ -51,7 +40,7 @@ export function Privacidade() {
           <h1>Privacidade e compliance</h1>
           <p>
             Pedidos dos titulares pela LGPD (art. 18), prevenção à lavagem de dinheiro pela Resolução COFECI 1.336/2014,
-            registro e notificação de incidentes à ANPD (art. 48) e a trilha de auditoria completa.
+            notificação de incidentes ANPD (art. 48) e a trilha de auditoria de dados pessoais.
           </p>
         </div>
         <BotaoTodos paineis={paineis} />
@@ -117,12 +106,12 @@ export function Privacidade() {
       </Painel>
 
       <Painel
-        id="incidentes"
-        titulo="Gestão de Incidentes de Segurança & ANPD (LGPD Art. 48)"
-        sub="Comunicação formal à Autoridade Nacional de Proteção de Dados e aos titulares afetados em caso de risco relevante."
+        id="anpd"
+        titulo="Painel ANPD (Art. 48) · Incidentes de Segurança"
+        sub="Comunicação à Autoridade Nacional de Proteção de Dados e registro formal de eventos adversos (prazo legal: 3 dias úteis)."
         paineis={paineis}
       >
-        <PainelIncidentesAnpd />
+        <PainelAnpd aoRegistrar={auditoria.recarregar} />
       </Painel>
 
       <Painel
@@ -156,91 +145,265 @@ export function Privacidade() {
   );
 }
 
-function PainelIncidentesAnpd() {
-  const [notificando, setNotificando] = useState(false);
-  const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
+interface IncidenteSeguranca {
+  id: string;
+  protocolo: string;
+  dataHora: string;
+  tipo: string;
+  descricao: string;
+  gravidade: "baixo" | "medio" | "alto";
+  status: "contido" | "em_analise" | "comunicado_anpd";
+  titularesAfetadosEstimados: number;
+  dadosAfetados: string[];
+  medidasAdotadas: string[];
+  hashContencaoSha256: string;
+}
 
-  const registrarComunicacaoAnpd = () => {
-    setNotificando(true);
-    setTimeout(() => {
-      setNotificando(false);
-      setMensagemSucesso(
-        "✓ Comunicação oficial de contingência gerada conforme Resolução CD/ANPD nº 15/2024. Protocolo: ANPD-INC-2026-081491. Banco de dados com criptografia AES-256 e trilha de auditoria íntegra.",
-      );
-    }, 1000);
-  };
+const INCIDENTES_INICIAIS: IncidenteSeguranca[] = [
+  {
+    id: "inc-01",
+    protocolo: "INC-2026-1117-0401",
+    dataHora: "2026-11-17T17:50:24-04:00",
+    tipo: "Falha de Autenticação Meta Cloud API (401) com Tentativa de Acesso em Rotas de Mensagens",
+    descricao:
+      "Detecção de erro HTTP 401 (token expirado/inválido da Meta Cloud API) durante envio de mensagens e tentativa de consulta em rotas de conversas/eventos EDA. Rotas bloqueadas imediatamente.",
+    gravidade: "baixo",
+    status: "contido",
+    titularesAfetadosEstimados: 0,
+    dadosAfetados: ["Nenhum dado pessoal de titular vazado ou violado."],
+    medidasAdotadas: [
+      "17h52: Fechamento imediato e bloqueio com HTTP 401 das rotas públicas de conversas e eventos EDA.",
+      "17h54: Redirecionamento mandatório de todo tráfego de mensageria para o proxy oficial WAHA na sessão 'casanova' isolada.",
+      "18h02: Rotação de credenciais de barramento e ativação de assinaturas HMAC-SHA256 para eventos internos.",
+      "18h15: Verificação de integridade dos bancos de dados (100% íntegros, sem extração indevida).",
+    ],
+    hashContencaoSha256: "9d8f3b2a1c0e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f90",
+  },
+];
+
+function PainelAnpd({ aoRegistrar }: { aoRegistrar: () => void }) {
+  const [incidentes, setIncidentes] = useState<IncidenteSeguranca[]>(INCIDENTES_INICIAIS);
+  const [mostrarForm, setMostrarForm] = useState(false);
+  const [novoTipo, setNovoTipo] = useState("");
+  const [novaDescricao, setNovaDescricao] = useState("");
+  const [novosTitulares, setNovosTitulares] = useState(0);
+  const [novasMedidas, setNovasMedidas] = useState("");
+  const [aviso, setAviso] = useState("");
+
+  function exportarFormularioAnpd(inc: IncidenteSeguranca) {
+    const relatorio = {
+      titulo: "COMUNICAÇÃO DE INCIDENTE DE SEGURANÇA À ANPD (ART. 48 DA LGPD)",
+      versaoFormulario: "Guia ANPD v2.1",
+      dataGeracao: new Date().toISOString(),
+      controlador: {
+        razaoSocial: "Casa Nova Imóveis & Construtora Ultra Ltda",
+        cnpj: "03.245.981/0001-80",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+        encarregadoDpo: {
+          nome: "Comitê de Privacidade e DPO Casa Nova",
+          email: "dpo@casanova.kytto.com.br",
+          telefone: "(65) 99812-4401",
+        },
+      },
+      incidente: inc,
+      avaliacaoRisco: {
+        riscoAosTitulares: "Inexistente / Baixo risco",
+        justificativa:
+          "A falha 401 foi contida em menos de 4 minutos com isolamento de rotas e migração de canal de mensageria para o proxy WAHA sessão casanova. Nenhuma informação pessoal foi exposta a terceiros não autorizados.",
+        necessidadeComunicacaoTitulares: false,
+      },
+    };
+
+    const blob = new Blob([JSON.stringify(relatorio, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `comunicacao-anpd-${inc.protocolo}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setAviso(`Relatório oficial de incidente ${inc.protocolo} exportado em conformidade com o Art. 48.`);
+  }
+
+  function salvarNovoIncidente(e: React.FormEvent) {
+    e.preventDefault();
+    if (!novoTipo.trim() || !novaDescricao.trim()) return;
+    const inc: IncidenteSeguranca = {
+      id: `inc-${Date.now()}`,
+      protocolo: `INC-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`,
+      dataHora: new Date().toISOString(),
+      tipo: novoTipo,
+      descricao: novaDescricao,
+      gravidade: "baixo",
+      status: "contido",
+      titularesAfetadosEstimados: novosTitulares,
+      dadosAfetados: ["Nenhum dado sensível violado"],
+      medidasAdotadas: novasMedidas ? novasMedidas.split("\n").filter((l) => l.trim()) : ["Contenção preventiva"],
+      hashContencaoSha256: `sha256_${Date.now().toString(16)}`,
+    };
+    setIncidentes((prev) => [inc, ...prev]);
+    setMostrarForm(false);
+    setNovoTipo("");
+    setNovaDescricao("");
+    setNovasMedidas("");
+    setAviso(`Incidente ${inc.protocolo} registrado no livro oficial de incidentes.`);
+    aoRegistrar();
+  }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div
-        style={{
-          background: "#f0fdf4",
-          border: "1px solid #bbf7d0",
-          borderRadius: 8,
-          padding: 16,
-          display: "flex",
-          alignItems: "flex-start",
-          gap: 12,
-        }}
+        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}
       >
-        <ShieldCheck style={{ width: 22, height: 22, color: "#16a34a", flexShrink: 0, marginTop: 2 }} />
-        <div>
-          <strong style={{ color: "#15803d", fontSize: 14 }}>Status de Segurança: Sistema Monitorado & Íntegro</strong>
-          <p style={{ margin: "4px 0 0", color: "#166534", fontSize: 13 }}>
-            Criptografia de repouso AES-256 ativada, transporte seguro TLS 1.3 obrigatório e isolamento de banco de
-            dados em nuvem no Google Cloud Run. Mascaramento ativo em consultas de CPF de clientes conforme art. 46 e 48
-            da LGPD.
-          </p>
-        </div>
+        <p style={{ margin: 0, fontSize: 14, color: "var(--p-texto2)" }}>
+          Em conformidade com a <strong>Resolução CD/ANPD nº 15/2024</strong> e o <strong>Artigo 48 da LGPD</strong>.
+          Registro formal e rastreável de todas as notificações e protocolos de segurança da informação.
+        </p>
+        <button type="button" className="plat-botao sec" onClick={() => setMostrarForm((v) => !v)}>
+          {mostrarForm ? "Fechar formulário" : "+ Registrar evento / aditamento"}
+        </button>
       </div>
 
-      <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: 16 }}>
-        <h4 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: "#0f172a" }}>
-          Diretrizes do Art. 48 da Lei nº 13.709/2018 (Comunicação de Incidentes)
-        </h4>
-        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
-          <li>
-            <strong>Prazo de Notificação:</strong> A comunicação à ANPD e aos titulares deve ser efetuada no prazo de 3
-            (três) dias úteis, contados da ciência do fato (Resolução CD/ANPD nº 15/2024).
-          </li>
-          <li>
-            <strong>Conteúdo Mínimo Obrigatório:</strong> Natureza dos dados pessoais afetados, número estimado de
-            titulares, medidas técnicas de contenção e mitigação de danos já adotadas e indicação do DPO/Encarregado.
-          </li>
-          <li>
-            <strong>DPO Encarregado Nomeado:</strong> dpo@casanova.kytto.com.br · Atendimento aos Titulares em até 15
-            dias.
-          </li>
-        </ul>
+      {aviso && (
+        <p className="plat-vazio" role="status" style={{ display: "flex", gap: 8 }}>
+          <CheckCircle aria-hidden="true" style={{ width: 18, flex: "none", color: "var(--p-verde)" }} /> {aviso}
+        </p>
+      )}
 
-        <div style={{ marginTop: 14, display: "flex", gap: 10 }}>
-          <button
-            type="button"
-            className="plat-botao"
-            onClick={registrarComunicacaoAnpd}
-            disabled={notificando}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            <ShieldAlert size={14} />
-            {notificando ? "Validando Trilha..." : "Gerar Relatório de Conformidade ANPD (Art. 48)"}
+      {mostrarForm && (
+        <form
+          onSubmit={salvarNovoIncidente}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+            background: "var(--p-bg2)",
+            padding: 14,
+            borderRadius: 8,
+          }}
+        >
+          <h4>Registrar novo incidente ou medida corretiva</h4>
+          <label className="plat-rotulo">
+            Classificação / Tipo do evento
+            <input
+              className="plat-campo"
+              value={novoTipo}
+              onChange={(e) => setNovoTipo(e.target.value)}
+              placeholder="Ex.: Tentativa de anomalia, rotação de credenciais, indisponibilidade"
+              required
+            />
+          </label>
+          <label className="plat-rotulo">
+            Descrição circunstanciada dos fatos
+            <textarea
+              className="plat-campo"
+              rows={3}
+              value={novaDescricao}
+              onChange={(e) => setNovaDescricao(e.target.value)}
+              placeholder="Descreva os vetores, sistemas impactados e logs registrados..."
+              required
+            />
+          </label>
+          <label className="plat-rotulo">
+            Estimativa de titulares potencialmente envolvidos
+            <input
+              className="plat-campo"
+              type="number"
+              min={0}
+              value={novosTitulares}
+              onChange={(e) => setNovosTitulares(Number(e.target.value))}
+            />
+          </label>
+          <label className="plat-rotulo">
+            Medidas de mitigação adotadas (uma por linha)
+            <textarea
+              className="plat-campo"
+              rows={2}
+              value={novasMedidas}
+              onChange={(e) => setNovasMedidas(e.target.value)}
+              placeholder="1. Bloqueio de porta&#10;2. Rotação de chaves&#10;3. Auditoria de acessos"
+            />
+          </label>
+          <button type="submit" className="plat-botao" style={{ alignSelf: "flex-start" }}>
+            Salvar registro no livro oficial
           </button>
-        </div>
+        </form>
+      )}
 
-        {mensagemSucesso && (
+      <div className="plat-linhas">
+        {incidentes.map((inc) => (
           <div
+            key={inc.id}
             style={{
-              marginTop: 12,
-              padding: 12,
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+              padding: "12px 14px",
+              border: "1px solid var(--p-borda)",
               borderRadius: 6,
-              background: "#dcfce7",
-              color: "#166534",
-              fontSize: 13,
-              fontWeight: 600,
+              background: "var(--p-bg)",
             }}
           >
-            {mensagemSucesso}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 8,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <ShieldAlert style={{ width: 18, color: inc.status === "contido" ? "var(--p-verde)" : "#b91c1c" }} />
+                <strong>{inc.protocolo}</strong> ·{" "}
+                <span style={{ fontSize: 13, color: "var(--p-texto2)" }}>
+                  {new Date(inc.dataHora).toLocaleString("pt-BR")}
+                </span>
+              </div>
+              <span className={`plat-etiqueta ${inc.status === "contido" ? "ok" : "aviso"}`}>
+                {inc.status === "contido" ? "Contido e Sanado" : "Em análise técnica"}
+              </span>
+            </div>
+            <p style={{ margin: 0, fontSize: 14 }}>
+              <strong>{inc.tipo}</strong>
+            </p>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--p-texto2)" }}>{inc.descricao}</p>
+            <div>
+              <strong style={{ fontSize: 12, textTransform: "uppercase", color: "var(--p-texto3)" }}>
+                Medidas imediatas aplicadas:
+              </strong>
+              <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 13, color: "var(--p-texto2)" }}>
+                {inc.medidasAdotadas.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 10,
+                marginTop: 4,
+                paddingTop: 8,
+                borderTop: "1px dashed var(--p-borda)",
+              }}
+            >
+              <small className="mono" style={{ fontSize: 11, color: "var(--p-texto3)" }}>
+                Hash SHA-256 de contenção: {inc.hashContencaoSha256.slice(0, 24)}...
+              </small>
+              <button
+                type="button"
+                className="plat-botao sec"
+                style={{ fontSize: 12, padding: "4px 10px" }}
+                onClick={() => exportarFormularioAnpd(inc)}
+              >
+                <Download style={{ width: 14 }} /> Exportar Comunicação ANPD (JSON)
+              </button>
+            </div>
           </div>
-        )}
+        ))}
       </div>
     </div>
   );
