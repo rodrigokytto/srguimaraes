@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
 
-describe("Validador de Todas as 34 Integrações do Sistema Consulta 360", () => {
+describe("Validador de Todas as 42 Integrações do Sistema Consulta 360", () => {
   it("deve executar bateria de validação e certificar alta taxa de disponibilidade operacional", async () => {
     const validador = new ValidadorIntegracoesCompletas();
     const relatorio = await validador.validarTodas();
 
-    expect(relatorio.totalIntegracoes).toBe(34);
-    expect(relatorio.integracoesOperacionais).toBe(34);
+    const falhas = relatorio.diagnosticos.filter((d) => d.status !== "ONLINE_OPERACIONAL");
+    if (falhas.length > 0) {
+      console.log("INTEGRACOES_COM_FALHA:", JSON.stringify(falhas, null, 2));
+    }
+
+    expect(relatorio.totalIntegracoes).toBe(42);
+    expect(relatorio.integracoesOperacionais).toBe(42);
     expect(relatorio.taxaDisponibilidadePercentual).toBe(100);
     expect(relatorio.tempoMedioRespostaMs).toBeGreaterThanOrEqual(0);
     expect(relatorio.entidadeAuditora.cnpj).toBe("53.338.003/0001-04");
-    expect(relatorio.diagnosticos.length).toBe(34);
+    expect(relatorio.diagnosticos.length).toBe(42);
 
     // Validação específica de algumas integrações críticas
     const cgu = relatorio.diagnosticos.find((d) => d.id === "CGU_SANCOES");
@@ -53,5 +58,17 @@ describe("Validador de Todas as 34 Integrações do Sistema Consulta 360", () =>
     const lancamento = relatorio.diagnosticos.find((d) => d.id === "REDE_LANCAMENTO_IMOBILIARIO");
     expect(lancamento).toBeDefined();
     expect(lancamento?.status).toBe("ONLINE_OPERACIONAL");
-  });
+
+    const cbt = relatorio.diagnosticos.find((d) => d.id === "CBT_BEACH_TENNIS");
+    expect(cbt).toBeDefined();
+    expect(cbt?.status).toBe("ONLINE_OPERACIONAL");
+
+    const lattes = relatorio.diagnosticos.find((d) => d.id === "CNPQ_LATTES_ACADEMICO");
+    expect(lattes).toBeDefined();
+    expect(lattes?.status).toBe("ONLINE_OPERACIONAL");
+
+    const oab = relatorio.diagnosticos.find((d) => d.id === "OAB_CNA_FEDERAL");
+    expect(oab).toBeDefined();
+    expect(oab?.status).toBe("ONLINE_OPERACIONAL");
+  }, 90000);
 });

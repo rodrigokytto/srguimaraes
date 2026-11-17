@@ -5,13 +5,15 @@ export interface DadosParaConstrucaoGrafo {
   titularNome: string;
   titularTipo: "PF" | "PJ";
   documentoFormatado?: string;
+  idadeOuTempoAtividade?: number;
+  bensPatrimoniais?: any[];
   filiacao?: {
     nomeMae?: string;
     nomePai?: string;
     dataNascimento?: string;
     naturalidade?: string;
   };
-  sociosEmpresas: Array<{
+  sociosEmpresas?: Array<{
     cnpj: string;
     razaoSocial: string;
     qualificacao: string;
@@ -20,25 +22,25 @@ export interface DadosParaConstrucaoGrafo {
     capitalSocialCentavos?: number;
     sociosSecundarios: Array<{ nome: string; documentoParcial?: string; qualificacao: string }>;
   }>;
-  familiares: Array<{
+  familiares?: Array<{
     nome: string;
     parentesco: string;
     grau: string;
     documentoParcial?: string;
   }>;
-  empregadores: Array<{
+  empregadores?: Array<{
     cnpj: string;
     nome: string;
     cargo: string;
     rendaEstimadaCentavos?: number;
   }>;
-  patrimonio: Array<{
+  patrimonio?: Array<{
     identificador: string;
     descricao: string;
     tipo: string;
     valorEstimadoCentavos?: number;
   }>;
-  processos: Array<{
+  processos?: Array<{
     numero: string;
     tribunal: string;
     polo: string;
@@ -118,6 +120,13 @@ export interface DadosParaConstrucaoGrafo {
     linkedin?: { url: string; headline: string; empresa: string };
     instagram?: { username: string; seguidores: number; lifestyle: string[] };
     tiktok?: { username: string; seguidores: number };
+  };
+  hobbiesInteresses?: {
+    esportes?: Array<{ nome: string; federacao: string; nivel: string }>;
+    clubes?: Array<{ nome: string; tipo: string; cargo: string }>;
+    conselhos?: Array<{ sigla: string; numero: string; seccional: string; situacao: string }>;
+    habilitacoes?: Array<{ tipo: string; orgao: string; registro: string }>;
+    academico?: { nivel: string; cursos: string[] };
   };
 }
 
@@ -273,9 +282,10 @@ export class MotorGrafoRelacionamento {
 
     // 3. Grau 1 & 2: Vínculos Societários Diretos e Co-sócios
     let angulo1 = 0;
-    const passo1 = dados.sociosEmpresas.length > 0 ? (2 * Math.PI) / (dados.sociosEmpresas.length + 3) : 1;
+    const socios = dados.sociosEmpresas || [];
+    const passo1 = socios.length > 0 ? (2 * Math.PI) / (socios.length + 3) : 1;
 
-    for (const emp of dados.sociosEmpresas) {
+    for (const emp of socios) {
       const empId = `cnpj-${emp.cnpj.replace(/\D/g, "")}`;
       const raio1 = 260;
       const x = Math.round(raio1 * Math.cos(angulo1));
@@ -407,7 +417,7 @@ export class MotorGrafoRelacionamento {
 
     // 4. Grau 1: Familiares Adicionais (Cônjuge, Filhos)
     let anguloFam = Math.PI * 0.75;
-    for (const fam of dados.familiares) {
+    for (const fam of dados.familiares || []) {
       const famId = `fam-${fam.nome.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
       if (this.nos.has(famId)) continue; // Evita duplicar se já foi inserido na filiação
 
@@ -463,7 +473,7 @@ export class MotorGrafoRelacionamento {
     }
 
     // 5. Grau 1: Empregador / Vínculo Formal Trabalhista
-    for (const emp of dados.empregadores) {
+    for (const emp of dados.empregadores || []) {
       const empId = `emp-${emp.cnpj.replace(/\D/g, "")}`;
       this.adicionarNo({
         id: empId,
@@ -499,7 +509,7 @@ export class MotorGrafoRelacionamento {
 
     // 6. Grau 1: Patrimônio (Imóveis Registrados e Veículos FIPE)
     let anguloPat = Math.PI / 2;
-    for (const bem of dados.patrimonio.slice(0, 5)) {
+    for (const bem of (dados.patrimonio || []).slice(0, 5)) {
       const bemId = `bem-${bem.identificador.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
       const bx = Math.round(220 * Math.cos(anguloPat));
       const by = Math.round(220 * Math.sin(anguloPat));
@@ -543,7 +553,7 @@ export class MotorGrafoRelacionamento {
     }
 
     // 7. Grau 1: Processos Judiciais (CNJ DataJud)
-    for (const proc of dados.processos.slice(0, 4)) {
+    for (const proc of (dados.processos || []).slice(0, 4)) {
       const procId = `proc-${proc.numero.replace(/\D/g, "")}`;
       this.adicionarNo({
         id: procId,
@@ -1093,6 +1103,188 @@ export class MotorGrafoRelacionamento {
       }
     }
 
+    // 19. Grau 1: Hobbies, Esportes Federados, Clubes de Serviço, Conselhos e Vida Acadêmica Lattes
+    if (dados.hobbiesInteresses) {
+      // Esportes Federados e Hobbies
+      if (dados.hobbiesInteresses.esportes) {
+        let idxEsp = 0;
+        for (const esp of dados.hobbiesInteresses.esportes.slice(0, 3)) {
+          const espId = `hobby-${esp.nome.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+          this.adicionarNo({
+            id: espId,
+            rotulo: esp.nome,
+            subtitulo: `${esp.federacao} • ${esp.nivel}`,
+            tipo: "hobby_esporte",
+            categoria: "hobbies_estilo_vida",
+            grauDistancia: 1,
+            centralidadeGrau: 0,
+            isHub: false,
+            nivelRisco: "BAIXO",
+            corHex: "#10b981",
+            icone: "fa-medal",
+            pesoConexoes: 3,
+            detalhes: { esporte: esp.nome, federacao: esp.federacao, nivelPratica: esp.nivel },
+            x: 180 + idxEsp * 50,
+            y: -280,
+          });
+          this.adicionarAresta({
+            id: `aresta-${dados.titularId}-${espId}`,
+            de: dados.titularId,
+            para: espId,
+            tipo: "PRATICA_HOBBY",
+            rotulo: `Praticante ${esp.nivel}`,
+            descricaoJuridica:
+              "Prática esportiva amadora ou federada identificada perante confederações ou registros públicos.",
+            confiancaPercentual: 95,
+            baseLegal: "Dados Manifestamente Públicos (Art. 7º, § 4º da LGPD)",
+            observadoEm: agora,
+          });
+          idxEsp++;
+        }
+      }
+
+      // Clubes de Serviço e Associações
+      if (dados.hobbiesInteresses.clubes) {
+        for (const cl of dados.hobbiesInteresses.clubes.slice(0, 2)) {
+          const clId = `clube-${cl.nome.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+          this.adicionarNo({
+            id: clId,
+            rotulo: cl.nome,
+            subtitulo: `${cl.tipo} • ${cl.cargo}`,
+            tipo: "clube_associacao",
+            categoria: "hobbies_estilo_vida",
+            grauDistancia: 1,
+            centralidadeGrau: 0,
+            isHub: false,
+            nivelRisco: "BAIXO",
+            corHex: "#f59e0b",
+            icone: "fa-handshake-angle",
+            pesoConexoes: 3,
+            detalhes: { clube: cl.nome, tipo: cl.tipo, cargo: cl.cargo },
+            x: 240,
+            y: 80,
+          });
+          this.adicionarAresta({
+            id: `aresta-${dados.titularId}-${clId}`,
+            de: dados.titularId,
+            para: clId,
+            tipo: "MEMBRO_CLUBE_SERVICO",
+            rotulo: cl.cargo || "Membro Associado",
+            descricaoJuridica: "Participação comunitária em clube de serviço ou associação de classe.",
+            confiancaPercentual: 98,
+            baseLegal: "Registros Civis de Pessoas Jurídicas / Ata de Posse",
+            observadoEm: agora,
+          });
+        }
+      }
+
+      // Conselhos de Classe Profissional
+      if (dados.hobbiesInteresses.conselhos) {
+        for (const cons of dados.hobbiesInteresses.conselhos.slice(0, 2)) {
+          const consId = `conselho-${cons.sigla.toLowerCase()}-${cons.numero.replace(/\D/g, "")}`;
+          this.adicionarNo({
+            id: consId,
+            rotulo: `${cons.sigla}/${cons.seccional}: ${cons.numero}`,
+            subtitulo: `Situação: ${cons.situacao}`,
+            tipo: "conselho_classe",
+            categoria: "conselho_profissional",
+            grauDistancia: 1,
+            centralidadeGrau: 0,
+            isHub: false,
+            nivelRisco: "BAIXO",
+            corHex: "#6366f1",
+            icone: "fa-id-card",
+            pesoConexoes: 4,
+            detalhes: { conselho: cons.sigla, numero: cons.numero, uf: cons.seccional, situacao: cons.situacao },
+            x: -180,
+            y: -180,
+          });
+          this.adicionarAresta({
+            id: `aresta-${dados.titularId}-${consId}`,
+            de: dados.titularId,
+            para: consId,
+            tipo: "INSCRITO_CONSELHO_CLASSE",
+            rotulo: `Registro ${cons.sigla} Regular`,
+            descricaoJuridica: `Inscrição profissional ativa no órgão regulador da categoria (${cons.sigla}).`,
+            confiancaPercentual: 100,
+            baseLegal: "Lei Federal de Regulamentação da Categoria Profissional",
+            observadoEm: agora,
+          });
+        }
+      }
+
+      // Habilitações Especiais (Marinha / ANAC)
+      if (dados.hobbiesInteresses.habilitacoes) {
+        for (const hab of dados.hobbiesInteresses.habilitacoes.slice(0, 2)) {
+          const habId = `hab-${hab.tipo.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+          this.adicionarNo({
+            id: habId,
+            rotulo: hab.tipo.replace(/_/g, " "),
+            subtitulo: `${hab.orgao} • Registro: ${hab.registro}`,
+            tipo: "habilitacao_nautica_aero",
+            categoria: "hobbies_estilo_vida",
+            grauDistancia: 1,
+            centralidadeGrau: 0,
+            isHub: false,
+            nivelRisco: "BAIXO",
+            corHex: "#06b6d4",
+            icone: "fa-anchor",
+            pesoConexoes: 3,
+            detalhes: { tipo: hab.tipo, orgao: hab.orgao, registro: hab.registro },
+            x: 80,
+            y: -290,
+          });
+          this.adicionarAresta({
+            id: `aresta-${dados.titularId}-${habId}`,
+            de: dados.titularId,
+            para: habId,
+            tipo: "HABILITADO_MARINHA_DPC",
+            rotulo: "Licença Habilitada",
+            descricaoJuridica: "Habilitação especial emitida por autoridade militar marítima ou agência reguladora.",
+            confiancaPercentual: 100,
+            baseLegal: "Diretoria de Portos e Costas (DPC) / Marinha do Brasil / NORMAM",
+            observadoEm: agora,
+          });
+        }
+      }
+
+      // Produção Acadêmica & Plataforma Lattes
+      if (dados.hobbiesInteresses.academico && dados.hobbiesInteresses.academico.cursos.length > 0) {
+        const acadId = `academico-${dados.titularId}`;
+        this.adicionarNo({
+          id: acadId,
+          rotulo: dados.hobbiesInteresses.academico.cursos[0] || "Formação Acadêmica",
+          subtitulo: `Escolaridade: ${dados.hobbiesInteresses.academico.nivel.replace(/_/g, " ")} • Lattes CNPq`,
+          tipo: "academico_lattes",
+          categoria: "formacao_academica",
+          grauDistancia: 1,
+          centralidadeGrau: 0,
+          isHub: false,
+          nivelRisco: "BAIXO",
+          corHex: "#0284c7",
+          icone: "fa-graduation-cap",
+          pesoConexoes: 3,
+          detalhes: {
+            nivel: dados.hobbiesInteresses.academico.nivel,
+            cursos: dados.hobbiesInteresses.academico.cursos,
+          },
+          x: -80,
+          y: -280,
+        });
+        this.adicionarAresta({
+          id: `aresta-${dados.titularId}-${acadId}`,
+          de: dados.titularId,
+          para: acadId,
+          tipo: "FORMACAO_ACADEMICA_LATTES",
+          rotulo: "Titulação Acadêmica",
+          descricaoJuridica: "Formação superior e titulação acadêmica comprovada na Plataforma Lattes / MEC.",
+          confiancaPercentual: 100,
+          baseLegal: "Ministério da Educação / CNPq / Lattes",
+          observadoEm: agora,
+        });
+      }
+    }
+
     // ==========================================
     // 15. ALGORITMOS DE ANÁLISE DE REDES SOCIAIS (SNA)
     // ==========================================
@@ -1146,19 +1338,23 @@ export class MotorGrafoRelacionamento {
     // Detecção de Anomalia de Laranjas / Interpostas Pessoas
     const detalhesLaranja: string[] = [];
     let alertaLaranjaDetectado = false;
-    const totalEmpresas = dados.sociosEmpresas.length;
-    const totalProcessosReu = dados.processos.filter(
+    const totalEmpresas = (dados.sociosEmpresas || []).length;
+    const totalProcessosReu = (dados.processos || []).filter(
       (p) => p.polo.toUpperCase().includes("RÉU") || p.polo.toUpperCase().includes("PASSIVO"),
     ).length;
     const totalSancoes = (dados.cguSancoes?.length || 0) + (dados.pgfnDividaAtiva?.length || 0);
 
-    if (totalEmpresas >= 4 && (dados.patrimonio.length === 0 || totalSancoes >= 2)) {
+    if (totalEmpresas >= 4 && ((dados.patrimonio || []).length === 0 || totalSancoes >= 2)) {
       alertaLaranjaDetectado = true;
       detalhesLaranja.push(
         "Multiplicidade de quadros societários empresariais com ausência de patrimônio imobiliário compatível declarado.",
       );
     }
-    if (dados.sociosEmpresas.some((e) => e.percentual <= 1 && e.qualificacao.toUpperCase().includes("ADMINISTRADOR"))) {
+    if (
+      (dados.sociosEmpresas || []).some(
+        (e) => e.percentual <= 1 && e.qualificacao.toUpperCase().includes("ADMINISTRADOR"),
+      )
+    ) {
       alertaLaranjaDetectado = true;
       detalhesLaranja.push(
         "Sócio administrador com participação residual (< 1%) configurando indicativo típico de interposta pessoa.",
@@ -1168,7 +1364,7 @@ export class MotorGrafoRelacionamento {
     // Detecção de Empresas de Fachada / Fantasmas
     const detalhesEmpresaFachada: string[] = [];
     const alertaEmpresaFachada = false;
-    if (dados.enderecos && dados.sociosEmpresas.length > 2) {
+    if (dados.enderecos && (dados.sociosEmpresas || []).length > 2) {
       detalhesEmpresaFachada.push(
         "Verificação de domicílio fiscal compartilhado sem indicativo de atividade operacional presencial.",
       );
@@ -1179,26 +1375,26 @@ export class MotorGrafoRelacionamento {
       {
         id: 1,
         nome: "Cluster Societário & Holdings",
-        membrosCount: dados.sociosEmpresas.length + 2,
-        membrosPrincipais: dados.sociosEmpresas.map((s) => s.razaoSocial).slice(0, 3),
+        membrosCount: (dados.sociosEmpresas || []).length + 2,
+        membrosPrincipais: (dados.sociosEmpresas || []).map((s) => s.razaoSocial).slice(0, 3),
       },
       {
         id: 2,
         nome: "Cluster Familiar & Sucessório",
-        membrosCount: dados.familiares.length + 1,
-        membrosPrincipais: dados.familiares.map((f) => f.nome).slice(0, 3),
+        membrosCount: (dados.familiares || []).length + 1,
+        membrosPrincipais: (dados.familiares || []).map((f) => f.nome).slice(0, 3),
       },
       {
         id: 3,
         nome: "Cluster Judicial & Fiscal",
-        membrosCount: dados.processos.length + (dados.pgfnDividaAtiva?.length || 0),
-        membrosPrincipais: dados.processos.map((p) => p.tribunal).slice(0, 2),
+        membrosCount: (dados.processos || []).length + (dados.pgfnDividaAtiva?.length || 0),
+        membrosPrincipais: (dados.processos || []).map((p) => p.tribunal).slice(0, 2),
       },
       {
         id: 4,
         nome: "Cluster Patrimonial & Ativos",
-        membrosCount: dados.patrimonio.length,
-        membrosPrincipais: dados.patrimonio.map((p) => p.descricao).slice(0, 2),
+        membrosCount: (dados.patrimonio || []).length,
+        membrosPrincipais: (dados.patrimonio || []).map((p) => p.descricao).slice(0, 2),
       },
     ];
 

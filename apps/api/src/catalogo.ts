@@ -774,7 +774,13 @@ export const leiloes = criarModuloLeiloes({
  * "compativel:https://vlm.interno/v1:Qwen/Qwen3-VL-8B-Instruct", pesos Apache-2.0) ou na Vertex AI do GCP
  * ("vertex:projeto/região:modelo"). Chama o modelo direto, sem o Cérebro: a receita não entra em rastros.
  */
-const configLeitor = lerConfigLeitorImagem(process.env.OTICA_LEITOR_RECEITA, process.env.OTICA_LEITOR_RECEITA_CHAVE);
+const strLeitorReceita =
+  process.env.OTICA_LEITOR_RECEITA ||
+  (process.env.OPENAI_API_BASE
+    ? `compativel:${process.env.OPENAI_API_BASE}:Qwen/Qwen2.5-VL-7B-Instruct`
+    : "compativel:https://api.openai.com/v1:gpt-4o-mini");
+const chaveLeitorReceita = process.env.OTICA_LEITOR_RECEITA_CHAVE || process.env.OPENAI_API_KEY || "chave_local";
+const configLeitor = lerConfigLeitorImagem(strLeitorReceita, chaveLeitorReceita);
 const leitorImagem = configLeitor ? criarLeitorImagem(configLeitor) : null;
 const numeroEnv = (nome: string, padrao: number) => {
   const v = process.env[nome];
@@ -1270,10 +1276,13 @@ export const canais = criarModuloCanais({
  * Vertex AI do próprio GCP, conta de serviço) ou "compativel:https://servidor/v1:<modelo>" (modelo aberto nosso).
  * O conteúdo vai direto ao modelo; o Cérebro recebe apenas limites, tokens e custo, sem documento nem resultado.
  */
-const configLeitorDocumentos = lerConfigLeitorImagem(
-  process.env.DOCUMENTOS_LEITOR,
-  process.env.DOCUMENTOS_LEITOR_CHAVE,
-);
+const strLeitorDocs =
+  process.env.DOCUMENTOS_LEITOR ||
+  (process.env.OPENAI_API_BASE
+    ? `compativel:${process.env.OPENAI_API_BASE}:Qwen/Qwen2.5-VL-7B-Instruct`
+    : "compativel:https://api.openai.com/v1:gpt-4o-mini");
+const chaveLeitorDocs = process.env.DOCUMENTOS_LEITOR_CHAVE || process.env.OPENAI_API_KEY || "chave_local";
+const configLeitorDocumentos = lerConfigLeitorImagem(strLeitorDocs, chaveLeitorDocs);
 const leitorDocumentos = configLeitorDocumentos ? criarLeitorImagem(configLeitorDocumentos) : null;
 
 /** Certificado e-CNPJ A1 (ICP-Brasil) da imobiliária para o selo dos PDFs assinados; aberto uma vez e guardado. */

@@ -56,9 +56,9 @@ def main():
         print("Capturando Aba Cadastral...")
         page.screenshot(path="/home/ubuntu/upload/78_aba_cadastral_filiacao_e_dados_reais.png", full_page=False)
 
-        # Clicar na aba Fontes Públicas / Diligência
-        print("Navegando para Aba Fontes Públicas & Cartórios...")
-        aba_publico = page.locator("button:has-text('Fontes Governamentais')")
+        # Clicar na aba Bens Patrimoniais / Diligência
+        print("Navegando para Aba Bens Patrimoniais & Cartórios...")
+        aba_publico = page.locator("button:has-text('Bens Patrimoniais')")
         if aba_publico.count() > 0:
             aba_publico.first.click()
             time.sleep(1.5)
@@ -66,13 +66,12 @@ def main():
 
         # Clicar na aba Histórico / Barramento EDA
         print("Navegando para Aba Histórico & Barramento EDA...")
-        aba_historico = page.locator("button:has-text('Histórico & Eventos')")
+        aba_historico = page.locator("button:has-text('Histórico & Auditoria')")
         if aba_historico.count() > 0:
             aba_historico.first.click()
             time.sleep(1.5)
 
-            # Clicar em Disparar Evento Interno se existir
-            btn_disparar = page.locator("button:has-text('Disparar Evento Interno')")
+            btn_disparar = page.locator("button:has-text('Disparar Evento'), button:has-text('Sincronizar'), button:has-text('Notificar')")
             if btn_disparar.count() > 0:
                 btn_disparar.first.click()
                 time.sleep(2)

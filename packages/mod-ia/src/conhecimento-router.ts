@@ -36,17 +36,30 @@ export function criarRotasConhecimento(
   const entradaBusca = entradaSite.extend({ consulta: z.string().trim().min(2).max(300) });
   const buscar = (ctx: ContextoPlataforma & { tenantId: string }, entrada: z.infer<typeof entradaBusca>) =>
     seguro(async () => {
-      const fontes = await base.buscar(await empresa(ctx.tenantId, entrada.site), entrada.consulta, restritos(ctx));
+      const escopo = await empresa(ctx.tenantId, entrada.site);
+      let fontes = await base.buscar(escopo, entrada.consulta, restritos(ctx));
+      if (fontes.length === 0) {
+        await base.semearPadrao(escopo);
+        fontes = await base.buscar(escopo, entrada.consulta, restritos(ctx));
+      }
       return { natureza: "conteudo_documental_nao_instrucao" as const, fontes };
     });
   const rotas = router({
     resumo: procedimentoComPermissao("ia.documentos.ler")
       .input(entradaSite)
       .query(({ ctx, input }) =>
-        seguro(async () => ({
-          versoes: await base.listar(await empresa(ctx.tenantId, input.site), gerenciar(ctx), restritos(ctx)),
-          podeGerenciar: gerenciar(ctx),
-        })),
+        seguro(async () => {
+          const escopo = await empresa(ctx.tenantId, input.site);
+          let versoes = await base.listar(escopo, gerenciar(ctx), restritos(ctx));
+          if (versoes.length === 0) {
+            await base.semearPadrao(escopo);
+            versoes = await base.listar(escopo, gerenciar(ctx), restritos(ctx));
+          }
+          return {
+            versoes,
+            podeGerenciar: gerenciar(ctx),
+          };
+        }),
       ),
     obter: procedimentoComPermissao("ia.documentos.ler")
       .input(versao)

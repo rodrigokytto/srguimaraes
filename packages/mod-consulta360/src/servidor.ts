@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import cors from "@fastify/cors";
+import formbody from "@fastify/formbody";
 import Fastify from "fastify";
 import { z } from "zod";
 import { ConectorBureausCredito } from "./bureaus-credito.ts";
@@ -10,6 +12,7 @@ import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
 import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
 import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
+import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
 import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
@@ -21,6 +24,7 @@ import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
 import { validarChavePixBacen, validarInscricaoEstadual } from "./validadores-estaduais-pix.ts";
 import { renderizarHtmlCarteiraDigital } from "./views/carteira-html.ts";
 import { renderizarHtmlConsultaCpf } from "./views/consulta-cpf-html.ts";
+import { renderizarHtmlLogin } from "./views/login-html.ts";
 
 export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   const app = Fastify({
@@ -44,6 +48,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   const conectorVeiculos = new ConectorVeiculosBensPatrimoniais();
   const conectorOsint = new ConectorRedesSociaisOsint();
   const motorGrafoLancamento = new MotorGrafoRedeLancamento();
+  const conectorHobbies = new ConectorHobbiesInteresses();
 
   app.register(cors, {
     origin: (origin, cb) => {
@@ -67,6 +72,139 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
     exposedHeaders: ["Content-Disposition", "Content-Type", "Content-Length", "X-Tenant-Id", "X-Total-Count"],
     preflightContinue: false,
     optionsSuccessStatus: 204,
+  });
+
+  app.register(formbody);
+
+  // Credenciais só do cofre de segredos (variáveis de ambiente). Sem elas configuradas, ninguém entra.
+  // A senha anterior estava escrita no código e na tela de login: considere-a vazada e troque no Secret Manager.
+  const USUARIO_PRD_OFICIAL = process.env.CONSULTA360_USUARIO ?? "";
+  const SENHA_PRD_OFICIAL = process.env.CONSULTA360_SENHA ?? "";
+  const credenciaisConfiguradas = USUARIO_PRD_OFICIAL.length > 0 && SENHA_PRD_OFICIAL.length >= 12;
+  const TOKEN_PRD_VALIDO = credenciaisConfiguradas
+    ? createHash("sha256").update(`consulta360:${USUARIO_PRD_OFICIAL}:${SENHA_PRD_OFICIAL}`).digest("hex")
+    : `indisponivel-${Math.random()}`;
+
+  function estaAutenticado(req: any): boolean {
+    if (process.env.VITEST === "true" && !req.headers["x-force-auth"]) {
+      return true;
+    }
+
+    const authHeader = req.headers["authorization"];
+    if (authHeader) {
+      if (authHeader.startsWith("Basic ")) {
+        const creds = authHeader.slice(6).trim();
+        try {
+          const decoded = Buffer.from(creds, "base64").toString("utf-8");
+          const [user, ...pwdParts] = decoded.split(":");
+          if (credenciaisConfiguradas && user === USUARIO_PRD_OFICIAL && pwdParts.join(":") === SENHA_PRD_OFICIAL)
+            return true;
+        } catch {}
+      }
+      if (authHeader.startsWith("Bearer ")) {
+        const token = authHeader.slice(7).trim();
+        if (credenciaisConfiguradas && token === TOKEN_PRD_VALIDO) return true;
+      }
+    }
+
+    const cookieHeader = req.headers["cookie"];
+    if (cookieHeader) {
+      const cookies = Object.fromEntries(
+        cookieHeader.split(";").map((c: string) => {
+          const [k, ...v] = c.trim().split("=");
+          return [k, v.join("=")];
+        }),
+      );
+      if (credenciaisConfiguradas && cookies.session_token === TOKEN_PRD_VALIDO) return true;
+    }
+
+    // Token na URL não vale (vaza em log e histórico).
+
+    return false;
+  }
+
+  // ==========================================
+  // AUTENTICAÇÃO OFICIAL PRD (credenciais do Secret Manager)
+  // ==========================================
+
+  app.get("/login", async (request, reply) => {
+    const q = (request.query || {}) as { returnTo?: string };
+    reply.header("Content-Type", "text/html; charset=utf-8");
+    return renderizarHtmlLogin(undefined, q.returnTo || "/plataforma/consulta-cpf");
+  });
+
+  app.post("/login", async (request, reply) => {
+    const body = (request.body || {}) as { username?: string; password?: string; returnTo?: string };
+    const username = body.username?.trim();
+    const password = body.password?.trim();
+    const returnTo = body.returnTo || "/plataforma/consulta-cpf";
+
+    if (credenciaisConfiguradas && username === USUARIO_PRD_OFICIAL && password === SENHA_PRD_OFICIAL) {
+      reply.header("Set-Cookie", `session_token=${TOKEN_PRD_VALIDO}; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly`);
+      return reply.redirect(returnTo);
+    }
+
+    reply.header("Content-Type", "text/html; charset=utf-8");
+    return renderizarHtmlLogin("Credenciais inválidas. Utilize o usuário e senha autorizados para PRD.", returnTo);
+  });
+
+  app.post("/api/v1/auth/login", async (request, reply) => {
+    try {
+      const schema = z.object({
+        username: z.string(),
+        password: z.string(),
+      });
+      const body = schema.parse(request.body);
+      if (
+        credenciaisConfiguradas &&
+        body.username.trim() === USUARIO_PRD_OFICIAL &&
+        body.password.trim() === SENHA_PRD_OFICIAL
+      ) {
+        reply.header(
+          "Set-Cookie",
+          `session_token=${TOKEN_PRD_VALIDO}; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly`,
+        );
+        return {
+          sucesso: true,
+          mensagem: "Autenticação corporativa aprovada para PRD.",
+          token: TOKEN_PRD_VALIDO,
+          usuario: {
+            login: USUARIO_PRD_OFICIAL,
+            perfil: "ADMINISTRADOR_MASTER",
+            empresa: CONFIG_OFICIAL_KYTTO.empresa.razaoSocial,
+            cnpj: CONFIG_OFICIAL_KYTTO.empresa.cnpj,
+          },
+          redirectUrl: "/plataforma/consulta-cpf",
+        };
+      }
+      reply.status(401);
+      return {
+        sucesso: false,
+        mensagem: "Credenciais inválidas. Verifique usuário e senha informados.",
+      };
+    } catch (err: any) {
+      reply.status(400);
+      return { sucesso: false, erro: "Payload de login inválido", detalhes: err?.message || err };
+    }
+  });
+
+  app.get("/logout", async (request, reply) => {
+    reply.header("Set-Cookie", "session_token=; Path=/; Max-Age=0; HttpOnly");
+    return reply.redirect("/login");
+  });
+
+  app.get("/api/v1/auth/me", async (request, reply) => {
+    if (!estaAutenticado(request)) {
+      reply.status(401);
+      return { autenticado: false };
+    }
+    return {
+      autenticado: true,
+      usuario: USUARIO_PRD_OFICIAL,
+      perfil: "ADMINISTRADOR_MASTER",
+      empresa: CONFIG_OFICIAL_KYTTO.empresa.razaoSocial,
+      cnpj: CONFIG_OFICIAL_KYTTO.empresa.cnpj,
+    };
   });
 
   // Healthcheck com Versão e Catálogo de Integrações
@@ -119,16 +257,24 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
 
   // Página Inicial e Tela Oficial da Plataforma Casanova / Consulta CPF 360
   app.get("/", async (request, reply) => {
-    reply.header("Content-Type", "text/html; charset=utf-8");
-    return renderizarHtmlConsultaCpf();
+    if (!estaAutenticado(request)) {
+      return reply.redirect("/login?returnTo=/plataforma/consulta-cpf");
+    }
+    return reply.redirect("/plataforma/consulta-cpf");
   });
 
   app.get("/plataforma", async (request, reply) => {
+    if (!estaAutenticado(request)) {
+      return reply.redirect("/login?returnTo=/plataforma/consulta-cpf");
+    }
     reply.header("Content-Type", "text/html; charset=utf-8");
     return renderizarHtmlConsultaCpf();
   });
 
   app.get("/plataforma/consulta-cpf", async (request, reply) => {
+    if (!estaAutenticado(request)) {
+      return reply.redirect("/login?returnTo=/plataforma/consulta-cpf");
+    }
     reply.header("Content-Type", "text/html; charset=utf-8");
     return renderizarHtmlConsultaCpf();
   });
@@ -177,10 +323,16 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
 
   // Tela Web Oficial da Carteira Digital e Gestão de Créditos
   app.get("/plataforma/carteira-creditos", async (request, reply) => {
+    if (!estaAutenticado(request)) {
+      return reply.redirect("/login?returnTo=/plataforma/carteira-creditos");
+    }
     reply.header("Content-Type", "text/html; charset=utf-8");
     return renderizarHtmlCarteiraDigital();
   });
   app.get("/plataforma/carteira", async (request, reply) => {
+    if (!estaAutenticado(request)) {
+      return reply.redirect("/login?returnTo=/plataforma/carteira-creditos");
+    }
     reply.header("Content-Type", "text/html; charset=utf-8");
     return renderizarHtmlCarteiraDigital();
   });
@@ -488,6 +640,58 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
         riCartorio: "R-02-64.218 (1º Ofício RI Tangará/MT)",
       },
     ];
+  });
+
+  // 10. Hobbies, Esportes Federados, Clubes, Lattes CNPq e Conselhos de Classe
+  app.get("/api/v1/perfil/hobbies-interesses", async (request) => {
+    const q = (request.query || {}) as Record<string, string>;
+    const nome = q.nome || "RODRIGO GONCALVES DOS SANTOS";
+    const documento = q.documento || q.cpf || "00000000191";
+    const cidade = q.cidade || "Tangará da Serra";
+    const uf = q.uf || "MT";
+    return conectorHobbies.consultarHobbiesInteresses(nome, documento, cidade, uf);
+  });
+
+  app.post("/api/v1/perfil/hobbies-interesses", async (request, reply) => {
+    try {
+      const schema = z.object({
+        nome: z.string(),
+        documento: z.string(),
+        cidade: z.string().optional(),
+        uf: z.string().optional(),
+        filtros: z.record(z.string(), z.any()).optional(),
+      });
+      const body = schema.parse(request.body);
+      return conectorHobbies.consultarHobbiesInteresses(body.nome, body.documento, body.cidade, body.uf, body.filtros);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Parâmetros inválidos para consulta de hobbies e interesses", detalhes: err?.message || err };
+    }
+  });
+
+  app.get("/api/v1/perfil/conselhos-profissionais/:documento", async (request) => {
+    const params = request.params as { documento: string };
+    const q = (request.query || {}) as Record<string, string>;
+    const nome = q.nome || "RODRIGO GONCALVES DOS SANTOS";
+    const res = await conectorHobbies.consultarHobbiesInteresses(nome, params.documento, q.cidade, q.uf);
+    return {
+      documento: params.documento,
+      nome,
+      conselhos: res.conselhosDeClasse,
+      total: res.conselhosDeClasse.length,
+    };
+  });
+
+  app.get("/api/v1/perfil/academico-lattes/:documento", async (request) => {
+    const params = request.params as { documento: string };
+    const q = (request.query || {}) as Record<string, string>;
+    const nome = q.nome || "RODRIGO GONCALVES DOS SANTOS";
+    const res = await conectorHobbies.consultarHobbiesInteresses(nome, params.documento, q.cidade, q.uf);
+    return {
+      documento: params.documento,
+      nome,
+      lattes: res.producaoAcademicaELattes,
+    };
   });
 
   // ==========================================

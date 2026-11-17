@@ -19,6 +19,7 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
+import { registrarRotasAuditoriaWebhooksEIA } from "./auditoria-webhooks-ia.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
 import { registrarBarramentoEventosEdaRotas } from "./barramento-eventos-eda-rotas.ts";
 import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
@@ -67,6 +68,8 @@ import { criarFilaEstudioServidor, disparadorCloudRun } from "./estudio-servidor
 import { registrarExecutorEstudio } from "./estudio-servidor-rotas.ts";
 import { googleVeo } from "./estudio-veo.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
+import { registrarEvolucaoPlataformaRotas } from "./evolucao-plataforma-rotas.ts";
+import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
@@ -659,6 +662,16 @@ await registrarImoveisMidia(app, {
 await registrarErpProtegido(app, sessaoVigente);
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasPendenciasImobiliariaProtegido(app, sessaoVigente);
+await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
+await registrarRotasFiliacaoSegura(app, sessaoVigente);
+// Rotas da evolução (IA, LGPD, construtora, ótica, cofre A1 do ERP): todas são da equipe. Sem sessão, 401.
+await app.register(async (r) => {
+  r.addHook("onRequest", async (req, reply) => {
+    if (!(await sessaoVigente(req.headers.authorization)))
+      return reply.code(401).send({ ok: false, erro: "Entre no painel da equipe." });
+  });
+  await registrarEvolucaoPlataformaRotas(r);
+});
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {

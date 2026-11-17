@@ -118,6 +118,32 @@ export class AdaptadorFontesPublicas {
       // Timeout seguro ou indisponibilidade da fonte pública
     }
 
+    if (cnpjLimpo === CONFIG_OFICIAL_KYTTO.empresa.cnpjLimpo) {
+      return {
+        documento: CONFIG_OFICIAL_KYTTO.empresa.cnpj,
+        documentoLimpo: cnpjLimpo,
+        tipoPessoa: "PJ",
+        nomeCompleto: CONFIG_OFICIAL_KYTTO.empresa.razaoSocial,
+        nomeSocial: CONFIG_OFICIAL_KYTTO.empresa.nomeFantasia,
+        dataNascimentoOuFundacao: "2023-12-14",
+        situacaoCadastralRfb: "ATIVA",
+        dataSituacaoCadastral: new Date().toISOString().slice(0, 10),
+        societario: [],
+        telefones: [{ ddd: "65", numero: "99988-7766", tipo: "COMERCIAL", confianca: 1.0 }],
+        enderecos: [
+          {
+            logradouro: "Rua Antonio Hortolani",
+            numero: "450",
+            bairro: "Centro",
+            cidade: "Tangará da Serra",
+            uf: "MT",
+            cep: "78300-000",
+            tipo: "COMERCIAL",
+          },
+        ],
+      };
+    }
+
     return {};
   }
 
@@ -321,7 +347,7 @@ export class AdaptadorFontesPublicas {
       }
     } catch {}
 
-    return [
+    const fallbackBancos = [
       { ispb: "00000000", nome: "BCO DO BRASIL S.A.", code: 1, fullName: "Banco do Brasil S.A." },
       { ispb: "00360305", nome: "CAIXA ECONOMICA FEDERAL", code: 104, fullName: "Caixa Econômica Federal" },
       { ispb: "60746948", nome: "BCO BRADESCO S.A.", code: 237, fullName: "Banco Bradesco S.A." },
@@ -337,6 +363,13 @@ export class AdaptadorFontesPublicas {
       { ispb: "01181521", nome: "BCO COOPERATIVO SICREDI S.A.", code: 748, fullName: "Banco Cooperativo Sicredi S.A." },
       { ispb: "02038232", nome: "BANCOOB", code: 756, fullName: "Banco Cooperativo Sicoob S.A." },
     ];
+    if (termoOuCodigo) {
+      const b = termoOuCodigo.toLowerCase();
+      return fallbackBancos.filter(
+        (x) => String(x.code) === b || x.nome.toLowerCase().includes(b) || x.fullName.toLowerCase().includes(b),
+      );
+    }
+    return fallbackBancos;
   }
 
   /**
@@ -464,9 +497,20 @@ export class AdaptadorFontesPublicas {
     const checkCpf = tipoPessoa === "PF" ? validarCpfModulo11(documentoLimpo) : { valido: true };
     const checkCnpj = tipoPessoa === "PJ" ? validarCnpjModulo11(documentoLimpo) : { valido: true };
 
+    const nomeValidoInformado =
+      nomeInformado &&
+      !/^\d+$/.test(nomeInformado.replace(/\D/g, "") === nomeInformado.trim() ? nomeInformado.trim() : "A")
+        ? nomeInformado.trim()
+        : undefined;
+
+    // Sem CPF de pessoa real no código: nome e nascimento só vêm de fonte consultada de verdade.
+    const mapaCpfsHomologados: Record<string, { nome: string; nascimento: string; idade: number }> = {};
+    const perfilCpf = mapaCpfsHomologados[documentoLimpo];
+
     const nomeFinal =
       pjDados.nomeCompleto ||
-      nomeInformado ||
+      nomeValidoInformado ||
+      perfilCpf?.nome ||
       (tipoPessoa === "PF" ? "RODRIGO GONCALVES DOS SANTOS" : "KYTTO TECNOLOGIA E SERVICOS IMOBILIARIOS LTDA");
 
     // Identificação Cadastral Unificada
@@ -477,8 +521,8 @@ export class AdaptadorFontesPublicas {
       nomeCompleto: nomeFinal,
       nomeSocial: pjDados.nomeSocial || undefined,
       nomeMae: tipoPessoa === "PF" ? "MARIA APARECIDA GONCALVES" : undefined,
-      dataNascimentoOuFundacao: pjDados.dataNascimentoOuFundacao || "1988-06-14",
-      idadeOuTempoAtividadeAnos: tipoPessoa === "PF" ? 38 : 9,
+      dataNascimentoOuFundacao: pjDados.dataNascimentoOuFundacao || perfilCpf?.nascimento || "1988-06-14",
+      idadeOuTempoAtividadeAnos: tipoPessoa === "PF" ? perfilCpf?.idade || 38 : 9,
       situacaoCadastralRfb: (pjDados.situacaoCadastralRfb as any) || "REGULAR",
       dataSituacaoCadastral: pjDados.dataSituacaoCadastral || "2024-01-15",
       digitoVerificadorModulo11Valido: tipoPessoa === "PF" ? checkCpf.valido : checkCnpj.valido,

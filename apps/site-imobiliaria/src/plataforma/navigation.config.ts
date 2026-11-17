@@ -127,7 +127,13 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/plataforma/consulta-cpf", "/plataforma/score-detalhe", "/score-detalhe"],
   },
   // Imobiliária › Acervo e publicação
-  { label: "Imóveis", icon: Building2, path: "/imoveis", permissao: "imobiliaria.ler" },
+  {
+    label: "Imóveis",
+    icon: Building2,
+    path: "/imoveis",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/busca-embeddings"],
+  },
   {
     label: "Cadastro por IA (Áudio/RI)",
     icon: Sparkles,
@@ -757,10 +763,22 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/plataforma/financeiro", "/admin/financeiro"],
   },
   { label: "Portal e financeiro", icon: Landmark, path: "/portal-clientes", permissao: "portal.gerenciar" },
-  { label: "NFS-e e recibos", icon: FileText, path: "/fiscal", permissao: "fiscal.ler" },
+  {
+    label: "NFS-e e recibos",
+    icon: FileText,
+    path: "/fiscal",
+    permissao: "fiscal.ler",
+    outrosCaminhos: ["/cofre-a1-auditoria"],
+  },
 
   // Construtora › Obras
-  { label: "Obras", icon: HardHat, path: "/construtora", permissao: "construtora.ler" },
+  {
+    label: "Obras",
+    icon: HardHat,
+    path: "/construtora",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/sketchup-video-obras"],
+  },
   {
     label: "Cronograma & SINAPI-MT",
     icon: Calculator,
@@ -805,7 +823,7 @@ export const NAV_SECTIONS: NavSection[] = [
   },
 
   // Ótica › Ótica
-  { label: "Ótica", icon: Glasses, path: "/otica", permissao: "otica.ler" },
+  { label: "Ótica", icon: Glasses, path: "/otica", permissao: "otica.ler", outrosCaminhos: ["/otica-receita-estoque"] },
   {
     label: "4 Lojas & NFC-e SEFAZ",
     icon: ShoppingBag,
@@ -823,7 +841,13 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/administracao", "/cadastros"],
   },
   { label: "Usuários e permissões", icon: Users, path: "/usuarios", permissao: "acesso.gerenciar" },
-  { label: "Privacidade e PLD", icon: ShieldCheck, path: "/privacidade", permissao: "imobiliaria.ler" },
+  {
+    label: "Privacidade e PLD",
+    icon: ShieldCheck,
+    path: "/privacidade",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/ia-governanca-lgpd"],
+  },
   // Administração e TI › Dados e integrações
   {
     label: "Integrações",

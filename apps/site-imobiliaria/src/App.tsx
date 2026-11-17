@@ -125,10 +125,14 @@ const PainelOticaNfceCaixa = lazy(() => import("./plataforma/PainelOticaNfceCaix
 const CadastroImovelIa = lazy(() => import("./plataforma/CadastroImovelIa"));
 const VistoriaImoveisApp = lazy(() => import("./plataforma/VistoriaImoveisApp"));
 const ParceriasImobiliarias = lazy(() => import("./plataforma/ParceriasImobiliarias"));
-const RoletaLeadsPage = lazy(() => import("./plataforma/RoletaLeadsPage"));
 const RoteiroVisitasOtimizado = lazy(() => import("./plataforma/RoteiroVisitasOtimizado"));
-const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
 const RateioComissoesPage = lazy(() => import("./plataforma/RateioComissoesPage"));
+const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
+const GovernancaIaConhecimentoLgpd = lazy(() => import("./plataforma/GovernancaIaConhecimentoLgpd"));
+const BuscaSemelhancaEmbeddings = lazy(() => import("./plataforma/BuscaSemelhancaEmbeddings"));
+const SketchupVideoConstrutora = lazy(() => import("./plataforma/SketchupVideoConstrutora"));
+const OticaReceitaEstoqueIa = lazy(() => import("./plataforma/OticaReceitaEstoqueIa"));
+const CofreCertificadoA1Auditoria = lazy(() => import("./plataforma/CofreCertificadoA1Auditoria"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -503,14 +507,6 @@ export function App() {
           }
         />
         <Route
-          path="roleta-leads"
-          element={
-            <Suspense fallback={espera}>
-              <RoletaLeadsPage />
-            </Suspense>
-          }
-        />
-        <Route
           path="roteiro-visitas"
           element={
             <Suspense fallback={espera}>
@@ -519,18 +515,50 @@ export function App() {
           }
         />
         <Route
-          path="locacao-regua-dimob"
-          element={
-            <Suspense fallback={espera}>
-              <LocacaoReguaDimobPage />
-            </Suspense>
-          }
-        />
-        <Route
           path="rateio-comissoes"
           element={
             <Suspense fallback={espera}>
               <RateioComissoesPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="ia-governanca-lgpd"
+          element={
+            <Suspense fallback={espera}>
+              <GovernancaIaConhecimentoLgpd />
+            </Suspense>
+          }
+        />
+        <Route
+          path="busca-embeddings"
+          element={
+            <Suspense fallback={espera}>
+              <BuscaSemelhancaEmbeddings />
+            </Suspense>
+          }
+        />
+        <Route
+          path="sketchup-video-obras"
+          element={
+            <Suspense fallback={espera}>
+              <SketchupVideoConstrutora />
+            </Suspense>
+          }
+        />
+        <Route
+          path="otica-receita-estoque"
+          element={
+            <Suspense fallback={espera}>
+              <OticaReceitaEstoqueIa />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cofre-a1-auditoria"
+          element={
+            <Suspense fallback={espera}>
+              <CofreCertificadoA1Auditoria />
             </Suspense>
           }
         />
@@ -1128,6 +1156,32 @@ export function App() {
         <Route path="verificar-assinatura" element={<VerificarAssinatura />} />
         <Route path="verificar-assinatura/:codigo" element={<VerificarAssinatura />} />
         <Route path="a-imobiliaria" element={<Empresa />} />
+        <Route
+          path="aplicativos"
+          element={
+            <Suspense fallback={espera}>
+              <PaginaAplicativosAndroid />
+            </Suspense>
+          }
+        />
+        <Route path="apps" element={<Navigate to="/aplicativos" replace />} />
+        <Route path="apk" element={<Navigate to="/aplicativos" replace />} />
+        <Route
+          path="plataforma/aplicativos"
+          element={
+            <Suspense fallback={espera}>
+              <PaginaAplicativosAndroid />
+            </Suspense>
+          }
+        />
+        <Route
+          path="painel/aplicativos"
+          element={
+            <Suspense fallback={espera}>
+              <PaginaAplicativosAndroid />
+            </Suspense>
+          }
+        />
         <Route path="privacidade" element={<Privacidade />} />
         <Route path="*" element={<NaoEncontrado />} />
       </Route>

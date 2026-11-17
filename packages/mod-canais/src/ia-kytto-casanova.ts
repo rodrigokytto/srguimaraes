@@ -2507,8 +2507,7 @@ export function analisarHomonimosEDiligenciaIa(
       chave: "filiacaoMae",
       titulo: "Filiação Materna (Nome da Mãe)",
       descricao: "A indicação do nome da mãe afasta 99.9% das homonímias cartorárias e judiciais:",
-      opcoes:
-        maesUnicas.length > 1 ? maesUnicas : ["Maria Helena Gonçalves", "Neuza Mendonça", "Lurdes Mendes", "Outra"],
+      opcoes: maesUnicas.length > 1 ? maesUnicas : ["Conforme Certidão / RG Declarado", "Outra"],
     },
     {
       chave: "vinculoCnpj",

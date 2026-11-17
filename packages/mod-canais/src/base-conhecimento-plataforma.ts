@@ -817,7 +817,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     ],
     scoreBase: 95,
     respostaOficial: (nome) =>
-      `Nosso atendimento une o mais alto padrão técnico com proximidade humana aqui em Tangará da Serra, ${nome}! 🤝🏢\n\n• *Corretor Responsável & Direção Técnica:* Rodrigo Gonçalves (CRECI J 6949 / Engenheiro), especialista no mercado imobiliário regional e responsável pelas aprovações de alto padrão;\n• *Articulação Corporativa & Tecnologia:* Parceria executiva integrada com Lucas dos Passos Silva (CIO UISA / LP Consultoria), pioneiro em transformação digital e inovação no agronegócio;\n• *Atendimento Contínuo (Casito IA):* Nosso cérebro de inteligência artificial 24/7 conectado à esteira Caixa, com suporte humanizado a qualquer momento;\n• *Assistência Pós-Venda:* Equipe técnica da Loja Resolve para manutenções e reparos residenciais imediatos!`,
+      `Nosso atendimento une o mais alto padrão técnico com proximidade humana aqui em Tangará da Serra, ${nome}! 🤝🏢\n\n• *Corretor Responsável & Direção Técnica:* Rodrigo Gonçalves (CRECI J 6949 / Engenheiro), especialista no mercado imobiliário regional e responsável pelas aprovações de alto padrão;\n• *Atendimento Contínuo (Casito IA):* Nosso cérebro de inteligência artificial 24/7 conectado à esteira Caixa, com suporte humanizado a qualquer momento;\n• *Assistência Pós-Venda:* Equipe técnica da Loja Resolve para manutenções e reparos residenciais imediatos!`,
   },
   // ---------------------------------------------------------------------------
   // 8. INSTITUCIONAL, CONTATOS, PIX E ATENDIMENTO

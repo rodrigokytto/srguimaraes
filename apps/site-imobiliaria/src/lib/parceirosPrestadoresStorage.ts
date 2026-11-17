@@ -1006,8 +1006,10 @@ export function autenticarUsuarioPortal(celularOuUsuario: string, senha: string)
   const limpo = celularOuUsuario.replace(/\D/g, "").trim();
   const raw = celularOuUsuario.trim().toLowerCase();
 
-  // Senha padrão conforme instrução: 123456 (ou senha padrão corporativa)
-  const senhaValida = senha === "123456" || senha === "#080581Verdao" || senha === "admin";
+  // Não existe senha fixa no navegador: "123456", "admin" e a senha corporativa ficavam no JavaScript público e
+  // davam acesso de administrador a qualquer um. Até o portal do parceiro ter login no servidor, ninguém entra aqui.
+  void senha;
+  const senhaValida = false;
   if (!senhaValida) return null;
 
   // 1. Verificação se é Admin
