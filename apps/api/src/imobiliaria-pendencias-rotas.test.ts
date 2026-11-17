@@ -267,4 +267,35 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(body.rateio.split[2].papel).toBe("Parceiro Co-corretagem");
     expect(body.rateio.split[2].valorBruto).toBe(12750);
   });
+
+  it("deve bloquear acesso não autenticado com 401 para vistorias, régua DIMOB e roleta quando configurada sessão da equipe", async () => {
+    const app = Fastify();
+    await registrarRotasPendenciasImobiliaria(app, {
+      sessaoEquipe: async (token) => {
+        if (token === "Bearer token-valido-rodrigo") {
+          return { tenantId: "t-1", usuarioId: "u-1", permissoes: ["portal.gerenciar"] };
+        }
+        return null;
+      },
+    });
+    await app.ready();
+
+    // 1. Sem token -> deve retornar 401
+    const resSemToken = await app.inject({ method: "GET", url: "/api/locacao/vistorias" });
+    expect(resSemToken.statusCode).toBe(401);
+
+    const resDimobSemToken = await app.inject({ method: "GET", url: "/api/locacao/regua-dimob/contratos" });
+    expect(resDimobSemToken.statusCode).toBe(401);
+
+    const resRoletaSemToken = await app.inject({ method: "GET", url: "/api/crm/roleta-leads" });
+    expect(resRoletaSemToken.statusCode).toBe(401);
+
+    // 2. Com token válido -> deve retornar 200
+    const resComToken = await app.inject({
+      method: "GET",
+      url: "/api/locacao/vistorias",
+      headers: { authorization: "Bearer token-valido-rodrigo" },
+    });
+    expect(resComToken.statusCode).toBe(200);
+  });
 });

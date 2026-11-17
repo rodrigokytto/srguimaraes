@@ -1,5 +1,6 @@
 import { CalendarClock, CheckCircle2, DollarSign, Download, Send } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 interface ContratoRegua {
   id: string;
@@ -31,7 +32,9 @@ export function LocacaoReguaDimobPage() {
 
   const carregarContratos = useCallback(async () => {
     try {
-      const res = await fetch("/api/locacao/regua-dimob/contratos");
+      const res = await fetch("/api/locacao/regua-dimob/contratos", {
+        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+      });
       const data = await res.json();
       if (data.ok && data.contratos) {
         setContratos(data.contratos);
@@ -52,7 +55,10 @@ export function LocacaoReguaDimobPage() {
     try {
       const res = await fetch("/api/locacao/regua-dimob/disparar-acao", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ contratoId, acao }),
       });
       const data = await res.json();
@@ -71,7 +77,10 @@ export function LocacaoReguaDimobPage() {
     try {
       const res = await fetch("/api/locacao/regua-dimob/repassar-proprietario", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ contratoId }),
       });
       const data = await res.json();
@@ -87,7 +96,7 @@ export function LocacaoReguaDimobPage() {
   };
 
   const baixarDimobTxt = () => {
-    window.open("/api/locacao/regua-dimob/dimob-txt", "_blank");
+    window.open(`/api/locacao/regua-dimob/dimob-txt?token=${encodeURIComponent(lerTokenPainel() || "")}`, "_blank");
   };
 
   return (

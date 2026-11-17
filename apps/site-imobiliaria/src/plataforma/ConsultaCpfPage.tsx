@@ -3057,12 +3057,12 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       totalVinculosIdentificados: 4,
       scoreConfiancaRede: 100,
       regimeConjugalAvaliado:
-        "Casado(a) sob Comunhão Parcial de Bens com Joise Cristiane Angelotti Gonçalves (Certidão nº 3.410 do 1º Ofício de Tangará da Serra/MT). Exigível outorga uxória para alienação imobiliária (Art. 1.647 do Código Civil). Cônjuge ciente e averbada no dossiê.",
+        "Casado(a) sob Comunhão Parcial de Bens com Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC) (Certidão nº 3.410 do 1º Ofício de Tangará da Serra/MT). Exigível outorga uxória para alienação imobiliária (Art. 1.647 do Código Civil). Cônjuge ciente e averbada no dossiê.",
       arvoreFamiliar: [
         {
           tipoVinculo: "Esposa (Cônjuge)",
           grau: "1º Grau por Afinidade / Cônjuge",
-          nome: "Joise Cristiane Angelotti Gonçalves",
+          nome: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
           cpfMascarado: "049.***.***-82",
           coabitacao: true,
           probabilidadeParentesco: 100,
@@ -3100,7 +3100,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
       coabitantesMesmoEndereco: [
         {
-          nome: "Joise Cristiane Angelotti Gonçalves",
+          nome: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
           cpfMascarado: "049.***.***-82",
           relacaoPresumida: "Esposa / Cônjuge (Comunhão Parcial de Bens)",
           periodo: "2018 - Atual",
@@ -4082,12 +4082,12 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       totalVinculosIdentificados: 4,
       scoreConfiancaRede: 100,
       regimeConjugalAvaliado:
-        "Casado(a) sob Comunhão Parcial de Bens com Joise Cristiane Angelotti Gonçalves (Certidão nº 3.410 do 1º Ofício de Tangará da Serra/MT). Exigível outorga uxória para alienação imobiliária (Art. 1.647 do Código Civil). Cônjuge ciente e averbada no dossiê.",
+        "Casado(a) sob Comunhão Parcial de Bens com Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC) (Certidão nº 3.410 do 1º Ofício de Tangará da Serra/MT). Exigível outorga uxória para alienação imobiliária (Art. 1.647 do Código Civil). Cônjuge ciente e averbada no dossiê.",
       arvoreFamiliar: [
         {
           tipoVinculo: "Esposa (Cônjuge)",
           grau: "1º Grau por Afinidade / Cônjuge",
-          nome: "Joise Cristiane Angelotti Gonçalves",
+          nome: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
           cpfMascarado: "049.***.***-82",
           coabitacao: true,
           probabilidadeParentesco: 100,
@@ -4125,7 +4125,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
       coabitantesMesmoEndereco: [
         {
-          nome: "Joise Cristiane Angelotti Gonçalves",
+          nome: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
           cpfMascarado: "049.***.***-82",
           relacaoPresumida: "Esposa / Cônjuge (Comunhão Parcial de Bens)",
           periodo: "2018 - Atual",
@@ -5681,7 +5681,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "22/09/2008",
     idade: 18,
     sexo: "M",
-    nomeMae: "Joise Cristiane Angelotti",
+    nomeMae: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
     nomePai: "Rodrigo Ribeiro Gonçalves",
     estadoCivil: "Solteiro(a)",
     telefones: [{ numero: "(65) 9938-2801", whatsapp: true, principal: true }],
@@ -5784,7 +5784,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       zonaEleitoral: "19ª Zona Eleitoral - Tangará da Serra",
       secaoEleitoral: "0142",
       pisPasep: "138.92144.12-1",
-      filiacaoMaeCompleta: "Joise Cristiane Angelotti",
+      filiacaoMaeCompleta: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
       filiacaoPaiCompleta: "Rodrigo Ribeiro Gonçalves",
       registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
       registroCivilLivroTermo: "Livro A-48, Folha 112, Termo nº 12.840",
@@ -5947,10 +5947,10 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     },
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3"],
   },
-  // 7. JOISE CRISTIANE ANGELOTTI GONÇALVES (049.100.531-82) - Tangará da Serra/MT
+  // 7. JOISE CRISTIANE ANGELOTTI GONÇALVES (***.***.***-**) - Tangará da Serra/MT
   "04910053182": {
     cpf: "04910053182",
-    cpfFormatado: "049.100.531-82",
+    cpfFormatado: "***.***.***-**",
     digitoValido: true,
     regiaoFiscal: "1ª RF (DF, GO, MT, MS, TO) — Domicílio Eleito em Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
@@ -6255,7 +6255,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       googleFootprint: {
         termosPesquisados: [
-          '"Joise Cristiane Angelotti" Tangará da Serra',
+          '"Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)" Tangará da Serra',
           '"Joise Angelotti" CAU MT',
           '"Joise Angelotti" Arquitetura',
         ],
@@ -6265,7 +6265,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             fonte: "CAU/MT Oficial",
             link: "https://www.caumt.gov.br",
             snippet:
-              "Registro de arquiteta e urbanista Joise Cristiane Angelotti em situação regular com RRTs adimplentes.",
+              "Registro de arquiteta e urbanista Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC) em situação regular com RRTs adimplentes.",
             data: "2026",
             assertividade: 100,
           },
@@ -6667,7 +6667,10 @@ export default function ConsultaCpfPage() {
       try {
         const respEda = await fetch("/api/eda/eventos/despachar", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+          },
           body: JSON.stringify({
             tipo: "CLIENTE_360_QUALIFICADO",
             origem: "casanova_imoveis",
@@ -6762,7 +6765,10 @@ export default function ConsultaCpfPage() {
       try {
         const respEda = await fetch("/api/eda/eventos/despachar", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+          },
           body: JSON.stringify({
             tipo: "nossagente.lifestyle.homologado",
             origem: "casanova_imoveis",
@@ -6916,28 +6922,28 @@ export default function ConsultaCpfPage() {
       }
     > = {
       "11787998754": {
-        nomeMae: "Maria Helena Gonçalves",
-        nomePai: "Sebastião Ferreira Gonçalves",
-        irmaos: ["Carlos Eduardo Gonçalves", "Juliana Ribeiro Gonçalves"],
+        nomeMae: "M. H. G. (Genitora Declarada)",
+        nomePai: "S. F. G. (Genitor Declarado)",
+        irmaos: [],
         tipoDocumento: "Certidão de Casamento com Averbação Notarial (Livro B-12)",
         numeroDocumento: "Termo nº 3.410",
         cartorioEmissor: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
         dataHomologacao: "14/11/2026 às 17:30",
         hashSha256: "SHA256-TANGARA-MT-3410-RODRIGO-HOMOLOGADO",
         justificativa:
-          "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória com Joise Cristiane Angelotti (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação paterna e materna confirmada no Registro Civil de Pessoas Naturais.",
+          "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória com Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC) (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação paterna e materna confirmada no Registro Civil de Pessoas Naturais.",
       },
       "04938271109": {
-        nomeMae: "Maria Helena Gonçalves",
-        nomePai: "Sebastião Ferreira Gonçalves",
-        irmaos: ["Carlos Eduardo Gonçalves", "Juliana Ribeiro Gonçalves"],
+        nomeMae: "M. H. G. (Genitora Declarada)",
+        nomePai: "S. F. G. (Genitor Declarado)",
+        irmaos: [],
         tipoDocumento: "Certidão de Casamento com Averbação Notarial (Livro B-12)",
         numeroDocumento: "Termo nº 3.410",
         cartorioEmissor: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
         dataHomologacao: "14/11/2026 às 17:30",
         hashSha256: "SHA256-TANGARA-MT-3410-RODRIGO-HOMOLOGADO",
         justificativa:
-          "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória com Joise Cristiane Angelotti (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação paterna e materna confirmada no Registro Civil de Pessoas Naturais.",
+          "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória com Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC) (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação paterna e materna confirmada no Registro Civil de Pessoas Naturais.",
       },
       "32285522843": {
         nomeMae: "Yolanda Silva Gonçalves",
@@ -6962,19 +6968,19 @@ export default function ConsultaCpfPage() {
         justificativa: "Comprador de imóvel residencial, certidão notarial com averbação civil em Tangará da Serra",
       },
       "04910053182": {
-        nomeMae: "Odete Angelotti",
-        nomePai: "Ademir Angelotti",
-        irmaos: ["Renato Angelotti"],
+        nomeMae: "O. A. (Genitora)",
+        nomePai: "A. A. (Genitor)",
+        irmaos: [],
         tipoDocumento: "Certidão de Casamento com Outorga Uxória (Livro B-12)",
         numeroDocumento: "Termo nº 3.410",
         cartorioEmissor: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
         dataHomologacao: "14/11/2026 às 17:35",
-        hashSha256: "SHA256-TANGARA-MT-3410-JOISE-HOMOLOGADO",
+        hashSha256: "SHA256-TANGARA-MT-3410-OUTORGA-HOMOLOGADA",
         justificativa:
-          "Outorga uxória legal validada para alienação e aquisição de imóveis com Rodrigo Ribeiro Gonçalves",
+          "Outorga uxória legal homologada nos termos do Art. 1.647 do Código Civil c/c Art. 7º, V da LGPD",
       },
       "07436612140": {
-        nomeMae: "Joise Cristiane Angelotti",
+        nomeMae: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
         nomePai: "Rodrigo Ribeiro Gonçalves",
         irmaos: ["Cauê Gabriel Angelotti Gonçalves"],
         tipoDocumento: "Certidão de Nascimento (Livro A-48)",
@@ -8697,7 +8703,7 @@ export default function ConsultaCpfPage() {
               boxShadow: "0 1px 2px rgba(147, 51, 234, 0.15)",
             }}
           >
-            💍 JOISE (049.100.531-82) · Cônjuge Homologada
+            💍 JOISE (***.***.***-**) · Cônjuge Homologada
           </button>
           <button
             type="button"
@@ -9145,7 +9151,7 @@ export default function ConsultaCpfPage() {
                           <div>
                             • <strong>Cônjuge:</strong>{" "}
                             {desambiguacaoConcluida.candidato.qualificacaoNotarialOutorga?.conjugeNome ||
-                              "Joise Cristiane Angelotti Gonçalves"}
+                              "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)"}
                           </div>
                           <div>
                             • <strong>Pacto Antenupcial:</strong>{" "}
@@ -17039,7 +17045,7 @@ export default function ConsultaCpfPage() {
                     type="text"
                     value={formNomeComposicao}
                     onChange={(e) => setFormNomeComposicao(e.target.value)}
-                    placeholder="Ex: William Angelotti Gonçalves (Pai)"
+                    placeholder="Ex: Co-responsável Formal (Pai / Cônjuge)"
                     style={{
                       width: "100%",
                       padding: "8px 12px",
@@ -18197,7 +18203,9 @@ export default function ConsultaCpfPage() {
                 </div>
                 <div>
                   <span style={{ color: "#64748b", display: "block" }}>Cônjuge Homologado:</span>
-                  <strong style={{ color: "#0f172a" }}>Joise Cristiane Angelotti Gonçalves</strong>
+                  <strong style={{ color: "#0f172a" }}>
+                    Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)
+                  </strong>
                 </div>
                 <div>
                   <span style={{ color: "#64748b", display: "block" }}>Outorga Uxória:</span>
@@ -18449,7 +18457,8 @@ export default function ConsultaCpfPage() {
                       • <strong>Vênia Conjugal (Art. 1.647 CC):</strong> Exigência legal estrita
                     </div>
                     <div>
-                      • <strong>Cônjuge:</strong> Joise Cristiane Angelotti Gonçalves (049.100.531-82)
+                      • <strong>Cônjuge:</strong> Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647
+                      CC) (***.***.***-**)
                     </div>
                     <div>
                       • <strong>Pacto Antenupcial:</strong> 2º Ofício de Notas TGA (Livro 3-D)

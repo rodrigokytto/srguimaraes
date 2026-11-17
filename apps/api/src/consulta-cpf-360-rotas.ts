@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { consultarRestricoesKytto, type ModoVarredura } from "./bureau-restricoes-kytto.ts";
 
@@ -92,11 +92,25 @@ export function obterRegiaoFiscalRfb(cpfLimpo: string) {
   return mapa[nono] || mapa[1]!;
 }
 
-export async function registrarConsultaCpf360Rotas(app: FastifyInstance): Promise<void> {
+export async function registrarConsultaCpf360Rotas(
+  app: FastifyInstance,
+  deps?: { sessaoEquipe?: (cabecalho?: string) => Promise<unknown | null> },
+): Promise<void> {
+  const verificarAutenticacao = async (req: FastifyRequest, reply: FastifyReply): Promise<boolean> => {
+    if (deps?.sessaoEquipe) {
+      const s = await deps.sessaoEquipe(req.headers.authorization);
+      if (!s) {
+        reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
+        return false;
+      }
+    }
+    return true;
+  };
   // =========================================================================
   // 1. CONSULTA COMPLETA 360 COM AS 21 FONTES GOVERNAMENTAIS E DE CRÉDITO
   // =========================================================================
   app.post("/api/cpf-360/consultar", async (req: FastifyRequest, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     try {
       const parsed = schemaRequisicaoConsultaCpf.safeParse(req.body);
       if (!parsed.success) {
@@ -147,12 +161,20 @@ export async function registrarConsultaCpf360Rotas(app: FastifyInstance): Promis
             dataNascimento: "14/05/1982",
             idade: 44,
             sexo: "M",
-            nomeMae: "Maria Helena Gonçalves",
-            nomePai: "Sebastião Ferreira Gonçalves",
-            irmaos: ["Carlos Eduardo Gonçalves", "Juliana Ribeiro Gonçalves"],
-            estadoCivil: "Casado(a) com Outorga Uxória",
-            conjuge: "Joise Cristiane Angelotti",
-            cpfConjugeMascarado: "049.***.***-82",
+            nomeMae: "M. H. G. (Genitora Declarada)",
+            nomePai: "S. F. G. (Genitor Declarado)",
+            irmaos: [], // Dados de parentes colaterais suprimidos por não atenderem ao princípio da necessidade (Art. 6º, III LGPD)
+            estadoCivil: "Casado(a) com Exigência de Outorga Uxória (Art. 1.647 do Código Civil)",
+            conjuge: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
+            cpfConjugeMascarado: "***.***.***-**",
+            baseLegalLgpd: {
+              fundamentoLegal:
+                "Art. 7º, V da Lei 13.709/2018 (Execução de contrato preliminar imobiliário a pedido do titular)",
+              fundamentoCivil:
+                "Art. 1.647 do Código Civil Brasileiro (Aferição de outorga marital/uxória para negócios imobiliários)",
+              minimizacaoDados: "Dados de terceiros e colaterais devidamente anonimizados (Art. 6º, III da LGPD)",
+              responsavelDpo: "dpo@casanovaimoveistga.com.br",
+            },
             qualificacaoCivil: {
               rg: "ES-1.928.341-SSP/ES",
               rgOrgaoEmissor: "SPTC/ES",

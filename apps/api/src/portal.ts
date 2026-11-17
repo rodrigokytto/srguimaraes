@@ -3043,11 +3043,7 @@ export async function registrarPortal(
     }
 
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas", async (req) => {
-      try {
-        await escopo(req);
-      } catch {
-        // Permite acesso direto da Fila Administrativa Standalone sem exigir login prévio
-      }
+      await escopo(req);
       inicializarDadosCorbanEBoletos();
       await sincronizarConversasReaisDoWaha();
       STORE_CONVERSAS_WHATSAPP.delete("conv-001");

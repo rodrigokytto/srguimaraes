@@ -292,6 +292,9 @@ export interface QualificacaoBantIa {
 export interface PosVendaIa {
   tipo: "boleto" | "os_resolve" | "status_obra";
   protocolo?: string;
+  canalSeguro?: string;
+  linkPortal?: string;
+  statusSolicitacao?: string;
   linhaDigitavel?: string;
   pixCopiaECola?: string;
   valor?: number;
@@ -1716,7 +1719,7 @@ export class IaKyttoCasanova {
     if (ehDuvidaComoAprovarCreditoOuDocs) {
       estado.etapaFunil = "solicitando_documentacao_credito";
       const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
-      const respostaDocsCredito = `Excelente pergunta, ${primeiroNomeDossier}! Somos Correspondente Bancário Caixa Oficial (Corban Casa Nova Imóveis - CRECI J 6949) e nossa esteira de aprovação de crédito é 100% digital, ágil e segura! 🏦🔑\n\n📌 *Como Funciona a Aprovação de Crédito Caixa em 3 Etapas:*\n1️⃣ *Simulação & Margem (30% da Renda):* Calculamos sua capacidade financeira legal em até 420 meses (Tabela SAC decrescente ou PRICE fixa), com subsídios do Minha Casa Minha Vida (até R$ 55 mil) ou SBPE.\n2️⃣ *Análise do Bureau Casito 360 & Score:* Cruzamos seu CPF perante a Receita Federal, BACEN SCR e certidões notariais de Tangará da Serra/MT, emitindo sua Carta de Crédito Pré-Aprovada.\n3️⃣ *Homologação Definitiva da Pasta Caixa:* Recebemos os 5 documentos obrigatórios via WhatsApp com leitura OCR instantânea para confecção do contrato e liberação dos recursos!\n\n📋 *Checklist Oficial dos 5 Documentos Obrigatórios:*\n🪪 1. **Documento de Identidade:** CNH Digital ou RG/CPF (foto legível frente e verso ou PDF);\n⚡ 2. **Comprovante de Residência Atualizado:** Fatura de energia (Energisa MT) ou água (SAMAE) emitida nos últimos 90 dias;\n💼 3. **Comprovação de Renda Formal:** 3 últimos holerites (CLT), 6 últimos extratos bancários com movimentação (autônomos/empresários) ou Declaração de IRPF com recibo de entrega;\n💍 4. **Certidão de Estado Civil:** Certidão de Nascimento (se solteiro) ou Casamento com regime de bens (se casado, para outorga conjugal obrigatória conforme Art. 1.647 do Código Civil);\n🏦 5. **Extrato do FGTS Atualizado:** Para abater direto na entrada ou amortizar o saldo devedor.\n\n🔒 *Vamos iniciar sua aprovação agora mesmo?*\nMe envie aqui o seu *CPF* ou a foto do seu *primeiro documento* que nossa inteligência já abre sua pasta oficial e calcula seu crédito na hora! 📲🤝`;
+      const respostaDocsCredito = `Excelente pergunta, ${primeiroNomeDossier}! A Casa Nova Imóveis (CRECI J 6949) atua como Correspondente Imobiliário Credenciado e orienta todo o processo de financiamento habitacional de forma digital, ágil e transparente! 🏦🔑\n\n📌 *Como Funciona a Simulação e Análise de Crédito em 3 Etapas:*\n1️⃣ *Simulação & Margem (30% da Renda):* Estimamos sua capacidade financeira legal em até 420 meses (Tabela SAC decrescente ou PRICE), considerando parâmetros vigentes do Minha Casa Minha Vida ou SBPE.\n2️⃣ *Conferência Documental Preliminar:* Organizamos sua pasta cadastral com certidões de Tangará da Serra/MT para subsidiar a proposta formal.\n3️⃣ *Encaminhamento ao Canal Bancário:* A análise de risco, concessão do financiamento e emissão da carta de crédito definitiva competem exclusivamente à instituição financeira (Caixa Econômica Federal) após avaliação da conformidade cadastral e vistoria do imóvel.\n\n📋 *Checklist Oficial dos 5 Documentos Obrigatórios:*\n🪪 1. **Documento de Identidade:** CNH Digital ou RG/CPF (foto legível frente e verso ou PDF);\n⚡ 2. **Comprovante de Residência Atualizado:** Fatura de energia (Energisa MT) ou água (SAMAE) emitida nos últimos 90 dias;\n💼 3. **Comprovação de Renda Formal:** 3 últimos holerites (CLT), 6 últimos extratos bancários com movimentação (autônomos/empresários) ou Declaração de IRPF com recibo de entrega;\n💍 4. **Certidão de Estado Civil:** Certidão de Nascimento (se solteiro) ou Casamento com regime de bens (se casado, para outorga conjugal obrigatória conforme Art. 1.647 do Código Civil);\n🏦 5. **Extrato do FGTS Atualizado:** Para abater direto na entrada ou amortizar o saldo devedor.\n\n🔒 *Vamos iniciar sua aprovação agora mesmo?*\nMe envie aqui o seu *CPF* ou a foto do seu *primeiro documento* que nossa inteligência já abre sua pasta oficial e calcula seu crédito na hora! 📲🤝`;
 
       this.registrarRespostaHistorico(estado, respostaDocsCredito);
       return {
@@ -2268,7 +2271,7 @@ ${qtd >= 3 ? "🎉 *Sua pasta atingiu os requisitos prioritários para aprovaç�
 • ${temCasamento ? "[✓ RECEBIDO & AUDITADO] 4. Estado Civil & Outorga: 2º Ofício TGA (Art. 1.647 CC)" : "[⏳ PENDENTE] 4. Estado Civil & Outorga: Certidão de Casamento/Nascimento (Art. 1.647 CC)"}
 • [✓ RECEBIDO & AUDITADO] 5. Extrato de FGTS: Saldo de R$ 145.000,00 (99.2%)
 
-${qtd >= 3 ? "🎉 *PARABÉNS! SUA PASTA DE CRÉDITO CAIXA ESTÁ 100% HOMOLOGADA!* 🎉\nProtocolo Oficial: CX-HAB-TGA-2026-980K\n• Crédito Aprovado: R$ 980.000,00 pelo SBPE Caixa\n• Entrada 100% coberta pelo saldo de FGTS\n• Minuta Contratual liberada para assinatura digital!\n\nPodemos agendar a vistoria e a entrega presencial das chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?\nQual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡" : "📌 *Próximo Passo:* Envie agora o seu *Holerite* ou *Comprovante de Residência* para finalizarmos a homologação Caixa! 📲🔒"}`;
+${qtd >= 3 ? "📋 *PASTA DOCUMENTAL COMPLETA PARA ENCAMINHAMENTO CAIXA* 📋\nProtocolo de Atendimento Casa Nova: ATD-HAB-2026\n• Correspondente Imobiliário Credenciado Casa Nova Imóveis (CRECI J 6949)\n• Documentação cadastral e extrato conferidos para pré-análise.\n• *Aviso Legal:* As condições de crédito, taxa e prazo constituem simulação estimativa; a aprovação definitiva e concessão de crédito competem exclusivamente à instituição bancária (Caixa Econômica Federal) após análise de conformidade e avaliação do imóvel.\n\nPodemos agendar uma reunião presencial com nosso especialista Rodrigo Gonçalves (CRECI J 6949) para dar entrada formal no canal bancário?\nQual horário prefere: *amanhã às 10h* ou *às 15h30*? 🔑🏡" : "📌 *Próximo Passo:* Envie agora o seu *Holerite* ou *Comprovante de Residência* para complementar a pasta para a Caixa! 📲🔒"}`;
       } else {
         respostaDoc = `Recebi seu documento (*${nomeArq}*) com sucesso, ${primeiroNomeDossier}! 📄✅
 Nossa inteligência documental já iniciou a leitura e vinculou ao seu Dossiê Oficial da Casa Nova Imóveis. Estamos à disposição para agendar sua visita presencial! 🔑🏡`;
@@ -2592,7 +2595,7 @@ Nossa equipe jurídica e de mediação acompanha qualquer dúvida de ponta a pon
       };
     }
 
-    // 2. PÓS-VENDA ATIVO: 2ª VIA DE BOLETO, CÓDIGO DE BARRAS & PIX (ITEM 11)
+    // 2. PÓS-VENDA SEGURO: 2ª VIA DE BOLETO E PIX (ANTI-FRAUDE & CANAL OFICIAL)
     if (
       textoMinusculo.includes("segunda via") ||
       textoMinusculo.includes("2a via") ||
@@ -2608,31 +2611,30 @@ Nossa equipe jurídica e de mediação acompanha qualquer dúvida de ponta a pon
           textoMinusculo.includes("vencimento")))
     ) {
       estado.ultimoAssuntoTratado = "pos_venda_boleto";
-      const linhaDig = "23793.38128 60000.123456 78000.654321 9 95000000245000";
-      const chavePix = "00020126580014br.gov.bcb.pix01366873338f-casanova-locacao";
-      const resposta = `Olá, ${primeiroNome}! Localizei seu contrato de locação ativo na Casa Nova Imóveis. 📄💳
-• Vencimento: 20/11/2026 · Valor: R$ 2.450,00
-• Linha Digitável: ${linhaDig}
-• Chave Pix Copia e Cola: ${chavePix}
-Você também pode baixar o PDF completo pelo portal: https://casanova.kytto.com.br/portal-clientes. Qualquer dúvida estou por aqui! 📲🔑`;
+      // SEGURANÇA BANCÁRIA RIGOROSA: NUNCA enviar linha digitável estática nem chave Pix avulsa gerada por IA no WhatsApp.
+      // O inquilino deve emitir no Portal do Cliente com token autenticado ou falar com o setor financeiro oficial.
+      const resposta = `Olá, ${primeiroNome}! Para a sua total segurança financeira contra fraudes e boletos falsos, a Casa Nova Imóveis não envia códigos de barras ou chaves Pix avulsas por robô no WhatsApp. 🔒🛡️
+
+Você pode emitir sua 2ª via oficial registrada de forma 100% segura no Portal do Cliente:
+🌐 https://casanova.kytto.com.br/portal-clientes
+
+Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo telefone (65) 99987-1239 ou e-mail financeiro@casanovaimoveistga.com.br. Como prefere proceder? 📄🤝`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-        acaoDeterminada: "pos_venda_boleto_emitido",
+        acaoDeterminada: "pos_venda_orientacao_financeira_segura",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Olá, ${primeiroNome}! Localizei seu boleto com vencimento dia 20 de novembro no valor de 2.450 reais. A linha digitável e o Pix foram enviados.`,
-        modeloUtilizado: "ia_casito_posvenda",
+        audioReadAloudTexto: `Olá, ${primeiroNome}! Para sua segurança contra boletos falsos, a segunda via oficial deve ser emitida no portal do cliente autenticado ou pelo setor financeiro oficial da Casa Nova Imóveis.`,
+        modeloUtilizado: "ia_casito_posvenda_seguro",
         posVenda: {
           tipo: "boleto",
-          linhaDigitavel: linhaDig,
-          pixCopiaECola: chavePix,
-          valor: 2450.0,
-          vencimento: "2026-11-20",
+          canalSeguro: "portal_autenticado",
+          linkPortal: "https://casanova.kytto.com.br/portal-clientes",
         },
       };
     }
 
-    // 3. PÓS-VENDA ATIVO: MANUTENÇÃO PREDIAL & ORDENS DE SERVIÇO RESOLVE (ITEM 11)
+    // 3. PÓS-VENDA SEGURO: MANUTENÇÃO PREDIAL & SOLICITAÇÃO RESOLVE CASA NOVA
     if (
       textoMinusculo.includes("manutenção") ||
       textoMinusculo.includes("manutencao") ||
@@ -2650,28 +2652,27 @@ Você também pode baixar o PDF completo pelo portal: https://casanova.kytto.com
       textoMinusculo.includes("telhado")
     ) {
       estado.ultimoAssuntoTratado = "pos_venda_resolve";
-      const protoOs = `OS-RES-2026-${Math.floor(4000 + Math.random() * 900)}`;
-      const resposta = `Chamado de manutenção aberto com sucesso na Resolve Casa Nova, ${primeiroNome}! 🛠️📋
-• Protocolo: #${protoOs}
-• Especialidade: Manutenção Predial / Assistência Técnica
-• Técnico Credenciado: Carlos EletroHidro (CREA-MT 14.820)
-• Previsão: Atendimento amanhã no período da manhã (08h às 11h).
-Nossa equipe técnica já foi notificada. Fica bom este horário para você ou prefere no turno da tarde? 📲✨`;
+      // Registra a solicitação na esteira operacional da Resolve Casa Nova sem inventar protocolos ou técnicos fictícios
+      const resposta = `Com certeza, ${primeiroNome}! Registrei sua solicitação de manutenção predial para a equipe operacional da Resolve Casa Nova. 🛠️📋
+
+Nossa central de assistência técnica foi acionada. Para darmos o andamento correto:
+1️⃣ Qual é o endereço do imóvel e o melhor período (manhã ou tarde) para a vistoria técnica?
+2️⃣ Se puder nos enviar uma foto ou breve descrição do problema, agiliza a triagem com o coordenador operacional. 📲✨`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-        acaoDeterminada: "pos_venda_os_aberta",
+        acaoDeterminada: "pos_venda_os_solicitada",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Chamado aberto na Resolve Casa Nova com protocolo ${protoOs}. O técnico Carlos comparecerá amanhã pela manhã.`,
+        audioReadAloudTexto: `Solicitação de manutenção registrada para a Resolve Casa Nova. Por favor informe o endereço e o melhor período para vistoria.`,
         modeloUtilizado: "ia_casito_resolve_posvenda",
         posVenda: {
           tipo: "os_resolve",
-          protocolo: protoOs,
+          statusSolicitacao: "aguardando_detalhes_cliente",
         },
       };
     }
 
-    // 4. PÓS-VENDA ATIVO: STATUS DE OBRA & CRONOGRAMA FÍSICO CONSTRUTORA (ITEM 11)
+    // 4. PÓS-VENDA SEGURO: ACOMPANHAMENTO DE OBRA NA CONSTRUTORA
     if (
       textoMinusculo.includes("status da obra") ||
       textoMinusculo.includes("andamento da obra") ||
@@ -2684,23 +2685,20 @@ Nossa equipe técnica já foi notificada. Fica bom este horário para você ou p
       textoMinusculo.includes("como está a obra")
     ) {
       estado.ultimoAssuntoTratado = "pos_venda_status_obra";
-      const resposta = `Olá, ${primeiroNome}! Consultei o cronograma físico da sua obra na Casa Nova Construtora: 🏗️📐
-• Projeto: Residencial Tangará Garden (Lote 14 · Quadra 08)
-• Evolução Total: 74,2% concluído (Fundação e Alvenaria 100% · Instalações 85% · Acabamento 42%)
-• Próxima Medição: 22/11/2026
-• Previsão de Vistoria: Março/2027.
-Se quiser agendar uma visita guiada com o engenheiro da obra nesta semana, é só me avisar! 🏡🤝`;
+      // Não inventa percentual genérico sem contrato vinculado
+      const resposta = `Olá, ${primeiroNome}! Para consultar a medição oficial e o cronograma atualizado da sua obra na Casa Nova Construtora, por favor, me confirme o *número do seu contrato* ou o *loteamento e quadra* da sua construção. 🏗️📐
+
+Com essas informações, nossa equipe de engenharia localiza a ficha técnica com a última medição e fotos do canteiro. 🏡🤝`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "pos_venda_status_obra_consultado",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Sua obra está com 74,2% de evolução concluída. A próxima medição será dia 22 de novembro.`,
+        audioReadAloudTexto: `Para consultar o status da sua obra, por favor confirme o número do contrato ou o loteamento e quadra da sua construção.`,
         modeloUtilizado: "ia_casito_construtora_posvenda",
         posVenda: {
           tipo: "status_obra",
-          percentualObra: 74.2,
-          etapaObra: "Acabamento e Pintura",
+          statusSolicitacao: "aguardando_identificacao_unidade",
         },
       };
     }

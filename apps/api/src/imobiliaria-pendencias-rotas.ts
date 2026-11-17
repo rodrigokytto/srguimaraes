@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 export interface ImovelCadastroIa {
   id: string;
@@ -549,7 +549,29 @@ export function inicializarStoresPendencias() {
 // Inicializa dados
 inicializarStoresPendencias();
 
-export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) {
+export interface DependenciasPendenciasImobiliaria {
+  sessaoEquipe?: (
+    cabecalho?: string,
+  ) => Promise<{ tenantId?: string; usuarioId?: string; permissoes?: string[] } | null>;
+}
+
+export async function registrarRotasPendenciasImobiliaria(
+  app: FastifyInstance,
+  deps?: DependenciasPendenciasImobiliaria,
+) {
+  const verificarAutenticacao = async (req: FastifyRequest, reply: FastifyReply): Promise<boolean> => {
+    if (deps?.sessaoEquipe) {
+      const auth = req.headers.authorization;
+      const queryToken = (req.query as Record<string, string>)?.token;
+      const token = auth || (queryToken ? `Bearer ${queryToken}` : undefined);
+      const s = await deps.sessaoEquipe(token);
+      if (!s) {
+        reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
+        return false;
+      }
+    }
+    return true;
+  };
   // =========================================================================
   // 1. CADASTRO DE IMÓVEL POR IA (ÁUDIO, TEXTO LIVRE OU MATRÍCULA)
   // =========================================================================
@@ -700,7 +722,8 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   // =========================================================================
   // 2. VISTORIA DE IMÓVEIS POR APLICATIVO
   // =========================================================================
-  app.get("/api/locacao/vistorias", async (_req, reply) => {
+  app.get("/api/locacao/vistorias", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       vistorias: Array.from(STORE_VISTORIAS.values()),
@@ -708,6 +731,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   });
 
   app.post("/api/locacao/vistorias", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const vistoria = req.body as Partial<VistoriaDigital>;
     const novaVistoria: VistoriaDigital = {
       id: `vis-${Date.now()}`,
@@ -759,6 +783,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   });
 
   app.post("/api/locacao/vistorias/:id/assinar", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const { id } = req.params as { id: string };
     const { tipoSignatario } = (req.body || {}) as { tipoSignatario: "locatario" | "locador" };
     const vistoria = STORE_VISTORIAS.get(id);
@@ -785,7 +810,8 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   // =========================================================================
   // 3. REDE DE PARCERIAS ENTRE CORRETORES (CO-CORRETAGEM)
   // =========================================================================
-  app.get("/api/mercado/parcerias", async (_req, reply) => {
+  app.get("/api/mercado/parcerias", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       corretores: Array.from(STORE_CORRETORES_PARCEIROS.values()),
@@ -794,6 +820,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   });
 
   app.post("/api/mercado/parcerias/corretores", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const b = req.body as Partial<CorretorParceiro>;
     const novo: CorretorParceiro = {
       id: `p-${Date.now()}`,
@@ -813,6 +840,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   });
 
   app.post("/api/mercado/parcerias/compartilhar-imovel", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const b = req.body as { imovelCodigo: string; splitCaptadorPct?: number; splitVendedorPct?: number };
     const novoImovelParc: ImovelCompartilhadoParceria = {
       id: `parc-${Date.now()}`,
@@ -833,7 +861,8 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   // =========================================================================
   // 4. ROLETA E DISTRIBUIÇÃO DINÂMICA DE LEADS COM SERVIDOR & SLA
   // =========================================================================
-  app.get("/api/crm/roleta-leads", async (_req, reply) => {
+  app.get("/api/crm/roleta-leads", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const roleta = STORE_ROLETAS_LEADS.get("principal")!;
     return reply.send({
       ok: true,
@@ -844,6 +873,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   });
 
   app.post("/api/crm/roleta-leads/configurar", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const roleta = STORE_ROLETAS_LEADS.get("principal")!;
     const b = (req.body || {}) as Partial<typeof roleta.regras>;
     Object.assign(roleta.regras, b);
@@ -851,6 +881,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   });
 
   app.post("/api/crm/roleta-leads/distribuir", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const roleta = STORE_ROLETAS_LEADS.get("principal")!;
     const b = req.body as { clienteNome: string; clienteTelefone: string; origem?: string; imovelInteresse?: string };
 
@@ -888,6 +919,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   });
 
   app.post("/api/crm/roleta-leads/status-corretor", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const roleta = STORE_ROLETAS_LEADS.get("principal")!;
     const { corretorId, status } = req.body as { corretorId: string; status: CorretorRoleta["status"] };
     const c = roleta.corretores.find((x) => x.id === corretorId);
@@ -992,11 +1024,11 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
         kmTrecho: 2.5,
         minTrecho: 6,
         valorVenda: 500000,
-        fotoFachada: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80",
+        fotoFachada: "https://casanova.kytto.com.br/assets/imovel-padrao.jpg",
         quartos: 2,
         suites: 1,
         vagas: 1,
-        gavetaClaviculario: "Recepção Central",
+        gavetaClaviculario: "Recepção Central Casa Nova",
       };
       totalKm += dados.kmTrecho;
       totalMin += dados.minTrecho + 30; // 30 minutos em cada imóvel
@@ -1155,7 +1187,8 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   // =========================================================================
   // 6. LOCAÇÃO: RÉGUA D-5 A D+30 E REPASSES REAIS
   // =========================================================================
-  app.get("/api/locacao/regua-dimob/contratos", async (_req, reply) => {
+  app.get("/api/locacao/regua-dimob/contratos", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       contratos: Array.from(STORE_CONTRATOS_REGUA.values()),
@@ -1163,6 +1196,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   });
 
   app.post("/api/locacao/regua-dimob/disparar-acao", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const { contratoId, acao } = req.body as { contratoId: string; acao: string };
     const c = STORE_CONTRATOS_REGUA.get(contratoId);
     if (!c) return reply.code(404).send({ ok: false, erro: "Contrato não encontrado." });
@@ -1177,6 +1211,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   });
 
   app.post("/api/locacao/regua-dimob/repassar-proprietario", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const { contratoId } = req.body as { contratoId: string };
     const c = STORE_CONTRATOS_REGUA.get(contratoId);
     if (!c) return reply.code(404).send({ ok: false, erro: "Contrato não encontrado." });
@@ -1194,7 +1229,8 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   // =========================================================================
   // 7. DIMOB OFICIAL RECEITA FEDERAL (ARQUIVO .TXT VALIDO)
   // =========================================================================
-  app.get("/api/locacao/regua-dimob/dimob-txt", async (_req, reply) => {
+  app.get("/api/locacao/regua-dimob/dimob-txt", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const anoBase = 2026;
     const cnpjDeclarante = "31.442.890/0001-92";
     const cnpjLimpo = cnpjDeclarante.replace(/\D/g, "");
@@ -1228,7 +1264,8 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   // =========================================================================
   // 8. RATEIO DE COMISSÃO DE CORRETORES & RECIBOS RPA
   // =========================================================================
-  app.get("/api/contratos/rateio-comissoes", async (_req, reply) => {
+  app.get("/api/contratos/rateio-comissoes", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       rateios: Array.from(STORE_RATEIOS_COMISSOES.values()),
@@ -1236,6 +1273,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
   });
 
   app.post("/api/contratos/rateio-comissoes/calcular", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const b = req.body as {
       imovelCodigo: string;
       valorVenda: number;

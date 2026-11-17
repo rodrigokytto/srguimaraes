@@ -643,7 +643,7 @@ await registrarImoveisMidia(app, {
 });
 await registrarErpProtegido(app, sessaoVigente);
 await registrarRotasWahaProtegido(app, sessaoVigente);
-await registrarRotasPendenciasImobiliaria(app);
+await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {
@@ -806,8 +806,8 @@ registrarSegundoFator(app, {
   },
 });
 await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: registros("dados") });
-await registrarBarramentoEventosEdaRotas(app);
-await registrarConsultaCpf360Rotas(app);
+await registrarBarramentoEventosEdaRotas(app, { sessaoEquipe: sessaoVigente });
+await registrarConsultaCpf360Rotas(app, { sessaoEquipe: sessaoVigente });
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

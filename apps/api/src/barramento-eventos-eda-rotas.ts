@@ -1,5 +1,5 @@
 import { createHmac, randomUUID } from "node:crypto";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 /**
@@ -105,9 +105,25 @@ export function calcularAssinaturaHmac(payload: unknown, secret: string = CHAVE_
   return createHmac("sha256", secret).update(serializado).digest("hex");
 }
 
-export async function registrarBarramentoEventosEdaRotas(app: FastifyInstance): Promise<void> {
+export async function registrarBarramentoEventosEdaRotas(
+  app: FastifyInstance,
+  deps?: { sessaoEquipe?: (cabecalho?: string) => Promise<unknown | null> },
+): Promise<void> {
+  const verificarAcessoBarramento = async (req: FastifyRequest, reply: FastifyReply): Promise<boolean> => {
+    // 1. Chave secreta de microsserviço ou webhook interno
+    const secret = req.headers["x-barramento-secret"];
+    if (secret && secret === CHAVE_SEGREDO_BARRAMENTO) return true;
+    // 2. Sessão autenticada da equipe
+    if (deps?.sessaoEquipe) {
+      const s = await deps.sessaoEquipe(req.headers.authorization);
+      if (s) return true;
+    }
+    reply.code(401).send({ sucesso: false, erro: "Acesso restrito ao barramento de eventos interno." });
+    return false;
+  };
   // 1. DESPACHO DE EVENTO INTERNO COM ENTREGA GARANTIDA & HMAC-SHA256
   app.post("/api/eda/eventos/despachar", async (req: FastifyRequest, reply) => {
+    if (!(await verificarAcessoBarramento(req, reply))) return;
     try {
       const parsed = schemaDespachoEventoEda.safeParse(req.body);
       if (!parsed.success) {
@@ -176,7 +192,8 @@ export async function registrarBarramentoEventosEdaRotas(app: FastifyInstance): 
   });
 
   // 2. LISTAR EVENTOS DO BARRAMENTO
-  app.get("/api/eda/eventos/listar", async (req: FastifyRequest) => {
+  app.get("/api/eda/eventos/listar", async (req: FastifyRequest, reply) => {
+    if (!(await verificarAcessoBarramento(req, reply))) return;
     const query = (req.query || {}) as {
       origem?: string;
       destino?: string;
@@ -202,7 +219,8 @@ export async function registrarBarramentoEventosEdaRotas(app: FastifyInstance): 
   });
 
   // 3. DASHBOARD / TELEMETRIA DO BARRAMENTO EDA
-  app.get("/api/eda/eventos/dashboard", async () => {
+  app.get("/api/eda/eventos/dashboard", async (req: FastifyRequest, reply) => {
+    if (!(await verificarAcessoBarramento(req, reply))) return;
     const total = FILA_EVENTOS_EDA_MEMORIA.length;
     const tipos = Array.from(new Set(FILA_EVENTOS_EDA_MEMORIA.map((e) => e.tipo)));
     return {
@@ -230,6 +248,7 @@ export async function registrarBarramentoEventosEdaRotas(app: FastifyInstance): 
 
   // 4. REPROCESSAR EVENTO PENDENTE OU COM FALHA
   app.post("/api/eda/eventos/reprocessar/:id", async (req: FastifyRequest, reply) => {
+    if (!(await verificarAcessoBarramento(req, reply))) return;
     const { id } = (req.params || {}) as { id: string };
     const evt = FILA_EVENTOS_EDA_MEMORIA.find((e) => e.id === id);
     if (!evt) {

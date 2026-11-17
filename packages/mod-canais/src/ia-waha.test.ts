@@ -396,7 +396,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     });
 
     expect(r1.acaoDeterminada).toBe("solicitar_documentos_credito");
-    expect(r1.respostaTexto).toContain("Correspondente Bancário Caixa Oficial");
+    expect(r1.respostaTexto).toContain("Correspondente Imobiliário Credenciado");
     expect(r1.respostaTexto).toContain("CRECI J 6949");
     expect(r1.respostaTexto).toContain("Documento de Identidade");
     expect(r1.respostaTexto).toContain("Comprovante de Residência");
@@ -498,46 +498,48 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rDoc5.respostaTexto).toContain("Extrato de FGTS Atualizado");
     expect(rDoc5.respostaTexto).toContain("99.2%");
     expect(rDoc5.respostaTexto).toContain("R$ 145.000,00");
-    expect(rDoc5.respostaTexto).toContain("PARABÉNS! SUA PASTA DE CRÉDITO CAIXA ESTÁ 100% HOMOLOGADA!");
-    expect(rDoc5.respostaTexto).toContain("CX-HAB-TGA-2026-980K");
+    expect(rDoc5.respostaTexto).toContain("PASTA DOCUMENTAL COMPLETA PARA ENCAMINHAMENTO CAIXA");
+    expect(rDoc5.respostaTexto).toContain("ATD-HAB-2026");
+    expect(rDoc5.respostaTexto).toContain("Aviso Legal:");
     expect(rDoc5.respostaTexto).toContain("Rodrigo Gonçalves");
     expect(rDoc5.respostaTexto).toContain("CRECI J 6949");
   });
 
-  it("deve atender pós-venda emitindo 2ª via de boleto com linha digitável e Pix", async () => {
+  it("deve atender pós-venda com segurança contra fraudes bancárias direcionando ao portal do cliente", async () => {
     const res = await iaKyttoCasanova.processarMensagem({
       telefoneCliente: "+5514997462929",
       mensagem: "preciso da segunda via do boleto do aluguel ou código de barras",
       nomeCliente: "Cauã Gonçalves",
     });
-    expect(res.acaoDeterminada).toBe("pos_venda_boleto_emitido");
-    expect(res.respostaTexto).toContain("Linha Digitável:");
-    expect(res.respostaTexto).toContain("Chave Pix Copia e Cola:");
+    expect(res.acaoDeterminada).toBe("pos_venda_orientacao_financeira_segura");
+    expect(res.respostaTexto).toContain("portal-clientes");
+    expect(res.respostaTexto).toContain("boletos falsos");
     expect(res.posVenda?.tipo).toBe("boleto");
-    expect(res.posVenda?.valor).toBe(2450.0);
+    expect(res.posVenda?.canalSeguro).toBe("portal_autenticado");
   });
 
-  it("deve atender pós-venda abrindo Ordem de Serviço na Resolve Casa Nova com protocolo", async () => {
+  it("deve atender pós-venda registrando solicitação de manutenção na Resolve Casa Nova sem dados fictícios", async () => {
     const res = await iaKyttoCasanova.processarMensagem({
       telefoneCliente: "+5514997462929",
       mensagem: "estou com vazamento no registro do banheiro e preciso de manutenção urgente",
       nomeCliente: "Cauã Gonçalves",
     });
-    expect(res.acaoDeterminada).toBe("pos_venda_os_aberta");
+    expect(res.acaoDeterminada).toBe("pos_venda_os_solicitada");
     expect(res.respostaTexto).toContain("Resolve Casa Nova");
-    expect(res.respostaTexto).toContain("OS-RES-2026-");
     expect(res.posVenda?.tipo).toBe("os_resolve");
+    expect(res.posVenda?.statusSolicitacao).toBe("aguardando_detalhes_cliente");
   });
 
-  it("deve atender pós-venda informando status da obra e cronograma físico na Construtora", async () => {
+  it("deve atender pós-venda de obra solicitando identificação do contrato sem dados inventados", async () => {
     const res = await iaKyttoCasanova.processarMensagem({
       telefoneCliente: "+5514997462929",
       mensagem: "como está o status da obra da minha casa no Tangará Garden?",
       nomeCliente: "Rodrigo Gonçalves",
     });
     expect(res.acaoDeterminada).toBe("pos_venda_status_obra_consultado");
-    expect(res.respostaTexto).toContain("74,2% concluído");
+    expect(res.respostaTexto).toContain("número do seu contrato");
     expect(res.posVenda?.tipo).toBe("status_obra");
+    expect(res.posVenda?.statusSolicitacao).toBe("aguardando_identificacao_unidade");
   });
 
   it("deve responder a consultas normativas com citação formal de documento, versão e página", async () => {
