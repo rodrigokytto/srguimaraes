@@ -49,7 +49,7 @@ export class OrquestradorServidoresWhats {
       "waha_gcp",
       {
         id: "waha_gcp",
-        nome: "Servidor WAHA (Google Cloud Platform)",
+        nome: "Servidor Kytto (Nuvem Kytto)",
         papel: "primario",
         status: "aguardando_pareamento",
         latenciaMs: 16,
@@ -59,7 +59,7 @@ export class OrquestradorServidoresWhats {
         totalFalhas: 2,
         uptimePercentual: 99.8,
         ultimoPingIso: new Date().toISOString(),
-        detalheOperacional: "Hospedado no GCP (Proxy Caddy com HTTPS e sessão 'default').",
+        detalheOperacional: "Hospedado na Nuvem Kytto (Proxy Seguro com HTTPS e sessão ativa).",
       },
     ],
     [

@@ -19,6 +19,7 @@ export * from "./jsonlogic.ts";
 export { ferramentaBuscarCliente, pessoasRouterLegado } from "./legado.ts";
 export * from "./lgpd.ts";
 export * from "./modulo.ts";
+export * from "./perfil-busca.ts";
 export * from "./pontuacao.ts";
 export * as schemaPessoas from "./schema.ts";
 export * from "./scores.ts";

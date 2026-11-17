@@ -1,4 +1,5 @@
 export * from "./boletos-febraban.ts";
+export * from "./cinco-cs-credito.ts";
 export * from "./corban-esteira.ts";
 export * from "./dossie-bancario-cliente.ts";
 
@@ -13,7 +14,15 @@ export * from "./fintech-mensageria.ts";
 
 import { EntradaCreditoPortal } from "./entrada-portal.ts";
 
+export * from "./analise-imobiliaria.ts";
 export * from "./entrada-portal.ts";
+export * from "./ficha-credito-360.ts";
+export * from "./historico-locacao.ts";
+export * from "./open-finance.ts";
+export * from "./patrimonio.ts";
+export * from "./pep-sancoes.ts";
+export * from "./protestos.ts";
+export * from "./serpro.ts";
 export * from "./vinculo.ts";
 
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -31,6 +40,9 @@ import { z } from "zod";
 import { type AdaptadorBanco, bancosPadrao, type FonteConsulta, type SituacaoBanco, TIPOS_CONSULTA } from "./bancos.ts";
 import { calcularIndicadores, OPERACOES, ROTULO_OPERACAO } from "./calculos.ts";
 import { carregarExemploCredito } from "./exemplo.ts";
+import { montarFichaCredito360 } from "./ficha-credito-360.ts";
+import { ErroOpenFinance, type ServicoConexoesOpenFinance } from "./open-finance.ts";
+import type { ServicoPatrimonio } from "./patrimonio.ts";
 import { regrasSchema } from "./regras.ts";
 import {
   AVISO_CLIENTE,
@@ -65,6 +77,14 @@ export interface ConfigCredito {
   fontes?: FonteConsulta[];
   /** Parecer preliminar pelo CerebroIA (rota `parecer_credito`). Sem isso, a tela mostra "IA não configurada". */
   redigirParecer?: (tenantId: string, prompt: string) => Promise<string>;
+  /** Pesquisa Nacional de Bens (ONR) registrada pela equipe (fonte `patrimonio_registro`). */
+  patrimonio?: ServicoPatrimonio;
+  /** Conexões de Open Finance por pessoa e o link de autorização da receptora. */
+  openFinance?: {
+    conexoes: ServicoConexoesOpenFinance;
+    /** Token de curta duração para a pessoa autorizar no app do banco (widget da receptora). */
+    tokenConexao: (tenantId: string, pessoaId: string) => Promise<{ token: string; expiraEm: string | null }>;
+  };
   exemplo?: boolean;
   agora?: () => Date;
 }
@@ -75,6 +95,11 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
   try {
     return await executar();
   } catch (e) {
+    if (e instanceof ErroOpenFinance || e instanceof z.ZodError)
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: e instanceof z.ZodError ? (e.issues[0]?.message ?? "Dados inválidos.") : e.message,
+      });
     if (e instanceof ErroCredito) {
       const code =
         e.codigo === "negado"
@@ -384,6 +409,64 @@ export function criarModuloCredito(config: ConfigCredito) {
       cancelar: procedimentoComPermissao("credito.analisar")
         .input(z.object({ id: uuid, motivo: z.string().trim().min(5).max(500) }))
         .mutation(({ ctx, input }) => regra(() => servico.cancelar(ctx.tenantId, autor(ctx), input.id, input.motivo))),
+    }),
+    ficha: router({
+      /** Ficha de crédito 360: o que já foi consultado nos dossiês da pessoa, por assunto, com fonte e data. */
+      obter: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid }).strict())
+        .query(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          const dossies = await servico.dossiesDaPessoa(ctx.tenantId, input.pessoaId);
+          return montarFichaCredito360({
+            pessoaId: input.pessoaId,
+            dossies: dossies.map((d) => ({ id: d.id, numero: d.numero, consultas: d.consultas })),
+            fontesLigadas: new Set(fontes.map((f) => f.tipo)),
+            agora: agora(),
+          });
+        }),
+    }),
+    patrimonio: router({
+      obter: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid }).strict())
+        .query(({ ctx, input }) => config.patrimonio?.daPessoa(ctx.tenantId, input.pessoaId) ?? null),
+      registrar: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid }).passthrough())
+        .mutation(({ ctx, input }) => {
+          const p = config.patrimonio;
+          if (!p) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Registro de patrimônio desligado." });
+          return regra(() => p.registrar(ctx.tenantId, autor(ctx), input));
+        }),
+    }),
+    openFinance: router({
+      situacao: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid }).strict())
+        .query(async ({ ctx, input }) => ({
+          ligado: !!config.openFinance && fontes.some((f) => f.tipo === "open_finance"),
+          conexoes: config.openFinance
+            ? (await config.openFinance.conexoes.ativos(ctx.tenantId, input.pessoaId)).length
+            : 0,
+        })),
+      tokenConexao: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid }).strict())
+        .mutation(({ ctx, input }) => {
+          const of = config.openFinance;
+          if (!of) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
+          return of.tokenConexao(ctx.tenantId, input.pessoaId);
+        }),
+      vincular: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid, itemId: z.string().trim().min(8).max(80) }).strict())
+        .mutation(({ ctx, input }) => {
+          const of = config.openFinance;
+          if (!of) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
+          return regra(() => of.conexoes.vincular(ctx.tenantId, autor(ctx), input));
+        }),
+      revogar: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid, itemId: z.string().trim().min(8).max(80) }).strict())
+        .mutation(({ ctx, input }) => {
+          const of = config.openFinance;
+          if (!of) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
+          return regra(() => of.conexoes.revogar(ctx.tenantId, input.pessoaId, input.itemId));
+        }),
     }),
     regras: router({
       obter: procedimentoComPermissao("credito.ler").query(({ ctx }) => servico.regras(ctx.tenantId)),

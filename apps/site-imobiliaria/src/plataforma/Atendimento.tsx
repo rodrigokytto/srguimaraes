@@ -456,7 +456,7 @@ export default function Atendimento() {
     ["caixa", "Caixa de entrada"],
     ["ia_casito", "🤖 Inteligência IA (Casito Super-Humano)"],
     ["cerebro_aprendizado", "🧠 Cérebro & Aprendizado Autônomo"],
-    ["waha", "📡 Servidor WAHA & Pareamento (GCP)"],
+    ["waha", "📡 Servidor Kytto WAHA & Pareamento (GCP)"],
     ["falhos", "Envios com falha"],
     ["configuracao", "Configuração & Onboarding Meta WhatsApp"],
   ];

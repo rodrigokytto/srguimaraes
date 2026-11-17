@@ -160,8 +160,10 @@ export interface ResultadoImportacao {
 
 /** Sinal interno para desfazer a transação da simulação depois de medir o resultado. */
 class DesfazerSimulacao extends Error {
-  constructor(readonly resultado: ResultadoImportacao) {
+  readonly resultado: ResultadoImportacao;
+  constructor(resultado: ResultadoImportacao) {
     super("Simulação desfeita.");
+    this.resultado = resultado;
   }
 }
 

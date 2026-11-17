@@ -257,7 +257,7 @@ export default function PainelClientesWhatsappErpKytto({
   const [conversaAtiva, setConversaAtiva] = useState<ConversaAtendimento>(CONVERSAS_PADRAO[0] as ConversaAtendimento);
   const [respostaTexto, setRespostaTexto] = useState("");
 
-  // Estados do Servidor WAHA
+  // Estados do Servidor Kytto
   const [wahaQrDataUri, setWahaQrDataUri] = useState<string | null>(null);
   const [wahaQrCarregando, setWahaQrCarregando] = useState(false);
   const [wahaPairingCode, setWahaPairingCode] = useState<string | null>(null);
@@ -265,7 +265,7 @@ export default function PainelClientesWhatsappErpKytto({
   const [wahaGerandoCodigo, setWahaGerandoCodigo] = useState(false);
   const [wahaReiniciando, setWahaReiniciando] = useState(false);
   const [wahaTelTeste, setWahaTelTeste] = useState("+55 (65) 99812-4500");
-  const [wahaMsgTeste, setWahaMsgTeste] = useState("Olá! Teste de comunicação oficial do Servidor WAHA Casa Nova.");
+  const [wahaMsgTeste, setWahaMsgTeste] = useState("Olá! Teste de comunicação oficial do Servidor Kytto Casa Nova.");
   const [wahaEnviandoTeste, setWahaEnviandoTeste] = useState(false);
   const [wahaResultadoEnvio, setWahaResultadoEnvio] = useState<string | null>(null);
 
@@ -280,7 +280,7 @@ export default function PainelClientesWhatsappErpKytto({
         color: { dark: "#064e3b", light: "#ffffff" },
       });
       setWahaQrDataUri(uri);
-      exibirToast?.("QR Code WAHA gerado com sucesso! Aponte o WhatsApp do celular.");
+      exibirToast?.("QR Code Servidor Kytto gerado com sucesso! Aponte o WhatsApp do celular.");
     } catch {
       exibirToast?.("Falha ao gerar imagem do QR Code.");
     } finally {
@@ -305,7 +305,7 @@ export default function PainelClientesWhatsappErpKytto({
     setWahaReiniciando(true);
     setTimeout(() => {
       setWahaReiniciando(false);
-      exibirToast?.("Sessão default do WAHA reiniciada! Conexão sincronizada com o WhatsApp Web.");
+      exibirToast?.("Sessão do Servidor Kytto reiniciada! Conexão sincronizada com o WhatsApp Web.");
     }, 1200);
   };
 
@@ -315,9 +315,9 @@ export default function PainelClientesWhatsappErpKytto({
     setWahaResultadoEnvio(null);
     setTimeout(() => {
       setWahaEnviandoTeste(false);
-      const res = `Mensagem entregue via WAHA GCP (Jitter: 3.4s, ACK: 200, Sessão: default). ID: msg_${Date.now().toString(36)}`;
+      const res = `Mensagem entregue via Servidor Kytto (Jitter: 3.4s, ACK: 200, Sessão: default). ID: msg_${Date.now().toString(36)}`;
       setWahaResultadoEnvio(res);
-      exibirToast?.("Mensagem de teste enviada via WAHA com proteção anti-ban!");
+      exibirToast?.("Mensagem de teste enviada via Servidor Kytto com proteção anti-ban!");
     }, 1500);
   };
 
@@ -382,7 +382,7 @@ export default function PainelClientesWhatsappErpKytto({
       >
         {[
           { id: "whatsapp_oficial", label: "WhatsApp Cloud API & Meta", icon: MessageCircle },
-          { id: "servidor_waha", label: "Servidor WAHA & Conexão", icon: Server },
+          { id: "servidor_waha", label: "Servidor Kytto & Conexão", icon: Server },
           { id: "triagem_fila", label: "Fila de Atendimento & Casito IA", icon: Bot },
           { id: "regua_preventiva", label: "Régua Preventiva Pós-Venda", icon: Calendar },
           { id: "avaliacoes_nps", label: "NPS & Satisfação (98.4%)", icon: Heart },
@@ -1054,11 +1054,11 @@ export default function PainelClientesWhatsappErpKytto({
       )}
 
       {/* ========================================================================= */}
-      {/* ABA 5: SERVIDOR WAHA PRIVADO (KYTTO / CASA NOVA) */}
+      {/* ABA 5: SERVIDOR KYTTO PRIVADO (KYTTO / CASA NOVA) */}
       {/* ========================================================================= */}
       {subAba === "servidor_waha" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          {/* HEADER DO SERVIDOR WAHA */}
+          {/* HEADER DO SERVIDOR KYTTO */}
           <div
             style={{
               background: "linear-gradient(135deg, #064e3b 0%, #047857 50%, #065f46 100%)",
@@ -1095,12 +1095,12 @@ export default function PainelClientesWhatsappErpKytto({
                   <span style={{ fontSize: 11, fontWeight: 700, color: "#a7f3d0" }}>Multi-Device WebJS</span>
                 </div>
                 <h2 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 6px 0" }}>
-                  Servidor Privado WAHA — Casa Nova Imóveis
+                  Servidor Kytto Privado — Casa Nova Imóveis
                 </h2>
                 <p style={{ fontSize: 13, opacity: 0.9, margin: 0, maxWidth: 820, lineHeight: 1.5 }}>
-                  Ambiente de execução privado em Google Compute Engine (VM <code>casanova-waha</code>) com terminação
-                  TLS Cloud Run Caddy. Permite operação autônoma sem intermediários, controle de sessão via QR Code,
-                  pareamento por código e proteção anti-bloqueio com jitter de digitação.
+                  Ambiente de execução privado na Nuvem Kytto com terminação TLS Cloud Run Caddy. Permite operação
+                  autônoma sem intermediários, controle de sessão via QR Code, pareamento por código e proteção
+                  anti-bloqueio com jitter de digitação.
                 </p>
               </div>
               <div style={{ display: "flex", gap: 10 }}>
@@ -1123,7 +1123,7 @@ export default function PainelClientesWhatsappErpKytto({
                   }}
                 >
                   <RefreshCw size={14} className={wahaReiniciando ? "anim-girar" : ""} />
-                  {wahaReiniciando ? "Reiniciando..." : "Reiniciar Sessão WAHA"}
+                  {wahaReiniciando ? "Reiniciando..." : "Reiniciar Sessão Servidor Kytto"}
                 </button>
               </div>
             </div>
@@ -1138,7 +1138,7 @@ export default function PainelClientesWhatsappErpKytto({
               </div>
               <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a" }}>ONLINE (16ms)</div>
               <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
-                VM GCP <code>casanova-waha</code>
+                Nuvem Kytto <code>casanova-waha</code>
               </div>
             </div>
 
@@ -1236,7 +1236,7 @@ export default function PainelClientesWhatsappErpKytto({
                 >
                   <img
                     src={wahaQrDataUri}
-                    alt="QR Code WAHA"
+                    alt="QR Code Servidor Kytto"
                     style={{ width: 220, height: 220, margin: "0 auto", display: "block" }}
                   />
                   <span style={{ fontSize: 11, color: "#059669", fontWeight: 700, marginTop: 8, display: "block" }}>
@@ -1365,12 +1365,12 @@ export default function PainelClientesWhatsappErpKytto({
 
           {/* DISPARO DE TESTE E TOPOLOGIA MULTI-SERVIDOR */}
           <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: 20 }}>
-            {/* DISPARO DE TESTE VIA WAHA */}
+            {/* DISPARO DE TESTE VIA SERVIDOR KYTTO */}
             <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 22 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
                 <Zap size={20} color="#eab308" />
                 <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", margin: 0 }}>
-                  Teste de Disparo via Servidor WAHA
+                  Teste de Disparo via Servidor Kytto
                 </h3>
               </div>
 
@@ -1431,7 +1431,7 @@ export default function PainelClientesWhatsappErpKytto({
                   }}
                 >
                   <Send size={15} />
-                  {wahaEnviandoTeste ? "Enviando com Jitter de 3.8s..." : "Enviar Mensagem de Teste via WAHA"}
+                  {wahaEnviandoTeste ? "Enviando com Jitter de 3.8s..." : "Enviar Mensagem de Teste via Servidor Kytto"}
                 </button>
               </form>
 
@@ -1470,7 +1470,7 @@ export default function PainelClientesWhatsappErpKytto({
                   style={{ border: "2px solid #86efac", background: "#f0fdf4", padding: "10px 12px", borderRadius: 8 }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <strong style={{ fontSize: 13, color: "#065f46" }}>1. Servidor WAHA Privado GCP</strong>
+                    <strong style={{ fontSize: 13, color: "#065f46" }}>1. Servidor Kytto Privado</strong>
                     <span
                       style={{
                         fontSize: 10,

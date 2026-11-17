@@ -1,10 +1,12 @@
 type Arquivo = Pick<File, "name" | "size" | "lastModified">;
 /** Só IDs e comparação opaca; bytes, título, senha e token nunca são persistidos aqui. */
 export class RetomadaVideo {
-  constructor(
-    private storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null,
-    private agora = () => Date.now(),
-  ) {}
+  private storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
+  private agora: () => number;
+  constructor(storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null, agora = () => Date.now()) {
+    this.storage = storage;
+    this.agora = agora;
+  }
   private chave(contexto: string) {
     return `retomada-video-v1:${contexto}`;
   }

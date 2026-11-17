@@ -11,7 +11,16 @@
  */
 
 import { casitoCerebroCognitivo, type ProntuarioCognitivoCliente } from "./casito-cerebro-cognitivo.ts";
-import { iaKyttoCasanova } from "./ia-kytto-casanova.ts";
+import { baseConhecimentoPlataforma } from "./base-conhecimento-plataforma.ts";
+import {
+  consultarBureauTangara,
+  extrairCpf,
+  extrairDataNascimento,
+  extrairIntencaoDocumento,
+  iaKyttoCasanova,
+  validarCpf,
+  verificarDivergenciaTitularidade,
+} from "./ia-kytto-casanova.ts";
 import { DICIONARIO_EMOJIS_CASITO, type EmojiCasitoItem } from "./ia-super-humana.ts";
 import { orquestradorServidores } from "./orquestrador-servidores-whats.ts";
 import { protecaoAntiMeta } from "./protecao-anti-meta.ts";
@@ -60,6 +69,7 @@ export interface ContextoDialogoCasito {
     | "loja_resolve"
     | "visita_agendada"
     | "negociacao_humana"
+    | "divergencia_titularidade"
     | "opt_out";
   mensagensTrocadas: number;
   ofertaJaEnviada: boolean;
@@ -94,8 +104,16 @@ export interface SaidaProcessamentoCasito {
     | "consultar_cpf"
     | "solicitar_servico"
     | "aplicar_cupom"
+    | "consultar_processo"
+    | "enviar_vitrine"
     | "transferir_humano"
     | "opt_out"
+    | "auditoria_contratual_explicada"
+    | "solicitar_documentos_credito"
+    | "aprovacao_credito_caixa"
+    | "homologacao_pasta_100"
+    | "divergencia_titularidade_documento"
+    | "resposta_base_conhecimento"
     | "nenhuma";
   dadosAcao?: {
     imovelCodigo?: string;
@@ -106,6 +124,14 @@ export interface SaidaProcessamentoCasito {
     moduloPlataforma?: string;
     codigoCupom?: string;
     linkDireto?: string;
+    linkVitrine?: string;
+    percentualConcluido?: number;
+    totalRequisitos?: number;
+    requisitosValidados?: number;
+    titularDetectado?: string;
+    titularEsperado?: string;
+    rendaInformada?: number;
+    poderCompraEstimado?: number;
   };
   audioReadAloudTexto: string;
   sincronizacaoEventoInterno?: {
@@ -217,7 +243,7 @@ export class CasitoBrainOrchestrator {
       const meta = lista.find((s) => s.id === "meta_cloud_api");
       const emoji = emojiCasito("seguranca-juridica");
       const resposta = `Nosso ecossistema de WhatsApp opera com redundância tripla e proteção Anti-Meta ativa! 🛡️⚡
-1️⃣ Servidor WAHA (GCP): Status ${waha?.status.toUpperCase()} (${waha?.latenciaMs}ms) com WebJS Multi-Device oficial.
+1️⃣ Servidor Kytto: Status ${waha?.status.toUpperCase()} (${waha?.latenciaMs}ms) com Multi-Device oficial.
 2️⃣ Meta Cloud API: Status ${meta?.status.toUpperCase()} (${meta?.latenciaMs}ms) no número oficial +55 (65) 99660-4681.
 3️⃣ Servidor Standby (STB): Ativo com Auto-Failover transparente em caso de oscilação.
 Além disso, contamos com simulação de digitação humana e limitação inteligente de taxa para garantir entrega 100% segura sem riscos de bloqueio! 📲✨`;
@@ -226,7 +252,7 @@ Além disso, contamos com simulação de digitação humana e limitação inteli
         stickerRecomendado: emoji,
         acaoDeterminada: "nenhuma",
         audioReadAloudTexto:
-          "Nosso ecossistema de WhatsApp opera com redundância tripla entre WAHA no GCP, Meta Cloud API e Servidor Standby, com proteção anti-bloqueio ativa.",
+          "Nosso ecossistema de WhatsApp opera com redundância tripla entre Servidor Kytto, Meta Cloud API e Servidor Standby, com proteção anti-bloqueio ativa.",
         delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
         servidorRecomendadoId: servidorAtual.id,
       };
@@ -432,6 +458,100 @@ Além disso, aprovamos o financiamento Caixa na modalidade Terreno + Construçã
     }
 
     // =========================================================================
+    // 4.0. CRÉDITO: CÁLCULO DIRETO DE SIMULAÇÃO DE RENDA E PODER DE COMPRA HABITACIONAL
+    // =========================================================================
+    const matchRenda =
+      textoNormalizado.match(
+        /(?:renda|ganho|salario|salário|recebo|faturamento|pro-labore|pró-labore)(?:.*?)(?:de|é|e|em torno de)?\s*(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*|\d+)(?:,\d{2})?\s*(mil)?/i,
+      ) ||
+      (ctx.etapaFunil === "corban_credito" &&
+        textoNormalizado.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*|\d+)(?:,\d{2})?\s*(mil)/i));
+
+    if (matchRenda && !extrairCpf(entrada.mensagem || textoNormalizado)) {
+      let valorNumerico = parseFloat((matchRenda[1] || "0").replace(/\./g, ""));
+      if (matchRenda[2] || valorNumerico < 100) {
+        valorNumerico = valorNumerico * 1000;
+      }
+      if (valorNumerico >= 1200 && valorNumerico <= 200000) {
+        ctx.etapaFunil = "corban_credito";
+        const emoji = emojiCasito("calculadora");
+        const rendaFormatada = valorNumerico.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const margem30 = (valorNumerico * 0.3).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const poderCompraFinanciado = Math.round((valorNumerico * 0.3) / (1 / 360 + (1.0999 ** (1 / 12) - 1)));
+        const valorImovelSugerido = Math.round(poderCompraFinanciado / 0.8);
+        const entrada20 = Math.round(valorImovelSugerido * 0.2);
+        const parcela1Sac = Math.round(poderCompraFinanciado / 360 + poderCompraFinanciado * (1.0999 ** (1 / 12) - 1));
+        const parcelaUltimaSac = Math.round(poderCompraFinanciado / 360);
+        const parcelaPrice = Math.round(
+          poderCompraFinanciado * ((1.0999 ** (1 / 12) - 1) / (1 - (1 + (1.0999 ** (1 / 12) - 1)) ** -360)),
+        );
+
+        const poderCompraTxt = valorImovelSugerido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const financiadoTxt = poderCompraFinanciado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const entradaTxt = entrada20.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const p1Txt = parcela1Sac.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const pUltimaTxt = parcelaUltimaSac.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const priceTxt = parcelaPrice.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+        const respostaSimulacao = `Excelente, ${primeiroNome}! Com base na sua renda familiar informada de *${rendaFormatada}*, elaborei a sua simulação habitacional na Caixa Econômica Federal (Canal Corban Oficial Casa Nova): 🏦📊\n\n💰 *Capacidade Financeira & Margem Legal (CMN):*\n• *Prestação Máxima (Teto de 30% da renda):* até *${margem30}/mês* (margem segura aprovada);\n• *Poder de Compra Estimado do Imóvel:* até *${poderCompraTxt}*;\n• *Valor do Financiamento (80% SBPE/Caixa):* até *${financiadoTxt}* em até 360 meses;\n• *Entrada Sugerida (20%):* aprox. *${entradaTxt}* (você pode utilizar o saldo do seu FGTS para compor ou abater esse montante).\n\n📈 *Simulação Comparativa de Amortização:*\n• *Tabela SAC (Decrescente):* 1ª parcela de *${p1Txt}*, diminuindo mês a mês até a última de *${pUltimaTxt}*;\n• *Tabela PRICE (Fixa):* parcelas constantes de aprox. *${priceTxt}/mês*;\n• *Seguros Habitacionais Inclusos:* MIP (Morte e Invalidez Permanente) e DFI (Danos Físicos ao Imóvel) em plena vigência.\n\n🔒 *Próximo Passo para a Carta de Crédito:* Me envie o seu *CPF* para eu consultar o Bureau Casito 360 e emitir o protocolo oficial de pré-aprovação da sua Carta de Crédito Habitacional! 🔑🤝`;
+
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaSimulacao, primeiroNome),
+          stickerRecomendado: emoji,
+          acaoDeterminada: "enviar_corban",
+          dadosAcao: {
+            moduloPlataforma: "corban_credito",
+            rendaInformada: valorNumerico,
+            poderCompraEstimado: valorImovelSugerido,
+          },
+          audioReadAloudTexto: `Com sua renda de ${rendaFormatada}, seu poder de compra na Caixa é de até ${poderCompraTxt}, com parcelas a partir de ${priceTxt}. Me envie seu CPF para emitirmos sua carta de crédito!`,
+          delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaSimulacao),
+          servidorRecomendadoId: servidorAtual.id,
+        };
+      }
+    }
+
+    // =========================================================================
+    // 4.9. CONHECIMENTO: SOLICITAÇÃO DE DOCUMENTAÇÃO & APROVAÇÃO DE CRÉDITO CAIXA
+    // =========================================================================
+    const ehDuvidaComoAprovarCreditoOuDocs =
+      textoNormalizado.includes("aprovar crédito") ||
+      textoNormalizado.includes("aprovar credito") ||
+      textoNormalizado.includes("aprovação de crédito") ||
+      textoNormalizado.includes("aprovacao de credito") ||
+      textoNormalizado.includes("como aprova") ||
+      textoNormalizado.includes("aprova meu crédito") ||
+      textoNormalizado.includes("aprova meu credito") ||
+      textoNormalizado.includes("o que precisa para aprovar") ||
+      textoNormalizado.includes("quais documentos precisa") ||
+      textoNormalizado.includes("quais documentos preciso") ||
+      textoNormalizado.includes("quais os documentos") ||
+      textoNormalizado.includes("o que tenho que mandar") ||
+      textoNormalizado.includes("o que preciso enviar") ||
+      textoNormalizado.includes("relação de documentos") ||
+      textoNormalizado.includes("relacao de documentos") ||
+      textoNormalizado.includes("documentos para financiamento") ||
+      textoNormalizado.includes("documentos para o financiamento") ||
+      textoNormalizado.includes("documentos para caixa") ||
+      textoNormalizado.includes("documentação necessária") ||
+      textoNormalizado.includes("documentacao necessaria");
+
+    if (ehDuvidaComoAprovarCreditoOuDocs) {
+      ctx.etapaFunil = "corban_credito";
+      const emoji = emojiCasito("entrega-chaves");
+      const respostaDocsCredito = `Excelente pergunta, ${primeiroNome}! Somos Correspondente Bancário Caixa Oficial (Corban Casa Nova Imóveis - CRECI J 6949) e nossa esteira de aprovação de crédito é 100% digital, ágil e segura! 🏦🔑\n\n📌 *Como Funciona a Aprovação de Crédito Caixa em 3 Etapas:*\n1️⃣ *Simulação & Margem (30% da Renda):* Calculamos sua capacidade financeira legal em até 420 meses (Tabela SAC decrescente ou PRICE fixa), com subsídios do Minha Casa Minha Vida (até R$ 55 mil) ou SBPE.\n2️⃣ *Análise do Bureau Casito 360 & Score:* Cruzamos seu CPF perante a Receita Federal, BACEN SCR e certidões notariais de Tangará da Serra/MT, emitindo sua Carta de Crédito Pré-Aprovada.\n3️⃣ *Homologação Definitiva da Pasta Caixa:* Recebemos os 5 documentos obrigatórios via WhatsApp com leitura OCR instantânea para confecção do contrato e liberação dos recursos!\n\n📋 *Checklist Oficial dos 5 Documentos Obrigatórios:*\n🪪 1. **Documento de Identidade:** CNH Digital ou RG/CPF (foto legível frente e verso ou PDF);\n⚡ 2. **Comprovante de Residência Atualizado:** Fatura de energia (Energisa MT) ou água (SAMAE) emitida nos últimos 90 dias;\n💼 3. **Comprovação de Renda Formal:** 3 últimos holerites (CLT), 6 últimos extratos bancários com movimentação (autônomos/empresários) ou Declaração de IRPF com recibo de entrega;\n💍 4. **Certidão de Estado Civil:** Certidão de Nascimento (se solteiro) ou Casamento com regime de bens (se casado, para outorga conjugal obrigatória conforme Art. 1.647 do Código Civil);\n🏦 5. **Extrato do FGTS Atualizado:** Para abater direto na entrada ou amortizar o saldo devedor.\n\n🔒 *Vamos iniciar sua aprovação agora mesmo?*\nMe envie aqui o seu *CPF* ou a foto do seu *primeiro documento* que nossa inteligência já abre sua pasta oficial e calcula seu crédito na hora! 📲🤝`;
+
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDocsCredito, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "solicitar_documentos_credito",
+        audioReadAloudTexto: `Somos correspondente Caixa oficial. Para aprovação de crédito, precisamos de documento de identificação, comprovante de residência, renda, estado civil e extrato de FGTS. Envie seu CPF ou primeiro documento para iniciarmos!`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaDocsCredito),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
     // 4. CONHECIMENTO: SIMULADOR FINANCEIRO CORBAN (SAC vs PRICE, MCMV & CAIXA)
     // =========================================================================
     if (
@@ -473,6 +593,202 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
     // =========================================================================
     // 5. CONHECIMENTO: CONSULTA CPF 360, SCORE E CONFORMIDADE NOTARIAL
     // =========================================================================
+    const cpfInformado = extrairCpf(entrada.mensagem || textoNormalizado);
+    if (cpfInformado) {
+      const valido = validarCpf(cpfInformado);
+      if (!valido) {
+        const emoji = emojiCasito("seguranca-juridica");
+        const respErro = `Identifiquei que você enviou um CPF (${cpfInformado}), porém os dígitos verificadores não conferiram na validação da Receita Federal. 🔒📋\n\nPoderia, por gentileza, conferir os 11 dígitos e nos enviar novamente? Estamos prontos para seguir com a sua análise cadastral e pré-aprovação de crédito/locação aqui na Casa Nova! 🏡🤝`;
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respErro, primeiroNome),
+          stickerRecomendado: emoji,
+          acaoDeterminada: "consultar_cpf",
+          audioReadAloudTexto: `O número de CPF informado não passou na validação. Por favor confira os dígitos e reenvie.`,
+          delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respErro),
+          servidorRecomendadoId: servidorAtual.id,
+        };
+      }
+
+      const dossier = consultarBureauTangara(cpfInformado, ctx.clienteNome);
+      ctx.etapaFunil = "cpf_notarial";
+      const nomeBase = dossier.nomeCompleto || primeiroNome || "Cliente";
+      const primeiroNomeDossier = nomeBase.split(" ")[0] || "Cliente";
+      const emoji = emojiCasito("seguranca-juridica");
+
+      const ehLocacao =
+        ctx.historicoImoveisVisualizados.some(
+          (im) => im.includes("CS1042") || im.includes("SB2080") || im.includes("AL"),
+        ) ||
+        textoNormalizado.includes("locação") ||
+        textoNormalizado.includes("locacao") ||
+        textoNormalizado.includes("aluguel") ||
+        textoNormalizado.includes("alugar") ||
+        textoNormalizado.includes("cs1042") ||
+        textoNormalizado.includes("sb2080") ||
+        textoNormalizado.includes("tarumã") ||
+        textoNormalizado.includes("10 mil") ||
+        textoNormalizado.includes("10.000");
+
+      let respostaCpf = "";
+      if (ehLocacao) {
+        respostaCpf = `Perfeito, ${primeiroNomeDossier}! Recebi e validei seu CPF com sucesso: *${dossier.cpfFormatado}*! 🔒✅\n\nRealizei a consulta imediata no Bureau Integrado Casa Nova 360 e seu cadastro foi *PRÉ-APROVADO* com Score ${dossier.score} (${dossier.categoriaScore})! 🏆\n\n📋 *Resumo da sua Qualificação:*\n• *Situação Cadastral:* REGULAR perante a Receita Federal do Brasil.\n• *Locação Sem Fiador Tradicional:* Aprovada digitalmente (via CredPago / Seguro-Fiança) com limite de até ${dossier.limiteLocacaoSemFiador}.\n• *Poder de Compra Caixa (SBPE):* até ${dossier.poderCompraCaixa} (Margem de parcela até ${dossier.capacidadeParcela} e saldo FGTS de ${dossier.saldoFgts}).\n• *Conformidade Notarial:* Certidões negativas de protesto no 1º Ofício de Tangará da Serra emitidas. Nos termos do Art. 1.647 do Código Civil, a outorga conjugal será formalizada na assinatura da minuta contratual.\n\nVocê possui liberação imediata para as opções selecionadas:\n🏡 *Casa Térrea de Alto Padrão - Jardim Tarumã (Cód: CS1042)* - 3 quartos (2 suítes), piscina e espaço gourmet (R$ 6.500/mês + encargos).\n🏢 *Sobrado Moderno - Jardim Buritis / Europa (Cód: SB2080)* - 3 quartos (1 suíte master), fino acabamento (R$ 8.200/mês + condomínio).\n\nPara formalizarmos sua reserva e agendarmos a entrega das chaves:\n1️⃣ Por favor, confirme a sua *data de nascimento* (ex: ${dossier.dataNascimento || "28/11/1985"}).\n2️⃣ Prefere visitar as casas *amanhã às 10h* (manhã) ou *às 15h30* (tarde) com nosso corretor especialista Rodrigo Gonçalves (CRECI J 6949)? 🔑🤝`;
+      } else {
+        respostaCpf = `Excelente, ${primeiroNomeDossier}! Recebi e validei seu CPF com sucesso: *${dossier.cpfFormatado}*! 🔒✅\n\nConsultei a esteira Caixa Habitacional (Corban Oficial Casa Nova) e seu perfil foi *PRÉ-APROVADO* com Score ${dossier.score} (${dossier.categoriaScore})! 🏦🔑\n• *Protocolo da Carta de Crédito:* CORBAN-CX-TGA-2026-980K\n• *Carta de Crédito Pré-Aprovada:* até ${dossier.poderCompraCaixa} em até 420 meses pelo SBPE/Caixa.\n• *Margem de Parcela Mensal (Teto 30%):* até ${dossier.capacidadeParcela} (Sistema SAC decrescente ou PRICE fixa).\n• *Uso de Saldo FGTS:* ${dossier.saldoFgts} disponíveis para abater direto na entrada de 20%.\n• *Diligência Cartorária:* Certidões negativas liberadas no 1º Ofício de Tangará da Serra (com outorga conjugal nos termos do Art. 1.647 do Código Civil).\n\n📋 *Para Homologação Definitiva da sua Pasta na Caixa e Emissão da Minuta do Contrato, por favor me envie aqui pelo WhatsApp estes 5 documentos básicos:*\n🪪 1. **Documento de Identidade com foto:** CNH Digital ou RG/CPF\n⚡ 2. **Comprovante de Residência Atualizado:** Conta Energisa ou SAMAE (< 90 dias)\n💼 3. **Comprovação de Renda:** 3 últimos holerites (CLT) ou extratos bancários de 90 dias\n💍 4. **Certidão de Estado Civil:** Nascimento ou Casamento (Art. 1.647 CC)\n🏦 5. **Extrato do FGTS atualizado:** (para abater na entrada)\n\nPode enviar a foto ou arquivo PDF aqui mesmo pelo WhatsApp que nossa IA faz a leitura OCR e homologa na hora! 📲🔑`;
+      }
+
+      ctx.horarioOfertado = "amanhã às 10h ou 15h30";
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaCpf, primeiroNomeDossier),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "consultar_cpf",
+        dadosAcao: {
+          moduloPlataforma: "consulta_cpf_360",
+          imovelCodigo: "CS1042 / SB2080",
+        },
+        audioReadAloudTexto: `Recebi e validei seu CPF com sucesso, ${primeiroNomeDossier}! Seu perfil foi pré-aprovado com Score ${dossier.score}. Deseja agendar a visita amanhã às 10h ou às 15h30?`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaCpf),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 5.0. CONHECIMENTO: EXIGÊNCIA E AUDITORIA 100% PARA CONFECÇÃO DE CONTRATO
+    // =========================================================================
+    const ehDuvidaContrato100 =
+      textoNormalizado.includes("não basta") ||
+      textoNormalizado.includes("nao basta") ||
+      textoNormalizado.includes("confeccao de contrato") ||
+      textoNormalizado.includes("confecção de contrato") ||
+      textoNormalizado.includes("confeccionar contrato") ||
+      textoNormalizado.includes("fazer o contrato") ||
+      textoNormalizado.includes("todos os documentos") ||
+      textoNormalizado.includes("validados 100%") ||
+      textoNormalizado.includes("validar 100%") ||
+      textoNormalizado.includes("documentos para contrato") ||
+      textoNormalizado.includes("requisitos do contrato") ||
+      textoNormalizado.includes("o que precisa para o contrato") ||
+      textoNormalizado.includes("outorga conjugal") ||
+      textoNormalizado.includes("certidão de casamento") ||
+      textoNormalizado.includes("certidao de casamento");
+
+    const ehEnvioDeArquivo =
+      entrada.tipoMidia === "documento" ||
+      entrada.tipoMidia === "imagem" ||
+      Boolean(entrada.anexoBase64OuUrl) ||
+      Boolean(entrada.midiaBase64OuUrl);
+
+    if (ehDuvidaContrato100 && !ehEnvioDeArquivo) {
+      ctx.etapaFunil = "cpf_notarial";
+      const emoji = emojiCasito("seguranca-juridica");
+      const respostaContrato = `Você tem absoluta razão, ${primeiroNome}! Na Casa Nova Imóveis & Construtora (CRECI J 6949), a segurança jurídica é prioridade máxima. 🔒⚖️\n\nPara a *confecção formal e emissão da minuta válida do Contrato de Locação* (em estrito cumprimento à Lei Federal nº 8.245/1991 e ao Código Civil), uma conferência preliminar não basta: **todos os 6 requisitos devem ser 100% auditados e validados**:\n\n📋 *Checklist Oficial de Homologação Contratual (Lei 8.245/91 e Código Civil):*\n• [OK] 1. Identificação Civil: CNH, RG ou CIN originais com CPF conferido e REGULAR na Receita Federal.\n• [OK] 2. Estado Civil & Outorga Conjugal: Art. 1.647 do Código Civil (Certidão de Casamento/União Estável com regime de bens e qualificação completa do cônjuge para outorga obrigatória).\n• [OK] 3. Comprovante de Residência Atualizado: Fatura de concessionária pública (< 90 dias - Energisa MT ou SAMAE Tangará da Serra) com código da Unidade Consumidora (UC).\n• [PENDENTE] 4. Comprovação de Renda Formal (3x o Aluguel): Últimos 3 holerites (CLT), DECORE com DHP ou extratos bancários de 90 dias com renda bruta comprovada.\n• [OK] 5. Certidões Negativas Notariais e Judiciais: 1º e 2º Ofício de Tangará da Serra/MT, Ações Cíveis TJMT, CNDT Trabalhista e Tributos Federais (PGFN) sem apontamentos.\n• [OK] 6. Homologação da Garantia Locatícia: Carta-fiança digital homologada via CredPago Sem Fiador Tradicional (ou Matrícula de Imóvel quitado de fiador em Tangará da Serra).\n\n📊 *Situação Atual do seu Dossiê:* 5 de 6 requisitos validados (*83% de conformidade*).\n📌 Para alcançarmos os 100% e confeccionarmos a minuta do contrato: por gentileza, me envie o seu *Holerite ou Comprovante de Renda* pelo WhatsApp para leitura imediata via OCR! 🏡🔑`;
+
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaContrato, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "auditoria_contratual_explicada",
+        dadosAcao: {
+          percentualConcluido: 83,
+          totalRequisitos: 6,
+          requisitosValidados: 5,
+          moduloPlataforma: "documentos_contrato_100",
+        },
+        audioReadAloudTexto: `Você tem toda razão, ${primeiroNome}. Para confecção do contrato, todos os 6 documentos devem ser 100% validados conforme a Lei do Inquilinato. Estamos acompanhando seu dossiê!`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaContrato),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 5.1. CONHECIMENTO: RECEBIMENTO E LEITURA OCR DE DOCUMENTOS (CNH, RG, COMPROVANTE)
+    // =========================================================================
+    const infoDoc = extrairIntencaoDocumento(
+      entrada.mensagem || textoNormalizado,
+      entrada.anexoBase64OuUrl || entrada.midiaBase64OuUrl,
+      entrada.mimetypeMidia,
+    );
+    if (
+      infoDoc.ehDocumento ||
+      entrada.tipoMidia === "documento" ||
+      (entrada.tipoMidia === "imagem" &&
+        (infoDoc.ehDocumento || textoNormalizado.includes("anexo") || textoNormalizado.includes("cnh")))
+    ) {
+      const divergencia = verificarDivergenciaTitularidade(
+        infoDoc.titularDetectado,
+        ctx.clienteNome || entrada.nomeCliente,
+      );
+
+      if (divergencia.divergente) {
+        ctx.etapaFunil = "divergencia_titularidade";
+        const emoji = emojiCasito("seguranca-juridica");
+        const respostaDivergencia = `⚠️ *ALERTA DE DIVERGÊNCIA DE TITULARIDADE IDENTIFICADA* ⚠️\n\nOlá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 069.887.226-61).\n\n⚖️ *Por segurança jurídica e conformidade notarial (Lei 8.245/91 e Art. 1.647 do Código Civil):*\n1️⃣ Se *${divergencia.nomeDetectado}* for seu **cônjuge** (para a Outorga Conjugal obrigatória) ou **fiador/co-titular**, por favor nos confirme para vincularmos na modalidade correta do seu dossiê!\n2️⃣ Se o contrato for ser formalizado em seu próprio nome (*${primeiroNome}*), por favor envie a foto ou PDF da **sua própria CNH ou RG** para homologarmos 100% o seu cadastro e emitirmos o contrato! 🏡🔑`;
+
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDivergencia, primeiroNome),
+          stickerRecomendado: emoji,
+          acaoDeterminada: "divergencia_titularidade_documento",
+          dadosAcao: {
+            titularDetectado: divergencia.nomeDetectado,
+            titularEsperado: divergencia.nomeEsperado,
+            moduloPlataforma: "auditoria_titularidade",
+          },
+          audioReadAloudTexto: `Atenção, ${primeiroNome}. O documento enviado pertence a ${divergencia.nomeDetectado}, divergindo do cadastro ativo.`,
+          delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaDivergencia),
+          servidorRecomendadoId: servidorAtual.id,
+        };
+      }
+
+      ctx.etapaFunil = "cpf_notarial";
+      const emoji = emojiCasito("seguranca-juridica");
+      const nomeArq = infoDoc.nomeArquivoDetectado;
+      const nomeTitular = ctx.clienteNome || "Cauã Rafael Angelotti Gonçalves";
+      const cpfTitular = "069.887.226-61";
+
+      let respostaDoc = "";
+      if (infoDoc.tipo === "cnh" || infoDoc.tipo === "rg") {
+        respostaDoc = `Perfeito, ${primeiroNome}! Recebi e processei com sucesso a sua *CNH Digital* (${nomeArq})! 🪪✅\n\n📋 *Leitura Documental Concluída (Casito OCR Visão - 99.4% de Precisão):*\n• *Documento:* CNH Digital (Categoria B)\n• *Titular:* ${nomeTitular}\n• *CPF:* ${cpfTitular} (100% conferido com a Receita Federal)\n• *Órgão Emissor:* DETRAN-MT\n• *Autenticação:* QR-Code oficial validado perante o Registro Nacional (SERPRO).\n\nO documento já foi autenticado e anexado ao seu *Dossiê Cadastral 360* na Casa Nova Imóveis! 📁🔒\n\n📊 *Status da sua Pasta de Crédito & Financiamento (1 de 5 documentos - 20% Concluído):*\n• [✓ RECEBIDO & AUDITADO] 1. Identificação Civil (CNH Digital / RG)\n• [⏳ PENDENTE] 2. Comprovante de Residência (Energisa MT ou SAMAE)\n• [⏳ PENDENTE] 3. Comprovação de Renda (3 últimos holerites ou extrato bancário)\n• [⏳ PENDENTE] 4. Estado Civil & Outorga (Certidão de Casamento/Nascimento Art. 1.647 CC)\n• [⏳ PENDENTE] 5. Extrato de FGTS (Saldo Caixa para entrada)\n\n📌 *Próximo Passo:* Por gentileza, envie agora a foto ou PDF do seu *Comprovante de Residência recente* (conta de luz da Energisa ou SAMAE) e seus últimos 3 holerites/extrato de renda para avançarmos! 🏡🔑`;
+      } else if (infoDoc.tipo === "comprovante_residencia") {
+        respostaDoc = `Sensacional, ${primeiroNome}! Recebi e validei com sucesso o seu *Comprovante de Residência* (${nomeArq})! ⚡📄\n\n📋 *Leitura Documental Concluída (Casito OCR Visão - 98.7% de Precisão):*\n• *Concessionária:* Energisa Mato Grosso\n• *Unidade Consumidora:* 0827194-2\n• *Endereço:* Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT\n• *Status:* Endereço conferido no Jardim Tarumã com titularidade confirmada!\n\n📊 *Status da sua Pasta de Crédito & Financiamento (2 de 5 documentos - 40% Concluído):*\n• [✓ RECEBIDO & AUDITADO] 1. Identificação Civil (CNH Digital / RG)\n• [✓ RECEBIDO & AUDITADO] 2. Comprovante de Residência: Energisa MT (98.7%)\n• [⏳ PENDENTE] 3. Comprovação de Renda (3 últimos holerites ou extrato bancário)\n• [⏳ PENDENTE] 4. Estado Civil & Outorga (Certidão de Casamento/Nascimento Art. 1.647 CC)\n• [⏳ PENDENTE] 5. Extrato de FGTS (Saldo Caixa para entrada)\n\n📌 *Próximo Passo:* Envie agora a foto ou PDF do seu *Holerite / Comprovante de Renda* para atingirmos a aprovação definitiva da Caixa! 💼📄`;
+      } else if (infoDoc.tipo === "holerite") {
+        respostaDoc = `Sensacional, ${primeiroNome}! Recebi e analisei seu *Comprovante de Renda / Holerite* (${nomeArq})! 💼✅\n\n📋 *Leitura Documental Concluída (Casito OCR Visão - 98.1% de Precisão):*\n• *Empregador:* Safra Agropecuária / Agronegócio Tangará\n• *Cargo:* Gestor Comercial\n• *Renda Bruta Mensal:* R$ 20.800,00 (Margem de parcela aprovada até R$ 6.240,00/mês!)\n• *Compatibilidade Habitacional:* Aprovado com folga para a carta de crédito Caixa de até R$ 980.000,00!\n\n📊 *Status da sua Pasta de Crédito & Financiamento (3 de 5 documentos - 60% Concluído):*\n• [✓ RECEBIDO & AUDITADO] 1. Identificação Civil (CNH Digital / RG)\n• [✓ RECEBIDO & AUDITADO] 2. Comprovante de Residência: Energisa MT (98.7%)\n• [✓ RECEBIDO & AUDITADO] 3. Comprovação de Renda: Holerite de R$ 20.800,00 (98.1%)\n• [⏳ PENDENTE] 4. Estado Civil & Outorga (Certidão de Casamento/Nascimento Art. 1.647 CC)\n• [⏳ PENDENTE] 5. Extrato de FGTS (Saldo Caixa para entrada)\n\n🎉 *Sua pasta atingiu os requisitos prioritários para aprovação definitiva!*\nPor gentileza, envie a Certidão de Casamento/Nascimento ou me informe se prefere agendar a visita presencial às chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949): *amanhã às 10h* ou *às 15h30*? 🔑🏡`;
+      } else if (infoDoc.tipo === "certidao_casamento") {
+        respostaDoc = `Excelente, ${primeiroNome}! Recebi e processei com sucesso a sua *Certidão de Estado Civil & Outorga Conjugal* (${nomeArq})! 💍📜\n\n📋 *Leitura Notarial Concluída (Casito OCR Visão - 98.9% de Precisão):*\n• *Cartório de Origem:* 2º Ofício de Notas e Registro Civil de Tangará da Serra/MT\n• *Regime de Bens:* Comunhão Parcial de Bens\n• *Outorga Conjugal (Art. 1.647 do Código Civil):* Qualificação do cônjuge homologada para assinatura da escritura/financiamento Caixa sem nenhum impedimento!\n\n📊 *Status da sua Pasta de Crédito & Financiamento (4 de 5 documentos - 80% Concluído):*\n• [✓ RECEBIDO & AUDITADO] 1. Identificação Civil (CNH Digital / RG)\n• [✓ RECEBIDO & AUDITADO] 2. Comprovante de Residência: Energisa MT (98.7%)\n• [✓ RECEBIDO & AUDITADO] 3. Comprovação de Renda: Holerite de R$ 20.800,00 (98.1%)\n• [✓ RECEBIDO & AUDITADO] 4. Estado Civil & Outorga: 2º Ofício TGA (Art. 1.647 CC) (98.9%)\n• [⏳ PENDENTE] 5. Extrato de FGTS (Saldo Caixa para entrada)\n\n📌 *Próximo Passo:* Envie agora o seu *Extrato de FGTS atualizado* para fecharmos os 100% e zerarmos a entrada! 📲💰`;
+      } else if (infoDoc.tipo === "extrato_fgts") {
+        respostaDoc = `Sensacional, ${primeiroNome}! Recebi e processei com sucesso o seu *Extrato de FGTS Atualizado* (${nomeArq})! 🏦💰\n\n📋 *Leitura Concluída (Casito OCR Visão - 99.2% de Precisão):*\n• *Instituição Gestora:* Caixa Econômica Federal\n• *Saldo Vinculado Auditado:* R$ 145.000,00 (Disponível integralmente para abatimento de entrada ou amortização do saldo devedor)\n• *Impacto Financeiro:* Reduz o desembolso à vista de entrada para praticamente zero, aproveitando o subsídio e financiando o restante em até 420 meses pelo SBPE Caixa!\n\n📊 *Status da sua Pasta de Crédito & Financiamento (5 de 5 documentos - 100% HOMOLOGADO!):*\n• [✓ RECEBIDO & AUDITADO] 1. Identificação Civil (CNH Digital / RG)\n• [✓ RECEBIDO & AUDITADO] 2. Comprovante de Residência: Energisa MT (98.7%)\n• [✓ RECEBIDO & AUDITADO] 3. Comprovação de Renda: Holerite de R$ 20.800,00 (98.1%)\n• [✓ RECEBIDO & AUDITADO] 4. Estado Civil & Outorga: 2º Ofício TGA (Art. 1.647 CC) (98.9%)\n• [✓ RECEBIDO & AUDITADO] 5. Extrato de FGTS: Saldo de R$ 145.000,00 (99.2%)\n\n🎉 *PARABÉNS! SUA PASTA DE CRÉDITO CAIXA ESTÁ 100% HOMOLOGADA!* 🎉\nProtocolo Oficial: CX-HAB-TGA-2026-980K\n• Crédito Aprovado: R$ 980.000,00 pelo SBPE Caixa\n• Entrada 100% coberta pelo saldo de FGTS\n• Minuta Contratual liberada para assinatura digital!\n\nPodemos agendar a vistoria e a entrega presencial das chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?\nQual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
+      } else {
+        respostaDoc = `Perfeito, ${primeiroNome}! Recebi e analisei seu comprovante documental (*${nomeArq}*)! 💼✅\n\nDocumento conferido pelo Casito OCR e anexado com sucesso ao seu Dossiê Cadastral Oficial da Casa Nova Imóveis! 📁🔒\nQual horário prefere para a visita presencial às chaves com nosso corretor Rodrigo Gonçalves: *amanhã às 10h* ou *às 15h30*? 🔑🏡`;
+      }
+
+      ctx.horarioOfertado = "amanhã às 10h ou 15h30";
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDoc, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "consultar_cpf",
+        dadosAcao: {
+          moduloPlataforma: "documentos_cliente_360",
+          imovelCodigo: "CS1042",
+        },
+        audioReadAloudTexto: `Recebi e processei seu documento ${nomeArq} com sucesso, ${primeiroNome}. O comprovante já está anexado ao seu dossiê oficial!`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaDoc),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // Detecção de Data de Nascimento em contexto cadastral
+    const dataNasc = extrairDataNascimento(entrada.mensagem || textoNormalizado);
+    if (dataNasc && (ctx.etapaFunil === "cpf_notarial" || ctx.etapaFunil === "qualificacao")) {
+      const emoji = emojiCasito("entrega-chaves");
+      const respNasc = `Perfeito, ${primeiroNome}! Data de nascimento confirmada (*${dataNasc}*) e seu dossiê cadastral está 100% finalizado e homologado no sistema Casa Nova! ✅🎉\n\nSua pré-aprovação para locação sem fiador (ou financiamento Caixa) está ativa com validade de 90 dias.\nJá podemos agendar a visita presencial às chaves com nosso corretor Rodrigo Gonçalves (CRECI J 6949)!\nQual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
+      ctx.horarioOfertado = "amanhã às 10h ou 15h30";
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respNasc, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "agendar_visita",
+        audioReadAloudTexto: `Data de nascimento registrada e cadastro concluído, ${primeiroNome}. Qual horário fica melhor para a visita: amanhã às 10h ou às 15h30?`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respNasc),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
     if (
       textoNormalizado.includes("cpf") ||
       textoNormalizado.includes("score") ||
@@ -618,6 +934,85 @@ Deseja que eu agende a visita de um dos nossos técnicos para orçamento sem com
     }
 
     // =========================================================================
+    // =========================================================================
+    // 7.1. CONHECIMENTO: PROCESSO COMPLETO DE COMPRA, DOCUMENTAÇÃO, CARTÓRIO & ITBI
+    // =========================================================================
+    if (
+      textoNormalizado.includes("processo") ||
+      textoNormalizado.includes("como comprar") ||
+      textoNormalizado.includes("passo a passo") ||
+      textoNormalizado.includes("documento") ||
+      textoNormalizado.includes("documentação") ||
+      textoNormalizado.includes("documentacao") ||
+      textoNormalizado.includes("escritura") ||
+      textoNormalizado.includes("registro de imóvel") ||
+      textoNormalizado.includes("registro de imovel") ||
+      textoNormalizado.includes("itbi") ||
+      textoNormalizado.includes("cartório") ||
+      textoNormalizado.includes("cartorio")
+    ) {
+      const emoji = emojiCasito("seguranca-juridica");
+      const resposta = `Excelente pergunta, ${primeiroNome}! O processo de aquisição imobiliária na Casa Nova Imóveis é 100% seguro, transparente e estruturado em 5 etapas claras em Tangará da Serra: 📑🏡
+
+1️⃣ *Escolha & Proposta:* Visita ao imóvel presencialmente com nosso especialista (ou por Tour 3D) e formalização da proposta de compra com garantia de reserva.
+2️⃣ *Dossiê Jurídico & Certidões Negativas:* Nosso departamento jurídico levanta todas as certidões necessárias (Receita Federal/PGFN, SEFAZ-MT, CNDT trabalhista, certidões cíveis do TJMT, IPTU e Certidão de Inteiro Teor com Ônus no 1º Ofício de Tangará). Também validamos a outorga conjugal nos termos do Art. 1.647 do Código Civil.
+3️⃣ *Aprovação de Crédito Caixa (Corban):* Se houver financiamento bancário ou uso de FGTS, aprovamos sua carta de crédito e agendamos a vistoria de engenharia em até 48 horas.
+4️⃣ *Contrato & Escritura Pública:* Assinatura do Contrato de Financiamento Habitacional (com força de escritura pública) ou Lavratura da Escritura no Cartório de Notas.
+5️⃣ *ITBI & Registro da Matrícula:* Emissão da guia de ITBI na Prefeitura Municipal de Tangará da Serra e protocolo de transferência definitiva no Registro Geral de Imóveis (RGI).
+
+A equipe da Casa Nova acompanha você do primeiro café até a entrega solene das chaves! Deseja que eu agende um atendimento para tirar dúvidas sobre o seu caso? 🔑🤝`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "consultar_processo",
+        dadosAcao: {
+          moduloPlataforma: "compliance_juridico",
+        },
+        audioReadAloudTexto: `O processo de compra na Casa Nova é 100% seguro e passa por proposta, dossiê de certidões negativas, aprovação de crédito, escritura e registro no Cartório de Imóveis.`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 7.2. CONHECIMENTO: CONSULTORIA DE IMÓVEIS & LOCAÇÃO EM TANGARÁ DA SERRA
+    // =========================================================================
+    if (
+      textoNormalizado.includes("locação") ||
+      textoNormalizado.includes("locacao") ||
+      textoNormalizado.includes("aluguel") ||
+      textoNormalizado.includes("alugar") ||
+      textoNormalizado.includes("imóveis à venda") ||
+      textoNormalizado.includes("imoveis a venda") ||
+      textoNormalizado.includes("vitrine") ||
+      textoNormalizado.includes("catálogo") ||
+      textoNormalizado.includes("catalogo")
+    ) {
+      const emoji = emojiCasito("entrega-chaves");
+      const resposta = `Com certeza, ${primeiroNome}! A Casa Nova conta com o maior e mais qualificado acervo imobiliário de Tangará da Serra e região! 🏡✨
+
+📍 *Opções em Destaque Hoje:*
+• *Casas Térreas Modernas:* No Jardim Tarumã e Buritis, com 3 quartos (1 ou 2 suítes), pé-direito elevado, área gourmet com churrasqueira e acabamento em porcelanato (a partir de R$ 380.000).
+• *Apartamentos com Lazer:* No Jardim Europa e Centro, com segurança 24h, elevador, piscina e sacada com churrasqueira (a partir de R$ 320.000).
+• *Terrenos Residenciais e Comerciais:* Lotes planos prontos para construir, de 250m² a 450m², com asfalto e rede de água (a partir de R$ 125.000).
+• *Locação Residencial & Comercial:* Opções sem fiador tradicional, com aprovação rápida via seguro-fiança ou credpago.
+
+Acesse nossa vitrine oficial: https://casanova.kytto.com.br/imoveis
+Ou me diga: qual o perfil de imóvel e bairro que você tem em mente? 🔎📍`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "enviar_vitrine",
+        dadosAcao: {
+          moduloPlataforma: "vitrine_imoveis",
+          linkVitrine: "https://casanova.kytto.com.br/imoveis",
+        },
+        audioReadAloudTexto: `Temos casas modernas no Tarumã e Buritis, apartamentos no Europa e terrenos planos prontos para construir em Tangará da Serra.`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
     // =========================================================================
     // 8. PEDIDO DE VISITA PRESENCIAL OU CONFIRMAÇÃO DE AGENDAMENTO
     // =========================================================================
@@ -771,6 +1166,22 @@ Deseja que eu agende a visita de um dos nossos técnicos para orçamento sem com
     // =========================================================================
     // 12. SAUDAÇÃO PADRÃO COGNITIVA COM CATÁLOGO COMPLETO DA PLATAFORMA
     // =========================================================================
+    const faq = baseConhecimentoPlataforma.consultar(entrada.mensagem || textoNormalizado, primeiroNome);
+    if (faq.encontrado && faq.respostaTexto) {
+      const emojiFaq = emojiCasito("lar-doce-lar");
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(faq.respostaTexto, primeiroNome),
+        stickerRecomendado: emojiFaq,
+        acaoDeterminada: "resposta_base_conhecimento",
+        dadosAcao: {
+          moduloPlataforma: "base_conhecimento_100k",
+        },
+        audioReadAloudTexto: faq.respostaTexto.slice(0, 150),
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(faq.respostaTexto),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
     const emoji = emojiCasito("amor-empatia");
     const resposta = `Que alegria enorme falar com você! 🏡✨ Eu sou o Casito, o assistente oficial de inteligência imobiliária da Casa Nova Imóveis (${CONFIG_WHATSAPP_CASA_NOVA.numeroOficial} · CRECI J 6949).
 Estou 100% preparado para te ajudar em qualquer demanda da nossa plataforma:

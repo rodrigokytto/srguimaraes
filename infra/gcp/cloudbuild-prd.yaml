@@ -1,0 +1,21 @@
+# Build e push da imagem de producao para o Artifact Registry no GCP
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args:
+      - build
+      - --build-arg
+      - REVISAO=ca123a6c
+      - --build-arg
+      - VITE_SITE=casanova
+      - -t
+      - us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:ca123a6c
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:ca123a6c
+images:
+  - us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:ca123a6c
+options:
+  logging: CLOUD_LOGGING_ONLY

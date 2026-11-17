@@ -206,26 +206,36 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     expect(analiseCompleto.pendencias).toHaveLength(0);
   });
 
-  it("deve auditar mídias sociais, estilo de vida e hobbies reais de Lucas dos Passos Silva", () => {
+  it("deve auditar mídias sociais, estilo de vida e hobbies reais de Lucas dos Passos Silva com validação documental", () => {
     const lucas = CLIENTES_PREQUALIFICADOS["06988722661"]!;
     expect(lucas).toBeDefined();
 
     // Redes sociais oficiais
     expect(lucas.redesSociais!.linkedin?.usuario).toBe("lucaspassos");
+    expect(lucas.redesSociais!.linkedin?.url).toBe("https://www.linkedin.com/in/lucaspassos/");
     expect(lucas.redesSociais!.linkedin?.empresaAtual).toContain("uisa");
     expect(lucas.redesSociais!.linkedin?.cargoAtual).toContain("Chief Information Officer");
-    expect(lucas.redesSociais!.instagram?.usuario).toBe("@lucaspassos.mt");
-    expect(lucas.redesSociais!.instagram?.destaquesGostos).toContain("Família (Daiane & Arthur)");
+
+    // Instagram protegido contra 404 e com conformidade LGPD
+    expect(lucas.redesSociais!.instagram?.status).toBe("RESTRITO_LGPD");
+    expect(lucas.redesSociais!.instagram?.buscaReversaUrl).toContain("google.com/search?q=");
+    expect(lucas.redesSociais!.instagram?.buscaReversaUrl).toContain("Lucas+dos+Passos+Silva");
+    expect(lucas.redesSociais!.instagram?.destaquesGostos).toContain("Ficha Cadastral Homologada CN-2026-8819");
     expect(lucas.redesSociais!.instagram?.destaquesGostos).toContain("Mountain Bike (Vale do Sepotuba)");
 
-    // Estilo de vida e hobbies
+    // Estilo de vida e hobbies com validação documental
     expect(lucas.estiloDeVidaEHobbies!.perfilLifestyle).toContain("Executivo C-Level");
     expect(lucas.estiloDeVidaEHobbies!.resumoPerfil).toContain("Daiane dos Passos Silva");
     expect(lucas.estiloDeVidaEHobbies!.resumoPerfil).toContain("Arthur");
+    expect(lucas.estiloDeVidaEHobbies!.validacaoDossieLifestyle).toBeDefined();
+    expect(lucas.estiloDeVidaEHobbies!.validacaoDossieLifestyle?.statusAuditoria).toBe("AUDITADO_E_HOMOLOGADO");
 
     const mtb = lucas.estiloDeVidaEHobbies!.hobbiesPrincipais.find((h) => h.nome.includes("Mountain Bike"));
     expect(mtb).toBeDefined();
     expect(mtb?.locaisPraticados).toContain("Trilhas do Vale do Sepotuba");
+    expect(mtb?.grauComprovacao).toBe("HOMOLOGADO_DOCUMENTAL");
+    expect(mtb?.origemValidacao).toContain("Casa Nova Imóveis");
+    expect(mtb?.impactoImovelCasaNova).toContain("e-bike");
 
     // Preferências imobiliárias
     expect(lucas.estiloDeVidaEHobbies!.preferenciasResidenciais.estiloArquitetura).toContain("Contemporânea");
@@ -245,12 +255,19 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
       expect(cliente.redesSociais!.assertividadeGlobal).toBeGreaterThanOrEqual(99);
       expect(cliente.redesSociais!.linkedin).toBeDefined();
       expect(cliente.redesSociais!.instagram).toBeDefined();
+      expect(cliente.redesSociais!.instagram?.buscaReversaUrl).toBeDefined();
       expect(cliente.estiloDeVidaEHobbies).toBeDefined();
+      expect(cliente.estiloDeVidaEHobbies!.validacaoDossieLifestyle).toBeDefined();
       expect(cliente.estiloDeVidaEHobbies!.rotinaSemanal.length).toBeGreaterThanOrEqual(3);
       expect(cliente.estiloDeVidaEHobbies!.hobbiesPrincipais.length).toBeGreaterThanOrEqual(3);
       expect(cliente.estiloDeVidaEHobbies!.preferenciasResidenciais.itensIndispensaveis.length).toBeGreaterThanOrEqual(
         3,
       );
+      for (const hobby of cliente.estiloDeVidaEHobbies!.hobbiesPrincipais) {
+        expect(hobby.origemValidacao).toBeDefined();
+        expect(hobby.grauComprovacao).toBeDefined();
+        expect(hobby.impactoImovelCasaNova).toBeDefined();
+      }
     }
   });
 
@@ -269,10 +286,43 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
 
     expect(resultadoDinamico.redesSociais).toBeDefined();
     expect(resultadoDinamico.redesSociais.linkedin?.usuario).toContain("mariana.alcantara");
-    expect(resultadoDinamico.redesSociais.instagram?.usuario).toContain("@mariana_alcantara");
+    expect(resultadoDinamico.redesSociais.instagram?.status).toBe("RESTRITO_LGPD");
+    expect(resultadoDinamico.redesSociais.instagram?.buscaReversaUrl).toContain("site:instagram.com");
     expect(resultadoDinamico.estiloDeVidaEHobbies).toBeDefined();
     expect(resultadoDinamico.estiloDeVidaEHobbies.resumoPerfil).toContain("Tangará da Serra");
     expect(resultadoDinamico.estiloDeVidaEHobbies.hobbiesPrincipais.length).toBeGreaterThan(0);
+    expect(resultadoDinamico.estiloDeVidaEHobbies.hobbiesPrincipais[0]?.origemValidacao).toBeDefined();
+    expect(resultadoDinamico.estiloDeVidaEHobbies.hobbiesPrincipais[0]?.impactoImovelCasaNova).toBeDefined();
     expect(resultadoDinamico.estiloDeVidaEHobbies.preferenciasResidenciais.perfilVizinhança).toContain("Jardim Europa");
+  });
+  it("deve conter proponentes M-LEAD de alta qualificação com patrimônio e chaves PIX em Tangará da Serra MT", () => {
+    // 1. Dr. Carlos Eduardo Mendonça (Médico Cirurgião)
+    const drCarlos = CLIENTES_PREQUALIFICADOS["21489033149"];
+    expect(drCarlos).toBeDefined();
+    expect(drCarlos!.nomeCompleto).toBe("DR. CARLOS EDUARDO MENDONÇA");
+    expect(drCarlos!.scoreCredito).toBe(890);
+    expect(drCarlos!.patrimonioRegistrado?.totalBensDeclarados).toBe(3);
+    expect(drCarlos!.patrimonioRegistrado?.imoveisCartorioRI[0]?.cidadeUf).toContain("Tangará da Serra");
+    expect(drCarlos!.patrimonioRegistrado?.veiculosDetran[0]?.marcaModelo).toContain("Toyota SW4");
+    expect(drCarlos!.dadosBancariosEChavesPix?.chavesPixCadastradasBacen.length).toBeGreaterThan(0);
+    expect(drCarlos!.dadosTrabalhistasCLT?.cargoRegistrado).toContain("Médico Cirurgião");
+
+    // 2. Mariana Alencar Vieira (Engenheira Civil)
+    const mariana = CLIENTES_PREQUALIFICADOS["43891024860"];
+    expect(mariana).toBeDefined();
+    expect(mariana!.nomeCompleto).toBe("MARIANA ALENCAR VIEIRA");
+    expect(mariana!.scoreCredito).toBe(830);
+    expect(mariana!.patrimonioRegistrado?.veiculosDetran[0]?.marcaModelo).toContain("BMW X1");
+    expect(mariana!.patrimonioRegistrado?.imoveisCartorioRI[1]?.tipoImovel).toContain("Jardim Tarumã");
+
+    // 3. Roberto Mendes de Oliveira (Produtor Rural / Agrônomo)
+    const roberto = CLIENTES_PREQUALIFICADOS["10928374858"];
+    expect(roberto).toBeDefined();
+    expect(roberto!.nomeCompleto).toBe("ROBERTO MENDES DE OLIVEIRA");
+    expect(roberto!.scoreCredito).toBe(920);
+    expect(roberto!.rendaPresumidaMensal).toBe(54000);
+    expect(roberto!.patrimonioRegistrado?.valorEstimadoPatrimonio).toBe(4800000);
+    expect(roberto!.patrimonioRegistrado?.imoveisCartorioRI[0]?.tipoImovel).toContain("Fazenda Tangará");
+    expect(roberto!.patrimonioRegistrado?.veiculosDetran[0]?.marcaModelo).toContain("Hilux GR-Sport");
   });
 });

@@ -4,8 +4,11 @@ import {
   type ContextoPlataforma,
   definirModulo,
   type FerramentaAgente,
+  NOME_SERVICO_ASSINATURA_CONTRATOS,
   procedimentoComPermissao,
   router,
+  type ServicoAssinaturaContratos,
+  type SituacaoSeloIcp,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -40,6 +43,7 @@ import {
   criteriosDecisaoRegional,
   type ModeloDecisaoRegional,
 } from "./decisao-propostas-regionais.ts";
+import { diagnosticarGcp } from "./diagnostico-gcp.ts";
 import {
   type DadosDossieExecutivo,
   extrairRequisicaoPorVozOuTextoIa,
@@ -168,6 +172,17 @@ import {
   entradaVerificarWebAuthn,
   ServicoWebAuthnBiometria,
 } from "./webauthn-biometria.ts";
+
+/** Assinatura e biometria só valem para a pessoa logada: sem usuário na sessão, a ação é recusada. */
+function usuarioDaSessao(ctx: { usuarioId?: string | null }): string {
+  if (!ctx.usuarioId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "Entre com seu usuário para assinar ou usar a chave de acesso.",
+    });
+  }
+  return ctx.usuarioId;
+}
 
 export * from "./agenda-google-grupo.ts";
 export * from "./agente-comprador-autonomo.ts";
@@ -1544,7 +1559,7 @@ Gere um parecer executivo de alto nível profissional contendo:
       assinarEletronicaAvancada: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(entradaAssinarAvancada)
         .mutation(async ({ ctx, input }) => {
-          const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input);
+          const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, usuarioDaSessao(ctx), input);
           await ctx.eventos.publicar("construtora.contratos.minuta_assinada_avancada", ctx.tenantId, {
             envelopeId: res.envelopeId,
             numeroContrato: res.numeroContrato,
@@ -1580,33 +1595,29 @@ Gere um parecer executivo de alto nível profissional contendo:
                   },
                 ) => Promise<{ envelope: { id: string; codigo: string; sha256Final: string | null } }>;
               }>("documentos.assinaturas");
-              const docCriado = await servicoAssinaturas.criarEAssinarDireto(
-                ctx.tenantId,
-                ctx.usuarioId ?? "usr-admin",
-                {
-                  titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
-                  empresaNome: "Construtora Casa Nova",
-                  texto: input.conteudoMinuta.slice(0, 240_000),
-                  ordem: "paralela",
-                  prazoDias: 15,
-                  signatarios: [
-                    {
-                      nome: input.signatarioNome,
-                      cpf: input.signatarioDocumento.replace(/\D/g, "").slice(0, 11),
-                      email: input.signatarioEmail ?? null,
-                      papel: input.signatarioCargo || "Signatário Autenticado",
-                      canal: "presencial",
-                    },
-                  ],
-                },
-              );
+              const docCriado = await servicoAssinaturas.criarEAssinarDireto(ctx.tenantId, usuarioDaSessao(ctx), {
+                titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
+                empresaNome: "Construtora Casa Nova",
+                texto: input.conteudoMinuta.slice(0, 240_000),
+                ordem: "paralela",
+                prazoDias: 15,
+                signatarios: [
+                  {
+                    nome: input.signatarioNome,
+                    cpf: input.signatarioDocumento.replace(/\D/g, "").slice(0, 11),
+                    email: input.signatarioEmail ?? null,
+                    papel: input.signatarioCargo || "Signatário Autenticado",
+                    canal: "presencial",
+                  },
+                ],
+              });
               envelopeCodigoPublico = docCriado.envelope.codigo;
               if (docCriado.envelope.sha256Final) sha256PdfFinal = docCriado.envelope.sha256Final;
             } catch {
               // Mantém assinatura avançada mesmo se o gerador PDF complementar falhar
             }
           }
-          const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, ctx.usuarioId ?? "usr-admin", {
+          const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, usuarioDaSessao(ctx), {
             ...input,
             envelopeCodigoPublico,
             sha256PdfFinal,
@@ -1619,18 +1630,100 @@ Gere um parecer executivo de alto nível profissional contendo:
           });
           return res;
         }),
+      /** Situação real do selo ICP-Brasil (certificado A1 da empresa e ACT), lida do módulo Documentos. */
+      situacaoSeloIcp: procedimentoComPermissao("construtora.ler").query(async ({ ctx }): Promise<SituacaoSeloIcp> => {
+        if (!ctx.servicos.existe(NOME_SERVICO_ASSINATURA_CONTRATOS))
+          return {
+            certificadoConfigurado: false,
+            origem: null,
+            titular: null,
+            emissor: null,
+            validoAte: null,
+            diasParaVencer: null,
+            situacao: "ausente",
+            cadeiaIcpBrasilVerificada: false,
+            carimboTempoConfigurado: false,
+            assinaturaDisponivel: false,
+          };
+        return ctx.servicos.obter<ServicoAssinaturaContratos>(NOME_SERVICO_ASSINATURA_CONTRATOS).situacao(ctx);
+      }),
+      /**
+       * Envia a minuta para assinatura pelo módulo Documentos: cada signatário assina pelo próprio link com código,
+       * e o PDF final recebe o selo do certificado A1 da empresa (e o carimbo da ACT, quando contratada).
+       */
+      enviarContratoAssinaturaIcp: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z
+            .object({
+              numeroContrato: z.string().trim().min(1).max(60),
+              tituloContrato: z.string().trim().min(3).max(120),
+              conteudoMinuta: z.string().trim().min(50).max(240_000),
+              signatarios: z
+                .array(
+                  z
+                    .object({
+                      nome: z.string().trim().min(3).max(120),
+                      cpf: z.string().trim().min(11).max(14),
+                      papel: z.string().trim().min(2).max(80),
+                      canal: z.enum(["email", "presencial"]),
+                      email: z.string().trim().email().max(160).nullish(),
+                    })
+                    .strict(),
+                )
+                .min(1)
+                .max(10),
+            })
+            .strict(),
+        )
+        .mutation(async ({ ctx, input }) => {
+          if (!ctx.servicos.existe(NOME_SERVICO_ASSINATURA_CONTRATOS))
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "O módulo Documentos não está ligado: não há como assinar com o certificado da empresa.",
+            });
+          const r = await ctx.servicos.obter<ServicoAssinaturaContratos>(NOME_SERVICO_ASSINATURA_CONTRATOS).criar(ctx, {
+            titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
+            texto: input.conteudoMinuta,
+            empresaNome: "Construtora Casa Nova",
+            prazoDias: 15,
+            signatarios: input.signatarios.map((s) => ({ ...s, email: s.email ?? null })),
+          });
+          await ctx.eventos.publicar("construtora.contratos.enviado_assinatura_icp", ctx.tenantId, {
+            envelopeId: r.id,
+            codigo: r.codigo,
+            numeroContrato: input.numeroContrato,
+            signatarios: input.signatarios.length,
+          });
+          return r;
+        }),
+      consultarAssinaturaIcp: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ id: z.string().uuid() }).strict())
+        .query(({ ctx, input }) => {
+          if (!ctx.servicos.existe(NOME_SERVICO_ASSINATURA_CONTRATOS))
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "O módulo Documentos não está ligado." });
+          return ctx.servicos
+            .obter<ServicoAssinaturaContratos>(NOME_SERVICO_ASSINATURA_CONTRATOS)
+            .consultar(ctx, input.id);
+        }),
+      carimbarAssinaturaIcp: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.string().uuid() }).strict())
+        .mutation(({ ctx, input }) => {
+          if (!ctx.servicos.existe(NOME_SERVICO_ASSINATURA_CONTRATOS))
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "O módulo Documentos não está ligado." });
+          return ctx.servicos
+            .obter<ServicoAssinaturaContratos>(NOME_SERVICO_ASSINATURA_CONTRATOS)
+            .carimbar(ctx, input.id);
+        }),
       consultarEnvelopeAssinatura: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ envelopeId: z.string() }))
         .query(({ ctx, input }) => ServicoAssinaturaAvancada.consultarEnvelope(input.envelopeId, ctx.tenantId)),
       gerarDesafioWebAuthn: procedimentoEvidenciaDemonstrativa("construtora.ler")
         .input(entradaGerarDesafioWebAuthn)
-        .mutation(({ ctx, input }) =>
-          ServicoWebAuthnBiometria.gerarDesafio(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input),
-        ),
+        .mutation(({ ctx, input }) => ServicoWebAuthnBiometria.gerarDesafio(ctx.tenantId, usuarioDaSessao(ctx), input)),
       verificarAssinaturaWebAuthn: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(entradaVerificarWebAuthn)
         .mutation(({ ctx, input }) =>
-          ServicoWebAuthnBiometria.verificarAssinatura(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input),
+          ServicoWebAuthnBiometria.verificarAssinatura(ctx.tenantId, usuarioDaSessao(ctx), input),
         ),
       assinarMinutaContrato: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(
@@ -1796,9 +1889,8 @@ Gere um parecer executivo de alto nível profissional contendo:
       listarModelosOpenEFree: procedimentoComPermissao("construtora.ler").query(() =>
         OrquestradorLlmMultimodal.listarModelosOpenEFree(),
       ),
-      obterStatusInfraestruturaGcp: procedimentoDemonstracao("construtora.ler").query(async () =>
-        ServicosGcpIntegrados.obterStatusInfraestrutura(),
-      ),
+      /** Consulta real das APIs do Google Cloud com a identidade do serviço (cache de 30 s). */
+      obterStatusInfraestruturaGcp: procedimentoDemonstracao("construtora.ler").query(() => diagnosticarGcp()),
       carimbarPedido: procedimentoComPermissao("construtora.orcar")
         .input(z.object({ id: z.string().uuid() }).strict())
         .mutation(async ({ ctx, input }) => {

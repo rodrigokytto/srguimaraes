@@ -31,6 +31,10 @@
       "types": "./src/boletos-febraban.ts",
       "import": "./src/boletos-febraban.ts"
     },
+    "./cinco-cs": {
+      "types": "./src/cinco-cs-credito.ts",
+      "import": "./src/cinco-cs-credito.ts"
+    },
     "./corban": {
       "types": "./src/corban-esteira.ts",
       "import": "./src/corban-esteira.ts"

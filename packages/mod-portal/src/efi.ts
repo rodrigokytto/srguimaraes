@@ -9,7 +9,10 @@ const cobranca = z.object({
   txid,
   status: z.enum(["ATIVA", "CONCLUIDA", "REMOVIDA_PELO_USUARIO_RECEBEDOR", "REMOVIDA_PELO_PSP"]),
   calendario: z.object({ dataDeVencimento: z.string().date() }),
-  devedor: z.union([z.object({ cpf: z.string().regex(/^\d{11}$/) }), z.object({ cnpj: z.string().regex(/^\d{14}$/) })]),
+  devedor: z.union([
+    z.object({ cpf: z.string().regex(/^\d{11}$/) }),
+    z.object({ cnpj: z.string().regex(/^[0-9A-Z]{12}[0-9]{2}$/i) }),
+  ]),
   valor: z.object({ original: dinheiro }),
   pix: z
     .array(

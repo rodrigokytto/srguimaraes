@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { fetchPainel } from "../lib/api";
 import { reais } from "../lib/formato";
 
 export interface FuncionarioItem {
@@ -511,8 +512,8 @@ export default function CadastrosBase() {
   const [abaAtiva, setAbaAtiva] = useState<AbaCadastros>("funcionarios");
   const [termoBusca, setTermoBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("todos");
-  const [funcionarios, setFuncionarios] = useState<FuncionarioItem[]>(FUNCIONARIOS_PADRAO);
-  const [fornecedores, setFornecedores] = useState<FornecedorItem[]>(FORNECEDORES_PADRAO);
+  const [funcionarios, setFuncionarios] = useState<FuncionarioItem[]>([]);
+  const [fornecedores, setFornecedores] = useState<FornecedorItem[]>([]);
   const [modalNovoFuncionario, setModalNovoFuncionario] = useState(false);
   const [modalNovoFornecedor, setModalNovoFornecedor] = useState(false);
   const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
@@ -549,24 +550,21 @@ export default function CadastrosBase() {
     chavePix: "",
   });
 
+  const [erroRemoto, setErroRemoto] = useState<string | null>(null);
   const carregarDadosRemotos = useCallback(async () => {
+    setErroRemoto(null);
+    // Fornecedores para toda a equipe; funcionários (dados de RH) só para administrador.
     try {
-      const respFunc = await fetch("/painel/cadastros-mestres/funcionarios");
-      if (respFunc.ok) {
-        const dados = await respFunc.json();
-        if (Array.isArray(dados.funcionarios) && dados.funcionarios.length > 0) {
-          setFuncionarios(dados.funcionarios);
-        }
-      }
-      const respForn = await fetch("/painel/cadastros-mestres/fornecedores");
-      if (respForn.ok) {
-        const dadosForn = await respForn.json();
-        if (Array.isArray(dadosForn.fornecedores) && dadosForn.fornecedores.length > 0) {
-          setFornecedores(dadosForn.fornecedores);
-        }
-      }
+      const f = await fetchPainel<{ fornecedores: FornecedorItem[] }>("/painel/cadastros-mestres/fornecedores");
+      setFornecedores(f.fornecedores);
+    } catch (e) {
+      setErroRemoto((e as Error).message);
+    }
+    try {
+      const d = await fetchPainel<{ funcionarios: FuncionarioItem[] }>("/painel/cadastros-mestres/funcionarios");
+      setFuncionarios(d.funcionarios);
     } catch {
-      // Fallback gracioso com dados homologados
+      setFuncionarios([]);
     }
   }, []);
 
@@ -606,32 +604,31 @@ export default function CadastrosBase() {
       alert("Preencha Nome, CPF e Cargo do colaborador.");
       return;
     }
-    const novo: FuncionarioItem = {
-      id: `func-${Date.now()}`,
-      matricula: `MAT-2026-${Math.floor(100 + Math.random() * 900)}`,
-      nome: formFunc.nome,
-      cpf: formFunc.cpf,
-      cargo: formFunc.cargo,
-      departamento: formFunc.departamento,
-      unidade: formFunc.unidade,
-      regime: formFunc.regime,
-      salarioBase: Number(formFunc.salarioBase || 0),
-      comissaoPct: Number(formFunc.comissaoPct || 0),
-      chavePix: formFunc.chavePix || formFunc.cpf,
-      telefone: formFunc.telefone || "(65) 99999-0000",
-      email: formFunc.email || `${formFunc.nome.toLowerCase().replace(/\s+/g, ".")}@casanova.kytto.com.br`,
-      status: "ativo",
-      dataAdmissao: new Date().toISOString().split("T")[0]!,
-      observacoes: formFunc.observacoes,
-    };
+    let novo: FuncionarioItem;
     try {
-      await fetch("/painel/cadastros-mestres/funcionarios", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(novo),
-      });
-    } catch {
-      // Ignora erro de rede em ambiente offline
+      ({ funcionario: novo } = await fetchPainel<{ funcionario: FuncionarioItem }>(
+        "/painel/cadastros-mestres/funcionarios",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            nome: formFunc.nome,
+            cpf: formFunc.cpf,
+            cargo: formFunc.cargo,
+            departamento: formFunc.departamento,
+            unidade: formFunc.unidade,
+            regime: formFunc.regime,
+            salarioBase: Number(formFunc.salarioBase || 0),
+            comissaoPct: Number(formFunc.comissaoPct || 0),
+            chavePix: formFunc.chavePix,
+            telefone: formFunc.telefone,
+            email: formFunc.email,
+            observacoes: formFunc.observacoes,
+          }),
+        },
+      ));
+    } catch (erro) {
+      alert((erro as Error).message);
+      return;
     }
     setFuncionarios((ant) => [novo, ...ant]);
     setModalNovoFuncionario(false);
@@ -645,31 +642,31 @@ export default function CadastrosBase() {
       alert("Preencha Razão Social e CNPJ do fornecedor.");
       return;
     }
-    const novo: FornecedorItem = {
-      id: `forn-${Date.now()}`,
-      razaoSocial: formForn.razaoSocial,
-      nomeFantasia: formForn.nomeFantasia || formForn.razaoSocial,
-      cnpj: formForn.cnpj,
-      inscricaoEstadual: formForn.inscricaoEstadual || "ISENTO",
-      categoria: formForn.categoria,
-      telefone: formForn.telefone || "(65) 3326-0000",
-      email: formForn.email || "contato@fornecedor.com.br",
-      endereco: formForn.endereco || "Tangará da Serra / MT",
-      cidade: formForn.cidade,
-      uf: formForn.uf,
-      scoreConfiabilidade: 95,
-      condicaoPagamento: formForn.condicaoPagamento,
-      chavePix: formForn.chavePix || formForn.cnpj,
-      status: "ativo",
-    };
+    let novo: FornecedorItem;
     try {
-      await fetch("/painel/cadastros-mestres/fornecedores", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(novo),
-      });
-    } catch {
-      // Ignora erro de rede
+      ({ fornecedor: novo } = await fetchPainel<{ fornecedor: FornecedorItem }>(
+        "/painel/cadastros-mestres/fornecedores",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            razaoSocial: formForn.razaoSocial,
+            nomeFantasia: formForn.nomeFantasia,
+            cnpj: formForn.cnpj,
+            inscricaoEstadual: formForn.inscricaoEstadual,
+            categoria: formForn.categoria,
+            telefone: formForn.telefone,
+            email: formForn.email,
+            endereco: formForn.endereco,
+            cidade: formForn.cidade,
+            uf: formForn.uf,
+            condicaoPagamento: formForn.condicaoPagamento,
+            chavePix: formForn.chavePix,
+          }),
+        },
+      ));
+    } catch (erro) {
+      alert((erro as Error).message);
+      return;
     }
     setFornecedores((ant) => [novo, ...ant]);
     setModalNovoFornecedor(false);
@@ -679,6 +676,11 @@ export default function CadastrosBase() {
 
   return (
     <div className="painel-pagina" style={{ maxWidth: 1400, margin: "0 auto", padding: "16px 20px" }}>
+      {erroRemoto && (
+        <p role="alert" style={{ background: "#fef2f2", color: "#991b1b", padding: "10px 14px", borderRadius: 8 }}>
+          {erroRemoto}
+        </p>
+      )}
       {/* Header Executivo */}
       <div
         style={{

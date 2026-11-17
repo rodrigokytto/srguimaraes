@@ -140,7 +140,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: TrendingUp,
     path: "/mercado",
     permissao: "imobiliaria.ler",
-    outrosCaminhos: ["/mercado-diario", "/mercado/diario"],
+    outrosCaminhos: ["/mercado-diario"],
   },
   {
     label: "Mercado da região",
@@ -175,9 +175,16 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "pessoas.ler",
     outrosCaminhos: ["/clientes-360", "/cliente360", "/clientes360"],
   },
-  { label: "Cadastro inicial", icon: UserPlus, path: "/cliente-360/inicial", permissao: "pessoas.ler" },
+  { label: "Painel do Cliente 360", icon: UserPlus, path: "/cliente-360/inicial", permissao: "pessoas.ler" },
   { label: "Fila de revisão", icon: ListChecks, path: "/cliente-360/revisao", permissao: "pessoas.ler" },
   { label: "Segmentos", icon: Tags, path: "/cliente-360/segmentos", permissao: "pessoas.ler" },
+  // Mesma permissão da API (leiloes.mercado.cadastroInicial): pessoas.ler para ver, pessoas.gravar para importar.
+  {
+    label: "Qualificação regional",
+    icon: UserPlus,
+    path: "/cliente-360/qualificacao-regional",
+    permissao: "pessoas.ler",
+  },
   { label: "Captação pelo celular", icon: Smartphone, path: "/captacao", permissao: "crm.ficha.captar" },
   // Relacionamento › Comercial e conversas
   { label: "Central de negócios", icon: Building2, path: "/negocios", permissao: "crm.comercial.ler" },
@@ -186,7 +193,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: MessageCircle,
     path: "/atendimento",
     permissao: "canais.ler",
-    outrosCaminhos: ["/canais/atendimento", "/canais", "/canais/whatsapp", "/whatsapp"],
+    outrosCaminhos: ["/canais/atendimento", "/canais", "/canais/whatsapp", "/whatsapp", "/whatsapp-fila"],
   },
   {
     label: "Atendimento IA Casito",
@@ -323,14 +330,30 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Loja Resolve (E-commerce Balcão)",
     icon: ShoppingBag,
     path: "/loja-resolve",
-    outrosCaminhos: ["/loja", "/resolve-casanova", "/resolve_casanova"],
+    outrosCaminhos: [
+      "/loja",
+      "/loja-publica",
+      "/resolve-casanova",
+      "/resolve_casanova",
+      "/plataforma/loja-resolve",
+      "/plataforma/loja",
+      "/plataforma/loja-publica",
+      "/plataforma/resolve-casanova",
+      "/plataforma/resolve_casanova",
+    ],
     permissao: "portal.gerenciar",
   },
   {
     label: "App Mobile do Técnico (PWA)",
     icon: Smartphone,
     path: "/resolve/tecnico",
-    outrosCaminhos: ["/tecnico", "/app-tecnico"],
+    outrosCaminhos: [
+      "/tecnico",
+      "/app-tecnico",
+      "/plataforma/resolve/tecnico",
+      "/plataforma/tecnico",
+      "/plataforma/app-tecnico",
+    ],
     permissao: "portal.gerenciar",
   },
   {
@@ -814,7 +837,14 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Clientes",
     icon: UserRound,
-    sections: ["Cliente 360", "Cadastro inicial", "Fila de revisão", "Segmentos", "Captação pelo celular"],
+    sections: [
+      "Painel do Cliente 360",
+      "Cliente 360",
+      "Fila de revisão",
+      "Segmentos",
+      "Qualificação regional",
+      "Captação pelo celular",
+    ],
   },
   {
     label: "Comercial e conversas",

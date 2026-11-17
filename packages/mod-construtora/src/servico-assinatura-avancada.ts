@@ -37,7 +37,18 @@ export const entradaAssinarAvancada = z.object({
   signatarioNome: z.string().trim().min(3),
   signatarioDocumento: z.string().trim().min(11), // CPF ou CNPJ
   signatarioEmail: z.string().trim().email(),
-  signatarioCargo: z.string().trim().optional().default("Diretor Executivo de Tecnologia e Inovação"),
+  signatarioCargo: z.string().trim().optional(),
+  /** Testemunhas informadas por quem assina. Nenhuma é incluída automaticamente. */
+  testemunhas: z
+    .array(
+      z.object({
+        nome: z.string().trim().min(3),
+        documento: z.string().trim().min(5),
+        cargo: z.string().trim().optional(),
+      }),
+    )
+    .max(4)
+    .default([]),
   ipOrigem: z.string().trim().optional(),
   userAgent: z.string().trim().optional(),
   envelopeCodigoPublico: z.string().trim().optional(),
@@ -60,25 +71,25 @@ export interface RegistroAssinaturaAvancada {
     nome: string;
     documento: string;
     email: string;
-    cargo: string;
-    ipOrigem: string;
-    userAgent: string;
+    cargo: string | null;
+    ipOrigem: string | null;
+    userAgent: string | null;
     metodoAutenticacao: string;
     status: "assinado";
     hashAssinaturaIndividual: string;
   };
+  /** Só as testemunhas informadas na assinatura; ficam "indicada" até assinarem elas mesmas. */
   testemunhas: Array<{
     nome: string;
     documento: string;
-    cargo: string;
-    status: "vinculado";
+    cargo: string | null;
+    status: "indicada";
   }>;
   trilhaAuditoria: {
     eventoOrigem: string;
     ambienteServidor: string;
     carimboTempoEpochMs: number;
-    urlVerificacaoPublica: string;
-    integridadeValidada: true;
+    integridadeValidada: boolean;
     autoridadeCarimboTempo?: string;
     tokenCarimboTempoBase64?: string;
     assinaturaDigitalCmsBase64?: string;
@@ -132,8 +143,8 @@ export class ServicoAssinaturaAvancada {
       .update(`${entrada.signatarioDocumento}:${entrada.numeroContrato}:${dataHoraIso}:${hashMinuta}:${usuarioId}`)
       .digest("hex");
 
-    const ip = entrada.ipOrigem || "Sessão Autenticada Plataforma";
-    const ua = entrada.userAgent || "CasaNova-Plataforma/2026.11 (Linux; x86_64)";
+    const ip = entrada.ipOrigem || null;
+    const ua = entrada.userAgent || null;
 
     const carimboIcp = executarCarimboTempoIcpServidor(hashMinuta, {
       envelopeId,
@@ -157,33 +168,26 @@ export class ServicoAssinaturaAvancada {
         nome: entrada.signatarioNome,
         documento: entrada.signatarioDocumento,
         email: entrada.signatarioEmail,
-        cargo: entrada.signatarioCargo || "Diretor Executivo de Tecnologia e Inovação",
+        cargo: entrada.signatarioCargo || null,
         ipOrigem: ip,
         userAgent: ua,
-        metodoAutenticacao: "Sessão Autenticada Plataforma Construtora Casa Nova (Token Criptográfico HMAC-SHA256)",
+        metodoAutenticacao: `Sessão autenticada na plataforma (usuário ${usuarioId})`,
         status: "assinado",
         hashAssinaturaIndividual: hashIndividual,
       },
-      testemunhas: [
-        {
-          nome: "Mariana Souza e Silva",
-          documento: "Advogada Corporativa - OAB/MT 14.892",
-          cargo: "Assessoria Jurídica Construtora Casa Nova",
-          status: "vinculado",
-        },
-        {
-          nome: "Sebastião Morais",
-          documento: "CPF 512.***.***-87",
-          cargo: "Mestre de Obras Canteiro Tangará da Serra",
-          status: "vinculado",
-        },
-      ],
+      testemunhas: (entrada.testemunhas ?? []).map((t) => ({
+        nome: t.nome,
+        documento: t.documento,
+        cargo: t.cargo || null,
+        status: "indicada" as const,
+      })),
       trilhaAuditoria: {
         eventoOrigem: "construtora.contratos.assinatura_avancada_servidor",
-        ambienteServidor: "Produção (Google Cloud Run - southamerica-east1)",
+        ambienteServidor: process.env.K_SERVICE
+          ? `Cloud Run ${process.env.K_SERVICE} (${process.env.K_REVISION ?? "revisão não informada"})`
+          : "Processo local",
         carimboTempoEpochMs: epochMs,
-        urlVerificacaoPublica: `https://casanova.kytto.com.br/verificar-assinatura/${envelopeId}`,
-        integridadeValidada: true,
+        integridadeValidada: carimboIcp.assinadoDigitalmente ? carimboIcp.verificacaoValida === true : false,
         autoridadeCarimboTempo: carimboIcp.autoridadeCarimboTempo,
         tokenCarimboTempoBase64: carimboIcp.tokenCarimboTempoDerBase64,
         assinaturaDigitalCmsBase64: carimboIcp.assinaturaDigitalCmsBase64,

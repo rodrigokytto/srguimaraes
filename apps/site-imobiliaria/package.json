@@ -9,7 +9,7 @@
     "build": "node scripts/preparar-ocr.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run src/plataforma/ComparacaoPropostasRegionais.test.tsx src/componentes/fases-b-c.test.tsx src/plataforma/mesa-prioridades.test.ts src/plataforma/comparar-propostas-credito.test.ts src/portal/saude-locacao.test.ts src/plataforma/hoje-pendencias.test.ts src/lib/qualidade-publica.test.ts src/painel/gestao/operacao.test.ts src/portal/moeda.test.ts src/lib/comparacao.test.ts src/lib/videos.test.ts src/lib/importar-ficha.test.ts src/lib/perfil-comparacao.test.ts src/plataforma/grafo-demanda.test.ts src/plataforma/prioridades-operacao.test.ts src/lib/estudio-padrao.test.ts src/lib/estudio-gpu.test.ts src/lib/estudio-sessao.test.ts src/lib/estudio-videos-oficiais.test.ts src/pwa/rascunhos.test.ts src/pwa/politica-cache.test.ts src/lib/ajustar-foto.test.ts src/lib/central-corretor.test.ts src/plataforma/navegacao.test.ts src/lib/pendencias-captacao.test.ts src/lib/mediana-mercado.test.ts src/plataforma/EstudioVideos.test.tsx"
+    "test": "vitest run src/plataforma/ComparacaoPropostasRegionais.test.tsx src/componentes/fases-b-c.test.tsx src/plataforma/mesa-prioridades.test.ts src/plataforma/comparar-propostas-credito.test.ts src/portal/saude-locacao.test.ts src/plataforma/hoje-pendencias.test.ts src/lib/qualidade-publica.test.ts src/painel/gestao/operacao.test.ts src/portal/moeda.test.ts src/lib/comparacao.test.ts src/lib/videos.test.ts src/lib/importar-ficha.test.ts src/lib/perfil-comparacao.test.ts src/plataforma/grafo-demanda.test.ts src/plataforma/prioridades-operacao.test.ts src/lib/estudio-padrao.test.ts src/lib/estudio-gpu.test.ts src/lib/estudio-sessao.test.ts src/lib/estudio-videos-oficiais.test.ts src/pwa/rascunhos.test.ts src/pwa/politica-cache.test.ts src/lib/ajustar-foto.test.ts src/lib/central-corretor.test.ts src/plataforma/navegacao.test.ts src/lib/pendencias-captacao.test.ts src/lib/mediana-mercado.test.ts src/plataforma/EstudioVideos.test.tsx src/plataforma/grafo-relacionamento-360.test.ts src/plataforma/consulta-cpf-parentesco.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",
@@ -48,6 +48,7 @@
     "@types/three": "0.186.0",
     "@vitejs/plugin-react": "^4.7.0",
     "vite": "^6.3.0",
+    "@plataforma/mod-fiscal": "workspace:*",
     "@plataforma/mod-credito": "workspace:*"
   }
 }

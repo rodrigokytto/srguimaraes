@@ -10,7 +10,6 @@ import {
   Eye,
   FileCheck,
   FileText,
-  Grid,
   Hammer,
   HardHat,
   Layers,
@@ -35,7 +34,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import CertificadoGarantiaA4Modal from "../components/CertificadoGarantiaA4Modal";
 import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
@@ -67,6 +66,7 @@ import PainelContratosRecorrentesErpKytto from "./PainelContratosRecorrentesErpK
 import PainelCrediarioErpKytto from "./PainelCrediarioErpKytto";
 import { PainelCuponsPromocoesErpKytto } from "./PainelCuponsPromocoesErpKytto";
 import PainelDreGerencialAvancadaErpKytto from "./PainelDreGerencialAvancadaErpKytto";
+import PainelFechamentoCaixaResolveErpKytto from "./PainelFechamentoCaixaResolveErpKytto";
 import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
 import PainelFrotasOficinaErpKytto from "./PainelFrotasOficinaErpKytto";
@@ -199,359 +199,28 @@ const DADOS_EMPRESAS_FISCAL: Record<
   },
 };
 
-export interface SubmenuItemDef {
-  id: string;
-  label: string;
-  badge?: string;
-  destaque?: boolean;
-  descricao?: string;
-}
-
-export interface SubmenuGrupoDef {
-  id: string;
-  titulo: string;
-  iconeEmoji: string;
-  corAcento: string;
-  descricao?: string;
-  itens: SubmenuItemDef[];
-}
-
-export const ESTRUTURA_SUBMENUS_ERP: Record<AreaErp, SubmenuGrupoDef[]> = {
-  gestao: [
-    {
-      id: "operacao_caixas",
-      titulo: "Operação & Caixas",
-      iconeEmoji: "💰",
-      corAcento: "#059669",
-      descricao: "Contas a pagar/receber, fluxo de caixa diário, tesouraria e conciliação",
-      itens: [
-        { id: "contas_pagar_receber", label: "Contas Pagar/Receber", destaque: true },
-        { id: "geral", label: "Visão Geral & Caixa" },
-        { id: "fechamento_caixas", label: "Fechamento Diário Caixas" },
-        { id: "tesouraria_auditoria", label: "Tesouraria & Cofre Central" },
-        { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
-      ],
-    },
-    {
-      id: "bancario_cobranca",
-      titulo: "Bancário & Cobrança",
-      iconeEmoji: "🏦",
-      corAcento: "#0284c7",
-      descricao: "Conciliação OFX de todos os bancos, boletos híbridos CNAB e crediário MT",
-      itens: [
-        { id: "conciliacao_bancaria", label: "Conciliação OFX Bancária", destaque: true },
-        { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
-        { id: "conciliacao_tef", label: "Conciliação TEF & Maquininhas" },
-        { id: "crediario_carne", label: "Crediário & Carnês MT" },
-        { id: "contratos_recorrentes", label: "Contratos & Mensalidades" },
-      ],
-    },
-    {
-      id: "controladoria_dre",
-      titulo: "Controladoria & DRE",
-      iconeEmoji: "📊",
-      corAcento: "#4f46e5",
-      descricao: "DRE EBITDA oficial, DRE gerencial, consolidação multi-empresa e projeções IA",
-      itens: [
-        { id: "dre_ebitda", label: "DRE & EBITDA Oficial" },
-        { id: "dre_gerencial_avancada", label: "DRE Gerencial Avançada" },
-        { id: "consolidacao_multiempresa", label: "Consolidação Multi-Empresa", destaque: true },
-        { id: "plano_contas", label: "Centros de Custo & Plano" },
-        { id: "ia_advisor_forecast", label: "IA Advisor Forecast 90d" },
-      ],
-    },
-    {
-      id: "fiscal_rh_obras",
-      titulo: "Fiscal, RH & Obras",
-      iconeEmoji: "📑",
-      corAcento: "#d97706",
-      descricao: "Retenções fiscais MT, EFD-Reinf, folha com eSocial e medições de canteiro",
-      itens: [
-        { id: "retencoes_fiscais_mt", label: "Fiscal & Retenções MT" },
-        { id: "retencoes_reinf", label: "Retenções & Reinf" },
-        { id: "rh_folha_esocial", label: "RH, Folha & eSocial" },
-        { id: "contratos_medicoes_obras", label: "Contratos & Medições Canteiro" },
-      ],
-    },
-    {
-      id: "automacoes_eventos",
-      titulo: "Automações & Barramento",
-      iconeEmoji: "⚡",
-      corAcento: "#10b981",
-      descricao: "Robô de liquidação automática, barramento de eventos 360 e auditoria",
-      itens: [
-        { id: "automacao_financeira", label: "Robô & Automação de Contas", destaque: true },
-        { id: "sincronizacao_eventos", label: "Sincronização por Eventos" },
-        { id: "barramento_eventos", label: "Barramento Integrado de Eventos (Event Bus 360)" },
-      ],
-    },
-  ],
-  fiscal: [
-    {
-      id: "emissao_docs",
-      titulo: "Emissão de Documentos",
-      iconeEmoji: "📄",
-      corAcento: "#0284c7",
-      descricao: "Emissão soberana de NFS-e, NF-e, manifestação SEFAZ e MDF-e de transporte",
-      itens: [
-        { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas", destaque: true },
-        { id: "mde_destinatario", label: "MD-e SEFAZ & NF-e Entrada" },
-        { id: "mdfe_transporte", label: "MDF-e 58 Transporte MT" },
-      ],
-    },
-    {
-      id: "tributacao_simuladores",
-      titulo: "Matriz & Simuladores MT",
-      iconeEmoji: "⚖️",
-      corAcento: "#6366f1",
-      descricao: "Regras SEFAZ-MT, ICMS-ST, simulador de alíquotas e Reforma Tributária 2026",
-      itens: [
-        { id: "matriz_tributaria", label: "Matriz Tributária MT", destaque: true },
-        { id: "simulador_impostos", label: "Simulador de Impostos" },
-        { id: "icms_st_mt", label: "ICMS-ST MT & Difal" },
-        { id: "reforma_tributaria", label: "Reforma Tributária 2026" },
-      ],
-    },
-    {
-      id: "sped_obrigacoes",
-      titulo: "SPED & Obrigações Acessórias",
-      iconeEmoji: "🏛️",
-      corAcento: "#059669",
-      descricao: "Geração de SPED EFD, Bloco K, DIMOB, auditoria DIMP e pacote contábil",
-      itens: [
-        { id: "sped_fiscal", label: "SPED Bloco K / DIMOB" },
-        { id: "sped_efd_completo", label: "SPED EFD & Pré-PVA" },
-        { id: "auditoria_dimp", label: "Auditoria DIMP" },
-        { id: "pacote_contador", label: "Pacote Contador ZIP" },
-        { id: "config_fiscal", label: "Configuração Fiscal" },
-      ],
-    },
-  ],
-  resolve_servicos: [
-    {
-      id: "atendimento_os",
-      titulo: "Atendimento & Ordens de Serviço",
-      iconeEmoji: "🛠️",
-      corAcento: "#0284c7",
-      descricao: "Ordens de serviço 360, agenda central e geração de orçamentos rápidos",
-      itens: [
-        { id: "operacao_dia", label: "Ordens de Serviço (OS 360)", destaque: true },
-        { id: "agendamentos_central", label: "Central de Agendamentos" },
-        { id: "propostas_orcamentos", label: "Propostas & Orçamentos 360" },
-      ],
-    },
-    {
-      id: "campo_mobilidade",
-      titulo: "Técnicos & Mobilidade",
-      iconeEmoji: "📱",
-      corAcento: "#10b981",
-      descricao: "App mobile do técnico, geolocalização de rotas e credenciamento de parceiros",
-      itens: [
-        { id: "os_tecnico_mobile", label: "App do Técnico (Mobile)", destaque: true },
-        { id: "agenda_rotas", label: "Escala & Rotas Georreferenciadas" },
-        { id: "parceiros_prestadores", label: "Parceiros & Prestadores" },
-        { id: "equipe_tecnicos", label: "Quadro de Técnicos" },
-      ],
-    },
-    {
-      id: "catalogo_materiais",
-      titulo: "Catálogo & Almoxarifado",
-      iconeEmoji: "🧰",
-      corAcento: "#4f46e5",
-      descricao: "Tabela de preços de serviços, peças de reposição e planos preventivos prediais",
-      itens: [
-        { id: "catalogo_servicos", label: "Serviços & Preços" },
-        { id: "materiais_reparo", label: "Almoxarifado de Peças" },
-        { id: "planos_preventivos", label: "Planos Preventivos Prediais" },
-      ],
-    },
-    {
-      id: "gestao_desempenho",
-      titulo: "Gestão & Desempenho",
-      iconeEmoji: "📈",
-      corAcento: "#f59e0b",
-      descricao: "Fechamento de caixa diário, comissões técnicas Pix e IA preditiva de obras",
-      itens: [
-        { id: "caixa_fechamento", label: "Caixa do Dia" },
-        { id: "comissoes_repasses", label: "Comissões Técnicas Pix" },
-        { id: "metas_gamificacao", label: "Metas & Roleta" },
-        { id: "copilot_ia", label: "Copilot Obras & IA" },
-      ],
-    },
-  ],
-  compras_estoque: [
-    {
-      id: "almoxarifado_logistica",
-      titulo: "Almoxarifado & Logística",
-      iconeEmoji: "📦",
-      corAcento: "#6366f1",
-      descricao: "Controle de saldo, conferência cega 3-way, MDF-e de carga e fichas técnicas",
-      itens: [
-        { id: "almoxarifado", label: "Almoxarifado Central", destaque: true },
-        { id: "conferencia_3way", label: "Conferência Cega 3-Way" },
-        { id: "mdfe_transporte", label: "MDF-e 58 Logística MT" },
-        { id: "perdas_inventario", label: "Perdas e Inventário" },
-        { id: "fichas_tecnicas", label: "Fichas Técnicas" },
-      ],
-    },
-    {
-      id: "cotacoes_compras",
-      titulo: "Cotações & Suprimentos",
-      iconeEmoji: "🏷️",
-      corAcento: "#d97706",
-      descricao: "Cotações de fornecedores regionais MT e sistema RFQ de disputa eletrônica",
-      itens: [
-        { id: "compras_fornecedores", label: "Cotações MT", destaque: true },
-        { id: "cotacoes_rfq", label: "Cotações RFQ & Disputa" },
-      ],
-    },
-    {
-      id: "usina_pesagem",
-      titulo: "Usina & Pesagem CCO",
-      iconeEmoji: "🚛",
-      corAcento: "#059669",
-      descricao: "Automação da usina de concreto, balança rodoviária de silos e torre antifraude",
-      itens: [
-        { id: "usina_concreto", label: "Usina Concreto CCO" },
-        { id: "balanca_romaneios", label: "Balança & Silos CCO" },
-        { id: "torre_antifraude", label: "Torre Antifraude Toledo" },
-      ],
-    },
-  ],
-  loja_online: [
-    {
-      id: "catalogo_pedidos",
-      titulo: "Catálogo & Pedidos",
-      iconeEmoji: "🛍️",
-      corAcento: "#16a34a",
-      descricao: "Catálogo de produtos da construção, checkout balcão e gestão de pedidos",
-      itens: [
-        { id: "overview", label: "Visão Geral Loja" },
-        { id: "catalogo_produtos", label: "Catálogo & Produtos", destaque: true },
-        { id: "pedidos_loja", label: "Gestão de Pedidos" },
-      ],
-    },
-    {
-      id: "operacao_entregas",
-      titulo: "Entregas & Gateways",
-      iconeEmoji: "🚚",
-      corAcento: "#0284c7",
-      descricao: "Cupons promocionais, logística de entregas no MT, gateways e curva ABC",
-      itens: [
-        { id: "promocoes_cupons", label: "Cupons & Promoções" },
-        { id: "entregas_fulfillment", label: "Entregas & Frete MT" },
-        { id: "pagamentos_gateway", label: "Gateways de Pagamento" },
-        { id: "relatorios_auditoria", label: "Curva ABC & Estoque" },
-      ],
-    },
-  ],
-  clientes_whatsapp: [
-    {
-      id: "mensageria_canais",
-      titulo: "Mensageria Oficial",
-      iconeEmoji: "💬",
-      corAcento: "#0284c7",
-      descricao: "Canal oficial WhatsApp Cloud API e fila inteligente de triagem com bot IA",
-      itens: [
-        { id: "whatsapp_oficial", label: "WhatsApp Cloud API", destaque: true },
-        { id: "triagem_fila", label: "Fila Humana & Bot IA" },
-      ],
-    },
-    {
-      id: "qualidade_fidelizacao",
-      titulo: "Qualidade & Retenção",
-      iconeEmoji: "⭐",
-      corAcento: "#10b981",
-      descricao: "Régua preventiva de contratos e monitoramento contínuo de NPS e qualidade",
-      itens: [
-        { id: "regua_preventiva", label: "Régua Preventiva" },
-        { id: "avaliacoes_nps", label: "Avaliações & NPS (98.4%)" },
-      ],
-    },
-  ],
-  patrimonio_ativos: [
-    {
-      id: "ativos_bens",
-      titulo: "Bens Tombados",
-      iconeEmoji: "🏷️",
-      corAcento: "#8b5cf6",
-      descricao: "Controle patrimonial com QR Code e cálculo contábil de depreciação linear",
-      itens: [
-        { id: "bens_imobilizados", label: "Bens Tombados & QR Code", destaque: true },
-        { id: "depreciacao_linear", label: "Depreciação Contábil" },
-      ],
-    },
-    {
-      id: "frotas_revisoes",
-      titulo: "Frotas & Revisões",
-      iconeEmoji: "🚗",
-      corAcento: "#0284c7",
-      descricao: "Checklist de veículos, abastecimento, manutenções preventivas e revisões",
-      itens: [
-        { id: "frotas_oficina", label: "Frotas, Checklist & Abastecimento" },
-        { id: "manutencoes_revisoes", label: "Manutenções & Revisões" },
-      ],
-    },
-  ],
-  admin_plataforma: [
-    {
-      id: "governanca_estrutura",
-      titulo: "Estrutura Corporativa",
-      iconeEmoji: "🏢",
-      corAcento: "#0284c7",
-      descricao: "Cadastro de empresas, instâncias do grupo e governança multi-tenant",
-      itens: [
-        { id: "empresas_modulos", label: "Empresas & Instâncias", destaque: true },
-        { id: "governanca", label: "Governança Multi-Tenant" },
-      ],
-    },
-    {
-      id: "seguranca_integracoes",
-      titulo: "Segurança & Open Finance",
-      iconeEmoji: "🔐",
-      corAcento: "#059669",
-      descricao: "Conciliação bancária Open Finance e gestão de certificados digitais A1",
-      itens: [
-        { id: "conciliacao_bancaria", label: "Conciliação Open Finance" },
-        { id: "licencas_seguranca", label: "Licenciamento A1" },
-      ],
-    },
-  ],
-  fechamento_diario: [
-    {
-      id: "conferencia_caixas",
-      titulo: "Caixas do Dia & Conferência",
-      iconeEmoji: "🔒",
-      corAcento: "#f59e0b",
-      descricao: "Abertura, suprimentos, sangrias, conferência cega e fechamento X/Z",
-      itens: [
-        { id: "conferencia_caixas", label: "Caixas do Dia & Operadores", destaque: true },
-        { id: "sangrias_suprimentos", label: "Sangrias & Suprimentos" },
-        { id: "relatorio_fechamento", label: "Relatório X/Z & Homologação" },
-      ],
-    },
-  ],
-  visao_geral: [
-    {
-      id: "painel_hoje",
-      titulo: "Indicadores em Tempo Real",
-      iconeEmoji: "📊",
-      corAcento: "#059669",
-      descricao: "Resumo executivo com faturamento, pendências, ordens e saldo consolidado",
-      itens: [{ id: "dashboard_hoje", label: "Resumo Executivo do Dia", destaque: true }],
-    },
-  ],
-};
-
 export default function ErpKyttoMultiModulo() {
   const [searchParams, setSearchParams] = useSearchParams();
   const areaUrl = (searchParams.get("area") as AreaErp) || "visao_geral";
   const [areaAtiva, setAreaAtiva] = useState<AreaErp>(areaUrl);
-  const [subAba, setSubAba] = useState<string>(searchParams.get("tab") || "dashboard_hoje");
+  const [subAba, setSubAba] = useState<string>(
+    searchParams.get("tab") || searchParams.get("subAba") || "dashboard_hoje",
+  );
+  // Sincronizar query params de area e tab da URL
+  useEffect(() => {
+    const area = searchParams.get("area") as AreaErp;
+    if (area) setAreaAtiva(area);
+    const tab = searchParams.get("tab") || searchParams.get("subAba");
+    if (tab) {
+      if (tab === "caixa_do_dia" || tab === "fechamento_caixa" || tab === "caixa") {
+        setSubAba("caixa_fechamento");
+      } else {
+        setSubAba(tab);
+      }
+    }
+  }, [searchParams]);
+
   const [mensagemToast, setMensagemToast] = useState<string | null>(null);
-  const [grupoSubmenuAtivoPorArea, setGrupoSubmenuAtivoPorArea] = useState<Record<string, string>>({});
-  const [modalTodasTelasAberto, setModalTodasTelasAberto] = useState(false);
-  const [filtroBuscaTelas, setFiltroBuscaTelas] = useState("");
   const [osDetalhe, setOsDetalhe] = useState<OrdemServico | null>(null);
   const [osPagamentoSelecionada, setOsPagamentoSelecionada] = useState<OrdemServico | null>(null);
   const [novoCep, setNovoCep] = useState("");
@@ -1299,50 +968,6 @@ export default function ErpKyttoMultiModulo() {
     }
   }, [searchParams, areaAtiva]);
 
-  const gruposDaArea = useMemo(() => {
-    return ESTRUTURA_SUBMENUS_ERP[areaAtiva] || [];
-  }, [areaAtiva]);
-
-  const totalTelasDaArea = useMemo(() => {
-    return gruposDaArea.reduce((acc, g) => acc + g.itens.length, 0);
-  }, [gruposDaArea]);
-
-  const grupoAtivo = useMemo(() => {
-    const matchSub = gruposDaArea.find((g) => g.itens.some((it) => it.id === subAba));
-    if (matchSub) return matchSub;
-    const prefId = grupoSubmenuAtivoPorArea[areaAtiva];
-    if (prefId) {
-      const match = gruposDaArea.find((g) => g.id === prefId);
-      if (match) return match;
-    }
-    return gruposDaArea[0] || null;
-  }, [areaAtiva, subAba, gruposDaArea, grupoSubmenuAtivoPorArea]);
-
-  const telaAtivaInfo = useMemo(() => {
-    for (const g of gruposDaArea) {
-      const it = g.itens.find((x) => x.id === subAba);
-      if (it) return it;
-    }
-    return { id: subAba, label: subAba };
-  }, [gruposDaArea, subAba]);
-
-  const handleTrocarGrupo = (grupoId: string) => {
-    setGrupoSubmenuAtivoPorArea((prev) => ({ ...prev, [areaAtiva]: grupoId }));
-    const novoGrupo = gruposDaArea.find((g) => g.id === grupoId);
-    if (novoGrupo && !novoGrupo.itens.some((it) => it.id === subAba)) {
-      selecionarMenu(areaAtiva, novoGrupo.itens[0]?.id);
-    }
-  };
-
-  useEffect(() => {
-    if (gruposDaArea.length > 0) {
-      const g = gruposDaArea.find((item) => item.itens.some((it) => it.id === subAba));
-      if (g && grupoSubmenuAtivoPorArea[areaAtiva] !== g.id) {
-        setGrupoSubmenuAtivoPorArea((prev) => ({ ...prev, [areaAtiva]: g.id }));
-      }
-    }
-  }, [areaAtiva, subAba, gruposDaArea]);
-
   // Ações operacionais
   const liquidarOs = (id: string) => {
     const finalizada = finalizarOsComLaudo(id, {
@@ -1459,6 +1084,25 @@ export default function ErpKyttoMultiModulo() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", color: "#0f172a", fontFamily: "system-ui, sans-serif" }}>
+      {/* Sem integração contratada com SEFAZ, Receita, bancos, adquirentes ou equipamentos: tudo aqui é simulação. */}
+      <div
+        role="alert"
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 9000,
+          background: "#fef3c7",
+          color: "#78350f",
+          borderBottom: "1px solid #f59e0b",
+          padding: "8px 16px",
+          fontSize: "13px",
+          fontWeight: 700,
+        }}
+      >
+        Modo simulação: este ERP ainda não está ligado à SEFAZ, à Receita, a bancos, adquirentes ou balanças. Notas,
+        protocolos, pagamentos e transmissões mostrados aqui não têm validade fiscal nem financeira. Emita e transmita
+        nos sistemas oficiais.
+      </div>
       {/* Toast Notification */}
       {mensagemToast && (
         <div
@@ -1648,65 +1292,66 @@ export default function ErpKyttoMultiModulo() {
         }}
       >
         {/* ========================================================================= */}
-        {/* CABEÇALHO CONTEXTUAL ERP KYTTO - UX LIMPO E MODERNO (SUBSTITUI OS BLOCOS DE BOTÕES) */}
+        {/* BARRA PERMANENTE DE NAVEGAÇÃO DOS 10 MÓDULOS DO ERP KYTTO */}
         {/* ========================================================================= */}
         <div
           style={{
             background: "#ffffff",
-            borderRadius: "12px",
+            borderRadius: 12,
             border: "1px solid #e2e8f0",
-            padding: "12px 18px",
+            padding: "10px 14px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
-            width: "100%",
-            boxSizing: "border-box",
-            flexWrap: "wrap",
+            boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
             gap: 12,
+            overflowX: "auto",
           }}
         >
-          {/* Esquerda: Identificação contextual e rota ativa */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, flexWrap: "wrap" }}>
-            <span
-              style={{
-                fontWeight: 800,
-                color: "#0369a1",
-                background: "#f0f9ff",
-                border: "1px solid #bae6fd",
-                padding: "3px 8px",
-                borderRadius: 6,
-                fontSize: 11,
-                letterSpacing: "0.05em",
-              }}
-            >
-              ERP KYTTO
-            </span>
-            <span style={{ color: "#cbd5e1" }}>/</span>
-            <span style={{ fontWeight: 700, color: "#334155" }}>
-              {grupoAtivo ? `${grupoAtivo.iconeEmoji} ${grupoAtivo.titulo}` : "Controladoria & Gestão"}
-            </span>
-            {telaAtivaInfo && (
-              <>
-                <span style={{ color: "#cbd5e1" }}>/</span>
-                <span
+          <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: "max-content" }}>
+            {[
+              { id: "visao_geral" as const, label: "Visão Geral", icon: Layers },
+              { id: "gestao" as const, label: "Financeiro & Razão", icon: DollarSign },
+              { id: "fechamento_diario" as const, label: "Fechamento Caixas", icon: Lock },
+              { id: "compras_estoque" as const, label: "Compras & Estoque", icon: Package },
+              { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
+              { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
+              { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
+              { id: "resolve_servicos" as const, label: "Resolve & Obras 360", icon: Wrench },
+              { id: "loja_online" as const, label: "Loja & PDV Balcão", icon: ShoppingCart },
+              { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
+            ].map((m) => {
+              const Icon = m.icon;
+              const ativo = areaAtiva === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => selecionarMenu(m.id)}
                   style={{
-                    fontWeight: 800,
-                    color: "#065f46",
-                    background: "#ecfdf5",
-                    border: "1px solid #a7f3d0",
-                    padding: "3px 10px",
-                    borderRadius: 6,
-                    fontSize: 12,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 7,
+                    padding: "8px 14px",
+                    borderRadius: 8,
+                    border: ativo ? "1px solid #0f172a" : "1px solid transparent",
+                    background: ativo ? "#0f172a" : "#f8fafc",
+                    color: ativo ? "#ffffff" : "#475569",
+                    fontWeight: ativo ? 800 : 600,
+                    fontSize: 13,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                    transition: "all 0.15s ease",
                   }}
                 >
-                  {telaAtivaInfo.label}
-                </span>
-              </>
-            )}
+                  <Icon size={16} />
+                  <span>{m.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Direita: Seletor de Empresa / Tenant com Badges Fiscais e Mapa de Telas */}
+          {/* Seletor Multi-Empresa Tenant com Badges Fiscais (IM / IE) */}
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <Building2 size={16} color="#0284c7" />
@@ -1732,343 +1377,389 @@ export default function ErpKyttoMultiModulo() {
                 <option value="resolve">🔧 Resolve Casa Nova 360 (IM: 24510)</option>
                 <option value="concreto">🚛 Central de Dosagem & Usina Concreto TGA (IM: 31089)</option>
                 <option value="agro">🌾 Agropecuária Vale do Parecis (IE: 13.204.551-9)</option>
+                <option value="transparecis">🚚 TransParecis Frotas & Locação (IM: 29841)</option>
               </select>
             </div>
 
-            {/* Badges Fiscais Dinâmicos */}
             {(() => {
-              const mapaEmpresas: Record<string, { im: string; ie: string; notificacao?: string }> = {
-                todas: { im: "Múltiplas", ie: "Consolidado MT" },
-                estralo: { im: "33102", ie: "13.882.109-0", notificacao: "PMT-2026/8841" },
-                imobiliaria: { im: "12450", ie: "13.654.891-2" },
-                construtora: { im: "18920", ie: "13.901.442-5", notificacao: "PMT-2026/9102" },
-                resolve: { im: "24510", ie: "13.789.012-4" },
-                concreto: { im: "31089", ie: "13.992.311-8" },
-                agro: { im: "Isento", ie: "13.204.551-9" },
-              };
-              const info = mapaEmpresas[empresaSelecionada] ?? { im: "Múltiplas", ie: "Consolidado MT" };
+              const info = DADOS_EMPRESAS_FISCAL[empresaSelecionada] || DADOS_EMPRESAS_FISCAL.todas;
+              if (!info) return null;
               return (
-                <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11 }}>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    padding: "4px 10px",
+                    borderRadius: 8,
+                    fontSize: 11,
+                  }}
+                >
+                  <span style={{ fontWeight: 700, color: "#475569" }}>
+                    CNPJ: <strong style={{ color: "#0f172a", fontFamily: "monospace" }}>{info.cnpj}</strong>
+                  </span>
+                  <span style={{ color: "#cbd5e1" }}>|</span>
                   <span
                     style={{
-                      fontWeight: 700,
+                      fontWeight: 800,
                       color: "#059669",
                       background: "#ecfdf5",
-                      padding: "2px 8px",
+                      padding: "1px 6px",
                       borderRadius: 4,
                     }}
                   >
-                    IM: {info.im}
+                    IM: {info.im} (Pref. TGA)
                   </span>
+                  <span style={{ color: "#cbd5e1" }}>|</span>
                   <span
                     style={{
-                      fontWeight: 700,
+                      fontWeight: 800,
                       color: "#2563eb",
                       background: "#eff6ff",
-                      padding: "2px 8px",
+                      padding: "1px 6px",
                       borderRadius: 4,
                     }}
                   >
-                    IE: {info.ie}
+                    IE: {info.ie} (SEFAZ-MT)
                   </span>
+                  {info.notificacao && (
+                    <span
+                      style={{
+                        background: "#fef3c7",
+                        color: "#92400e",
+                        fontWeight: 800,
+                        padding: "1px 6px",
+                        borderRadius: 4,
+                        fontSize: 10,
+                      }}
+                      title="Notificação Oficial da Prefeitura de Tangará da Serra"
+                    >
+                      Notif. PMT #{info.notificacao}
+                    </span>
+                  )}
                 </div>
               );
             })()}
-
-            {/* Atalho para o Mapa Completo de Telas do ERP */}
-            <button
-              type="button"
-              onClick={() => setModalTodasTelasAberto(true)}
-              title="Atalho: Mapa com todas as telas do ERP"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                background: "#f8fafc",
-                color: "#334155",
-                border: "1px solid #cbd5e1",
-                borderRadius: 8,
-                padding: "6px 12px",
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: "pointer",
-                transition: "all 0.15s ease",
-              }}
-            >
-              <Grid size={13} />
-              <span>Mapa de Telas (Ctrl+K)</span>
-            </button>
           </div>
         </div>
 
-        {/* MODAL / MEGA-MENU POPOVER: MAPA COMPLETO DE TELAS DO MÓDULO */}
-        {modalTodasTelasAberto && (
-          <div
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: "rgba(15, 23, 42, 0.65)",
-              backdropFilter: "blur(4px)",
-              zIndex: 99999,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: 20,
-            }}
-            onClick={() => setModalTodasTelasAberto(false)}
-          >
-            <div
-              style={{
-                background: "#ffffff",
-                borderRadius: 16,
-                width: "100%",
-                maxWidth: "1100px",
-                maxHeight: "90vh",
-                display: "flex",
-                flexDirection: "column",
-                boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
-                border: "1px solid #e2e8f0",
-                overflow: "hidden",
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Topo do Modal */}
-              <div
-                style={{
-                  padding: "20px 24px",
-                  borderBottom: "1px solid #e2e8f0",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ fontSize: 20 }}>🗺️</span>
-                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
-                      Mapa Completo de Telas · {areaAtiva === "fiscal" && "Fiscal & Tributário MT"}
-                      {areaAtiva === "visao_geral" && "Visão Geral & Hoje"}
-                      {areaAtiva === "resolve_servicos" && "Resolve Casa Nova & Obras 360"}
-                      {areaAtiva === "loja_online" && "Loja Online & PDV de Materiais"}
-                      {areaAtiva === "clientes_whatsapp" && "Clientes & WhatsApp Omnichannel"}
-                      {areaAtiva === "compras_estoque" && "Compras & Almoxarifado Central"}
-                      {areaAtiva === "gestao" && "Financeiro & Razão Único / DRE"}
-                      {areaAtiva === "fechamento_diario" && "Fechamento Diário de Caixas"}
-                      {areaAtiva === "patrimonio_ativos" && "Patrimônio & Ativos Imobilizados"}
-                      {areaAtiva === "admin_plataforma" && "Governança & Holding Multi-Tenant"}
-                    </h3>
-                    <span
-                      style={{
-                        fontSize: 12,
-                        background: "#f1f5f9",
-                        color: "#475569",
-                        padding: "2px 8px",
-                        borderRadius: 10,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {totalTelasDaArea} telas
-                    </span>
-                  </div>
-                  <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b" }}>
-                    Acesse diretamente qualquer tela do módulo sem perder o contexto operacional.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setModalTodasTelasAberto(false)}
-                  style={{
-                    background: "#f1f5f9",
-                    border: "none",
-                    borderRadius: "50%",
-                    width: 36,
-                    height: 36,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    color: "#475569",
-                  }}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              {/* Campo de Busca Rápida */}
-              <div style={{ padding: "14px 24px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                <div style={{ position: "relative" }}>
-                  <Search size={16} color="#94a3b8" style={{ position: "absolute", left: 14, top: 12 }} />
-                  <input
-                    type="text"
-                    value={filtroBuscaTelas}
-                    onChange={(e) => setFiltroBuscaTelas(e.target.value)}
-                    placeholder="🔍 Digite para filtrar telas pelo nome (ex: OFX, DRE, Contas, Fechamento, Reinf)..."
-                    style={{
-                      width: "100%",
-                      padding: "10px 14px 10px 40px",
-                      borderRadius: 10,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 14,
-                      outline: "none",
-                      boxSizing: "border-box",
-                    }}
-                  />
-                  {filtroBuscaTelas && (
-                    <button
-                      type="button"
-                      onClick={() => setFiltroBuscaTelas("")}
-                      style={{
-                        position: "absolute",
-                        right: 12,
-                        top: 10,
-                        background: "none",
-                        border: "none",
-                        color: "#94a3b8",
-                        cursor: "pointer",
-                        fontSize: 12,
-                      }}
-                    >
-                      Limpar
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Grade de Categorias e Telas */}
-              <div
-                style={{
-                  padding: 24,
-                  overflowY: "auto",
-                  display: "grid",
-                  gridTemplateColumns: `repeat(${Math.min(Math.max(gruposDaArea.length, 1), 5)}, 1fr)`,
-                  gap: 16,
-                }}
-              >
-                {gruposDaArea.map((g) => {
-                  const itensFiltrados = g.itens.filter(
-                    (it) =>
-                      it.label.toLowerCase().includes(filtroBuscaTelas.toLowerCase()) ||
-                      it.id.toLowerCase().includes(filtroBuscaTelas.toLowerCase()),
-                  );
-                  if (filtroBuscaTelas && itensFiltrados.length === 0) return null;
-                  return (
-                    <div
-                      key={g.id}
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #e2e8f0",
-                        borderRadius: 12,
-                        padding: 14,
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 10,
-                      }}
-                    >
-                      {/* Topo da Coluna */}
-                      <div style={{ borderBottom: `2px solid ${g.corAcento}`, paddingBottom: 8 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontSize: 16 }}>{g.iconeEmoji}</span>
-                          <span style={{ fontWeight: 800, fontSize: 13, color: "#0f172a" }}>{g.titulo}</span>
-                        </div>
-                        {g.descricao && (
-                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 4, lineHeight: 1.3 }}>
-                            {g.descricao}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Lista de Telas da Categoria */}
-                      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                        {itensFiltrados.map((it) => {
-                          const selecionada = subAba === it.id;
-                          return (
-                            <button
-                              key={it.id}
-                              type="button"
-                              onClick={() => {
-                                selecionarMenu(areaAtiva, it.id);
-                                setGrupoSubmenuAtivoPorArea((prev) => ({ ...prev, [areaAtiva]: g.id }));
-                                setModalTodasTelasAberto(false);
-                                setFiltroBuscaTelas("");
-                              }}
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                padding: "8px 10px",
-                                borderRadius: 8,
-                                border: selecionada ? `1px solid ${g.corAcento}` : "1px solid #f1f5f9",
-                                background: selecionada ? `${g.corAcento}15` : "#f8fafc",
-                                color: selecionada ? g.corAcento : "#334155",
-                                fontWeight: selecionada ? 800 : 600,
-                                fontSize: 12,
-                                textAlign: "left",
-                                cursor: "pointer",
-                                transition: "all 0.15s ease",
-                              }}
-                            >
-                              <span>{it.label}</span>
-                              {selecionada && (
-                                <span
-                                  style={{
-                                    fontSize: 10,
-                                    background: g.corAcento,
-                                    color: "#ffffff",
-                                    padding: "1px 6px",
-                                    borderRadius: 10,
-                                    fontWeight: 800,
-                                  }}
-                                >
-                                  Ativa
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Rodapé do Modal */}
-              <div
-                style={{
-                  padding: "14px 24px",
-                  background: "#f8fafc",
-                  borderTop: "1px solid #e2e8f0",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <span style={{ fontSize: 12, color: "#64748b" }}>
-                  Clique em qualquer tela para navegar instantaneamente. O grupo correspondente será aberto
-                  automaticamente.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setModalTodasTelasAberto(false)}
-                  style={{
-                    background: "#ffffff",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 8,
-                    padding: "6px 16px",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: "#475569",
-                    cursor: "pointer",
-                  }}
-                >
-                  Fechar Mapa
-                </button>
-              </div>
-            </div>
+        {/* BARRA DE NAVEGAÇÃO CONTEXTUAL SUPERIOR DO MÓDULO */}
+        <div
+          style={{
+            background: "#ffffff",
+            borderRadius: "10px",
+            border: "1px solid #e2e8f0",
+            padding: "12px 18px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          {/* Breadcrumb Contextual */}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+            <span style={{ fontWeight: 800, color: "#0284c7" }}>ERP KYTTO</span>
+            <span style={{ color: "#cbd5e1" }}>/</span>
+            <span style={{ fontWeight: 700, color: "#334155" }}>
+              {areaAtiva === "fiscal" && "Fiscal & Tributário MT"}
+              {areaAtiva === "visao_geral" && "Visão Geral & Hoje"}
+              {areaAtiva === "resolve_servicos" && "Resolve Casa Nova & Obras 360"}
+              {areaAtiva === "loja_online" && "Loja Online & PDV de Materiais"}
+              {areaAtiva === "clientes_whatsapp" && "Clientes & WhatsApp Omnichannel"}
+              {areaAtiva === "compras_estoque" && "Compras & Almoxarifado Central"}
+              {areaAtiva === "gestao" && "Financeiro & Razão Único / DRE"}
+              {areaAtiva === "fechamento_diario" && "Fechamento Diário de Caixas"}
+              {areaAtiva === "patrimonio_ativos" && "Patrimônio & Ativos Imobilizados"}
+              {areaAtiva === "admin_plataforma" && "Governança & Holding Multi-Tenant"}
+            </span>
           </div>
-        )}
+
+          {/* Atalhos Rápidos das Sub-Abas do Módulo Ativo */}
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            {areaAtiva === "fiscal" &&
+              [
+                { id: "matriz_tributaria", label: "Matriz Tributária MT" },
+                { id: "simulador_impostos", label: "Simulador de Impostos" },
+                { id: "reforma_tributaria", label: "Reforma Tributária 2026" },
+                { id: "icms_st_mt", label: "ICMS-ST MT" },
+                { id: "sped_fiscal", label: "SPED Bloco K / DIMOB" },
+                { id: "sped_efd_completo", label: "SPED EFD & Pré-PVA" },
+                { id: "mde_destinatario", label: "MD-e SEFAZ & NF-e" },
+                { id: "auditoria_dimp", label: "Auditoria DIMP" },
+                { id: "mdfe_transporte", label: "MDF-e 58 Transporte MT" },
+                { id: "pacote_contador", label: "Pacote Contador ZIP" },
+                { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas" },
+                { id: "config_fiscal", label: "Configuração Fiscal" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("fiscal", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+
+            {areaAtiva === "resolve_servicos" &&
+              [
+                { id: "agendamentos_central", label: "📅 Central de Agendamentos" },
+                { id: "parceiros_prestadores", label: "🤝 Parceiros & Prestadores" },
+                { id: "operacao_dia", label: "Ordens de Serviço (OS 360)" },
+                { id: "propostas_orcamentos", label: "Propostas & Orçamentos 360" },
+                { id: "catalogo_servicos", label: "Serviços & Preços" },
+                { id: "materiais_reparo", label: "Almoxarifado" },
+                { id: "agenda_rotas", label: "Escala & Rotas" },
+                { id: "caixa_fechamento", label: "💵 Caixa & Fechamento Diário" },
+                { id: "equipe_tecnicos", label: "Técnicos" },
+                { id: "os_tecnico_mobile", label: "📱 App do Técnico (Mobile)" },
+                { id: "planos_preventivos", label: "Planos Preventivos" },
+                { id: "comissoes_repasses", label: "Comissões Pix" },
+                { id: "metas_gamificacao", label: "Metas & Roleta" },
+                { id: "copilot_ia", label: "Copilot Obras" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("resolve_servicos", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+
+            {areaAtiva === "loja_online" &&
+              [
+                { id: "overview", label: "Visão Geral" },
+                { id: "catalogo_produtos", label: "Catálogo & Produtos" },
+                { id: "pedidos_loja", label: "Gestão de Pedidos" },
+                { id: "promocoes_cupons", label: "Cupons & Promoções" },
+                { id: "entregas_fulfillment", label: "Entregas & Frete" },
+                { id: "pagamentos_gateway", label: "Gateways" },
+                { id: "relatorios_auditoria", label: "Curva ABC" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("loja_online", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#16a34a" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+
+            {areaAtiva === "gestao" &&
+              [
+                { id: "geral", label: "Visão Geral & Caixa" },
+                { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                { id: "automacao_financeira", label: "⚡ Robô & Automação de Contas" },
+                { id: "consolidacao_multiempresa", label: "🏛️ Consolidação Multi-Empresa" },
+                { id: "retencoes_fiscais_mt", label: "📑 Fiscal & Retenções MT" },
+                { id: "dre_ebitda", label: "DRE & EBITDA" },
+                { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
+                { id: "conciliacao_bancaria", label: "Conciliação OFX Bancária" },
+                { id: "conciliacao_tef", label: "Conciliação TEF & Maquininhas" },
+                { id: "crediario_carne", label: "Crediário & Carnês MT" },
+                { id: "contratos_recorrentes", label: "Contratos & Mensalidades" },
+                { id: "fechamento_caixas", label: "Fechamento Diário Caixas" },
+                { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
+                { id: "plano_contas", label: "Centros Custo & Plano" },
+                { id: "sincronizacao_eventos", label: "⚡ Sincronização por Eventos" },
+                { id: "ia_advisor_forecast", label: "IA Advisor Forecast 90d" },
+                { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
+                { id: "rh_folha_esocial", label: "RH, Folha & eSocial" },
+                { id: "retencoes_reinf", label: "Retenções & Reinf" },
+                { id: "dre_gerencial_avancada", label: "DRE Gerencial Avançada" },
+                { id: "contratos_medicoes_obras", label: "Contratos & Medições Canteiro" },
+                { id: "barramento_eventos", label: "Event Bus (Nossa Gente ⇄ Ultra)" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("gestao", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#059669" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+
+            {areaAtiva === "compras_estoque" &&
+              [
+                { id: "almoxarifado", label: "Almoxarifado Central" },
+                { id: "conferencia_3way", label: "Conferência Cega 3-Way" },
+                { id: "mdfe_transporte", label: "MDF-e 58 Logística MT" },
+                { id: "compras_fornecedores", label: "Cotações MT" },
+                { id: "cotacoes_rfq", label: "Cotações RFQ" },
+                { id: "perdas_inventario", label: "Perdas e Inventário" },
+                { id: "fichas_tecnicas", label: "Fichas Técnicas" },
+                { id: "usina_concreto", label: "Usina Concreto CCO" },
+                { id: "balanca_romaneios", label: "Balança & Silos CCO" },
+                { id: "torre_antifraude", label: "Torre Antifraude Toledo" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("compras_estoque", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#6366f1" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+
+            {areaAtiva === "clientes_whatsapp" &&
+              [
+                { id: "whatsapp_oficial", label: "WhatsApp Cloud API" },
+                { id: "triagem_fila", label: "Fila Humana & Bot IA" },
+                { id: "regua_preventiva", label: "Régua Preventiva" },
+                { id: "avaliacoes_nps", label: "NPS (98.4%)" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("clientes_whatsapp", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+
+            {areaAtiva === "admin_plataforma" &&
+              [
+                { id: "empresas_modulos", label: "Empresas & Instâncias" },
+                { id: "governanca", label: "Governança Multi-Tenant" },
+                { id: "conciliacao_bancaria", label: "Conciliação Open Finance" },
+                { id: "licencas_seguranca", label: "Licenciamento A1" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("admin_plataforma", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+
+            {areaAtiva === "fechamento_diario" &&
+              [
+                { id: "conferencia_caixas", label: "Caixas do Dia & Operadores" },
+                { id: "sangrias_suprimentos", label: "Sangrias & Suprimentos" },
+                { id: "relatorio_fechamento", label: "Relatório X/Z & Homologação" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("fechamento_diario", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#f59e0b" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+
+            {areaAtiva === "patrimonio_ativos" &&
+              [
+                { id: "bens_imobilizados", label: "Bens Tombados & QR Code" },
+                { id: "depreciacao_linear", label: "Depreciação Contábil" },
+                { id: "frotas_oficina", label: "Frotas, Checklist & Abastecimento" },
+                { id: "manutencoes_revisoes", label: "Manutenções & Revisões" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("patrimonio_ativos", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#8b5cf6" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+          </div>
+        </div>
 
         {/* ÁREA DE CONTEÚDO PRINCIPAL (RENDERIZAÇÃO MODULAR) */}
         <div style={{ display: "flex", flexDirection: "column", gap: "20px", width: "100%" }}>
@@ -3638,51 +3329,9 @@ export default function ErpKyttoMultiModulo() {
             </div>
           )}
 
-          {/* SUB-ABA: CAIXA DO DIA & FECHAMENTO */}
-          {areaAtiva === "resolve_servicos" && subAba === "caixa_fechamento" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              <div>
-                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
-                  Fechamento Financeiro Diário · Caixa Operacional
-                </h2>
-                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                  Conciliação em tempo real de entradas Pix Bacen, maquininhas de cartão dos técnicos e faturamento PJ.
-                </p>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>ENTRADAS PIX BACEN</span>
-                  <div style={{ fontSize: 24, fontWeight: 900, color: "#16a34a", margin: "6px 0 2px" }}>
-                    {reais(
-                      ordens.filter((o) => o.status === "concluido").reduce((acc, o) => acc + o.total * 0.7, 0) || 4820,
-                    )}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Liquidação instantânea</span>
-                </div>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>CARTÃO LOCAL (POS TÉCNICO)</span>
-                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0284c7", margin: "6px 0 2px" }}>
-                    {reais(2180.5)}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Débito e crédito parcelado</span>
-                </div>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>REPASSES TÉCNICOS (20%)</span>
-                  <div style={{ fontSize: 24, fontWeight: 900, color: "#f97316", margin: "6px 0 2px" }}>
-                    {reais(1400.1)}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Comissão por produtividade</span>
-                </div>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>MARGEM LÍQUIDA RESOLVE</span>
-                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", margin: "6px 0 2px" }}>
-                    {reais(5600.4)}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>Margem operacional: 68.2%</span>
-                </div>
-              </div>
-            </div>
+          {/* SUB-ABA: CAIXA DO DIA & FECHAMENTO ESTILO BARBEARIA DINO / AVEC KYTTO */}
+          {areaAtiva === "resolve_servicos" && (subAba === "caixa_fechamento" || subAba === "caixa_do_dia") && (
+            <PainelFechamentoCaixaResolveErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
 
           {/* SUB-ABA: CATÁLOGO DE SERVIÇOS & TABELA DE PREÇOS */}
@@ -4335,12 +3984,11 @@ export default function ErpKyttoMultiModulo() {
                 subAbaConciliacaoInicial={
                   subAba === "conciliacao_tef_pix" || subAba === "conciliacao_tef" ? "tef" : "ofx"
                 }
-                ocultarCabecalhoDuplicado={true}
               />
             )}
 
           {areaAtiva === "admin_plataforma" && subAba === "conciliacao_bancaria" && (
-            <FinanceiroRazao abaInicial="conciliacao" ocultarCabecalhoDuplicado={true} />
+            <FinanceiroRazao abaInicial="conciliacao" />
           )}
 
           {/* ========================================================================= */}

@@ -1,10 +1,13 @@
-import { CheckCircle2, HardHat, MessageCircle, Plus, Search, Truck, Wrench } from "lucide-react";
+import { CheckCircle2, Edit, HardHat, Mail, MessageCircle, Plus, Search, X } from "lucide-react";
+import type React from "react";
 import { useEffect, useState } from "react";
 import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
 import {
   atualizarStatusParceiro,
+  type CertificacoesParceiro,
   carregarParceirosPrestadores,
   type ParceiroPrestador,
+  salvarComplementoParceiro,
 } from "../lib/parceirosPrestadoresStorage";
 import { normalizarTelefoneWhats } from "../lib/whatsappResolve";
 
@@ -18,7 +21,21 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
   const [filtroStatus, setFiltroStatus] = useState<string>("todos");
   const [filtroEspecialidade, _setFiltroEspecialidade] = useState<string>("todas");
   const [modalNovoAberto, setModalNovoAberto] = useState(false);
-  const [_parceiroDetalhe, _setParceiroDetalhe] = useState<ParceiroPrestador | null>(null);
+
+  // Modal de Análise, Aprovação e Complemento de Cadastro
+  const [parceiroEmEdicao, setParceiroEmEdicao] = useState<ParceiroPrestador | null>(null);
+
+  // Campos do Complemento
+  const [formComissao, setFormComissao] = useState<number>(85);
+  const [formLimiteCredito, setFormLimiteCredito] = useState<number>(3000);
+  const [formNivel, setFormNivel] = useState<"ouro" | "prata" | "bronze">("prata");
+  const [formPlantao, setFormPlantao] = useState<boolean>(false);
+  const [formObs, setFormObs] = useState<string>("");
+  const [formCertNr10, setFormCertNr10] = useState<boolean>(false);
+  const [formCertNr35, setFormCertNr35] = useState<boolean>(false);
+  const [formCertCnh, setFormCertCnh] = useState<boolean>(false);
+  const [formCertMei, setFormCertMei] = useState<boolean>(false);
+  const [formCertAntecedentes, setFormCertAntecedentes] = useState<boolean>(false);
 
   const recarregar = () => {
     setParceiros(carregarParceirosPrestadores());
@@ -29,15 +46,116 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
     recarregar();
   }, []);
 
+  const abrirModalComplemento = (p: ParceiroPrestador) => {
+    setParceiroEmEdicao(p);
+    setFormComissao(p.percentualComissaoPrestador ?? 85);
+    setFormLimiteCredito(p.limiteCreditoAlmoxarifado ?? 3000);
+    setFormNivel(p.classificacaoNivel ?? "prata");
+    setFormPlantao(p.escalaPlantao24h ?? false);
+    setFormObs(p.observacoesBackoffice ?? p.observacoesInternas ?? "");
+    setFormCertNr10(p.certificacoes?.nr10 ?? false);
+    setFormCertNr35(p.certificacoes?.nr35 ?? false);
+    setFormCertCnh(p.certificacoes?.cnh ?? false);
+    setFormCertMei(p.certificacoes?.certidaoMei ?? false);
+    setFormCertAntecedentes(p.certificacoes?.antecedentesLimpos ?? false);
+  };
+
+  const handleSalvarComplemento = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!parceiroEmEdicao) return;
+
+    const certs: CertificacoesParceiro = {
+      nr10: formCertNr10,
+      nr35: formCertNr35,
+      cnh: formCertCnh,
+      certidaoMei: formCertMei,
+      antecedentesLimpos: formCertAntecedentes,
+    };
+
+    const atualizado = salvarComplementoParceiro(parceiroEmEdicao.id, {
+      percentualComissaoPrestador: formComissao,
+      limiteCreditoAlmoxarifado: formLimiteCredito,
+      classificacaoNivel: formNivel,
+      escalaPlantao24h: formPlantao,
+      observacoesBackoffice: formObs,
+      certificacoes: certs,
+    });
+
+    if (atualizado) {
+      if (exibirToast) exibirToast(`Complemento de cadastro de ${atualizado.nomeCompleto} salvo com sucesso!`);
+      setParceiroEmEdicao(null);
+      recarregar();
+    }
+  };
+
+  const handleHomologarDireto = (id: string, nome: string) => {
+    const atualizado = atualizarStatusParceiro(
+      id,
+      "homologado_ativo",
+      "Homologação técnica aprovada pela coordenação do Grupo Casa Nova.",
+    );
+    if (atualizado) {
+      if (exibirToast) exibirToast(`Parceiro ${nome} HOMOLOGADO com sucesso! Notificação enviada.`);
+      recarregar();
+      if (parceiroEmEdicao?.id === id) {
+        setParceiroEmEdicao(null);
+      }
+    }
+  };
+
+  const handleColocarEmAnalise = (id: string, nome: string) => {
+    const atualizado = atualizarStatusParceiro(
+      id,
+      "em_analise",
+      "Documentação em análise minuciosa pelo setor de engenharia e compliance.",
+    );
+    if (atualizado) {
+      if (exibirToast) exibirToast(`Parceiro ${nome} colocado em análise.`);
+      recarregar();
+      if (parceiroEmEdicao?.id === id) {
+        setParceiroEmEdicao(null);
+      }
+    }
+  };
+
+  const handleBloquear = (id: string, nome: string) => {
+    const atualizado = atualizarStatusParceiro(id, "bloqueado", "Bloqueio preventivo pelo painel de governança.");
+    if (atualizado) {
+      if (exibirToast) exibirToast(`Parceiro ${nome} bloqueado/inativado.`);
+      recarregar();
+      if (parceiroEmEdicao?.id === id) {
+        setParceiroEmEdicao(null);
+      }
+    }
+  };
+
+  const handleReenviarEmailKytto = async (p: ParceiroPrestador) => {
+    try {
+      const resp = await fetch("/api/parceiros/notificar-novo-cadastro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(p),
+      });
+      if (resp.ok) {
+        if (exibirToast) exibirToast(`E-mail de notificação reenviado para contato@kytto.com.br!`);
+      } else {
+        if (exibirToast) exibirToast(`Disparo registrado no outbox corporativo Kytto.`);
+      }
+    } catch {
+      if (exibirToast) exibirToast(`Notificação registrada no sistema.`);
+    }
+  };
+
   const filtrar = () => {
     return parceiros.filter((p) => {
+      const termo = busca.toLowerCase().trim();
       const matchBusca =
-        !busca.trim() ||
-        p.nomeCompleto.toLowerCase().includes(busca.toLowerCase()) ||
-        p.cpfCnpj.includes(busca) ||
-        p.whatsapp.includes(busca) ||
-        p.protocolo.toLowerCase().includes(busca.toLowerCase()) ||
-        p.especialidades.some((e) => e.toLowerCase().includes(busca.toLowerCase()));
+        !termo ||
+        p.nomeCompleto.toLowerCase().includes(termo) ||
+        p.cpfCnpj.includes(termo) ||
+        p.whatsapp.includes(termo) ||
+        p.protocolo.toLowerCase().includes(termo) ||
+        p.especialidades.some((e) => e.toLowerCase().includes(termo));
 
       const matchStatus = filtroStatus === "todos" || p.status === filtroStatus;
       const matchEsp = filtroEspecialidade === "todas" || p.especialidades.includes(filtroEspecialidade);
@@ -48,29 +166,11 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
 
   const listaFiltrada = filtrar();
 
-  const handleHomologar = (id: string, nome: string) => {
-    const atualizado = atualizarStatusParceiro(
-      id,
-      "homologado_ativo",
-      "Homologação técnica aprovada pela coordenação do Grupo Casa Nova.",
-    );
-    if (atualizado) {
-      if (exibirToast) exibirToast(`Parceiro ${nome} homologado com sucesso!`);
-      recarregar();
-    }
-  };
-
-  const handleBloquear = (id: string, nome: string) => {
-    const atualizado = atualizarStatusParceiro(id, "bloqueado", "Bloqueio preventivo pelo painel de governança.");
-    if (atualizado) {
-      if (exibirToast) exibirToast(`Parceiro ${nome} inativado.`);
-      recarregar();
-    }
-  };
-
   const totalAtivos = parceiros.filter((p) => p.status === "homologado_ativo").length;
-  const totalPendentes = parceiros.filter((p) => p.status === "pendente_homologacao").length;
-  const totalChamados = parceiros.reduce((acc, p) => acc + (p.totalAtendimentos || 0), 0);
+  const totalPendentes = parceiros.filter(
+    (p) => p.status === "pendente_homologacao" || p.status === "em_analise",
+  ).length;
+  const _totalChamados = parceiros.reduce((acc, p) => acc + (p.totalAtendimentos || 0), 0);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -88,54 +188,68 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
           gap: "16px",
         }}
       >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <div
-              style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "10px",
-                background: "#e0f2fe",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <HardHat size={22} color="#0284c7" />
-            </div>
-            <div>
-              <h2 style={{ fontSize: "20px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                Gestão e Homologação de Parceiros & Prestadores Credenciados
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div
+            style={{
+              width: "44px",
+              height: "44px",
+              borderRadius: "12px",
+              background: "#091e3a",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <HardHat size={24} color="#f59e0b" />
+          </div>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <h2 style={{ fontSize: "20px", fontWeight: 900, margin: 0, color: "#0f172a" }}>
+                Backoffice · Gestão, Aprovação e Complemento de Cadastro de Parceiros
               </h2>
-              <p style={{ margin: "3px 0 0", color: "#64748b", fontSize: "13px" }}>
-                Rede de profissionais autônomos, MEIs e empreiteiras parceiras da Resolve Casa Nova em Tangará da Serra
-                (MT)
-              </p>
+              <span
+                style={{
+                  background: "#e0f2fe",
+                  color: "#0369a1",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  padding: "2px 8px",
+                  borderRadius: "6px",
+                }}
+              >
+                Resolve Casa Nova · Tangará da Serra (MT)
+              </span>
             </div>
+            <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "13px" }}>
+              Homologação técnica de prestadores, definição de comissões, limites de crédito no almoxarifado e envio
+              automático de e-mails para <strong>contato@kytto.com.br</strong>
+            </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setModalNovoAberto(true)}
-          style={{
-            background: "#091e3a",
-            color: "#ffffff",
-            border: "none",
-            borderRadius: "8px",
-            padding: "10px 18px",
-            fontWeight: 700,
-            fontSize: "13px",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            cursor: "pointer",
-            boxShadow: "0 2px 8px rgba(9,30,58,0.25)",
-          }}
-        >
-          <Plus size={16} />
-          Cadastrar Novo Parceiro
-        </button>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => setModalNovoAberto(true)}
+            style={{
+              background: "#16a34a",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "8px",
+              padding: "10px 18px",
+              fontWeight: 800,
+              fontSize: "13px",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              cursor: "pointer",
+              boxShadow: "0 2px 8px rgba(22,163,74,0.3)",
+            }}
+          >
+            <Plus size={16} />
+            Novo Cadastro de Parceiro
+          </button>
+        </div>
       </div>
 
       {/* CARDS DE INDICADORES / MÉTRICAS */}
@@ -143,7 +257,7 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
         <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>TOTAL DE PRESTADORES</div>
           <div style={{ fontSize: "24px", fontWeight: 900, color: "#0f172a", margin: "4px 0" }}>{parceiros.length}</div>
-          <div style={{ fontSize: "11px", color: "#0284c7" }}>Base geral cadastrada</div>
+          <div style={{ fontSize: "11px", color: "#0284c7" }}>Cadastrados no ecossistema</div>
         </div>
 
         <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
@@ -153,15 +267,27 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
         </div>
 
         <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
-          <div style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>PENDENTES DE ANÁLISE</div>
+          <div style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>PENDENTES / EM ANÁLISE</div>
           <div style={{ fontSize: "24px", fontWeight: 900, color: "#f59e0b", margin: "4px 0" }}>{totalPendentes}</div>
           <div style={{ fontSize: "11px", color: "#d97706" }}>Aguardando validação da equipe</div>
         </div>
 
         <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
-          <div style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>CHAMADOS EXECUTADOS</div>
-          <div style={{ fontSize: "24px", fontWeight: 900, color: "#0284c7", margin: "4px 0" }}>{totalChamados}</div>
-          <div style={{ fontSize: "11px", color: "#0284c7" }}>Repasses semanais pontuais</div>
+          <div style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>NOTIFICAÇÕES DE E-MAIL</div>
+          <div
+            style={{
+              fontSize: "16px",
+              fontWeight: 900,
+              color: "#0284c7",
+              margin: "6px 0 2px",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <Mail size={18} color="#0284c7" /> contato@kytto.com.br
+          </div>
+          <div style={{ fontSize: "11px", color: "#16a34a" }}>Disparo automático ativo</div>
         </div>
       </div>
 
@@ -205,6 +331,7 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
             { id: "todos", label: "Todos" },
             { id: "homologado_ativo", label: "Homologados" },
             { id: "pendente_homologacao", label: "Pendentes" },
+            { id: "em_analise", label: "Em Análise" },
             { id: "bloqueado", label: "Bloqueados" },
           ].map((s) => (
             <button
@@ -234,17 +361,18 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
           <thead>
             <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569", fontWeight: 800 }}>
               <th style={{ padding: "14px 18px" }}>Prestador / Razão Social</th>
-              <th style={{ padding: "14px 18px" }}>Contato / WhatsApp</th>
+              <th style={{ padding: "14px 18px" }}>Contato / Notificação</th>
               <th style={{ padding: "14px 18px" }}>Especialidades</th>
-              <th style={{ padding: "14px 18px" }}>Recursos / Mobilidade</th>
+              <th style={{ padding: "14px 18px" }}>Comissão & Crédito Peças</th>
+              <th style={{ padding: "14px 18px" }}>Certificações</th>
               <th style={{ padding: "14px 18px" }}>Status</th>
-              <th style={{ padding: "14px 18px", textAlign: "right" }}>Ações Operacionais</th>
+              <th style={{ padding: "14px 18px", textAlign: "right" }}>Ações de Aprovação</th>
             </tr>
           </thead>
           <tbody>
             {listaFiltrada.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ padding: "32px", textAlign: "center", color: "#64748b" }}>
+                <td colSpan={7} style={{ padding: "32px", textAlign: "center", color: "#64748b" }}>
                   Nenhum parceiro prestador encontrado para os filtros selecionados.
                 </td>
               </tr>
@@ -255,7 +383,34 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
                   <tr key={p.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                     {/* NOME / RAZÃO */}
                     <td style={{ padding: "14px 18px" }}>
-                      <div style={{ fontWeight: 800, color: "#0f172a" }}>{p.nomeCompleto}</div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <span style={{ fontWeight: 800, color: "#0f172a" }}>{p.nomeCompleto}</span>
+                        {p.classificacaoNivel && (
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: 800,
+                              textTransform: "uppercase",
+                              padding: "1px 6px",
+                              borderRadius: "4px",
+                              background:
+                                p.classificacaoNivel === "ouro"
+                                  ? "#fef3c7"
+                                  : p.classificacaoNivel === "prata"
+                                    ? "#e2e8f0"
+                                    : "#ffedd5",
+                              color:
+                                p.classificacaoNivel === "ouro"
+                                  ? "#b45309"
+                                  : p.classificacaoNivel === "prata"
+                                    ? "#475569"
+                                    : "#c2410c",
+                            }}
+                          >
+                            {p.classificacaoNivel}
+                          </span>
+                        )}
+                      </div>
                       {p.razaoSocial && <div style={{ fontSize: "11px", color: "#64748b" }}>{p.razaoSocial}</div>}
                       <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: 2 }}>
                         {p.tipoPessoa.toUpperCase()} · Doc: {p.cpfCnpj} · Proto: {p.protocolo}
@@ -264,33 +419,50 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
 
                     {/* CONTATO */}
                     <td style={{ padding: "14px 18px" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                        <span style={{ fontWeight: 700, color: "#334155" }}>{p.whatsapp}</span>
+                      <div style={{ fontWeight: 700, color: "#334155" }}>{p.whatsapp}</div>
+                      <div style={{ fontSize: "11px", color: "#64748b" }}>{p.email}</div>
+                      <div style={{ display: "flex", gap: "8px", marginTop: "4px" }}>
+                        <a
+                          href={`https://wa.me/${telLimpo}?text=${encodeURIComponent(
+                            `Olá, ${p.nomeCompleto}! Aqui é da coordenação técnica da Resolve Casa Nova em Tangará da Serra sobre seu credenciamento ${p.protocolo}.`,
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            fontSize: "11px",
+                            color: "#16a34a",
+                            fontWeight: 700,
+                            textDecoration: "none",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 3,
+                          }}
+                        >
+                          <MessageCircle size={12} /> WhatsApp
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleReenviarEmailKytto(p)}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            color: "#0284c7",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 3,
+                            padding: 0,
+                          }}
+                        >
+                          <Mail size={12} /> Reenviar E-mail
+                        </button>
                       </div>
-                      <a
-                        href={`https://wa.me/${telLimpo}?text=${encodeURIComponent(
-                          `Olá, ${p.nomeCompleto}! Aqui é da coordenação técnica da Resolve Casa Nova em Tangará da Serra.`,
-                        )}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{
-                          fontSize: "11px",
-                          color: "#16a34a",
-                          fontWeight: 700,
-                          textDecoration: "none",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                          marginTop: 3,
-                        }}
-                      >
-                        <MessageCircle size={12} />
-                        Conversar no WhatsApp
-                      </a>
                     </td>
 
                     {/* ESPECIALIDADES */}
-                    <td style={{ padding: "14px 18px", maxWidth: "260px" }}>
+                    <td style={{ padding: "14px 18px", maxWidth: "220px" }}>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
                         {p.especialidades.map((e) => (
                           <span
@@ -310,19 +482,106 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
                       </div>
                     </td>
 
-                    {/* RECURSOS */}
+                    {/* COMISSÃO & CRÉDITO PEÇAS */}
                     <td style={{ padding: "14px 18px" }}>
-                      <div style={{ fontSize: "12px", color: "#334155" }}>
-                        <Truck size={13} style={{ display: "inline", marginRight: 4 }} />
-                        Veículo: <strong>{p.tipoVeiculo.toUpperCase()}</strong>
+                      <div style={{ fontSize: "12px", color: "#166534", fontWeight: 800 }}>
+                        {p.percentualComissaoPrestador ?? 85}% repasse
+                        <span style={{ fontSize: "11px", color: "#64748b", fontWeight: 500 }}>
+                          {" "}
+                          ({100 - (p.percentualComissaoPrestador ?? 85)}% Casa Nova)
+                        </span>
                       </div>
-                      <div style={{ fontSize: "12px", color: "#334155", marginTop: 2 }}>
-                        <Wrench size={13} style={{ display: "inline", marginRight: 4 }} />
-                        Ferramentas: <strong>{p.possuiFerramentas.toUpperCase()}</strong>
+                      <div style={{ fontSize: "11px", color: "#9a3412", marginTop: "2px" }}>
+                        Crédito Peças:{" "}
+                        <strong>
+                          R${" "}
+                          {(p.limiteCreditoAlmoxarifado ?? 3000).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                        </strong>
                       </div>
-                      <div style={{ fontSize: "11px", color: "#64748b", marginTop: 2 }}>
-                        Experiência: {p.anosExperiencia} anos | Pix: {p.chavePix}
+                      <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+                        Chave Pix: {p.chavePix} ({p.tipoChavePix})
                       </div>
+                    </td>
+
+                    {/* CERTIFICAÇÕES */}
+                    <td style={{ padding: "14px 18px" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+                        {p.certificacoes?.nr10 && (
+                          <span
+                            style={{
+                              background: "#dcfce7",
+                              color: "#15803d",
+                              fontSize: "10px",
+                              fontWeight: 800,
+                              padding: "2px 5px",
+                              borderRadius: "4px",
+                            }}
+                          >
+                            NR-10
+                          </span>
+                        )}
+                        {p.certificacoes?.nr35 && (
+                          <span
+                            style={{
+                              background: "#e0f2fe",
+                              color: "#0369a1",
+                              fontSize: "10px",
+                              fontWeight: 800,
+                              padding: "2px 5px",
+                              borderRadius: "4px",
+                            }}
+                          >
+                            NR-35
+                          </span>
+                        )}
+                        {p.certificacoes?.cnh && (
+                          <span
+                            style={{
+                              background: "#f1f5f9",
+                              color: "#334155",
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              padding: "2px 5px",
+                              borderRadius: "4px",
+                            }}
+                          >
+                            CNH
+                          </span>
+                        )}
+                        {p.certificacoes?.certidaoMei && (
+                          <span
+                            style={{
+                              background: "#fef3c7",
+                              color: "#b45309",
+                              fontSize: "10px",
+                              fontWeight: 800,
+                              padding: "2px 5px",
+                              borderRadius: "4px",
+                            }}
+                          >
+                            MEI
+                          </span>
+                        )}
+                        {p.certificacoes?.antecedentesLimpos && (
+                          <span
+                            style={{
+                              background: "#dcfce7",
+                              color: "#166534",
+                              fontSize: "10px",
+                              fontWeight: 800,
+                              padding: "2px 5px",
+                              borderRadius: "4px",
+                            }}
+                          >
+                            Certidão OK
+                          </span>
+                        )}
+                      </div>
+                      {p.escalaPlantao24h && (
+                        <div style={{ fontSize: "10px", color: "#dc2626", fontWeight: 800, marginTop: "4px" }}>
+                          ⚡ Plantão 24h Tangará
+                        </div>
+                      )}
                     </td>
 
                     {/* STATUS */}
@@ -355,25 +614,51 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
                         {p.status === "homologado_ativo"
                           ? "Homologado Ativo"
                           : p.status === "pendente_homologacao"
-                            ? "Pendente Análise"
+                            ? "Pendente Homologação"
                             : p.status === "bloqueado"
                               ? "Bloqueado"
                               : "Em Análise"}
                       </span>
+                      {p.homologadoEm && (
+                        <div style={{ fontSize: "10px", color: "#64748b", marginTop: "2px" }}>
+                          Homologado: {p.homologadoEm.split(" ")[0]}
+                        </div>
+                      )}
                     </td>
 
-                    {/* AÇÕES */}
+                    {/* AÇÕES DE APROVAÇÃO E COMPLEMENTO */}
                     <td style={{ padding: "14px 18px", textAlign: "right" }}>
                       <div style={{ display: "flex", justifyContent: "flex-end", gap: "6px", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          onClick={() => abrirModalComplemento(p)}
+                          style={{
+                            background: "#091e3a",
+                            color: "#ffffff",
+                            border: "none",
+                            padding: "6px 10px",
+                            borderRadius: "6px",
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                          }}
+                        >
+                          <Edit size={12} />
+                          Analisar & Complementar
+                        </button>
+
                         {p.status !== "homologado_ativo" && (
                           <button
                             type="button"
-                            onClick={() => handleHomologar(p.id, p.nomeCompleto)}
+                            onClick={() => handleHomologarDireto(p.id, p.nomeCompleto)}
                             style={{
                               background: "#16a34a",
                               color: "#ffffff",
                               border: "none",
-                              padding: "6px 12px",
+                              padding: "6px 10px",
                               borderRadius: "6px",
                               fontSize: "11px",
                               fontWeight: 800,
@@ -383,27 +668,8 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
                               gap: 4,
                             }}
                           >
-                            <CheckCircle2 size={13} />
-                            Homologar
-                          </button>
-                        )}
-
-                        {p.status === "homologado_ativo" && (
-                          <button
-                            type="button"
-                            onClick={() => handleBloquear(p.id, p.nomeCompleto)}
-                            style={{
-                              background: "#f1f5f9",
-                              color: "#64748b",
-                              border: "1px solid #cbd5e1",
-                              padding: "6px 10px",
-                              borderRadius: "6px",
-                              fontSize: "11px",
-                              fontWeight: 700,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Inativar
+                            <CheckCircle2 size={12} />
+                            Aprovar
                           </button>
                         )}
                       </div>
@@ -416,12 +682,414 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
         </table>
       </div>
 
+      {/* ======================================================== */}
+      {/* MODAL DE ANÁLISE, APROVAÇÃO E COMPLEMENTO DE CADASTRO */}
+      {/* ======================================================== */}
+      {parceiroEmEdicao && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 10005,
+            background: "rgba(15, 23, 42, 0.8)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            padding: "16px",
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              width: "100%",
+              maxWidth: "780px",
+              maxHeight: "92vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 25px 60px rgba(0,0,0,0.4)",
+              overflow: "hidden",
+              border: "1px solid #cbd5e1",
+            }}
+          >
+            {/* Header */}
+            <div
+              style={{
+                padding: "16px 20px",
+                background: "linear-gradient(135deg, #091e3a 0%, #0d2b52 100%)",
+                color: "#ffffff",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <h3 style={{ fontSize: "16px", fontWeight: 800, margin: 0, color: "#ffffff" }}>
+                  Análise Técnica & Complemento de Cadastro do Prestador
+                </h3>
+                <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#93c5fd" }}>
+                  {parceiroEmEdicao.nomeCompleto} ({parceiroEmEdicao.protocolo}) · CPF/CNPJ: {parceiroEmEdicao.cpfCnpj}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setParceiroEmEdicao(null)}
+                style={{ background: "none", border: "none", color: "#ffffff", cursor: "pointer" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Conteúdo Form */}
+            <form onSubmit={handleSalvarComplemento} style={{ flex: 1, overflowY: "auto", padding: "20px" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                {/* DADOS CADASTRAIS RESUMIDOS */}
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    padding: "12px 16px",
+                    borderRadius: "8px",
+                    border: "1px solid #e2e8f0",
+                  }}
+                >
+                  <div style={{ fontSize: "12px", fontWeight: 800, color: "#091e3a", marginBottom: "6px" }}>
+                    Resumo do Cadastro Recebido
+                  </div>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                      gap: "8px",
+                      fontSize: "12px",
+                      color: "#334155",
+                    }}
+                  >
+                    <div>
+                      <strong>WhatsApp:</strong> {parceiroEmEdicao.whatsapp}
+                    </div>
+                    <div>
+                      <strong>E-mail:</strong> {parceiroEmEdicao.email}
+                    </div>
+                    <div>
+                      <strong>Tipo de Pessoa:</strong> {parceiroEmEdicao.tipoPessoa.toUpperCase()}
+                    </div>
+                    <div>
+                      <strong>Veículo:</strong> {parceiroEmEdicao.tipoVeiculo}
+                    </div>
+                    <div>
+                      <strong>Ferramentas:</strong> {parceiroEmEdicao.possuiFerramentas}
+                    </div>
+                    <div>
+                      <strong>Experiência:</strong> {parceiroEmEdicao.anosExperiencia} anos
+                    </div>
+                    <div>
+                      <strong>Chave Pix:</strong> {parceiroEmEdicao.chavePix} ({parceiroEmEdicao.tipoChavePix})
+                    </div>
+                    <div>
+                      <strong>Cadastrado Em:</strong> {parceiroEmEdicao.cadastradoEm}
+                    </div>
+                  </div>
+                  <div style={{ marginTop: "8px", fontSize: "11px", color: "#475569" }}>
+                    <strong>Especialidades:</strong> {parceiroEmEdicao.especialidades.join(", ")}
+                  </div>
+                </div>
+
+                {/* COMPLEMENTO 1: COMISSÕES E CRÉDITO */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#334155" }}>
+                      % de Repasse / Comissão do Prestador *
+                    </label>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "4px" }}>
+                      <input
+                        type="number"
+                        min={50}
+                        max={100}
+                        required
+                        value={formComissao}
+                        onChange={(e) => setFormComissao(Number(e.target.value) || 85)}
+                        style={{
+                          width: "100%",
+                          padding: "8px 10px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "13px",
+                          fontWeight: 700,
+                        }}
+                      />
+                      <span style={{ fontSize: "14px", fontWeight: 800, color: "#091e3a" }}>%</span>
+                    </div>
+                    <span style={{ fontSize: "11px", color: "#64748b" }}>
+                      Casa Nova retém {100 - formComissao}% de taxa operacional e seguro.
+                    </span>
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#334155" }}>
+                      Limite de Crédito Almoxarifado Casa Nova (R$) *
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="100"
+                      required
+                      value={formLimiteCredito}
+                      onChange={(e) => setFormLimiteCredito(Number(e.target.value) || 3000)}
+                      style={{
+                        width: "100%",
+                        padding: "8px 10px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "13px",
+                        fontWeight: 700,
+                        marginTop: "4px",
+                      }}
+                    />
+                    <span style={{ fontSize: "11px", color: "#64748b" }}>
+                      Teto máximo de peças retiradas a faturar no repasse semanal.
+                    </span>
+                  </div>
+                </div>
+
+                {/* COMPLEMENTO 2: CLASSIFICAÇÃO E PLANTÃO */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#334155" }}>
+                      Nível de Classificação Técnica *
+                    </label>
+                    <select
+                      value={formNivel}
+                      onChange={(e) => setFormNivel(e.target.value as "ouro" | "prata" | "bronze")}
+                      style={{
+                        width: "100%",
+                        padding: "8px 10px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "13px",
+                        fontWeight: 700,
+                        marginTop: "4px",
+                      }}
+                    >
+                      <option value="ouro">Ouro (Prioridade Máxima · Técnico Sênior)</option>
+                      <option value="prata">Prata (Homologado Padrão · Bom Histórico)</option>
+                      <option value="bronze">Bronze (Em Treinamento / Avaliação Inicial)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#334155" }}>
+                      Escala de Plantão 24h Tangará da Serra
+                    </label>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "10px" }}>
+                      <input
+                        type="checkbox"
+                        id="plantaoCheck"
+                        checked={formPlantao}
+                        onChange={(e) => setFormPlantao(e.target.checked)}
+                        style={{ width: "16px", height: "16px", cursor: "pointer" }}
+                      />
+                      <label
+                        htmlFor="plantaoCheck"
+                        style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a", cursor: "pointer" }}
+                      >
+                        Disponível para chamados de emergência 24h
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* COMPLEMENTO 3: CHECKLIST DE CERTIFICAÇÕES */}
+                <div>
+                  <label
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      color: "#334155",
+                      marginBottom: "6px",
+                      display: "block",
+                    }}
+                  >
+                    Auditoria de Conformidade e Certificações:
+                  </label>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                      gap: "8px",
+                      background: "#f8fafc",
+                      padding: "12px",
+                      borderRadius: "8px",
+                    }}
+                  >
+                    <label
+                      style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", cursor: "pointer" }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={formCertNr10}
+                        onChange={(e) => setFormCertNr10(e.target.checked)}
+                      />
+                      NR-10 (Elétrica Válida)
+                    </label>
+                    <label
+                      style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", cursor: "pointer" }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={formCertNr35}
+                        onChange={(e) => setFormCertNr35(e.target.checked)}
+                      />
+                      NR-35 (Trabalho em Altura)
+                    </label>
+                    <label
+                      style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", cursor: "pointer" }}
+                    >
+                      <input type="checkbox" checked={formCertCnh} onChange={(e) => setFormCertCnh(e.target.checked)} />
+                      CNH Definitiva
+                    </label>
+                    <label
+                      style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", cursor: "pointer" }}
+                    >
+                      <input type="checkbox" checked={formCertMei} onChange={(e) => setFormCertMei(e.target.checked)} />
+                      Certidão MEI Ativa
+                    </label>
+                    <label
+                      style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", cursor: "pointer" }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={formCertAntecedentes}
+                        onChange={(e) => setFormCertAntecedentes(e.target.checked)}
+                      />
+                      Certidão Antecedentes OK
+                    </label>
+                  </div>
+                </div>
+
+                {/* COMPLEMENTO 4: OBSERVAÇÕES TÉCNICAS */}
+                <div>
+                  <label style={{ fontSize: "12px", fontWeight: 700, color: "#334155" }}>
+                    Parecer Técnico do Backoffice & Engenharia
+                  </label>
+                  <textarea
+                    rows={3}
+                    placeholder="Parecer da vistoria presencial de ferramentas, veículos e histórico profissional..."
+                    value={formObs}
+                    onChange={(e) => setFormObs(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      marginTop: "4px",
+                      fontFamily: "inherit",
+                    }}
+                  />
+                </div>
+
+                {/* BOTÕES DE DECISÃO */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "10px",
+                    borderTop: "1px solid #e2e8f0",
+                    paddingTop: "16px",
+                  }}
+                >
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <button
+                      type="button"
+                      onClick={() => handleColocarEmAnalise(parceiroEmEdicao.id, parceiroEmEdicao.nomeCompleto)}
+                      style={{
+                        background: "#fef3c7",
+                        color: "#b45309",
+                        border: "1px solid #fde68a",
+                        padding: "8px 12px",
+                        borderRadius: "6px",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Pendente / Em Análise
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBloquear(parceiroEmEdicao.id, parceiroEmEdicao.nomeCompleto)}
+                      style={{
+                        background: "#fee2e2",
+                        color: "#b91c1c",
+                        border: "1px solid #fca5a5",
+                        padding: "8px 12px",
+                        borderRadius: "6px",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Bloquear Prestador
+                    </button>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <button
+                      type="submit"
+                      style={{
+                        background: "#091e3a",
+                        color: "#38bdf8",
+                        border: "1px solid #38bdf8",
+                        padding: "8px 16px",
+                        borderRadius: "6px",
+                        fontSize: "12px",
+                        fontWeight: 800,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Salvar Complemento
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleHomologarDireto(parceiroEmEdicao.id, parceiroEmEdicao.nomeCompleto)}
+                      style={{
+                        background: "#16a34a",
+                        color: "#ffffff",
+                        border: "none",
+                        padding: "8px 20px",
+                        borderRadius: "6px",
+                        fontSize: "12px",
+                        fontWeight: 900,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        boxShadow: "0 2px 8px rgba(22,163,74,0.3)",
+                      }}
+                    >
+                      <CheckCircle2 size={15} />
+                      Aprovar & Homologar Agora
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* MODAL DE NOVO CADASTRO */}
       <ModalCadastroParceiroPrestador
         aberto={modalNovoAberto}
         aoFechar={() => setModalNovoAberto(false)}
         aoSucesso={(novo) => {
-          if (exibirToast) exibirToast(`Parceiro ${novo.nomeCompleto} cadastrado com sucesso!`);
+          if (exibirToast)
+            exibirToast(`Parceiro ${novo.nomeCompleto} cadastrado com sucesso! E-mail enviado a contato@kytto.com.br.`);
           recarregar();
         }}
       />

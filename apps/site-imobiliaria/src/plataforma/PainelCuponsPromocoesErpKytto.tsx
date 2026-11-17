@@ -415,7 +415,7 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
             </h2>
             <p style={{ margin: 0, fontSize: 13, color: "#94a3b8", maxWidth: 650 }}>
               Crie regras estritas de desconto, limites de uso por CPF, restrição por bairro em Tangará da Serra e
-              dispare campanhas ativas pelo WhatsApp WAHA / Meta com proteção anti-ban e inteligência neural.
+              dispare campanhas ativas pelo Servidor Kytto / Meta com proteção anti-ban e inteligência neural.
             </p>
           </div>
 
@@ -528,7 +528,7 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
               <span
                 style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: "#10b981" }}
               />
-              WAHA GCP (16ms) · Anti-Ban
+              Servidor Kytto (16ms) · Anti-Ban
             </div>
           </div>
         </div>
@@ -853,7 +853,7 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
                   <button
                     type="button"
                     onClick={() => abrirDistribuirWhats(cupom)}
-                    title="Distribuir via WhatsApp WAHA & IA"
+                    title="Distribuir via Servidor Kytto & IA"
                     style={{
                       background: "#25d366",
                       color: "#ffffff",
@@ -1415,7 +1415,7 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
                       borderRadius: 12,
                     }}
                   >
-                    ● WhatsApp Oficial WAHA
+                    ● WhatsApp Servidor Kytto
                   </span>
                   <span style={{ fontSize: 12, color: "#94a3b8" }}>Proteção Anti-Ban Ativa</span>
                 </div>
@@ -1452,7 +1452,7 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
                     }}
                   >
                     <div>
-                      <strong style={{ color: "#091e3a" }}>WAHA GCP (Primário)</strong>
+                      <strong style={{ color: "#091e3a" }}>Servidor Kytto (Primário)</strong>
                       <div style={{ fontSize: 11, color: "#64748b" }}>Proxy HTTPS Caddy · Latência: 16ms</div>
                     </div>
                     <span
@@ -1699,7 +1699,7 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
                     </>
                   ) : (
                     <>
-                      <Send size={16} /> Disparar Campanha pelo WAHA
+                      <Send size={16} /> Disparar Campanha pelo Servidor Kytto
                     </>
                   )}
                 </button>

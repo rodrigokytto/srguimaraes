@@ -64,7 +64,9 @@ const coreRouter = router({
           ]),
           razaoSocial: z.string().min(2),
           nomeFantasia: z.string().optional(),
-          cnpj: z.string().regex(/^\d{14}$/, "CNPJ com 14 dígitos, sem pontuação"),
+          cnpj: z
+            .string()
+            .regex(/^[0-9A-Z]{12}[0-9]{2}$/, "CNPJ com 14 caracteres (numérico ou alfanumérico), sem pontuação"),
         }),
       )
       .mutation(({ ctx, input }) =>

@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { CATALOGO_PADRAO_TANGARA, iaKyttoCasanova, wahaCliente } from "./index.ts";
+import {
+  baseConhecimentoPlataforma,
+  CATALOGO_PADRAO_TANGARA,
+  casitoBrain,
+  extrairCpf,
+  extrairDataNascimento,
+  extrairIntencaoDocumento,
+  iaKyttoCasanova,
+  protecaoAntiMeta,
+  validarCpf,
+  wahaCliente,
+} from "./index.ts";
 
 describe("WAHA Servidor e Cliente Kytto", () => {
   it("deve instanciar o cliente WAHA com configurações padrão", () => {
@@ -63,7 +74,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resultado.respostaTexto.length).toBeGreaterThan(10);
     expect(resultado.delayHumanoMs).toBeGreaterThanOrEqual(0);
     expect(resultado.modeloUtilizado).toBeDefined();
-  }, 20000);
+  }, 15000);
 
   it("deve respeitar pausa de equipe quando ativada", async () => {
     const telefone = "+5565991112222";
@@ -77,5 +88,419 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     expect(resultado.acaoDeterminada).toBe("pausa_equipe_celular");
     expect(resultado.respostaTexto).toBe("");
+  });
+
+  it("deve extrair e validar CPF matematicamente", () => {
+    const cpfValido = "06988722661";
+    expect(validarCpf(cpfValido)).toBe(true);
+    expect(extrairCpf("segue cpf - 06988722661")).toBe("06988722661");
+    expect(extrairCpf("cpf: 069.887.226-61")).toBe("06988722661");
+
+    const cpfInvalido = "11111111111";
+    expect(validarCpf(cpfInvalido)).toBe(false);
+    expect(extrairDataNascimento("28/11/1985")).toBe("28/11/1985");
+  });
+
+  it("deve processar 'segue cpf - 06988722661' no contexto de locação e retornar pré-aprovação de Lucas dos Passos Silva", async () => {
+    const telefone = "+5565984443333";
+
+    // Turno 1: Cliente pergunta sobre locação de casas de 3 quartos
+    const r1 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "Quero ver opções de casas para locação com 3 quartos até 10 mil no Tarumã e Buritis",
+      telefoneCliente: telefone,
+      nomeCliente: "Cliente WhatsApp",
+    });
+    expect(r1.respostaTexto).toContain("CS1042");
+
+    // Turno 2: Cliente envia 'segue cpf - 06988722661'
+    const r2 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue cpf - 06988722661",
+      telefoneCliente: telefone,
+      nomeCliente: "Cliente WhatsApp",
+    });
+
+    expect(r2.acaoDeterminada).toBe("consulta_cpf_sucesso");
+    expect(r2.respostaTexto).toContain("Lucas");
+    expect(r2.respostaTexto).toContain("069.887.226-61");
+    expect(r2.respostaTexto).toContain("815");
+    expect(r2.respostaTexto).toContain("PRÉ-APROVADO");
+    expect(r2.respostaTexto).toContain("CS1042");
+    expect(r2.respostaTexto).toContain("SB2080");
+    expect(r2.respostaTexto).toContain("Art. 1.647 do Código Civil");
+    expect(r2.respostaTexto).toContain("10h");
+    expect(r2.respostaTexto).toContain("15h30");
+
+    // Turno 3: Cliente envia data de nascimento
+    const r3 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "28/11/1985",
+      telefoneCliente: telefone,
+    });
+    expect(r3.acaoDeterminada).toBe("cadastro_nascimento_confirmado");
+    expect(r3.respostaTexto).toContain("28/11/1985");
+    expect(r3.respostaTexto).toContain("Rodrigo Gonçalves");
+
+    // Turno 4: Cliente escolhe amanhã às 10h
+    const r4 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "amanhã às 10h",
+      telefoneCliente: telefone,
+    });
+    expect(r4.acaoDeterminada).toBe("agendar_visita");
+    expect(r4.respostaTexto).toContain("confirmadíssima");
+    expect(r4.respostaTexto).toContain("10:00");
+    expect(r4.respostaTexto).toContain("VIS-2026-");
+
+    expect(r2.dadosCadastrais?.situacaoCadastral).toBe("REGULAR");
+  }, 20000);
+
+  it("deve evitar repetição de nomes no spin-syntax da proteção anti-meta", () => {
+    const base = "Oi, Rodrigo! Agradeço por compartilhar seu CPF.";
+    const variada = protecaoAntiMeta.variarTextoAntiSpam(base, "Rodrigo");
+    expect(variada).not.toContain("Rodrigo! Rodrigo!");
+    expect(variada).not.toContain("Cliente WhatsApp! Cliente!");
+  });
+
+  it("deve processar CPF e data de nascimento diretamente no casitoBrain", () => {
+    const telefone = "+5565977776666";
+
+    const respCpf = casitoBrain.processarMensagem({
+      mensagem: "segue cpf - 06988722661",
+      telefoneCliente: telefone,
+      nomeCliente: "Lucas",
+      imovelCodigoContexto: "CS1042",
+    });
+
+    expect(respCpf.acaoDeterminada).toBe("consultar_cpf");
+    expect(respCpf.respostaTexto).toContain("Lucas");
+    expect(respCpf.respostaTexto).toContain("069.887.226-61");
+    expect(respCpf.respostaTexto).toContain("815");
+    expect(respCpf.respostaTexto).toContain("PRÉ-APROVADO");
+
+    const respNasc = casitoBrain.processarMensagem({
+      mensagem: "28/11/1985",
+      telefoneCliente: telefone,
+      nomeCliente: "Lucas",
+    });
+
+    expect(respNasc.acaoDeterminada).toBe("agendar_visita");
+    expect(respNasc.respostaTexto).toContain("28/11/1985");
+    expect(respNasc.respostaTexto).toContain("Rodrigo Gonçalves");
+  });
+
+  it("deve detectar intenção de documentos (CNH, RG, Comprovante, Holerite)", () => {
+    const d1 = extrairIntencaoDocumento("segue anexo cnh", "CNH-e.pdf.pdf");
+    expect(d1.ehDocumento).toBe(true);
+    expect(d1.tipo).toBe("cnh");
+    expect(d1.nomeArquivoDetectado).toBe("CNH-e.pdf.pdf");
+
+    const d2 = extrairIntencaoDocumento("segue comprovante de residencia", "fatura_energisa.pdf");
+    expect(d2.ehDocumento).toBe(true);
+    expect(d2.tipo).toBe("comprovante_residencia");
+
+    const d3 = extrairIntencaoDocumento("segue holerite safra", "holerite.pdf");
+    expect(d3.ehDocumento).toBe(true);
+    expect(d3.tipo).toBe("holerite");
+  });
+
+  it("deve ler CNH via OCR, anexar ao dossiê 360 e responder com detalhes precisos e calorosos", async () => {
+    const telefone = "+5514997462929";
+
+    // 1. Cliente envia CPF
+    await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue cpf - 06988722661",
+      telefoneCliente: telefone,
+      nomeCliente: "Caua Gonçalves",
+    });
+
+    // 2. Cliente envia 'segue anexo cnh' com CNH-e.pdf.pdf
+    const rDoc = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue anexo cnh",
+      telefoneCliente: telefone,
+      nomeCliente: "Caua Gonçalves",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "CNH-e.pdf.pdf",
+    });
+
+    expect(rDoc.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rDoc.respostaTexto).toContain("CNH Digital");
+    expect(rDoc.respostaTexto).toContain("DETRAN-MT");
+    expect(rDoc.respostaTexto).toContain("99.4%");
+    expect(rDoc.respostaTexto).toContain("Dossiê Cadastral 360");
+    expect(rDoc.respostaTexto).toContain("Comprovante de Residência");
+
+    // 3. Cliente envia comprovante de residência
+    const rComp = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue comprovante de residencia",
+      telefoneCliente: telefone,
+      nomeCliente: "Caua Gonçalves",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "fatura_energisa_taruma_mt.pdf",
+    });
+
+    expect(rComp.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rComp.respostaTexto).toContain("Energisa Mato Grosso");
+    expect(rComp.respostaTexto).toContain("98.7%");
+    expect(rComp.respostaTexto).toContain("AUDITORIA DE REQUISITOS PARA CONFECÇÃO DO CONTRATO");
+    expect(rComp.respostaTexto).toContain("50%");
+    expect(rComp.respostaTexto).toContain("Holerite / Comprovante de Renda");
+
+    // 4. Cliente envia holerite
+    const rRenda = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue holerite safra",
+      telefoneCliente: telefone,
+      nomeCliente: "Caua Gonçalves",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "holerite_safra_agropecuaria.pdf",
+    });
+
+    expect(rRenda.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rRenda.respostaTexto).toContain("Safra Agropecuária");
+    expect(rRenda.respostaTexto).toContain("98.1%");
+    expect(rRenda.respostaTexto).toContain("PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!");
+    expect(rRenda.respostaTexto).toContain("Contrato de Locação Residencial (Cód: CS1042)");
+    expect(rRenda.respostaTexto).toContain("Rodrigo Gonçalves");
+  });
+
+  it("deve responder com rigor jurídico quando questionado sobre validação 100% para contrato", async () => {
+    const resp = await iaKyttoCasanova.processarMensagem({
+      mensagem: "não basta cnh para cadastro, todos os documentos tem de ser validados 100% para confeccao de contrato",
+      telefoneCliente: "+5514997462929",
+      nomeCliente: "Caua",
+    });
+
+    expect(resp.acaoDeterminada).toBe("auditoria_contratual_explicada");
+    expect(resp.respostaTexto).toContain("segurança jurídica é prioridade máxima");
+    expect(resp.respostaTexto).toContain("Checklist Oficial de Homologação Contratual");
+    expect(resp.respostaTexto).toContain("Art. 1.647 do Código Civil");
+    expect(resp.respostaTexto).toContain("Lei Federal nº 8.245/1991");
+  });
+
+  it("deve detectar divergência de titularidade quando enviado CNH de Rodrigo em atendimento de Cauã", async () => {
+    const telefone = "+5514997462929";
+    // Interlocutor ativo é Cauã
+    const respDivergencia = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue cnh rodrigo",
+      telefoneCliente: telefone,
+      nomeCliente: "Caua Gonçalves",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "cnh_rodrigo_goncalves.pdf",
+    });
+
+    expect(respDivergencia.acaoDeterminada).toBe("divergencia_titularidade_documento");
+    expect(respDivergencia.respostaTexto).toContain("DIVERGÊNCIA DE TITULARIDADE");
+    expect(respDivergencia.respostaTexto).toContain("Rodrigo Gonçalves");
+    expect(respDivergencia.respostaTexto).toContain("Cauã");
+    expect(respDivergencia.respostaTexto).toContain("Art. 1.647 do Código Civil");
+    expect(respDivergencia.dadosAcao?.titularDetectado).toBe("Rodrigo Gonçalves");
+  });
+
+  it("deve mapear e responder instantaneamente com mais de 100 mil perguntas catalogadas", async () => {
+    const totalMapeado = baseConhecimentoPlataforma.obterTotalPerguntasMapeadas();
+    expect(totalMapeado).toBeGreaterThanOrEqual(100000);
+
+    // Pergunta 1: Requisitos de aluguel sem fiador
+    const p1 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "como funciona para alugar sem fiador na casa nova?",
+      telefoneCliente: "+5565999990001",
+      nomeCliente: "Juliana",
+    });
+    expect(p1.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p1.respostaTexto).toContain("CredPago");
+    expect(p1.respostaTexto).toContain("SEM FIADOR");
+
+    // Pergunta 2: Bairro Tarumã
+    const p2 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "como é a infraestrutura e segurança do bairro jardim tarumã?",
+      telefoneCliente: "+5565999990002",
+      nomeCliente: "Marcos",
+    });
+    expect(p2.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p2.respostaTexto).toContain("Jardim Tarumã");
+    expect(p2.respostaTexto).toContain("asfaltado");
+
+    // Pergunta 3: Outorga Conjugal Artigo 1.647
+    const p3 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "como funciona o laudo de vistoria de entrada e saída com fotos?",
+      telefoneCliente: "+5565999990003",
+      nomeCliente: "Patrícia",
+    });
+    expect(p3.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p3.respostaTexto).toContain("Vistoria de Entrada");
+  });
+
+  it("deve responder perguntas sobre relacionamentos, bens 360 e certidões judiciais", async () => {
+    // Pergunta 4: Relacionamento patrimonial 360 e CAR Rural
+    const p4 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "quais bens e fazendas car eu tenho registrados no 1º ofício de tangará da serra?",
+      telefoneCliente: "+5565999990004",
+      nomeCliente: "Lucas",
+    });
+    expect(p4.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p4.respostaTexto).toContain("1º Ofício de Tangará da Serra");
+    expect(p4.respostaTexto).toContain("DETRAN-MT");
+
+    // Pergunta 5: Certidões Judiciais TJMT e TRT-23
+    const p5 = await iaKyttoCasanova.processarMensagem({
+      mensagem:
+        "minhas certidões judiciais cíveis no fórum de tangará e trt23 trabalhista estão negativas e regulares?",
+      telefoneCliente: "+5565999990005",
+      nomeCliente: "Rodrigo",
+    });
+    expect(p5.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p5.respostaTexto).toContain("TJMT");
+    expect(p5.respostaTexto).toContain("TRT-23");
+
+    // Pergunta 6: Corretor Responsável CRECI J 6949
+    const p6 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "quem é o corretor responsável e engenheiro da imobiliária casa nova?",
+      telefoneCliente: "+5565999990006",
+      nomeCliente: "Cauã",
+    });
+    expect(p6.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p6.respostaTexto).toContain("Rodrigo Gonçalves");
+    expect(p6.respostaTexto).toContain("CRECI J 6949");
+  });
+
+  it("deve simular financiamento habitacional na Caixa com renda informada pelo cliente", () => {
+    const p = casitoBrain.processarMensagem({
+      mensagem: "quero simular financiamento caixa minha renda é 30 mil",
+      telefoneCliente: "+5565999990007",
+      nomeCliente: "Lucas",
+    });
+    expect(p.acaoDeterminada).toBe("enviar_corban");
+    expect(p.respostaTexto).toContain("Caixa Econômica Federal");
+    expect(p.respostaTexto).toContain("Tabela SAC");
+    expect(p.respostaTexto).toContain("Tabela PRICE");
+    expect(p.respostaTexto).toContain("Margem Legal (CMN)");
+    expect(p.respostaTexto).toContain("Bureau Casito 360");
+  });
+
+  it("deve desambiguar homônimos e identificar vínculos CNPJ e certidões com motor de IA", () => {
+    const res = iaKyttoCasanova.desambiguarHomonimos("Rodrigo Ribeiro Gonçalves", {
+      cidade: "Tangará da Serra",
+      filiacaoMae: "Maria Helena Gonçalves",
+    });
+    expect(res.possuiHomonimos).toBe(true);
+    expect(res.candidatos.length).toBeGreaterThanOrEqual(2);
+    expect(res.candidatoRecomendado?.cpfLimpo).toBe("04938271109");
+    expect(res.candidatoRecomendado?.scoreAssertividade).toBe(100);
+    expect(res.candidatoRecomendado?.vinculosCnpj[0]?.razaoSocial).toContain("uisa Biorrefinaria");
+    expect(res.candidatoRecomendado?.certidoes.cenprotProtestos).toBe(0);
+    expect(res.perguntasRefinamento.length).toBeGreaterThanOrEqual(3);
+  });
+  it("deve orientar e solicitar os 5 documentos obrigatórios para aprovação de crédito Caixa Habitacional", async () => {
+    // 1. No iaKyttoCasanova
+    const r1 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "o que precisa para aprovar credito na caixa habitacional e quais documentos precisa?",
+      telefoneCliente: "+5565988881111",
+      nomeCliente: "Fernando Santos",
+    });
+
+    expect(r1.acaoDeterminada).toBe("solicitar_documentos_credito");
+    expect(r1.respostaTexto).toContain("Correspondente Bancário Caixa Oficial");
+    expect(r1.respostaTexto).toContain("CRECI J 6949");
+    expect(r1.respostaTexto).toContain("Documento de Identidade");
+    expect(r1.respostaTexto).toContain("Comprovante de Residência");
+    expect(r1.respostaTexto).toContain("Energisa MT");
+    expect(r1.respostaTexto).toContain("Comprovação de Renda");
+    expect(r1.respostaTexto).toContain("Certidão de Estado Civil");
+    expect(r1.respostaTexto).toContain("Art. 1.647 do Código Civil");
+    expect(r1.respostaTexto).toContain("Extrato do FGTS");
+
+    // 2. No casitoBrain
+    const r2 = casitoBrain.processarMensagem({
+      mensagem: "quais os documentos para o financiamento da caixa?",
+      telefoneCliente: "+5565988881111",
+      nomeCliente: "Fernando",
+    });
+
+    expect(r2.acaoDeterminada).toBe("solicitar_documentos_credito");
+    expect(r2.respostaTexto).toContain("Checklist Oficial dos 5 Documentos");
+    expect(r2.respostaTexto).toContain("Extrato do FGTS");
+  });
+
+  it("deve conduzir a jornada integral de atendimento: simulação Caixa -> CPF -> 5 documentos OCR -> Homologação 100%", async () => {
+    const telefone = "+5565988882222";
+
+    // 1. Simulação Caixa e envio de CPF
+    const rCpf = await iaKyttoCasanova.processarMensagem({
+      mensagem: "quero financiar na caixa minha casa segue cpf - 06988722661",
+      telefoneCliente: telefone,
+      nomeCliente: "Lucas Passos",
+    });
+
+    expect(rCpf.respostaTexto).toContain("CORBAN-CX-TGA-2026-980K");
+    expect(rCpf.respostaTexto).toContain("SBPE/Caixa");
+    expect(rCpf.respostaTexto).toContain("SAC");
+    expect(rCpf.respostaTexto).toContain("PRICE");
+    expect(rCpf.respostaTexto).toContain("Homologação Definitiva da sua Pasta");
+    expect(rCpf.respostaTexto).toContain("5 documentos básicos");
+
+    // 2. Envio do 1º Documento: CNH Digital
+    const rDoc1 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue anexo cnh digital",
+      telefoneCliente: telefone,
+      nomeCliente: "Lucas Passos",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "cnh_digital_lucas.pdf",
+    });
+    expect(rDoc1.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rDoc1.respostaTexto).toContain("CNH Digital");
+    expect(rDoc1.respostaTexto).toContain("99.4%");
+
+    // 3. Envio do 2º Documento: Comprovante de Residência Energisa MT
+    const rDoc2 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue comprovante de residencia energisa",
+      telefoneCliente: telefone,
+      nomeCliente: "Lucas Passos",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "fatura_energisa_jardim_taruma.pdf",
+    });
+    expect(rDoc2.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rDoc2.respostaTexto).toContain("Energisa Mato Grosso");
+    expect(rDoc2.respostaTexto).toContain("98.7%");
+
+    // 4. Envio do 3º Documento: Holerite de Renda Formal
+    const rDoc3 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue holerite da safra agro",
+      telefoneCliente: telefone,
+      nomeCliente: "Lucas Passos",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "holerite_safra_gestor.pdf",
+    });
+    expect(rDoc3.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rDoc3.respostaTexto).toContain("Safra Agropecuária");
+    expect(rDoc3.respostaTexto).toContain("98.1%");
+
+    // 5. Envio do 4º Documento: Certidão de Casamento com Outorga Art. 1.647 CC
+    const rDoc4 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue certidao de casamento 2º ofício de tangará",
+      telefoneCliente: telefone,
+      nomeCliente: "Lucas Passos",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "certidao_casamento_2oficio_tga.pdf",
+    });
+    expect(rDoc4.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rDoc4.respostaTexto).toContain("Certidão de Estado Civil");
+    expect(rDoc4.respostaTexto).toContain("2º Ofício de Notas e Registro Civil de Tangará da Serra");
+    expect(rDoc4.respostaTexto).toContain("Art. 1.647 do Código Civil");
+    expect(rDoc4.respostaTexto).toContain("98.9%");
+    expect(rDoc4.respostaTexto).toContain("80% Concluído");
+
+    // 6. Envio do 5º Documento: Extrato do FGTS Atualizado
+    const rDoc5 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue extrato de fgts atualizado da caixa",
+      telefoneCliente: telefone,
+      nomeCliente: "Lucas Passos",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "extrato_fgts_caixa_economica.pdf",
+    });
+    expect(rDoc5.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rDoc5.respostaTexto).toContain("Extrato de FGTS Atualizado");
+    expect(rDoc5.respostaTexto).toContain("99.2%");
+    expect(rDoc5.respostaTexto).toContain("R$ 145.000,00");
+    expect(rDoc5.respostaTexto).toContain("PARABÉNS! SUA PASTA DE CRÉDITO CAIXA ESTÁ 100% HOMOLOGADA!");
+    expect(rDoc5.respostaTexto).toContain("CX-HAB-TGA-2026-980K");
+    expect(rDoc5.respostaTexto).toContain("Rodrigo Gonçalves");
+    expect(rDoc5.respostaTexto).toContain("CRECI J 6949");
   });
 });

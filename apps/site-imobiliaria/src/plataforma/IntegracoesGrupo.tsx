@@ -11,6 +11,7 @@ import FerramentasCompetitivasIntegradas from "./FerramentasCompetitivasIntegrad
 import FontesSociaisRegionais from "./FontesSociaisRegionais";
 import { GuiaRequisitosIntegracoes } from "./GuiaRequisitosIntegracoes";
 import HabilitacaoCompras from "./HabilitacaoCompras";
+import HubNovasBasesDados from "./HubNovasBasesDados";
 import MetaLeads from "./MetaLeads";
 import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
 import PainelSaudeFontesTI from "./PainelSaudeFontesTI";
@@ -313,6 +314,7 @@ export default function IntegracoesGrupo() {
       <ProspeccaoEmpresas />
       <MetaLeads />
       <FontesSociaisRegionais />
+      <HubNovasBasesDados />
       <RadarMercado />
       <section className="conexoes-resumo" aria-label="Situação das conexões">
         <div>

@@ -3,6 +3,7 @@ import {
   type EtapaCorban,
   NOMES_ETAPAS_CORBAN,
   type PropostaFinanciamentoCorban,
+  type ResultadoCincoCs,
   simularFinanciamentoCorban,
 } from "@plataforma/mod-credito/corban";
 import {
@@ -18,15 +19,18 @@ import {
   Send,
   Share2,
   ShieldCheck,
-  Zap,
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { requisicao } from "../portal/api";
 
 export default function CorbanEsteira() {
+  const [searchParams] = useSearchParams();
+  const propostaUrlId = searchParams.get("proposta");
   const [propostas, setPropostas] = useState<PropostaFinanciamentoCorban[]>([]);
+  const [modal5Cs, setModal5Cs] = useState<ResultadoCincoCs | null>(null);
+  const [carregando5Cs, setCarregando5Cs] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [propostaSelecionada, setPropostaSelecionada] = useState<PropostaFinanciamentoCorban | null>(null);
@@ -40,21 +44,52 @@ export default function CorbanEsteira() {
   const [aprovandoBanco, setAprovandoBanco] = useState(false);
   const [painelBancosAberto, setPainelBancosAberto] = useState(true);
   const [mensagemSucesso, setMensagemSucesso] = useState("");
+  // Taxa média publicada pelo BCB por banco (servidor), sem taxa escrita no código.
+  const [bancosStatus, setBancosStatus] = useState<
+    Array<{
+      chave: string;
+      nome: string;
+      canal: string;
+      taxaNominalAa: number | null;
+      fonteTaxa: string;
+      cotaMaximaPct: number;
+      comissaoCorbanPct: number;
+    }>
+  >([]);
+  const [referenciaBcb, setReferenciaBcb] = useState<{
+    descricao: string;
+    inicio: string;
+    fim: string;
+    aviso: string;
+  } | null>(null);
+  // Registro de envio ao banco e de retorno do banco: feitos pela equipe, com protocolo e documento do banco.
+  const [modalEnvio, setModalEnvio] = useState<{ banco: keyof typeof BANCOS_CORBAN } | null>(null);
+  const [envio, setEnvio] = useState({ protocoloBanco: "", canal: "" });
+  const [modalRetorno, setModalRetorno] = useState(false);
+  const [retorno, setRetorno] = useState({
+    decisao: "aprovado" as "aprovado" | "recusado" | "exigencia",
+    protocoloBanco: "",
+    evidencia: "",
+    observacao: "",
+    taxaAnualPercent: "",
+  });
 
   // Formulário de Nova Proposta
   const [novaProp, setNovaProp] = useState({
     nomeProponente: "",
     cpfProponente: "",
-    dataNascimento: "1990-01-01",
+    dataNascimento: "",
     telefoneWhatsApp: "",
     email: "",
-    rendaBrutaMensalCentavos: 1200000, // R$ 12.000
+    rendaBrutaMensalCentavos: 0,
     fgtsDisponivelCentavos: 0,
-    codigoImovel: "CA2623",
-    tituloImovel: "Casa Residencial Jardim Europa",
-    bairroImovel: "Jardim Europa",
-    valorImovelCentavos: 60000000, // R$ 600.000
-    valorEntradaCentavos: 12000000, // R$ 120.000 (20%)
+    codigoImovel: "",
+    tituloImovel: "",
+    bairroImovel: "",
+    valorImovelCentavos: 0,
+    valorEntradaCentavos: 0,
+    /** Taxa da proposta do banco (% a.a.). Vazio: usa a taxa média publicada pelo BCB para o banco. */
+    taxaAnualPercent: 0,
     prazoMeses: 360,
     bancoEscolhido: "caixa" as keyof typeof BANCOS_CORBAN,
     sistemaAmortizacao: "SAC" as "SAC" | "PRICE",
@@ -69,7 +104,23 @@ export default function CorbanEsteira() {
     banco: novaProp.bancoEscolhido,
     sistema: novaProp.sistemaAmortizacao,
     fgtsCentavos: novaProp.fgtsDisponivelCentavos,
+    taxaAnualPercent:
+      novaProp.taxaAnualPercent ||
+      bancosStatus.find((b) => b.chave === novaProp.bancoEscolhido)?.taxaNominalAa ||
+      undefined,
   });
+
+  useEffect(() => {
+    requisicao<{
+      bancos: typeof bancosStatus;
+      referencia: typeof referenciaBcb;
+    }>("/corban/bancos-status", undefined, true)
+      .then((r) => {
+        setBancosStatus(r.bancos || []);
+        setReferenciaBcb(r.referencia);
+      })
+      .catch(() => setBancosStatus([]));
+  }, []);
 
   const carregarPropostas = useCallback(async () => {
     setCarregando(true);
@@ -81,16 +132,24 @@ export default function CorbanEsteira() {
         totalVgvFinanciadoCentavos: number;
         totalComissaoCorbanCentavos: number;
       }>("/corban/propostas", undefined, true);
-      setPropostas(res.propostas || []);
-      if (!propostaSelecionada && res.propostas && res.propostas.length > 0) {
-        setPropostaSelecionada(res.propostas[0] || null);
+      const lista = res.propostas || [];
+      setPropostas(lista);
+      if (propostaUrlId) {
+        const achada = lista.find((p) => p.id === propostaUrlId || p.protocoloCorban === propostaUrlId);
+        if (achada) {
+          setPropostaSelecionada(achada);
+          return;
+        }
+      }
+      if (!propostaSelecionada && lista.length > 0) {
+        setPropostaSelecionada(lista[0] || null);
       }
     } catch (e: unknown) {
       setErro((e as Error).message || "Erro ao carregar esteira Corban.");
     } finally {
       setCarregando(false);
     }
-  }, [propostaSelecionada]);
+  }, [propostaSelecionada, propostaUrlId]);
 
   useEffect(() => {
     carregarPropostas();
@@ -104,9 +163,10 @@ export default function CorbanEsteira() {
     }
 
     try {
+      const { taxaAnualPercent, ...dados } = novaProp;
       const res = await requisicao<{ ok: boolean; proposta: PropostaFinanciamentoCorban }>(
         "/corban/propostas",
-        novaProp,
+        { ...dados, ...(taxaAnualPercent > 0 ? { taxaAnualPercent } : {}) },
         true,
       );
 
@@ -130,7 +190,6 @@ export default function CorbanEsteira() {
           propostaId: id,
           novaEtapa: proximaEtapa,
           observacao: `Avanço operacional para ${NOMES_ETAPAS_CORBAN[proximaEtapa]?.titulo || proximaEtapa}`,
-          responsavel: "Operador Casa Nova Corban",
         },
         true,
       );
@@ -145,48 +204,74 @@ export default function CorbanEsteira() {
     }
   }
 
-  async function transmitirAoBanco() {
+  function abrirEnvio(banco?: keyof typeof BANCOS_CORBAN) {
     if (!propostaSelecionada) return;
+    setEnvio({ protocoloBanco: "", canal: "" });
+    setModalEnvio({ banco: banco ?? propostaSelecionada.bancoEscolhido });
+  }
+
+  async function registrarEnvio(e: React.FormEvent) {
+    e.preventDefault();
+    if (!propostaSelecionada || !modalEnvio) return;
     setTransmitindoBanco(true);
     setErro("");
     try {
       const res = await requisicao<{ ok: boolean; proposta: PropostaFinanciamentoCorban; protocoloBanco: string }>(
         "/corban/transmitir-banco",
-        { propostaId: propostaSelecionada.id, banco: propostaSelecionada.bancoEscolhido },
+        { propostaId: propostaSelecionada.id, banco: modalEnvio.banco, ...envio },
         true,
       );
-      if (res.ok && res.proposta) {
-        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
-        setPropostaSelecionada(res.proposta);
-        setMensagemSucesso(`Proposta transmitida com sucesso! Protocolo bancário registrado: ${res.protocoloBanco}`);
-        setTimeout(() => setMensagemSucesso(""), 4500);
-      }
+      setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
+      setPropostaSelecionada(res.proposta);
+      setModalEnvio(null);
+      setModalComparador(false);
+      setMensagemSucesso(`Envio ao banco registrado. Protocolo do banco: ${res.protocoloBanco}`);
+      setTimeout(() => setMensagemSucesso(""), 4500);
     } catch (e: any) {
-      setErro(e.message || "Erro ao transmitir proposta ao banco.");
+      setErro(e.message || "Não foi possível registrar o envio.");
     } finally {
       setTransmitindoBanco(false);
     }
   }
 
-  async function aprovarCreditoBanco() {
+  function abrirRetorno() {
+    if (!propostaSelecionada) return;
+    setRetorno({
+      decisao: "aprovado",
+      protocoloBanco: propostaSelecionada.protocoloBancoOficial ?? "",
+      evidencia: "",
+      observacao: "",
+      taxaAnualPercent: "",
+    });
+    setModalRetorno(true);
+  }
+
+  async function registrarRetorno(e: React.FormEvent) {
+    e.preventDefault();
     if (!propostaSelecionada) return;
     setAprovandoBanco(true);
     setErro("");
     try {
-      const res = await requisicao<{
-        ok: boolean;
-        proposta: PropostaFinanciamentoCorban;
-        parecer: string;
-        hashAprovacaoSha256: string;
-      }>("/corban/aprovar-banco", { propostaId: propostaSelecionada.id }, true);
-      if (res.ok && res.proposta) {
-        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
-        setPropostaSelecionada(res.proposta);
-        setMensagemSucesso("Crédito APROVADO com sucesso no banco! Parecer emitido e contrato liberado.");
-        setTimeout(() => setMensagemSucesso(""), 5000);
-      }
+      const taxa = Number(retorno.taxaAnualPercent.replace(",", "."));
+      const res = await requisicao<{ ok: boolean; proposta: PropostaFinanciamentoCorban; parecer: string }>(
+        "/corban/aprovar-banco",
+        {
+          propostaId: propostaSelecionada.id,
+          decisao: retorno.decisao,
+          protocoloBanco: retorno.protocoloBanco,
+          evidencia: retorno.evidencia,
+          observacao: retorno.observacao,
+          ...(taxa > 0 ? { taxaAnualPercent: taxa } : {}),
+        },
+        true,
+      );
+      setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
+      setPropostaSelecionada(res.proposta);
+      setModalRetorno(false);
+      setMensagemSucesso("Retorno do banco registrado.");
+      setTimeout(() => setMensagemSucesso(""), 4000);
     } catch (e: any) {
-      setErro(e.message || "Erro ao aprovar proposta.");
+      setErro(e.message || "Não foi possível registrar o retorno do banco.");
     } finally {
       setAprovandoBanco(false);
     }
@@ -195,35 +280,35 @@ export default function CorbanEsteira() {
   async function abrirComparadorMultiBancos() {
     if (!propostaSelecionada) return;
     try {
-      const res = await requisicao<{ ok: boolean; comparativo: any[] }>(
+      const res = await requisicao<{ ok: boolean; comparativo: any[]; referencia: typeof referenciaBcb }>(
         "/corban/comparar-bancos",
         { propostaId: propostaSelecionada.id },
         true,
       );
       setDadosComparativo(res.comparativo || []);
+      if (res.referencia) setReferenciaBcb(res.referencia);
       setModalComparador(true);
     } catch (e: any) {
-      setErro(e.message || "Erro ao calcular comparativo multi-bancos.");
+      setErro(e.message || "Não foi possível comparar as taxas agora.");
     }
   }
 
-  async function migrarBancoProposta(novoBanco: keyof typeof BANCOS_CORBAN) {
-    if (!propostaSelecionada) return;
+  async function avaliarRisco5Cs(p: PropostaFinanciamentoCorban) {
+    setCarregando5Cs(true);
+    setErro("");
     try {
-      const res = await requisicao<{ ok: boolean; proposta: PropostaFinanciamentoCorban; protocoloBanco: string }>(
-        "/corban/transmitir-banco",
-        { propostaId: propostaSelecionada.id, banco: novoBanco },
+      const res = await requisicao<{ ok: boolean; avaliacao: ResultadoCincoCs }>(
+        "/corban/avaliar-5cs",
+        { propostaId: p.id },
         true,
       );
-      if (res.ok && res.proposta) {
-        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
-        setPropostaSelecionada(res.proposta);
-        setModalComparador(false);
-        setMensagemSucesso(`Proposta migrada com sucesso para ${BANCOS_CORBAN[novoBanco]?.nome}!`);
-        setTimeout(() => setMensagemSucesso(""), 4000);
+      if (res.ok && res.avaliacao) {
+        setModal5Cs(res.avaliacao);
       }
-    } catch (e: any) {
-      setErro(e.message || "Erro ao migrar banco da proposta.");
+    } catch (err: any) {
+      setErro(err.message || "Erro ao calcular avaliação dos 5 Cs do Crédito.");
+    } finally {
+      setCarregando5Cs(false);
     }
   }
 
@@ -239,41 +324,6 @@ export default function CorbanEsteira() {
       setModalDossie(res.dossie || res);
     } catch (err: any) {
       setErro(err.message || "Erro ao gerar dossiê.");
-    }
-  }
-
-  async function dispararSincronizacaoInterna(p: PropostaFinanciamentoCorban) {
-    setCarregando(true);
-    setErro("");
-    try {
-      const res = await requisicao<{
-        ok: boolean;
-        evento: {
-          id: string;
-          tipo: string;
-          destino: string;
-          sha256Payload: string;
-          criadoEm: string;
-        };
-        mensagem: string;
-      }>(
-        "/corban/sincronizar-evento-interno",
-        {
-          propostaId: p.id,
-          sistemaDestino: "todos",
-          observacao: `Sincronização de crédito habitacional da esteira Corban para os sistemas Nossa Gente e Ultra. Proponente: ${p.nomeProponente}.`,
-        },
-        true,
-      );
-      if (res.ok && res.evento) {
-        setMensagemSucesso(`Evento interno de sincronização '${res.evento.id.slice(0, 8)}' despachado com sucesso!`);
-        setTimeout(() => setMensagemSucesso(""), 4500);
-        carregarPropostas();
-      }
-    } catch (err: unknown) {
-      setErro((err as Error).message || "Erro ao despachar evento interno de sincronização.");
-    } finally {
-      setCarregando(false);
     }
   }
 
@@ -331,37 +381,55 @@ export default function CorbanEsteira() {
           <div className="bancos-painel-topo">
             <div className="bancos-painel-titulo">
               <Building2 size={16} color="#047857" />
-              <strong>Instituições Bancárias Integradas e Homologadas (8 Canais Oficiais Ativos)</strong>
+              <strong>Bancos do correspondente · envio pelo canal de cada banco</strong>
             </div>
-            <span className="badge-certificacao">mTLS · TLS 1.3 · Resolução CMN 4.935</span>
+            <span className="badge-certificacao">
+              {referenciaBcb
+                ? `Taxa média BCB: ${referenciaBcb.inicio.slice(0, 7)}`
+                : "Taxas do Banco Central indisponíveis agora"}
+            </span>
           </div>
           <div className="bancos-grid-cards">
-            {Object.entries(BANCOS_CORBAN).map(([chave, b]) => (
-              <div key={chave} className="banco-card-status">
+            {(bancosStatus.length
+              ? bancosStatus
+              : Object.entries(BANCOS_CORBAN).map(([chave, b]) => ({
+                  chave,
+                  nome: b.nome,
+                  canal: b.canalCorban,
+                  taxaNominalAa: null as number | null,
+                  fonteTaxa: "carregando…",
+                  cotaMaximaPct: b.cotaMaximaFinanciamentoPct,
+                  comissaoCorbanPct: b.comissaoCorbanPct,
+                }))
+            ).map((b) => (
+              <div key={b.chave} className="banco-card-status">
                 <div className="banco-card-topo">
                   <span className="banco-nome-txt">{b.nome}</span>
-                  <span className="status-bolinha-verde" title="Homologado e Ativo em Produção">
-                    ● Ativo
+                  <span title="Sem integração contratada: a equipe envia no canal do banco e registra o protocolo aqui">
+                    envio manual
                   </span>
                 </div>
-                <div className="banco-canal-txt">{b.canalCorban}</div>
+                <div className="banco-canal-txt">{b.canal}</div>
                 <div className="banco-valores-resumo">
                   <div>
-                    <span className="lbl-mini">Taxa Balcão:</span>
-                    <strong>{b.taxaNominalAa}% a.a.</strong>
+                    <span className="lbl-mini">Taxa média BCB:</span>
+                    <strong title={b.fonteTaxa}>
+                      {b.taxaNominalAa === null ? "não publicada" : `${b.taxaNominalAa.toLocaleString("pt-BR")}% a.a.`}
+                    </strong>
                   </div>
                   <div>
-                    <span className="lbl-mini">Cota Máxima:</span>
-                    <strong>{b.cotaMaximaFinanciamentoPct}%</strong>
+                    <span className="lbl-mini">Cota usual:</span>
+                    <strong>{b.cotaMaximaPct}%</strong>
                   </div>
                   <div>
                     <span className="lbl-mini">Comissão:</span>
-                    <strong style={{ color: "#047857" }}>{b.comissaoCorbanPct}%</strong>
+                    <strong>{b.comissaoCorbanPct ? `${b.comissaoCorbanPct}%` : "sem contrato"}</strong>
                   </div>
                 </div>
               </div>
             ))}
           </div>
+          {referenciaBcb && <p className="lbl-mini">{referenciaBcb.aviso}</p>}
         </section>
       )}
 
@@ -545,18 +613,31 @@ export default function CorbanEsteira() {
                     <ExternalLink size={15} /> Ficha Cliente 360
                   </Link>
 
-                  <button
-                    type="button"
-                    className="btn-acao-dossie"
-                    style={{ color: "#6b21a8", borderColor: "#d8b4fe" }}
-                    onClick={() => dispararSincronizacaoInterna(propostaSelecionada)}
-                    title="Dispara sincronização por evento interno entre os sistemas Nossa Gente e Ultra"
-                  >
-                    <Zap size={15} /> Evento Interno
+                  <button type="button" className="btn-acao-comparar" onClick={abrirComparadorMultiBancos}>
+                    <Percent size={15} /> Comparar taxas (BCB)
                   </button>
 
-                  <button type="button" className="btn-acao-comparar" onClick={abrirComparadorMultiBancos}>
-                    <Percent size={15} /> Comparar 7 Bancos
+                  <button
+                    type="button"
+                    className="btn-acao-5cs"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      background: "#047857",
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "6px 12px",
+                      borderRadius: "6px",
+                      fontSize: "0.82rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => avaliarRisco5Cs(propostaSelecionada)}
+                    disabled={carregando5Cs}
+                    title="Avaliar risco de crédito nos 5 Cs (Caráter, Capacidade, Capital, Colateral e Condições)"
+                  >
+                    <ShieldCheck size={15} /> {carregando5Cs ? "Avaliando..." : "Matriz 5 Cs de Risco"}
                   </button>
 
                   <button
@@ -584,38 +665,55 @@ export default function CorbanEsteira() {
 
               {/* CARD DE INTEGRAÇÃO E STATUS BANCÁRIO OFICIAL */}
               <div className="corban-banner-integracao-banco">
-                {propostaSelecionada.statusBanco === "aprovado_banco" ? (
-                  <div className="banner-conteudo aprovado">
+                {propostaSelecionada.statusBanco === "aprovado_banco" ||
+                propostaSelecionada.statusBanco === "recusado_banco" ||
+                propostaSelecionada.statusBanco === "exigencia_banco" ? (
+                  <div
+                    className={`banner-conteudo ${propostaSelecionada.statusBanco === "aprovado_banco" ? "aprovado" : "pendente"}`}
+                  >
                     <div className="banner-icone-box">
-                      <CheckCircle size={24} color="#047857" />
+                      {propostaSelecionada.statusBanco === "aprovado_banco" ? (
+                        <CheckCircle size={24} color="#047857" />
+                      ) : (
+                        <AlertCircle size={24} color="#d97706" />
+                      )}
                     </div>
                     <div className="banner-textos">
                       <div className="banner-titulo-linha">
-                        <strong>Crédito Habitacional APROVADO pelo Banco</strong>
+                        <strong>
+                          {propostaSelecionada.statusBanco === "aprovado_banco"
+                            ? "Aprovado pelo banco (retorno registrado)"
+                            : propostaSelecionada.statusBanco === "recusado_banco"
+                              ? "Recusado pelo banco"
+                              : "Banco pediu exigência"}
+                        </strong>
                         <span className="badge-protocolo-oficial">{propostaSelecionada.protocoloBancoOficial}</span>
                       </div>
-                      <p className="banner-desc">
-                        {propostaSelecionada.parecerAprovacaoBanco ||
-                          `Crédito imobiliário deferido pela mesa de crédito do ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome}. Minuta contratual liberada para emissão, assinatura e registro imobiliário.`}
-                      </p>
-                      <div className="banner-detalhe-rodape">
-                        <span>
-                          Data da Aprovação:{" "}
-                          {propostaSelecionada.dataAprovacaoBanco
-                            ? new Date(propostaSelecionada.dataAprovacaoBanco).toLocaleString("pt-BR")
-                            : "Registrada"}
-                        </span>
-                        <span>· Canal: {BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.canalCorban}</span>
-                      </div>
+                      <p className="banner-desc">{propostaSelecionada.parecerAprovacaoBanco}</p>
+                      {propostaSelecionada.retornoBanco && (
+                        <div className="banner-detalhe-rodape">
+                          <span>
+                            Registrado por {propostaSelecionada.retornoBanco.registradoPor} em{" "}
+                            {new Date(propostaSelecionada.retornoBanco.em).toLocaleString("pt-BR")}
+                          </span>
+                          <span>· Documento: {propostaSelecionada.retornoBanco.evidencia}</span>
+                        </div>
+                      )}
                     </div>
                     <div className="banner-botoes">
-                      <button
-                        type="button"
-                        className="btn-ver-carta-aprovacao"
-                        onClick={() => setModalCartaAprovacao(true)}
-                      >
-                        <FileText size={15} /> Carta de Aprovação
-                      </button>
+                      {propostaSelecionada.statusBanco === "aprovado_banco" ? (
+                        <button
+                          type="button"
+                          className="btn-ver-carta-aprovacao"
+                          onClick={() => setModalCartaAprovacao(true)}
+                        >
+                          <FileText size={15} /> Resumo da aprovação
+                        </button>
+                      ) : (
+                        <button type="button" className="btn-confirmar-aprovacao" onClick={abrirRetorno}>
+                          <FileCheck size={15} /> Registrar novo retorno
+                        </button>
+                      )}
                     </div>
                   </div>
                 ) : propostaSelecionada.statusBanco === "transmitido_banco" ? (
@@ -625,22 +723,18 @@ export default function CorbanEsteira() {
                     </div>
                     <div className="banner-textos">
                       <div className="banner-titulo-linha">
-                        <strong>Proposta Transmitida ao Banco (Em Análise de Risco / SCR)</strong>
+                        <strong>Enviada ao banco, aguardando retorno</strong>
                         <span className="badge-protocolo-oficial">{propostaSelecionada.protocoloBancoOficial}</span>
                       </div>
                       <p className="banner-desc">
-                        Dossiê do proponente e dados do imóvel em processamento no canal{" "}
-                        {BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.canalCorban}.
+                        {propostaSelecionada.envioBanco
+                          ? `Enviada por ${propostaSelecionada.envioBanco.registradoPor} em ${new Date(propostaSelecionada.envioBanco.em).toLocaleString("pt-BR")} (canal: ${propostaSelecionada.envioBanco.canal}).`
+                          : `Canal: ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.canalCorban}.`}
                       </p>
                     </div>
                     <div className="banner-botoes">
-                      <button
-                        type="button"
-                        className="btn-confirmar-aprovacao"
-                        onClick={aprovarCreditoBanco}
-                        disabled={aprovandoBanco}
-                      >
-                        <Zap size={15} /> {aprovandoBanco ? "Processando..." : "Confirmar Aprovação"}
+                      <button type="button" className="btn-confirmar-aprovacao" onClick={abrirRetorno}>
+                        <FileCheck size={15} /> Registrar retorno do banco
                       </button>
                     </div>
                   </div>
@@ -651,32 +745,20 @@ export default function CorbanEsteira() {
                     </div>
                     <div className="banner-textos">
                       <div className="banner-titulo-linha">
-                        <strong>Pronto para Transmissão ao Banco Parceiro</strong>
+                        <strong>Ainda não enviada ao banco</strong>
                         <span className="badge-canal-banco">
                           {BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome}
                         </span>
                       </div>
                       <p className="banner-desc">
-                        Simulação e documentos qualificados. Transmita os dados via API para abertura de protocolo ou
-                        confirme a aprovação de crédito na esteira.
+                        Envie a proposta no canal do banco (
+                        {BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.canalCorban}) e registre aqui o protocolo
+                        que o banco devolver. Não há integração automática contratada.
                       </p>
                     </div>
                     <div className="banner-botoes">
-                      <button
-                        type="button"
-                        className="btn-transmitir-api"
-                        onClick={transmitirAoBanco}
-                        disabled={transmitindoBanco}
-                      >
-                        <Send size={15} /> {transmitindoBanco ? "Transmitindo..." : "Transmitir ao Banco"}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-confirmar-aprovacao"
-                        onClick={aprovarCreditoBanco}
-                        disabled={aprovandoBanco}
-                      >
-                        <Zap size={15} /> {aprovandoBanco ? "Aprovando..." : "Aprovar Imediato"}
+                      <button type="button" className="btn-transmitir-api" onClick={() => abrirEnvio()}>
+                        <Send size={15} /> Registrar envio ao banco
                       </button>
                     </div>
                   </div>
@@ -858,12 +940,136 @@ export default function CorbanEsteira() {
       </div>
 
       {/* Modal de Comparativo Multi-Bancos */}
+      {modalEnvio && propostaSelecionada && (
+        <div className="modal-formulario-overlay">
+          <form className="modal-formulario-card" onSubmit={registrarEnvio} aria-label="Registrar envio ao banco">
+            <header className="modal-formulario-header">
+              <h3>Registrar envio ao {BANCOS_CORBAN[modalEnvio.banco]?.nome}</h3>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalEnvio(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <p className="lbl-mini">
+                Envie a proposta no canal do banco ({BANCOS_CORBAN[modalEnvio.banco]?.canalCorban}) e copie aqui o
+                protocolo que ele devolveu.
+              </p>
+              <label className="form-campo">
+                <span className="corban-label-txt">Protocolo do banco</span>
+                <input
+                  className="form-input"
+                  required
+                  minLength={4}
+                  value={envio.protocoloBanco}
+                  onChange={(e) => setEnvio((v) => ({ ...v, protocoloBanco: e.target.value }))}
+                />
+              </label>
+              <label className="form-campo">
+                <span className="corban-label-txt">Canal usado (opcional)</span>
+                <input
+                  className="form-input"
+                  placeholder={BANCOS_CORBAN[modalEnvio.banco]?.canalCorban}
+                  value={envio.canal}
+                  onChange={(e) => setEnvio((v) => ({ ...v, canal: e.target.value }))}
+                />
+              </label>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalEnvio(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn-transmitir-api" disabled={transmitindoBanco}>
+                <Send size={15} /> {transmitindoBanco ? "Registrando..." : "Registrar envio"}
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
+
+      {modalRetorno && propostaSelecionada && (
+        <div className="modal-formulario-overlay">
+          <form className="modal-formulario-card" onSubmit={registrarRetorno} aria-label="Registrar retorno do banco">
+            <header className="modal-formulario-header">
+              <h3>Registrar retorno do {BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome}</h3>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalRetorno(false)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <label className="form-campo">
+                <span className="corban-label-txt">Decisão do banco</span>
+                <select
+                  className="form-input"
+                  value={retorno.decisao}
+                  onChange={(e) => setRetorno((v) => ({ ...v, decisao: e.target.value as typeof v.decisao }))}
+                >
+                  <option value="aprovado">Aprovado</option>
+                  <option value="exigencia">Exigência (pendência)</option>
+                  <option value="recusado">Recusado</option>
+                </select>
+              </label>
+              <label className="form-campo">
+                <span className="corban-label-txt">Protocolo do banco</span>
+                <input
+                  className="form-input"
+                  required
+                  minLength={4}
+                  value={retorno.protocoloBanco}
+                  onChange={(e) => setRetorno((v) => ({ ...v, protocoloBanco: e.target.value }))}
+                />
+              </label>
+              <label className="form-campo">
+                <span className="corban-label-txt">Documento do banco que comprova</span>
+                <input
+                  className="form-input"
+                  required
+                  minLength={3}
+                  placeholder="Ex.: carta de crédito nº…, e-mail de dd/mm, tela do SIOPI"
+                  value={retorno.evidencia}
+                  onChange={(e) => setRetorno((v) => ({ ...v, evidencia: e.target.value }))}
+                />
+              </label>
+              <label className="form-campo">
+                <span className="corban-label-txt">O que o banco informou</span>
+                <textarea
+                  className="form-input"
+                  required
+                  minLength={10}
+                  rows={3}
+                  value={retorno.observacao}
+                  onChange={(e) => setRetorno((v) => ({ ...v, observacao: e.target.value }))}
+                />
+              </label>
+              {retorno.decisao === "aprovado" && (
+                <label className="form-campo">
+                  <span className="corban-label-txt">Taxa aprovada (% a.a., opcional)</span>
+                  <input
+                    className="form-input"
+                    inputMode="decimal"
+                    value={retorno.taxaAnualPercent}
+                    onChange={(e) => setRetorno((v) => ({ ...v, taxaAnualPercent: e.target.value }))}
+                  />
+                </label>
+              )}
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalRetorno(false)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn-confirmar-aprovacao" disabled={aprovandoBanco}>
+                <FileCheck size={15} /> {aprovandoBanco ? "Registrando..." : "Registrar retorno"}
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
+
       {modalComparador && (
         <div className="modal-formulario-overlay">
           <div className="modal-formulario-card extra-largo">
             <header className="modal-formulario-header">
               <div>
-                <h3>Comparativo Multi-Bancos Habitacional (7 Instituições)</h3>
+                <h3>Comparativo pela taxa média publicada no Banco Central</h3>
                 <p style={{ margin: "4px 0 0", fontSize: "0.85rem", color: "#64748B" }}>
                   Proponente: <strong>{propostaSelecionada?.nomeProponente}</strong> · Financiamento de{" "}
                   <strong>
@@ -885,7 +1091,7 @@ export default function CorbanEsteira() {
                   <tr>
                     <th>Instituição Bancária</th>
                     <th>Canal Oficial</th>
-                    <th>Taxa Nominal</th>
+                    <th>Taxa média BCB</th>
                     <th>1ª Parcela (SAC)</th>
                     <th>Última Parcela</th>
                     <th>DTI (Renda)</th>
@@ -898,33 +1104,43 @@ export default function CorbanEsteira() {
                     <tr key={c.chave} className={c.bancoAtual ? "linha-destaque-banco-atual" : ""}>
                       <td>
                         <strong>{c.nome}</strong>
-                        {i === 0 && <span className="badge-menor-parcela">★ Menor Parcela</span>}
+                        {i === 0 && c.parcelaInicialCentavos !== null && (
+                          <span className="badge-menor-parcela">★ Menor parcela estimada</span>
+                        )}
                         {c.bancoAtual && <span className="badge-banco-atual">Banco Atual</span>}
                       </td>
                       <td style={{ fontSize: "0.8rem", color: "#64748B" }}>{c.canal}</td>
-                      <td>
-                        <strong>{c.taxaNominalAa}% a.a.</strong>
+                      <td title={c.fonteTaxa}>
+                        <strong>{c.taxaNominalAa === null ? "não publicada" : `${c.taxaNominalAa}% a.a.`}</strong>
                       </td>
                       <td>
                         <strong style={{ color: "#047857" }}>
-                          {(c.parcelaInicialCentavos / 100).toLocaleString("pt-BR", {
-                            style: "currency",
-                            currency: "BRL",
-                          })}
+                          {c.parcelaInicialCentavos === null
+                            ? "—"
+                            : (c.parcelaInicialCentavos / 100).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
                         </strong>
                       </td>
                       <td>
-                        {(c.parcelaFinalCentavos / 100).toLocaleString("pt-BR", {
-                          style: "currency",
-                          currency: "BRL",
-                        })}
+                        {c.parcelaFinalCentavos === null
+                          ? "—"
+                          : (c.parcelaFinalCentavos / 100).toLocaleString("pt-BR", {
+                              style: "currency",
+                              currency: "BRL",
+                            })}
                       </td>
                       <td>
-                        <span
-                          style={{ color: c.comprometimentoRendaPct <= 30 ? "#047857" : "#B91C1C", fontWeight: 700 }}
-                        >
-                          {c.comprometimentoRendaPct}%
-                        </span>
+                        {c.comprometimentoRendaPct === null ? (
+                          "—"
+                        ) : (
+                          <span
+                            style={{ color: c.comprometimentoRendaPct <= 30 ? "#047857" : "#B91C1C", fontWeight: 700 }}
+                          >
+                            {c.comprometimentoRendaPct}%
+                          </span>
+                        )}
                       </td>
                       <td>
                         <span style={{ fontWeight: 700, color: "#B45309" }}>
@@ -939,12 +1155,8 @@ export default function CorbanEsteira() {
                         {c.bancoAtual ? (
                           <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#047857" }}>✓ Selecionado</span>
                         ) : (
-                          <button
-                            type="button"
-                            className="btn-migrar-banco"
-                            onClick={() => migrarBancoProposta(c.chave)}
-                          >
-                            Migrar Proposta
+                          <button type="button" className="btn-migrar-banco" onClick={() => abrirEnvio(c.chave)}>
+                            Registrar envio a este banco
                           </button>
                         )}
                       </td>
@@ -952,6 +1164,11 @@ export default function CorbanEsteira() {
                   ))}
                 </tbody>
               </table>
+              {referenciaBcb && (
+                <p className="lbl-mini">
+                  Fonte: {referenciaBcb.descricao}, {referenciaBcb.inicio} a {referenciaBcb.fim}. {referenciaBcb.aviso}
+                </p>
+              )}
             </div>
 
             <footer className="modal-form-rodape">
@@ -968,7 +1185,7 @@ export default function CorbanEsteira() {
         <div className="modal-formulario-overlay">
           <div className="modal-formulario-card largo">
             <header className="modal-formulario-header">
-              <h3>Carta Oficial de Aprovação de Crédito Imobiliário</h3>
+              <h3>Resumo da aprovação registrada</h3>
               <button type="button" className="btn-fechar-modal" onClick={() => setModalCartaAprovacao(false)}>
                 &times;
               </button>
@@ -983,13 +1200,14 @@ export default function CorbanEsteira() {
                 </div>
                 <div className="carta-selo-aprovado">
                   <ShieldCheck size={36} color="#047857" />
-                  <strong>CRÉDITO APROVADO</strong>
+                  <strong>APROVADO PELO BANCO</strong>
+                  <span className="lbl-mini">conforme retorno registrado</span>
                 </div>
               </div>
 
               <div className="carta-dados-bloco">
                 <div className="carta-item">
-                  <span className="corban-label-txt">Protocolo de Homologação:</span>
+                  <span className="corban-label-txt">Protocolo do banco:</span>
                   <strong>{propostaSelecionada.protocoloBancoOficial || propostaSelecionada.protocoloCorban}</strong>
                 </div>
                 <div className="carta-item">
@@ -1072,27 +1290,27 @@ export default function CorbanEsteira() {
               </div>
 
               <div className="carta-parecer-box">
-                <strong>Parecer da Mesa de Crédito:</strong>
-                <p>
-                  {propostaSelecionada.parecerAprovacaoBanco ||
-                    "Crédito imobiliário plenamente aprovado. O proponente atende a todas as exigências cadastrais, score de crédito e capacidade econômico-financeira estabelecidas pelo Banco Central do Brasil. Minuta contratual autorizada."}
+                <strong>Retorno do banco:</strong>
+                <p>{propostaSelecionada.parecerAprovacaoBanco}</p>
+                <p className="lbl-mini">
+                  Documento interno do correspondente. O documento que vale é a carta ou o contrato emitido pelo banco
+                  {propostaSelecionada.retornoBanco ? ` (${propostaSelecionada.retornoBanco.evidencia})` : ""}.
                 </p>
               </div>
 
-              <div className="carta-rodape-autenticidade">
-                <div>
-                  <span className="corban-label-txt">Hash Criptográfico de Autenticidade (SHA-256):</span>
-                  <code>
-                    {propostaSelecionada.dossieProbatorioHashSha256 ||
-                      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
-                  </code>
+              {propostaSelecionada.dossieProbatorioHashSha256 && (
+                <div className="carta-rodape-autenticidade">
+                  <div>
+                    <span className="corban-label-txt">Hash do dossiê (SHA-256):</span>
+                    <code>{propostaSelecionada.dossieProbatorioHashSha256}</code>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             <footer className="modal-form-rodape">
               <button type="button" className="btn-corban-secundario" onClick={() => window.print()}>
-                <Printer size={15} /> Imprimir Carta A4
+                <Printer size={15} /> Imprimir resumo
               </button>
               <a
                 href={`https://wa.me/55${propostaSelecionada.telefoneWhatsApp.replace(/\D/g, "")}?text=${encodeURIComponent(
@@ -1137,10 +1355,29 @@ export default function CorbanEsteira() {
                     >
                       {Object.entries(BANCOS_CORBAN).map(([chave, b]) => (
                         <option key={chave} value={chave}>
-                          {b.nome} ({b.taxaNominalAa}% a.a. · Comiss: {b.comissaoCorbanPct}%)
+                          {b.nome}
+                          {(() => {
+                            const t = bancosStatus.find((x) => x.chave === chave)?.taxaNominalAa;
+                            return t ? ` (média BCB ${t.toLocaleString("pt-BR")}% a.a.)` : "";
+                          })()}
                         </option>
                       ))}
                     </select>
+                  </label>
+
+                  <label className="form-campo">
+                    <span className="corban-label-txt">Taxa da proposta do banco (% a.a.)</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      className="form-input"
+                      placeholder="vazio: média publicada pelo BCB"
+                      value={novaProp.taxaAnualPercent || ""}
+                      onChange={(e) =>
+                        setNovaProp((prev) => ({ ...prev, taxaAnualPercent: Number(e.target.value) || 0 }))
+                      }
+                    />
                   </label>
 
                   <label className="form-campo">
@@ -1293,7 +1530,11 @@ export default function CorbanEsteira() {
                       <span>Comprometimento Renda:</span>
                       <strong style={{ color: simulacaoAoVivo.aprovacaoPrevia ? "#047857" : "#B91C1C" }}>
                         {simulacaoAoVivo.comprometimentoRendaPct}%{" "}
-                        {simulacaoAoVivo.aprovacaoPrevia ? "(Elegível)" : "(Acima do limite)"}
+                        {simulacaoAoVivo.aprovacaoPrevia
+                          ? "(dentro de 30%)"
+                          : simulacaoAoVivo.parcelaInicialCentavos
+                            ? "(acima de 30%)"
+                            : `(${simulacaoAoVivo.motivoReprovacao ?? "sem taxa"})`}
                       </strong>
                     </div>
                     <div>
@@ -1318,6 +1559,344 @@ export default function CorbanEsteira() {
                 </button>
               </footer>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal da Avaliação dos 5 Cs do Crédito Imobiliário */}
+      {modal5Cs && (
+        <div className="modal-formulario-overlay">
+          <div
+            className="modal-formulario-card extra-largo"
+            style={{ maxWidth: 840, maxHeight: "90vh", overflowY: "auto" }}
+          >
+            <header
+              className="modal-formulario-header"
+              style={{ borderBottom: "1px solid #e2e8f0", paddingBottom: 12 }}
+            >
+              <div>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    background: "#ecfdf5",
+                    color: "#047857",
+                    padding: "2px 8px",
+                    borderRadius: 4,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    marginBottom: 4,
+                  }}
+                >
+                  <ShieldCheck size={13} />
+                  Mesa de Crédito Imobiliário Multi-Bancos · Resoluções CMN 3.954 e 4.935
+                </div>
+                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                  Matriz de Avaliação dos 5 Cs do Crédito
+                </h3>
+                <span style={{ fontSize: 12, color: "#64748b" }}>
+                  Protocolo: <strong>{modal5Cs.protocoloAvaliacao}</strong> · Proponente:{" "}
+                  <strong>{modal5Cs.nomeProponente}</strong> ({modal5Cs.cpfMascarado})
+                </span>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModal5Cs(null)}>
+                &times;
+              </button>
+            </header>
+
+            <div className="modal-form-corpo" style={{ paddingTop: 16 }}>
+              {/* Box Principal de Rating & Parecer */}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "180px 1fr",
+                  gap: 16,
+                  background: "#f8fafc",
+                  padding: 16,
+                  borderRadius: 8,
+                  border: "1px solid #e2e8f0",
+                  marginBottom: 20,
+                }}
+              >
+                <div
+                  style={{
+                    textAlign: "center",
+                    borderRight: "1px solid #cbd5e1",
+                    paddingRight: 16,
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "center",
+                  }}
+                >
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                    Rating Risco
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 36,
+                      fontWeight: 900,
+                      color:
+                        modal5Cs.rating === "AAA" || modal5Cs.rating === "AA"
+                          ? "#047857"
+                          : modal5Cs.rating === "A"
+                            ? "#0284c7"
+                            : "#d97706",
+                      lineHeight: 1.1,
+                      margin: "4px 0",
+                    }}
+                  >
+                    {modal5Cs.rating}
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>
+                    Score: {modal5Cs.scoreConsolidado} / 1000
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 6,
+                      display: "inline-block",
+                      padding: "3px 8px",
+                      borderRadius: 12,
+                      fontSize: 10,
+                      fontWeight: 800,
+                      background: modal5Cs.decisaoRecomendada.includes("aprovado") ? "#dcfce7" : "#fee2e2",
+                      color: modal5Cs.decisaoRecomendada.includes("aprovado") ? "#166534" : "#991b1b",
+                    }}
+                  >
+                    {modal5Cs.decisaoRecomendada.toUpperCase().replace("_", " ")}
+                  </div>
+                </div>
+                <div>
+                  <h4
+                    style={{
+                      margin: "0 0 6px",
+                      fontSize: 13,
+                      fontWeight: 700,
+                      color: "#1e293b",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <CheckCircle size={15} color="#047857" /> Parecer Oficial da Mesa de Crédito
+                  </h4>
+                  <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "#334155" }}>
+                    {modal5Cs.parecerMesaCredito}
+                  </p>
+                </div>
+              </div>
+
+              {/* Indicadores Prudenciais (DTI & LTV) */}
+              <h4 style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", margin: "0 0 10px" }}>
+                Indicadores Prudenciais (Regulamentação Bacen & CMN)
+              </h4>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 20 }}>
+                <div
+                  style={{ background: "#f8fafc", padding: "10px 12px", borderRadius: 6, border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: 11, color: "#64748b" }}>Comprometimento Renda (DTI)</div>
+                  <div
+                    style={{
+                      fontSize: 16,
+                      fontWeight: 800,
+                      color: modal5Cs.indicadores.dtiComprometimentoPct <= 30 ? "#047857" : "#dc2626",
+                    }}
+                  >
+                    {modal5Cs.indicadores.dtiComprometimentoPct.toFixed(1)}%
+                  </div>
+                  <div style={{ fontSize: 10, color: "#64748b" }}>Teto prudencial Bacen: 30,0%</div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "10px 12px", borderRadius: 6, border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: 11, color: "#64748b" }}>Relação Empréstimo / Valor (LTV)</div>
+                  <div
+                    style={{
+                      fontSize: 16,
+                      fontWeight: 800,
+                      color: modal5Cs.indicadores.ltvFinanciamentoPct <= 80 ? "#047857" : "#dc2626",
+                    }}
+                  >
+                    {modal5Cs.indicadores.ltvFinanciamentoPct.toFixed(1)}%
+                  </div>
+                  <div style={{ fontSize: 10, color: "#64748b" }}>Teto máximo permitido: 80,0%</div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "10px 12px", borderRadius: 6, border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: 11, color: "#64748b" }}>Folga Mensal na Renda</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#047857" }}>
+                    {((modal5Cs.indicadores.folgaMensalCentavos || 0) / 100).toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#64748b" }}>Margem livre para subsistência</div>
+                </div>
+              </div>
+
+              {/* Detalhamento dos 5 Pilares */}
+              <h4 style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", margin: "0 0 10px" }}>
+                Os 5 Cs do Crédito Imobiliário (Detalhamento Ponderado)
+              </h4>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+                {modal5Cs.dimensoes.map((d) => {
+                  const dimId = d.dimensao || d.chave;
+                  const dimNome = d.nome || d.titulo;
+                  const dimPeso = d.pesoPct ?? Math.round(d.peso / 10);
+                  const dimScore = d.score ?? Math.round((d.pontos / (d.peso || 1)) * 100);
+                  const dimPonderado = d.scorePonderado ?? d.pontos / 10;
+                  return (
+                    <div
+                      key={dimId}
+                      style={{
+                        background: "#ffffff",
+                        padding: "12px 14px",
+                        borderRadius: 8,
+                        border: "1px solid #e2e8f0",
+                        boxShadow: "0 1px 2px rgba(0,0,0,0.02)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: 6,
+                        }}
+                      >
+                        <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                          {dimNome}{" "}
+                          <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>(Peso: {dimPeso}%)</span>
+                        </strong>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              fontWeight: 700,
+                              background:
+                                d.status === "excelente"
+                                  ? "#dcfce7"
+                                  : d.status === "adequado"
+                                    ? "#e0f2fe"
+                                    : d.status === "atencao"
+                                      ? "#fef3c7"
+                                      : "#fee2e2",
+                              color:
+                                d.status === "excelente"
+                                  ? "#166534"
+                                  : d.status === "adequado"
+                                    ? "#0369a1"
+                                    : d.status === "atencao"
+                                      ? "#92400e"
+                                      : "#991b1b",
+                            }}
+                          >
+                            {d.status.toUpperCase()}
+                          </span>
+                          <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                            {dimScore} / 100{" "}
+                            <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>
+                              ({dimPonderado.toFixed(1)} pts)
+                            </span>
+                          </strong>
+                        </div>
+                      </div>
+                      {/* Barra de progresso */}
+                      <div
+                        style={{
+                          height: 6,
+                          background: "#e2e8f0",
+                          borderRadius: 3,
+                          overflow: "hidden",
+                          marginBottom: 8,
+                        }}
+                      >
+                        <div
+                          style={{
+                            height: "100%",
+                            width: `${dimScore}%`,
+                            background:
+                              dimScore >= 80
+                                ? "#059669"
+                                : dimScore >= 60
+                                  ? "#0284c7"
+                                  : dimScore >= 40
+                                    ? "#d97706"
+                                    : "#dc2626",
+                          }}
+                        />
+                      </div>
+                      <p style={{ margin: "0 0 6px", fontSize: 12, color: "#475569" }}>{d.motivo}</p>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                        {d.evidencias.map((ev) => (
+                          <span
+                            key={`${dimId}-${ev}`}
+                            style={{
+                              background: "#f1f5f9",
+                              color: "#334155",
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              fontSize: 10,
+                            }}
+                          >
+                            {ev}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Auditoria Criptográfica SHA-256 */}
+              <div
+                style={{
+                  background: "#f8fafc",
+                  padding: "10px 14px",
+                  borderRadius: 6,
+                  border: "1px solid #e2e8f0",
+                  marginBottom: 16,
+                }}
+              >
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Auditoria de Conformidade Regulatória & Integridade Criptográfica
+                </div>
+                <div
+                  style={{
+                    fontSize: 10,
+                    fontFamily: "monospace",
+                    color: "#0f172a",
+                    wordBreak: "break-all",
+                    marginBottom: 4,
+                  }}
+                >
+                  SHA-256: {modal5Cs.auditoriaSeguranca.hashSha256}
+                </div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>
+                  {modal5Cs.auditoriaSeguranca.enquadramentoLegal} · {modal5Cs.auditoriaSeguranca.normativaBacen}
+                </div>
+              </div>
+
+              <footer
+                className="modal-form-rodape"
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+              >
+                <button
+                  type="button"
+                  className="btn-corban-secundario"
+                  onClick={() => window.print()}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                >
+                  <Printer size={15} /> Imprimir / Salvar Parecer (PDF)
+                </button>
+                <button type="button" className="btn-corban-primario" onClick={() => setModal5Cs(null)}>
+                  Fechar Avaliação
+                </button>
+              </footer>
+            </div>
           </div>
         </div>
       )}

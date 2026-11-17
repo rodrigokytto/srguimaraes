@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import "./grupo.css";
 import "./inteligencia-construtora.css";
 
 const GrafoCadastroInicial = lazy(() => import("./GrafoCadastroInicial"));
@@ -56,8 +57,8 @@ export default function CadastroInicial() {
     }
   }
   return (
-    <section className="grupo-cartao" aria-label="Cadastro inicial">
-      <h2>Cadastro inicial</h2>
+    <section className="grupo-cartao" aria-label="Qualificação regional">
+      <h2>Qualificação regional</h2>
       <p>
         Registros para qualificação na região. Um cadastro ainda precisa ser confirmado antes de ser tratado como
         cliente, proprietário, comprador ou responsável por uma obra.

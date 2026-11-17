@@ -172,7 +172,7 @@ export default function InteligenciaConstrutora() {
         <nav className="ict-abas" aria-label="Visões da inteligência">
           {(
             [
-              ["demanda", "⚡ Nascimento da Demanda & IA no GCP"],
+              ["demanda", "⚡ Nascimento da Demanda & IA Kytto"],
               ["executivo", "📊 Inteligência de Custos SINAPI & IA"],
               ["visao", "Decisões e comparativos"],
               ["grafo", "Grafo da construtora"],
@@ -955,7 +955,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
 1. **Disparar Lote de Aço CA-50 no Comprador Inteligente IA:** Fechar pacote antecipado para as próximas 3 obras com a Distribuidora Regional Tangará / ArcelorMittal (economia estimada de R$ 8.200).
 2. **Agendamento Preventivo de Agregados (48h):** Programar carga fechada de 14m³ na Pedreira Parecis para evitar paradas na concretagem das fundações.
 3. **Escrituração Fiscal 100% Homologada:** Garantir que todas as NF-es emitidas utilizem o CFOP 1.102/2.102 e passem pelo validador Módulo 11 da SEFAZ-MT sem risco de glosa.`,
-        modeloUtilizado: "Google Gemini 2.5 Flash (GCP Multi-LLM Orchestrator)",
+        modeloUtilizado: "Google Gemini 2.5 Flash (Nuvem Kytto Multi-LLM Orchestrator)",
         tempoRespostaMs: 1240,
         geradoEm: new Date().toISOString(),
       });

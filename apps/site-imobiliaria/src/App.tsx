@@ -96,6 +96,7 @@ const GestaoBoletosCobrancas = lazy(() => import("./plataforma/GestaoBoletosCobr
 const CorbanEsteira = lazy(() => import("./plataforma/CorbanEsteira"));
 const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const InteligenciaConstrutora = lazy(() => import("./plataforma/InteligenciaConstrutora"));
+const CadastroInicial = lazy(() => import("./plataforma/CadastroInicial"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
@@ -105,6 +106,7 @@ const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
 const AtendimentoIaSuperHumana = lazy(() => import("./plataforma/AtendimentoIaSuperHumana"));
+const WhatsappFilaTrex = lazy(() => import("./plataforma/WhatsappFilaTrex"));
 const Documentos = lazy(() => import("./plataforma/Documentos"));
 const AnaliseCredito = lazy(() => import("./plataforma/AnaliseCredito"));
 const Cerebro = lazy(() => import("./plataforma/Cerebro"));
@@ -157,6 +159,22 @@ function SitePublico() {
 export function App() {
   return (
     <Routes>
+      <Route
+        path="/admin/whatsapp-fila"
+        element={
+          <Suspense fallback={espera}>
+            <WhatsappFilaTrex />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/whatsapp-fila"
+        element={
+          <Suspense fallback={espera}>
+            <WhatsappFilaTrex />
+          </Suspense>
+        }
+      />
       <Route
         path="/fornecedor/cotacao"
         element={
@@ -397,6 +415,14 @@ export function App() {
           }
         />
         <Route
+          path="cliente-360/qualificacao-regional"
+          element={
+            <Suspense fallback={espera}>
+              <CadastroInicial />
+            </Suspense>
+          }
+        />
+        <Route
           path="construtora/inteligencia"
           element={
             <Suspense fallback={espera}>
@@ -573,6 +599,14 @@ export function App() {
           }
         />
         <Route
+          path="whatsapp-fila"
+          element={
+            <Suspense fallback={espera}>
+              <WhatsappFilaTrex />
+            </Suspense>
+          }
+        />
+        <Route
           path="atendimento-ia"
           element={
             <Suspense fallback={espera}>
@@ -725,6 +759,14 @@ export function App() {
           }
         />
         <Route
+          path="erp"
+          element={
+            <Suspense fallback={espera}>
+              <ErpKyttoMultiModulo />
+            </Suspense>
+          }
+        />
+        <Route
           path="resolve"
           element={
             <Suspense fallback={espera}>
@@ -748,14 +790,12 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="erp"
-          element={
-            <Suspense fallback={espera}>
-              <ErpKyttoMultiModulo />
-            </Suspense>
-          }
-        />
+        <Route path="loja" element={<Navigate to="/plataforma/loja-resolve" replace />} />
+        <Route path="loja-publica" element={<Navigate to="/plataforma/loja-resolve" replace />} />
+        <Route path="resolve-casanova" element={<Navigate to="/plataforma/loja-resolve" replace />} />
+        <Route path="resolve_casanova" element={<Navigate to="/plataforma/loja-resolve" replace />} />
+        <Route path="tecnico" element={<Navigate to="/plataforma/resolve/tecnico" replace />} />
+        <Route path="app-tecnico" element={<Navigate to="/plataforma/resolve/tecnico" replace />} />
         <Route
           path="financeiro"
           element={

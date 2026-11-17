@@ -58,6 +58,8 @@ import { TrilhaDeMigalhas } from "../componentes/TrilhaDeMigalhas.tsx";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores.ts";
+import { AssinaturaIcpContrato } from "./AssinaturaIcpContrato";
+import { PainelGcpReal } from "./PainelGcpReal";
 import "./comprador-inteligente.css";
 
 type Pedido = Awaited<ReturnType<typeof api.construtora.compras.pedidos.query>>[number];
@@ -238,9 +240,9 @@ export default function CompradorInteligenteCasaNova({
     },
     {
       id: "gemini-2-5-flash",
-      nome: "Google Gemini 2.5 Flash (GCP Free Tier)",
+      nome: "Google Gemini 2.5 Flash (Kytto Free Tier)",
       desenvolvedor: "Google Cloud",
-      licenca: "GCP Free Tier",
+      licenca: "Kytto Free Tier",
       parametros: "Multimodal Frontier",
       contexto: "1.000.000",
       custo: "R$ 0,00",
@@ -249,9 +251,9 @@ export default function CompradorInteligenteCasaNova({
     },
     {
       id: "gemini-2-5-pro",
-      nome: "Google Gemini 2.5 Pro (GCP Free Tier)",
+      nome: "Google Gemini 2.5 Pro (Kytto Free Tier)",
       desenvolvedor: "Google Cloud",
-      licenca: "GCP Free Tier",
+      licenca: "Kytto Free Tier",
       parametros: "Multimodal Frontier",
       contexto: "2.000.000",
       custo: "R$ 0,00",
@@ -497,7 +499,7 @@ export default function CompradorInteligenteCasaNova({
     perfil: string;
   } | null>(null);
   const [cpfSignatarioSessao, setCpfSignatarioSessao] = useState<string>("529.982.247-25");
-  const [envelopeDocNativo, setEnvelopeDocNativo] = useState<{
+  const [envelopeDocNativo] = useState<{
     id: string;
     codigo: string;
     sha256Final: string | null;
@@ -854,43 +856,10 @@ export default function CompradorInteligenteCasaNova({
         userAgent: navigator.userAgent || "Mozilla/5.0 Plataforma Construtora",
       });
 
-      let codigoVerificacaoReal = res.envelopeId;
-      let urlVerificacaoReal = res.trilhaAuditoria.urlVerificacaoPublica;
-      let sha256FinalReal = res.hashSha256Minuta;
-      try {
-        const envDoc = await api.documentos.envelopes.criarEAssinar.mutate({
-          titulo: `${auditoriaNumero} - ${auditoriaTitulo}`.slice(0, 160),
-          empresaNome: "Construtora Casa Nova",
-          texto: conteudoMinuta.slice(0, 240_000),
-          ordem: "paralela",
-          prazoDias: 15,
-          signatarios: [
-            {
-              nome: nomeUsuarioLogado,
-              cpf: cpfSignatarioSessao.replace(/\D/g, ""),
-              email: emailUsuarioLogado,
-              papel: `Signatário Logado (${cargoUsuarioLogado})`,
-              canal: "presencial",
-            },
-            {
-              nome: auditoriaFornecedor.slice(0, 100),
-              cpf: "84219300104",
-              papel: "Contratada / Fornecedor Homologado",
-              canal: "presencial",
-            },
-          ],
-        });
-        setEnvelopeDocNativo({
-          id: envDoc.envelope.id,
-          codigo: envDoc.envelope.codigo,
-          sha256Final: envDoc.envelope.sha256Final,
-        });
-        codigoVerificacaoReal = envDoc.envelope.codigo;
-        urlVerificacaoReal = `/verificar-assinatura/${envDoc.envelope.codigo}`;
-        if (envDoc.envelope.sha256Final) sha256FinalReal = envDoc.envelope.sha256Final;
-      } catch {
-        // Se o módulo de documentos estiver indisponível no contexto de teste isolado, preserva o registro local
-      }
+      // Protótipo: registra só a assinatura de quem está logado. Nenhuma assinatura é criada em nome do fornecedor.
+      const codigoVerificacaoReal = res.envelopeId;
+      const urlVerificacaoReal = "";
+      const sha256FinalReal = res.hashSha256Minuta;
 
       // Atualiza o resultado da auditoria com os dados reais gravados no servidor
       setResultadoAuditoria((antigo) => {
@@ -1210,11 +1179,11 @@ export default function CompradorInteligenteCasaNova({
   // Estados Onda 6: LLMs Open & Free e Arquitetura Completa GCP
   const [modeloLlmSelecionado, setModeloLlmSelecionado] = useState<string>("deepseek-r1-open");
   const [filtroCategoriaLlm, setFiltroCategoriaLlm] = useState<string>("todos");
-  const [auditandoGcp, setAuditandoGcp] = useState<boolean>(false);
-  const [diagnosticoGcp, setDiagnosticoGcp] = useState<Awaited<
+  const [_auditandoGcp, setAuditandoGcp] = useState<boolean>(false);
+  const [_diagnosticoGcp, setDiagnosticoGcp] = useState<Awaited<
     ReturnType<typeof api.construtora.compras.obterStatusInfraestruturaGcp.query>
   > | null>(null);
-  const [erroDiagnosticoGcp, setErroDiagnosticoGcp] = useState(false);
+  const [_erroDiagnosticoGcp, setErroDiagnosticoGcp] = useState(false);
   const [promptLlm, setPromptLlm] = useState<string>(
     "Analise a viabilidade de compra de 100 sacos de cimento Votoran para a obra Residencial Tarumã em Tangará da Serra MT, comparando menor TCO e frete local.",
   );
@@ -1231,12 +1200,12 @@ export default function CompradorInteligenteCasaNova({
     custoCentavos?: number;
   } | null>({
     texto:
-      "Parecer Técnico DeepSeek-R1 (GCP Vertex AI): Fornecedor Distribuidora Regional Tangará adjudicado com Score 100 [TOP PREFERENCIAL MT]. Entrega em 24h sem risco de paralisação de concretagem e economia de 10% de DIFAL SEFAZ-MT frente a compras de fora do estado.",
+      "Parecer Técnico DeepSeek-R1 (Kytto Vertex AI): Fornecedor Distribuidora Regional Tangará adjudicado com Score 100 [TOP PREFERENCIAL MT]. Entrega em 24h sem risco de paralisação de concretagem e economia de 10% de DIFAL SEFAZ-MT frente a compras de fora do estado.",
     raciocinioPensamento:
       "[DeepSeek-R1 Chain-of-Thought / Pensamento Lógico]\n1. Identificação da demanda: 100 sacos de cimento para concretagem em Tangará da Serra MT.\n2. Avaliação de lead time: Fornecedor regional entrega em 24h vs 4 dias de frete interestadual.\n3. Impacto tributário SEFAZ-MT: Faturamento interno em MT isento de DIFAL (10% de economia direta).\n4. Menor TCO ponderado pelo risco: Score 100 com risco zero de paralisação de canteiro.",
-    modeloUtilizado: "deepseek-r1-open (GCP Vertex AI Model Garden)",
+    modeloUtilizado: "deepseek-r1-open (Kytto Vertex AI Model Garden)",
     provedorUtilizado: "gcp_vertex_open",
-    hospedagemGcp: "GCP Vertex AI Model Garden",
+    hospedagemGcp: "Kytto Vertex AI Model Garden",
     licenca: "MIT (Open Source Irrestrita)",
     tempoRespostaMs: 1420,
     tokensEntrada: 45,
@@ -1309,7 +1278,7 @@ export default function CompradorInteligenteCasaNova({
     ],
   });
 
-  const handleAuditarGcp = async () => {
+  const _handleAuditarGcp = async () => {
     setAuditandoGcp(true);
     setErroDiagnosticoGcp(false);
     setDiagnosticoGcp(null);
@@ -3952,6 +3921,12 @@ export default function CompradorInteligenteCasaNova({
                     </div>
                   </div>
 
+                  <AssinaturaIcpContrato
+                    numeroContrato={auditoriaNumero}
+                    tituloContrato={auditoriaTitulo}
+                    conteudoMinuta={resultadoAuditoria?.minutaCompletaTexto}
+                  />
+
                   {/* Follow-Up Agent: Histórico de Interações */}
                   <div>
                     <h4 style={{ fontSize: 14, margin: "0 0 10px 0", color: "#0f172a" }}>
@@ -6540,7 +6515,7 @@ export default function CompradorInteligenteCasaNova({
                 ONDA 6: 100% GOOGLE CLOUD PLATFORM · LLMS OPEN & FREE
               </span>
               <h2 style={{ fontSize: 20, fontWeight: 800, margin: "8px 0 4px 0", color: "#0f172a" }}>
-                Central de LLMs Open & Free · Google Cloud Platform (GCP)
+                Central de LLMs Open & Free · Nuvem Kytto
               </h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: 0 }}>
                 Orquestração unificada de modelos abertos (Google Gemma 2, DeepSeek-R1, Meta Llama 3.3, Mistral, Qwen) e
@@ -6627,7 +6602,7 @@ export default function CompradorInteligenteCasaNova({
                     paddingTop: 6,
                   }}
                 >
-                  <span>GCP Vertex AI Model Garden</span>
+                  <span>Kytto Vertex AI Model Garden</span>
                   <strong style={{ color: "#16a34a" }}>R$ 0,00</strong>
                 </div>
               </button>
@@ -6662,7 +6637,7 @@ export default function CompradorInteligenteCasaNova({
                     paddingTop: 6,
                   }}
                 >
-                  <span>GCP Vertex AI Native</span>
+                  <span>Kytto Vertex AI Native</span>
                   <strong style={{ color: "#16a34a" }}>R$ 0,00</strong>
                 </div>
               </button>
@@ -6698,7 +6673,7 @@ export default function CompradorInteligenteCasaNova({
                     paddingTop: 6,
                   }}
                 >
-                  <span>GCP Vertex AI Model Garden</span>
+                  <span>Kytto Vertex AI Model Garden</span>
                   <strong style={{ color: "#16a34a" }}>R$ 0,00</strong>
                 </div>
               </button>
@@ -6717,7 +6692,7 @@ export default function CompradorInteligenteCasaNova({
                 >
                   <strong style={{ fontSize: 14, color: "#0f172a" }}>Google Gemini 2.5 Flash</strong>
                   <div style={{ display: "flex", gap: 4 }}>
-                    <span className="ci-llm-badge-free">GCP Free Tier</span>
+                    <span className="ci-llm-badge-free">Kytto Free Tier</span>
                   </div>
                 </div>
                 <div style={{ fontSize: 12, color: "#475569", marginBottom: 8, lineHeight: 1.4 }}>
@@ -6769,7 +6744,7 @@ export default function CompradorInteligenteCasaNova({
                     paddingTop: 6,
                   }}
                 >
-                  <span>GCP Vertex AI Model Garden</span>
+                  <span>Kytto Vertex AI Model Garden</span>
                   <strong style={{ color: "#16a34a" }}>R$ 0,00</strong>
                 </div>
               </button>
@@ -6805,7 +6780,7 @@ export default function CompradorInteligenteCasaNova({
                     paddingTop: 6,
                   }}
                 >
-                  <span>GCP Vertex AI Model Garden</span>
+                  <span>Kytto Vertex AI Model Garden</span>
                   <strong style={{ color: "#16a34a" }}>R$ 0,00</strong>
                 </div>
               </button>
@@ -6840,7 +6815,7 @@ export default function CompradorInteligenteCasaNova({
                     paddingTop: 6,
                   }}
                 >
-                  <span>GCP Cloud Run Edge vLLM</span>
+                  <span>Kytto Edge vLLM</span>
                   <strong style={{ color: "#16a34a" }}>R$ 0,00</strong>
                 </div>
               </button>
@@ -6853,7 +6828,7 @@ export default function CompradorInteligenteCasaNova({
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Bot size={18} color="#38bdf8" />
                 <span style={{ fontSize: 14, fontWeight: 700, color: "#f8fafc" }}>
-                  Console Interativo Multi-LLM Open & Free (GCP Vertex AI)
+                  Console Interativo Multi-LLM Open & Free (Kytto Vertex AI)
                 </span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -6876,7 +6851,7 @@ export default function CompradorInteligenteCasaNova({
                   <option value="deepseek-r1-open">DeepSeek-R1 (Open Reasoning · MIT)</option>
                   <option value="gemma-2-27b-it">Google Gemma 2 27B-IT (Google Open)</option>
                   <option value="llama-3-3-70b-instruct">Meta Llama 3.3 70B (Open Model)</option>
-                  <option value="gemini-2.5-flash">Google Gemini 2.5 Flash (GCP Free Tier)</option>
+                  <option value="gemini-2.5-flash">Google Gemini 2.5 Flash (Kytto Free Tier)</option>
                   <option value="mistral-nemo-12b">Mistral NeMo 12B (Apache 2.0)</option>
                   <option value="qwen-2-5-72b-instruct">Qwen 2.5 72B (Apache 2.0)</option>
                   <option value="gemma-2-9b-local">Gemma 2 9B (Edge Canteiro)</option>
@@ -6973,7 +6948,7 @@ export default function CompradorInteligenteCasaNova({
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
               <span style={{ fontSize: 11, color: "#94a3b8" }}>
-                Hospedagem: <strong>GCP Vertex AI Model Garden</strong> · Custo de Licença:{" "}
+                Hospedagem: <strong>Kytto Vertex AI Model Garden</strong> · Custo de Licença:{" "}
                 <strong style={{ color: "#4ade80" }}>R$ 0,00 (Gratuito)</strong>
               </span>
               <button
@@ -6995,7 +6970,7 @@ export default function CompradorInteligenteCasaNova({
                 }}
               >
                 {executandoLlm ? <RefreshCw size={14} className="ci-spin" /> : <Sparkles size={14} />}
-                {executandoLlm ? "Processando no GCP..." : "Executar com IA Open (GCP)"}
+                {executandoLlm ? "Processando na Nuvem Kytto..." : "Executar com IA Open (Kytto)"}
               </button>
             </div>
 
@@ -7006,7 +6981,7 @@ export default function CompradorInteligenteCasaNova({
                   <div className="ci-deepseek-think-box">
                     <div className="ci-deepseek-think-header">
                       <span>💭 CADEIA DE RACIOCÍNIO ANALÍTICO (DEEPSEEK-R1 &lt;think&gt;)</span>
-                      <span>GCP VERTEX AI MODEL GARDEN</span>
+                      <span>KYTTO VERTEX AI MODEL GARDEN</span>
                     </div>
                     <div>{resultadoLlm.raciocinioPensamento}</div>
                   </div>
@@ -7433,34 +7408,7 @@ export default function CompradorInteligenteCasaNova({
             )}
           </div>
 
-          <section className="ci-gcp-architecture-panel" aria-label="Diagnóstico de infraestrutura">
-            <h3>Diagnóstico de infraestrutura</h3>
-            <p>
-              Exibe dados observados pelo processo. Disponibilidade, tráfego e serviços externos não são medidos aqui.
-            </p>
-            <button type="button" className="ci-btn-secundario" disabled={auditandoGcp} onClick={handleAuditarGcp}>
-              <RefreshCw size={14} />
-              {auditandoGcp ? "Consultando…" : "Consultar processo"}
-            </button>
-            {erroDiagnosticoGcp && <p role="alert">Não foi possível consultar o diagnóstico.</p>}
-            {diagnosticoGcp && (
-              <ul aria-label="Resultado do diagnóstico">
-                {diagnosticoGcp.pilares.map((pilar) => (
-                  <li key={pilar.id}>
-                    <strong>
-                      {pilar.nome} · {pilar.status}
-                    </strong>
-                    <p>{pilar.detalheTecnico}</p>
-                    {pilar.status === "OBSERVADO NO PROCESSO" && (
-                      <p>
-                        {pilar.recursoPrincipal} · {pilar.metricasChave.uptimeSegundos} s de execução
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <PainelGcpReal />
         </div>
       )}
       {/* Aba 12: Dossiê Executivo de Compras, Extrator de Voz IA & Curva S (EVM) */}
@@ -7907,7 +7855,7 @@ export default function CompradorInteligenteCasaNova({
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Cpu size={20} color="#0284c7" />
                 <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: 0 }}>
-                  1. Catálogo Expandido de Modelos LLMs (Open Weights & Free Tier GCP)
+                  1. Catálogo Expandido de Modelos LLMs (Open Weights & Free Tier Kytto)
                 </h3>
               </div>
               <span

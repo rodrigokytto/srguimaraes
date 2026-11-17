@@ -1,0 +1,70 @@
+name: Deploy Casito Producao
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-casanova-prd
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout do Repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Autenticar no Google Cloud via Service Account
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Configurar gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configurar Docker para Artifact Registry do GCP
+        run: |
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+
+      - name: Build e Push da Imagem no Artifact Registry
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:casito-prd
+            us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:latest
+            us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:${{ github.sha }}
+          build-args: |
+            REVISAO=${{ github.sha }}
+            VITE_SITE=casanova
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Deploy no Cloud Run (Producao)
+        run: |
+          gcloud run deploy casanova-teste \
+            --image=us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:${{ github.sha }} \
+            --region=us-central1 \
+            --project=avd-uisa-sistema-vision \
+            --platform=managed \
+            --memory=2Gi \
+            --cpu=2 \
+            --quiet
+          gcloud run services update-traffic casanova-teste \
+            --to-latest \
+            --region=us-central1 \
+            --project=avd-uisa-sistema-vision \
+            --quiet

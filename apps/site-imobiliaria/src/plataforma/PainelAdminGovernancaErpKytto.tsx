@@ -280,7 +280,7 @@ const AUDITORIA_PADRAO: EventoAuditoria[] = [
     modulo: "WHATSAPP_CLOUD",
     acao: "WEBHOOK_META_SYNC",
     detalhe: "142 templates HSM entregues e sincronizados com a Meta Graph API",
-    ipOrigem: "Interno (Cloud Run GCP)",
+    ipOrigem: "Interno (Cloud Run Kytto)",
     resultado: "sucesso",
   },
 ];

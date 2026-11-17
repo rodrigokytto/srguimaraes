@@ -218,7 +218,7 @@ export default function NascimentoDemandaViabilidadeIa({ terrenos }: Props) {
           pontoEquilibrioUnidades: 1,
         },
         parecerIaGcp: {
-          modeloUtilizado: `${modeloIa} (GCP Vertex AI / Live)`,
+          modeloUtilizado: `${modeloIa} (Nuvem Kytto / Vertex AI)`,
           provedorUtilizado: "google_gcp_vertex",
           tempoRespostaMs: 1420,
           veredictoFinal: "VIÁVEL E RECOMENDADO" as const,
@@ -333,7 +333,7 @@ export default function NascimentoDemandaViabilidadeIa({ terrenos }: Props) {
               <Sparkles size={14} color="#a7f3d0" /> Inteligência de Origem · Ciclo de Vida da Incorporação
             </div>
             <h2 style={{ margin: "0 0 6px", fontSize: "24px", fontWeight: "700", color: "white" }}>
-              Nascimento da Demanda & Viabilidade com IA no GCP
+              Nascimento da Demanda & Viabilidade com IA Kytto
             </h2>
             <p style={{ margin: 0, fontSize: "14px", color: "#d1fae5", maxWidth: "800px", lineHeight: "1.5" }}>
               Conectamos compradores reais qualificados de Tangará da Serra aos 68 terrenos do acervo e aos custos
@@ -765,7 +765,7 @@ export default function NascimentoDemandaViabilidadeIa({ terrenos }: Props) {
                 htmlFor={`${formId}-modelo-ia`}
                 style={{ fontSize: "12px", fontWeight: "600", color: "#334155", display: "block" }}
               >
-                Modelo de Inteligência Artificial no GCP:
+                Modelo de Inteligência Artificial Kytto:
               </label>
               <select
                 id={`${formId}-modelo-ia`}
@@ -781,9 +781,9 @@ export default function NascimentoDemandaViabilidadeIa({ terrenos }: Props) {
                   background: "white",
                 }}
               >
-                <option value="gemini-2.5-flash">Google Gemini 2.5 Flash (GCP Vertex AI / Free Tier Native)</option>
-                <option value="deepseek-r1-open">DeepSeek-R1 (GCP Model Garden / Raciocínio Passo a Passo)</option>
-                <option value="gemma-2-27b-it">Google Gemma 2 27B-IT (GCP Vertex Open Weights)</option>
+                <option value="gemini-2.5-flash">Google Gemini 2.5 Flash (Kytto Vertex AI / Free Tier Native)</option>
+                <option value="deepseek-r1-open">DeepSeek-R1 (Kytto Model Garden / Raciocínio Passo a Passo)</option>
+                <option value="gemma-2-27b-it">Google Gemma 2 27B-IT (Kytto Vertex Open Weights)</option>
               </select>
             </div>
           </div>
@@ -809,7 +809,7 @@ export default function NascimentoDemandaViabilidadeIa({ terrenos }: Props) {
             }}
           >
             <Bot size={18} />
-            {carregandoIa ? "Processando IA no GCP..." : "⚡ Executar Estudo de Viabilidade da Demanda com IA no GCP"}
+            {carregandoIa ? "Processando IA Kytto..." : "⚡ Executar Estudo de Viabilidade da Demanda com IA Kytto"}
           </button>
         </div>
 
@@ -833,7 +833,7 @@ export default function NascimentoDemandaViabilidadeIa({ terrenos }: Props) {
         )}
       </section>
 
-      {/* 5. Exibição do Parecer Técnico e Resultados da IA no GCP */}
+      {/* 5. Exibição do Parecer Técnico e Resultados da IA Kytto */}
       {resultado && (
         <section
           className="grupo-cartao"
