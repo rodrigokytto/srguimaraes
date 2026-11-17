@@ -127,6 +127,11 @@ const ParceriasImobiliarias = lazy(() => import("./plataforma/ParceriasImobiliar
 const RoteiroVisitasOtimizado = lazy(() => import("./plataforma/RoteiroVisitasOtimizado"));
 const RateioComissoesPage = lazy(() => import("./plataforma/RateioComissoesPage"));
 const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
+const GovernancaIaConhecimentoLgpd = lazy(() => import("./plataforma/GovernancaIaConhecimentoLgpd"));
+const BuscaSemelhancaEmbeddings = lazy(() => import("./plataforma/BuscaSemelhancaEmbeddings"));
+const SketchupVideoConstrutora = lazy(() => import("./plataforma/SketchupVideoConstrutora"));
+const OticaReceitaEstoqueIa = lazy(() => import("./plataforma/OticaReceitaEstoqueIa"));
+const CofreCertificadoA1Auditoria = lazy(() => import("./plataforma/CofreCertificadoA1Auditoria"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -513,6 +518,46 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <RateioComissoesPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="ia-governanca-lgpd"
+          element={
+            <Suspense fallback={espera}>
+              <GovernancaIaConhecimentoLgpd />
+            </Suspense>
+          }
+        />
+        <Route
+          path="busca-embeddings"
+          element={
+            <Suspense fallback={espera}>
+              <BuscaSemelhancaEmbeddings />
+            </Suspense>
+          }
+        />
+        <Route
+          path="sketchup-video-obras"
+          element={
+            <Suspense fallback={espera}>
+              <SketchupVideoConstrutora />
+            </Suspense>
+          }
+        />
+        <Route
+          path="otica-receita-estoque"
+          element={
+            <Suspense fallback={espera}>
+              <OticaReceitaEstoqueIa />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cofre-a1-auditoria"
+          element={
+            <Suspense fallback={espera}>
+              <CofreCertificadoA1Auditoria />
             </Suspense>
           }
         />

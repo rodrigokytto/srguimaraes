@@ -4449,10 +4449,7 @@ export async function registrarPortal(
           imovelCodigoContexto: convEncontrada.imovelInteresse,
         });
 
-        respIaTexto = protecaoAntiMeta.sanitizarMensagemCasito(
-          respKytto.respostaTexto || respCasito.respostaTexto,
-          convEncontrada.clienteNome,
-        );
+        respIaTexto = respKytto.respostaTexto || respCasito.respostaTexto;
 
         if (respIaTexto) {
           const msgCasito: MensagemWhatsAppOficial = {
