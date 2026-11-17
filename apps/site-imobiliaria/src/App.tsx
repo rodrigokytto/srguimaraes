@@ -124,9 +124,7 @@ const PainelOticaNfceCaixa = lazy(() => import("./plataforma/PainelOticaNfceCaix
 const CadastroImovelIa = lazy(() => import("./plataforma/CadastroImovelIa"));
 const VistoriaImoveisApp = lazy(() => import("./plataforma/VistoriaImoveisApp"));
 const ParceriasImobiliarias = lazy(() => import("./plataforma/ParceriasImobiliarias"));
-const RoletaLeadsPage = lazy(() => import("./plataforma/RoletaLeadsPage"));
 const RoteiroVisitasOtimizado = lazy(() => import("./plataforma/RoteiroVisitasOtimizado"));
-const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
 const RateioComissoesPage = lazy(() => import("./plataforma/RateioComissoesPage"));
 
 const espera = <span className="girando" aria-busy="true" />;
@@ -502,26 +500,10 @@ export function App() {
           }
         />
         <Route
-          path="roleta-leads"
-          element={
-            <Suspense fallback={espera}>
-              <RoletaLeadsPage />
-            </Suspense>
-          }
-        />
-        <Route
           path="roteiro-visitas"
           element={
             <Suspense fallback={espera}>
               <RoteiroVisitasOtimizado />
-            </Suspense>
-          }
-        />
-        <Route
-          path="locacao-regua-dimob"
-          element={
-            <Suspense fallback={espera}>
-              <LocacaoReguaDimobPage />
             </Suspense>
           }
         />
