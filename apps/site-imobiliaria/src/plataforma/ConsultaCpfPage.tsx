@@ -71,6 +71,7 @@ import { PainelBarramentoEventosUltra } from "./PainelBarramentoEventosUltra";
 import { PainelDiariosOficiaisEPatrimonioNacional } from "./PainelDiariosOficiaisEPatrimonioNacional";
 import { PainelDiligenciaImobiliariaCartoriosTGA } from "./PainelDiligenciaImobiliariaCartoriosTGA";
 import { PainelEleitoralESirc } from "./PainelEleitoralESirc";
+import { PainelEvidenciasSociaisENoticias } from "./PainelEvidenciasSociaisENoticias";
 import { PainelFontesConfiaveisAvancadas } from "./PainelFontesConfiaveisAvancadas";
 import { PainelHubHibridoKytto } from "./PainelHubHibridoKytto";
 import { PainelLinhaDoTempoPatrimonial } from "./PainelLinhaDoTempoPatrimonial";
@@ -12565,6 +12566,11 @@ export default function ConsultaCpfPage() {
 
                           {/* NOVO PAINEL DE DIÁRIOS OFICIAIS, INPI, ANAC & MARINHA DO BRASIL */}
                           <PainelDiariosOficiaisEPatrimonioNacional
+                            cpf={resultado.cpfFormatado}
+                            nomeTitular={resultado.nomeCompleto}
+                          />
+                          {/* NOVO PAINEL DE EVIDÊNCIAS DIGITAIS, REDES SOCIAIS & CLIPPING DE NOTÍCIAS */}
+                          <PainelEvidenciasSociaisENoticias
                             cpf={resultado.cpfFormatado}
                             nomeTitular={resultado.nomeCompleto}
                           />
