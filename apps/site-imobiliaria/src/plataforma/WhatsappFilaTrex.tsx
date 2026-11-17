@@ -1,5 +1,6 @@
 import { Bell, BellOff, Plus, RefreshCw, Send, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import "./whatsapp-fila.css";
 
 interface ConversaApi {
@@ -127,9 +128,16 @@ export function WhatsappFilaTrex() {
 
   const carregarFila = useCallback(async () => {
     setCarregando(true);
+    const token = lerTokenPainel();
+    const authHeaders: Record<string, string> = {
+      "x-portal-request": "1",
+    };
+    if (token) {
+      authHeaders["authorization"] = `Bearer ${token}`;
+    }
     try {
       const res = await fetch("/api/gestao-portal/atendimento/whatsapp/conversas", {
-        headers: { "x-portal-request": "1" },
+        headers: authHeaders,
       });
       if (res.ok) {
         const json = await res.json();
@@ -197,7 +205,10 @@ export function WhatsappFilaTrex() {
       return;
     }
     fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${encodeURIComponent(conversaAbertaId)}/cadastro`, {
-      headers: { "x-portal-request": "1" },
+      headers: {
+        "x-portal-request": "1",
+        ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+      },
     })
       .then((r) => r.json())
       .then((res) => {
@@ -212,7 +223,10 @@ export function WhatsappFilaTrex() {
     if (!conversaAbertaId) return;
     let cancelado = false;
     fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${encodeURIComponent(conversaAbertaId)}`, {
-      headers: { "x-portal-request": "1" },
+      headers: {
+        "x-portal-request": "1",
+        ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+      },
     })
       .then((r) => r.json())
       .then((json) => {
@@ -250,7 +264,11 @@ export function WhatsappFilaTrex() {
       );
       await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${item.id}/alternar-modo`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-portal-request": "1",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ modo: "humano" }),
       });
       tocarSomAlerta();
@@ -277,7 +295,11 @@ export function WhatsappFilaTrex() {
       );
       await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${item.id}/alternar-modo`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-portal-request": "1",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ modo: "ia_casito" }),
       });
     } catch (e) {
@@ -320,7 +342,11 @@ export function WhatsappFilaTrex() {
     try {
       await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${conversaAberta.id}/enviar`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-portal-request": "1",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({
           texto: txt,
           remetente: "corretor",
