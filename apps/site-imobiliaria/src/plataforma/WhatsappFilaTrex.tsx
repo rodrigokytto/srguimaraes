@@ -36,7 +36,7 @@ export interface ItemFilaTrex {
   ultimaRespostaIa: string;
   hasPendingAction?: boolean;
   pendingSummary?: string;
-  empresa: "casanova" | "construtora" | "resolve" | "dino";
+  empresa: "casanova" | "construtora" | "resolve";
   mensagens?: Array<{
     id: string;
     remetente: "cliente" | "trex" | "equipe";
@@ -45,35 +45,27 @@ export interface ItemFilaTrex {
   }>;
 }
 
-function obterEmpresaInicial(): "casanova" | "construtora" | "resolve" | "dino" {
+function obterEmpresaInicial(): "casanova" | "construtora" | "resolve" {
   if (typeof window !== "undefined") {
-    const isCasaNova = window.location.hostname.includes("casanova") || window.location.href.includes("casanova");
     const params = new URLSearchParams(window.location.search);
-    const param = params.get("empresa") as any;
-    if (isCasaNova && param === "dino") return "casanova";
-    if (param === "casanova" || param === "construtora" || param === "resolve") {
+    const param = params.get("empresa");
+    if (param === "construtora" || param === "resolve") {
       return param;
     }
-    if (!isCasaNova && param === "dino") return "dino";
-    const salva = localStorage.getItem("wa_fila_empresa") as any;
-    if (isCasaNova && salva === "dino") return "casanova";
-    if (salva === "casanova" || salva === "construtora" || salva === "resolve") {
+    const salva = localStorage.getItem("wa_fila_empresa");
+    if (salva === "construtora" || salva === "resolve") {
       return salva;
-    }
-    if (isCasaNova) return "casanova";
-    if (window.location.hostname === "kytto.com.br" || window.location.hostname === "www.kytto.com.br") {
-      return "dino";
     }
   }
   return "casanova";
 }
 
 export function WhatsappFilaTrex() {
-  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "construtora" | "resolve" | "dino">(
+  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "construtora" | "resolve">(
     obterEmpresaInicial,
   );
 
-  const trocarEmpresa = (nova: "casanova" | "construtora" | "resolve" | "dino") => {
+  const trocarEmpresa = (nova: "casanova" | "construtora" | "resolve") => {
     setEmpresaSelecionada(nova);
     if (typeof window !== "undefined") {
       localStorage.setItem("wa_fila_empresa", nova);
@@ -277,7 +269,7 @@ export function WhatsappFilaTrex() {
     }
   };
 
-  const devolverAoTrex = async (item: ItemFilaTrex) => {
+  const devolverAoCasito = async (item: ItemFilaTrex) => {
     try {
       setItens((ant) =>
         ant.map((i) =>
@@ -288,7 +280,7 @@ export function WhatsappFilaTrex() {
                 assigned: false,
                 isMine: false,
                 precisaAtendente: false,
-                handoffLabel: "com o t-rex",
+                handoffLabel: "com o casito",
               }
             : i,
         ),
@@ -303,7 +295,7 @@ export function WhatsappFilaTrex() {
         body: JSON.stringify({ modo: "ia_casito" }),
       });
     } catch (e) {
-      console.error("Erro ao devolver para o T-Rex", e);
+      console.error("Erro ao devolver para o Casito", e);
     }
   };
 
@@ -361,13 +353,13 @@ export function WhatsappFilaTrex() {
   };
 
   const itensEmpresa = useMemo(() => {
-    if (empresaSelecionada === "dino") {
-      return itens.filter((i) => i.empresa === "dino");
-    }
     if (empresaSelecionada === "resolve") {
       return itens.filter((i) => i.empresa === "resolve");
     }
-    return itens.filter((i) => i.empresa === "casanova");
+    if (empresaSelecionada === "construtora") {
+      return itens.filter((i) => i.empresa === "construtora");
+    }
+    return itens.filter((i) => i.empresa === "casanova" || !i.empresa);
   }, [itens, empresaSelecionada]);
 
   const itensFiltrados = useMemo(() => {
@@ -675,7 +667,7 @@ export function WhatsappFilaTrex() {
                     ? item.isMine
                       ? "Com você"
                       : "Com atendente"
-                    : `🤖 Em conversa com ${empresaSelecionada === "dino" ? "o T-Rex" : empresaSelecionada === "resolve" ? "o Casito (Resolve)" : empresaSelecionada === "construtora" ? "o Casito (Construtora)" : "o Casito"}`;
+                    : `🤖 Em conversa com ${empresaSelecionada === "resolve" ? "o Casito (Resolve)" : empresaSelecionada === "construtora" ? "o Casito (Construtora)" : "o Casito"}`;
 
               return (
                 <article
@@ -767,13 +759,11 @@ export function WhatsappFilaTrex() {
                   {item.ultimaRespostaIa && (
                     <p className="wa-trex-card__msg wa-trex-card__msg--ia">
                       <b>
-                        {empresaSelecionada === "dino"
-                          ? "T-Rex:"
-                          : empresaSelecionada === "resolve"
-                            ? "Casito (Resolve):"
-                            : empresaSelecionada === "construtora"
-                              ? "Casito (Construtora):"
-                              : "Casito:"}
+                        {empresaSelecionada === "resolve"
+                          ? "Casito (Resolve):"
+                          : empresaSelecionada === "construtora"
+                            ? "Casito (Construtora):"
+                            : "Casito:"}
                       </b>{" "}
                       {item.ultimaRespostaIa}
                     </p>
@@ -825,8 +815,8 @@ export function WhatsappFilaTrex() {
                       <button
                         type="button"
                         className="c360-btn wa-btn-devolver"
-                        onClick={() => devolverAoTrex(item)}
-                        title={`Devolver o controle para a IA ${empresaSelecionada === "casanova" ? "Casito" : "T-Rex"}`}
+                        onClick={() => devolverAoCasito(item)}
+                        title={`Devolver o controle para a IA ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`}
                       >
                         {"Devolver ao Casito"}
                       </button>
@@ -871,7 +861,7 @@ export function WhatsappFilaTrex() {
                   {conversaAberta.telefoneExibicao || conversaAberta.telefone} ·{" "}
                   {conversaAberta.status === "humano"
                     ? "👤 Com Staff"
-                    : `🤖 Com ${empresaSelecionada === "dino" ? "IA T-Rex" : empresaSelecionada === "resolve" ? "Casito (Resolve)" : "Casito"}`}
+                    : `🤖 Com ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`}
                 </div>
                 {conversaAberta.handoffLabel && (
                   <div style={{ fontSize: "11px", color: "#0080a9", marginTop: "2px", fontWeight: 600 }}>
@@ -895,7 +885,7 @@ export function WhatsappFilaTrex() {
                     type="button"
                     className="c360-btn wa-btn-devolver"
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
-                    onClick={() => devolverAoTrex(conversaAberta)}
+                    onClick={() => devolverAoCasito(conversaAberta)}
                   >
                     {"Devolver ao Casito"}
                   </button>
@@ -1386,12 +1376,12 @@ export function WhatsappFilaTrex() {
                         {ehCliente
                           ? "Cliente"
                           : ehTrex
-                            ? empresaSelecionada === "dino"
-                              ? "🦖 T-Rex"
-                              : empresaSelecionada === "resolve"
-                                ? "🛠️ Casito (Resolve)"
+                            ? empresaSelecionada === "resolve"
+                              ? "🛠️ Casito (Resolve)"
+                              : empresaSelecionada === "construtora"
+                                ? "🏗️ Casito (Construtora)"
                                 : "🤖 Casito"
-                            : "👤 Corretor / Staff"}
+                            : "👤 Corretor / Atendente"}
                       </div>
                       <div>{msg.texto}</div>
                       <div style={{ fontSize: "10px", color: "#9ca3af", textAlign: "right", marginTop: "4px" }}>

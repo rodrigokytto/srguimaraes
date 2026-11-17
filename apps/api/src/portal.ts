@@ -2746,6 +2746,21 @@ export async function registrarPortal(
         for (const c of chats) {
           const cid = c.id?._serialized || "";
           if (c.isGroup || cid.includes("broadcast") || cid === "0@c.us" || cid.includes("13135550002")) continue;
+
+          // REGRA ESTRITA: T-Rex e Dino Barbearia são empresas separadas. NUNCA entram na fila da Casa Nova / Casito / Resolve
+          const lastDataCheck = c.lastMessage?._data || {};
+          const msgCheck = (lastDataCheck.body || "").toLowerCase();
+          const nomeCheck = (c.name || c.pushname || "").toLowerCase();
+          const textoIdentificacao = `${nomeCheck} ${cid} ${msgCheck}`;
+
+          if (/\b(dino|barbearia|barbeiro|corte|barba|cabelo|t-rex|trex|navalha|nati)\b/i.test(textoIdentificacao)) {
+            continue; // Exclui estritamente conversas de Dino Barbearia / T-Rex
+          }
+
+          if (/\b(kwai|99pay|derrete|meta ai)\b|presente para você|prestação de contas/i.test(textoIdentificacao)) {
+            continue; // Exclui spams e serviços não relacionados
+          }
+
           const t = c.timestamp ? Number(c.timestamp) * 1000 : 0;
 
           let nome = c.name || "";
@@ -2793,6 +2808,23 @@ export async function registrarPortal(
 
           const convId = `waha-${cid.replace(/[^a-zA-Z0-9]/g, "_")}`;
           const nomeFinal = nome || (fone ? telefoneFormatado : "Cliente WhatsApp");
+          let empresaDestino: "casanova" | "construtora" | "resolve" = "casanova";
+          const textoCorpo = `${nomeFinal} ${bodyRaw}`.toLowerCase();
+          if (
+            /\b(resolve|vazamento|conserto|reparo|encanador|eletricista|chuveiro|ar.?condicionado|pintor|marcenaria|infiltração|telhado|calha|torneira|assistência técnica|os-res)\b/i.test(
+              textoCorpo,
+            )
+          ) {
+            empresaDestino = "resolve";
+          } else if (
+            /\b(construtora|construir|construção civil|obra|projeto arquitetônico|planta baixa|terreno \+ construção)\b/i.test(
+              textoCorpo,
+            )
+          ) {
+            empresaDestino = "construtora";
+          } else {
+            empresaDestino = "casanova";
+          }
 
           let imovelCod = "AL0104";
           let imovelTitulo = "Casa para Locação 3 Quartos (até R$ 10.000/mês)";
@@ -2806,6 +2838,7 @@ export async function registrarPortal(
             STORE_CONVERSAS_WHATSAPP.set(convId, {
               id: convId,
               chatId: cid,
+              empresa: empresaDestino,
               telefone: telefoneFormatado,
               clienteNome: nomeFinal,
               clienteAvatar:
@@ -2832,6 +2865,7 @@ export async function registrarPortal(
             });
           } else {
             existente.chatId = cid;
+            existente.empresa = empresaDestino;
             existente.clienteNome = nomeFinal;
             existente.telefone = telefoneFormatado;
             existente.ultimaMensagem = bodyRaw;
@@ -2855,11 +2889,32 @@ export async function registrarPortal(
       STORE_CONVERSAS_WHATSAPP.delete("conv-001");
       STORE_CONVERSAS_WHATSAPP.delete("conv-002");
       STORE_CONVERSAS_WHATSAPP.delete("conv-003");
+      const query = (req.query as Record<string, string>) || {};
+      const empresaFiltro = (query.empresa || "").toLowerCase();
 
-      // Retorna TODAS as 100% conversas individuais REAIS sincronizadas do chip oficial (+55 65 99660-4681)
+      // REGRA ESTRITA: Fila Oficial da Casa Nova mantém SEMPRE e APENAS conversas de Casito e Resolve!
+      // T-Rex e Dino Barbearia são empresas separadas e NUNCA entram aqui.
       const todasConversasReais = Array.from(STORE_CONVERSAS_WHATSAPP.values()).filter((c) => {
         const cid = c.chatId || c.id || "";
-        return !cid.includes("@g.us") && !cid.includes("13135550002") && cid !== "0@c.us";
+        if (cid.includes("@g.us") || cid.includes("13135550002") || cid === "0@c.us") return false;
+
+        // Bloqueio categórico de Dino Barbearia / T-Rex
+        const textoGeral = `${c.clienteNome} ${c.ultimaMensagem} ${c.chatId}`.toLowerCase();
+        if (/\b(dino|barbearia|barbeiro|corte|barba|cabelo|t-rex|trex|navalha|nati)\b/i.test(textoGeral)) {
+          return false;
+        }
+
+        // Bloqueio de spam
+        if (/\b(kwai|99pay|derrete|meta ai)\b|presente para você/i.test(textoGeral)) {
+          return false;
+        }
+
+        // Filtro por empresa
+        if (empresaFiltro === "resolve") return c.empresa === "resolve";
+        if (empresaFiltro === "construtora") return c.empresa === "construtora";
+        if (empresaFiltro === "casanova") return c.empresa === "casanova" || !c.empresa;
+
+        return true;
       });
 
       return {
