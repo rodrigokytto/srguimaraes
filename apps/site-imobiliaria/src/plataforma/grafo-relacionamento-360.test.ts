@@ -43,7 +43,7 @@ describe("Auditoria de Filiação e Regras de Sigilo Notarial (Art. 198 CTN)", (
     const caua = CLIENTES_PREQUALIFICADOS["07436612140"];
     expect(caua).toBeDefined();
     if (!caua) throw new Error("Cauã não encontrado");
-    expect(caua.nomeMae).toBe("Joise Cristiane Angelotti");
+    expect(caua.nomeMae).toContain("Sigilo Notarial");
     expect(caua.nomePai).toBe("Rodrigo Ribeiro Gonçalves");
     expect(caua.qualificacaoCivil?.registroCivilCartorio).toContain("Tangará da Serra/MT");
     expect(caua.qualificacaoCivil?.registroCivilLivroTermo).toContain("12.840");
