@@ -39,10 +39,8 @@ import { medianaMercado } from "../lib/mediana-mercado";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import { calcularDiasCarteira } from "../painel/Imoveis";
 import {
-  ANUNCIOS_MERCADO_TGA,
   type AnuncioConcorrente,
   IMOBILIARIAS_TANGARA_SERRA,
-  IMOVEIS_NOSSOS_INICIAIS,
   normalizarBairroTga,
   obterNomeConcorrente,
 } from "./dados-concorrentes-tga";
@@ -98,8 +96,7 @@ export function MercadoRegiao() {
   const siteId = !SITE || SITE === "localhost" || SITE.includes("localhost") ? "casanova" : SITE;
   const rNossos = useCarregar(() => api.imobiliaria.admin.imoveis.listar.query({ site: siteId }), [siteId]);
   const imoveisNossos = useMemo(() => {
-    if (rNossos.dados && rNossos.dados.length > 0) return rNossos.dados;
-    return IMOVEIS_NOSSOS_INICIAIS;
+    return rNossos.dados ?? [];
   }, [rNossos.dados]);
 
   // 2. Carregar radar ao vivo de mercado (se disponível) ou usar acervo persistido
@@ -135,7 +132,8 @@ export function MercadoRegiao() {
           };
         });
     }
-    return ANUNCIOS_MERCADO_TGA;
+    // Sem coleta confirmada, não há ofertas: nada de acervo gravado no código.
+    return [];
   }, [rMercado.dados]);
 
   // Contagem de filtros ativos e função de reset
@@ -577,7 +575,7 @@ export function MercadoRegiao() {
               }}
             >
               {totaisRecorte.mercado.toLocaleString("pt-BR")} ofertas no recorte ({totaisRecorte.nossos} nossas no
-              perfil de {imoveisNossos.length || 355} no acervo · {totaisRecorte.concorrentes.toLocaleString("pt-BR")}{" "}
+              perfil de {imoveisNossos.length} no acervo · {totaisRecorte.concorrentes.toLocaleString("pt-BR")}{" "}
               concorrência)
             </span>
           </div>
