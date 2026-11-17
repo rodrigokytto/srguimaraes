@@ -662,12 +662,12 @@ export function WhatsappFilaTrex() {
               const situacao = encerrada
                 ? "Encerrada"
                 : precisaColeta
-                  ? `🚨 URGENTE · ${item.handoffLabel}`
+                  ? "🚨 URGENTE"
                   : comEquipe
                     ? item.isMine
-                      ? "Com você"
-                      : "Com atendente"
-                    : `🤖 Em conversa com ${empresaSelecionada === "resolve" ? "o Casito (Resolve)" : empresaSelecionada === "construtora" ? "o Casito (Construtora)" : "o Casito"}`;
+                      ? "👤 Com você"
+                      : "👤 Atendente"
+                    : `🤖 Com ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`;
 
               return (
                 <article

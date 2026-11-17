@@ -320,7 +320,7 @@ Além disso, aprovamos o financiamento Caixa na modalidade Terreno + Construçã
         textoNormalizado.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*|\d+)(?:,\d{2})?\s*(mil)/i));
 
     if (matchRenda && !extrairCpf(entrada.mensagem || textoNormalizado)) {
-      let valorNumerico = parseFloat((matchRenda[1] || "").replace(/\./g, ""));
+      let valorNumerico = parseFloat((matchRenda[1] || "0").replace(/\./g, ""));
       if (matchRenda[2] || valorNumerico < 100) {
         valorNumerico = valorNumerico * 1000;
       }

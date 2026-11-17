@@ -40,8 +40,13 @@ export interface EntradaCincoCs {
 export interface DimensaoCincoCs {
   chave: "carater" | "capacidade" | "capital" | "colateral" | "condicoes";
   titulo: string;
+  nome: string;
+  dimensao: string;
   peso: number;
+  pesoPct: number;
   pontos: number;
+  score: number;
+  scorePonderado: number;
   status: "excelente" | "adequado" | "atencao" | "critico";
   motivo: string;
   evidencias: string[];
@@ -336,8 +341,13 @@ export function avaliarCincoCsCredito(e: EntradaCincoCs): ResultadoCincoCs {
     {
       chave: "carater",
       titulo: "1. Caráter (Reputação e Histórico de Crédito)",
+      nome: "1. Caráter (Reputação e Histórico de Crédito)",
+      dimensao: "carater",
       peso: 250,
+      pesoPct: 25,
       pontos: pontosCarater,
+      score: Math.round((pontosCarater / 250) * 100),
+      scorePonderado: (pontosCarater / 250) * 25,
       status: statusCarater,
       motivo: motivoCarater,
       evidencias: evidenciasCarater,
@@ -350,8 +360,13 @@ export function avaliarCincoCsCredito(e: EntradaCincoCs): ResultadoCincoCs {
     {
       chave: "capacidade",
       titulo: "2. Capacidade (Fluxo Financeiro e Regra dos 30%)",
+      nome: "2. Capacidade (Fluxo Financeiro e Regra dos 30%)",
+      dimensao: "capacidade",
       peso: 250,
+      pesoPct: 25,
       pontos: pontosCapacidade,
+      score: Math.round((pontosCapacidade / 250) * 100),
+      scorePonderado: (pontosCapacidade / 250) * 25,
       status: statusCapacidade,
       motivo: motivoCapacidade,
       evidencias: evidenciasCapacidade,
@@ -364,8 +379,13 @@ export function avaliarCincoCsCredito(e: EntradaCincoCs): ResultadoCincoCs {
     {
       chave: "capital",
       titulo: "3. Capital (Patrimônio, Entrada e FGTS)",
+      nome: "3. Capital (Patrimônio, Entrada e FGTS)",
+      dimensao: "capital",
       peso: 200,
+      pesoPct: 20,
       pontos: pontosCapital,
+      score: Math.round((pontosCapital / 200) * 100),
+      scorePonderado: (pontosCapital / 200) * 20,
       status: statusCapital,
       motivo: motivoCapital,
       evidencias: evidenciasCapital,
@@ -378,8 +398,13 @@ export function avaliarCincoCsCredito(e: EntradaCincoCs): ResultadoCincoCs {
     {
       chave: "colateral",
       titulo: "4. Colateral (Garantia Imobiliária e Engenharia)",
+      nome: "4. Colateral (Garantia Imobiliária e Engenharia)",
+      dimensao: "colateral",
       peso: 150,
+      pesoPct: 15,
       pontos: pontosColateral,
+      score: Math.round((pontosColateral / 150) * 100),
+      scorePonderado: (pontosColateral / 150) * 15,
       status: statusColateral,
       motivo: motivoColateral,
       evidencias: evidenciasColateral,
@@ -392,8 +417,13 @@ export function avaliarCincoCsCredito(e: EntradaCincoCs): ResultadoCincoCs {
     {
       chave: "condicoes",
       titulo: "5. Condições (Enquadramento Regulatório e Mercado)",
+      nome: "5. Condições (Enquadramento Regulatório e Mercado)",
+      dimensao: "condicoes",
       peso: 150,
+      pesoPct: 15,
       pontos: pontosCondicoes,
+      score: Math.round((pontosCondicoes / 150) * 100),
+      scorePonderado: (pontosCondicoes / 150) * 15,
       status: statusCondicoes,
       motivo: motivoCondicoes,
       evidencias: evidenciasCondicoes,
