@@ -552,7 +552,7 @@ export const PainelDiariosOficiaisEPatrimonioNacional: React.FC<PainelDiariosOfi
         >
           {marcasInpi.map((m) => (
             <div
-              key={`${m.processoNumero}-${m.marca}`}
+              key={`${m.numeroProcesso}-${m.marca}`}
               style={{
                 background: "#ffffff",
                 borderRadius: 10,

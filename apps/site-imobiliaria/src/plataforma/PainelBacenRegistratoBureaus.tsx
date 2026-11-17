@@ -514,7 +514,7 @@ export const PainelBacenRegistratoBureaus: React.FC<PainelBacenRegistratoBureaus
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {dadosScr.instituicoesCredoras.map((op) => (
                 <div
-                  key={`${op.instituicao}-${op.modalidade}-${op.limiteTotal}`}
+                  key={`${op.banco}-${op.modalidade}-${op.saldo}`}
                   style={{
                     background: "#f8fafc",
                     border: "1px solid #e2e8f0",
@@ -588,7 +588,7 @@ export const PainelBacenRegistratoBureaus: React.FC<PainelBacenRegistratoBureaus
           >
             {dadosCcs.relacionamentos.map((rel) => (
               <div
-                key={`${rel.instituicao}-${rel.tipoConta}-${rel.inicioRelacionamento}`}
+                key={`${rel.instituicao}-${rel.tipoConta}-${rel.dataInicio}`}
                 style={{
                   background: "#f8fafc",
                   borderRadius: 8,
@@ -673,7 +673,7 @@ export const PainelBacenRegistratoBureaus: React.FC<PainelBacenRegistratoBureaus
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {dadosPix.chaves.map((ch) => (
               <div
-                key={`${ch.instituicao}-${ch.chave}`}
+                key={`${ch.bancoVinculado}-${ch.valorMascarado}`}
                 style={{
                   background: "#f8fafc",
                   borderRadius: 8,
@@ -879,7 +879,7 @@ export const PainelBacenRegistratoBureaus: React.FC<PainelBacenRegistratoBureaus
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {bureaus.cidadesAuditadasProtesto.map((cid) => (
                 <div
-                  key={`${cid.municipio}-${cid.cartorio}`}
+                  key={cid}
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
