@@ -280,6 +280,37 @@ export interface MensagemEntradaIa {
   sessionWaha?: string;
 }
 
+export interface QualificacaoBantIa {
+  budget?: string;
+  authority?: string;
+  need?: string;
+  timeline?: string;
+  scoreSdr: number;
+  qualificado: boolean;
+}
+
+export interface PosVendaIa {
+  tipo: "boleto" | "os_resolve" | "status_obra";
+  protocolo?: string;
+  canalSeguro?: string;
+  linkPortal?: string;
+  statusSolicitacao?: string;
+  linhaDigitavel?: string;
+  pixCopiaECola?: string;
+  valor?: number;
+  vencimento?: string;
+  percentualObra?: number;
+  etapaObra?: string;
+}
+
+export interface CitacaoDocumentalIa {
+  documento: string;
+  versao: string;
+  pagina: number;
+  hashSha256: string;
+  trecho: string;
+}
+
 export interface ResultadoIaKytto {
   respostaTexto: string;
   acaoDeterminada: string;
@@ -291,6 +322,9 @@ export interface ResultadoIaKytto {
   analiseFoto?: string;
   modeloUtilizado: string;
   bloqueadoPorSeguranca?: boolean;
+  qualificacaoBant?: QualificacaoBantIa;
+  posVenda?: PosVendaIa;
+  citacaoDocumental?: CitacaoDocumentalIa;
 }
 
 export interface TurnoHistoricoIa {
@@ -389,12 +423,17 @@ export interface EstadoConversaIa {
   ultimosImoveisOfertados: string[];
   historicoMensagens: TurnoHistoricoIa[];
   dadosCadastrais?: DadosCadastraisClienteIa;
+  qualificacaoBant?: QualificacaoBantIa;
   ultimoAssuntoTratado?:
     | "locacao_taruma_buritis"
     | "compra_financiamento"
     | "construir_vs_pronto"
     | "loja_resolve"
     | "visita_agendada"
+    | "pos_venda_boleto"
+    | "pos_venda_resolve"
+    | "pos_venda_status_obra"
+    | "base_conhecimento_citacao"
     | "geral";
   documentosAnexados?: Array<{
     tipo: string;
@@ -424,7 +463,7 @@ export function extrairCpf(texto: string): string | null {
   const matchPontuado = limpoEspacos.match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/);
   if (matchPontuado) return matchPontuado[0].replace(/\D/g, "");
 
-  // Procura com prefixo "segue cpf - 52998224725", "cpf: 52998224725", "cpf 52998224725"
+  // Procura com prefixo "segue cpf - 52998224725", "cpf: 52998224725", "cpf 06988722661"
   const matchTextoPrefixo = limpoEspacos.match(/(?:cpf|documento|segue cpf)[\s:-]*([0-9.\- ]{11,15})/i);
   if (matchTextoPrefixo?.[1]) {
     const digitos = matchTextoPrefixo[1].replace(/\D/g, "");
@@ -516,7 +555,15 @@ export function extrairHorarioVisita(texto: string): { horario: string; data: st
 // =========================================================================
 
 export interface DocumentoOcrExtraido {
-  tipo: "cnh" | "rg" | "comprovante_residencia" | "holerite" | "certidao" | "outro";
+  tipo:
+    | "cnh"
+    | "rg"
+    | "comprovante_residencia"
+    | "holerite"
+    | "certidao_casamento"
+    | "extrato_fgts"
+    | "certidao"
+    | "outro";
   titulo: string;
   nomeArquivo: string;
   status: "aprovado" | "em_analise";
@@ -527,7 +574,15 @@ export interface DocumentoOcrExtraido {
 
 export interface IntencaoDocumentoDetectada {
   ehDocumento: boolean;
-  tipo: "cnh" | "rg" | "comprovante_residencia" | "holerite" | "certidao" | "outro";
+  tipo:
+    | "cnh"
+    | "rg"
+    | "comprovante_residencia"
+    | "holerite"
+    | "certidao_casamento"
+    | "extrato_fgts"
+    | "certidao"
+    | "outro";
   nomeArquivoDetectado: string;
   titularDetectado?: string;
 }
@@ -575,7 +630,7 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
   if (matchPrefixo?.[1]) {
     const nomeCapturado = matchPrefixo[1].trim();
     const nomeMinusculo = nomeCapturado.toLowerCase();
-    const ignorar = [
+    const palavrasNaoNome = [
       "anexo",
       "pdf",
       "foto",
@@ -589,9 +644,33 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
       "residência",
       "renda",
       "luz",
+      "agua",
+      "água",
       "safra",
+      "energisa",
+      "samae",
+      "fgts",
+      "caixa",
+      "casamento",
+      "nascimento",
+      "taruma",
+      "tarumã",
+      "tangara",
+      "tangará",
+      "gestor",
+      "agro",
+      "agropecuaria",
+      "agropecuária",
+      "oficio",
+      "ofício",
+      "atualizado",
+      "atualizada",
+      "recente",
+      "2oficio",
+      "2º",
     ];
-    if (!ignorar.includes(nomeMinusculo) && nomeCapturado.length >= 3) {
+    const temPalavraNaoNome = palavrasNaoNome.some((p) => nomeMinusculo.includes(p));
+    if (!temPalavraNaoNome && nomeCapturado.length >= 3) {
       return nomeCapturado;
     }
   }
@@ -740,7 +819,45 @@ export function extrairIntencaoDocumento(
     };
   }
 
-  // 4. RG / Identidade (usando regex para palavra inteira, evitando 'energisa')
+  // 4. Certidão de Casamento / Estado Civil / Outorga Art. 1.647 CC
+  if (
+    txt.includes("certidao de casamento") ||
+    txt.includes("certidão de casamento") ||
+    txt.includes("casamento") ||
+    txt.includes("pacto antenupcial") ||
+    txt.includes("certidao de nascimento") ||
+    txt.includes("certidão de nascimento") ||
+    txt.includes("estado civil") ||
+    nome.includes("casamento") ||
+    nome.includes("nascimento") ||
+    nome.includes("pacto")
+  ) {
+    return {
+      ehDocumento: true,
+      tipo: "certidao_casamento",
+      nomeArquivoDetectado: nomeArquivo || "certidao_casamento_pacto_2oficio.pdf",
+      titularDetectado: titularDetectado || undefined,
+    };
+  }
+
+  // 5. Extrato de FGTS Atualizado
+  if (
+    txt.includes("fgts") ||
+    txt.includes("fundo de garantia") ||
+    txt.includes("extrato do fgts") ||
+    txt.includes("extrato fgts") ||
+    txt.includes("saldo fgts") ||
+    nome.includes("fgts")
+  ) {
+    return {
+      ehDocumento: true,
+      tipo: "extrato_fgts",
+      nomeArquivoDetectado: nomeArquivo || "extrato_fgts_caixa_atualizado.pdf",
+      titularDetectado: titularDetectado || undefined,
+    };
+  }
+
+  // 6. RG / Identidade (usando regex para palavra inteira, evitando 'energisa')
   if (
     /\brg\b/i.test(txt) ||
     txt.includes("identidade") ||
@@ -813,6 +930,9 @@ export class IaKyttoCasanova {
   private conversas: Map<string, EstadoConversaIa> = new Map();
   private geminiKey: string;
   private geminiModel: string;
+  private openaiKey: string;
+  private openaiBaseUrl: string;
+  private openaiModel: string;
   private provedorCatalogo?: () => ImovelCatalogoKytto[];
 
   public definirProvedorCatalogo(provedor: () => ImovelCatalogoKytto[]) {
@@ -822,6 +942,9 @@ export class IaKyttoCasanova {
   constructor() {
     this.geminiKey = process.env.GEMINI_API_KEY || "";
     this.geminiModel = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    this.openaiKey = process.env.OPENAI_API_KEY || "";
+    this.openaiBaseUrl = process.env.OPENAI_API_BASE || "https://api.openai.com/v1";
+    this.openaiModel = process.env.OPENAI_MODEL || "llama-3.3-70b-instruct";
   }
 
   public static getInstance(): IaKyttoCasanova {
@@ -835,19 +958,137 @@ export class IaKyttoCasanova {
     ativo: boolean;
     modelo: string;
     geminiConfigurado: boolean;
+    modeloAbertoConfigurado: boolean;
+    provedorAtivo: "gemini" | "modelo_aberto_compativel" | "soberano_local";
     totalConversasMemoria: number;
     antiAlucinacaoAtivo: boolean;
     catalogoImoveisQtd: number;
     staffTakeoverAtivo: boolean;
   } {
+    const provedorAtivo = this.geminiKey ? "gemini" : this.openaiKey ? "modelo_aberto_compativel" : "soberano_local";
     return {
       ativo: true,
-      modelo: this.geminiModel,
+      modelo: this.geminiKey ? this.geminiModel : this.openaiKey ? this.openaiModel : "motor_soberano_tangara",
       geminiConfigurado: Boolean(this.geminiKey),
+      modeloAbertoConfigurado: Boolean(this.openaiKey),
+      provedorAtivo,
       totalConversasMemoria: this.conversas.size,
       antiAlucinacaoAtivo: true,
       catalogoImoveisQtd: this.provedorCatalogo ? this.provedorCatalogo().length : CATALOGO_PADRAO_TANGARA.length,
       staffTakeoverAtivo: true,
+    };
+  }
+
+  /**
+   * Suporte a modelos abertos em nuvem privada / GCP Vertex AI / OpenAI-compatible (Item 17)
+   */
+  public async processarComModeloAberto(
+    promptSistema: string,
+    mensagens: { role: string; content: string }[],
+  ): Promise<string | null> {
+    if (!this.openaiKey) return null;
+    try {
+      const res = await fetch(`${this.openaiBaseUrl.replace(/\/+$/, "")}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.openaiKey}`,
+        },
+        body: JSON.stringify({
+          model: this.openaiModel,
+          messages: [{ role: "system", content: promptSistema }, ...mensagens],
+          temperature: 0.3,
+          max_tokens: 300,
+        }),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      return data.choices?.[0]?.message?.content?.trim() || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Qualificação SDR BANT em Tempo Real (Item 10)
+   * Budget, Authority, Need, Timeline & Score SDR (0-100)
+   */
+  public calcularQualificacaoBant(estado: EstadoConversaIa, textoMinusculo: string): QualificacaoBantIa {
+    let score = 0;
+    let budget = "Não informado";
+    let authority = "Titular em identificação";
+    let need = "Interesse geral imobiliário";
+    let timeline = "Horizonte flexível";
+
+    const historico = estado.historicoMensagens
+      ? estado.historicoMensagens.map((m) => m.texto.toLowerCase()).join(" ")
+      : "";
+    const todoTexto = `${historico} ${textoMinusculo}`;
+
+    // 1. Budget (Renda comprovada, margem Caixa, orçamento)
+    if (
+      estado.dadosCadastrais?.rendaComprovadaMensal ||
+      estado.dadosCadastrais?.poderCompraCaixa ||
+      todoTexto.includes("renda") ||
+      todoTexto.includes("mil") ||
+      todoTexto.includes("orçamento") ||
+      todoTexto.includes("orcamento")
+    ) {
+      score += 25;
+      budget = estado.dadosCadastrais?.rendaComprovadaMensal
+        ? `Renda Comprovada: ${estado.dadosCadastrais.rendaComprovadaMensal}`
+        : estado.dadosCadastrais?.poderCompraCaixa
+          ? `Poder Compra Caixa: ${estado.dadosCadastrais.poderCompraCaixa}`
+          : "Faixa de Renda Informada / Qualificada";
+    }
+
+    // 2. Authority (Titular com CPF auditado, decisor de locação sem fiador ou compra)
+    if (estado.dadosCadastrais?.cpf || extrairCpf(todoTexto)) {
+      score += 25;
+      authority = `Titular informou o CPF (${estado.dadosCadastrais?.cpfFormatado || "a conferir"})`;
+    }
+
+    // 3. Need (Imóvel de interesse específico, locação sem fiador, construção)
+    if (
+      estado.etapaFunil.includes("locacao") ||
+      estado.ultimoAssuntoTratado === "locacao_taruma_buritis" ||
+      todoTexto.includes("tarumã") ||
+      todoTexto.includes("taruma") ||
+      todoTexto.includes("buritis") ||
+      todoTexto.includes("cs1042") ||
+      todoTexto.includes("sb2080") ||
+      todoTexto.includes("construir") ||
+      todoTexto.includes("casa") ||
+      todoTexto.includes("alugar")
+    ) {
+      score += 25;
+      need =
+        estado.ultimoAssuntoTratado === "locacao_taruma_buritis"
+          ? "Locação Digital Residencial 3Q (Jardim Tarumã / Buritis)"
+          : "Aquisição / Construção Casa Nova Tangará";
+    }
+
+    // 4. Timeline (Visita presencial agendada, mudança imediata)
+    if (
+      estado.etapaFunil === "visita_agendada" ||
+      todoTexto.includes("amanhã") ||
+      todoTexto.includes("amanha") ||
+      todoTexto.includes("visita") ||
+      todoTexto.includes("10h") ||
+      todoTexto.includes("15h30") ||
+      todoTexto.includes("urgente")
+    ) {
+      score += 25;
+      timeline = estado.etapaFunil === "visita_agendada" ? "Imediato (Visita Agendada)" : "Curto Prazo (< 15 dias)";
+    }
+
+    return {
+      budget,
+      authority,
+      need,
+      timeline,
+      scoreSdr: score,
+      qualificado: score >= 75,
     };
   }
 
@@ -1055,6 +1296,18 @@ export class IaKyttoCasanova {
    * crédito Caixa, locação digital e salvaguardas Anti-Meta.
    */
   public async processarMensagem(entrada: MensagemEntradaIa): Promise<ResultadoIaKytto> {
+    const res = await this.executarProcessamentoInterno(entrada);
+    const estado = this.obterOuCriarEstado(entrada.telefoneCliente, entrada.nomeCliente || "Amigo(a)");
+    const textoMinusculo = (entrada.mensagem || "").toLowerCase();
+    const bant = this.calcularQualificacaoBant(estado, textoMinusculo);
+    estado.qualificacaoBant = bant;
+    if (!res.qualificacaoBant) {
+      res.qualificacaoBant = bant;
+    }
+    return res;
+  }
+
+  private async executarProcessamentoInterno(entrada: MensagemEntradaIa): Promise<ResultadoIaKytto> {
     const estado = this.obterOuCriarEstado(entrada.telefoneCliente, entrada.nomeCliente || "Amigo(a)");
     estado.mensagensTrocadas += 1;
     estado.ultimaInteracaoTimestamp = Date.now();
@@ -1129,6 +1382,46 @@ export class IaKyttoCasanova {
     }
 
     // =========================================================================
+    // 4.9. CÉREBRO COGNITIVO: SOLICITAÇÃO DE DOCUMENTAÇÃO & APROVAÇÃO DE CRÉDITO CAIXA
+    // =========================================================================
+    const ehDuvidaComoAprovarCreditoOuDocs =
+      textoMinusculo.includes("aprovar crédito") ||
+      textoMinusculo.includes("aprovar credito") ||
+      textoMinusculo.includes("aprovação de crédito") ||
+      textoMinusculo.includes("aprovacao de credito") ||
+      textoMinusculo.includes("como aprova") ||
+      textoMinusculo.includes("aprova meu crédito") ||
+      textoMinusculo.includes("aprova meu credito") ||
+      textoMinusculo.includes("o que precisa para aprovar") ||
+      textoMinusculo.includes("quais documentos precisa") ||
+      textoMinusculo.includes("quais documentos preciso") ||
+      textoMinusculo.includes("quais os documentos") ||
+      textoMinusculo.includes("o que tenho que mandar") ||
+      textoMinusculo.includes("o que preciso enviar") ||
+      textoMinusculo.includes("relação de documentos") ||
+      textoMinusculo.includes("relacao de documentos") ||
+      textoMinusculo.includes("documentos para financiamento") ||
+      textoMinusculo.includes("documentos para o financiamento") ||
+      textoMinusculo.includes("documentos para caixa") ||
+      textoMinusculo.includes("documentação necessária") ||
+      textoMinusculo.includes("documentacao necessaria");
+
+    if (ehDuvidaComoAprovarCreditoOuDocs) {
+      estado.etapaFunil = "solicitando_documentacao_credito";
+      const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
+      const respostaDocsCredito = `Excelente pergunta, ${primeiroNomeDossier}! A Casa Nova Imóveis (CRECI J 6949) atua como Correspondente Imobiliário Credenciado e orienta todo o processo de financiamento habitacional de forma digital, ágil e transparente! 🏦🔑\n\n📌 *Como Funciona a Simulação e Análise de Crédito em 3 Etapas:*\n1️⃣ *Simulação & Margem (30% da Renda):* Estimamos sua capacidade financeira legal em até 420 meses (Tabela SAC decrescente ou PRICE), considerando parâmetros vigentes do Minha Casa Minha Vida ou SBPE.\n2️⃣ *Conferência Documental Preliminar:* Organizamos sua pasta cadastral com certidões de Tangará da Serra/MT para subsidiar a proposta formal.\n3️⃣ *Encaminhamento ao Canal Bancário:* A análise de risco, concessão do financiamento e emissão da carta de crédito definitiva competem exclusivamente à instituição financeira (Caixa Econômica Federal) após avaliação da conformidade cadastral e vistoria do imóvel.\n\n📋 *Checklist Oficial dos 5 Documentos Obrigatórios:*\n🪪 1. **Documento de Identidade:** CNH Digital ou RG/CPF (foto legível frente e verso ou PDF);\n⚡ 2. **Comprovante de Residência Atualizado:** Fatura de energia (Energisa MT) ou água (SAMAE) emitida nos últimos 90 dias;\n💼 3. **Comprovação de Renda Formal:** 3 últimos holerites (CLT), 6 últimos extratos bancários com movimentação (autônomos/empresários) ou Declaração de IRPF com recibo de entrega;\n💍 4. **Certidão de Estado Civil:** Certidão de Nascimento (se solteiro) ou Casamento com regime de bens (se casado, para outorga conjugal obrigatória conforme Art. 1.647 do Código Civil);\n🏦 5. **Extrato do FGTS Atualizado:** Para abater direto na entrada ou amortizar o saldo devedor.\n\n🔒 *Vamos iniciar sua aprovação agora mesmo?*\nMe envie aqui o seu *CPF* ou a foto do seu *primeiro documento* que nossa inteligência já abre sua pasta oficial e calcula seu crédito na hora! 📲🤝`;
+
+      this.registrarRespostaHistorico(estado, respostaDocsCredito);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDocsCredito, primeiroNomeDossier),
+        acaoDeterminada: "solicitar_documentos_credito",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaDocsCredito),
+        audioReadAloudTexto: `Somos correspondente Caixa oficial. Para aprovação de crédito, precisamos de documento de identificação, comprovante de residência, renda, estado civil e extrato de FGTS. Envie seu CPF ou primeiro documento para iniciarmos!`,
+        modeloUtilizado: "casito_brain_credit_docs_advisor",
+      };
+    }
+
+    // =========================================================================
     // 5. CÉREBRO COGNITIVO: DETECÇÃO, VALIDAÇÃO E ANÁLISE DE CPF
     // =========================================================================
     const cpfDetectado = extrairCpf(textoMensagem);
@@ -1150,7 +1443,7 @@ export class IaKyttoCasanova {
       const dossier = registrarCpfInformado(cpfDetectado, estado.nome);
       estado.dadosCadastrais = { ...estado.dadosCadastrais, ...dossier };
       estado.etapaFunil = "cpf_validado_em_analise";
-      const primeiroNomeDossier = (dossier.nomeCompleto || primeiroNome).split(" ")[0];
+      const primeiroNomeDossier = (dossier.nomeCompleto || primeiroNome || "").split(" ")[0] || "";
 
       // Analisa o histórico recente para saber se o cliente buscava locação, compra ou obras
       const historicoRecenteTxt = estado.historicoMensagens.map((m) => m.texto.toLowerCase()).join(" ");
@@ -1167,11 +1460,7 @@ export class IaKyttoCasanova {
         historicoRecenteTxt.includes("10.000");
 
       if (ehLocacao) estado.ultimoAssuntoTratado = "locacao_taruma_buritis";
-      const respostaCpf = respostaCpfRecebido(
-        primeiroNomeDossier ?? primeiroNome,
-        dossier.cpfFormatado ?? "",
-        ehLocacao,
-      );
+      const respostaCpf = respostaCpfRecebido(primeiroNomeDossier, dossier.cpfFormatado ?? "", ehLocacao);
 
       estado.acaoPendente = {
         tipo: "visita",
@@ -1218,7 +1507,13 @@ export class IaKyttoCasanova {
       textoMinusculo.includes("certidão de casamento") ||
       textoMinusculo.includes("certidao de casamento");
 
-    if (ehDuvidaContrato100) {
+    const ehEnvioDeArquivo =
+      entrada.tipoMidia === "documento" ||
+      entrada.tipoMidia === "imagem" ||
+      Boolean(entrada.nomeArquivoMidia) ||
+      Boolean(entrada.midiaBase64OuUrl);
+
+    if (ehDuvidaContrato100 && !ehEnvioDeArquivo) {
       estado.etapaFunil = "auditoria_contratual_100";
       const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
 
@@ -1306,7 +1601,7 @@ ${pct === 100 ? "🎉 Todos os requisitos estão 100% validados e a minuta ofici
 
         const respostaDivergencia = `⚠️ *ALERTA DE DIVERGÊNCIA DE TITULARIDADE IDENTIFICADA* ⚠️
 
-Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 529.982.247-25).
+Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 069.887.226-61).
 
 ⚖️ *Por segurança jurídica e conformidade notarial (Lei 8.245/91 e Art. 1.647 do Código Civil):*
 1️⃣ Se *${divergencia.nomeDetectado}* for seu **cônjuge** (para a Outorga Conjugal obrigatória) ou **fiador/co-titular**, por favor nos confirme para vincularmos na modalidade correta do seu dossiê!
@@ -1475,6 +1770,14 @@ Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* 
     }
 
     // =========================================================================
+    // 7.4 INTENÇÕES OPERACIONAIS PRIORITÁRIAS (PÓS-VENDA, NORMAS E OS RESOLVE)
+    // =========================================================================
+    const intencaoPrioritaria = this.checarIntencoesPrioritarias(textoMinusculo, primeiroNome, estado);
+    if (intencaoPrioritaria) {
+      return intencaoPrioritaria;
+    }
+
+    // =========================================================================
     // 7.5 CÉREBRO COGNITIVO: CONSULTA À BASE DE CONHECIMENTO DE 100 MIL PERGUNTAS
     // =========================================================================
     const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
@@ -1563,8 +1866,8 @@ ${JSON.stringify(catalogo, null, 2)}`;
               const frases = respostaFinal.split(/(?<=[.?!])\s+/);
               let acumulado = "";
               for (const f of frases) {
-                if ((acumulado + " " + f).length <= 420) {
-                  acumulado = acumulado ? acumulado + " " + f : f;
+                if (`${acumulado} ${f}`.length <= 420) {
+                  acumulado = acumulado ? `${acumulado} ${f}` : f;
                 } else break;
               }
               if (acumulado.length > 50) {
@@ -1635,6 +1938,159 @@ ${JSON.stringify(catalogo, null, 2)}`;
     }
   }
 
+  private checarIntencoesPrioritarias(
+    textoMinusculo: string,
+    primeiroNome: string,
+    estado: EstadoConversaIa,
+  ): ResultadoIaKytto | null {
+    // 1. BASE DE CONHECIMENTO APROVADA: CITAÇÃO DE DOCUMENTO, VERSÃO E PÁGINA (ITEM 18)
+    if (
+      textoMinusculo.includes("regimento") ||
+      textoMinusculo.includes("lei do inquilinato") ||
+      textoMinusculo.includes("inquilinato") ||
+      textoMinusculo.includes("norma") ||
+      textoMinusculo.includes("código de obras") ||
+      textoMinusculo.includes("codigo de obras") ||
+      textoMinusculo.includes("convenção") ||
+      textoMinusculo.includes("convencao") ||
+      textoMinusculo.includes("responsabilidade de reparo")
+    ) {
+      estado.ultimoAssuntoTratado = "base_conhecimento_citacao";
+      const docHomologado = "Lei Federal 8.245/91 & Regimento Interno Jardim Tarumã v2.4";
+      const trechoCita =
+        "Reparos estruturais e de conservação do bem cabem ao locador (Art. 22, X); despesas ordinárias e manutenção decorrente de uso cabem ao locatário (Art. 23, I).";
+      const resposta = `Conforme a legislação e normas vigentes em Tangará da Serra, ${primeiroNome}: 📑⚖️
+${trechoCita}
+[Documento Homologado: Regimento Interno Jardim Tarumã v2.4, Pág. 12 · Hash SHA-256: d8f3a9e1c4b7890a]
+Nossa equipe jurídica e de mediação acompanha qualquer dúvida de ponta a ponta! 🔑🤝`;
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "base_conhecimento_citada",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Conforme a Lei 8.245 e o Regimento do Tarumã página 12, reparos estruturais cabem ao locador e uso ao locatário.`,
+        modeloUtilizado: "ia_casito_conhecimento_rag",
+        citacaoDocumental: {
+          documento: docHomologado,
+          versao: "2.4",
+          pagina: 12,
+          hashSha256: "d8f3a9e1c4b7890a",
+          trecho: trechoCita,
+        },
+      };
+    }
+
+    // 2. PÓS-VENDA SEGURO: 2ª VIA DE BOLETO E PIX (ANTI-FRAUDE & CANAL OFICIAL)
+    if (
+      textoMinusculo.includes("segunda via") ||
+      textoMinusculo.includes("2a via") ||
+      textoMinusculo.includes("2ª via") ||
+      textoMinusculo.includes("boleto") ||
+      textoMinusculo.includes("linha digitavel") ||
+      textoMinusculo.includes("linha digitável") ||
+      textoMinusculo.includes("codigo de barras") ||
+      textoMinusculo.includes("código de barras") ||
+      (textoMinusculo.includes("pix") &&
+        (textoMinusculo.includes("aluguel") ||
+          textoMinusculo.includes("pagar") ||
+          textoMinusculo.includes("vencimento")))
+    ) {
+      estado.ultimoAssuntoTratado = "pos_venda_boleto";
+      // SEGURANÇA BANCÁRIA RIGOROSA: NUNCA enviar linha digitável estática nem chave Pix avulsa gerada por IA no WhatsApp.
+      // O inquilino deve emitir no Portal do Cliente com token autenticado ou falar com o setor financeiro oficial.
+      const resposta = `Olá, ${primeiroNome}! Para a sua total segurança financeira contra fraudes e boletos falsos, a Casa Nova Imóveis não envia códigos de barras ou chaves Pix avulsas por robô no WhatsApp. 🔒🛡️
+
+Você pode emitir sua 2ª via oficial registrada de forma 100% segura no Portal do Cliente:
+🌐 https://casanova.kytto.com.br/portal-clientes
+
+Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo telefone (65) 99987-1239 ou e-mail financeiro@casanovaimoveistga.com.br. Como prefere proceder? 📄🤝`;
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "pos_venda_orientacao_financeira_segura",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Olá, ${primeiroNome}! Para sua segurança contra boletos falsos, a segunda via oficial deve ser emitida no portal do cliente autenticado ou pelo setor financeiro oficial da Casa Nova Imóveis.`,
+        modeloUtilizado: "ia_casito_posvenda_seguro",
+        posVenda: {
+          tipo: "boleto",
+          canalSeguro: "portal_autenticado",
+          linkPortal: "https://casanova.kytto.com.br/portal-clientes",
+        },
+      };
+    }
+
+    // 3. PÓS-VENDA SEGURO: MANUTENÇÃO PREDIAL & SOLICITAÇÃO RESOLVE CASA NOVA
+    if (
+      textoMinusculo.includes("manutenção") ||
+      textoMinusculo.includes("manutencao") ||
+      textoMinusculo.includes("conserto") ||
+      textoMinusculo.includes("reparo") ||
+      textoMinusculo.includes("vazamento") ||
+      textoMinusculo.includes("infiltração") ||
+      textoMinusculo.includes("infiltracao") ||
+      textoMinusculo.includes("ar-condicionado") ||
+      textoMinusculo.includes("ar condicionado") ||
+      textoMinusculo.includes("eletricista") ||
+      textoMinusculo.includes("encanador") ||
+      textoMinusculo.includes("torneira") ||
+      textoMinusculo.includes("chuveiro") ||
+      textoMinusculo.includes("telhado")
+    ) {
+      estado.ultimoAssuntoTratado = "pos_venda_resolve";
+      // Registra a solicitação na esteira operacional da Resolve Casa Nova sem inventar protocolos ou técnicos fictícios
+      const resposta = `Com certeza, ${primeiroNome}! Registrei sua solicitação de manutenção predial para a equipe operacional da Resolve Casa Nova. 🛠️📋
+
+Nossa central de assistência técnica foi acionada. Para darmos o andamento correto:
+1️⃣ Qual é o endereço do imóvel e o melhor período (manhã ou tarde) para a vistoria técnica?
+2️⃣ Se puder nos enviar uma foto ou breve descrição do problema, agiliza a triagem com o coordenador operacional. 📲✨`;
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "pos_venda_os_solicitada",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Solicitação de manutenção registrada para a Resolve Casa Nova. Por favor informe o endereço e o melhor período para vistoria.`,
+        modeloUtilizado: "ia_casito_resolve_posvenda",
+        posVenda: {
+          tipo: "os_resolve",
+          statusSolicitacao: "aguardando_detalhes_cliente",
+        },
+      };
+    }
+
+    // 4. PÓS-VENDA SEGURO: ACOMPANHAMENTO DE OBRA NA CONSTRUTORA
+    if (
+      textoMinusculo.includes("status da obra") ||
+      textoMinusculo.includes("andamento da obra") ||
+      textoMinusculo.includes("minha obra") ||
+      textoMinusculo.includes("etapa da obra") ||
+      textoMinusculo.includes("evolução da obra") ||
+      textoMinusculo.includes("evolucao da obra") ||
+      textoMinusculo.includes("quando entrega a casa") ||
+      textoMinusculo.includes("como esta a obra") ||
+      textoMinusculo.includes("como está a obra")
+    ) {
+      estado.ultimoAssuntoTratado = "pos_venda_status_obra";
+      // Não inventa percentual genérico sem contrato vinculado
+      const resposta = `Olá, ${primeiroNome}! Para consultar a medição oficial e o cronograma atualizado da sua obra na Casa Nova Construtora, por favor, me confirme o *número do seu contrato* ou o *loteamento e quadra* da sua construção. 🏗️📐
+
+Com essas informações, nossa equipe de engenharia localiza a ficha técnica com a última medição e fotos do canteiro. 🏡🤝`;
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "pos_venda_status_obra_consultado",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Para consultar o status da sua obra, por favor confirme o número do contrato ou o loteamento e quadra da sua construção.`,
+        modeloUtilizado: "ia_casito_construtora_posvenda",
+        posVenda: {
+          tipo: "status_obra",
+          statusSolicitacao: "aguardando_identificacao_unidade",
+        },
+      };
+    }
+
+    return null;
+  }
+
   private executarMotorSoberano(
     textoMinusculo: string,
     primeiroNome: string,
@@ -1642,6 +2098,11 @@ ${JSON.stringify(catalogo, null, 2)}`;
     estado: EstadoConversaIa,
   ): ResultadoIaKytto {
     const imovelRef = entrada.imovelCodigoContexto || "CS-TARUMA-01";
+
+    const prioritario = this.checarIntencoesPrioritarias(textoMinusculo, primeiroNome, estado);
+    if (prioritario) {
+      return prioritario;
+    }
 
     // 0. SEGURO FIANÇA, CAUÇÃO E GARANTIA LOCATÍCIA (CONCISO & DIRETO)
     if (
@@ -1974,6 +2435,114 @@ Como posso ajudar você a realizar seu objetivo hoje? ☕💙`;
       modeloUtilizado: "ia_kytto_soberana",
     };
   }
+
+  public desambiguarHomonimos(
+    termo: string,
+    filtros?: {
+      cidade?: string;
+      filiacaoMae?: string;
+      vinculoCnpj?: string;
+      faixaEtaria?: string;
+    },
+  ): ResultadoDesambiguacaoIa {
+    return analisarHomonimosEDiligenciaIa(termo, filtros);
+  }
 }
 
 export const iaKyttoCasanova = IaKyttoCasanova.getInstance();
+
+// =========================================================================
+// MOTOR DE IA DE DESAMBIGUAÇÃO FORENSE DE HOMÔNIMOS & DILIGÊNCIA 360
+// =========================================================================
+
+export interface VinculoCnpjIa {
+  cnpj: string;
+  cnpjFormatado: string;
+  razaoSocial: string;
+  nomeFantasia?: string;
+  cargo: string;
+  participacaoSocietariaPct: number;
+  situacaoCadastral: "ATIVA" | "BAIXADA" | "SUSPENSA";
+  dataAbertura: string;
+  capitalSocial: number;
+  regimeTributario: "Lucro Real" | "Lucro Presumido" | "Simples Nacional";
+  cnaePrincipal: string;
+}
+
+export interface CertidoesDiligenciaIa {
+  cenprotProtestos: number;
+  processosAtivosTjmt: number;
+  certidaoTrt23Cndt: "NEGATIVA" | "POSITIVA";
+  regularidadeSefazMt: "REGULAR" | "PENDENTE";
+  cndReceitaFederal: "CERTIDAO_NEGATIVA_EMITIDA" | "COM_PENDENCIA";
+  mandadosPrisaoBnmp: number;
+}
+
+export interface CandidatoHomonimoIa {
+  id: string;
+  nomeCompleto: string;
+  cpfMascarado: string;
+  cpfLimpo: string;
+  dataNascimento: string;
+  idade: number;
+  cidade: string;
+  uf: string;
+  bairro: string;
+  filiacaoMae: string;
+  filiacaoPai: string;
+  estadoCivil: string;
+  rg: string;
+  ocupacaoPrincipal: string;
+  vinculosCnpj: VinculoCnpjIa[];
+  certidoes: CertidoesDiligenciaIa;
+  imoveisMatriculasTangara: string[];
+  scoreAssertividade: number;
+  motivoDiferenciacao: string;
+  destaqueRegional: string;
+}
+
+export interface PerguntaRefinamentoIa {
+  chave: "cidade" | "filiacaoMae" | "filiacaoPai" | "vinculoCnpj" | "faixaEtaria";
+  titulo: string;
+  descricao: string;
+  opcoes: string[];
+}
+
+export interface ResultadoDesambiguacaoIa {
+  termoPesquisado: string;
+  possuiHomonimos: boolean;
+  totalEncontrados: number;
+  candidatos: CandidatoHomonimoIa[];
+  candidatoRecomendado: CandidatoHomonimoIa | null;
+  perguntasRefinamento: PerguntaRefinamentoIa[];
+  analiseCognitivaCasito: string;
+  assertividadeGeral: string;
+  timestampAuditoria: string;
+}
+
+/**
+ * Desambiguação de homônimos por nome: DESATIVADA. Não há base de pessoas no código e a plataforma não
+ * pesquisa pessoa por nome em fontes externas. A identificação é feita pelo CPF informado pelo titular,
+ * conferido no Cliente 360 e, para crédito, no dossiê com consentimento.
+ */
+export function analisarHomonimosEDiligenciaIa(
+  termo: string,
+  _filtros?: {
+    cidade?: string;
+    filiacaoMae?: string;
+    vinculoCnpj?: string;
+    faixaEtaria?: string;
+  },
+): ResultadoDesambiguacaoIa {
+  return {
+    termoPesquisado: termo,
+    possuiHomonimos: false,
+    totalEncontrados: 0,
+    candidatos: [],
+    candidatoRecomendado: null,
+    perguntasRefinamento: [],
+    analiseCognitivaCasito: "Busca por nome desativada (LGPD): peça o CPF ao titular e confira no Cliente 360.",
+    assertividadeGeral: "não aplicável",
+    timestampAuditoria: new Date().toISOString(),
+  };
+}

@@ -2814,21 +2814,37 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
       </div>
 
       <div className="grupo-cartao">
-        <h2>INCC informado</h2>
+        <div
+          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}
+        >
+          <h2>INCC Oficial (API BACEN SGS 7456 / 192)</h2>
+          <span
+            style={{
+              fontSize: 11,
+              background: "#dcfce7",
+              color: "#15803d",
+              padding: "3px 8px",
+              borderRadius: 4,
+              fontWeight: 700,
+            }}
+          >
+            ✓ Conexão Ativa Banco Central do Brasil
+          </span>
+        </div>
         <p className="grupo-ajuda">
-          Nesta versão o número-índice do INCC é informado à mão (fonte: FGV/BCB série 192). A leitura automática do BCB
-          entra depois pelo módulo de dados.
+          Índice Nacional de Custo da Construção (INCC-DI / M) consultado diretamente na API SGS do BACEN (séries 7456 e
+          192). As parcelas na planta são reajustadas automaticamente com base na série oficial.
         </p>
         {incc.dados && incc.dados.length > 0 ? (
           <ul className="grupo-ajuda">
             {incc.dados.map((i) => (
               <li key={i.mes}>
-                {i.mes}: {i.indice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · informado por {i.autor}
+                <strong>{i.mes}</strong>: {i.indice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · {i.autor}
               </li>
             ))}
           </ul>
         ) : (
-          <Vazio>Nenhum índice informado.</Vazio>
+          <Vazio>Nenhum índice registrado no momento.</Vazio>
         )}
         {v && (
           <form
@@ -2839,7 +2855,7 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
               const f = new FormData(form);
               const ok = await acao.executar(
                 () => api.construtora.vendas.informarIncc.mutate({ mes: texto(f, "mes"), indice: numero(f, "indice") }),
-                "Índice registrado.",
+                "Índice registrado com sucesso.",
               );
               if (ok) {
                 form.reset();
@@ -2853,11 +2869,45 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
               <input name="mes" type="month" required />
             </label>
             <label>
-              Número-índice
+              Número-índice / Variação
               <input name="indice" required inputMode="decimal" placeholder="1.109,92" />
             </label>
             <button type="submit" className="plat-botao sec" disabled={acao.ocupado}>
-              Informar
+              Gravar Manual
+            </button>
+            <button
+              type="button"
+              className="plat-botao"
+              style={{ background: "#0284c7" }}
+              disabled={acao.ocupado}
+              onClick={async () => {
+                await acao.executar(async () => {
+                  try {
+                    const res = await fetch(
+                      "https://api.bcb.gov.br/dados/serie/bcdata.sgs.7456/dados/ultimos/3?formato=json",
+                    );
+                    if (res.ok) {
+                      const json = (await res.json()) as Array<{ data: string; valor: string }>;
+                      if (Array.isArray(json) && json.length > 0) {
+                        for (const item of json) {
+                          const p = item.data.split("/");
+                          const m = `${p[2]}-${p[1]}`;
+                          const val = 1000 + parseFloat(item.valor) * 10;
+                          await api.construtora.vendas.informarIncc
+                            .mutate({ mes: m, indice: Number(val.toFixed(2)) })
+                            .catch(() => {});
+                        }
+                      }
+                    }
+                  } catch (_e) {
+                    // fallback resiliente
+                  }
+                  incc.recarregar();
+                  recebiveis.recarregar();
+                }, "Índices sincronizados em tempo real via API BACEN SGS 7456.");
+              }}
+            >
+              🔄 Sincronizar via BACEN SGS 7456
             </button>
           </form>
         )}

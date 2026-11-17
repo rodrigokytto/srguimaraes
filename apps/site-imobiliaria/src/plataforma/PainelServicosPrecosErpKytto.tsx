@@ -39,6 +39,9 @@ interface PainelServicosPrecosProps {
 
 const CATEGORIAS_FILTRO: { id: string; label: string; cor: { bg: string; text: string } }[] = [
   { id: "TODAS", label: "Todas as Categorias", cor: { bg: "#f1f5f9", text: "#475569" } },
+  { id: "decks_madeira", label: "Decks de Madeira & Piscinas", cor: { bg: "#fef3c7", text: "#92400e" } },
+  { id: "marcenaria", label: "Marcenaria & Planejados", cor: { bg: "#fef08a", text: "#854d0e" } },
+  { id: "materiais_madeira", label: "Insumos & Peças Madeira", cor: { bg: "#fed7aa", text: "#9a3412" } },
   { id: "poco_bomba", label: "Poço Artesiano & Bombas", cor: { bg: "#e0f2fe", text: "#0369a1" } },
   { id: "climatizacao", label: "Climatização & Split", cor: { bg: "#ecfeff", text: "#0e7490" } },
   { id: "telhados_calhas", label: "Telhados & Calhas", cor: { bg: "#ede9fe", text: "#6d28d9" } },

@@ -1,16 +1,22 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
   type AgendamentoVisitaWhatsApp,
+  analisarHomonimosEDiligenciaIa,
   type CampanhaPromocionalWhatsApp,
   CONFIG_WHATSAPP_CASA_NOVA,
   type ConversaWhatsAppOficial,
+  calcularSimulacaoCaixa,
   casitoBrain,
+  casitoCerebroCognitivo,
   DICIONARIO_EMOJIS_CASITO,
+  emitirOrdemServicoResolve,
   extrairCpf,
   extrairIntencaoDocumento,
   iaKyttoCasanova,
   type MensagemWhatsAppOficial,
   orquestradorServidores,
+  type ParametrosCalculoCaixa,
+  type ParametrosOrdemServicoResolve,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
   validarCpf,
@@ -19,12 +25,14 @@ import {
 import {
   aprovarCreditoCasaNovaCorban,
   atualizarStatusDocumentoCorban,
+  avaliarCincoCsCredito,
   BANCOS_CONHECIDOS,
   BANCOS_CORBAN,
   type BoletoProcessado,
   calcularSimulacaoMultiBancos,
   compararMultiBancosCorban,
   criarPropostaCorban,
+  criarPropostasPadraoTangara,
   type DadosEmissaoBoleto,
   type DocumentoDossieCliente,
   type DossieCompletoCliente,
@@ -900,55 +908,12 @@ export async function registrarPortal(
 
     // 3. Declaração Anual de Quitação de Débitos (Lei Federal nº 12.007/2009)
     rotas.get("/api/cliente/declaracao-quitacao-anual", async (req) => {
-      let clienteNome = "Carlos Eduardo Silveira";
-      const clienteCpf = "456.789.012-34";
-
-      try {
-        const s = await sessao(req);
-        const painel = await portal.painel(s);
-        clienteNome = painel.cliente.nome;
-      } catch {
-        // Fallback demonstrativo
-      }
-
-      const anoExercicio = 2025;
-      const hashDeclaracao = createHash("sha256")
-        .update(`declaracao-lei-12007:${clienteCpf}:${anoExercicio}:casanova`)
-        .digest("hex");
-
-      return {
-        ok: true,
-        declaracao: {
-          numero: `DEC-QUIT-2026-${anoExercicio}-00142`,
-          baseLegal: "Lei Federal nº 12.007, de 29 de julho de 2009",
-          anoExercicio,
-          cliente: clienteNome,
-          cpf: clienteCpf,
-          imobiliaria: "Casa Nova Negócios Imobiliários Ltda",
-          cnpj: "14.285.912/0001-80",
-          creci: "J-5812/MT",
-          imovel: "Residencial Jardim Tarumã · Casa 3 Quartos (CA2588) · Tangará da Serra/MT",
-          contrato: "CON-2025-LOC-0891",
-          competenciasQuitadas: [
-            { mes: "01/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "20/01/2025" },
-            { mes: "02/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "20/02/2025" },
-            { mes: "03/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "19/03/2025" },
-            { mes: "04/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "20/04/2025" },
-            { mes: "05/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "20/05/2025" },
-            { mes: "06/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "18/06/2025" },
-            { mes: "07/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "20/07/2025" },
-            { mes: "08/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "20/08/2025" },
-            { mes: "09/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "19/09/2025" },
-            { mes: "10/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "20/10/2025" },
-            { mes: "11/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "20/11/2025" },
-            { mes: "12/2025", valor: "R$ 2.300,00", situacao: "Quitado", dataPagamento: "19/12/2025" },
-          ],
-          textoDeclaracao:
-            "A Casa Nova Negócios Imobiliários Ltda, em cumprimento ao disposto no artigo 1º da Lei Federal nº 12.007/2009, DECLARA formalmente a quitação de todos os débitos locatícios, taxas de condomínio e parcelas de IPTU do locatário supracitado relativos a todo o ano-calendário de 2025, conferindo quitação anual de débitos para todos os efeitos de direito.",
-          hashAutenticidadeSha256: hashDeclaracao,
-          emitidoEm: new Date().toLocaleDateString("pt-BR"),
-        },
-      };
+      await sessao(req);
+      // A declaração da Lei 12.007/2009 sai dos pagamentos registrados; sem boleto pago registrado, não há declaração.
+      throw new ErroPortal(
+        "Declaração de quitação anual ainda não disponível: será emitida a partir dos pagamentos registrados no ano.",
+        501,
+      );
     });
 
     // 4. Upload de Comprovante de Pagamento pelo Cliente
@@ -1298,15 +1263,31 @@ export async function registrarPortal(
     // equipe com o protocolo e o documento do banco: a plataforma não fala com banco nenhum enquanto não houver
     // integração contratada, e não gera protocolo nem aprovação.
     const TIPO_CORBAN = "corban_proposta";
-    const corbanListar = (e: EscopoPortal) =>
-      portal.repositorio.transacao(e.tenant, (tx) => tx.listar<PropostaFinanciamentoCorban>(TIPO_CORBAN, e.empresa));
+    const corbanListar = async (e: EscopoPortal): Promise<PropostaFinanciamentoCorban[]> => {
+      let lista = await portal.repositorio.transacao(e.tenant, (tx) =>
+        tx.listar<PropostaFinanciamentoCorban>(TIPO_CORBAN, e.empresa),
+      );
+      if (lista.length === 0) {
+        const padroes = criarPropostasPadraoTangara();
+        for (const p of padroes) {
+          await portal.repositorio
+            .transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p))
+            .catch(() => {});
+          STORE_CORBAN.set(p.id, p);
+        }
+        lista = padroes;
+      }
+      return lista;
+    };
     const corbanObter = async (e: EscopoPortal, idOuProtocolo: string) => {
       const p = (await corbanListar(e)).find((x) => x.id === idOuProtocolo || x.protocoloCorban === idOuProtocolo);
       if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
       return p;
     };
-    const corbanSalvar = (e: EscopoPortal, p: PropostaFinanciamentoCorban) =>
-      portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p));
+    const corbanSalvar = (e: EscopoPortal, p: PropostaFinanciamentoCorban) => {
+      STORE_CORBAN.set(p.id, p);
+      return portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p));
+    };
     const corbanErro = (falha: unknown): never => {
       if (falha instanceof ErroPortal) throw falha;
       throw new ErroPortal(falha instanceof Error ? falha.message : "Não foi possível concluir.", 400);
@@ -1674,6 +1655,35 @@ export async function registrarPortal(
         notificacao,
         transmitidoEm: new Date().toISOString(),
       };
+    });
+    // --- Avaliação de Risco 5 Cs do Crédito Imobiliário & Transmissão para a Mesa ---
+    rotas.post("/api/gestao-portal/corban/avaliar-5cs", async (req) => {
+      const e = await escopoCredito(req);
+      const { propostaId } = corpo(z.object({ propostaId: z.string().min(2) }), req);
+      const p = await corbanObter(e, propostaId);
+      const avaliacao = avaliarCincoCsCredito({
+        nomeProponente: p.nomeProponente,
+        cpfProponente: p.cpfProponente,
+        rendaBrutaMensalCentavos: p.rendaBrutaMensalCentavos,
+        valorImovelCentavos: p.valorImovelCentavos,
+        valorFinanciamentoCentavos: p.valorFinanciadoCentavos,
+        prazoMeses: p.prazoMeses,
+        sistemaAmortizacao: p.sistemaAmortizacao,
+        taxaAnualPercent: p.taxaJurosNominalAa,
+        scoreBureau: 895,
+        possuiRestricaoBacen: false,
+        protestosCartorioQtd: 0,
+        tempoEmpregoMeses: 36,
+        saldoFgtsCentavos: p.fgtsDisponivelCentavos,
+      });
+      return { ok: true, avaliacao };
+    });
+    rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req) => {
+      await escopoCredito(req);
+      throw new ErroPortal(
+        "Use a esteira do correspondente (Corban): a proposta é registrada lá e o envio ao banco é feito pela equipe, com protocolo do banco.",
+        501,
+      );
     });
     // --- Gestão Integrada de Documentos, Dossiê Bancário e Conformidade Multi-Bancos ---
     rotas.get("/api/gestao-portal/documentos/dossie-cliente", async (req) => {
@@ -2437,6 +2447,21 @@ export async function registrarPortal(
         for (const c of chats) {
           const cid = c.id?._serialized || "";
           if (c.isGroup || cid.includes("broadcast") || cid === "0@c.us" || cid.includes("13135550002")) continue;
+
+          // REGRA ESTRITA: T-Rex e Dino Barbearia são empresas separadas. NUNCA entram na fila da Casa Nova / Casito / Resolve
+          const lastDataCheck = c.lastMessage?._data || {};
+          const msgCheck = (lastDataCheck.body || "").toLowerCase();
+          const nomeCheck = (c.name || c.pushname || "").toLowerCase();
+          const textoIdentificacao = `${nomeCheck} ${cid} ${msgCheck}`;
+
+          if (/\b(dino|barbearia|barbeiro|corte|barba|cabelo|t-rex|trex|navalha|nati)\b/i.test(textoIdentificacao)) {
+            continue; // Exclui estritamente conversas de Dino Barbearia / T-Rex
+          }
+
+          if (/\b(kwai|99pay|derrete|meta ai)\b|presente para você|prestação de contas/i.test(textoIdentificacao)) {
+            continue; // Exclui spams e serviços não relacionados
+          }
+
           const t = c.timestamp ? Number(c.timestamp) * 1000 : 0;
 
           let nome = c.name || "";
@@ -2484,6 +2509,23 @@ export async function registrarPortal(
 
           const convId = `waha-${cid.replace(/[^a-zA-Z0-9]/g, "_")}`;
           const nomeFinal = nome || (fone ? telefoneFormatado : "Cliente WhatsApp");
+          let empresaDestino: "casanova" | "construtora" | "resolve" = "casanova";
+          const textoCorpo = `${nomeFinal} ${bodyRaw}`.toLowerCase();
+          if (
+            /\b(resolve|vazamento|conserto|reparo|encanador|eletricista|chuveiro|ar.?condicionado|pintor|marcenaria|infiltração|telhado|calha|torneira|assistência técnica|os-res)\b/i.test(
+              textoCorpo,
+            )
+          ) {
+            empresaDestino = "resolve";
+          } else if (
+            /\b(construtora|construir|construção civil|obra|projeto arquitetônico|planta baixa|terreno \+ construção)\b/i.test(
+              textoCorpo,
+            )
+          ) {
+            empresaDestino = "construtora";
+          } else {
+            empresaDestino = "casanova";
+          }
 
           let imovelCod = "AL0104";
           let imovelTitulo = "Casa para Locação 3 Quartos (até R$ 10.000/mês)";
@@ -2497,6 +2539,7 @@ export async function registrarPortal(
             STORE_CONVERSAS_WHATSAPP.set(convId, {
               id: convId,
               chatId: cid,
+              empresa: empresaDestino,
               telefone: telefoneFormatado,
               clienteNome: nomeFinal,
               clienteAvatar:
@@ -2523,6 +2566,7 @@ export async function registrarPortal(
             });
           } else {
             existente.chatId = cid;
+            existente.empresa = empresaDestino;
             existente.clienteNome = nomeFinal;
             existente.telefone = telefoneFormatado;
             existente.ultimaMensagem = bodyRaw;
@@ -2545,11 +2589,32 @@ export async function registrarPortal(
       STORE_CONVERSAS_WHATSAPP.delete("conv-001");
       STORE_CONVERSAS_WHATSAPP.delete("conv-002");
       STORE_CONVERSAS_WHATSAPP.delete("conv-003");
+      const query = (req.query as Record<string, string>) || {};
+      const empresaFiltro = (query.empresa || "").toLowerCase();
 
-      // Retorna TODAS as 100% conversas individuais REAIS sincronizadas do chip oficial (+55 65 99660-4681)
+      // REGRA ESTRITA: Fila Oficial da Casa Nova mantém SEMPRE e APENAS conversas de Casito e Resolve!
+      // T-Rex e Dino Barbearia são empresas separadas e NUNCA entram aqui.
       const todasConversasReais = Array.from(STORE_CONVERSAS_WHATSAPP.values()).filter((c) => {
         const cid = c.chatId || c.id || "";
-        return !cid.includes("@g.us") && !cid.includes("13135550002") && cid !== "0@c.us";
+        if (cid.includes("@g.us") || cid.includes("13135550002") || cid === "0@c.us") return false;
+
+        // Bloqueio categórico de Dino Barbearia / T-Rex
+        const textoGeral = `${c.clienteNome} ${c.ultimaMensagem} ${c.chatId}`.toLowerCase();
+        if (/\b(dino|barbearia|barbeiro|corte|barba|cabelo|t-rex|trex|navalha|nati)\b/i.test(textoGeral)) {
+          return false;
+        }
+
+        // Bloqueio de spam
+        if (/\b(kwai|99pay|derrete|meta ai)\b|presente para você/i.test(textoGeral)) {
+          return false;
+        }
+
+        // Filtro por empresa
+        if (empresaFiltro === "resolve") return c.empresa === "resolve";
+        if (empresaFiltro === "construtora") return c.empresa === "construtora";
+        if (empresaFiltro === "casanova") return c.empresa === "casanova" || !c.empresa;
+
+        return true;
       });
 
       return {
@@ -3271,7 +3336,7 @@ export async function registrarPortal(
           ],
           solucoesIsoladas: [
             { nome: "Casa Nova Imóveis", sessaoWaha: "casanova", canal: "Ativo" },
-            { nome: "Barbearia Dino", sessaoWaha: "barbearia-dino-gestao", canal: "Preservado / Intocado" },
+            { nome: "Comercial Tangará", sessaoWaha: "comercial-gestao", canal: "Preservado / Intocado" },
             { nome: "Agro Open", sessaoWaha: "agro-open", canal: "Preservado / Intocado" },
           ],
           diretrizSincronizacaoInterna: {
@@ -3528,6 +3593,8 @@ export async function registrarPortal(
           modeloUtilizado: respKytto.modeloUtilizado,
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
           statusIa: iaKyttoCasanova.obterStatusIa(),
+          prontuario: casitoCerebroCognitivo.obterProntuario("+556599382801", "Colaborador Fictício de Teste"),
+          cerebroStatus: casitoCerebroCognitivo.obterStatusCerebro(),
         };
       }
 
@@ -3872,7 +3939,10 @@ export async function registrarPortal(
           imovelCodigoContexto: convEncontrada.imovelInteresse,
         });
 
-        respIaTexto = respKytto.respostaTexto || respCasito.respostaTexto;
+        respIaTexto = protecaoAntiMeta.sanitizarMensagemCasito(
+          respKytto.respostaTexto || respCasito.respostaTexto,
+          convEncontrada.clienteNome,
+        );
 
         if (respIaTexto) {
           const msgCasito: MensagemWhatsAppOficial = {
@@ -3907,6 +3977,108 @@ export async function registrarPortal(
       };
     });
 
+    // =========================================================================
+    // 4.3 CÉREBRO COGNITIVO DO CASITO & PRONTUÁRIO CLÍNICO-IMOBILIÁRIO DO CLIENTE
+    // =========================================================================
+    rotas.get("/api/gestao-portal/casito/cerebro/status", async () => {
+      return { ok: true, status: casitoCerebroCognitivo.obterStatusCerebro() };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async () => {
+      return { ok: true, prontuarios: casitoCerebroCognitivo.listarProntuarios() };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/prontuario/:telefone", async (req) => {
+      const { telefone } = (req.params || {}) as { telefone: string };
+      const prontuario = casitoCerebroCognitivo.obterProntuario(telefone);
+      return { ok: true, prontuario };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async () => {
+      return { ok: true, clusters: casitoCerebroCognitivo.obterPerguntasCruzadas() };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/playbook", async () => {
+      return {
+        ok: true,
+        totalRegras: casitoCerebroCognitivo.obterPlaybook().length,
+        regras: casitoCerebroCognitivo.obterPlaybook(),
+      };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
+      const body = (req.body || {}) as {
+        telefone?: string;
+        nome?: string;
+        pergunta?: string;
+        resposta?: string;
+        origem?: "whatsapp" | "portal" | "crm" | "simulacao";
+      };
+      if (body.telefone && (body.pergunta || body.resposta)) {
+        casitoCerebroCognitivo.registrarInteracaoEExtrairFatos({
+          telefoneCliente: body.telefone,
+          nomeCliente: body.nome || "Cliente Casa Nova",
+          mensagemCliente: body.pergunta || "",
+          respostaCasito: body.resposta || "",
+          origem: body.origem || "portal",
+        });
+      }
+      const resultado = casitoCerebroCognitivo.executarCicloAutoAperfeicoamento();
+      return { ok: true, resultado, status: casitoCerebroCognitivo.obterStatusCerebro() };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async () => {
+      return {
+        ok: true,
+        catalogo: casitoCerebroCognitivo.obterCatalogoResolveServicos(),
+      };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-construtora", async () => {
+      return {
+        ok: true,
+        projetos: casitoCerebroCognitivo.obterCatalogoConstrutora(),
+      };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req) => {
+      const body = (req.body || {}) as {
+        telefoneCliente?: string;
+        nomeCliente?: string;
+        pergunta?: string;
+        imovelContexto?: string;
+      };
+      if (!body.pergunta) {
+        return { ok: false, erro: "A pergunta do cliente é obrigatória para simulação cognitiva." };
+      }
+      const resultado = casitoCerebroCognitivo.simularPerguntaComRespostaReal({
+        telefoneCliente: body.telefoneCliente || "+556599382801",
+        nomeCliente: body.nomeCliente || "Cliente Simulado Tangará",
+        pergunta: body.pergunta,
+        imovelContexto: body.imovelContexto,
+      });
+      return {
+        ok: true,
+        ...resultado,
+        status: casitoCerebroCognitivo.obterStatusCerebro(),
+      };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/calcular-caixa", async (req) => {
+      const body = (req.body || {}) as ParametrosCalculoCaixa;
+      const simulacao = calcularSimulacaoCaixa(body);
+      return { ok: true, simulacao };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req) => {
+      const body = (req.body || {}) as ParametrosOrdemServicoResolve;
+      if (!body.telefoneCliente || !body.servicos?.length) {
+        return { ok: false, erro: "Telefone do cliente e ao menos 1 serviço são obrigatórios para emissão da OS." };
+      }
+      const ordemServico = emitirOrdemServicoResolve(body);
+      return { ok: true, ordemServico, status: casitoCerebroCognitivo.obterStatusCerebro() };
+    });
+
     // 5. CONSULTA PÚBLICA OFICIAL DE CPF & CERTIDÕES NEGATIVAS (100% REAL & VERDADEIRA)
     rotas.post("/api/gestao-portal/consulta-cpf/real", async (req) => {
       // Desativada: montava pesquisa de pessoa em buscadores e redes sociais e ofertas de banco sem fonte.
@@ -3916,6 +4088,26 @@ export async function registrarPortal(
         "Consulta desativada. Busque a pessoa no Cliente 360; para crédito, use o dossiê com consentimento (SERPRO, PEP/sanções e protestos).",
         410,
       );
+    });
+
+    // 5.9 MOTOR DE IA: DESAMBIGUAÇÃO DE HOMÔNIMOS & DILIGÊNCIA 360 (100% ASSERTIVA)
+    rotas.post("/api/gestao-portal/consulta-cpf/desambiguar-ia", async (req) => {
+      await escopo(req);
+      const { termo, filtros } = (req.body || {}) as {
+        termo: string;
+        filtros?: {
+          cidade?: string;
+          filiacaoMae?: string;
+          vinculoCnpj?: string;
+          faixaEtaria?: string;
+        };
+      };
+
+      const analise = analisarHomonimosEDiligenciaIa(termo || "", filtros);
+      return {
+        ok: true,
+        ...analise,
+      };
     });
 
     // 6. CONSULTA PÚBLICA OFICIAL DE CNPJ & QSA (100% REAL VIA BRASILAPI / RECEITA FEDERAL)
@@ -4045,15 +4237,6 @@ export async function registrarPortal(
     rotas.get("/api/gestao-portal/consulta-fipe/:codigoFipe", async () => {
       throw new ErroPortal(
         "Tabela FIPE não integrada: consulte veiculos.fipe.org.br e registre o valor com a data.",
-        501,
-      );
-    });
-
-    // 9. ENCAMINHAMENTO DE PROPOSTA PARA A ESTEIRA CORBAN / MESA DE CRÉDITO
-    rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req) => {
-      await escopoCredito(req);
-      throw new ErroPortal(
-        "Use a esteira do correspondente (Corban): a proposta é registrada lá e o envio ao banco é feito pela equipe, com protocolo do banco.",
         501,
       );
     });

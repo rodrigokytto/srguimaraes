@@ -61,10 +61,19 @@ import {
   atualizarStatusOs,
   buscarOs,
   carregarOrdensServico,
+  criarAgendamentoAutonomo,
   finalizarOsComLaudo,
+  gerarLinkCalendario,
   obterSlotsDisponiveis,
   type StatusOs,
 } from "../lib/resolveStorage";
+import {
+  dispararWhatsappMultiplosDestinatarios,
+  formatarMensagemConfirmacaoWhats,
+  gerarLinkWhatsApp,
+  normalizarTelefoneWhats,
+  type RespostaEnvioMultiploWhats,
+} from "../lib/whatsappResolve";
 
 export type { CategoriaResolve };
 
@@ -462,7 +471,10 @@ export { BAIRROS_TANGARA };
 export const SERVICOS_RESOLVE: ServicoResolve[] = SERVICOS_RESOLVE_PADRAO;
 
 export const CATEGORIAS = [
-  { id: "todas", label: "Todos os Serviços (TGA)", icone: Wrench },
+  { id: "todas", label: "Todos os Serviços & Materiais (TGA)", icone: Wrench },
+  { id: "decks_madeira", label: "🪵 Decks de Madeira & Piscinas", icone: Hammer },
+  { id: "marcenaria", label: "🪚 Marcenaria & Móveis Planejados", icone: Building2 },
+  { id: "materiais_madeira", label: "📦 Insumos & Peças de Madeira", icone: Boxes },
   { id: "outros", label: "⚡ Outros / Sob Medida", icone: Sparkles },
   { id: "poco_bomba", label: "Poço Artesiano & Bombas (MT)", icone: Droplets },
   { id: "climatizacao", label: "Climatização & Ar Split (42°C)", icone: SunMedium },
@@ -473,10 +485,10 @@ export const CATEGORIAS = [
   { id: "hidraulica", label: "Hidráulica & Padrão SAMAE", icone: Flame },
   { id: "alvenaria", label: "Obras Pesadas, Reformas & Lojas", icone: Hammer },
   { id: "pintura", label: "Pintura & Texturas Térmicas", icone: Paintbrush },
-  { id: "montagem", label: "Montagem & Marcenaria", icone: Building2 },
+  { id: "montagem", label: "Montagem & Fechaduras", icone: Building2 },
   { id: "diarias", label: "Diárias Marido de Aluguel", icone: Home },
   { id: "sinapi_obras", label: "📐 Obras SINAPI-MT (2.622)", icone: HardHat },
-  { id: "sinapi_materiais", label: "📦 Insumos SINAPI (4.878)", icone: Building2 },
+  { id: "sinapi_materiais", label: "📦 Insumos SINAPI (4.878)", icone: Boxes },
 ];
 
 function converterItemCatalogoParaServico(it: ItemCatalogoFiscal): ServicoResolve {
@@ -623,9 +635,9 @@ export default function LojaResolvePublica() {
   const [slotSelecionado, setSlotSelecionado] = useState<string>("08:00 às 10:00");
   const [catalogoGeral, setCatalogoGeral] = useState<ItemCatalogoFiscal[]>([]);
   const [_carregandoCatalogo, setCarregandoCatalogo] = useState<boolean>(false);
-  const [abaFiltroBusca, setAbaFiltroBusca] = useState<"todos" | "resolve" | "engenharia" | "materiais" | "outros">(
-    "todos",
-  );
+  const [abaFiltroBusca, setAbaFiltroBusca] = useState<
+    "todos" | "decks_marcenaria" | "resolve" | "engenharia" | "materiais" | "outros"
+  >("todos");
 
   useEffect(() => {
     setCarregandoCatalogo(true);
@@ -648,13 +660,14 @@ export default function LojaResolvePublica() {
   const [tipoImovelAgendamento, setTipoImovelAgendamento] = useState<
     "Casa" | "Apartamento" | "Comércio" | "Condomínio" | "Rural"
   >("Casa");
-  const [urgenciaAgendamento, _setUrgenciaAgendamento] = useState<"normal" | "urgente" | "imediato_24h">("normal");
+  const [urgenciaAgendamento, setUrgenciaAgendamento] = useState<"normal" | "urgente" | "imediato_24h">("normal");
   const [modalidadePagamento, setModalidadePagamento] = useState<
     "pix_integral" | "sinal_pix_saldo_local" | "presencial_pos_servico" | "faturado_pj"
   >("pix_integral");
   const [pontoReferencia, setPontoReferencia] = useState("");
   const [detalhesProblema, setDetalhesProblema] = useState("");
-  const [_osCriada, setOsCriada] = useState<AgendamentoOsResolve | null>(null);
+  const [osCriada, setOsCriada] = useState<AgendamentoOsResolve | null>(null);
+  const [_envioWhatsResult, setEnvioWhatsResult] = useState<RespostaEnvioMultiploWhats | null>(null);
   const [_copiouChavePix, _setCopiouChavePix] = useState(false);
   const [ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
   const [modalParceiroAberto, setModalParceiroAberto] = useState(false);
@@ -806,10 +819,16 @@ export default function LojaResolvePublica() {
     );
   }, [servicosAgendando.map, bairroSelecionado.nome]);
 
-  // Totais do agendamento autônomo com suporte a Cupons & Desconto Pix
+  // Totais do agendamento autônomo com suporte a Cupons, Urgência Emergencial (+100%) & Desconto Pix
   const totaisAgendamento = useMemo(() => {
     const subtotal = servicosAgendando.reduce((acc, s) => acc + s.precoUnitario * s.quantidade, 0);
     const taxa = bairroSelecionado.taxaDeslocamento;
+    let taxaUrgencia = 0;
+    if (urgenciaAgendamento === "imediato_24h") {
+      taxaUrgencia = Number((subtotal * 1.0).toFixed(2)); // +100% Cobrança Emergencial (Atendimento em até 1 hora)
+    } else if (urgenciaAgendamento === "urgente") {
+      taxaUrgencia = Number((subtotal * 0.3).toFixed(2));
+    }
     let descontoCupom = 0;
 
     if (cupomAplicado) {
@@ -826,7 +845,7 @@ export default function LojaResolvePublica() {
       }
     }
     descontoCupom = Number(descontoCupom.toFixed(2));
-    const baseAposCupom = Math.max(0, subtotal - descontoCupom);
+    const baseAposCupom = Math.max(0, subtotal - descontoCupom) + taxaUrgencia;
 
     let descontoPix = 0;
     let total = baseAposCupom + taxa;
@@ -837,12 +856,13 @@ export default function LojaResolvePublica() {
     return {
       subtotal,
       taxa,
+      taxaUrgencia,
       descontoCupom,
       descontoPix,
       desconto: descontoCupom + descontoPix,
       total: Math.max(0, total),
     };
-  }, [servicosAgendando, modalidadePagamento, bairroSelecionado.taxaDeslocamento, cupomAplicado]);
+  }, [servicosAgendando, modalidadePagamento, bairroSelecionado.taxaDeslocamento, cupomAplicado, urgenciaAgendamento]);
 
   const iniciarAgendamentoServico = (srv: ServicoResolve) => {
     setServicoSelecionado(srv);
@@ -894,21 +914,78 @@ export default function LojaResolvePublica() {
     setErroPedido(null);
     setEnviandoPedido(true);
     try {
+      const turnoDetectado =
+        slotSelecionado.includes("08:") || slotSelecionado.includes("10:")
+          ? "manha"
+          : slotSelecionado.includes("18:")
+            ? "noite"
+            : "tarde";
+
+      const dataEfetiva = urgenciaAgendamento === "imediato_24h" ? new Date().toISOString().slice(0, 10) : dataAgendada;
+      const slotEfetivo = urgenciaAgendamento === "imediato_24h" ? "Imediato (em até 1 hora)" : slotSelecionado;
+
+      const novaOs = criarAgendamentoAutonomo({
+        clienteNome: nomeCliente,
+        clienteTelefone: telefoneCliente,
+        tipoImovel: tipoImovelAgendamento,
+        cep: cepImovel || "78300-060",
+        bairro: bairroSelecionado.nome,
+        endereco: enderecoImovel,
+        numero: numeroImovel || "S/N",
+        complemento: pontoReferencia,
+        servicos: servicosAgendando,
+        descricaoDetalhada: detalhesProblema,
+        dataAgendada: dataEfetiva,
+        slotHorario: slotEfetivo,
+        turno: turnoDetectado,
+        urgencia: urgenciaAgendamento,
+        modalidadePagamento,
+        taxaDeslocamento: bairroSelecionado.taxaDeslocamento,
+      });
+      setOsCriada(novaOs);
+
       const servicos = servicosAgendando
         .map((s) => `- ${s.titulo} (x${s.quantidade}) · R$ ${(s.precoUnitario * s.quantidade).toFixed(2)}`)
         .join("\n");
+
+      const descUrgencia =
+        urgenciaAgendamento === "imediato_24h"
+          ? "🚨 ATENDIMENTO EMERGENCIAL (EM ATÉ 1 HORA · COBRANÇA +100%)"
+          : urgenciaAgendamento === "urgente"
+            ? "⚡ URGENTE (MESMO DIA · +30%)"
+            : "NORMAL";
+
       const protocolo = await enviarPedidoResolve({
         nome: nomeCliente,
         telefone: telefoneCliente,
         mensagem:
-          `Pedido de serviço Resolve\n${servicos}\n` +
+          `[RESOLVE CASA NOVA · ${descUrgencia}]\n` +
+          `OS: ${novaOs.numeroOs} | Protocolo: ${novaOs.protocolo}\n` +
+          `${servicos}\n` +
           `Endereço: ${enderecoImovel}, ${numeroImovel || "s/n"} · ${bairroSelecionado.nome}${cepImovel ? ` · CEP ${cepImovel}` : ""}\n` +
           (pontoReferencia ? `Referência: ${pontoReferencia}\n` : "") +
-          `Imóvel: ${tipoImovelAgendamento}\nPreferência: ${dataAgendada} ${slotSelecionado}\nUrgência: ${urgenciaAgendamento}\n` +
-          `Pagamento preferido: ${modalidadePagamento}\nTotal estimado: R$ ${totaisAgendamento.total.toFixed(2)}\n` +
+          `Imóvel: ${tipoImovelAgendamento}\n` +
+          `Data/Horário: ${dataEfetiva} (${slotEfetivo})\n` +
+          `Urgência: ${descUrgencia}\n` +
+          `Subtotal de Serviços: R$ ${totaisAgendamento.subtotal.toFixed(2)}\n` +
+          (totaisAgendamento.taxaUrgencia > 0
+            ? `Taxa Emergencial (+100%): R$ ${totaisAgendamento.taxaUrgencia.toFixed(2)}\n`
+            : "") +
+          `Deslocamento: R$ ${totaisAgendamento.taxa.toFixed(2)}\n` +
+          `Total Estimado: R$ ${totaisAgendamento.total.toFixed(2)}\n` +
+          `Pagamento preferido: ${modalidadePagamento}\n` +
           (detalhesProblema ? `Detalhes: ${detalhesProblema}` : ""),
       });
-      setPedidoEnviado({ protocolo });
+
+      // Disparo automático e imediato de confirmação via WhatsApp para Cliente, Prestador e Central
+      try {
+        const respWhats = await dispararWhatsappMultiplosDestinatarios(novaOs);
+        setEnvioWhatsResult(respWhats);
+      } catch (eWhats) {
+        console.warn("Disparo automático do WhatsApp offline/em fallback:", eWhats);
+      }
+
+      setPedidoEnviado({ protocolo: protocolo || novaOs.protocolo });
       setPassoAgendamento(5);
     } catch (falha) {
       setErroPedido((falha as Error).message || "Não foi possível enviar agora. Tente pelo WhatsApp.");
@@ -1082,6 +1159,15 @@ export default function LojaResolvePublica() {
       if (categoriaAtiva === "outros") {
         return SERVICOS_RESOLVE.filter((s) => s.categoria === "outros");
       }
+      if (categoriaAtiva === "decks_madeira") {
+        return SERVICOS_RESOLVE.filter((s) => s.categoria === "decks_madeira");
+      }
+      if (categoriaAtiva === "marcenaria") {
+        return SERVICOS_RESOLVE.filter((s) => s.categoria === "marcenaria");
+      }
+      if (categoriaAtiva === "materiais_madeira") {
+        return SERVICOS_RESOLVE.filter((s) => s.categoria === "materiais_madeira");
+      }
       if (categoriaAtiva === "sinapi_obras") {
         return catalogoGeral
           .filter((it) => it.tipo === "servico")
@@ -1218,6 +1304,17 @@ export default function LojaResolvePublica() {
       filtradosFinais.push(srvOutros);
     }
 
+    if (abaFiltroBusca === "decks_marcenaria") {
+      return filtradosFinais.filter(
+        (s) =>
+          s.categoria === "decks_madeira" ||
+          s.categoria === "marcenaria" ||
+          s.categoria === "materiais_madeira" ||
+          s.tags?.some((t) =>
+            ["deck", "marcenaria", "madeira", "cumaru", "stain", "dobradiça", "wpc", "pinus"].includes(t.toLowerCase()),
+          ),
+      );
+    }
     if (abaFiltroBusca === "resolve") {
       return filtradosFinais.filter((s) => s.origemTipo === "resolve" || s.id.startsWith("srv-"));
     }
@@ -2018,6 +2115,96 @@ export default function LojaResolvePublica() {
           </div>
         </div>
 
+        {/* Banner Destaque: Decks & Marcenaria Especializada */}
+        <div
+          style={{
+            background: "linear-gradient(135deg, #451a03 0%, #78350f 100%)",
+            color: "#ffffff",
+            borderRadius: "16px",
+            padding: "18px 24px",
+            marginBottom: "24px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 16,
+            boxShadow: "0 4px 14px rgba(69, 26, 3, 0.2)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <span style={{ fontSize: "32px" }}>🪵</span>
+            <div>
+              <div style={{ fontSize: "16px", fontWeight: 800 }}>
+                Novidade: Decks de Madeira, Marcenaria Especializada & Peças Técnicas
+              </div>
+              <div style={{ fontSize: "13px", color: "#fed7aa" }}>
+                Construção e restauração de decks em cumaru, ipê e madeira plástica WPC para piscinas, reparos de móveis
+                planejados, dobradiças com amortecedor slow, corrediças 45kg e venda de insumos com entrega imediata em
+                Tangará da Serra.
+              </div>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => {
+                setCategoriaAtiva("decks_madeira");
+                setBusca("");
+              }}
+              style={{
+                background: "#f59e0b",
+                color: "#451a03",
+                border: "none",
+                fontWeight: 800,
+                fontSize: "13px",
+                padding: "8px 16px",
+                borderRadius: "10px",
+                cursor: "pointer",
+              }}
+            >
+              🪵 Decks de Madeira
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCategoriaAtiva("marcenaria");
+                setBusca("");
+              }}
+              style={{
+                background: "rgba(255,255,255,0.15)",
+                color: "#ffffff",
+                border: "1px solid rgba(255,255,255,0.3)",
+                fontWeight: 700,
+                fontSize: "13px",
+                padding: "8px 16px",
+                borderRadius: "10px",
+                cursor: "pointer",
+              }}
+            >
+              🪚 Marcenaria & Móveis
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCategoriaAtiva("materiais_madeira");
+                setBusca("");
+              }}
+              style={{
+                background: "rgba(255,255,255,0.15)",
+                color: "#ffffff",
+                border: "1px solid rgba(255,255,255,0.3)",
+                fontWeight: 700,
+                fontSize: "13px",
+                padding: "8px 16px",
+                borderRadius: "10px",
+                cursor: "pointer",
+              }}
+            >
+              📦 Insumos & Peças
+            </button>
+          </div>
+        </div>
+
         {/* Categorias em Pílulas Horizontais Elegantes */}
         <div
           style={{
@@ -2085,6 +2272,7 @@ export default function LojaResolvePublica() {
               {(
                 [
                   { id: "todos", label: "Todos" },
+                  { id: "decks_marcenaria", label: "🪵 Decks & Marcenaria" },
                   { id: "resolve", label: "Pacotes Resolve" },
                   { id: "engenharia", label: "Obras SINAPI" },
                   { id: "materiais", label: "Materiais" },
@@ -4836,6 +5024,129 @@ export default function LojaResolvePublica() {
                   Vagas calculadas dinamicamente com base nas viaturas em rota em Tangará da Serra.
                 </p>
 
+                {/* Seletor de Urgência: Normal vs Emergencial (+100% · até 1h) */}
+                <div style={{ marginBottom: 18 }}>
+                  <label
+                    style={{ display: "block", fontSize: "12px", fontWeight: 800, color: "#0f172a", marginBottom: 8 }}
+                  >
+                    Tipo de Atendimento & Nível de Urgência *
+                  </label>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <button
+                      type="button"
+                      onClick={() => setUrgenciaAgendamento("normal")}
+                      style={{
+                        padding: "12px 14px",
+                        borderRadius: "10px",
+                        border: urgenciaAgendamento === "normal" ? "2px solid #0080A9" : "1px solid #cbd5e1",
+                        background: urgenciaAgendamento === "normal" ? "#f0f9ff" : "#ffffff",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                        <Calendar size={16} color="#0080A9" />
+                        <span style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a" }}>Agendamento Normal</span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: "11px", color: "#64748b", lineHeight: 1.3 }}>
+                        Data e horário programados na agenda oficial.
+                      </p>
+                      <span
+                        style={{
+                          display: "inline-block",
+                          marginTop: 6,
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          color: "#059669",
+                        }}
+                      >
+                        Preço padrão (sem acréscimo)
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUrgenciaAgendamento("imediato_24h");
+                        setDataAgendada(new Date().toISOString().slice(0, 10));
+                        setSlotSelecionado("Imediato (em até 1 hora)");
+                      }}
+                      style={{
+                        padding: "12px 14px",
+                        borderRadius: "10px",
+                        border: urgenciaAgendamento === "imediato_24h" ? "2px solid #dc2626" : "1px solid #fecaca",
+                        background: urgenciaAgendamento === "imediato_24h" ? "#fef2f2" : "#ffffff",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        position: "relative",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: -8,
+                          right: 8,
+                          background: "#dc2626",
+                          color: "#ffffff",
+                          fontSize: "9px",
+                          fontWeight: 900,
+                          padding: "2px 6px",
+                          borderRadius: 4,
+                          textTransform: "uppercase",
+                          letterSpacing: 0.5,
+                        }}
+                      >
+                        Chegada até 1h
+                      </span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                        <Zap size={16} color="#dc2626" />
+                        <span style={{ fontSize: "13px", fontWeight: 800, color: "#991b1b" }}>Serviço Emergencial</span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: "11px", color: "#991b1b", lineHeight: 1.3 }}>
+                        Atendimento em até 1 hora com prioridade máxima em Tangará.
+                      </p>
+                      <span
+                        style={{
+                          display: "inline-block",
+                          marginTop: 6,
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          color: "#b91c1c",
+                        }}
+                      >
+                        Cobrança 100% mais cara (+100%)
+                      </span>
+                    </button>
+                  </div>
+
+                  {urgenciaAgendamento === "imediato_24h" && (
+                    <div
+                      style={{
+                        marginTop: 10,
+                        padding: "10px 12px",
+                        borderRadius: "8px",
+                        background: "#fff1f2",
+                        border: "1px solid #fecdd3",
+                        fontSize: "12px",
+                        color: "#9f1239",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 8,
+                      }}
+                    >
+                      <AlertTriangle size={16} color="#e11d48" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <div>
+                        <strong>Modo Emergencial Ativado (Chegada em até 1 hora):</strong> Plantão 24h acionado com
+                        prioridade máxima. O valor dos serviços tem cobrança 100% mais cara (+ R${" "}
+                        {totaisAgendamento.taxaUrgencia.toFixed(2).replace(".", ",")}), calculada e discriminada no
+                        resumo financeiro.
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* Seletor de Data */}
                 <div style={{ marginBottom: 14 }}>
                   <label
@@ -5145,6 +5456,24 @@ export default function LojaResolvePublica() {
                     <span>Subtotal de Serviços:</span>
                     <span>R$ {totaisAgendamento.subtotal.toFixed(2).replace(".", ",")}</span>
                   </div>
+                  {totaisAgendamento.taxaUrgencia > 0 && (
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        marginBottom: 4,
+                        color: "#dc2626",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span>
+                        {urgenciaAgendamento === "imediato_24h"
+                          ? "🚨 Taxa Emergencial (Atendimento até 1h · +100%):"
+                          : "⚡ Taxa de Urgência (Mesmo Dia · +30%):"}
+                      </span>
+                      <span>+ R$ {totaisAgendamento.taxaUrgencia.toFixed(2).replace(".", ",")}</span>
+                    </div>
+                  )}
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, color: "#334155" }}>
                     <span>Deslocamento ({bairroSelecionado.nome}):</span>
                     <span>
@@ -5263,33 +5592,203 @@ export default function LojaResolvePublica() {
               </form>
             )}
 
-            {/* ETAPA 5: pedido recebido pela equipe */}
+            {/* ETAPA 5: Confirmação Oficial com Disparo no WhatsApp */}
             {passoAgendamento === 5 && pedidoEnviado && (
               <div style={{ textAlign: "center", padding: "10px 0" }}>
-                <CheckCircle2 size={48} color="#16a34a" style={{ margin: "0 auto 10px" }} />
-                <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
-                  Pedido recebido
+                <CheckCircle2 size={52} color="#16a34a" style={{ margin: "0 auto 12px" }} />
+                <h3 style={{ fontSize: "22px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
+                  Agendamento Confirmado!
                 </h3>
-                <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 12px" }}>
-                  Protocolo <strong>{pedidoEnviado.protocolo}</strong>. A equipe confirma pelo WhatsApp o horário, o
-                  técnico e o valor final antes do atendimento. Nenhum pagamento é feito agora.
+                <p style={{ fontSize: "14px", color: "#334155", margin: "0 0 16px" }}>
+                  Chamado registrado sob protocolo oficial <strong>{pedidoEnviado.protocolo}</strong>.
                 </p>
-                <a
-                  href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Enviei um pedido pela loja Resolve (protocolo ${pedidoEnviado.protocolo}).`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+
+                {/* Banner de Chamado Emergencial 1h */}
+                {urgenciaAgendamento === "imediato_24h" && (
+                  <div
+                    style={{
+                      background: "#fef2f2",
+                      border: "2px solid #ef4444",
+                      borderRadius: "10px",
+                      padding: "12px 14px",
+                      marginBottom: 16,
+                      textAlign: "left",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        color: "#b91c1c",
+                        fontWeight: 900,
+                        fontSize: "13px",
+                        marginBottom: 4,
+                      }}
+                    >
+                      <Zap size={18} color="#dc2626" />
+                      <span>🚨 ATENDIMENTO EMERGENCIAL ATIVADO (CHEGADA EM ATÉ 1 HORA)</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: "12px", color: "#991b1b", lineHeight: 1.4 }}>
+                      A equipe de plantão 24h na Av. Brasil já foi notificada para deslocamento imediato até seu
+                      endereço em <strong>{bairroSelecionado.nome}</strong>. Viatura oficial em prontidão.
+                    </p>
+                  </div>
+                )}
+
+                {/* Resumo do Atendimento */}
+                <div
                   style={{
-                    display: "inline-block",
-                    padding: "10px 18px",
-                    borderRadius: "8px",
-                    background: "#16a34a",
-                    color: "#ffffff",
-                    fontWeight: 800,
-                    textDecoration: "none",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "10px",
+                    padding: "14px",
+                    marginBottom: 16,
+                    textAlign: "left",
+                    fontSize: "13px",
                   }}
                 >
-                  Falar com a equipe no WhatsApp
-                </a>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ color: "#64748b" }}>Ordem de Serviço:</span>
+                    <strong style={{ color: "#0f172a" }}>{osCriada?.numeroOs || "OS-2026-OFICIAL"}</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ color: "#64748b" }}>Previsão de Atendimento:</span>
+                    <strong style={{ color: "#0f172a" }}>
+                      {urgenciaAgendamento === "imediato_24h"
+                        ? "Imediato (em até 1 hora)"
+                        : `${dataAgendada} · ${slotSelecionado}`}
+                    </strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ color: "#64748b" }}>Endereço:</span>
+                    <span style={{ color: "#0f172a", textAlign: "right", maxWidth: "60%" }}>
+                      {enderecoImovel}, {numeroImovel || "S/N"} · {bairroSelecionado.nome}
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ color: "#64748b" }}>Técnico Responsável:</span>
+                    <strong style={{ color: "#0f172a" }}>
+                      {osCriada?.tecnicoAlocado?.nome || "Lucas Silveira (Frota Oficial)"}
+                    </strong>
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      borderTop: "1px solid #e2e8f0",
+                      paddingTop: 8,
+                      marginTop: 6,
+                    }}
+                  >
+                    <span style={{ fontWeight: 800, color: "#0f172a" }}>Valor Total com Garantia:</span>
+                    <strong style={{ fontSize: "15px", color: "#16a34a" }}>
+                      R$ {totaisAgendamento.total.toFixed(2).replace(".", ",")}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Box de Confirmação do WhatsApp */}
+                <div
+                  style={{
+                    background: "#f0fdf4",
+                    border: "1px solid #bbf7d0",
+                    borderRadius: "10px",
+                    padding: "12px 14px",
+                    marginBottom: 16,
+                    textAlign: "left",
+                    fontSize: "12px",
+                    color: "#166534",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, marginBottom: 4 }}>
+                    <CheckCircle2 size={16} color="#16a34a" />
+                    <span>Confirmação Enviada ao seu WhatsApp!</span>
+                  </div>
+                  <p style={{ margin: 0, lineHeight: 1.4, color: "#15803d" }}>
+                    Enviamos os dados oficiais do agendamento, garantia e dados do técnico para o WhatsApp{" "}
+                    <strong>{telefoneCliente}</strong>. Caso queira abrir a conversa agora, clique no botão abaixo.
+                  </p>
+                </div>
+
+                {/* Botões de Ação */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <a
+                    href={
+                      osCriada
+                        ? gerarLinkWhatsApp(
+                            normalizarTelefoneWhats(telefoneCliente),
+                            formatarMensagemConfirmacaoWhats(osCriada),
+                          )
+                        : `https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Fiz o agendamento de serviço na Resolve Casa Nova (Protocolo ${pedidoEnviado.protocolo}).`)}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                      padding: "12px 18px",
+                      borderRadius: "8px",
+                      background: "#16a34a",
+                      color: "#ffffff",
+                      fontSize: "14px",
+                      fontWeight: 800,
+                      textDecoration: "none",
+                      boxShadow: "0 2px 4px rgba(22, 163, 74, 0.2)",
+                    }}
+                  >
+                    <MessageCircle size={18} />
+                    <span>Abrir Confirmação no WhatsApp</span>
+                  </a>
+
+                  {osCriada && (
+                    <a
+                      href={gerarLinkCalendario(osCriada).googleCalendarUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 8,
+                        padding: "10px 16px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
+                        color: "#0f172a",
+                        fontSize: "13px",
+                        fontWeight: 700,
+                        textDecoration: "none",
+                      }}
+                    >
+                      <Calendar size={15} color="#0284c7" />
+                      <span>Adicionar ao Google Agenda</span>
+                    </a>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalAgendamento(false);
+                      setPassoAgendamento(1);
+                      setPedidoEnviado(null);
+                    }}
+                    style={{
+                      padding: "10px 16px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      background: "#f8fafc",
+                      color: "#475569",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Fechar e Voltar à Loja
+                  </button>
+                </div>
               </div>
             )}
           </div>

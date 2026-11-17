@@ -3,6 +3,7 @@ import {
   type EtapaCorban,
   NOMES_ETAPAS_CORBAN,
   type PropostaFinanciamentoCorban,
+  type ResultadoCincoCs,
   simularFinanciamentoCorban,
 } from "@plataforma/mod-credito/corban";
 import {
@@ -21,11 +22,15 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { requisicao } from "../portal/api";
 
 export default function CorbanEsteira() {
+  const [searchParams] = useSearchParams();
+  const propostaUrlId = searchParams.get("proposta");
   const [propostas, setPropostas] = useState<PropostaFinanciamentoCorban[]>([]);
+  const [modal5Cs, setModal5Cs] = useState<ResultadoCincoCs | null>(null);
+  const [carregando5Cs, setCarregando5Cs] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [propostaSelecionada, setPropostaSelecionada] = useState<PropostaFinanciamentoCorban | null>(null);
@@ -127,16 +132,24 @@ export default function CorbanEsteira() {
         totalVgvFinanciadoCentavos: number;
         totalComissaoCorbanCentavos: number;
       }>("/corban/propostas", undefined, true);
-      setPropostas(res.propostas || []);
-      if (!propostaSelecionada && res.propostas && res.propostas.length > 0) {
-        setPropostaSelecionada(res.propostas[0] || null);
+      const lista = res.propostas || [];
+      setPropostas(lista);
+      if (propostaUrlId) {
+        const achada = lista.find((p) => p.id === propostaUrlId || p.protocoloCorban === propostaUrlId);
+        if (achada) {
+          setPropostaSelecionada(achada);
+          return;
+        }
+      }
+      if (!propostaSelecionada && lista.length > 0) {
+        setPropostaSelecionada(lista[0] || null);
       }
     } catch (e: unknown) {
       setErro((e as Error).message || "Erro ao carregar esteira Corban.");
     } finally {
       setCarregando(false);
     }
-  }, [propostaSelecionada]);
+  }, [propostaSelecionada, propostaUrlId]);
 
   useEffect(() => {
     carregarPropostas();
@@ -277,6 +290,25 @@ export default function CorbanEsteira() {
       setModalComparador(true);
     } catch (e: any) {
       setErro(e.message || "Não foi possível comparar as taxas agora.");
+    }
+  }
+
+  async function avaliarRisco5Cs(p: PropostaFinanciamentoCorban) {
+    setCarregando5Cs(true);
+    setErro("");
+    try {
+      const res = await requisicao<{ ok: boolean; avaliacao: ResultadoCincoCs }>(
+        "/corban/avaliar-5cs",
+        { propostaId: p.id },
+        true,
+      );
+      if (res.ok && res.avaliacao) {
+        setModal5Cs(res.avaliacao);
+      }
+    } catch (err: any) {
+      setErro(err.message || "Erro ao calcular avaliação dos 5 Cs do Crédito.");
+    } finally {
+      setCarregando5Cs(false);
     }
   }
 
@@ -583,6 +615,29 @@ export default function CorbanEsteira() {
 
                   <button type="button" className="btn-acao-comparar" onClick={abrirComparadorMultiBancos}>
                     <Percent size={15} /> Comparar taxas (BCB)
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-acao-5cs"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      background: "#047857",
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "6px 12px",
+                      borderRadius: "6px",
+                      fontSize: "0.82rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => avaliarRisco5Cs(propostaSelecionada)}
+                    disabled={carregando5Cs}
+                    title="Avaliar risco de crédito nos 5 Cs (Caráter, Capacidade, Capital, Colateral e Condições)"
+                  >
+                    <ShieldCheck size={15} /> {carregando5Cs ? "Avaliando..." : "Matriz 5 Cs de Risco"}
                   </button>
 
                   <button
@@ -1504,6 +1559,344 @@ export default function CorbanEsteira() {
                 </button>
               </footer>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal da Avaliação dos 5 Cs do Crédito Imobiliário */}
+      {modal5Cs && (
+        <div className="modal-formulario-overlay">
+          <div
+            className="modal-formulario-card extra-largo"
+            style={{ maxWidth: 840, maxHeight: "90vh", overflowY: "auto" }}
+          >
+            <header
+              className="modal-formulario-header"
+              style={{ borderBottom: "1px solid #e2e8f0", paddingBottom: 12 }}
+            >
+              <div>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    background: "#ecfdf5",
+                    color: "#047857",
+                    padding: "2px 8px",
+                    borderRadius: 4,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    marginBottom: 4,
+                  }}
+                >
+                  <ShieldCheck size={13} />
+                  Mesa de Crédito Imobiliário Multi-Bancos · Resoluções CMN 3.954 e 4.935
+                </div>
+                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                  Matriz de Avaliação dos 5 Cs do Crédito
+                </h3>
+                <span style={{ fontSize: 12, color: "#64748b" }}>
+                  Protocolo: <strong>{modal5Cs.protocoloAvaliacao}</strong> · Proponente:{" "}
+                  <strong>{modal5Cs.nomeProponente}</strong> ({modal5Cs.cpfMascarado})
+                </span>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModal5Cs(null)}>
+                &times;
+              </button>
+            </header>
+
+            <div className="modal-form-corpo" style={{ paddingTop: 16 }}>
+              {/* Box Principal de Rating & Parecer */}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "180px 1fr",
+                  gap: 16,
+                  background: "#f8fafc",
+                  padding: 16,
+                  borderRadius: 8,
+                  border: "1px solid #e2e8f0",
+                  marginBottom: 20,
+                }}
+              >
+                <div
+                  style={{
+                    textAlign: "center",
+                    borderRight: "1px solid #cbd5e1",
+                    paddingRight: 16,
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "center",
+                  }}
+                >
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                    Rating Risco
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 36,
+                      fontWeight: 900,
+                      color:
+                        modal5Cs.rating === "AAA" || modal5Cs.rating === "AA"
+                          ? "#047857"
+                          : modal5Cs.rating === "A"
+                            ? "#0284c7"
+                            : "#d97706",
+                      lineHeight: 1.1,
+                      margin: "4px 0",
+                    }}
+                  >
+                    {modal5Cs.rating}
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>
+                    Score: {modal5Cs.scoreConsolidado} / 1000
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 6,
+                      display: "inline-block",
+                      padding: "3px 8px",
+                      borderRadius: 12,
+                      fontSize: 10,
+                      fontWeight: 800,
+                      background: modal5Cs.decisaoRecomendada.includes("aprovado") ? "#dcfce7" : "#fee2e2",
+                      color: modal5Cs.decisaoRecomendada.includes("aprovado") ? "#166534" : "#991b1b",
+                    }}
+                  >
+                    {modal5Cs.decisaoRecomendada.toUpperCase().replace("_", " ")}
+                  </div>
+                </div>
+                <div>
+                  <h4
+                    style={{
+                      margin: "0 0 6px",
+                      fontSize: 13,
+                      fontWeight: 700,
+                      color: "#1e293b",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <CheckCircle size={15} color="#047857" /> Parecer Oficial da Mesa de Crédito
+                  </h4>
+                  <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "#334155" }}>
+                    {modal5Cs.parecerMesaCredito}
+                  </p>
+                </div>
+              </div>
+
+              {/* Indicadores Prudenciais (DTI & LTV) */}
+              <h4 style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", margin: "0 0 10px" }}>
+                Indicadores Prudenciais (Regulamentação Bacen & CMN)
+              </h4>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 20 }}>
+                <div
+                  style={{ background: "#f8fafc", padding: "10px 12px", borderRadius: 6, border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: 11, color: "#64748b" }}>Comprometimento Renda (DTI)</div>
+                  <div
+                    style={{
+                      fontSize: 16,
+                      fontWeight: 800,
+                      color: modal5Cs.indicadores.dtiComprometimentoPct <= 30 ? "#047857" : "#dc2626",
+                    }}
+                  >
+                    {modal5Cs.indicadores.dtiComprometimentoPct.toFixed(1)}%
+                  </div>
+                  <div style={{ fontSize: 10, color: "#64748b" }}>Teto prudencial Bacen: 30,0%</div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "10px 12px", borderRadius: 6, border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: 11, color: "#64748b" }}>Relação Empréstimo / Valor (LTV)</div>
+                  <div
+                    style={{
+                      fontSize: 16,
+                      fontWeight: 800,
+                      color: modal5Cs.indicadores.ltvFinanciamentoPct <= 80 ? "#047857" : "#dc2626",
+                    }}
+                  >
+                    {modal5Cs.indicadores.ltvFinanciamentoPct.toFixed(1)}%
+                  </div>
+                  <div style={{ fontSize: 10, color: "#64748b" }}>Teto máximo permitido: 80,0%</div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "10px 12px", borderRadius: 6, border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: 11, color: "#64748b" }}>Folga Mensal na Renda</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#047857" }}>
+                    {((modal5Cs.indicadores.folgaMensalCentavos || 0) / 100).toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#64748b" }}>Margem livre para subsistência</div>
+                </div>
+              </div>
+
+              {/* Detalhamento dos 5 Pilares */}
+              <h4 style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", margin: "0 0 10px" }}>
+                Os 5 Cs do Crédito Imobiliário (Detalhamento Ponderado)
+              </h4>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+                {modal5Cs.dimensoes.map((d) => {
+                  const dimId = d.dimensao || d.chave;
+                  const dimNome = d.nome || d.titulo;
+                  const dimPeso = d.pesoPct ?? Math.round(d.peso / 10);
+                  const dimScore = d.score ?? Math.round((d.pontos / (d.peso || 1)) * 100);
+                  const dimPonderado = d.scorePonderado ?? d.pontos / 10;
+                  return (
+                    <div
+                      key={dimId}
+                      style={{
+                        background: "#ffffff",
+                        padding: "12px 14px",
+                        borderRadius: 8,
+                        border: "1px solid #e2e8f0",
+                        boxShadow: "0 1px 2px rgba(0,0,0,0.02)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: 6,
+                        }}
+                      >
+                        <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                          {dimNome}{" "}
+                          <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>(Peso: {dimPeso}%)</span>
+                        </strong>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              fontWeight: 700,
+                              background:
+                                d.status === "excelente"
+                                  ? "#dcfce7"
+                                  : d.status === "adequado"
+                                    ? "#e0f2fe"
+                                    : d.status === "atencao"
+                                      ? "#fef3c7"
+                                      : "#fee2e2",
+                              color:
+                                d.status === "excelente"
+                                  ? "#166534"
+                                  : d.status === "adequado"
+                                    ? "#0369a1"
+                                    : d.status === "atencao"
+                                      ? "#92400e"
+                                      : "#991b1b",
+                            }}
+                          >
+                            {d.status.toUpperCase()}
+                          </span>
+                          <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                            {dimScore} / 100{" "}
+                            <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>
+                              ({dimPonderado.toFixed(1)} pts)
+                            </span>
+                          </strong>
+                        </div>
+                      </div>
+                      {/* Barra de progresso */}
+                      <div
+                        style={{
+                          height: 6,
+                          background: "#e2e8f0",
+                          borderRadius: 3,
+                          overflow: "hidden",
+                          marginBottom: 8,
+                        }}
+                      >
+                        <div
+                          style={{
+                            height: "100%",
+                            width: `${dimScore}%`,
+                            background:
+                              dimScore >= 80
+                                ? "#059669"
+                                : dimScore >= 60
+                                  ? "#0284c7"
+                                  : dimScore >= 40
+                                    ? "#d97706"
+                                    : "#dc2626",
+                          }}
+                        />
+                      </div>
+                      <p style={{ margin: "0 0 6px", fontSize: 12, color: "#475569" }}>{d.motivo}</p>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                        {d.evidencias.map((ev) => (
+                          <span
+                            key={`${dimId}-${ev}`}
+                            style={{
+                              background: "#f1f5f9",
+                              color: "#334155",
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              fontSize: 10,
+                            }}
+                          >
+                            ✓ {ev}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Auditoria Criptográfica SHA-256 */}
+              <div
+                style={{
+                  background: "#f8fafc",
+                  padding: "10px 14px",
+                  borderRadius: 6,
+                  border: "1px solid #e2e8f0",
+                  marginBottom: 16,
+                }}
+              >
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Auditoria de Conformidade Regulatória & Integridade Criptográfica
+                </div>
+                <div
+                  style={{
+                    fontSize: 10,
+                    fontFamily: "monospace",
+                    color: "#0f172a",
+                    wordBreak: "break-all",
+                    marginBottom: 4,
+                  }}
+                >
+                  SHA-256: {modal5Cs.auditoriaSeguranca.hashSha256}
+                </div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>
+                  {modal5Cs.auditoriaSeguranca.enquadramentoLegal} · {modal5Cs.auditoriaSeguranca.normativaBacen}
+                </div>
+              </div>
+
+              <footer
+                className="modal-form-rodape"
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+              >
+                <button
+                  type="button"
+                  className="btn-corban-secundario"
+                  onClick={() => window.print()}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                >
+                  <Printer size={15} /> Imprimir / Salvar Parecer (PDF)
+                </button>
+                <button type="button" className="btn-corban-primario" onClick={() => setModal5Cs(null)}>
+                  Fechar Avaliação
+                </button>
+              </footer>
+            </div>
           </div>
         </div>
       )}

@@ -1,0 +1,785 @@
+/* ==========================================================================
+   ESTILOS PREMIUM · APLICATIVOS ANDROID & EMULADOR TABLET SAMSUNG GALAXY
+   casanova.kytto.com.br/aplicativos
+   ========================================================================== */
+
+.samsung-page-wrap {
+  background-color: #080c16;
+  color: #f1f5f9;
+  min-height: 100vh;
+  padding: 40px 20px 80px 20px;
+  font-family: var(--fonte-texto, system-ui, -apple-system, sans-serif);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.15) 0%, transparent 60%),
+    radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.1) 0%, transparent 50%),
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    40px 40px,
+    40px 40px;
+}
+
+.samsung-container {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+/* --- Hero & Cabeçalho --- */
+.samsung-hero {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.samsung-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  background: rgba(14, 165, 233, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #38bdf8;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+  box-shadow: 0 0 20px rgba(14, 165, 233, 0.2);
+}
+
+.samsung-hero h1 {
+  font-family: var(--fonte-titulo, system-ui, sans-serif);
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0 0 16px 0;
+  color: #ffffff;
+}
+
+.samsung-gradient-text {
+  background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #34d399 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.samsung-hero-desc {
+  max-width: 840px;
+  margin: 0 auto 30px auto;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: #94a3b8;
+}
+
+/* --- Abas Principais --- */
+.samsung-nav-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 36px;
+  flex-wrap: wrap;
+}
+
+.samsung-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #1e293b;
+  background: #0f172a;
+  color: #94a3b8;
+  transition: all 0.2s ease;
+}
+
+.samsung-tab-btn:hover {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+.samsung-tab-btn.active {
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+  color: #ffffff;
+  border-color: #38bdf8;
+  box-shadow: 0 8px 24px -4px rgba(2, 132, 199, 0.4);
+}
+
+/* --- Barra de Controle do Emulador --- */
+.emulator-controls-bar {
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(51, 65, 85, 0.8);
+  border-radius: 20px;
+  padding: 16px 24px;
+  margin-bottom: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.4);
+}
+
+.emulator-control-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.control-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+  letter-spacing: 0.05em;
+  margin-right: 4px;
+}
+
+.btn-app-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.btn-app-selector.tecnico {
+  background: #0c4a6e;
+  color: #e0f2fe;
+  border-color: #0284c7;
+}
+
+.btn-app-selector.tecnico.selected {
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 0 15px rgba(2, 132, 199, 0.5);
+}
+
+.btn-app-selector.corretor {
+  background: #064e3b;
+  color: #d1fae5;
+  border-color: #059669;
+}
+
+.btn-app-selector.corretor.selected {
+  background: #059669;
+  color: #ffffff;
+  box-shadow: 0 0 15px rgba(5, 150, 105, 0.5);
+}
+
+.btn-action-tool {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-action-tool:hover {
+  background: #334155;
+  color: #ffffff;
+}
+
+.btn-action-tool.active-offline {
+  background: #b45309;
+  color: #ffffff;
+  border-color: #f59e0b;
+}
+
+/* --- Chassi e Moldura do Tablet Samsung Galaxy --- */
+.tablet-chassis-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto;
+  perspective: 1000px;
+}
+
+.samsung-galaxy-tab-frame {
+  background: #1a1e29;
+  border-radius: 36px;
+  padding: 20px;
+  position: relative;
+  box-shadow:
+    0 30px 80px -15px rgba(0, 0, 0, 0.8),
+    0 0 0 2px #475569,
+    0 0 0 6px #0f172a,
+    0 0 30px rgba(56, 189, 248, 0.15);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 100%;
+}
+
+.samsung-galaxy-tab-frame.landscape {
+  max-width: 1020px;
+}
+
+.samsung-galaxy-tab-frame.portrait {
+  max-width: 640px;
+}
+
+/* Punch hole da câmera Samsung */
+.tablet-camera-notch {
+  width: 10px;
+  height: 10px;
+  background: #080c16;
+  border: 2px solid #334155;
+  border-radius: 50%;
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+}
+
+.tablet-speaker-slit {
+  width: 48px;
+  height: 4px;
+  background: #334155;
+  border-radius: 2px;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+}
+
+/* Tela interna do tablet */
+.tablet-screen {
+  background: #090e17;
+  border-radius: 22px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tablet-screen.landscape {
+  height: 640px;
+}
+
+.tablet-screen.portrait {
+  height: 820px;
+}
+
+/* Status Bar do One UI */
+.samsung-status-bar {
+  background: rgba(15, 23, 42, 0.95);
+  padding: 6px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  z-index: 30;
+  letter-spacing: 0.02em;
+}
+
+.status-bar-left,
+.status-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-battery-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #10b981;
+}
+
+/* Header interno dos Aplicativos */
+.app-internal-header {
+  padding: 14px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.9);
+}
+
+.app-internal-header.tecnico {
+  background: linear-gradient(90deg, #0284c7 0%, #0369a1 100%);
+}
+
+.app-internal-header.corretor {
+  background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+  border-bottom: 2px solid #059669;
+}
+
+.app-brand-info h2 {
+  font-size: 17px;
+  font-weight: 800;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-brand-info p {
+  font-size: 11px;
+  opacity: 0.85;
+  margin: 2px 0 0 0;
+}
+
+.app-header-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge-status-chip {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.badge-status-chip.online {
+  background: #10b981;
+  color: #064e3b;
+}
+
+.badge-status-chip.offline {
+  background: #f59e0b;
+  color: #78350f;
+  animation: pulse 2s infinite;
+}
+
+/* Barra de Navegação Interna do App */
+.app-nav-internal-tabs {
+  background: #0b1120;
+  border-bottom: 1px solid #1e293b;
+  display: flex;
+  overflow-x: auto;
+  padding: 0 12px;
+  scrollbar-width: none;
+}
+
+.app-nav-internal-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.app-subtab-btn {
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.app-subtab-btn:hover {
+  color: #f1f5f9;
+}
+
+.app-subtab-btn.active.tecnico {
+  color: #38bdf8;
+  border-bottom-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.app-subtab-btn.active.corretor {
+  color: #34d399;
+  border-bottom-color: #34d399;
+  background: rgba(52, 211, 153, 0.08);
+}
+
+/* Área de Conteúdo da Tela do Tablet */
+.tablet-screen-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+  background: #090e17;
+  color: #e2e8f0;
+}
+
+/* Barra de Navegação inferior do Android (Gestos / Botões) */
+.samsung-nav-bottom-bar {
+  height: 24px;
+  background: #090e17;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.samsung-gesture-pill {
+  width: 120px;
+  height: 4px;
+  background: #475569;
+  border-radius: 9999px;
+}
+
+/* --- Cards e Componentes Internos do Emulador --- */
+.emul-card {
+  background: #111827;
+  border: 1px solid #1f2937;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
+  transition: border-color 0.2s ease;
+}
+
+.emul-card:hover {
+  border-color: #374151;
+}
+
+.emul-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.emul-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.emul-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.emul-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.emul-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.emul-btn-primary {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.emul-btn-primary:hover {
+  background: #0369a1;
+}
+
+.emul-btn-success {
+  background: #059669;
+  color: #ffffff;
+}
+
+.emul-btn-success:hover {
+  background: #047857;
+}
+
+.emul-btn-amber {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.emul-btn-secondary {
+  background: #374151;
+  color: #f3f4f6;
+}
+
+.emul-btn-secondary:hover {
+  background: #4b5563;
+}
+
+/* Área de Assinatura S-Pen em Canvas */
+.spen-canvas-box {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 2px dashed #94a3b8;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 12px;
+  cursor: crosshair;
+}
+
+.spen-canvas-box canvas {
+  display: block;
+  width: 100%;
+  height: 180px;
+  background: #ffffff;
+}
+
+.spen-hint-overlay {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Calculadora Caixa */
+.caixa-calc-box {
+  background: #111827;
+  border: 1px solid #1f2937;
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.caixa-slider-group {
+  margin-bottom: 16px;
+}
+
+.caixa-slider-group label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.caixa-slider-group span.val {
+  color: #38bdf8;
+  font-weight: 800;
+}
+
+.caixa-slider {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: #374151;
+  outline: none;
+  accent-color: #0284c7;
+}
+
+.caixa-result-card {
+  background: linear-gradient(135deg, #064e3b 0%, #022c22 100%);
+  border: 1px solid #059669;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  text-align: center;
+}
+
+.caixa-result-item .label {
+  font-size: 11px;
+  color: #a7f3d0;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.caixa-result-item .value {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 4px;
+}
+
+/* Timer da Roleta de Leads */
+.sla-timer-chip {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid #ef4444;
+  color: #f87171;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  font-family: monospace;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Banner de Contingência Offline */
+.offline-banner {
+  background: #78350f;
+  border-bottom: 1px solid #d97706;
+  color: #fef3c7;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* --- Seção de Downloads & QR Codes --- */
+.downloads-section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.apk-download-card {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 24px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.5);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.apk-download-card:hover {
+  transform: translateY(-4px);
+  border-color: #38bdf8;
+  box-shadow: 0 20px 40px -10px rgba(2, 132, 199, 0.25);
+}
+
+.apk-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.apk-app-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 26px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+}
+
+.apk-app-icon.tecnico {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+}
+
+.apk-app-icon.corretor {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+}
+
+.apk-qr-container {
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 14px;
+  display: inline-flex;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.apk-meta-table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+  margin: 18px 0;
+}
+
+.apk-meta-table td {
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.apk-meta-table td.key {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.apk-meta-table td.val {
+  color: #f1f5f9;
+  text-align: right;
+  font-family: monospace;
+}
+
+.btn-download-big {
+  width: 100%;
+  padding: 14px 20px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.4);
+}
+
+.btn-download-big.tecnico {
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+}
+
+.btn-download-big.tecnico:hover {
+  background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%);
+  transform: scale(1.02);
+}
+
+.btn-download-big.corretor {
+  background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+}
+
+.btn-download-big.corretor:hover {
+  background: linear-gradient(135deg, #047857 0%, #0f766e 100%);
+  transform: scale(1.02);
+}
+
+/* Responsividade */
+@media (max-width: 768px) {
+  .emulator-controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .samsung-galaxy-tab-frame {
+    padding: 12px;
+    border-radius: 24px;
+  }
+  .tablet-screen.landscape {
+    height: 520px;
+  }
+}

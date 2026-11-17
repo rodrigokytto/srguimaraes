@@ -1,0 +1,81 @@
+{
+  "name": "@plataforma/mod-consulta360",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/formbody": "^9.0.2",
+    "@plataforma/db": "workspace:*",
+    "@plataforma/mod-core": "workspace:*",
+    "@plataforma/mod-dados": "workspace:*",
+    "@plataforma/mod-documentos": "workspace:*",
+    "@plataforma/modulo-sdk": "workspace:*",
+    "@trpc/server": "^11.4.0",
+    "exceljs": "^4.4.0",
+    "fastify": "^5.12.7",
+    "graphology": "0.26.0",
+    "pdf-lib": "1.17.1",
+    "qrcode": "1.5.4",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@faker-js/faker": "^10.6.0",
+    "@types/node": "22.20.5",
+    "@types/qrcode": "1.5.5",
+    "vitest": "^3.2.7"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./tipos": {
+      "types": "./src/tipos.ts",
+      "import": "./src/tipos.ts"
+    },
+    "./grafo": {
+      "types": "./src/grafo-motor.ts",
+      "import": "./src/grafo-motor.ts"
+    },
+    "./gcp-ai": {
+      "types": "./src/gcp-ai-engine.ts",
+      "import": "./src/gcp-ai-engine.ts"
+    },
+    "./fontes": {
+      "types": "./src/fontes-publicas.ts",
+      "import": "./src/fontes-publicas.ts"
+    },
+    "./capacidade": {
+      "types": "./src/capacidade-pagamento.ts",
+      "import": "./src/capacidade-pagamento.ts"
+    },
+    "./excel": {
+      "types": "./src/excel-exporter.ts",
+      "import": "./src/excel-exporter.ts"
+    },
+    "./pdf": {
+      "types": "./src/pdf-exporter.ts",
+      "import": "./src/pdf-exporter.ts"
+    },
+    "./storage": {
+      "types": "./src/storage-seguro.ts",
+      "import": "./src/storage-seguro.ts"
+    },
+    "./eventos-internos": {
+      "types": "./src/eventos-sincronizacao.ts",
+      "import": "./src/eventos-sincronizacao.ts"
+    },
+    "./servidor": {
+      "types": "./src/servidor.ts",
+      "import": "./src/servidor.ts"
+    }
+  }
+}

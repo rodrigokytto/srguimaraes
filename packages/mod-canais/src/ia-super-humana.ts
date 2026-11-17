@@ -246,6 +246,7 @@ export interface ConversaWhatsAppOficial {
   naoLidas: number;
   modoAtendimento: "ia_casito" | "humano";
   status?: string;
+  empresa?: "casanova" | "construtora" | "resolve";
   corretorResponsavel?: string;
   protocolo: string;
   mensagens: MensagemWhatsAppOficial[];

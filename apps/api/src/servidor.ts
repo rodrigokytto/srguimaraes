@@ -18,7 +18,9 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
+import { registrarRotasAuditoriaWebhooksEIA } from "./auditoria-webhooks-ia.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { registrarBarramentoEventosEdaRotas } from "./barramento-eventos-eda-rotas.ts";
 import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
@@ -29,6 +31,7 @@ import {
   catalogoModulos,
   conexaoPostgres,
   construtora,
+  consulta360,
   credito,
   dadosIniciais,
   documentos,
@@ -47,6 +50,8 @@ import {
   segundoFator,
   usuarios,
 } from "./catalogo.ts";
+import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
+import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
@@ -62,9 +67,11 @@ import { criarFilaEstudioServidor, disparadorCloudRun } from "./estudio-servidor
 import { registrarExecutorEstudio } from "./estudio-servidor-rotas.ts";
 import { googleVeo } from "./estudio-veo.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
+import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
+import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
@@ -88,7 +95,7 @@ const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes,consulta360"
 )
   .split(",")
   .map((m) => m.trim())
@@ -174,7 +181,7 @@ if (estadoPersistente) {
   const voltou = await estadoPersistente.carregar();
   console.log(voltou ? "Estado do piloto carregado do Cloud Storage." : "Sem estado salvo: começando do acervo.");
 }
-const plataforma = await montarPlataforma(catalogoModulos, habilitados, { db: banco, eventos, servicos });
+const plataforma = await montarPlataforma(catalogoModulos as any, habilitados, { db: banco, eventos, servicos });
 const ativos = new Set(plataforma.modulos.map((m) => m.nome));
 // O bot do atendimento só enxerga ferramentas dos módulos habilitados nesta instalação.
 canais.definirFerramentas(plataforma.ferramentas);
@@ -640,6 +647,9 @@ await registrarImoveisMidia(app, {
 });
 await registrarErpProtegido(app, sessaoVigente);
 await registrarRotasWahaProtegido(app, sessaoVigente);
+await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
+await registrarRotasFiliacaoSegura(app, sessaoVigente);
+await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {
@@ -802,6 +812,9 @@ registrarSegundoFator(app, {
   },
 });
 await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: registros("dados") });
+await registrarBarramentoEventosEdaRotas(app, { sessaoEquipe: sessaoVigente });
+await registrarConsultaCpf360Rotas(app, { sessaoEquipe: sessaoVigente });
+registrarConsulta360Rotas(app, consulta360.servico);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

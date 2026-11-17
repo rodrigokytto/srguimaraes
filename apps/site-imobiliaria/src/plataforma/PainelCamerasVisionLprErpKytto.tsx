@@ -175,7 +175,7 @@ export const PainelCamerasVisionLprErpKytto: React.FC<PainelCamerasVisionLprProp
     );
 
     exibirToast?.(
-      `Snapshot seguro capturado (Hash SHA-256: ${hash.slice(0, 10)}...). Placa Mercosul ${placaSorteada} validada e despachada para Ultra/Nossa Gente.`,
+      `Snapshot seguro capturado (Hash SHA-256: ${hash.slice(0, 10)}...). Placa Mercosul ${placaSorteada} validada e despachada para Ultra/Gestão de Pessoas & RH.`,
       "sucesso",
     );
   };
@@ -276,7 +276,9 @@ export const PainelCamerasVisionLprErpKytto: React.FC<PainelCamerasVisionLprProp
         <div style={{ background: "#ffffff", padding: "16px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "12px", color: "#64748b", fontWeight: 600 }}>Barramento Interno</div>
           <div style={{ fontSize: "24px", fontWeight: 800, color: "#7c3aed", marginTop: 4 }}>Sincronizado</div>
-          <div style={{ fontSize: "11px", color: "#7c3aed", marginTop: 4 }}>Ultra ⇄ Balança ⇄ Nossa Gente</div>
+          <div style={{ fontSize: "11px", color: "#7c3aed", marginTop: 4 }}>
+            Ultra ⇄ Balança ⇄ Gestão de Pessoas & RH
+          </div>
         </div>
       </div>
 

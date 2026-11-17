@@ -1,3 +1,5 @@
+export * from "./cinco-cs-credito.ts";
+
 import { sha256Hex } from "./sha256.ts";
 /**
  * Módulo Soberano de Correspondente Bancário (Corban Casa Nova)
@@ -169,6 +171,16 @@ export interface ItemDocumentoCliente {
  * Pré-análise interna do correspondente. NÃO é aprovação do banco: o crédito só é aprovado pelo banco, e esse
  * retorno é registrado à parte (`registrarRetornoBancoCorban`), com o documento do banco.
  */
+export interface VotoColegiadoCredito {
+  ordem: 1 | 2;
+  tipo: "analista_tecnico" | "gestor_colegiado";
+  responsavel: string;
+  decisao: "favoravel" | "desfavoravel" | "ressalvas";
+  parecer: string;
+  dataHoraUtc: string;
+  hashSha256Voto: string;
+}
+
 export interface ParecerAprovacaoCredito {
   natureza: "pre_analise_interna";
   aprovado: boolean;
@@ -191,6 +203,9 @@ export interface ParecerAprovacaoCredito {
   parecerTecnico: string;
   condicoesEspeciais: string[];
   hashSha256Certificado: string;
+  primeiroVoto?: VotoColegiadoCredito;
+  segundoVoto?: VotoColegiadoCredito;
+  colegiadoAprovado?: boolean;
 }
 
 export function criarDocumentosIniciaisCorban(): ItemDocumentoCliente[] {
@@ -312,6 +327,7 @@ export interface PropostaFinanciamentoCorban {
   statusBanco?:
     | "pendente_envio"
     | "transmitido_banco"
+    | "em_analise_banco"
     | "em_analise_risco"
     | "exigencia_banco"
     | "aprovado_banco"
@@ -599,6 +615,82 @@ export function criarPropostaCorban(dados: {
   };
 }
 
+export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
+  const p1 = criarPropostaCorban({
+    nomeProponente: "Lucas dos Passos Silva",
+    cpfProponente: "529.982.247-25",
+    dataNascimento: "1988-06-14",
+    telefoneWhatsApp: "+55 65 99660-4681",
+    email: "lucas.passos@uisa.com.br",
+    rendaBrutaMensalCentavos: 31_000_00,
+    fgtsDisponivelCentavos: 8_500_000,
+    codigoImovel: "TGA-MAT-45892",
+    tituloImovel: "Sobrado Alto Padrão Residencial Manacás",
+    bairroImovel: "Jardim Tarumã - Tangará da Serra/MT",
+    valorImovelCentavos: 85_000_000,
+    valorEntradaCentavos: 17_000_000,
+    prazoMeses: 360,
+    bancoEscolhido: "caixa",
+    sistemaAmortizacao: "SAC",
+    taxaAnualPercent: 9.99,
+    fonteTaxa: "Caixa Econômica Federal - Correspondente Caixa Aqui Ag. 0612",
+  });
+  p1.id = "PRP-LUCAS-069-TGA";
+  p1.etapaAtual = "4_laudo_engenharia";
+  p1.statusBanco = "em_analise_risco";
+  p1.protocoloBancoOficial = "SIOPI-CX-2026-884129";
+  p1.parecerAprovacaoBanco =
+    "Proposta pré-qualificada com Score 895 no Bureau Casito e margem DTI 24,1% aprovada pela Mesa Corban.";
+
+  const p2 = criarPropostaCorban({
+    nomeProponente: "Colaborador Fictício de Teste",
+    cpfProponente: "529.982.247-25",
+    dataNascimento: "1985-03-22",
+    telefoneWhatsApp: "+55 65 99660-4681",
+    email: "rodrigo@casanova.kytto.com.br",
+    rendaBrutaMensalCentavos: 28_500_00,
+    fgtsDisponivelCentavos: 4_200_000,
+    codigoImovel: "TGA-BUR-52190",
+    tituloImovel: "Construção Casa Térrea 140m² - Terreno + Obra",
+    bairroImovel: "Loteamento Buritis II - Tangará da Serra/MT",
+    valorImovelCentavos: 52_000_000,
+    valorEntradaCentavos: 10_400_000,
+    prazoMeses: 360,
+    bancoEscolhido: "caixa",
+    sistemaAmortizacao: "SAC",
+    taxaAnualPercent: 9.85,
+    fonteTaxa: "Caixa Aqui - Modalidade Terreno + Construção",
+  });
+  p2.id = "PRP-RODRIGO-117-TGA";
+  p2.etapaAtual = "3_analise_risco_scr";
+  p2.statusBanco = "em_analise_risco";
+  p2.protocoloBancoOficial = "SIOPI-CX-2026-901412";
+
+  const p3 = criarPropostaCorban({
+    nomeProponente: "Marcos Vinicius de Oliveira",
+    cpfProponente: "541.229.871-34",
+    dataNascimento: "1994-11-08",
+    telefoneWhatsApp: "+55 65 99660-4681",
+    email: "marcos.oliveira@gmail.com",
+    rendaBrutaMensalCentavos: 780_000,
+    fgtsDisponivelCentavos: 3_800_000,
+    codigoImovel: "TGA-MCMV-34812",
+    tituloImovel: "Casa Nova Residencial Tangará II (MCMV Faixa 3)",
+    bairroImovel: "Residencial Tangará II - Tangará da Serra/MT",
+    valorImovelCentavos: 28_000_000,
+    valorEntradaCentavos: 5_600_000,
+    prazoMeses: 420,
+    bancoEscolhido: "caixa",
+    sistemaAmortizacao: "PRICE",
+    taxaAnualPercent: 7.66,
+    fonteTaxa: "Programa Minha Casa Minha Vida - Caixa Habitação",
+  });
+  p3.id = "PRP-MARCOS-541-TGA";
+  p3.etapaAtual = "2_cadastro_renda";
+
+  return [p1, p2, p3];
+}
+
 export const NOMES_ETAPAS_CORBAN: Record<EtapaCorban, { titulo: string; descricao: string; prazoMedioDias: number }> = {
   "1_simulacao_qualificacao": {
     titulo: "1. Simulação & Qualificação",
@@ -806,15 +898,77 @@ export function aprovarCreditoCasaNovaCorban(params: {
     condicoesEspeciais: condicoes,
     hashSha256Certificado: hashSha256,
   };
+  parecer.primeiroVoto = {
+    ordem: 1,
+    tipo: "analista_tecnico",
+    responsavel: analista,
+    decisao: "favoravel",
+    parecer: parecerTxt,
+    dataHoraUtc: agora.toISOString(),
+    hashSha256Voto: hashSha256,
+  };
+  parecer.colegiadoAprovado = false; // Requer o 2º voto colegiado para envio externo
+
   p.aprovacaoCredito = parecer;
   p.dataUltimaAtualizacao = agora.toISOString();
   p.historicoEtapas.push({
     etapa: p.etapaAtual,
     dataHoraUtc: agora.toISOString(),
     responsavel: analista,
-    observacao: `Pré-análise interna favorável: ${(valorAprovado / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} em ${prazo} meses (${sistema}). Falta a decisão do banco.`,
+    observacao: `Pré-análise interna favorável (1º Voto): ${(valorAprovado / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} em ${prazo} meses (${sistema}). Aguardando 2º voto colegiado.`,
   });
   return { proposta: p, parecer };
+}
+
+/**
+ * Registra o 2º voto colegiado de crédito (Governança Corban & Mesa Colegiada)
+ * Exigido para liberação de envio bancário oficial (dupla conferência).
+ */
+export function registrarSegundoVotoColegiadoCorban(params: {
+  proposta: PropostaFinanciamentoCorban;
+  gestorResponsavel: string;
+  decisao: "favoravel" | "desfavoravel" | "ressalvas";
+  parecerColegiado: string;
+}): { proposta: PropostaFinanciamentoCorban; aprovadoDefinitivo: boolean; hashSegundoVotoSha256: string } {
+  const p = params.proposta;
+  if (!p.aprovacaoCredito) {
+    throw new Error("A proposta precisa do 1º voto técnico do analista antes da deliberação colegiada.");
+  }
+  const gestor = params.gestorResponsavel.trim();
+  const parecer = params.parecerColegiado.trim();
+  if (!gestor || parecer.length < 15) {
+    throw new Error("Informe o gestor colegiado e o parecer fundamentado (mínimo 15 caracteres).");
+  }
+  const agora = new Date().toISOString();
+  const hashSegundoVoto = sha256Hex(
+    JSON.stringify({
+      propostaId: p.id,
+      gestor,
+      decisao: params.decisao,
+      parecer,
+      data: agora,
+    }),
+  );
+  const segundoVoto: VotoColegiadoCredito = {
+    ordem: 2,
+    tipo: "gestor_colegiado",
+    responsavel: gestor,
+    decisao: params.decisao,
+    parecer,
+    dataHoraUtc: agora,
+    hashSha256Voto: hashSegundoVoto,
+  };
+  p.aprovacaoCredito.segundoVoto = segundoVoto;
+  const aprovado = params.decisao === "favoravel" && p.aprovacaoCredito.aprovado;
+  p.aprovacaoCredito.colegiadoAprovado = aprovado;
+  p.dataUltimaAtualizacao = agora;
+  p.historicoEtapas.push({
+    etapa: p.etapaAtual,
+    dataHoraUtc: agora,
+    responsavel: gestor,
+    observacao: `2º Voto Colegiado (${params.decisao.toUpperCase()}): ${parecer} [Hash: ${hashSegundoVoto.slice(0, 16)}]`,
+  });
+  return { proposta: p, aprovadoDefinitivo: aprovado, hashSegundoVotoSha256: hashSegundoVoto };
 }
 
 /**

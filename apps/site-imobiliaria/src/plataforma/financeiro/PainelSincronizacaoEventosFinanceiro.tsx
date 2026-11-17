@@ -16,7 +16,7 @@ import { reais } from "../../lib/formato";
 interface EventoBarramento {
   id: string;
   tipo: string;
-  origem: "imobiliaria" | "resolve" | "loja" | "fiscal" | "construtora" | "nossagente" | "ultra";
+  origem: "imobiliaria" | "resolve" | "loja" | "fiscal" | "construtora" | "rh_corporativo" | "ultra";
   origemNome: string;
   destino: string;
   aggregateId: string;
@@ -163,15 +163,15 @@ const EVENTOS_INICIAIS: EventoBarramento[] = [
   },
   {
     id: "evt-006",
-    tipo: "nossagente.folha.fechada",
-    origem: "nossagente",
-    origemNome: "Nossa Gente (RH/DP)",
+    tipo: "rh_corporativo.folha.fechada",
+    origem: "rh_corporativo",
+    origemNome: "Gestão de Pessoas & RH (DP)",
     destino: "Financeiro & Razão (Contas a Pagar Salários)",
     aggregateId: "FOLHA-2026-11",
     correlationId: "cor-ng-folha-11",
     dataHora: "14/11/2026 11:10:00",
     status: "processado",
-    descricao: "Folha de pagamento mensal processada no sistema Nossa Gente com provisões de FGTS e INSS patronal.",
+    descricao: "Folha de pagamento mensal processada no módulo de Folha eSocial com provisões de FGTS e INSS patronal.",
     impactoFinanceiro: {
       tipo: "despesa",
       valor: 48900.0,
@@ -239,7 +239,7 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
   }, [eventos, filtroOrigem, busca]);
 
   const dispararEventoTeste = (
-    tipoSimulacao: "imob" | "resolve" | "loja" | "fiscal" | "construtora" | "nossagente" | "ultra",
+    tipoSimulacao: "imob" | "resolve" | "loja" | "fiscal" | "construtora" | "rh_corporativo" | "ultra",
   ) => {
     setDisparando(true);
     setTimeout(() => {
@@ -370,18 +370,18 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
             vencimento: "28/11/2026",
           },
         };
-      } else if (tipoSimulacao === "nossagente") {
+      } else if (tipoSimulacao === "rh_corporativo") {
         novo = {
           id: `evt-${randId}`,
-          tipo: "nossagente.adiantamento.liberado",
-          origem: "nossagente",
-          origemNome: "Nossa Gente (RH/DP)",
+          tipo: "rh_corporativo.adiantamento.liberado",
+          origem: "rh_corporativo",
+          origemNome: "Gestão de Pessoas & RH (DP)",
           destino: "Financeiro & Razão (Contas a Pagar Pix)",
           aggregateId: `VALE-${randId}`,
           correlationId: `cor-ng-${randId}`,
           dataHora: horaStr,
           status: "processado",
-          descricao: `Adiantamento quinzenal de colaboradores aprovado no sistema Nossa Gente para repasse via Pix.`,
+          descricao: `Adiantamento quinzenal de colaboradores aprovado no módulo de Folha eSocial para repasse via Pix.`,
           impactoFinanceiro: {
             tipo: "despesa",
             valor: 14200.0,
@@ -741,7 +741,7 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
           <button
             type="button"
             disabled={disparando}
-            onClick={() => dispararEventoTeste("nossagente")}
+            onClick={() => dispararEventoTeste("rh_corporativo")}
             style={{
               display: "flex",
               alignItems: "center",
@@ -756,7 +756,7 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
               cursor: "pointer",
             }}
           >
-            <Zap size={16} /> + Nossa Gente: Adiantamento Folha Pix
+            <Zap size={16} /> + RH Corporativo: Adiantamento Folha Pix
           </button>
 
           <button
@@ -804,7 +804,7 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
             { id: "loja", label: "🛍️ Loja Online" },
             { id: "fiscal", label: "📑 Fiscal SEFAZ-MT" },
             { id: "construtora", label: "🏗️ Construtora" },
-            { id: "nossagente", label: "👥 Nossa Gente (RH)" },
+            { id: "rh_corporativo", label: "👥 Gestão de Pessoas & RH" },
             { id: "ultra", label: "⚡ Ultra (Vendas)" },
           ].map((item) => (
             <button
@@ -911,7 +911,7 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
                                 ? "#fef3c7"
                                 : evt.origem === "fiscal"
                                   ? "#f3e8ff"
-                                  : evt.origem === "nossagente"
+                                  : evt.origem === "rh_corporativo"
                                     ? "#dcfce7"
                                     : evt.origem === "ultra"
                                       ? "#e0e7ff"
@@ -925,7 +925,7 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
                                 ? "#92400e"
                                 : evt.origem === "fiscal"
                                   ? "#6b21a8"
-                                  : evt.origem === "nossagente"
+                                  : evt.origem === "rh_corporativo"
                                     ? "#15803d"
                                     : evt.origem === "ultra"
                                       ? "#4338ca"

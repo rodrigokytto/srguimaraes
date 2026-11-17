@@ -307,4 +307,144 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p6.respostaTexto).toContain("Rodrigo Gonçalves");
     expect(p6.respostaTexto).toContain("CRECI J 6949");
   });
+
+  it("deve simular financiamento habitacional na Caixa com renda informada pelo cliente", () => {
+    const p = casitoBrain.processarMensagem({
+      mensagem: "quero simular financiamento caixa minha renda é 30 mil",
+      telefoneCliente: "+5565999990007",
+      nomeCliente: "Lucas",
+    });
+    expect(p.acaoDeterminada).toBe("enviar_corban");
+    expect(p.respostaTexto).toContain("Caixa Econômica Federal");
+    expect(p.respostaTexto).toContain("Tabela SAC");
+    expect(p.respostaTexto).toContain("Tabela PRICE");
+    expect(p.respostaTexto).toContain("Margem Legal (CMN)");
+    expect(p.respostaTexto).toContain("Bureau Casito 360");
+  });
+
+  it("não pesquisa pessoa por nome: desambiguação de homônimos desativada", () => {
+    const res = iaKyttoCasanova.desambiguarHomonimos("Pessoa Fictícia", { cidade: "Tangará da Serra" });
+    expect(res.candidatos).toEqual([]);
+    expect(res.candidatoRecomendado).toBeNull();
+    expect(res.analiseCognitivaCasito).toContain("CPF");
+  });
+  it("deve orientar e solicitar os 5 documentos obrigatórios para aprovação de crédito Caixa Habitacional", async () => {
+    // 1. No iaKyttoCasanova
+    const r1 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "o que precisa para aprovar credito na caixa habitacional e quais documentos precisa?",
+      telefoneCliente: "+5565988881111",
+      nomeCliente: "Fernando Santos",
+    });
+
+    expect(r1.acaoDeterminada).toBe("solicitar_documentos_credito");
+    expect(r1.respostaTexto).toContain("Correspondente Imobiliário Credenciado");
+    expect(r1.respostaTexto).toContain("CRECI J 6949");
+    expect(r1.respostaTexto).toContain("Documento de Identidade");
+    expect(r1.respostaTexto).toContain("Comprovante de Residência");
+    expect(r1.respostaTexto).toContain("Energisa MT");
+    expect(r1.respostaTexto).toContain("Comprovação de Renda");
+    expect(r1.respostaTexto).toContain("Certidão de Estado Civil");
+    expect(r1.respostaTexto).toContain("Art. 1.647 do Código Civil");
+    expect(r1.respostaTexto).toContain("Extrato do FGTS");
+
+    // 2. No casitoBrain
+    const r2 = casitoBrain.processarMensagem({
+      mensagem: "quais os documentos para o financiamento da caixa?",
+      telefoneCliente: "+5565988881111",
+      nomeCliente: "Fernando",
+    });
+
+    expect(r2.acaoDeterminada).toBe("solicitar_documentos_credito");
+    expect(r2.respostaTexto).toContain("Checklist Oficial dos 5 Documentos");
+    expect(r2.respostaTexto).toContain("Extrato do FGTS");
+  });
+
+  it("jornada de crédito: recebe CPF e documentos sem simulação, protocolo ou aprovação inventados", async () => {
+    const telefone = "+5565900000022";
+    const rCpf = await iaKyttoCasanova.processarMensagem({
+      mensagem: "quero financiar na caixa minha casa segue cpf - 52998224725",
+      telefoneCliente: telefone,
+      nomeCliente: "Cliente Fictício",
+    });
+    expect(rCpf.respostaTexto).toContain("Nenhuma aprovação é dada por mensagem automática");
+    expect(rCpf.respostaTexto).not.toMatch(/CORBAN-CX|PRÉ-APROVADO|Score|carta de crédito/i);
+
+    const rDoc = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue anexo cnh digital",
+      telefoneCliente: telefone,
+      nomeCliente: "Cliente Fictício",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "cnh_ficticia.pdf",
+    });
+    expect(rDoc.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rDoc.respostaTexto).not.toMatch(/99[.,]4|HOMOLOGAD|APROVAD/);
+  });
+
+  it("deve atender pós-venda com segurança contra fraudes bancárias direcionando ao portal do cliente", async () => {
+    const res = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000002",
+      mensagem: "preciso da segunda via do boleto do aluguel ou código de barras",
+      nomeCliente: "Cliente Fictício",
+    });
+    expect(res.acaoDeterminada).toBe("pos_venda_orientacao_financeira_segura");
+    expect(res.respostaTexto).toContain("portal-clientes");
+    expect(res.respostaTexto).toContain("boletos falsos");
+    expect(res.posVenda?.tipo).toBe("boleto");
+    expect(res.posVenda?.canalSeguro).toBe("portal_autenticado");
+  });
+
+  it("deve atender pós-venda registrando solicitação de manutenção na Resolve Casa Nova sem dados fictícios", async () => {
+    const res = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000002",
+      mensagem: "estou com vazamento no registro do banheiro e preciso de manutenção urgente",
+      nomeCliente: "Cliente Fictício",
+    });
+    expect(res.acaoDeterminada).toBe("pos_venda_os_solicitada");
+    expect(res.respostaTexto).toContain("Resolve Casa Nova");
+    expect(res.posVenda?.tipo).toBe("os_resolve");
+    expect(res.posVenda?.statusSolicitacao).toBe("aguardando_detalhes_cliente");
+  });
+
+  it("deve atender pós-venda de obra solicitando identificação do contrato sem dados inventados", async () => {
+    const res = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000002",
+      mensagem: "como está o status da obra da minha casa no Tangará Garden?",
+      nomeCliente: "Rodrigo Gonçalves",
+    });
+    expect(res.acaoDeterminada).toBe("pos_venda_status_obra_consultado");
+    expect(res.respostaTexto).toContain("número do seu contrato");
+    expect(res.posVenda?.tipo).toBe("status_obra");
+    expect(res.posVenda?.statusSolicitacao).toBe("aguardando_identificacao_unidade");
+  });
+
+  it("deve responder a consultas normativas com citação formal de documento, versão e página", async () => {
+    const res = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000002",
+      mensagem: "qual a regra do regimento sobre responsabilidade de reparo na locação?",
+      nomeCliente: "Cliente Fictício",
+    });
+    expect(res.acaoDeterminada).toBe("base_conhecimento_citada");
+    expect(res.respostaTexto).toContain("[Documento Homologado:");
+    expect(res.respostaTexto).toContain("Pág. 12");
+    expect(res.respostaTexto).toContain("Hash SHA-256:");
+    expect(res.citacaoDocumental?.pagina).toBe(12);
+  });
+  it("qualifica lead (BANT) sem inventar orçamento a partir do CPF", async () => {
+    const res = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565992223344",
+      mensagem: "quero alugar uma casa térrea no Jardim Tarumã de 3 quartos, segue meu cpf 52998224725",
+      nomeCliente: "Cliente Fictício",
+    });
+    expect(res.qualificacaoBant).toBeDefined();
+    expect(res.qualificacaoBant?.authority).toContain("529.982.247-25");
+    expect(res.qualificacaoBant?.need).toContain("Jardim Tarumã");
+    expect(res.qualificacaoBant?.budget ?? "").not.toMatch(/Poder Compra/);
+  });
+
+  it("deve expor status de IA com suporte a modelos abertos em nuvem privada e Vertex", () => {
+    const status = iaKyttoCasanova.obterStatusIa();
+    expect(status.ativo).toBe(true);
+    expect(status.provedorAtivo).toBeDefined();
+    expect(["gemini", "modelo_aberto_compativel", "soberano_local"]).toContain(status.provedorAtivo);
+  });
 });

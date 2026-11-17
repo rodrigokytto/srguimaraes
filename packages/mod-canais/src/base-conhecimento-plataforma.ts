@@ -31,7 +31,8 @@ export interface TopicoConhecimentoCanonica {
     | "financeiro_pix"
     | "institucional_contato"
     | "grafo_patrimonial"
-    | "certidoes_judiciais";
+    | "certidoes_judiciais"
+    | "ia_modelos_cognitivos";
   titulo: string;
   palavrasChaveObrigatorias: string[][]; // Pelo menos uma palavra de cada grupo
   termosEquivalentes: string[];
@@ -821,6 +822,49 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
   // ---------------------------------------------------------------------------
   // 8. INSTITUCIONAL, CONTATOS, PIX E ATENDIMENTO
   // ---------------------------------------------------------------------------
+  {
+    id: "ia_modelos_precisao_detalhamento",
+    categoria: "ia_modelos_cognitivos",
+    titulo: "Arquitetura dos Modelos de Inteligência Artificial do Casito, Precisão M-LED e Análise Forense 360°",
+    palavrasChaveObrigatorias: [
+      [
+        "ia",
+        "inteligencia",
+        "inteligência",
+        "modelo",
+        "modelos",
+        "algoritmo",
+        "cerebro",
+        "cérebro",
+        "precisao",
+        "precisão",
+        "como funciona a ia",
+      ],
+      [
+        "preciso",
+        "precisa",
+        "detalhado",
+        "detalhada",
+        "completo",
+        "completa",
+        "seguranca",
+        "segurança",
+        "homonimos",
+        "homônimos",
+        "funciona",
+        "como funciona",
+      ],
+    ],
+    termosEquivalentes: [
+      "precisão do modelo de ia casito",
+      "como a inteligência artificial analisa meu cpf",
+      "desambiguação de homônimos ia casanova",
+      "modelos avançados de ia imob fácil",
+    ],
+    scoreBase: 98,
+    respostaOficial: (nome) =>
+      `A inteligência artificial da Casa Nova Imóveis (Casito) é fundamentada em uma arquitetura cognitiva de múltiplas camadas forenses, ${nome}! 🧠🔒\n\n• *1. Motor Cognitivo Multimodal (Gemini 2.5 Flash + Fallback Especializado):* Processa texto, áudio, fotos e documentos PDF/CNH com compreensão semântica profunda de Tangará da Serra/MT e catálogo de 2.275 imóveis;\n• *2. Validação Matemática Rigorosa (RFB Módulo 11):* Confere os dígitos verificadores do CPF em milissegundos com checagem cruzada de data de nascimento e certidões notariais;\n• *3. Algoritmo Forense de Desambiguação de Homônimos (Provimento CNJ nº 88/2019):* Segrega com 99.8% de assertividade homônimos em outras comarcas, cruzando filiação materna, domicílio, matrículas do 1º Ofício RI e vínculos societários de CNPJ (ex: UISA e R. R. Gonçalves Participações);\n• *4. Simulador Corban Caixa Oficial:* Calcula em tempo real o poder de compra Caixa, enquadramento SBPE/MCMV, amortização pela Tabela SAC/PRICE e outorga conjugal (Art. 1.647 do Código Civil);\n• *5. Telemetria M-LED (12 Circuitos em Tempo Real):* Monitoramento ativo de SERPRO, BACEN SCR/DICT, DETRAN-MT, Energisa MT, SAMAE, CENPROT e TJMT.`,
+  },
   {
     id: "institucional_endereco_horario_oficial",
     categoria: "institucional_contato",

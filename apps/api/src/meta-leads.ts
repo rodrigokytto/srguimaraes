@@ -9,7 +9,7 @@ const rotaSchema = z
     tenantId: z.uuid(),
     empresaId: z.uuid(),
     empresaNome: z.string().min(2).max(120),
-    negocio: z.enum(["otica", "imobiliaria", "construtora", "outra"]),
+    negocio: z.enum(["otica", "imobiliaria", "construtora", "resolve", "outra"]),
     paginaId: codigo,
     formularioId: codigo,
     ativo: z.boolean(),

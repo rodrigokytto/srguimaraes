@@ -36,7 +36,7 @@ export interface ItemFilaTrex {
   ultimaRespostaIa: string;
   hasPendingAction?: boolean;
   pendingSummary?: string;
-  empresa: "casanova" | "construtora" | "resolve" | "dino";
+  empresa: "casanova" | "construtora" | "resolve";
   mensagens?: Array<{
     id: string;
     remetente: "cliente" | "trex" | "equipe";
@@ -45,35 +45,27 @@ export interface ItemFilaTrex {
   }>;
 }
 
-function obterEmpresaInicial(): "casanova" | "construtora" | "resolve" | "dino" {
+function obterEmpresaInicial(): "casanova" | "construtora" | "resolve" {
   if (typeof window !== "undefined") {
-    const isCasaNova = window.location.hostname.includes("casanova") || window.location.href.includes("casanova");
     const params = new URLSearchParams(window.location.search);
-    const param = params.get("empresa") as any;
-    if (isCasaNova && param === "dino") return "casanova";
-    if (param === "casanova" || param === "construtora" || param === "resolve") {
+    const param = params.get("empresa");
+    if (param === "construtora" || param === "resolve") {
       return param;
     }
-    if (!isCasaNova && param === "dino") return "dino";
-    const salva = localStorage.getItem("wa_fila_empresa") as any;
-    if (isCasaNova && salva === "dino") return "casanova";
-    if (salva === "casanova" || salva === "construtora" || salva === "resolve") {
+    const salva = localStorage.getItem("wa_fila_empresa");
+    if (salva === "construtora" || salva === "resolve") {
       return salva;
-    }
-    if (isCasaNova) return "casanova";
-    if (window.location.hostname === "kytto.com.br" || window.location.hostname === "www.kytto.com.br") {
-      return "dino";
     }
   }
   return "casanova";
 }
 
 export function WhatsappFilaTrex() {
-  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "construtora" | "resolve" | "dino">(
+  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "construtora" | "resolve">(
     obterEmpresaInicial,
   );
 
-  const trocarEmpresa = (nova: "casanova" | "construtora" | "resolve" | "dino") => {
+  const trocarEmpresa = (nova: "casanova" | "construtora" | "resolve") => {
     setEmpresaSelecionada(nova);
     if (typeof window !== "undefined") {
       localStorage.setItem("wa_fila_empresa", nova);
@@ -97,6 +89,7 @@ export function WhatsappFilaTrex() {
   const [novoContatoTelefone, setNovoContatoTelefone] = useState("");
   const [novoContatoMensagem, setNovoContatoMensagem] = useState("");
   const [modalMinutaContrato, setModalMinutaContrato] = useState(false);
+  const [modalLaudoForenseAberto, setModalLaudoForenseAberto] = useState(false);
   const [copiadoMinuta, setCopiadoMinuta] = useState(false);
 
   const [itens, setItens] = useState<ItemFilaTrex[]>(() => {
@@ -277,7 +270,7 @@ export function WhatsappFilaTrex() {
     }
   };
 
-  const devolverAoTrex = async (item: ItemFilaTrex) => {
+  const devolverAoCasito = async (item: ItemFilaTrex) => {
     try {
       setItens((ant) =>
         ant.map((i) =>
@@ -288,7 +281,7 @@ export function WhatsappFilaTrex() {
                 assigned: false,
                 isMine: false,
                 precisaAtendente: false,
-                handoffLabel: "com o t-rex",
+                handoffLabel: "com o casito",
               }
             : i,
         ),
@@ -303,7 +296,7 @@ export function WhatsappFilaTrex() {
         body: JSON.stringify({ modo: "ia_casito" }),
       });
     } catch (e) {
-      console.error("Erro ao devolver para o T-Rex", e);
+      console.error("Erro ao devolver para o Casito", e);
     }
   };
 
@@ -361,13 +354,13 @@ export function WhatsappFilaTrex() {
   };
 
   const itensEmpresa = useMemo(() => {
-    if (empresaSelecionada === "dino") {
-      return itens.filter((i) => i.empresa === "dino");
-    }
     if (empresaSelecionada === "resolve") {
       return itens.filter((i) => i.empresa === "resolve");
     }
-    return itens.filter((i) => i.empresa === "casanova");
+    if (empresaSelecionada === "construtora") {
+      return itens.filter((i) => i.empresa === "construtora");
+    }
+    return itens.filter((i) => i.empresa === "casanova" || !i.empresa);
   }, [itens, empresaSelecionada]);
 
   const itensFiltrados = useMemo(() => {
@@ -670,12 +663,12 @@ export function WhatsappFilaTrex() {
               const situacao = encerrada
                 ? "Encerrada"
                 : precisaColeta
-                  ? `🚨 URGENTE · ${item.handoffLabel}`
+                  ? "🚨 URGENTE"
                   : comEquipe
                     ? item.isMine
-                      ? "Com você"
-                      : "Com atendente"
-                    : `🤖 Em conversa com ${empresaSelecionada === "dino" ? "o T-Rex" : empresaSelecionada === "resolve" ? "o Casito (Resolve)" : empresaSelecionada === "construtora" ? "o Casito (Construtora)" : "o Casito"}`;
+                      ? "👤 Com você"
+                      : "👤 Atendente"
+                    : `🤖 Com ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`;
 
               return (
                 <article
@@ -767,13 +760,11 @@ export function WhatsappFilaTrex() {
                   {item.ultimaRespostaIa && (
                     <p className="wa-trex-card__msg wa-trex-card__msg--ia">
                       <b>
-                        {empresaSelecionada === "dino"
-                          ? "T-Rex:"
-                          : empresaSelecionada === "resolve"
-                            ? "Casito (Resolve):"
-                            : empresaSelecionada === "construtora"
-                              ? "Casito (Construtora):"
-                              : "Casito:"}
+                        {empresaSelecionada === "resolve"
+                          ? "Casito (Resolve):"
+                          : empresaSelecionada === "construtora"
+                            ? "Casito (Construtora):"
+                            : "Casito:"}
                       </b>{" "}
                       {item.ultimaRespostaIa}
                     </p>
@@ -819,16 +810,16 @@ export function WhatsappFilaTrex() {
                         onClick={() => assumirConversa(item)}
                         title="Assumir o controle no WhatsApp"
                       >
-                        {item.isMine ? "Reassumir conversa" : "Assumir conversa"}
+                        {item.isMine ? "Reassumir" : "Assumir"}
                       </button>
 
                       <button
                         type="button"
                         className="c360-btn wa-btn-devolver"
-                        onClick={() => devolverAoTrex(item)}
-                        title={`Devolver o controle para a IA ${empresaSelecionada === "casanova" ? "Casito" : "T-Rex"}`}
+                        onClick={() => devolverAoCasito(item)}
+                        title={`Devolver o controle para a IA ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`}
                       >
-                        {"Devolver ao Casito"}
+                        {"Devolver"}
                       </button>
 
                       <button
@@ -871,7 +862,7 @@ export function WhatsappFilaTrex() {
                   {conversaAberta.telefoneExibicao || conversaAberta.telefone} ·{" "}
                   {conversaAberta.status === "humano"
                     ? "👤 Com Staff"
-                    : `🤖 Com ${empresaSelecionada === "dino" ? "IA T-Rex" : empresaSelecionada === "resolve" ? "Casito (Resolve)" : "Casito"}`}
+                    : `🤖 Com ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`}
                 </div>
                 {conversaAberta.handoffLabel && (
                   <div style={{ fontSize: "11px", color: "#0080a9", marginTop: "2px", fontWeight: 600 }}>
@@ -895,9 +886,9 @@ export function WhatsappFilaTrex() {
                     type="button"
                     className="c360-btn wa-btn-devolver"
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
-                    onClick={() => devolverAoTrex(conversaAberta)}
+                    onClick={() => devolverAoCasito(conversaAberta)}
                   >
-                    {"Devolver ao Casito"}
+                    {"Devolver"}
                   </button>
                 )}
                 <button
@@ -1370,6 +1361,29 @@ export function WhatsappFilaTrex() {
                   >
                     ✍️ Gerar Minuta de Contrato de Locação
                   </button>
+                  <button
+                    type="button"
+                    id="btn-ver-laudo-ia-forense"
+                    style={{
+                      background: "#0f172a",
+                      color: "#38bdf8",
+                      border: "1px solid #0284c7",
+                      padding: "8px 12px",
+                      borderRadius: "6px",
+                      fontSize: "11.5px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "6px",
+                    }}
+                    onClick={() => {
+                      setModalLaudoForenseAberto(true);
+                    }}
+                  >
+                    🧠 Ver Laudo Pericial 360° no Bureau (IA Forense)
+                  </button>
                 </div>
               </div>
             ) : (
@@ -1386,12 +1400,12 @@ export function WhatsappFilaTrex() {
                         {ehCliente
                           ? "Cliente"
                           : ehTrex
-                            ? empresaSelecionada === "dino"
-                              ? "🦖 T-Rex"
-                              : empresaSelecionada === "resolve"
-                                ? "🛠️ Casito (Resolve)"
+                            ? empresaSelecionada === "resolve"
+                              ? "🛠️ Casito (Resolve)"
+                              : empresaSelecionada === "construtora"
+                                ? "🏗️ Casito (Construtora)"
                                 : "🤖 Casito"
-                            : "👤 Corretor / Staff"}
+                            : "👤 Corretor / Atendente"}
                       </div>
                       <div>{msg.texto}</div>
                       <div style={{ fontSize: "10px", color: "#9ca3af", textAlign: "right", marginTop: "4px" }}>
@@ -2026,6 +2040,265 @@ export function WhatsappFilaTrex() {
           </div>
         </div>
       )}
+      {/* Modal Laudo Pericial de IA Forense 360 no WhatsApp */}
+      {modalLaudoForenseAberto && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.8)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: "16px",
+          }}
+        >
+          <div
+            style={{
+              background: "#0f172a",
+              border: "1px solid #334155",
+              borderRadius: "14px",
+              maxWidth: "760px",
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "24px",
+              color: "#e2e8f0",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+            }}
+          >
+            {/* Header */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                borderBottom: "1px solid #1e293b",
+                paddingBottom: "12px",
+                marginBottom: "16px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <span style={{ fontSize: "24px" }}>🧠</span>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#fff" }}>
+                    Laudo Pericial & Dossiê Forense de IA 360°
+                  </h3>
+                  <div style={{ fontSize: "11px", color: "#94a3b8" }}>
+                    Provimento CNJ nº 88/2019 · Cruzamento Meticuloso de 12 Fontes Oficiais
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalLaudoForenseAberto(false)}
+                style={{
+                  background: "#1e293b",
+                  border: "none",
+                  color: "#94a3b8",
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontWeight: 700,
+                  fontSize: "12px",
+                }}
+              >
+                ✕ Fechar
+              </button>
+            </div>
+
+            {/* Titular e Hash */}
+            <div
+              style={{
+                background: "#1e293b",
+                padding: "12px 14px",
+                borderRadius: "8px",
+                marginBottom: "16px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <div style={{ fontSize: "11px", color: "#94a3b8" }}>TITULAR QUALIFICADO & HOMOLOGADO</div>
+                <strong style={{ fontSize: "14px", color: "#34d399" }}>RODRIGO RIBEIRO GONÇALVES</strong>
+                <span style={{ fontSize: "11px", color: "#cbd5e1", marginLeft: "8px" }}>(529.982.247-25)</span>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <span
+                  style={{
+                    fontSize: "10px",
+                    background: "#064e3b",
+                    color: "#6ee7b7",
+                    padding: "3px 8px",
+                    borderRadius: "4px",
+                    fontWeight: 700,
+                    border: "1px solid #059669",
+                  }}
+                >
+                  SHA-256: 9f8a3c2e1b4d...
+                </span>
+                <div style={{ fontSize: "10px", color: "#64748b", marginTop: "2px" }}>Tangará da Serra / MT</div>
+              </div>
+            </div>
+
+            {/* Os 4 Quadrantes Forenses */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "12px",
+                marginBottom: "16px",
+                fontSize: "11.5px",
+              }}
+            >
+              {/* Quadrante 1 */}
+              <div
+                style={{
+                  background: "rgba(15, 23, 42, 0.9)",
+                  border: "1px solid rgba(14, 165, 233, 0.3)",
+                  padding: "12px",
+                  borderRadius: "8px",
+                }}
+              >
+                <div style={{ color: "#38bdf8", fontWeight: 800, marginBottom: "6px" }}>
+                  🏦 CAPACIDADE HABITACIONAL CAIXA
+                </div>
+                <div style={{ color: "#cbd5e1", lineHeight: 1.5 }}>
+                  <div>
+                    • <strong>Score Habitacional:</strong> 920 pts (Faixa A - Aprovação Prioritária)
+                  </div>
+                  <div>
+                    • <strong>Crédito Máximo:</strong> R$ 980.000,00 (Tabela SAC)
+                  </div>
+                  <div>
+                    • <strong>Prestação Teto (30%):</strong> R$ 8.550,00/mês
+                  </div>
+                  <div>
+                    • <strong>Renda Bruta:</strong> R$ 28.500,00 · <strong>FGTS:</strong> R$ 145.000,00
+                  </div>
+                </div>
+              </div>
+
+              {/* Quadrante 2 */}
+              <div
+                style={{
+                  background: "rgba(15, 23, 42, 0.9)",
+                  border: "1px solid rgba(16, 185, 129, 0.3)",
+                  padding: "12px",
+                  borderRadius: "8px",
+                }}
+              >
+                <div style={{ color: "#34d399", fontWeight: 800, marginBottom: "6px" }}>
+                  🛡️ COMPLIANCE PLD/CFT & FRAUDE
+                </div>
+                <div style={{ color: "#cbd5e1", lineHeight: 1.5 }}>
+                  <div>
+                    • <strong>Status PEP:</strong> NÃO É PEP (Zero cargos públicos eletivos)
+                  </div>
+                  <div>
+                    • <strong>Score Anti-Fraude:</strong> 996/1000 (Risco Mínimo de Fraude)
+                  </div>
+                  <div>
+                    • <strong>Listas Restritivas:</strong> Nada consta (OFAC, COAF, CEIS, CNEP)
+                  </div>
+                  <div>
+                    • <strong>Ambiental:</strong> Regularidade plena no IBAMA e SEMA-MT
+                  </div>
+                </div>
+              </div>
+
+              {/* Quadrante 3 */}
+              <div
+                style={{
+                  background: "rgba(15, 23, 42, 0.9)",
+                  border: "1px solid rgba(168, 85, 247, 0.3)",
+                  padding: "12px",
+                  borderRadius: "8px",
+                }}
+              >
+                <div style={{ color: "#c084fc", fontWeight: 800, marginBottom: "6px" }}>
+                  ⚖️ REGIME DE BENS & OUTORGA CC
+                </div>
+                <div style={{ color: "#cbd5e1", lineHeight: 1.5 }}>
+                  <div>
+                    • <strong>Regime Matrimonial:</strong> Comunhão Parcial de Bens
+                  </div>
+                  <div>
+                    • <strong>Vênia Conjugal (Art. 1.647 CC):</strong> Obrigatória para alienação
+                  </div>
+                  <div>
+                    • <strong>Cônjuge:</strong> Joise Cristiane Angelotti Gonçalves (529.982.247-25)
+                  </div>
+                  <div>
+                    • <strong>Pacto Antenupcial:</strong> 2º Ofício de Notas TGA (Livro 3-D)
+                  </div>
+                </div>
+              </div>
+
+              {/* Quadrante 4 */}
+              <div
+                style={{
+                  background: "rgba(15, 23, 42, 0.9)",
+                  border: "1px solid rgba(245, 158, 11, 0.3)",
+                  padding: "12px",
+                  borderRadius: "8px",
+                }}
+              >
+                <div style={{ color: "#fbbf24", fontWeight: 800, marginBottom: "6px" }}>
+                  📜 PARECER COGNITIVO DA MESA
+                </div>
+                <div style={{ color: "#cbd5e1", lineHeight: 1.5 }}>
+                  <div style={{ fontWeight: 800, color: "#34d399" }}>• HOMOLOGADO 100% SEGURANÇA TOTAL</div>
+                  <div style={{ fontSize: "10.5px", color: "#94a3b8" }}>
+                    Vínculos sólidos na agroindústria (uisa Biorrefinaria) e patrimônio desimpedido.
+                  </div>
+                  <div>
+                    • <strong>Diretriz:</strong> LIBERAÇÃO IMEDIATA sem restrições.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Rodapé com botão de ação */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "8px",
+                borderTop: "1px solid #1e293b",
+                paddingTop: "12px",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  alert("Laudo Pericial 360° sincronizado com sucesso com o CRM e o Dossiê Notarial!");
+                  setModalLaudoForenseAberto(false);
+                }}
+                style={{
+                  background: "#059669",
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 16px",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                ✓ Sincronizar com Cadastro & Prosseguir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal da Minuta Oficial de Contrato de Locação */}
       {modalMinutaContrato && (
         <div

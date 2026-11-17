@@ -114,6 +114,40 @@ describe("Módulo de Agendamento Autônomo e OS Resolve Casa Nova", () => {
     expect(links.icsDownloadContent).toContain("END:VCALENDAR");
   });
 
+  it("deve calcular taxa de urgência emergencial (+100% sobre serviços) para atendimento em até 1 hora", () => {
+    const osEmergencial = criarAgendamentoAutonomo({
+      clienteNome: "Mariana Souza",
+      clienteTelefone: "(65) 99812-4500",
+      tipoImovel: "Casa",
+      bairro: "Jardim Europa",
+      endereco: "Rua das Flores",
+      numero: "210",
+      servicos: [
+        {
+          id: "vazamento",
+          titulo: "Reparo de Vazamento Oculto",
+          categoria: "hidraulica",
+          precoUnitario: 200,
+          quantidade: 1,
+          tempoEstimadoMinutos: 60,
+        },
+      ],
+      dataAgendada: "2026-11-20",
+      slotHorario: "Imediato (em até 1 hora)",
+      turno: "tarde",
+      urgencia: "imediato_24h",
+      modalidadePagamento: "presencial_pos_servico",
+      taxaDeslocamento: 15,
+    });
+
+    expect(osEmergencial.urgencia).toBe("imediato_24h");
+    expect(osEmergencial.valorServicos).toBe(200);
+    // +100% sobre o subtotal de serviços
+    expect(osEmergencial.taxaUrgencia).toBe(200);
+    expect(osEmergencial.taxaDeslocamento).toBe(15);
+    // Total = 200 + 200 + 15 = 415
+    expect(osEmergencial.valorTotal).toBe(415);
+  });
   it("deve carregar e criar assinaturas do Resolve Club com sincronização", () => {
     const assinaturas = carregarAssinaturasClub();
     expect(assinaturas.length).toBeGreaterThanOrEqual(3);
