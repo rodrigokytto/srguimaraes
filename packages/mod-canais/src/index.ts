@@ -55,7 +55,11 @@ export {
   type SaidaProcessamentoCasito,
 } from "./casito-brain-orchestrator.ts";
 export {
+  analisarHomonimosEDiligenciaIa,
+  BASE_HOMONIMOS_E_DILIGENCIA_IA,
   CATALOGO_PADRAO_TANGARA,
+  type CandidatoHomonimoIa,
+  type CertidoesDiligenciaIa,
   consultarBureauTangara,
   DOSSIES_BUREAU_TANGARA,
   type DocumentoOcrExtraido,
@@ -71,7 +75,10 @@ export {
   type IntencaoDocumentoDetectada,
   iaKyttoCasanova,
   type MensagemEntradaIa,
+  type PerguntaRefinamentoIa,
+  type ResultadoDesambiguacaoIa,
   type ResultadoIaKytto,
+  type VinculoCnpjIa,
   validarCpf,
   verificarDivergenciaTitularidade,
 } from "./ia-kytto-casanova.ts";

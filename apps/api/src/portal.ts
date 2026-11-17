@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
   type AgendamentoVisitaWhatsApp,
+  analisarHomonimosEDiligenciaIa,
   CAMPANHAS_PADRAO_KYTTO,
   type CampanhaPromocionalWhatsApp,
   CONFIG_WHATSAPP_CASA_NOVA,
@@ -4860,6 +4861,26 @@ export async function registrarPortal(
             dataNascimento: dataNascimento || null,
           },
         },
+      };
+    });
+
+    // 5.9 MOTOR DE IA: DESAMBIGUAÇÃO DE HOMÔNIMOS & DILIGÊNCIA 360 (100% ASSERTIVA)
+    rotas.post("/api/gestao-portal/consulta-cpf/desambiguar-ia", async (req) => {
+      await escopo(req);
+      const { termo, filtros } = (req.body || {}) as {
+        termo: string;
+        filtros?: {
+          cidade?: string;
+          filiacaoMae?: string;
+          vinculoCnpj?: string;
+          faixaEtaria?: string;
+        };
+      };
+
+      const analise = analisarHomonimosEDiligenciaIa(termo || "", filtros);
+      return {
+        ok: true,
+        ...analise,
       };
     });
 

@@ -373,4 +373,18 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p.respostaTexto).toContain("Margem Legal (CMN)");
     expect(p.respostaTexto).toContain("Bureau Casito 360");
   });
+
+  it("deve desambiguar homônimos e identificar vínculos CNPJ e certidões com motor de IA", () => {
+    const res = iaKyttoCasanova.desambiguarHomonimos("Rodrigo Ribeiro Gonçalves", {
+      cidade: "Tangará da Serra",
+      filiacaoMae: "Maria Helena Gonçalves",
+    });
+    expect(res.possuiHomonimos).toBe(true);
+    expect(res.candidatos.length).toBeGreaterThanOrEqual(2);
+    expect(res.candidatoRecomendado?.cpfLimpo).toBe("04938271109");
+    expect(res.candidatoRecomendado?.scoreAssertividade).toBe(100);
+    expect(res.candidatoRecomendado?.vinculosCnpj[0]?.razaoSocial).toContain("uisa Biorrefinaria");
+    expect(res.candidatoRecomendado?.certidoes.cenprotProtestos).toBe(0);
+    expect(res.perguntasRefinamento.length).toBeGreaterThanOrEqual(3);
+  });
 });
