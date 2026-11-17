@@ -69,9 +69,12 @@ import imoveisNossosData from "./imoveis-nossos-tga.json";
 import { PainelBacenRegistratoBureaus } from "./PainelBacenRegistratoBureaus";
 import { PainelBarramentoEventosUltra } from "./PainelBarramentoEventosUltra";
 import { PainelDiariosOficiaisEPatrimonioNacional } from "./PainelDiariosOficiaisEPatrimonioNacional";
+import { PainelDiligenciaImobiliariaCartoriosTGA } from "./PainelDiligenciaImobiliariaCartoriosTGA";
 import { PainelEleitoralESirc } from "./PainelEleitoralESirc";
 import { PainelFontesConfiaveisAvancadas } from "./PainelFontesConfiaveisAvancadas";
+import { PainelHubHibridoKytto } from "./PainelHubHibridoKytto";
 import { PainelLinhaDoTempoPatrimonial } from "./PainelLinhaDoTempoPatrimonial";
+import { PainelMotorAntifraudeEConsistencia } from "./PainelMotorAntifraudeEConsistencia";
 import { PainelPesquisaAvancadaMulticanal } from "./PainelPesquisaAvancadaMulticanal";
 import { PainelRendaBacenAvancada } from "./PainelRendaBacenAvancada";
 import { PainelStatusMled } from "./PainelStatusMled";
@@ -8207,6 +8210,11 @@ export default function ConsultaCpfPage() {
                   {/* ABA CADASTRAL: DADOS PESSOAIS & CONTATOS */}
                   {abaAtiva === "cadastral" && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                      {/* NOVO MOTOR COGNITIVO ANTIFRAUDE & CRUZAMENTO TRIANGULADO 360 */}
+                      <PainelMotorAntifraudeEConsistencia
+                        cpf={resultado.cpfFormatado}
+                        nomeTitular={resultado.nomeCompleto}
+                      />
                       <div
                         style={{
                           background: "#ffffff",
@@ -13373,6 +13381,11 @@ export default function ConsultaCpfPage() {
                         cpf={resultado.cpfFormatado}
                         nomeTitular={resultado.nomeCompleto}
                       />
+                      {/* NOVA DILIGÊNCIA NOTARIAL & REGISTRO DE IMÓVEIS (1º E 2º OFÍCIO TGA) */}
+                      <PainelDiligenciaImobiliariaCartoriosTGA
+                        cpf={resultado.cpfFormatado}
+                        nomeTitular={resultado.nomeCompleto}
+                      />
                       <div
                         style={{
                           background: "#ffffff",
@@ -14546,7 +14559,13 @@ export default function ConsultaCpfPage() {
                   )}
 
                   {/* ABA NOVAS BASES DE DADOS & ANPD 2026 (ANEXO 16/NOV) */}
-                  {abaAtiva === "novas_bases" && <HubNovasBasesDados />}
+                  {abaAtiva === "novas_bases" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                      {/* NOVO HUB HÍBRIDO KYTTO: FREE FIRST ⇄ INFOSIMPLES ⇄ ASSERTIVA */}
+                      <PainelHubHibridoKytto cpf={resultado.cpfFormatado} nomeTitular={resultado.nomeCompleto} />
+                      <HubNovasBasesDados />
+                    </div>
+                  )}
 
                   {/* AUDITORIA DE CERTIDÕES BÁSICAS */}
                   <div
