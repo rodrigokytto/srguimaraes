@@ -1579,7 +1579,6 @@ export const appRouter = router({
   canais: canais.router,
   documentos: documentos.router,
   credito: credito.router,
-  consulta360: consulta360.router as any,
 });
 export type AppRouter = typeof appRouter;
 
