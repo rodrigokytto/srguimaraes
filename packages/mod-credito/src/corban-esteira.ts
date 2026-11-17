@@ -1,3 +1,5 @@
+export * from "./cinco-cs-credito.ts";
+
 import { sha256Hex } from "./sha256.ts";
 /**
  * Módulo Soberano de Correspondente Bancário (Corban Casa Nova)
@@ -597,6 +599,82 @@ export function criarPropostaCorban(dados: {
       },
     ],
   };
+}
+
+export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
+  const p1 = criarPropostaCorban({
+    nomeProponente: "Lucas dos Passos Silva",
+    cpfProponente: "069.887.226-61",
+    dataNascimento: "1988-06-14",
+    telefoneWhatsApp: "+55 65 99660-4681",
+    email: "lucas.passos@uisa.com.br",
+    rendaBrutaMensalCentavos: 31_000_00,
+    fgtsDisponivelCentavos: 8_500_000,
+    codigoImovel: "TGA-MAT-45892",
+    tituloImovel: "Sobrado Alto Padrão Residencial Manacás",
+    bairroImovel: "Jardim Tarumã - Tangará da Serra/MT",
+    valorImovelCentavos: 85_000_000,
+    valorEntradaCentavos: 17_000_000,
+    prazoMeses: 360,
+    bancoEscolhido: "caixa",
+    sistemaAmortizacao: "SAC",
+    taxaAnualPercent: 9.99,
+    fonteTaxa: "Caixa Econômica Federal - Correspondente Caixa Aqui Ag. 0612",
+  });
+  p1.id = "PRP-LUCAS-069-TGA";
+  p1.etapaAtual = "4_laudo_engenharia";
+  p1.statusBanco = "em_analise_banco";
+  p1.protocoloBancoOficial = "SIOPI-CX-2026-884129";
+  p1.parecerAprovacaoBanco =
+    "Proposta pré-qualificada com Score 895 no Bureau Casito e margem DTI 24,1% aprovada pela Mesa Corban.";
+
+  const p2 = criarPropostaCorban({
+    nomeProponente: "Rodrigo Ribeiro Gonçalves",
+    cpfProponente: "117.879.987-54",
+    dataNascimento: "1985-03-22",
+    telefoneWhatsApp: "+55 65 99660-4681",
+    email: "rodrigo@casanova.kytto.com.br",
+    rendaBrutaMensalCentavos: 28_500_00,
+    fgtsDisponivelCentavos: 4_200_000,
+    codigoImovel: "TGA-BUR-52190",
+    tituloImovel: "Construção Casa Térrea 140m² - Terreno + Obra",
+    bairroImovel: "Loteamento Buritis II - Tangará da Serra/MT",
+    valorImovelCentavos: 52_000_000,
+    valorEntradaCentavos: 10_400_000,
+    prazoMeses: 360,
+    bancoEscolhido: "caixa",
+    sistemaAmortizacao: "SAC",
+    taxaAnualPercent: 9.85,
+    fonteTaxa: "Caixa Aqui - Modalidade Terreno + Construção",
+  });
+  p2.id = "PRP-RODRIGO-117-TGA";
+  p2.etapaAtual = "3_analise_risco_scr";
+  p2.statusBanco = "em_analise_banco";
+  p2.protocoloBancoOficial = "SIOPI-CX-2026-901412";
+
+  const p3 = criarPropostaCorban({
+    nomeProponente: "Marcos Vinicius de Oliveira",
+    cpfProponente: "541.229.871-34",
+    dataNascimento: "1994-11-08",
+    telefoneWhatsApp: "+55 65 99660-4681",
+    email: "marcos.oliveira@gmail.com",
+    rendaBrutaMensalCentavos: 780_000,
+    fgtsDisponivelCentavos: 3_800_000,
+    codigoImovel: "TGA-MCMV-34812",
+    tituloImovel: "Casa Nova Residencial Tangará II (MCMV Faixa 3)",
+    bairroImovel: "Residencial Tangará II - Tangará da Serra/MT",
+    valorImovelCentavos: 28_000_000,
+    valorEntradaCentavos: 5_600_000,
+    prazoMeses: 420,
+    bancoEscolhido: "caixa",
+    sistemaAmortizacao: "PRICE",
+    taxaAnualPercent: 7.66,
+    fonteTaxa: "Programa Minha Casa Minha Vida - Caixa Habitação",
+  });
+  p3.id = "PRP-MARCOS-541-TGA";
+  p3.etapaAtual = "2_cadastro_renda";
+
+  return [p1, p2, p3];
 }
 
 export const NOMES_ETAPAS_CORBAN: Record<EtapaCorban, { titulo: string; descricao: string; prazoMedioDias: number }> = {

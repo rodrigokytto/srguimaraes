@@ -1,4 +1,5 @@
 export * from "./boletos-febraban.ts";
+export * from "./cinco-cs-credito.ts";
 export * from "./corban-esteira.ts";
 export * from "./dossie-bancario-cliente.ts";
 

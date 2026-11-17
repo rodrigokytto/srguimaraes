@@ -359,4 +359,18 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p6.respostaTexto).toContain("Rodrigo Gonçalves");
     expect(p6.respostaTexto).toContain("CRECI J 6949");
   });
+
+  it("deve simular financiamento habitacional na Caixa com renda informada pelo cliente", () => {
+    const p = casitoBrain.processarMensagem({
+      mensagem: "quero simular financiamento caixa minha renda é 30 mil",
+      telefoneCliente: "+5565999990007",
+      nomeCliente: "Lucas",
+    });
+    expect(p.acaoDeterminada).toBe("enviar_corban");
+    expect(p.respostaTexto).toContain("Caixa Econômica Federal");
+    expect(p.respostaTexto).toContain("Tabela SAC");
+    expect(p.respostaTexto).toContain("Tabela PRICE");
+    expect(p.respostaTexto).toContain("Margem Legal (CMN)");
+    expect(p.respostaTexto).toContain("Bureau Casito 360");
+  });
 });

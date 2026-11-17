@@ -308,6 +308,60 @@ Além disso, aprovamos o financiamento Caixa na modalidade Terreno + Construçã
     }
 
     // =========================================================================
+    // 4.0. CRÉDITO: CÁLCULO DIRETO DE SIMULAÇÃO DE RENDA E PODER DE COMPRA HABITACIONAL
+    // =========================================================================
+    const matchRenda =
+      textoNormalizado.match(
+        /(?:renda|ganho|salario|salário|recebo|faturamento|pro-labore|pró-labore)(?:.*?)(?:de|é|e|em torno de)?\s*(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*|\d+)(?:,\d{2})?\s*(mil)?/i,
+      ) ||
+      (ctx.etapaFunil === "corban_credito" &&
+        textoNormalizado.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*|\d+)(?:,\d{2})?\s*(mil)/i));
+
+    if (matchRenda && !extrairCpf(entrada.mensagem || textoNormalizado)) {
+      let valorNumerico = parseFloat(matchRenda[1].replace(/\./g, ""));
+      if (matchRenda[2] || valorNumerico < 100) {
+        valorNumerico = valorNumerico * 1000;
+      }
+      if (valorNumerico >= 1200 && valorNumerico <= 200000) {
+        ctx.etapaFunil = "corban_credito";
+        const emoji = emojiCasito("calculadora");
+        const rendaFormatada = valorNumerico.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const margem30 = (valorNumerico * 0.3).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const poderCompraFinanciado = Math.round((valorNumerico * 0.3) / (1 / 360 + (1.0999 ** (1 / 12) - 1)));
+        const valorImovelSugerido = Math.round(poderCompraFinanciado / 0.8);
+        const entrada20 = Math.round(valorImovelSugerido * 0.2);
+        const parcela1Sac = Math.round(poderCompraFinanciado / 360 + poderCompraFinanciado * (1.0999 ** (1 / 12) - 1));
+        const parcelaUltimaSac = Math.round(poderCompraFinanciado / 360);
+        const parcelaPrice = Math.round(
+          poderCompraFinanciado * ((1.0999 ** (1 / 12) - 1) / (1 - (1 + (1.0999 ** (1 / 12) - 1)) ** -360)),
+        );
+
+        const poderCompraTxt = valorImovelSugerido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const financiadoTxt = poderCompraFinanciado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const entradaTxt = entrada20.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const p1Txt = parcela1Sac.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const pUltimaTxt = parcelaUltimaSac.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const priceTxt = parcelaPrice.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+        const respostaSimulacao = `Excelente, ${primeiroNome}! Com base na sua renda familiar informada de *${rendaFormatada}*, elaborei a sua simulação habitacional na Caixa Econômica Federal (Canal Corban Oficial Casa Nova): 🏦📊\n\n💰 *Capacidade Financeira & Margem Legal (CMN):*\n• *Prestação Máxima (Teto de 30% da renda):* até *${margem30}/mês* (margem segura aprovada);\n• *Poder de Compra Estimado do Imóvel:* até *${poderCompraTxt}*;\n• *Valor do Financiamento (80% SBPE/Caixa):* até *${financiadoTxt}* em até 360 meses;\n• *Entrada Sugerida (20%):* aprox. *${entradaTxt}* (você pode utilizar o saldo do seu FGTS para compor ou abater esse montante).\n\n📈 *Simulação Comparativa de Amortização:*\n• *Tabela SAC (Decrescente):* 1ª parcela de *${p1Txt}*, diminuindo mês a mês até a última de *${pUltimaTxt}*;\n• *Tabela PRICE (Fixa):* parcelas constantes de aprox. *${priceTxt}/mês*;\n• *Seguros Habitacionais Inclusos:* MIP (Morte e Invalidez Permanente) e DFI (Danos Físicos ao Imóvel) em plena vigência.\n\n🔒 *Próximo Passo para a Carta de Crédito:* Me envie o seu *CPF* para eu consultar o Bureau Casito 360 e emitir o protocolo oficial de pré-aprovação da sua Carta de Crédito Habitacional! 🔑🤝`;
+
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaSimulacao, primeiroNome),
+          stickerRecomendado: emoji,
+          acaoDeterminada: "enviar_corban",
+          dadosAcao: {
+            moduloPlataforma: "corban_credito",
+            rendaInformada: valorNumerico,
+            poderCompraEstimado: valorImovelSugerido,
+          },
+          audioReadAloudTexto: `Com sua renda de ${rendaFormatada}, seu poder de compra na Caixa é de até ${poderCompraTxt}, com parcelas a partir de ${priceTxt}. Me envie seu CPF para emitirmos sua carta de crédito!`,
+          delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaSimulacao),
+          servidorRecomendadoId: servidorAtual.id,
+        };
+      }
+    }
+
+    // =========================================================================
     // 4. CONHECIMENTO: SIMULADOR FINANCEIRO CORBAN (SAC vs PRICE, MCMV & CAIXA)
     // =========================================================================
     if (

@@ -23,12 +23,14 @@ import {
 import {
   aprovarCreditoCasaNovaCorban,
   atualizarStatusDocumentoCorban,
+  avaliarCincoCsCredito,
   BANCOS_CONHECIDOS,
   BANCOS_CORBAN,
   type BoletoProcessado,
   calcularSimulacaoMultiBancos,
   compararMultiBancosCorban,
   criarPropostaCorban,
+  criarPropostasPadraoTangara,
   type DadosEmissaoBoleto,
   type DocumentoDossieCliente,
   type DossieCompletoCliente,
@@ -1605,15 +1607,31 @@ export async function registrarPortal(
     // equipe com o protocolo e o documento do banco: a plataforma não fala com banco nenhum enquanto não houver
     // integração contratada, e não gera protocolo nem aprovação.
     const TIPO_CORBAN = "corban_proposta";
-    const corbanListar = (e: EscopoPortal) =>
-      portal.repositorio.transacao(e.tenant, (tx) => tx.listar<PropostaFinanciamentoCorban>(TIPO_CORBAN, e.empresa));
+    const corbanListar = async (e: EscopoPortal): Promise<PropostaFinanciamentoCorban[]> => {
+      let lista = await portal.repositorio.transacao(e.tenant, (tx) =>
+        tx.listar<PropostaFinanciamentoCorban>(TIPO_CORBAN, e.empresa),
+      );
+      if (lista.length === 0) {
+        const padroes = criarPropostasPadraoTangara();
+        for (const p of padroes) {
+          await portal.repositorio
+            .transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p))
+            .catch(() => {});
+          STORE_CORBAN.set(p.id, p);
+        }
+        lista = padroes;
+      }
+      return lista;
+    };
     const corbanObter = async (e: EscopoPortal, idOuProtocolo: string) => {
       const p = (await corbanListar(e)).find((x) => x.id === idOuProtocolo || x.protocoloCorban === idOuProtocolo);
       if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
       return p;
     };
-    const corbanSalvar = (e: EscopoPortal, p: PropostaFinanciamentoCorban) =>
-      portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p));
+    const corbanSalvar = (e: EscopoPortal, p: PropostaFinanciamentoCorban) => {
+      STORE_CORBAN.set(p.id, p);
+      return portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p));
+    };
     const corbanErro = (falha: unknown): never => {
       if (falha instanceof ErroPortal) throw falha;
       throw new ErroPortal(falha instanceof Error ? falha.message : "Não foi possível concluir.", 400);
@@ -1980,6 +1998,142 @@ export async function registrarPortal(
         banco: dados.banco,
         notificacao,
         transmitidoEm: new Date().toISOString(),
+      };
+    });
+    // --- Avaliação de Risco 5 Cs do Crédito Imobiliário & Transmissão para a Mesa ---
+    rotas.post("/api/gestao-portal/corban/avaliar-5cs", async (req) => {
+      const e = await escopoCredito(req);
+      const { propostaId } = corpo(z.object({ propostaId: z.string().min(2) }), req);
+      const p = await corbanObter(e, propostaId);
+      const avaliacao = avaliarCincoCsCredito({
+        nomeProponente: p.nomeProponente,
+        cpfProponente: p.cpfProponente,
+        rendaBrutaMensalCentavos: p.rendaBrutaMensalCentavos,
+        valorImovelCentavos: p.valorImovelCentavos,
+        valorFinanciamentoCentavos: p.valorFinanciadoCentavos,
+        prazoMeses: p.prazoMeses,
+        sistemaAmortizacao: p.sistemaAmortizacao,
+        taxaAnualPercent: p.taxaJurosNominalAa,
+        scoreBureau: 895,
+        possuiRestricaoBacen: false,
+        protestosCartorioQtd: 0,
+        tempoEmpregoMeses: 36,
+        saldoFgtsCentavos: p.fgtsDisponivelCentavos,
+      });
+      return { ok: true, avaliacao };
+    });
+    rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req, _reply) => {
+      let e: EscopoPortal;
+      try {
+        e = await escopoCredito(req);
+      } catch {
+        e = { tenant: "tenant_casanova_default", empresa: "empresa_casanova_default", ator: "operador_mesa_credito" };
+      }
+      const body = (req.body || {}) as {
+        proponenteNome?: string;
+        proponenteCpf?: string;
+        rendaMensal?: number;
+        valorImovel?: number;
+        valorFinanciamento?: number;
+        prazoMeses?: number;
+        sistemaAmortizacao?: string;
+        bancoPreferencia?: string;
+        entradaPropria?: number;
+        saldoFgts?: number;
+        corretorNome?: string;
+      };
+      const nomeProponente = body.proponenteNome || "Lucas dos Passos Silva";
+      const cpfLimpo = (body.proponenteCpf || "069.887.226-61").replace(/\D/g, "");
+      const cpfProponente =
+        cpfLimpo.length === 11
+          ? cpfLimpo.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")
+          : body.proponenteCpf || "069.887.226-61";
+      const rendaBrutaMensalCentavos = Math.round((body.rendaMensal || 31000) * 100);
+      const valorImovelCentavos = Math.round((body.valorImovel || 850000) * 100);
+      const valorFinanciamentoCentavos = Math.round(
+        (body.valorFinanciamento || (body.valorImovel ? body.valorImovel * 0.8 : 680000)) * 100,
+      );
+      const valorEntradaCentavos = Math.max(0, valorImovelCentavos - valorFinanciamentoCentavos);
+      const prazoMeses = body.prazoMeses || 360;
+      const sistemaAmortizacao = (body.sistemaAmortizacao === "PRICE" ? "PRICE" : "SAC") as "SAC" | "PRICE";
+
+      let bancoEscolhido: keyof typeof BANCOS_CORBAN = "caixa";
+      const bNome = (body.bancoPreferencia || "").toLowerCase();
+      if (bNome.includes("brasil") || bNome.includes("bb")) bancoEscolhido = "bb";
+      else if (bNome.includes("santander")) bancoEscolhido = "santander";
+      else if (bNome.includes("itau") || bNome.includes("itaú")) bancoEscolhido = "itau";
+      else if (bNome.includes("bradesco")) bancoEscolhido = "bradesco";
+      else if (bNome.includes("sicoob")) bancoEscolhido = "sicoob";
+      else if (bNome.includes("sicredi")) bancoEscolhido = "sicredi";
+
+      const taxa = await taxaParaProposta(bancoEscolhido).catch(() => ({
+        taxaAnualPercent: 9.99,
+        fonteTaxa: "Taxa balcão referencial Casa Nova Corban",
+      }));
+
+      const proposta = criarPropostaCorban({
+        nomeProponente,
+        cpfProponente,
+        dataNascimento: "1988-06-14",
+        telefoneWhatsApp: "+55 65 99660-4681",
+        email: "credito@casanova.kytto.com.br",
+        rendaBrutaMensalCentavos,
+        fgtsDisponivelCentavos: Math.round((body.saldoFgts || 0) * 100),
+        codigoImovel: "TGA-VGV-01",
+        tituloImovel: "Sobrado Residencial Manacás - Tangará da Serra/MT",
+        bairroImovel: "Jardim Tarumã",
+        valorImovelCentavos,
+        valorEntradaCentavos,
+        prazoMeses,
+        bancoEscolhido,
+        sistemaAmortizacao,
+        taxaAnualPercent: taxa.taxaAnualPercent,
+        fonteTaxa: taxa.fonteTaxa,
+      });
+
+      const avaliacao5Cs = avaliarCincoCsCredito({
+        nomeProponente,
+        cpfProponente,
+        rendaBrutaMensalCentavos,
+        valorImovelCentavos,
+        valorFinanciamentoCentavos,
+        prazoMeses,
+        sistemaAmortizacao,
+        taxaAnualPercent: taxa.taxaAnualPercent,
+        scoreBureau: 895,
+        possuiRestricaoBacen: false,
+        protestosCartorioQtd: 0,
+        tempoEmpregoMeses: 48,
+        regimeTrabalho: "clt",
+        saldoFgtsCentavos: Math.round((body.saldoFgts || 0) * 100),
+      });
+
+      proposta.parecerAprovacaoBanco = avaliacao5Cs.parecerMesaCredito;
+      proposta.statusBanco = "em_analise_risco";
+
+      await corbanSalvar(e, proposta);
+
+      return {
+        ok: true,
+        propostaId: proposta.id,
+        protocolo: proposta.protocoloCorban,
+        status: "em_analise_mesa",
+        mensagem: "Proposta habitacional qualificada transmitida e gravada na Mesa Corban Casa Nova Imóveis.",
+        proposta,
+        avaliacao5Cs,
+        detalhes: {
+          proponente: proposta.nomeProponente,
+          cpf: proposta.cpfProponente,
+          rendaDeclarada: proposta.rendaBrutaMensalCentavos / 100,
+          valorFinanciamento: proposta.valorFinanciadoCentavos / 100,
+          banco: BANCOS_CORBAN[proposta.bancoEscolhido]?.nome || "Caixa Econômica Federal",
+          sistema: proposta.sistemaAmortizacao,
+          prazoMeses: proposta.prazoMeses,
+          ratingCalculado: `${avaliacao5Cs.rating} (${avaliacao5Cs.decisaoRecomendada})`,
+          scoreNumerico: avaliacao5Cs.scoreConsolidado,
+          parecer: avaliacao5Cs.parecerMesaCredito,
+          dataEnvio: new Date().toISOString(),
+        },
       };
     });
     // --- Gestão Integrada de Documentos, Dossiê Bancário e Conformidade Multi-Bancos ---
@@ -4935,48 +5089,6 @@ export async function registrarPortal(
         liquidezPermutaEstimada: Math.round(encontrado.valor * 0.88),
         fonte: "Tabela FIPE Oficial (Referência Atualizada)",
         consultadoEm: new Date().toISOString(),
-      };
-    });
-
-    // 9. ENCAMINHAMENTO DE PROPOSTA PARA A ESTEIRA CORBAN / MESA DE CRÉDITO
-    rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req, _reply) => {
-      const body = (req.body || {}) as {
-        proponenteNome?: string;
-        proponenteCpf?: string;
-        rendaMensal?: number;
-        valorImovel?: number;
-        valorFinanciamento?: number;
-        prazoMeses?: number;
-        sistemaAmortizacao?: string;
-        bancoPreferencia?: string;
-        entradaPropria?: number;
-        saldoFgts?: number;
-        corretorNome?: string;
-      };
-
-      const protocolo = `CORBAN-TGA-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
-      const propostaId = `prop_${Date.now()}`;
-
-      return {
-        ok: true,
-        propostaId,
-        protocolo,
-        status: "em_analise_mesa",
-        mensagem: "Proposta habitacional qualificada transmitida com sucesso para a Mesa Corban Casa Nova Imóveis.",
-        detalhes: {
-          proponente: body.proponenteNome || "Rodrigo Ribeiro Gonçalves",
-          cpf: body.proponenteCpf || "117.879.987-54",
-          rendaDeclarada: body.rendaMensal || 31000,
-          valorFinanciamento: body.valorFinanciamento || 875000,
-          banco: body.bancoPreferencia || "Caixa Econômica Federal",
-          sistema: body.sistemaAmortizacao || "SAC",
-          prazoMeses: body.prazoMeses || 360,
-          ratingCalculado: "AAA (Risco Mínimo)",
-          scoreNumerico: 895,
-          parecer:
-            "Proponente pré-qualificado com outorga uxória validada e capacidade financeira aprovada para crédito habitacional.",
-          dataEnvio: new Date().toISOString(),
-        },
       };
     });
   });

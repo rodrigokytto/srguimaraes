@@ -61,6 +61,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { lerTokenPainel } from "../lib/api";
 import { reais } from "../lib/formato";
+import { requisicao } from "../portal/api";
 import { CentralRestricoesBureaus } from "./CentralRestricoesBureaus";
 import type { DadosCpfEnriquecidos } from "./consulta-cpf-tipos";
 import { GrafoRelacionamento360 } from "./GrafoRelacionamento360";
@@ -6062,10 +6063,9 @@ export default function ConsultaCpfPage() {
     if (!resultado) return;
     setCorbanEnviando(true);
     try {
-      const res = await fetch("/api/gestao-portal/encaminhar-mesa-credito", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const json = await requisicao<any>(
+        "/encaminhar-mesa-credito",
+        {
           proponenteNome: resultado.nomeCompleto,
           proponenteCpf: resultado.cpfFormatado,
           rendaMensal: rendaSimuladaPersonalizada ?? (resultado.capacidadeRendaDetalhada?.rendaTotalLiquida || 31000),
@@ -6075,16 +6075,17 @@ export default function ConsultaCpfPage() {
           sistemaAmortizacao,
           bancoPreferencia: bancoPreferencia || "Caixa Econômica Federal",
           corretorNome: "Consultor Casa Nova Imóveis",
-        }),
-      });
-      const json = await res.json();
+        },
+        true,
+      );
       if (json.ok) {
         setCorbanResultado(json);
         setModalCorbanAberto(true);
         setSucessoFeedback("Proposta habitacional encaminhada com sucesso para a Mesa Corban!");
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error("Erro ao transmitir proposta Corban:", e);
+      setSucessoFeedback(`Falha ao encaminhar: ${e.message || "Erro de conexão"}`);
     } finally {
       setCorbanEnviando(false);
     }
@@ -16763,14 +16764,36 @@ export default function ConsultaCpfPage() {
                   R$ {(corbanResultado.detalhes?.valorFinanciamento || 875000).toLocaleString("pt-BR")},00
                 </strong>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                 <span style={{ color: "#64748b" }}>Instituição Indicada:</span>
                 <strong style={{ color: "#0284c7" }}>{corbanResultado.detalhes?.banco}</strong>
               </div>
+              {corbanResultado.detalhes?.ratingCalculado && (
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ color: "#64748b" }}>Rating 5 Cs:</span>
+                  <strong style={{ color: "#059669" }}>
+                    ⭐ {corbanResultado.detalhes.ratingCalculado} ({corbanResultado.detalhes.scoreNumerico || 895}/1000)
+                  </strong>
+                </div>
+              )}
+              {corbanResultado.detalhes?.parecer && (
+                <div
+                  style={{
+                    marginTop: 8,
+                    padding: "8px 10px",
+                    background: "#f1f5f9",
+                    borderRadius: 6,
+                    fontSize: 11,
+                    color: "#334155",
+                  }}
+                >
+                  <strong>Parecer Mesa:</strong> {corbanResultado.detalhes.parecer}
+                </div>
+              )}
             </div>
             <div style={{ display: "flex", gap: 10 }}>
               <Link
-                to="/plataforma/corban"
+                to={`/plataforma/corban?proposta=${encodeURIComponent(corbanResultado.propostaId || corbanResultado.proposta?.id || corbanResultado.protocolo || "")}`}
                 style={{
                   flex: 1,
                   padding: "10px 16px",
@@ -16783,7 +16806,7 @@ export default function ConsultaCpfPage() {
                   display: "inline-block",
                 }}
               >
-                Acessar Mesa Corban
+                Acessar Proposta na Mesa Corban
               </Link>
               <button
                 type="button"
