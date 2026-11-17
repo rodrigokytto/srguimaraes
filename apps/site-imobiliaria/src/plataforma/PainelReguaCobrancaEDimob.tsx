@@ -15,7 +15,8 @@ import {
   X,
 } from "lucide-react";
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 export interface AnexoContrato {
   id: string;
@@ -282,6 +283,57 @@ export default function PainelReguaCobrancaEDimob() {
     setTimeout(() => setToast(null), 4000);
   };
 
+  // Sincronização inicial com o servidor (/api/locacao/regua-dimob/contratos)
+  useEffect(() => {
+    const token = lerTokenPainel();
+    fetch("/api/locacao/regua-dimob/contratos", {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.ok && Array.isArray(data.contratos) && data.contratos.length > 0) {
+          setContratos((prev) => {
+            const codigosLocais = new Set(prev.map((p) => p.numeroContrato));
+            const doServidor: ContratoLocacaoRegua[] = data.contratos
+              .filter((dc: any) => !codigosLocais.has(dc.contratoCodigo))
+              .map((dc: any) => ({
+                id: dc.id,
+                numeroContrato: dc.contratoCodigo,
+                imovelTitulo: `Imóvel ${dc.imovelCodigo} · Tangará da Serra`,
+                bairro: "Jardim Tarumã",
+                locatarioNome: dc.locatarioNome,
+                locatarioCpf: dc.locatarioCpf,
+                locatarioTelefone: dc.locatarioTelefone,
+                locadorNome: dc.locadorNome,
+                locadorCpf: dc.locadorCpf,
+                locadorPixChave: dc.locadorChavePix,
+                valorAluguel: dc.valorAluguel,
+                taxaAdmPct: dc.taxaAdmPct,
+                diaVencimento: dc.diaVencimento,
+                etapaRegua:
+                  dc.statusRepasseProprietario === "repassado_pix"
+                    ? "quitado"
+                    : dc.diasAtrasoOuAntecedencia > 2
+                      ? "d_mais_7"
+                      : "d_menos_5",
+                statusPagamento:
+                  dc.statusRepasseProprietario === "repassado_pix"
+                    ? "pago_repassado"
+                    : dc.statusCobranca === "atrasado"
+                      ? "atrasado_recente"
+                      : "em_dia",
+                comprovanteRepasseNsu: dc.comprovanteRepassePixNsu,
+                ultimoEnvioWhatsApp: "Sincronizado do servidor",
+                tipoGarantia: "caucao_3_meses",
+                anexos: [],
+              }));
+            return doServidor.length > 0 ? [...doServidor, ...prev] : prev;
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // Base DIMOB derivada dinamicamente dos contratos
   const baseDimob = useMemo<RegistroDimob[]>(() => {
     return contratos.map((c, idx) => {
@@ -370,6 +422,43 @@ export default function PainelReguaCobrancaEDimob() {
 
     const atualizados = [novo, ...contratos];
     atualizarEGuardarContratos(atualizados);
+
+    const token = lerTokenPainel();
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+    fetch("/api/locacao/regua-dimob/contratos", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        id: novo.id,
+        contratoCodigo: novo.numeroContrato,
+        imovelCodigo: "CS1042",
+        locatarioNome: novo.locatarioNome,
+        locatarioCpf: novo.locatarioCpf,
+        locatarioTelefone: novo.locatarioTelefone,
+        locadorNome: novo.locadorNome,
+        locadorCpf: novo.locadorCpf,
+        locadorChavePix: novo.locadorPixChave,
+        valorAluguel: novo.valorAluguel,
+        taxaAdmPct: novo.taxaAdmPct,
+        diaVencimento: novo.diaVencimento,
+      }),
+    }).catch(() => {});
+
+    fetch("/api/financeiro/boletos-pix/emitir", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        contratoCodigo: novo.numeroContrato,
+        pagadorNome: novo.locatarioNome,
+        pagadorCpfCnpj: novo.locatarioCpf,
+        valor: novo.valorAluguel,
+        vencimento: `2026-11-${String(novo.diaVencimento).padStart(2, "0")}`,
+      }),
+    }).catch(() => {});
+
     setModalNovoAberto(false);
     exibirToast(`✓ Contrato ${novo.numeroContrato} cadastrado com sucesso e inserido na régua e DIMOB!`);
   };
@@ -416,6 +505,11 @@ export default function PainelReguaCobrancaEDimob() {
     }
     const filtrados = contratos.filter((c) => c.id !== id);
     atualizarEGuardarContratos(filtrados);
+    const token = lerTokenPainel();
+    fetch(`/api/locacao/regua-dimob/contratos/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }).catch(() => {});
     exibirToast(`✓ Contrato ${numero} excluído com sucesso!`);
   };
 
@@ -510,6 +604,15 @@ export default function PainelReguaCobrancaEDimob() {
   // DISPARAR NOTIFICAÇÃO MANUAL
   const dispararReguaContrato = (id: string, etapaNome: string) => {
     const hora = new Date().toLocaleString("pt-BR");
+    const token = lerTokenPainel();
+    fetch("/api/locacao/regua-dimob/disparar-acao", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ contratoId: id, acao: etapaNome }),
+    }).catch(() => {});
     const atualizados = contratos.map((c) =>
       c.id === id ? { ...c, ultimoEnvioWhatsApp: `${hora} (${etapaNome})` } : c,
     );
@@ -520,6 +623,15 @@ export default function PainelReguaCobrancaEDimob() {
   // EFETUAR REPASSE PIX
   const efetuarRepassePix = (id: string) => {
     const nsu = `NSU-PIX-${Date.now().toString().slice(-8)}`;
+    const token = lerTokenPainel();
+    fetch("/api/locacao/regua-dimob/repassar-proprietario", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ contratoId: id }),
+    }).catch(() => {});
     const atualizados = contratos.map((c) =>
       c.id === id
         ? {
@@ -556,7 +668,30 @@ export default function PainelReguaCobrancaEDimob() {
   };
 
   // BAIXAR ARQUIVO DIMOB TXT OFICIAL
-  const baixarArquivoDimobTxt = () => {
+  const baixarArquivoDimobTxt = async () => {
+    try {
+      const token = lerTokenPainel();
+      const res = await fetch("/api/locacao/regua-dimob/dimob-txt", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.ok) {
+        const txtServidor = await res.text();
+        if (txtServidor.startsWith("DIMOB|")) {
+          const blob = new Blob([txtServidor], { type: "text/plain;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "DIMOB_2026_CASANOVA.txt";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          exibirToast("✓ Arquivo oficial DIMOB 2026 gerado pelo servidor e baixado para validação na Receita Federal!");
+          return;
+        }
+      }
+    } catch {}
+
     const anoCalendario = "2026";
     const cnpjImobiliaria = "00000000000191";
     const nomeEmpresa = "CASA NOVA IMOVEIS E CONSTRUTORA LTDA".padEnd(60, " ");

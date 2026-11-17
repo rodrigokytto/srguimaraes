@@ -1,4 +1,15 @@
-import { CheckCircle2, ClipboardCheck, Droplet, Key, MapPin, Plus, Printer, ShieldCheck, Zap } from "lucide-react";
+import {
+  Camera,
+  CheckCircle2,
+  ClipboardCheck,
+  Droplet,
+  Key,
+  MapPin,
+  Plus,
+  Printer,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
 
@@ -45,6 +56,20 @@ export function VistoriaImoveisApp() {
   const [_carregando, setCarregando] = useState(true);
   const [assinando, setAssinando] = useState(false);
   const [mensagem, setMensagem] = useState("");
+  const [modalNova, setModalNova] = useState(false);
+  const [formNova, setFormNova] = useState({
+    imovelCodigo: "CS1042",
+    imovelTitulo: "Casa Térrea no Jardim Tarumã",
+    endereco: "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT",
+    tipoVistoria: "entrada" as "entrada" | "saida" | "periodica",
+    locatarioNome: "",
+    locatarioCpf: "",
+    locadorNome: "",
+    medidorEnergisaUc: "0849211-4",
+    medidorEnergisaLeituraKwh: 15200,
+    medidorSamaeHidrometro: "SAM-88412-TGA",
+    medidorSamaeLeituraM3: 420,
+  });
 
   const carregarVistorias = useCallback(async () => {
     try {
@@ -94,6 +119,64 @@ export function VistoriaImoveisApp() {
     }
   };
 
+  const criarVistoriaServidor = async () => {
+    try {
+      const res = await fetch("/api/locacao/vistorias", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
+        body: JSON.stringify(formNova),
+      });
+      const data = await res.json();
+      if (data.ok && data.vistoria) {
+        setVistorias((prev) => [data.vistoria, ...prev]);
+        setSelecionada(data.vistoria);
+        setMensagem(data.mensagem || "Nova vistoria registrada no servidor com sucesso!");
+        setModalNova(false);
+      }
+    } catch (err) {
+      console.error("Erro ao criar vistoria:", err);
+    }
+  };
+
+  const anexarFotoComodoMobile = async (comodoNome: string, arquivo?: File | null) => {
+    if (!selecionada) return;
+    try {
+      let urlFoto = "/storage/vistorias/captura_mobile.jpg";
+      if (arquivo) {
+        urlFoto = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : urlFoto);
+          reader.onerror = () => resolve(urlFoto);
+          reader.readAsDataURL(arquivo);
+        });
+      }
+      const res = await fetch(`/api/locacao/vistorias/${selecionada.id}/fotos`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
+        body: JSON.stringify({
+          comodoNome,
+          url: urlFoto,
+          legenda: arquivo ? `${comodoNome} (${arquivo.name})` : `Inspeção fotográfica de ${comodoNome}`,
+          gps: "-14.6228, -57.4912 Tangará da Serra/MT",
+        }),
+      });
+      const data = await res.json();
+      if (data.ok && data.vistoria) {
+        setSelecionada(data.vistoria);
+        setVistorias((prev) => prev.map((v) => (v.id === data.vistoria.id ? data.vistoria : v)));
+        setMensagem(data.mensagem || `Foto anexada ao cômodo ${comodoNome}!`);
+      }
+    } catch (err) {
+      console.error("Erro ao enviar foto:", err);
+    }
+  };
+
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
       {/* Cabeçalho */}
@@ -120,7 +203,7 @@ export function VistoriaImoveisApp() {
         </div>
         <button
           type="button"
-          onClick={() => alert("Formulário de Nova Vistoria aberto no celular!")}
+          onClick={() => setModalNova(true)}
           style={{
             background: "#2563eb",
             color: "#ffffff",
@@ -459,6 +542,45 @@ export function VistoriaImoveisApp() {
                       📝 <em>{c.observacoes}</em>
                     </div>
                   )}
+
+                  <div
+                    style={{
+                      marginTop: "10px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                    }}
+                  >
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>
+                      📷 Fotos registradas com GPS: <strong>{c.fotos?.length || 0}</strong>
+                    </div>
+                    <label
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        padding: "5px 10px",
+                        background: "#eff6ff",
+                        color: "#1d4ed8",
+                        border: "1px solid #bfdbfe",
+                        borderRadius: "6px",
+                        fontSize: "11px",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <Camera size={13} /> Capturar / Subir Foto Mobile
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        style={{ display: "none" }}
+                        onChange={(e) => anexarFotoComodoMobile(c.nome, e.target.files?.[0])}
+                      />
+                    </label>
+                  </div>
                 </div>
               ))}
             </div>
@@ -588,6 +710,223 @@ export function VistoriaImoveisApp() {
           </div>
         )}
       </div>
+
+      {modalNova && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 999,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "24px",
+              borderRadius: "12px",
+              maxWidth: "520px",
+              width: "92%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+          >
+            <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "0 0 14px 0" }}>
+              Nova Vistoria Digital no Servidor (App Mobile / Tablet)
+            </h3>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "12px" }}>
+              <label>
+                Código do Imóvel:
+                <input
+                  type="text"
+                  value={formNova.imovelCodigo}
+                  onChange={(e) => setFormNova({ ...formNova, imovelCodigo: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                Tipo de Vistoria:
+                <select
+                  value={formNova.tipoVistoria}
+                  onChange={(e) => setFormNova({ ...formNova, tipoVistoria: e.target.value as any })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                >
+                  <option value="entrada">Vistoria de Entrada</option>
+                  <option value="saida">Vistoria de Saída</option>
+                  <option value="periodica">Vistoria Periódica</option>
+                </select>
+              </label>
+              <label style={{ gridColumn: "span 2" }}>
+                Título do Imóvel:
+                <input
+                  type="text"
+                  value={formNova.imovelTitulo}
+                  onChange={(e) => setFormNova({ ...formNova, imovelTitulo: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label style={{ gridColumn: "span 2" }}>
+                Endereço Completo:
+                <input
+                  type="text"
+                  value={formNova.endereco}
+                  onChange={(e) => setFormNova({ ...formNova, endereco: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                Nome do Locatário:
+                <input
+                  type="text"
+                  value={formNova.locatarioNome}
+                  onChange={(e) => setFormNova({ ...formNova, locatarioNome: e.target.value })}
+                  placeholder="Nome completo"
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                CPF do Locatário:
+                <input
+                  type="text"
+                  value={formNova.locatarioCpf}
+                  onChange={(e) => setFormNova({ ...formNova, locatarioCpf: e.target.value })}
+                  placeholder="000.000.000-00"
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                UC Energisa MT:
+                <input
+                  type="text"
+                  value={formNova.medidorEnergisaUc}
+                  onChange={(e) => setFormNova({ ...formNova, medidorEnergisaUc: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                Leitura Energisa (kWh):
+                <input
+                  type="number"
+                  value={formNova.medidorEnergisaLeituraKwh}
+                  onChange={(e) => setFormNova({ ...formNova, medidorEnergisaLeituraKwh: Number(e.target.value) })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                Hidrômetro SAMAE:
+                <input
+                  type="text"
+                  value={formNova.medidorSamaeHidrometro}
+                  onChange={(e) => setFormNova({ ...formNova, medidorSamaeHidrometro: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                Leitura SAMAE (m³):
+                <input
+                  type="number"
+                  value={formNova.medidorSamaeLeituraM3}
+                  onChange={(e) => setFormNova({ ...formNova, medidorSamaeLeituraM3: Number(e.target.value) })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "16px" }}>
+              <button
+                type="button"
+                onClick={() => setModalNova(false)}
+                style={{
+                  padding: "8px 14px",
+                  background: "#f1f5f9",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={criarVistoriaServidor}
+                style={{
+                  padding: "8px 14px",
+                  background: "#2563eb",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "6px",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                }}
+              >
+                Criar Laudo no Servidor
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

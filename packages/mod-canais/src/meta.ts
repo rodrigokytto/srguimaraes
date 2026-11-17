@@ -217,6 +217,7 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
     if (!ehTesteUnitario) {
       const ehTokenHomologacao =
         !credencial.token ||
+        credencial.token.includes("waha-kytto") ||
         credencial.token.includes("casanova_token") ||
         credencial.token.includes("token-imob") ||
         credencial.token.startsWith("EAAQ_casanova");

@@ -1,5 +1,6 @@
-import { CheckCircle2, FileText, PieChart, Printer } from "lucide-react";
+import { CheckCircle2, FileText, PieChart, Plus, Printer } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 interface SplitItem {
   papel: string;
@@ -32,12 +33,24 @@ export function RateioComissoesPage() {
   const [rateios, setRateios] = useState<Rateio[]>([]);
   const [selecionado, setSelecionado] = useState<Rateio | null>(null);
   const [_carregando, setCarregando] = useState(true);
-  const [mensagem, _setMensagem] = useState("");
+  const [mensagem, setMensagem] = useState("");
   const [rpaModal, setRpaModal] = useState<SplitItem | null>(null);
+  const [modalNovoRateio, setModalNovoRateio] = useState(false);
+  const [formNovo, setFormNovo] = useState({
+    imovelCodigo: "CS1042",
+    valorVenda: 850000,
+    percentualComissao: 6,
+    corretorCaptadorNome: "Rodrigo Gonçalves",
+    corretorVendedorNome: "Lucas dos Passos",
+    parceiroExternoNome: "",
+  });
 
   const carregarRateios = useCallback(async () => {
     try {
-      const res = await fetch("/api/contratos/rateio-comissoes");
+      const token = lerTokenPainel();
+      const res = await fetch("/api/contratos/rateio-comissoes", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       const data = await res.json();
       if (data.ok && data.rateios) {
         setRateios(data.rateios);
@@ -55,6 +68,29 @@ export function RateioComissoesPage() {
   useEffect(() => {
     carregarRateios();
   }, [carregarRateios]);
+
+  const calcularNovoRateioServidor = async () => {
+    try {
+      const token = lerTokenPainel();
+      const res = await fetch("/api/contratos/rateio-comissoes/calcular", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(formNovo),
+      });
+      const data = await res.json();
+      if (data.ok && data.rateio) {
+        setRateios((prev) => [data.rateio, ...prev]);
+        setSelecionado(data.rateio);
+        setMensagem(data.mensagem || "Rateio calculado e recibos RPA gerados no servidor!");
+        setModalNovoRateio(false);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
@@ -80,6 +116,25 @@ export function RateioComissoesPage() {
             legal de ISS/IRRF e emissão de RPA.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setModalNovoRateio(true)}
+          style={{
+            padding: "10px 16px",
+            background: "#2563eb",
+            color: "#ffffff",
+            border: "none",
+            borderRadius: "8px",
+            fontWeight: "600",
+            fontSize: "13px",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <Plus size={16} /> Calcular Novo Rateio + RPA
+        </button>
       </div>
 
       {mensagem && (
@@ -426,6 +481,151 @@ export function RateioComissoesPage() {
                 }}
               >
                 Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modalNovoRateio && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 999,
+          }}
+        >
+          <div
+            style={{ background: "#ffffff", padding: "24px", borderRadius: "10px", maxWidth: "480px", width: "90%" }}
+          >
+            <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "0 0 14px 0" }}>
+              Novo Cálculo de Rateio de Comissão no Servidor
+            </h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "12px" }}>
+              <label>
+                Código do Imóvel:
+                <input
+                  type="text"
+                  value={formNovo.imovelCodigo}
+                  onChange={(e) => setFormNovo({ ...formNovo, imovelCodigo: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                Valor da Venda (R$):
+                <input
+                  type="number"
+                  value={formNovo.valorVenda}
+                  onChange={(e) => setFormNovo({ ...formNovo, valorVenda: Number(e.target.value) })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                Percentual Comissão COFECI (%):
+                <input
+                  type="number"
+                  value={formNovo.percentualComissao}
+                  onChange={(e) => setFormNovo({ ...formNovo, percentualComissao: Number(e.target.value) })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                Corretor Captador:
+                <input
+                  type="text"
+                  value={formNovo.corretorCaptadorNome}
+                  onChange={(e) => setFormNovo({ ...formNovo, corretorCaptadorNome: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                Corretor Vendedor:
+                <input
+                  type="text"
+                  value={formNovo.corretorVendedorNome}
+                  onChange={(e) => setFormNovo({ ...formNovo, corretorVendedorNome: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+              <label>
+                Parceiro Externo (opcional - Co-corretagem):
+                <input
+                  type="text"
+                  value={formNovo.parceiroExternoNome}
+                  onChange={(e) => setFormNovo({ ...formNovo, parceiroExternoNome: e.target.value })}
+                  placeholder="Ex: Marcos Antônio Oliveira"
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    marginTop: "4px",
+                  }}
+                />
+              </label>
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "16px" }}>
+              <button
+                type="button"
+                onClick={() => setModalNovoRateio(false)}
+                style={{
+                  padding: "8px 14px",
+                  background: "#f1f5f9",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={calcularNovoRateioServidor}
+                style={{
+                  padding: "8px 14px",
+                  background: "#2563eb",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "6px",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                }}
+              >
+                Calcular e Emitir RPA
               </button>
             </div>
           </div>
