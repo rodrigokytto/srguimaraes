@@ -87,4 +87,26 @@ describe("barramento-eventos-eda-rotas", () => {
     expect(corpo.metricas.taxaEntregaGarantidaPct).toBe(100.0);
     expect(corpo.metricas.conexoesAtivas.length).toBeGreaterThanOrEqual(4);
   });
+
+  it("bloqueia com 401 requisições sem login quando configurada sessão da equipe", async () => {
+    const app = Fastify();
+    await registrarBarramentoEventosEdaRotas(app, {
+      sessaoEquipe: async (token) => (token === "Bearer token-valido" ? { id: "u-1" } : null),
+    });
+
+    // 1. Sem token -> deve retornar 401
+    const respSemToken = await app.inject({
+      method: "GET",
+      url: "/api/eda/eventos/dashboard",
+    });
+    expect(respSemToken.statusCode).toBe(401);
+
+    // 2. Com token válido -> deve retornar 200
+    const respComToken = await app.inject({
+      method: "GET",
+      url: "/api/eda/eventos/dashboard",
+      headers: { authorization: "Bearer token-valido" },
+    });
+    expect(respComToken.statusCode).toBe(200);
+  });
 });
