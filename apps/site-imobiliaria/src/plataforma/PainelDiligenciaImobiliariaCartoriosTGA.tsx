@@ -157,32 +157,31 @@ export const PainelDiligenciaImobiliariaCartoriosTGA: React.FC<PainelDiligenciaI
 
   const matriculaAtiva = matriculas.find((m) => m.numeroMatricula === matriculaSelecionada) || matriculas[0];
 
-  const handleDispararDiligenciaUltra = () => {
+  const handleDispararDiligenciaUltra = async () => {
     setSincronizando(true);
     setFeedbackEnvio(null);
-
-    const evento = dispararEventoInternoUltra(
-      "DILIGENCIA_IMOBILIARIA_CERTIDADA",
-      {
+    try {
+      const evento = await dispararEventoInternoUltra({
+        topico: "DILIGENCIA_IMOBILIARIA_CERTIDADA",
         cpf,
-        nome: nomeTitular,
+        nomeTitular,
+        fonteId: "PainelDiligenciaImobiliariaCartoriosTGA",
         matriculasCadastradas: matriculas.length,
         patrimonioImobiliarioAvaliado: matriculas.reduce((acc, curr) => acc + curr.valorAvaliacaoMercado, 0),
         statusVintenaria: "NEGATIVA_SEM_ONUS",
         cndMunicipalTga: "REGULAR_QUITADO",
         municipioPolo: "Tangará da Serra/MT",
-      },
-      "PainelDiligenciaImobiliariaCartoriosTGA",
-    );
-
-    setTimeout(() => {
-      setSincronizando(false);
+      });
       setFeedbackEnvio(
-        `Diligência imobiliária cartorária transmitida ao ERP Ultra Construtora! Tracking ID: ${evento.id}`,
+        `Diligência imobiliária cartorária transmitida ao ERP Ultra Construtora! Tracking ID: ${evento.trackingId}`,
       );
+    } finally {
+      setSincronizando(false);
       setTimeout(() => setFeedbackEnvio(null), 8000);
-    }, 700);
+    }
   };
+
+  if (!matriculaAtiva) return null;
 
   return (
     <div
@@ -335,7 +334,7 @@ export const PainelDiligenciaImobiliariaCartoriosTGA: React.FC<PainelDiligenciaI
               }}
             >
               <Home size={14} />
-              Matrícula nº {mat.numeroMatricula} ({mat.tipoImovel.split("/")[0].trim()})
+              Matrícula nº {mat.numeroMatricula} ({(mat.tipoImovel.split("/")[0] ?? "").trim()})
             </button>
           ))}
         </div>

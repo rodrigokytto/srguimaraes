@@ -112,32 +112,29 @@ export const PainelMotorAntifraudeEConsistencia: React.FC<PainelMotorAntifraudeE
     },
   ];
 
-  const handleDispararAuditoriaUltra = () => {
+  const handleDispararAuditoriaUltra = async () => {
     setSincronizando(true);
     setFeedbackEnvio(null);
-
-    const evento = dispararEventoInternoUltra(
-      "ANTIFRAUDE_AUDITORIA_CONCLUIDA",
-      {
+    try {
+      const evento = await dispararEventoInternoUltra({
+        topico: "ANTIFRAUDE_AUDITORIA_CONCLUIDA",
         cpf,
-        nome: nomeTitular,
+        nomeTitular,
+        fonteId: "PainelMotorAntifraudeEConsistencia",
         scoreConfiabilidade: metricas.scoreConfiabilidadeGlobal,
         probabilidadeFraude: metricas.probabilidadeFraudeIdentidade,
         classificacaoRisco: metricas.classificacaoRisco,
         hashCertificado: metricas.seloAutenticidadeHash,
         timestampHomologacao: metricas.dataHomologacao,
         convergenciasAprovadas: convergencias.length,
-      },
-      "PainelMotorAntifraudeEConsistencia",
-    );
-
-    setTimeout(() => {
-      setSincronizando(false);
+      });
       setFeedbackEnvio(
-        `Auditoria antifraude sincronizada com sucesso com a Mesa de Crédito Ultra Construtora! Tracking ID: ${evento.id}`,
+        `Auditoria antifraude sincronizada com sucesso com a Mesa de Crédito Ultra Construtora! Tracking ID: ${evento.trackingId}`,
       );
+    } finally {
+      setSincronizando(false);
       setTimeout(() => setFeedbackEnvio(null), 8000);
-    }, 700);
+    }
   };
 
   return (

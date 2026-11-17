@@ -85,30 +85,27 @@ export const PainelHubHibridoKytto: React.FC<PainelHubHibridoKyttoProps> = ({ cp
     },
   ];
 
-  const handleDispararRoteamentoUltra = () => {
+  const handleDispararRoteamentoUltra = async () => {
     setSincronizando(true);
     setFeedbackEnvio(null);
-
-    const evento = dispararEventoInternoUltra(
-      "HUB_HIBRIDO_ROTEAMENTO_CONFIGURADO",
-      {
+    try {
+      const evento = await dispararEventoInternoUltra({
+        topico: "HUB_HIBRIDO_ROTEAMENTO_CONFIGURADO",
         cpf,
-        nome: nomeTitular,
+        nomeTitular,
+        fonteId: "PainelHubHibridoKytto",
         modoOperacao,
         provedorAtivo: "FREE_FIRST_COM_FALLBACK_KYTTO",
         economiaAcumulada: 3520.0,
         latenciaMediaMs: 436,
-      },
-      "PainelHubHibridoKytto",
-    );
-
-    setTimeout(() => {
-      setSincronizando(false);
+      });
       setFeedbackEnvio(
-        `Configuração de roteamento híbrido Kytto despachada via barramento EDA! Tracking ID: ${evento.id}`,
+        `Configuração de roteamento híbrido Kytto despachada via barramento EDA! Tracking ID: ${evento.trackingId}`,
       );
+    } finally {
+      setSincronizando(false);
       setTimeout(() => setFeedbackEnvio(null), 8000);
-    }, 700);
+    }
   };
 
   return (
