@@ -118,6 +118,8 @@ export interface SaidaProcessamentoCasito {
     requisitosValidados?: number;
     titularDetectado?: string;
     titularEsperado?: string;
+    rendaInformada?: number;
+    poderCompraEstimado?: number;
   };
   audioReadAloudTexto: string;
   sincronizacaoEventoInterno?: {
@@ -317,7 +319,7 @@ Além disso, aprovamos o financiamento Caixa na modalidade Terreno + Construçã
       (ctx.etapaFunil === "corban_credito" &&
         textoNormalizado.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*|\d+)(?:,\d{2})?\s*(mil)/i));
 
-    if (matchRenda && !extrairCpf(entrada.mensagem || textoNormalizado)) {
+    if (matchRenda && matchRenda[1] && !extrairCpf(entrada.mensagem || textoNormalizado)) {
       let valorNumerico = parseFloat(matchRenda[1].replace(/\./g, ""));
       if (matchRenda[2] || valorNumerico < 100) {
         valorNumerico = valorNumerico * 1000;

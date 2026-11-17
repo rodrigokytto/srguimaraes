@@ -7078,6 +7078,7 @@ export async function registrarErp(app: FastifyInstance) {
     for (const item of dests) {
       const rawTel = item.info?.telefone || "";
       const telLimpo = String(rawTel).replace(/\D/g, "");
+      const telComDdi = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
       const msg = item.info?.mensagem || `Notificação Resolve Casa Nova - OS ${body?.os?.numeroOs || ""}`;
 
       let statusEnvio = "SIMULADO_FALLBACK";
@@ -7089,7 +7090,7 @@ export async function registrarErp(app: FastifyInstance) {
             headers: { "Content-Type": "application/json", "X-Api-Key": wahaKey },
             body: JSON.stringify({
               session: wahaSessao,
-              chatId: `${telLimpo}@c.us`,
+              chatId: `${telComDdi}@c.us`,
               text: msg,
             }),
           });

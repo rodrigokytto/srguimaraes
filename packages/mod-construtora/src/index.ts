@@ -2673,6 +2673,7 @@ Gere um parecer executivo de alto nível profissional contendo:
   };
 }
 
+export * from "./diario-obra.ts";
 export {
   type DadosDossieExecutivo,
   extrairRequisicaoPorVozOuTextoIa,
