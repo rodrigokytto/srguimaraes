@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
 import { ServicoConsulta360 } from "./servico.ts";
+import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -93,9 +93,7 @@ Opções:
   console.log("\n" + "=".repeat(75));
   console.log(`               DOSSIÊ CADASTRAL 360 - PROTOCOLO: ${dossie.protocoloConsulta}`);
   console.log("=".repeat(75));
-  console.log(
-    `• Emissor Oficial:  ${CONFIG_OFICIAL_KYTTO.empresa.razaoSocial} (CNPJ ${CONFIG_OFICIAL_KYTTO.empresa.cnpj} | IM ${CONFIG_OFICIAL_KYTTO.empresa.inscricaoMunicipal})`,
-  );
+  console.log(`• Emissor Oficial:  ${CONFIG_OFICIAL_KYTTO.empresa.razaoSocial} (CNPJ ${CONFIG_OFICIAL_KYTTO.empresa.cnpj} | IM ${CONFIG_OFICIAL_KYTTO.empresa.inscricaoMunicipal})`);
   console.log(`• Titular:          ${dossie.identificacao.nomeCompleto}`);
   console.log(`• Documento:        ${dossie.identificacao.documento} (${dossie.identificacao.tipoPessoa})`);
   console.log(`• Situação RFB:     ${dossie.identificacao.situacaoCadastralRfb}`);
@@ -105,21 +103,11 @@ Opções:
   console.log("-".repeat(75));
   console.log("                      CAPACIDADE FINANCEIRA & 5 Cs");
   console.log("-".repeat(75));
-  console.log(
-    `• Score Kytto 360:  ${dossie.capacidadeCredito.scoreKytto360} / 1000  (Rating: ${dossie.capacidadeCredito.classificacaoRating})`,
-  );
-  console.log(
-    `• Renda Estimada:   R$ ${(dossie.capacidadeCredito.rendaEstimadaMensalCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
-  );
-  console.log(
-    `• Limite Locação:   R$ ${(dossie.capacidadeCredito.limiteMensalLocacaoRecomendadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} / mês`,
-  );
-  console.log(
-    `• Limite Financ.:   R$ ${(dossie.capacidadeCredito.limiteFinanciamentoImobiliarioSugeridoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
-  );
-  console.log(
-    `• Patrimônio Est.:  R$ ${(dossie.capacidadeCredito.patrimonioLiquidoEstimadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
-  );
+  console.log(`• Score Kytto 360:  ${dossie.capacidadeCredito.scoreKytto360} / 1000  (Rating: ${dossie.capacidadeCredito.classificacaoRating})`);
+  console.log(`• Renda Estimada:   R$ ${(dossie.capacidadeCredito.rendaEstimadaMensalCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`);
+  console.log(`• Limite Locação:   R$ ${(dossie.capacidadeCredito.limiteMensalLocacaoRecomendadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} / mês`);
+  console.log(`• Limite Financ.:   R$ ${(dossie.capacidadeCredito.limiteFinanciamentoImobiliarioSugeridoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`);
+  console.log(`• Patrimônio Est.:  R$ ${(dossie.capacidadeCredito.patrimonioLiquidoEstimadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`);
   console.log("-".repeat(75));
   console.log("                  TOPOLOGIA EM GRAFOS (1º, 2º e 3º GRAUS)");
   console.log("-".repeat(75));
@@ -128,19 +116,13 @@ Opções:
   console.log(`• Densidade Rede:   ${(dossie.grafo.metricas.densidadeRede * 100).toFixed(2)}%`);
   console.log(`• Nó Hub Principal: ${dossie.grafo.metricas.noHubPrincipalRotulo}`);
   console.log(`• Vínculos QSA:     ${dossie.societarioQsa.length} empresa(s) vinculada(s)`);
-  console.log(
-    `• Apontamentos:     ${dossie.processos.length} processo(s) | ${dossie.protestos.length} protesto(s) | ${dossie.esgSancoes.length} sanções ESG`,
-  );
+  console.log(`• Apontamentos:     ${dossie.processos.length} processo(s) | ${dossie.protestos.length} protesto(s) | ${dossie.esgSancoes.length} sanções ESG`);
   console.log("-".repeat(75));
   console.log("                  SÍNTESE EXECUTIVA DE IA (GCP GEMINI)");
   console.log("-".repeat(75));
   console.log(`• Parecer:          ${dossie.sinteseIaGcp.resumoExecutivoDiligencia}`);
-  console.log(
-    `• Alertas:          ${dossie.sinteseIaGcp.alertasDiligenciaisCompliance.length > 0 ? dossie.sinteseIaGcp.alertasDiligenciaisCompliance.join(" | ") : "Nenhum apontamento crítico"}`,
-  );
-  console.log(
-    `• Propensão Invest: Score ${dossie.sinteseIaGcp.propensaoSetorialImobiliaria.perfilInvestidorRenda.score}/100`,
-  );
+  console.log(`• Alertas:          ${dossie.sinteseIaGcp.alertasDiligenciaisCompliance.length > 0 ? dossie.sinteseIaGcp.alertasDiligenciaisCompliance.join(" | ") : "Nenhum apontamento crítico"}`);
+  console.log(`• Propensão Invest: Score ${dossie.sinteseIaGcp.propensaoSetorialImobiliaria.perfilInvestidorRenda.score}/100`);
 
   if (deveExportar) {
     const dirStorage = resolve(process.cwd(), "storage");

@@ -94,6 +94,31 @@ export interface DadosParaConstrucaoGrafo {
     rating: string;
     totalPendencias?: number;
   };
+  veiculosDetalhados?: Array<{
+    placa: string;
+    marcaModelo: string;
+    anoModelo: number;
+    valorFipeCentavos: number;
+    bloqueioRenajud: boolean;
+    alienacaoFiduciaria: boolean;
+  }>;
+  imoveisRuraisCar?: Array<{
+    codigoCar: string;
+    denominacao: string;
+    municipioUf: string;
+    areaHectares: number;
+    valorTotalCentavos: number;
+  }>;
+  aeronavesAnac?: Array<{
+    prefixo: string;
+    modelo: string;
+    valorCentavos: number;
+  }>;
+  midiasSociais?: {
+    linkedin?: { url: string; headline: string; empresa: string };
+    instagram?: { username: string; seguidores: number; lifestyle: string[] };
+    tiktok?: { username: string; seguidores: number };
+  };
 }
 
 /**
@@ -137,10 +162,7 @@ export class MotorGrafoRelacionamento {
   /**
    * Constrói o grafo completo em cascata com base nos dados reais do titular
    */
-  construirGrafo(
-    dados: DadosParaConstrucaoGrafo,
-    profundidade = 2,
-  ): {
+  construirGrafo(dados: DadosParaConstrucaoGrafo, profundidade = 2): {
     nos: NoGrafo360[];
     arestas: ArestaGrafo360[];
     metricas: MetricasRedeGrafo;
@@ -205,8 +227,7 @@ export class MotorGrafoRelacionamento {
         para: dados.titularId,
         tipo: "MAE_DE",
         rotulo: "Mãe de",
-        descricaoJuridica:
-          "Filiação materna consanguínea de 1º grau certificada no Registro Civil das Pessoas Naturais.",
+        descricaoJuridica: "Filiação materna consanguínea de 1º grau certificada no Registro Civil das Pessoas Naturais.",
         confiancaPercentual: 100,
         baseLegal: "SIRC / Certidão de Nascimento / RFB",
         observadoEm: agora,
@@ -257,8 +278,7 @@ export class MotorGrafoRelacionamento {
       const y = Math.round(raio1 * Math.sin(angulo1));
       angulo1 += passo1;
 
-      const isHolding =
-        emp.razaoSocial.toUpperCase().includes("HOLDING") || emp.razaoSocial.toUpperCase().includes("PARTICIPACOES");
+      const isHolding = emp.razaoSocial.toUpperCase().includes("HOLDING") || emp.razaoSocial.toUpperCase().includes("PARTICIPACOES");
 
       this.adicionarNo({
         id: empId,
@@ -391,10 +411,7 @@ export class MotorGrafoRelacionamento {
       const fy = Math.round(raioFam * Math.sin(anguloFam));
       anguloFam += 0.45;
 
-      const isConjuge =
-        fam.parentesco.toUpperCase().includes("CÔNJUGE") ||
-        fam.parentesco.toUpperCase().includes("ESPOS") ||
-        fam.parentesco.toUpperCase().includes("MARID");
+      const isConjuge = fam.parentesco.toUpperCase().includes("CÔNJUGE") || fam.parentesco.toUpperCase().includes("ESPOS") || fam.parentesco.toUpperCase().includes("MARID");
 
       this.adicionarNo({
         id: famId,
@@ -409,11 +426,7 @@ export class MotorGrafoRelacionamento {
         corHex: "#f59e0b",
         icone: isConjuge ? "fa-ring" : "fa-people-roof",
         pesoConexoes: 4,
-        detalhes: {
-          parentesco: fam.parentesco,
-          grau: fam.grau,
-          documentoParcial: fam.documentoParcial || "Oculto LGPD",
-        },
+        detalhes: { parentesco: fam.parentesco, grau: fam.grau, documentoParcial: fam.documentoParcial || "Oculto LGPD" },
         x: fx,
         y: fy,
       });
@@ -495,11 +508,7 @@ export class MotorGrafoRelacionamento {
         corHex: "#14b8a6",
         icone: isImovel ? "fa-house-chimney" : "fa-car",
         pesoConexoes: 3,
-        detalhes: {
-          identificador: bem.identificador,
-          tipo: bem.tipo,
-          valorEstimadoCentavos: bem.valorEstimadoCentavos || 0,
-        },
+        detalhes: { identificador: bem.identificador, tipo: bem.tipo, valorEstimadoCentavos: bem.valorEstimadoCentavos || 0 },
         x: bx,
         y: by,
       });
@@ -530,17 +539,11 @@ export class MotorGrafoRelacionamento {
         documentoOuReferencia: proc.numero,
         centralidadeGrau: 0,
         isHub: false,
-        nivelRisco:
-          proc.polo.toUpperCase().includes("RÉU") || proc.polo.toUpperCase().includes("PASSIVO") ? "ALTO" : "MEDIO",
+        nivelRisco: proc.polo.toUpperCase().includes("RÉU") || proc.polo.toUpperCase().includes("PASSIVO") ? "ALTO" : "MEDIO",
         corHex: "#ef4444",
         icone: "fa-scale-balanced",
         pesoConexoes: 3,
-        detalhes: {
-          polo: proc.polo,
-          tribunal: proc.tribunal,
-          classe: proc.classe,
-          valorCausaCentavos: proc.valorCausaCentavos || 0,
-        },
+        detalhes: { polo: proc.polo, tribunal: proc.tribunal, classe: proc.classe, valorCausaCentavos: proc.valorCausaCentavos || 0 },
         x: -220,
         y: -190,
       });
@@ -612,12 +615,7 @@ export class MotorGrafoRelacionamento {
           corHex: "#f43f5e",
           icone: "fa-file-invoice-dollar",
           pesoConexoes: 4,
-          detalhes: {
-            inscricao: dau.numeroInscricao,
-            valorCentavos: dau.valorTotalCentavos,
-            situacao: dau.situacao,
-            receita: dau.receita || "Tributária",
-          },
+          detalhes: { inscricao: dau.numeroInscricao, valorCentavos: dau.valorTotalCentavos, situacao: dau.situacao, receita: dau.receita || "Tributária" },
           x: 140,
           y: 250,
         });
@@ -628,8 +626,7 @@ export class MotorGrafoRelacionamento {
           para: dauId,
           tipo: "DEVEDOR_DAU",
           rotulo: "Devedor DAU",
-          descricaoJuridica:
-            "Inscrição ativa em Dívida Ativa da União perante a Procuradoria-Geral da Fazenda Nacional.",
+          descricaoJuridica: "Inscrição ativa em Dívida Ativa da União perante a Procuradoria-Geral da Fazenda Nacional.",
           confiancaPercentual: 100,
           baseLegal: "PGFN / Sistema Regularize / Receita Federal",
           observadoEm: agora,
@@ -757,13 +754,7 @@ export class MotorGrafoRelacionamento {
     // 13. Grau 1: Endereços Físicos Cadastrais e Compartilhados
     if (dados.enderecos && dados.enderecos.length > 0) {
       for (const end of dados.enderecos.slice(0, 2)) {
-        const endId = `end-${
-          end.cep.replace(/\D/g, "") ||
-          end.logradouro
-            .slice(0, 10)
-            .toLowerCase()
-            .replace(/[^a-z0-9]/g, "-")
-        }`;
+        const endId = `end-${end.cep.replace(/\D/g, "") || end.logradouro.slice(0, 10).toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
         this.adicionarNo({
           id: endId,
           rotulo: `${end.logradouro}, ${end.bairro}`,
@@ -777,13 +768,7 @@ export class MotorGrafoRelacionamento {
           corHex: "#64748b",
           icone: "fa-location-dot",
           pesoConexoes: 3,
-          detalhes: {
-            logradouro: end.logradouro,
-            bairro: end.bairro,
-            municipio: end.municipio,
-            uf: end.uf,
-            cep: end.cep,
-          },
+          detalhes: { logradouro: end.logradouro, bairro: end.bairro, municipio: end.municipio, uf: end.uf, cep: end.cep },
           x: 0,
           y: -260,
         });
@@ -794,8 +779,7 @@ export class MotorGrafoRelacionamento {
           para: endId,
           tipo: "RESIDE_EM",
           rotulo: "Domicílio Declarado",
-          descricaoJuridica:
-            "Endereço cadastral oficial declarado na base cadastral da Receita Federal ou registros públicos.",
+          descricaoJuridica: "Endereço cadastral oficial declarado na base cadastral da Receita Federal ou registros públicos.",
           confiancaPercentual: 98,
           baseLegal: "Receita Federal do Brasil / Base Cadastral CPF",
           observadoEm: agora,
@@ -834,6 +818,222 @@ export class MotorGrafoRelacionamento {
           descricaoJuridica: "Chave vinculada no Diretório de Identificadores de Contas Transacionais (DICT Bacen).",
           confiancaPercentual: 100,
           baseLegal: "Banco Central do Brasil / Resolução BCB nº 1/2020",
+          observadoEm: agora,
+        });
+      }
+    }
+
+    // 15. Grau 1: Veículos Detalhados (Renavam, FIPE, Renajud, Gravame)
+    if (dados.veiculosDetalhados && dados.veiculosDetalhados.length > 0) {
+      let idxV = 0;
+      for (const v of dados.veiculosDetalhados.slice(0, 4)) {
+        const vId = `veiculo-${v.placa.toLowerCase()}`;
+        const alerta = v.bloqueioRenajud ? " ⚠️ Bloqueio Renajud" : v.alienacaoFiduciaria ? " • Gravame SNG/B3" : "";
+        this.adicionarNo({
+          id: vId,
+          rotulo: `${v.marcaModelo} (${v.placa})`,
+          subtitulo: `Ano ${v.anoModelo} • FIPE R$ ${(v.valorFipeCentavos / 100).toLocaleString("pt-BR")}${alerta}`,
+          tipo: "veiculo",
+          categoria: "patrimonio",
+          grauDistancia: 1,
+          documentoOuReferencia: v.placa,
+          centralidadeGrau: 0,
+          isHub: false,
+          nivelRisco: v.bloqueioRenajud ? "ALTO" : "BAIXO",
+          corHex: v.bloqueioRenajud ? "#dc2626" : v.alienacaoFiduciaria ? "#f59e0b" : "#0284c7",
+          icone: "fa-car",
+          pesoConexoes: 3,
+          detalhes: { placa: v.placa, renavam: v.marcaModelo, valorFipeCentavos: v.valorFipeCentavos, renajud: v.bloqueioRenajud, gravame: v.alienacaoFiduciaria },
+          x: -280 + idxV * 60,
+          y: -140,
+        });
+
+        this.adicionarAresta({
+          id: `aresta-${dados.titularId}-${vId}`,
+          de: dados.titularId,
+          para: vId,
+          tipo: "PROPRIETARIO_VEICULO",
+          rotulo: v.alienacaoFiduciaria ? "Financiado c/ Gravame" : "Proprietário Registrado",
+          descricaoJuridica: `Registro veicular perante a Senatran e base estadual de trânsito (Placa ${v.placa}).`,
+          confiancaPercentual: 100,
+          baseLegal: "Senatran / Renavam / FIPE Oficial",
+          observadoEm: agora,
+        });
+        idxV++;
+      }
+    }
+
+    // 16. Grau 1: Imóveis Rurais e Fazendas (CAR / SIGEF / INCRA)
+    if (dados.imoveisRuraisCar && dados.imoveisRuraisCar.length > 0) {
+      for (const r of dados.imoveisRuraisCar.slice(0, 3)) {
+        const rId = `car-${r.codigoCar.slice(0, 18).toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+        this.adicionarNo({
+          id: rId,
+          rotulo: r.denominacao,
+          subtitulo: `CAR: ${r.municipioUf} • ${r.areaHectares} ha • R$ ${(r.valorTotalCentavos / 100).toLocaleString("pt-BR")}`,
+          tipo: "imovel_rural",
+          categoria: "patrimonio",
+          grauDistancia: 1,
+          documentoOuReferencia: r.codigoCar,
+          centralidadeGrau: 0,
+          isHub: false,
+          nivelRisco: "BAIXO",
+          corHex: "#15803d", // Verde fazenda/agro
+          icone: "fa-tractor",
+          pesoConexoes: 4,
+          detalhes: { car: r.codigoCar, areaHa: r.areaHectares, valorEstimadoReais: r.valorTotalCentavos / 100 },
+          x: 290,
+          y: -110,
+        });
+
+        this.adicionarAresta({
+          id: `aresta-${dados.titularId}-${rId}`,
+          de: dados.titularId,
+          para: rId,
+          tipo: "TITULAR_IMOVEL_RURAL",
+          rotulo: `${r.areaHectares} ha Registrados`,
+          descricaoJuridica: "Imóvel rural cadastrado no Sistema Nacional de Cadastro Ambiental Rural (SICAR/Sema).",
+          confiancaPercentual: 100,
+          baseLegal: "Lei 12.651/2012 (Código Florestal) / SICAR",
+          observadoEm: agora,
+        });
+      }
+    }
+
+    // 17. Grau 1: Aeronaves ANAC (RAB)
+    if (dados.aeronavesAnac && dados.aeronavesAnac.length > 0) {
+      for (const a of dados.aeronavesAnac.slice(0, 2)) {
+        const aId = `anac-${a.prefixo.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+        this.adicionarNo({
+          id: aId,
+          rotulo: `Aeronave ANAC: ${a.prefixo}`,
+          subtitulo: `${a.modelo} • R$ ${(a.valorCentavos / 100).toLocaleString("pt-BR")}`,
+          tipo: "aeronave",
+          categoria: "patrimonio",
+          grauDistancia: 1,
+          documentoOuReferencia: a.prefixo,
+          centralidadeGrau: 0,
+          isHub: false,
+          nivelRisco: "BAIXO",
+          corHex: "#4338ca",
+          icone: "fa-plane",
+          pesoConexoes: 3,
+          detalhes: { prefixo: a.prefixo, modelo: a.modelo, valorReais: a.valorCentavos / 100 },
+          x: 260,
+          y: -230,
+        });
+
+        this.adicionarAresta({
+          id: `aresta-${dados.titularId}-${aId}`,
+          de: dados.titularId,
+          para: aId,
+          tipo: "OPERADOR_AERONAVE",
+          rotulo: `Prefixo ${a.prefixo}`,
+          descricaoJuridica: "Aeronave registrada no Registro Aeronáutico Brasileiro da Agência Nacional de Aviação Civil.",
+          confiancaPercentual: 100,
+          baseLegal: "Lei 7.565/1986 (Código Brasileiro de Aeronáutica) / ANAC",
+          observadoEm: agora,
+        });
+      }
+    }
+
+    // 18. Grau 1: Mídias Sociais & Inteligência OSINT (LinkedIn, Instagram, TikTok)
+    if (dados.midiasSociais) {
+      if (dados.midiasSociais.linkedin) {
+        const lkId = `osint-linkedin-${dados.titularId}`;
+        this.adicionarNo({
+          id: lkId,
+          rotulo: "LinkedIn Corporativo",
+          subtitulo: `${dados.midiasSociais.linkedin.headline} • ${dados.midiasSociais.linkedin.empresa}`,
+          tipo: "osint_midia",
+          categoria: "cadastral",
+          grauDistancia: 1,
+          centralidadeGrau: 0,
+          isHub: false,
+          nivelRisco: "BAIXO",
+          corHex: "#0077b5",
+          icone: "fa-linkedin",
+          pesoConexoes: 3,
+          detalhes: { url: dados.midiasSociais.linkedin.url, headline: dados.midiasSociais.linkedin.headline },
+          x: -240,
+          y: 190,
+        });
+
+        this.adicionarAresta({
+          id: `aresta-${dados.titularId}-${lkId}`,
+          de: dados.titularId,
+          para: lkId,
+          tipo: "PERFIL_PROFISSIONAL_OSINT",
+          rotulo: "Perfil Corporativo",
+          descricaoJuridica: "Perfil público profissional identificado via inteligência OSINT e Data API.",
+          confiancaPercentual: 95,
+          baseLegal: "Dados Manifestamente Públicos (Art. 7º, § 4º da LGPD)",
+          observadoEm: agora,
+        });
+      }
+
+      if (dados.midiasSociais.instagram) {
+        const igId = `osint-instagram-${dados.titularId}`;
+        this.adicionarNo({
+          id: igId,
+          rotulo: `@${dados.midiasSociais.instagram.username}`,
+          subtitulo: `Instagram • ${dados.midiasSociais.instagram.seguidores.toLocaleString("pt-BR")} seguidores`,
+          tipo: "osint_midia",
+          categoria: "cadastral",
+          grauDistancia: 1,
+          centralidadeGrau: 0,
+          isHub: false,
+          nivelRisco: "BAIXO",
+          corHex: "#e1306c",
+          icone: "fa-instagram",
+          pesoConexoes: 3,
+          detalhes: { username: dados.midiasSociais.instagram.username, seguidores: dados.midiasSociais.instagram.seguidores },
+          x: -300,
+          y: 120,
+        });
+
+        this.adicionarAresta({
+          id: `aresta-${dados.titularId}-${igId}`,
+          de: dados.titularId,
+          para: igId,
+          tipo: "PEGADA_DIGITAL_INSTAGRAM",
+          rotulo: "Lifestyle & Mídia",
+          descricaoJuridica: "Perfil de mídia social com sinais de lifestyle e capacidade aparente de consumo.",
+          confiancaPercentual: 92,
+          baseLegal: "Dados Manifestamente Públicos (Art. 7º, § 4º da LGPD)",
+          observadoEm: agora,
+        });
+      }
+
+      if (dados.midiasSociais.tiktok) {
+        const tkId = `osint-tiktok-${dados.titularId}`;
+        this.adicionarNo({
+          id: tkId,
+          rotulo: `${dados.midiasSociais.tiktok.username}`,
+          subtitulo: `TikTok • ${dados.midiasSociais.tiktok.seguidores.toLocaleString("pt-BR")} seguidores`,
+          tipo: "osint_midia",
+          categoria: "cadastral",
+          grauDistancia: 1,
+          centralidadeGrau: 0,
+          isHub: false,
+          nivelRisco: "BAIXO",
+          corHex: "#111827",
+          icone: "fa-tiktok",
+          pesoConexoes: 2,
+          detalhes: { username: dados.midiasSociais.tiktok.username },
+          x: -320,
+          y: 40,
+        });
+
+        this.adicionarAresta({
+          id: `aresta-${dados.titularId}-${tkId}`,
+          de: dados.titularId,
+          para: tkId,
+          tipo: "PERFIL_TIKTOK_OSINT",
+          rotulo: "Presença TikTok",
+          descricaoJuridica: "Conta de criador ou perfil público em plataforma de vídeos curtos.",
+          confiancaPercentual: 90,
+          baseLegal: "Dados Manifestamente Públicos (Art. 7º, § 4º da LGPD)",
           observadoEm: agora,
         });
       }
@@ -879,11 +1079,7 @@ export class MotorGrafoRelacionamento {
     for (const no of this.nos.values()) {
       if (no.tipo === "empresa") {
         const conexoes = this.adjacencias.get(no.id)?.size || 0;
-        if (
-          conexoes >= 3 ||
-          no.rotulo.toUpperCase().includes("HOLDING") ||
-          no.rotulo.toUpperCase().includes("PARTICIPACOES")
-        ) {
+        if (conexoes >= 3 || no.rotulo.toUpperCase().includes("HOLDING") || no.rotulo.toUpperCase().includes("PARTICIPACOES")) {
           holdings.push(`${no.rotulo} (${conexoes} conexões estruturadas)`);
         }
       }
@@ -893,73 +1089,37 @@ export class MotorGrafoRelacionamento {
     const detalhesLaranja: string[] = [];
     let alertaLaranjaDetectado = false;
     const totalEmpresas = dados.sociosEmpresas.length;
-    const totalProcessosReu = dados.processos.filter(
-      (p) => p.polo.toUpperCase().includes("RÉU") || p.polo.toUpperCase().includes("PASSIVO"),
-    ).length;
+    const totalProcessosReu = dados.processos.filter((p) => p.polo.toUpperCase().includes("RÉU") || p.polo.toUpperCase().includes("PASSIVO")).length;
     const totalSancoes = (dados.cguSancoes?.length || 0) + (dados.pgfnDividaAtiva?.length || 0);
 
     if (totalEmpresas >= 4 && (dados.patrimonio.length === 0 || totalSancoes >= 2)) {
       alertaLaranjaDetectado = true;
-      detalhesLaranja.push(
-        "Multiplicidade de quadros societários empresariais com ausência de patrimônio imobiliário compatível declarado.",
-      );
+      detalhesLaranja.push("Multiplicidade de quadros societários empresariais com ausência de patrimônio imobiliário compatível declarado.");
     }
     if (dados.sociosEmpresas.some((e) => e.percentual <= 1 && e.qualificacao.toUpperCase().includes("ADMINISTRADOR"))) {
       alertaLaranjaDetectado = true;
-      detalhesLaranja.push(
-        "Sócio administrador com participação residual (< 1%) configurando indicativo típico de interposta pessoa.",
-      );
+      detalhesLaranja.push("Sócio administrador com participação residual (< 1%) configurando indicativo típico de interposta pessoa.");
     }
 
     // Detecção de Empresas de Fachada / Fantasmas
     const detalhesEmpresaFachada: string[] = [];
-    const alertaEmpresaFachada = false;
+    let alertaEmpresaFachada = false;
     if (dados.enderecos && dados.sociosEmpresas.length > 2) {
-      detalhesEmpresaFachada.push(
-        "Verificação de domicílio fiscal compartilhado sem indicativo de atividade operacional presencial.",
-      );
+      detalhesEmpresaFachada.push("Verificação de domicílio fiscal compartilhado sem indicativo de atividade operacional presencial.");
     }
 
     // Comunidades e Clusters
     const comunidades: MetricasRedeGrafo["comunidades"] = [
-      {
-        id: 1,
-        nome: "Cluster Societário & Holdings",
-        membrosCount: dados.sociosEmpresas.length + 2,
-        membrosPrincipais: dados.sociosEmpresas.map((s) => s.razaoSocial).slice(0, 3),
-      },
-      {
-        id: 2,
-        nome: "Cluster Familiar & Sucessório",
-        membrosCount: dados.familiares.length + 1,
-        membrosPrincipais: dados.familiares.map((f) => f.nome).slice(0, 3),
-      },
-      {
-        id: 3,
-        nome: "Cluster Judicial & Fiscal",
-        membrosCount: dados.processos.length + (dados.pgfnDividaAtiva?.length || 0),
-        membrosPrincipais: dados.processos.map((p) => p.tribunal).slice(0, 2),
-      },
-      {
-        id: 4,
-        nome: "Cluster Patrimonial & Ativos",
-        membrosCount: dados.patrimonio.length,
-        membrosPrincipais: dados.patrimonio.map((p) => p.descricao).slice(0, 2),
-      },
+      { id: 1, nome: "Cluster Societário & Holdings", membrosCount: dados.sociosEmpresas.length + 2, membrosPrincipais: dados.sociosEmpresas.map((s) => s.razaoSocial).slice(0, 3) },
+      { id: 2, nome: "Cluster Familiar & Sucessório", membrosCount: dados.familiares.length + 1, membrosPrincipais: dados.familiares.map((f) => f.nome).slice(0, 3) },
+      { id: 3, nome: "Cluster Judicial & Fiscal", membrosCount: dados.processos.length + (dados.pgfnDividaAtiva?.length || 0), membrosPrincipais: dados.processos.map((p) => p.tribunal).slice(0, 2) },
+      { id: 4, nome: "Cluster Patrimonial & Ativos", membrosCount: dados.patrimonio.length, membrosPrincipais: dados.patrimonio.map((p) => p.descricao).slice(0, 2) },
     ];
 
-    const nosRiscoCritico = Array.from(this.nos.values()).filter(
-      (n) => n.nivelRisco === "CRITICO" || n.nivelRisco === "ALTO",
-    ).length;
+    const nosRiscoCritico = Array.from(this.nos.values()).filter((n) => n.nivelRisco === "CRITICO" || n.nivelRisco === "ALTO").length;
 
     const riscoSistemico: MetricasRedeGrafo["riscoSistemicoRede"] =
-      nosRiscoCritico >= 3 || totalSancoes >= 2
-        ? "CRITICO"
-        : nosRiscoCritico >= 1 || totalProcessosReu >= 2
-          ? "ELEVADO"
-          : totalProcessosReu === 1
-            ? "MODERADO"
-            : "BAIXO";
+      nosRiscoCritico >= 3 || totalSancoes >= 2 ? "CRITICO" : nosRiscoCritico >= 1 || totalProcessosReu >= 2 ? "ELEVADO" : totalProcessosReu === 1 ? "MODERADO" : "BAIXO";
 
     const metricas: MetricasRedeGrafo = {
       totalNos: totalV,
@@ -991,11 +1151,7 @@ export class MotorGrafoRelacionamento {
   /**
    * Expansão dinâmica sob demanda de um nó específico (Grau 2 ou 3)
    */
-  expandirNo(
-    noId: string,
-    tipo: string,
-    profundidade = 1,
-  ): {
+  expandirNo(noId: string, tipo: string, profundidade = 1): {
     novosNos: NoGrafo360[];
     novasArestas: ArestaGrafo360[];
   } {

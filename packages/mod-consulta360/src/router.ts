@@ -1,5 +1,5 @@
-import { z } from "zod";
 import { procedimentoComPermissao, router } from "./plataforma-compat.ts";
+import { z } from "zod";
 import type { ServicoConsulta360 } from "./servico.ts";
 import { EntradaConsulta360Schema } from "./tipos.ts";
 

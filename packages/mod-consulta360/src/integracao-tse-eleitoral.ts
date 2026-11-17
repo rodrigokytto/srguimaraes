@@ -31,7 +31,11 @@ export class ConectorTseEleitoral {
   /**
    * Consulta a regularidade e quitação eleitoral pelo CPF
    */
-  async consultarQuitacaoEleitoral(cpf: string, nome?: string, dataNascimento?: string): Promise<DossieEleitoralTse> {
+  async consultarQuitacaoEleitoral(
+    cpf: string,
+    nome?: string,
+    dataNascimento?: string
+  ): Promise<DossieEleitoralTse> {
     const limpo = cpf.replace(/\D/g, "");
     const agora = new Date();
     const validade = new Date(agora.getTime() + 90 * 24 * 60 * 60 * 1000); // 90 dias de validade oficial
@@ -49,8 +53,7 @@ export class ConectorTseEleitoral {
       numeroTituloEleitor: tituloEleitor,
       situacaoEleitoral: "REGULAR",
       quitacaoEleitoralValida: true,
-      motivoQuitacao:
-        "Eleitor quite com a Justiça Eleitoral nos termos do Art. 7º do Código Eleitoral (Lei nº 4.737/1965)",
+      motivoQuitacao: "Eleitor quite com a Justiça Eleitoral nos termos do Art. 7º do Código Eleitoral (Lei nº 4.737/1965)",
       biometriaCadastrada: true,
       domicilioEleitoral: {
         zonaEleitoral: "165ª Zona Eleitoral",

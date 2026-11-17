@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BarramentoSincronizacaoInterna } from "./eventos-sincronizacao.ts";
 import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
-import { criarModuloConsulta360 } from "./index.ts";
 import { StorageSeguroConsulta360 } from "./storage-seguro.ts";
+import { BarramentoSincronizacaoInterna } from "./eventos-sincronizacao.ts";
+import { criarModuloConsulta360 } from "./index.ts";
 
 describe("Integrações Avançadas, Fontes Reais e Eventos Internos", () => {
   it("deve coletar taxas macroeconômicas oficiais (Selic, CDI, IPCA) ao vivo", async () => {

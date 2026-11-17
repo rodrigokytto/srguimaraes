@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { CONFIG_OFICIAL_KYTTO, getHeadersIntegracaoKytto } from "./config-kytto.ts";
 import { formatarCnpj, obterRegiaoFiscalRfb, validarCnpjModulo11 } from "./validadores.ts";
-import { validarChavePixBacen, validarInscricaoEstadual } from "./validadores-estaduais-pix.ts";
+import { validarInscricaoEstadual, validarChavePixBacen } from "./validadores-estaduais-pix.ts";
 
 /**
  * Interface da Certidão Oficial Homologada
@@ -87,9 +87,7 @@ export class ConectorFontesConfiaveisKytto {
 
     const cnpjLimpo = CONFIG_OFICIAL_KYTTO.empresa.cnpjLimpo;
     const cnpjFormatado = CONFIG_OFICIAL_KYTTO.empresa.cnpj;
-    const protocolo =
-      protocoloReferencia ||
-      `KYTTO-CONF-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const protocolo = protocoloReferencia || `KYTTO-CONF-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
     // 1. SEFAZ-SP / CADESP
     const hashSefaz = createHash("sha256").update(`SEFAZ-SP|${cnpjLimpo}|${dataHojeIso}|ISENTO`).digest("hex");
@@ -147,8 +145,7 @@ export class ConectorFontesConfiaveisKytto {
       dataValidade: "INDETERMINADA_ENQUANTO_OPTANTE",
       protocoloValidacao: `CGSN-OPCAO-${cnpjLimpo}-20240102`,
       hashIntegridadeSha256: hashSimples,
-      linkVerificacaoOficial:
-        "https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes/atspo/pgmei.app/identificacao",
+      linkVerificacaoOficial: "https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes/atspo/pgmei.app/identificacao",
       detalhes: {
         optanteSimplesNacional: true,
         dataInicioOpcao: "02/01/2024",

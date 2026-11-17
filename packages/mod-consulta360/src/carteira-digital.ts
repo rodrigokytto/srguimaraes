@@ -7,9 +7,9 @@
  * 3. Carga de Créditos Pré-Pagos, Auto-Recarga e Livro-Razão (Wallet Ledger)
  */
 
-import { createHash } from "node:crypto";
 import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
 import { validarChavePixBacen } from "./validadores-estaduais-pix.ts";
+import { createHash } from "node:crypto";
 
 export type BandeiraCartao = "VISA" | "MASTERCARD" | "ELO" | "AMEX" | "HIPERCARD" | "DESCONHECIDA";
 
@@ -75,28 +75,9 @@ export interface PacoteCredito {
 
 export const PACOTES_CREDITOS_PADRAO: PacoteCredito[] = [
   { id: "pacote_starter", nome: "Starter Imobiliário", valorReais: 50.0, consultasEstimadas: 20, bonusPercentual: 0 },
-  {
-    id: "pacote_pro",
-    nome: "Profissional Pro",
-    valorReais: 100.0,
-    consultasEstimadas: 45,
-    bonusPercentual: 12.5,
-    popular: true,
-  },
-  {
-    id: "pacote_business",
-    nome: "Business Enterprise",
-    valorReais: 250.0,
-    consultasEstimadas: 120,
-    bonusPercentual: 20,
-  },
-  {
-    id: "pacote_unlimited",
-    nome: "Corporativo Master VIP",
-    valorReais: 500.0,
-    consultasEstimadas: 260,
-    bonusPercentual: 30,
-  },
+  { id: "pacote_pro", nome: "Profissional Pro", valorReais: 100.0, consultasEstimadas: 45, bonusPercentual: 12.5, popular: true },
+  { id: "pacote_business", nome: "Business Enterprise", valorReais: 250.0, consultasEstimadas: 120, bonusPercentual: 20 },
+  { id: "pacote_unlimited", nome: "Corporativo Master VIP", valorReais: 500.0, consultasEstimadas: 260, bonusPercentual: 30 },
 ];
 
 /**
@@ -130,22 +111,9 @@ export function detectarBandeiraCartao(numero: string): BandeiraCartao {
 
   // Elo (Múltiplos BINs nacionais)
   const binsElo = [
-    "401178",
-    "401179",
-    "438935",
-    "457631",
-    "457632",
-    "504175",
-    "627780",
-    "636297",
-    "636368",
-    "655000",
-    "655001",
-    "651652",
-    "506699",
-    "5067",
-    "509",
-    "650",
+    "401178", "401179", "438935", "457631", "457632", "504175",
+    "627780", "636297", "636368", "655000", "655001", "651652",
+    "506699", "5067", "509", "650"
   ];
   if (binsElo.some((bin) => limpo.startsWith(bin))) return "ELO";
 
@@ -332,11 +300,11 @@ export class GerenciadorCarteiraDigital {
   /**
    * Cadastra e valida uma chave PIX perante o DICT Bacen
    */
-  cadastrarChavePix(dados: { chave: string; descricao?: string; definirComoPadrao?: boolean }): {
-    sucesso: boolean;
-    chavePix: ChavePixCadastrada;
-    mensagem: string;
-  } {
+  cadastrarChavePix(dados: {
+    chave: string;
+    descricao?: string;
+    definirComoPadrao?: boolean;
+  }): { sucesso: boolean; chavePix: ChavePixCadastrada; mensagem: string } {
     const validacao = validarChavePixBacen(dados.chave);
     if (!validacao.validoDictBacen) {
       throw new Error(`Chave PIX inválida: ${validacao.motivo || "formato não reconhecido"}`);
@@ -356,12 +324,12 @@ export class GerenciadorCarteiraDigital {
       validacao.tipoChavePix === "CPF"
         ? "CPF"
         : validacao.tipoChavePix === "CNPJ"
-          ? "CNPJ"
-          : validacao.tipoChavePix === "EMAIL"
-            ? "EMAIL"
-            : validacao.tipoChavePix === "TELEFONE"
-              ? "TELEFONE"
-              : "ALEATORIA_EVP";
+        ? "CNPJ"
+        : validacao.tipoChavePix === "EMAIL"
+        ? "EMAIL"
+        : validacao.tipoChavePix === "TELEFONE"
+        ? "TELEFONE"
+        : "ALEATORIA_EVP";
 
     const novaChave: ChavePixCadastrada = {
       id: pixId,
@@ -405,7 +373,7 @@ export class GerenciadorCarteiraDigital {
    */
   async executarRecargaCartao(
     cardId: string,
-    valorReais: number,
+    valorReais: number
   ): Promise<{
     sucesso: boolean;
     transacaoId: string;
@@ -487,7 +455,9 @@ export class GerenciadorCarteiraDigital {
     const copiaECola = `00020126580014br.gov.bcb.pix0136${CONFIG_OFICIAL_KYTTO.empresa.cnpjLimpo}520400005303986540${valorFormatado}5802BR5925PATRICIA FERRARI PAULINO 6015MIRANTE DO PARA62070503***6304E8A2`;
     const agora = new Date().toISOString();
 
-    const comprovanteHash = createHash("sha256").update(`${txId}_PIX_PENDING_${valorReais}_${agora}`).digest("hex");
+    const comprovanteHash = createHash("sha256")
+      .update(`${txId}_PIX_PENDING_${valorReais}_${agora}`)
+      .digest("hex");
 
     const registro: TransacaoExtrato = {
       id: txId,

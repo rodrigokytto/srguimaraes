@@ -319,11 +319,17 @@
         <button onclick="alternarAba('aba-grafo')" id="tab-btn-grafo" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
           <i class="fa-solid fa-diagram-project text-indigo-600"></i> Grafo de Relacionamentos
         </button>
+        <button onclick="alternarAba('aba-lancamento')" id="tab-btn-lancamento" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-city text-emerald-600"></i> Rede de Lançamento (Ultra & Casanova)
+        </button>
+        <button onclick="alternarAba('aba-bens-osint')" id="tab-btn-bens-osint" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-car-side text-teal-600"></i> Bens & Inteligência OSINT
+        </button>
         <button onclick="alternarAba('aba-bureaus')" id="tab-btn-bureaus" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
           <i class="fa-solid fa-building-columns text-blue-600"></i> Bureaus de Crédito & Dívidas
         </button>
         <button onclick="alternarAba('aba-integracoes')" id="tab-btn-integracoes" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
-          <i class="fa-solid fa-network-wired text-emerald-600"></i> Status das 26 Integrações
+          <i class="fa-solid fa-network-wired text-emerald-600"></i> Status das 34 Integrações
         </button>
       </div>
 
@@ -408,15 +414,98 @@
         </div>
       </div>
 
+      <!-- ABA: REDE DE LANÇAMENTO IMOBILIÁRIO -->
+      <div id="aba-lancamento" class="hidden space-y-4">
+        <div class="bg-gradient-to-r from-[#0f1f17] to-[#163326] rounded-2xl border border-emerald-900/60 p-6 text-white space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">LANÇAMENTO EXCLUSIVO ULTRA & CASANOVA</span>
+              <h3 class="text-xl font-black pt-1">Reserva Tangará Loteamento Fechado</h3>
+              <p class="text-xs text-slate-300">Tangará da Serra/MT • RI: R-04-78.910 • Financiamento Associativo Caixa</p>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-300">VGV Total</div>
+              <div class="text-xl font-black text-amber-300 mono">R$ 85.000.000,00</div>
+              <div class="text-[11px] text-emerald-400 font-bold">VSO 73.3% (132 / 180 Lotes)</div>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-bold text-slate-800 flex items-center justify-between pb-3">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-city text-emerald-600"></i> Topologia Comercial de Lançamento (Ultra Construtora, Casanova Imóveis, Corretores CRECI, Lotes, Caixa e MGM)
+            </div>
+            <span class="text-[11px] text-slate-500">12 nós interligados</span>
+          </div>
+          <div id="grafo-lancamento-container" style="height: 480px; background: radial-gradient(circle at center, #13271f 0%, #0a1711 100%); border-radius: 12px;"></div>
+        </div>
+      </div>
+
+      <!-- ABA: BENS PATRIMONIAIS & OSINT -->
+      <div id="aba-bens-osint" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Veículos -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-car-side text-teal-600"></i> Veículos (Senatran / Renavam / FIPE / Renajud / SNG B3)
+            </h4>
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1 text-xs">
+              <div class="flex justify-between font-bold text-slate-800"><span>TOYOTA HILUX CD SRX 4X4 2.8 DIESEL AUT.</span><span class="mono">R$ 295.400,00</span></div>
+              <div class="flex justify-between text-slate-500"><span>Placa: RHO-9B21 • Renavam: 11849201948</span><span>Ano: 2023/2023</span></div>
+              <div class="pt-1 flex gap-2 text-[10px]">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Sem Bloqueio Renajud</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold">SNG: Alienação Fiduciária Banco Toyota</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Propriedades Rurais -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-tractor text-emerald-600"></i> Imóveis Rurais (CAR / SICAR / Sema-MT / INCRA)
+            </h4>
+            <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-1 text-xs">
+              <div class="flex justify-between font-bold text-slate-800"><span>FAZENDA VALE DO RIO VERDE</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">ATIVO</span></div>
+              <div class="flex justify-between text-slate-500"><span>Tangará da Serra/MT</span><span>Área Total: 1.480,50 ha</span></div>
+              <div class="text-[11px] mono text-slate-500 truncate">CAR: MT-5107925-8B29.C4F1.928A</div>
+            </div>
+          </div>
+
+          <!-- Bens de Alto Padrão -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-plane-up text-indigo-600"></i> Aeronaves ANAC (RAB) & Embarcações Marinha (SISGEMB)
+            </h4>
+            <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-1 text-xs">
+              <div class="flex justify-between font-bold text-indigo-950"><span>BEECHCRAFT KING AIR B200</span><span class="mono font-bold">PT-WKY</span></div>
+              <div class="text-slate-600">Ano: 2018 • Operação: TPP (Privada) • Situação: <span class="font-bold text-emerald-700">Aeronavegável</span></div>
+            </div>
+          </div>
+
+          <!-- OSINT Mídias Sociais -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-hashtag text-purple-600"></i> Inteligência OSINT & Mídias Sociais
+            </h4>
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between items-center"><span class="font-semibold text-slate-700">Score de Presença Digital:</span><span class="mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">88/100</span></div>
+              <div class="flex justify-between text-slate-600"><span>LinkedIn: +500 conexões corporativas</span><span class="font-bold text-blue-700">Verificado</span></div>
+              <div class="flex justify-between text-slate-600"><span>Instagram: @rodrigokytto (14.2k seg.)</span><span class="font-bold text-pink-700">Verificado</span></div>
+              <div class="p-2 rounded bg-slate-50 text-[11px] text-slate-600">Lifestyle patrimonial condizente com alta solvência para aquisição de imóveis de médio/alto padrão.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- ABA 4: VALIDAÇÃO DAS INTEGRAÇÕES -->
       <div id="aba-integracoes" class="hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-900">26 Integrações Homologadas em Produção</h3>
+            <h3 class="text-base font-bold text-slate-900">34 Integrações Homologadas em Produção</h3>
             <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">100% OPERACIONAIS</span>
           </div>
           <div class="text-xs text-slate-600">
-            Todas as fontes governamentais (Receita Federal, CGU, TSE, INSS, PGFN), birôs de crédito (Serasa, SPC, Boa Vista, Quod, CENPROT, CNDT TST), modelos de IA Gemini 2.5 Flash e Carteira Digital operando sob o CNPJ oficial 53.338.003/0001-04 (PATRICIA FERRARI PAULINO GONCALVES).
+            Todas as fontes governamentais (Receita Federal, CGU, TSE, INSS, PGFN), birôs de crédito (Serasa, SPC, Boa Vista, Quod, CENPROT, CNDT TST), bases veiculares Senatran/Renavam/FIPE/Renajud/SNG B3, ambientais CAR/SICAR/Sema-MT/INCRA, aeronaves ANAC, embarcações Marinha, redes sociais OSINT (LinkedIn, Instagram, TikTok, X, YouTube), topologia de lançamentos Ultra & Casanova, modelos de IA Gemini 2.5 Flash e Carteira Digital operando sob o CNPJ oficial 53.338.003/0001-04 (PATRICIA FERRARI PAULINO GONCALVES).
           </div>
         </div>
       </div>
@@ -426,13 +515,15 @@
 
   <script>
     let network = null;
+    let networkLancamento = null;
 
     document.addEventListener('DOMContentLoaded', () => {
       initGraph();
+      initLancamentoGraph();
     });
 
     function alternarAba(abaId) {
-      ['aba-dossie', 'aba-grafo', 'aba-bureaus', 'aba-integracoes'].forEach(id => {
+      ['aba-dossie', 'aba-grafo', 'aba-lancamento', 'aba-bens-osint', 'aba-bureaus', 'aba-integracoes'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
         const btn = document.getElementById('tab-btn-' + id.replace('aba-', ''));
         if (btn) btn.className = 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2';
@@ -441,6 +532,7 @@
       const btnAtivo = document.getElementById('tab-btn-' + abaId.replace('aba-', ''));
       if (btnAtivo) btnAtivo.className = 'py-3 border-b-2 border-emerald-600 text-emerald-700 flex items-center gap-2';
       if (abaId === 'aba-grafo' && network) setTimeout(() => network.fit(), 100);
+      if (abaId === 'aba-lancamento' && networkLancamento) setTimeout(() => networkLancamento.fit(), 100);
     }
 
     function setQuery(q) {
@@ -469,6 +561,33 @@
         { from: '1', to: '6', label: 'Beneficiário' }
       ]);
       network = new vis.Network(container, { nodes, edges }, {
+        physics: { solver: 'forceAtlas2Based' }
+      });
+    }
+
+    function initLancamentoGraph() {
+      const container = document.getElementById('grafo-lancamento-container');
+      if (!container) return;
+      const nodes = new vis.DataSet([
+        { id: '1', label: 'Reserva Tangará (VGV R$ 85M)', shape: 'box', color: '#10b981', font: { color: '#fff' } },
+        { id: '2', label: 'Ultra Incorporadora', shape: 'box', color: '#1e3a8a', font: { color: '#fff' } },
+        { id: '3', label: 'Casanova Imóveis', shape: 'box', color: '#0f766e', font: { color: '#fff' } },
+        { id: '4', label: 'Carlos Silva (CRECI)', color: '#f59e0b', font: { color: '#fff' } },
+        { id: '5', label: 'Lote C-10 (Vendido)', color: '#10b981', font: { color: '#fff' } },
+        { id: '6', label: 'Lote C-12 (Em Análise)', color: '#f59e0b', font: { color: '#fff' } },
+        { id: '7', label: 'Rodrigo Gonçalves (Proponente)', shape: 'box', color: '#10b981', font: { color: '#fff' } },
+        { id: '8', label: 'Caixa Econômica (Crédito)', shape: 'box', color: '#0284c7', font: { color: '#fff' } }
+      ]);
+      const edges = new vis.DataSet([
+        { from: '2', to: '1', label: 'Desenvolvimento' },
+        { from: '3', to: '1', label: 'Vendas Exclusivas' },
+        { from: '3', to: '4', label: 'Coordenação' },
+        { from: '4', to: '5', label: 'Vendido' },
+        { from: '4', to: '6', label: 'Negociação' },
+        { from: '7', to: '6', label: 'Proposta' },
+        { from: '8', to: '7', label: 'Financiamento Aprovado' }
+      ]);
+      networkLancamento = new vis.Network(container, { nodes, edges }, {
         physics: { solver: 'forceAtlas2Based' }
       });
     }

@@ -1,5 +1,5 @@
-import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
+import { PDFDocument } from "pdf-lib";
 import { gerarDossiePdf } from "./pdf-exporter.ts";
 import { ServicoConsulta360 } from "./servico.ts";
 

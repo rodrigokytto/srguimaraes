@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
 import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
+import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
 
 describe("GatewayBureausCreditos - Carga de Créditos e Conectores Gratuitos", () => {
   const gateway = new GatewayBureausCreditos();

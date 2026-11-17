@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { detectarBandeiraCartao, GerenciadorCarteiraDigital, validarNumeroCartaoLuhn } from "./carteira-digital.ts";
+import {
+  GerenciadorCarteiraDigital,
+  validarNumeroCartaoLuhn,
+  detectarBandeiraCartao,
+} from "./carteira-digital.ts";
 import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
 
 describe("GerenciadorCarteiraDigital - Opções 1, 2 e 3 (Cartões, PIX e Carga de Créditos)", () => {
@@ -58,7 +62,7 @@ describe("GerenciadorCarteiraDigital - Opções 1, 2 e 3 (Cartões, PIX e Carga 
           mesExpiracao: 1,
           anoExpiracao: 2020,
           cvv: "123",
-        }),
+        })
       ).rejects.toThrow("Data de expiração do cartão já está vencida");
     });
 
@@ -115,7 +119,7 @@ describe("GerenciadorCarteiraDigital - Opções 1, 2 e 3 (Cartões, PIX e Carga 
       expect(() =>
         wallet.cadastrarChavePix({
           chave: "chave-completamente-invalida-sem-formato",
-        }),
+        })
       ).toThrow("Chave PIX inválida");
     });
   });

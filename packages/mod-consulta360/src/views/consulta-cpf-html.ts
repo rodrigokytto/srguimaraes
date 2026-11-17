@@ -187,9 +187,17 @@ export function renderizarHtmlConsultaCpf(): string {
               <i class="fa-solid fa-wallet w-4 text-center text-emerald-400"></i>
               <span>Carteira & Créditos</span>
             </a>
+            <a href="javascript:void(0)" onclick="alternarAba('aba-lancamento')" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-solid fa-layer-group w-4 text-center text-amber-400"></i>
+              <span>Rede de Lançamentos</span>
+            </a>
+            <a href="javascript:void(0)" onclick="alternarAba('aba-bens-osint')" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-solid fa-car-side w-4 text-center text-teal-400"></i>
+              <span>Bens, Veículos & OSINT</span>
+            </a>
             <button onclick="executarValidacaoTodasIntegracoes()" class="w-full text-left flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
               <i class="fa-solid fa-circle-check w-4 text-center text-blue-400"></i>
-              <span>Validar 26 Integrações</span>
+              <span>Validar 34 Integrações</span>
             </button>
             <a href="#auditoria-lgpd" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
               <i class="fa-solid fa-lock w-4 text-center text-amber-400"></i>
@@ -478,6 +486,12 @@ export function renderizarHtmlConsultaCpf(): string {
           <button onclick="alternarAba('aba-grafo')" id="tab-btn-grafo" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
             <i class="fa-solid fa-diagram-project text-indigo-600"></i> Grafo de Relacionamento Completo
           </button>
+          <button onclick="alternarAba('aba-lancamento')" id="tab-btn-lancamento" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-layer-group text-amber-600"></i> Rede de Lançamento Imobiliário
+          </button>
+          <button onclick="alternarAba('aba-bens-osint')" id="tab-btn-bens-osint" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-car-side text-teal-600"></i> Bens, Veículos & OSINT
+          </button>
           <button onclick="alternarAba('aba-bureaus')" id="tab-btn-bureaus" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
             <i class="fa-solid fa-building-columns text-blue-600"></i> Bureaus de Crédito & Dívidas
           </button>
@@ -485,7 +499,7 @@ export function renderizarHtmlConsultaCpf(): string {
             <i class="fa-solid fa-wand-magic-sparkles text-purple-600"></i> Pareceres de IA Google Gemini
           </button>
           <button onclick="alternarAba('aba-integracoes')" id="tab-btn-integracoes" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-network-wired text-emerald-600"></i> Diagnóstico das 26 Integrações
+            <i class="fa-solid fa-network-wired text-emerald-600"></i> Diagnóstico das 34 Integrações
           </button>
         </div>
 
@@ -740,6 +754,276 @@ export function renderizarHtmlConsultaCpf(): string {
 
         </div>
 
+        <!-- ========================================== -->
+        <!-- ABA: REDE DE LANÇAMENTO IMOBILIÁRIO -->
+        <!-- ========================================== -->
+        <div id="aba-lancamento" class="hidden space-y-6">
+          
+          <!-- Banner Superior do Lançamento -->
+          <div class="bg-gradient-to-r from-[#0f1f17] via-[#163326] to-[#0f291e] rounded-2xl border border-emerald-900/60 p-6 text-white shadow-lg space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-emerald-800/40 pb-4">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase tracking-wider">
+                    Lançamento Exclusivo Ultra & Casanova
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    Obras 78.5%
+                  </span>
+                </div>
+                <h2 class="text-xl md:text-2xl font-black tracking-tight" id="lancamento-titulo">Reserva Tangará Loteamento Fechado</h2>
+                <p class="text-xs text-slate-300 flex flex-wrap items-center gap-2">
+                  <span><i class="fa-solid fa-location-dot text-emerald-400"></i> Tangará da Serra/MT</span>
+                  <span>•</span>
+                  <span><i class="fa-solid fa-building text-blue-400"></i> Incorporadora: Ultra S.A.</span>
+                  <span>•</span>
+                  <span><i class="fa-solid fa-store text-emerald-400"></i> Comercialização: Casanova Imóveis (Kytto)</span>
+                  <span>•</span>
+                  <span><i class="fa-solid fa-stamp text-amber-400"></i> RI: R-04-78.910 (1º Ofício)</span>
+                </p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="alternarVisaoLancamento('grafo')" id="btn-visao-grafo-lanc" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+                  <i class="fa-solid fa-diagram-project"></i> Topologia em Grafo
+                </button>
+                <button onclick="alternarVisaoLancamento('tabela')" id="btn-visao-tabela-lanc" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-table-cells"></i> Mapa de Lotes
+                </button>
+              </div>
+            </div>
+
+            <!-- 5 KPIs do Lançamento -->
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-3 pt-1">
+              <div class="bg-black/25 backdrop-blur rounded-xl p-3 border border-emerald-700/30">
+                <span class="text-[11px] text-slate-300 block">VGV Total:</span>
+                <span class="text-lg font-black text-amber-300 mono" id="kpi-lanc-vgv">R$ 85.000.000</span>
+              </div>
+              <div class="bg-black/25 backdrop-blur rounded-xl p-3 border border-emerald-700/30">
+                <span class="text-[11px] text-slate-300 block">VSO (Vendas):</span>
+                <span class="text-lg font-black text-emerald-300 mono" id="kpi-lanc-vso">73.3% (132/180)</span>
+              </div>
+              <div class="bg-black/25 backdrop-blur rounded-xl p-3 border border-emerald-700/30">
+                <span class="text-[11px] text-slate-300 block">VGV Vendido:</span>
+                <span class="text-lg font-black text-white mono" id="kpi-lanc-vendido">R$ 62.304.000</span>
+              </div>
+              <div class="bg-black/25 backdrop-blur rounded-xl p-3 border border-emerald-700/30">
+                <span class="text-[11px] text-slate-300 block">Aprovação Caixa:</span>
+                <span class="text-lg font-black text-blue-300 mono" id="kpi-lanc-caixa">88.5% (18 Prop.)</span>
+              </div>
+              <div class="bg-black/25 backdrop-blur rounded-xl p-3 border border-emerald-700/30">
+                <span class="text-[11px] text-slate-300 block">Top Corretor:</span>
+                <span class="text-sm font-bold text-amber-200 truncate block" id="kpi-lanc-corretor">Carlos Silva (CRECI 12.450)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Container do Grafo Interativo da Rede de Lançamento -->
+          <div id="container-grafo-lancamento" class="space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="text-slate-500 font-semibold">Filtros de Rede:</span>
+                <button onclick="filtrarGrafoLancamento('todos')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-medium">Todos</button>
+                <button onclick="filtrarGrafoLancamento('incorporadora')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-medium">Ultra & Casanova</button>
+                <button onclick="filtrarGrafoLancamento('corretores')" class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 font-medium">Corretores CRECI</button>
+                <button onclick="filtrarGrafoLancamento('lotes')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">Lotes & Quadras</button>
+                <button onclick="filtrarGrafoLancamento('comprador')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-medium">Proponente & Caixa</button>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <button onclick="zoomGrafoLanc(1.2)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 font-bold"><i class="fa-solid fa-plus"></i></button>
+                <button onclick="zoomGrafoLanc(0.8)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 font-bold"><i class="fa-solid fa-minus"></i></button>
+                <button onclick="fitGrafoLanc()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 font-bold"><i class="fa-solid fa-crosshairs"></i></button>
+              </div>
+            </div>
+
+            <!-- Canvas Vis.js da Rede de Lançamento -->
+            <div class="relative rounded-2xl overflow-hidden border border-slate-300 shadow-md">
+              <div id="grafo-lancamento-canvas" style="width: 100%; height: 580px; background: radial-gradient(circle at center, #13271f 0%, #0a1711 100%);"></div>
+              
+              <!-- Legenda Flutuante -->
+              <div class="absolute bottom-4 left-4 bg-slate-900/90 backdrop-blur border border-slate-700 rounded-xl p-3 text-[11px] text-slate-300 space-y-1 shadow-xl hidden sm:block">
+                <div class="font-bold text-white mb-1">Topologia de Lançamento:</div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-600"></span> <span>Empreendimento / Reserva Tangará</span></div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#1e3a8a]"></span> <span>Ultra Incorporadora & Construtora</span></div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#0f766e]"></span> <span>Casanova Imóveis (Coordenação Comercial)</span></div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> <span>Corretores Líderes CRECI</span></div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> <span>Lotes Vendidos / Reservados</span></div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-sky-500"></span> <span>Correspondente Caixa Econômica</span></div>
+                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-rose-500"></span> <span>Indicações Familiares (MGM)</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabela de Lotes e Propostas -->
+          <div id="container-tabela-lancamento" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h3 class="text-base font-bold text-slate-900">Mapeamento de Unidades e Propostas</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50 text-slate-500 font-semibold">
+                    <th class="py-2.5 px-3">Unidade / Lote</th>
+                    <th class="py-2.5 px-3">Área (m²)</th>
+                    <th class="py-2.5 px-3">Valor Tabela</th>
+                    <th class="py-2.5 px-3">Status</th>
+                    <th class="py-2.5 px-3">Corretor / Vendas</th>
+                    <th class="py-2.5 px-3">Financiamento</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold">Quadra C • Lote 12</td><td class="py-2.5 px-3">450 m²</td><td class="py-2.5 px-3 mono font-bold">R$ 520.000,00</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">EM ANÁLISE</span></td><td class="py-2.5 px-3">Carlos Eduardo Silva</td><td class="py-2.5 px-3 font-medium text-emerald-700">Caixa Aprovado</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold">Quadra C • Lote 10</td><td class="py-2.5 px-3">450 m²</td><td class="py-2.5 px-3 mono font-bold">R$ 490.000,00</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">VENDIDO</span></td><td class="py-2.5 px-3">Carlos Eduardo Silva</td><td class="py-2.5 px-3 font-medium text-slate-600">Quitado</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold">Quadra C • Lote 11</td><td class="py-2.5 px-3">450 m²</td><td class="py-2.5 px-3 mono font-bold">R$ 490.000,00</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">VENDIDO</span></td><td class="py-2.5 px-3">Juliana Mendes Rossi</td><td class="py-2.5 px-3 font-medium text-emerald-700">Caixa SBPE</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold">Quadra C • Lote 13</td><td class="py-2.5 px-3">510 m²</td><td class="py-2.5 px-3 mono font-bold">R$ 580.000,00</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">RESERVADO</span></td><td class="py-2.5 px-3">Marcos Paulo Antunes</td><td class="py-2.5 px-3 font-medium text-slate-600">Em análise FGTS</td></tr>
+                  <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold">Quadra C • Lote 14</td><td class="py-2.5 px-3">450 m²</td><td class="py-2.5 px-3 mono font-bold">R$ 495.000,00</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800">DISPONÍVEL</span></td><td class="py-2.5 px-3">Casanova Plantão</td><td class="py-2.5 px-3 font-medium text-slate-500">Direto / Bancário</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- ABA: BENS, VEÍCULOS & INTELIGÊNCIA OSINT -->
+        <!-- ========================================== -->
+        <div id="aba-bens-osint" class="hidden space-y-6">
+
+          <!-- 1. VEÍCULOS DETALHADOS (SENATRAN / RENAVAM / FIPE / RENAJUD / SNG) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-car-side text-teal-600 text-base"></i>
+                <h3 class="text-base font-bold text-slate-900">Veículos Registrados (Senatran / Renavam / FIPE / Renajud / SNG B3)</h3>
+              </div>
+              <span id="badge-total-veiculos" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800 border border-teal-200">
+                Veículos Identificados
+              </span>
+            </div>
+            <div id="lista-veiculos-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Inserido dinamicamente via JS -->
+            </div>
+          </div>
+
+          <!-- 2. PROPRIEDADES RURAIS & FAZENDAS (CAR / SICAR / SEMA-MT / INCRA SIGEF) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-tractor text-emerald-600 text-base"></i>
+                <h3 class="text-base font-bold text-slate-900">Imóveis Rurais & Fazendas (CAR / SICAR / Sema-MT / INCRA SIGEF)</h3>
+              </div>
+              <span id="badge-total-rurais" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                Imóveis Rurais
+              </span>
+            </div>
+            <div id="lista-rurais-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Inserido dinamicamente via JS -->
+            </div>
+          </div>
+
+          <!-- 3. AERONAVES ANAC (RAB) & EMBARCAÇÕES MARINHA (SISGEMB) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-plane-up text-indigo-600 text-base"></i>
+                <h3 class="text-base font-bold text-slate-900">Aeronaves ANAC (RAB) & Embarcações Marinha (SISGEMB)</h3>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                Bens Especiais de Alto Padrão
+              </span>
+            </div>
+            <div id="lista-aeronaves-embarcacoes-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Inserido dinamicamente via JS -->
+            </div>
+          </div>
+
+          <!-- 4. INTELIGÊNCIA OSINT & MÍDIAS SOCIAIS -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i class="fa-solid fa-hashtag text-purple-600"></i>
+                  Inteligência OSINT, Pegada Digital & Mídias Sociais
+                </h3>
+                <p class="text-xs text-slate-500">Varredura e validação cruzada em LinkedIn, Instagram, TikTok, X/Twitter e YouTube.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="px-3 py-1 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-800 font-bold flex items-center gap-1.5">
+                  <span>Score Digital:</span>
+                  <span id="osint-score-presenca" class="mono text-sm text-purple-700">88/100</span>
+                </div>
+                <span id="osint-badge-exposicao" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                  ALTA EXPOSIÇÃO
+                </span>
+              </div>
+            </div>
+
+            <!-- Grid de Redes Sociais -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              
+              <!-- Card LinkedIn -->
+              <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/40 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2 text-sm font-bold text-blue-900">
+                    <i class="fa-brands fa-linkedin text-blue-600 text-lg"></i>
+                    <span>LinkedIn</span>
+                  </div>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold" id="osint-linkedin-status">IDENTIFICADO</span>
+                </div>
+                <div class="space-y-1 text-xs">
+                  <div class="font-bold text-slate-900 truncate" id="osint-linkedin-headline">Diretor de Tecnologia & Imóveis</div>
+                  <div class="text-slate-600 truncate" id="osint-linkedin-empresa">Kytto Tecnologia / Casa Nova</div>
+                  <div class="text-[11px] text-blue-700 mono font-semibold" id="osint-linkedin-conexoes">+500 conexões de alto nível</div>
+                </div>
+              </div>
+
+              <!-- Card Instagram -->
+              <div class="p-4 rounded-xl border border-pink-200 bg-pink-50/40 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2 text-sm font-bold text-pink-900">
+                    <i class="fa-brands fa-instagram text-pink-600 text-lg"></i>
+                    <span>Instagram</span>
+                  </div>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-100 text-pink-800 font-bold" id="osint-instagram-status">IDENTIFICADO</span>
+                </div>
+                <div class="space-y-1 text-xs">
+                  <div class="font-bold text-slate-900 mono" id="osint-instagram-user">@rodrigokytto</div>
+                  <div class="text-slate-600" id="osint-instagram-seguidores">14.200 seguidores • 820 posts</div>
+                  <div class="text-[11px] text-pink-700 font-semibold" id="osint-instagram-lifestyle">Sinais: Viagens, Veículos, Lançamentos</div>
+                </div>
+              </div>
+
+              <!-- Card TikTok / X / YouTube -->
+              <div class="p-4 rounded-xl border border-purple-200 bg-purple-50/40 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2 text-sm font-bold text-purple-900">
+                    <i class="fa-brands fa-tiktok text-slate-900 text-lg"></i>
+                    <i class="fa-brands fa-x-twitter text-slate-900 text-lg"></i>
+                    <i class="fa-brands fa-youtube text-red-600 text-lg"></i>
+                    <span>Multimídia & Vídeo</span>
+                  </div>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold">ATIVO</span>
+                </div>
+                <div class="space-y-1 text-xs">
+                  <div class="text-slate-700" id="osint-tiktok-metricas">TikTok: 28.400 curtidas</div>
+                  <div class="text-slate-700" id="osint-youtube-metricas">YouTube: Canal Imobiliário & Inovação</div>
+                  <div class="text-slate-700" id="osint-twitter-metricas">X / Twitter: Verificado</div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Síntese Comportamental OSINT -->
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 text-xs">
+              <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-fingerprint text-purple-600"></i> Síntese Comportamental & Lifestyle Patrimonial:
+              </span>
+              <p class="text-slate-600 leading-relaxed" id="osint-sintese-texto">
+                Perfil de alta reputação e pegada digital profissional consolidada. Atuação destacada no mercado imobiliário e corporativo. Ausência de exposição negativa em redes sociais. Consistência patrimonial confirmada com veículos e imóveis.
+              </p>
+            </div>
+
+          </div>
+
+        </div>
+
         <!-- ABA 3: BUREAUS DE CRÉDITO & DÍVIDAS -->
         <div id="aba-bureaus" class="hidden space-y-6">
           <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
@@ -925,7 +1209,9 @@ export function renderizarHtmlConsultaCpf(): string {
   <!-- ========================================== -->
   <script>
     let redeGrafo = null;
+    let redeGrafoLancamento = null;
     let dadosGrafoGlobais = null;
+    let dadosGrafoLancamentoGlobais = null;
     let noSelecionadoAtual = null;
     let modoBuscaAtual = 'cpf';
     let fisicaAtiva = true;
@@ -934,6 +1220,7 @@ export function renderizarHtmlConsultaCpf(): string {
     document.addEventListener('DOMContentLoaded', () => {
       carregarSaldoCarteira();
       inicializarGrafoDemo();
+      inicializarGrafoLancamentoDemo();
       executarValidacaoTodasIntegracoes();
     });
 
@@ -969,7 +1256,7 @@ export function renderizarHtmlConsultaCpf(): string {
 
     // Alternar Abas
     function alternarAba(abaId) {
-      ['aba-dossie', 'aba-grafo', 'aba-bureaus', 'aba-ia', 'aba-integracoes'].forEach(id => {
+      ['aba-dossie', 'aba-grafo', 'aba-lancamento', 'aba-bens-osint', 'aba-bureaus', 'aba-ia', 'aba-integracoes'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
         const btn = document.getElementById('tab-btn-' + id.replace('aba-', ''));
         if (btn) {
@@ -986,6 +1273,11 @@ export function renderizarHtmlConsultaCpf(): string {
       if (abaId === 'aba-grafo' && redeGrafo) {
         setTimeout(() => {
           redeGrafo.fit();
+        }, 100);
+      }
+      if (abaId === 'aba-lancamento' && redeGrafoLancamento) {
+        setTimeout(() => {
+          redeGrafoLancamento.fit();
         }, 100);
       }
     }
@@ -1093,6 +1385,120 @@ export function renderizarHtmlConsultaCpf(): string {
       // IA Gemini
       if (dossie.sinteseIaGcp) {
         document.getElementById('ia-sintese-texto').innerText = dossie.sinteseIaGcp.resumoExecutivoDiligencia;
+      }
+
+      // BENS PATRIMONIAIS (Veículos, CAR, Aeronaves, Embarcações)
+      if (dossie.patrimonioVeiculosEBens) {
+        const bens = dossie.patrimonioVeiculosEBens;
+        
+        // Veículos Senatran / Renavam / FIPE / Renajud / SNG
+        const badgeVeic = document.getElementById('badge-total-veiculos');
+        if (badgeVeic) badgeVeic.innerText = (bens.veiculos ? bens.veiculos.length : 0) + ' Veículos Identificados';
+        const listaVeic = document.getElementById('lista-veiculos-container');
+        if (listaVeic && bens.veiculos && bens.veiculos.length > 0) {
+          listaVeic.innerHTML = bens.veiculos.map(v => \`
+            <div class="p-4 rounded-xl border \${v.bloqueioJudicialRenajud ? 'border-red-200 bg-red-50/40' : 'border-slate-200 bg-slate-50/60'} space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-black text-slate-900 text-sm">\${v.marcaModelo}</span>
+                <span class="mono px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-xs font-bold">\${v.placa}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs text-slate-600">
+                <div><span class="text-slate-400">Renavam:</span> <span class="mono font-semibold">\${v.renavam}</span></div>
+                <div><span class="text-slate-400">Ano:</span> <span class="font-semibold">\${v.anoFabricacao}/\${v.anoModelo}</span></div>
+                <div><span class="text-slate-400">FIPE:</span> <span class="mono font-bold text-emerald-700">\${v.valorFipeReais.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span></div>
+                <div><span class="text-slate-400">Combustível:</span> <span class="font-semibold">\${v.combustivel}</span></div>
+              </div>
+              <div class="pt-1 flex flex-wrap gap-1.5 text-[10px]">
+                <span class="px-2 py-0.5 rounded-full font-bold \${v.bloqueioJudicialRenajud ? 'bg-red-100 text-red-800 border border-red-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}">
+                  <i class="fa-solid \${v.bloqueioJudicialRenajud ? 'fa-triangle-exclamation' : 'fa-circle-check'}"></i> \${v.bloqueioJudicialRenajud ? 'RENAJUD: ' + v.tipoBloqueioRenajud : 'Sem Bloqueio Renajud'}
+                </span>
+                <span class="px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                  SNG/B3: \${v.gravameFinanceiroSng}
+                </span>
+              </div>
+            </div>
+          \`).join('');
+        }
+
+        // Imóveis Rurais CAR / SICAR / Sema-MT / INCRA
+        const badgeCar = document.getElementById('badge-total-rurais');
+        if (badgeCar) badgeCar.innerText = (bens.imoveisRurais ? bens.imoveisRurais.length : 0) + ' Imóveis Rurais';
+        const listaRurais = document.getElementById('lista-rurais-container');
+        if (listaRurais && bens.imoveisRurais && bens.imoveisRurais.length > 0) {
+          listaRurais.innerHTML = bens.imoveisRurais.map(r => \`
+            <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/30 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-black text-slate-900 text-sm">\${r.denominacaoImovel}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">\${r.situacaoCar}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs text-slate-600">
+                <div><span class="text-slate-400">Município/UF:</span> <span class="font-semibold">\${r.municipio}/\${r.uf}</span></div>
+                <div><span class="text-slate-400">Área Total:</span> <span class="font-bold text-slate-800">\${r.areaTotalHectares.toFixed(1)} ha</span></div>
+                <div><span class="text-slate-400">Reserva Legal:</span> <span class="font-semibold">\${r.reservaLegalHectares.toFixed(1)} ha</span></div>
+                <div><span class="text-slate-400">Módulos Fiscais:</span> <span class="font-semibold">\${r.modulosFiscais}</span></div>
+              </div>
+              <div class="pt-1 text-[11px] mono text-slate-500 truncate">CAR: \${r.codigoCar}</div>
+            </div>
+          \`).join('');
+        }
+
+        // Aeronaves & Embarcações
+        const listaAeroEmb = document.getElementById('lista-aeronaves-embarcacoes-container');
+        if (listaAeroEmb) {
+          let cards = [];
+          if (bens.aeronaves) {
+            bens.aeronaves.forEach(a => {
+              cards.push(\`
+                <div class="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-indigo-950 text-sm"><i class="fa-solid fa-plane text-indigo-600"></i> \${a.fabricanteModelo}</span>
+                    <span class="mono px-2 py-0.5 rounded bg-indigo-200 text-indigo-900 text-xs font-bold">\${a.matriculaRab}</span>
+                  </div>
+                  <div class="text-xs text-slate-600 space-y-0.5">
+                    <div><span class="text-slate-400">Ano:</span> \${a.anoFabricacao} • <span class="text-slate-400">Operação:</span> \${a.tipoOperacao}</div>
+                    <div><span class="text-slate-400">Situação:</span> <span class="font-semibold text-emerald-700">\${a.situacaoAeronavegabilidade}</span></div>
+                  </div>
+                </div>
+              \`);
+            });
+          }
+          if (bens.embarcacoes) {
+            bens.embarcacoes.forEach(e => {
+              cards.push(\`
+                <div class="p-4 rounded-xl border border-teal-200 bg-teal-50/40 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-teal-950 text-sm"><i class="fa-solid fa-ship text-teal-600"></i> \${e.nomeEmbarcacao}</span>
+                    <span class="mono px-2 py-0.5 rounded bg-teal-200 text-teal-900 text-xs font-bold">\${e.inscricaoMarinha}</span>
+                  </div>
+                  <div class="text-xs text-slate-600 space-y-0.5">
+                    <div><span class="text-slate-400">Tipo:</span> \${e.tipoEmbarcacao} • \${e.comprimentoTotalMetros}m</div>
+                    <div><span class="text-slate-400">Porto de Inscrição:</span> <span class="font-semibold">\${e.portoInscricao}</span></div>
+                  </div>
+                </div>
+              \`);
+            });
+          }
+          listaAeroEmb.innerHTML = cards.length > 0 ? cards.join('') : '<div class="text-xs text-slate-400 col-span-2 py-3 text-center">Nenhuma aeronave ou embarcação de grande porte registrada sob este titular.</div>';
+        }
+      }
+
+      // INTELIGÊNCIA OSINT & MÍDIAS SOCIAIS
+      if (dossie.inteligenciaDigitalOsint) {
+        const osint = dossie.inteligenciaDigitalOsint;
+        if (document.getElementById('osint-score-presenca')) document.getElementById('osint-score-presenca').innerText = osint.scorePresencaDigital + '/100';
+        if (document.getElementById('osint-badge-exposicao')) document.getElementById('osint-badge-exposicao').innerText = osint.nivelExposicaoPublica;
+        if (document.getElementById('osint-sintese-texto')) document.getElementById('osint-sintese-texto').innerText = osint.analiseEstiloVidaPatrimonial;
+      }
+
+      // REDE DE LANÇAMENTO IMOBILIÁRIO
+      if (dossie.redeLancamentoGrafo) {
+        const m = dossie.redeLancamentoGrafo.metricasLancamento;
+        if (document.getElementById('kpi-lanc-vgv')) document.getElementById('kpi-lanc-vgv').innerText = m.vgvTotalReais.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        if (document.getElementById('kpi-lanc-vso')) document.getElementById('kpi-lanc-vso').innerText = m.vsoPercentual.toFixed(1) + '% (' + m.unidadesVendidas + '/' + m.totalUnidades + ')';
+        if (document.getElementById('kpi-lanc-vendido')) document.getElementById('kpi-lanc-vendido').innerText = m.vgvVendidoReais.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        if (document.getElementById('kpi-lanc-caixa')) document.getElementById('kpi-lanc-caixa').innerText = m.indiceAprovacaoCaixaPercentual.toFixed(1) + '% (' + m.propostasCaixaAprovadas + ' Prop.)';
+        if (document.getElementById('kpi-lanc-corretor')) document.getElementById('kpi-lanc-corretor').innerText = m.corretorTopVendas;
+        renderizarGrafoLancamento(dossie.redeLancamentoGrafo);
       }
 
       // Renderizar Grafo
@@ -1260,7 +1666,7 @@ export function renderizarHtmlConsultaCpf(): string {
 
     function consultarDocumentoDoNo() {
       if (!noSelecionadoAtual) return;
-      const doc = noSelecionadoAtual.documentoOuReferencia || noSelecionadoAtual.id.replace(/D/g, '');
+      const doc = noSelecionadoAtual.documentoOuReferencia || noSelecionadoAtual.id.replace(/\D/g, '');
       if (doc && (doc.length === 11 || doc.length === 14)) {
         if (doc.length === 14) {
           aplicarExemplo(doc, 'cnpj');
@@ -1320,6 +1726,149 @@ export function renderizarHtmlConsultaCpf(): string {
         nos: nosFiltrados,
         arestas: arestasFiltradas,
         metricas: dadosGrafoGlobais.metricas
+      });
+    }
+
+    // Alternar Visão da Rede de Lançamento (Grafo x Tabela de Lotes)
+    function alternarVisaoLancamento(visao) {
+      const contGrafo = document.getElementById('container-grafo-lancamento');
+      const contTabela = document.getElementById('container-tabela-lancamento');
+      const btnGrafo = document.getElementById('btn-visao-grafo-lanc');
+      const btnTabela = document.getElementById('btn-visao-tabela-lanc');
+
+      if (visao === 'grafo') {
+        contGrafo.classList.remove('hidden');
+        contTabela.classList.add('hidden');
+        btnGrafo.className = 'px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition';
+        btnTabela.className = 'px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition';
+        if (redeGrafoLancamento) {
+          setTimeout(() => { redeGrafoLancamento.fit(); }, 50);
+        }
+      } else {
+        contGrafo.classList.add('hidden');
+        contTabela.classList.remove('hidden');
+        btnGrafo.className = 'px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition';
+        btnTabela.className = 'px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition';
+      }
+    }
+
+    // Controles de Câmera da Rede de Lançamento
+    function zoomGrafoLanc(fator) {
+      if (redeGrafoLancamento) {
+        const scale = redeGrafoLancamento.getScale();
+        redeGrafoLancamento.moveTo({ scale: scale * fator });
+      }
+    }
+
+    function fitGrafoLanc() {
+      if (redeGrafoLancamento) redeGrafoLancamento.fit();
+    }
+
+    // Inicializa Grafo Demo da Rede de Lançamento
+    function inicializarGrafoLancamentoDemo() {
+      const demoLanc = {
+        nos: [
+          { id: 'emp-tangara', rotulo: 'RESERVA TANGARÁ (VGV R$ 85M)', tipo: 'empreendimento', categoria: 'empreendimento', corHex: '#10b981', shape: 'box', grauDistancia: 0 },
+          { id: 'inc-ultra', rotulo: 'ULTRA INCORPORADORA & CONSTRUTORA', tipo: 'incorporadora', categoria: 'incorporadora', corHex: '#1e3a8a', shape: 'box', grauDistancia: 1 },
+          { id: 'imo-casanova', rotulo: 'CASANOVA IMÓVEIS (COORDENAÇÃO)', tipo: 'imobiliaria', categoria: 'incorporadora', corHex: '#0f766e', shape: 'box', grauDistancia: 1 },
+          { id: 'cart-ri', rotulo: '1º OFÍCIO RI (R-04-78.910)', tipo: 'cartorio_ri', categoria: 'empreendimento', corHex: '#475569', shape: 'box', grauDistancia: 1 },
+          { id: 'corr-carlos', rotulo: 'Carlos Silva (CRECI 12.450)', tipo: 'corretor', categoria: 'corretores', corHex: '#f59e0b', shape: 'dot', grauDistancia: 2 },
+          { id: 'corr-juliana', rotulo: 'Juliana Rossi (CRECI 15.820)', tipo: 'corretor', categoria: 'corretores', corHex: '#f59e0b', shape: 'dot', grauDistancia: 2 },
+          { id: 'lote-c10', rotulo: 'Lote C-10 (Vendido R$ 490k)', tipo: 'unidade_lote', categoria: 'lotes', corHex: '#10b981', shape: 'dot', grauDistancia: 3 },
+          { id: 'lote-c11', rotulo: 'Lote C-11 (Vendido R$ 490k)', tipo: 'unidade_lote', categoria: 'lotes', corHex: '#10b981', shape: 'dot', grauDistancia: 3 },
+          { id: 'lote-c12', rotulo: 'Lote C-12 (Em Análise R$ 520k)', tipo: 'unidade_lote', categoria: 'lotes', corHex: '#f59e0b', shape: 'dot', grauDistancia: 2 },
+          { id: 'prop-rodrigo', rotulo: 'RODRIGO GONCALVES (PROPONENTE)', tipo: 'proponente_analisado', categoria: 'comprador', corHex: '#10b981', shape: 'box', grauDistancia: 1 },
+          { id: 'banco-caixa', rotulo: 'CAIXA ECONÔMICA (FINANCIAMENTO)', tipo: 'agente_financeiro', categoria: 'comprador', corHex: '#0284c7', shape: 'box', grauDistancia: 2 },
+          { id: 'ind-mgm-pedro', rotulo: 'Pedro Silva (Indicação MGM 2% Bônus)', tipo: 'indicacao_mgm', categoria: 'corretores', corHex: '#f43f5e', shape: 'dot', grauDistancia: 2 }
+        ],
+        arestas: [
+          { de: 'inc-ultra', para: 'emp-tangara', rotulo: 'Desenvolvimento & Obra' },
+          { de: 'imo-casanova', para: 'emp-tangara', rotulo: 'Vendas Exclusivas' },
+          { de: 'emp-tangara', para: 'cart-ri', rotulo: 'Matrícula Mãe' },
+          { de: 'imo-casanova', para: 'corr-carlos', rotulo: 'Líder Equipe Ouro' },
+          { de: 'imo-casanova', para: 'corr-juliana', rotulo: 'Equipe Diamante' },
+          { de: 'corr-carlos', para: 'lote-c10', rotulo: 'Vendido' },
+          { de: 'corr-juliana', para: 'lote-c11', rotulo: 'Vendido' },
+          { de: 'corr-carlos', para: 'lote-c12', rotulo: 'Negociação Ativa' },
+          { de: 'prop-rodrigo', para: 'lote-c12', rotulo: 'Proposta de Compra' },
+          { de: 'banco-caixa', para: 'prop-rodrigo', rotulo: 'Crédito SBPE Aprovado' },
+          { de: 'prop-rodrigo', para: 'ind-mgm-pedro', rotulo: 'Membro Indica Amigo' }
+        ]
+      };
+      renderizarGrafoLancamento(demoLanc);
+    }
+
+    // Renderiza Grafo da Rede de Lançamento
+    function renderizarGrafoLancamento(rede) {
+      dadosGrafoLancamentoGlobais = rede;
+      const container = document.getElementById('grafo-lancamento-canvas');
+      if (!container) return;
+
+      const visNodes = (rede.nos || []).map(n => ({
+        id: n.id,
+        label: n.rotulo,
+        title: n.subtitulo || n.rotulo,
+        color: {
+          background: n.corHex || '#10b981',
+          border: '#ffffff',
+          highlight: { background: '#f59e0b', border: '#ffffff' }
+        },
+        font: { color: '#ffffff', size: n.shape === 'box' ? 13 : 11, face: 'Inter', strokeWidth: 2, strokeColor: '#0a1711' },
+        shape: n.shape || 'dot',
+        size: n.shape === 'box' ? 24 : 18,
+        shadow: { enabled: true, color: 'rgba(0,0,0,0.6)', size: 8 }
+      }));
+
+      const visEdges = (rede.arestas || []).map(a => ({
+        from: a.de || a.from,
+        to: a.para || a.to,
+        label: a.rotulo || a.label || '',
+        font: { size: 10, color: '#a7f3d0', strokeWidth: 2, strokeColor: '#0a1711' },
+        arrows: { to: { enabled: true, scaleFactor: 0.6 } },
+        color: { color: '#059669', highlight: '#f59e0b' },
+        smooth: { type: 'continuous' }
+      }));
+
+      const data = {
+        nodes: new vis.DataSet(visNodes),
+        edges: new vis.DataSet(visEdges)
+      };
+
+      const options = {
+        physics: {
+          solver: 'forceAtlas2Based',
+          forceAtlas2Based: {
+            gravitationalConstant: -60,
+            centralGravity: 0.02,
+            springLength: 130,
+            springConstant: 0.08
+          },
+          stabilization: { iterations: 80 }
+        },
+        interaction: {
+          hover: true,
+          zoomView: true,
+          dragView: true
+        }
+      };
+
+      redeGrafoLancamento = new vis.Network(container, data, options);
+    }
+
+    // Filtrar Grafo da Rede de Lançamento por Categoria
+    function filtrarGrafoLancamento(cat) {
+      if (!dadosGrafoLancamentoGlobais || !redeGrafoLancamento) return;
+      if (cat === 'todos') {
+        renderizarGrafoLancamento(dadosGrafoLancamentoGlobais);
+        return;
+      }
+      const nosFiltrados = dadosGrafoLancamentoGlobais.nos.filter(n => n.categoria === cat || n.tipo === 'empreendimento');
+      const nosIds = new Set(nosFiltrados.map(n => n.id));
+      const arestasFiltradas = dadosGrafoLancamentoGlobais.arestas.filter(a => nosIds.has(a.de || a.from) && nosIds.has(a.para || a.to));
+      renderizarGrafoLancamento({
+        nos: nosFiltrados,
+        arestas: arestasFiltradas,
+        metricasLancamento: dadosGrafoLancamentoGlobais.metricasLancamento
       });
     }
 

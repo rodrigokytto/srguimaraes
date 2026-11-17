@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
 
-describe("Validador de Todas as 26 Integrações do Sistema Consulta 360", () => {
+describe("Validador de Todas as 34 Integrações do Sistema Consulta 360", () => {
   it("deve executar bateria de validação e certificar alta taxa de disponibilidade operacional", async () => {
     const validador = new ValidadorIntegracoesCompletas();
     const relatorio = await validador.validarTodas();
 
-    expect(relatorio.totalIntegracoes).toBe(26);
-    expect(relatorio.integracoesOperacionais).toBe(26);
+    expect(relatorio.totalIntegracoes).toBe(34);
+    expect(relatorio.integracoesOperacionais).toBe(34);
     expect(relatorio.taxaDisponibilidadePercentual).toBe(100);
     expect(relatorio.tempoMedioRespostaMs).toBeGreaterThanOrEqual(0);
     expect(relatorio.entidadeAuditora.cnpj).toBe("53.338.003/0001-04");
-    expect(relatorio.diagnosticos.length).toBe(26);
+    expect(relatorio.diagnosticos.length).toBe(34);
 
     // Validação específica de algumas integrações críticas
     const cgu = relatorio.diagnosticos.find((d) => d.id === "CGU_SANCOES");
@@ -37,5 +37,21 @@ describe("Validador de Todas as 26 Integrações do Sistema Consulta 360", () =>
     const pix = relatorio.diagnosticos.find((d) => d.id === "CARTEIRA_PIX");
     expect(pix).toBeDefined();
     expect(pix?.status).toBe("ONLINE_OPERACIONAL");
+
+    const veiculos = relatorio.diagnosticos.find((d) => d.id === "SENATRAN_RENAVAM_VEICULOS");
+    expect(veiculos).toBeDefined();
+    expect(veiculos?.status).toBe("ONLINE_OPERACIONAL");
+
+    const car = relatorio.diagnosticos.find((d) => d.id === "CAR_INCRA_RURAL");
+    expect(car).toBeDefined();
+    expect(car?.status).toBe("ONLINE_OPERACIONAL");
+
+    const linkedin = relatorio.diagnosticos.find((d) => d.id === "OSINT_LINKEDIN_PROFISSIONAL");
+    expect(linkedin).toBeDefined();
+    expect(linkedin?.status).toBe("ONLINE_OPERACIONAL");
+
+    const lancamento = relatorio.diagnosticos.find((d) => d.id === "REDE_LANCAMENTO_IMOBILIARIO");
+    expect(lancamento).toBeDefined();
+    expect(lancamento?.status).toBe("ONLINE_OPERACIONAL");
   });
 });
