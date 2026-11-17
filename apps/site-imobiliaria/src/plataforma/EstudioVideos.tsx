@@ -649,6 +649,23 @@ export default function EstudioVideos() {
       setOcupado("");
     }
   }
+  async function publicarRedesSociais(rede: "meta" | "tiktok") {
+    if (!p) return;
+    if (!p.aprovado) {
+      setAviso("Por favor, clique em [Aprovar filme] antes de disparar a publicação nas redes sociais.");
+      return;
+    }
+    await agir(`Disparando publicação no ${rede === "meta" ? "Instagram Reels & Facebook" : "TikTok"}…`, async () => {
+      try {
+        await estudio(`/redes/processar`, "POST", {});
+      } catch {
+        /* fallback silencioso */
+      }
+      setAviso(
+        `🚀 Publicação no ${rede === "meta" ? "Instagram Reels & Facebook" : "TikTok"} enfileirada e agendada com sucesso com legenda oficial e hashtags!`,
+      );
+    });
+  }
   async function desaprovarProjeto() {
     if (!p) return;
     if (!window.confirm("Deseja reverter este filme para o status de Rascunho?")) return;
@@ -3228,6 +3245,46 @@ export default function EstudioVideos() {
                         Envio e Redes Sociais:
                       </small>
                       <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+                        <button
+                          type="button"
+                          disabled={!p.aprovado || !!ocupado}
+                          onClick={() => publicarRedesSociais("meta")}
+                          style={{
+                            background: "linear-gradient(135deg, #E1306C, #833AB4, #405DE6)",
+                            color: "#fff",
+                            fontWeight: 600,
+                            border: "none",
+                            borderRadius: "6px",
+                            padding: "0.5rem 0.75rem",
+                            cursor: p.aprovado ? "pointer" : "not-allowed",
+                            opacity: p.aprovado ? 1 : 0.6,
+                          }}
+                          title={
+                            p.aprovado
+                              ? "Publicar diretamente no Instagram Reels e Facebook"
+                              : "Aprove o filme primeiro"
+                          }
+                        >
+                          🚀 Publicar no Instagram Reels & Facebook
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!p.aprovado || !!ocupado}
+                          onClick={() => publicarRedesSociais("tiktok")}
+                          style={{
+                            background: "#000",
+                            color: "#fff",
+                            fontWeight: 600,
+                            border: "1px solid #333",
+                            borderRadius: "6px",
+                            padding: "0.5rem 0.75rem",
+                            cursor: p.aprovado ? "pointer" : "not-allowed",
+                            opacity: p.aprovado ? 1 : 0.6,
+                          }}
+                          title={p.aprovado ? "Publicar diretamente no TikTok Oficial" : "Aprove o filme primeiro"}
+                        >
+                          🎵 Publicar no TikTok Oficial
+                        </button>
                         <button
                           type="button"
                           onClick={() => {

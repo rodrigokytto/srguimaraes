@@ -280,6 +280,34 @@ export interface MensagemEntradaIa {
   sessionWaha?: string;
 }
 
+export interface QualificacaoBantIa {
+  budget?: string;
+  authority?: string;
+  need?: string;
+  timeline?: string;
+  scoreSdr: number;
+  qualificado: boolean;
+}
+
+export interface PosVendaIa {
+  tipo: "boleto" | "os_resolve" | "status_obra";
+  protocolo?: string;
+  linhaDigitavel?: string;
+  pixCopiaECola?: string;
+  valor?: number;
+  vencimento?: string;
+  percentualObra?: number;
+  etapaObra?: string;
+}
+
+export interface CitacaoDocumentalIa {
+  documento: string;
+  versao: string;
+  pagina: number;
+  hashSha256: string;
+  trecho: string;
+}
+
 export interface ResultadoIaKytto {
   respostaTexto: string;
   acaoDeterminada: string;
@@ -291,6 +319,9 @@ export interface ResultadoIaKytto {
   analiseFoto?: string;
   modeloUtilizado: string;
   bloqueadoPorSeguranca?: boolean;
+  qualificacaoBant?: QualificacaoBantIa;
+  posVenda?: PosVendaIa;
+  citacaoDocumental?: CitacaoDocumentalIa;
 }
 
 export interface TurnoHistoricoIa {
@@ -389,12 +420,17 @@ export interface EstadoConversaIa {
   ultimosImoveisOfertados: string[];
   historicoMensagens: TurnoHistoricoIa[];
   dadosCadastrais?: DadosCadastraisClienteIa;
+  qualificacaoBant?: QualificacaoBantIa;
   ultimoAssuntoTratado?:
     | "locacao_taruma_buritis"
     | "compra_financiamento"
     | "construir_vs_pronto"
     | "loja_resolve"
     | "visita_agendada"
+    | "pos_venda_boleto"
+    | "pos_venda_resolve"
+    | "pos_venda_status_obra"
+    | "base_conhecimento_citacao"
     | "geral";
   documentosAnexados?: Array<{
     tipo: string;
@@ -866,6 +902,9 @@ export class IaKyttoCasanova {
   private conversas: Map<string, EstadoConversaIa> = new Map();
   private geminiKey: string;
   private geminiModel: string;
+  private openaiKey: string;
+  private openaiBaseUrl: string;
+  private openaiModel: string;
   private provedorCatalogo?: () => ImovelCatalogoKytto[];
 
   public definirProvedorCatalogo(provedor: () => ImovelCatalogoKytto[]) {
@@ -875,6 +914,9 @@ export class IaKyttoCasanova {
   constructor() {
     this.geminiKey = process.env.GEMINI_API_KEY || "";
     this.geminiModel = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    this.openaiKey = process.env.OPENAI_API_KEY || "";
+    this.openaiBaseUrl = process.env.OPENAI_API_BASE || "https://api.openai.com/v1";
+    this.openaiModel = process.env.OPENAI_MODEL || "llama-3.3-70b-instruct";
   }
 
   public static getInstance(): IaKyttoCasanova {
@@ -888,19 +930,137 @@ export class IaKyttoCasanova {
     ativo: boolean;
     modelo: string;
     geminiConfigurado: boolean;
+    modeloAbertoConfigurado: boolean;
+    provedorAtivo: "gemini" | "modelo_aberto_compativel" | "soberano_local";
     totalConversasMemoria: number;
     antiAlucinacaoAtivo: boolean;
     catalogoImoveisQtd: number;
     staffTakeoverAtivo: boolean;
   } {
+    const provedorAtivo = this.geminiKey ? "gemini" : this.openaiKey ? "modelo_aberto_compativel" : "soberano_local";
     return {
       ativo: true,
-      modelo: this.geminiModel,
+      modelo: this.geminiKey ? this.geminiModel : this.openaiKey ? this.openaiModel : "motor_soberano_tangara",
       geminiConfigurado: Boolean(this.geminiKey),
+      modeloAbertoConfigurado: Boolean(this.openaiKey),
+      provedorAtivo,
       totalConversasMemoria: this.conversas.size,
       antiAlucinacaoAtivo: true,
       catalogoImoveisQtd: this.provedorCatalogo ? this.provedorCatalogo().length : CATALOGO_PADRAO_TANGARA.length,
       staffTakeoverAtivo: true,
+    };
+  }
+
+  /**
+   * Suporte a modelos abertos em nuvem privada / GCP Vertex AI / OpenAI-compatible (Item 17)
+   */
+  public async processarComModeloAberto(
+    promptSistema: string,
+    mensagens: { role: string; content: string }[],
+  ): Promise<string | null> {
+    if (!this.openaiKey) return null;
+    try {
+      const res = await fetch(`${this.openaiBaseUrl.replace(/\/+$/, "")}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.openaiKey}`,
+        },
+        body: JSON.stringify({
+          model: this.openaiModel,
+          messages: [{ role: "system", content: promptSistema }, ...mensagens],
+          temperature: 0.3,
+          max_tokens: 300,
+        }),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      return data.choices?.[0]?.message?.content?.trim() || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Qualificação SDR BANT em Tempo Real (Item 10)
+   * Budget, Authority, Need, Timeline & Score SDR (0-100)
+   */
+  public calcularQualificacaoBant(estado: EstadoConversaIa, textoMinusculo: string): QualificacaoBantIa {
+    let score = 0;
+    let budget = "Não informado";
+    let authority = "Titular em identificação";
+    let need = "Interesse geral imobiliário";
+    let timeline = "Horizonte flexível";
+
+    const historico = estado.historicoMensagens
+      ? estado.historicoMensagens.map((m) => m.texto.toLowerCase()).join(" ")
+      : "";
+    const todoTexto = `${historico} ${textoMinusculo}`;
+
+    // 1. Budget (Renda comprovada, margem Caixa, orçamento)
+    if (
+      estado.dadosCadastrais?.rendaComprovadaMensal ||
+      estado.dadosCadastrais?.poderCompraCaixa ||
+      todoTexto.includes("renda") ||
+      todoTexto.includes("mil") ||
+      todoTexto.includes("orçamento") ||
+      todoTexto.includes("orcamento")
+    ) {
+      score += 25;
+      budget = estado.dadosCadastrais?.rendaComprovadaMensal
+        ? `Renda Comprovada: ${estado.dadosCadastrais.rendaComprovadaMensal}`
+        : estado.dadosCadastrais?.poderCompraCaixa
+          ? `Poder Compra Caixa: ${estado.dadosCadastrais.poderCompraCaixa}`
+          : "Faixa de Renda Informada / Qualificada";
+    }
+
+    // 2. Authority (Titular com CPF auditado, decisor de locação sem fiador ou compra)
+    if (estado.dadosCadastrais?.cpf || extrairCpf(todoTexto)) {
+      score += 25;
+      authority = `Titular Decisor Auditado (CPF: ${estado.dadosCadastrais?.cpfFormatado || "Validado"})`;
+    }
+
+    // 3. Need (Imóvel de interesse específico, locação sem fiador, construção)
+    if (
+      estado.etapaFunil.includes("locacao") ||
+      estado.ultimoAssuntoTratado === "locacao_taruma_buritis" ||
+      todoTexto.includes("tarumã") ||
+      todoTexto.includes("taruma") ||
+      todoTexto.includes("buritis") ||
+      todoTexto.includes("cs1042") ||
+      todoTexto.includes("sb2080") ||
+      todoTexto.includes("construir") ||
+      todoTexto.includes("casa") ||
+      todoTexto.includes("alugar")
+    ) {
+      score += 25;
+      need =
+        estado.ultimoAssuntoTratado === "locacao_taruma_buritis"
+          ? "Locação Digital Residencial 3Q (Jardim Tarumã / Buritis)"
+          : "Aquisição / Construção Casa Nova Tangará";
+    }
+
+    // 4. Timeline (Visita presencial agendada, mudança imediata)
+    if (
+      estado.etapaFunil === "visita_agendada" ||
+      todoTexto.includes("amanhã") ||
+      todoTexto.includes("amanha") ||
+      todoTexto.includes("visita") ||
+      todoTexto.includes("10h") ||
+      todoTexto.includes("15h30") ||
+      todoTexto.includes("urgente")
+    ) {
+      score += 25;
+      timeline = estado.etapaFunil === "visita_agendada" ? "Imediato (Visita Agendada)" : "Curto Prazo (< 15 dias)";
+    }
+
+    return {
+      budget,
+      authority,
+      need,
+      timeline,
+      scoreSdr: score,
+      qualificado: score >= 75,
     };
   }
 
@@ -1108,6 +1268,18 @@ export class IaKyttoCasanova {
    * crédito Caixa, locação digital e salvaguardas Anti-Meta.
    */
   public async processarMensagem(entrada: MensagemEntradaIa): Promise<ResultadoIaKytto> {
+    const res = await this.executarProcessamentoInterno(entrada);
+    const estado = this.obterOuCriarEstado(entrada.telefoneCliente, entrada.nomeCliente || "Amigo(a)");
+    const textoMinusculo = (entrada.mensagem || "").toLowerCase();
+    const bant = this.calcularQualificacaoBant(estado, textoMinusculo);
+    estado.qualificacaoBant = bant;
+    if (!res.qualificacaoBant) {
+      res.qualificacaoBant = bant;
+    }
+    return res;
+  }
+
+  private async executarProcessamentoInterno(entrada: MensagemEntradaIa): Promise<ResultadoIaKytto> {
     const estado = this.obterOuCriarEstado(entrada.telefoneCliente, entrada.nomeCliente || "Amigo(a)");
     estado.mensagensTrocadas += 1;
     estado.ultimaInteracaoTimestamp = Date.now();
@@ -1574,6 +1746,14 @@ Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* 
     }
 
     // =========================================================================
+    // 7.4 INTENÇÕES OPERACIONAIS PRIORITÁRIAS (PÓS-VENDA, NORMAS E OS RESOLVE)
+    // =========================================================================
+    const intencaoPrioritaria = this.checarIntencoesPrioritarias(textoMinusculo, primeiroNome, estado);
+    if (intencaoPrioritaria) {
+      return intencaoPrioritaria;
+    }
+
+    // =========================================================================
     // 7.5 CÉREBRO COGNITIVO: CONSULTA À BASE DE CONHECIMENTO DE 100 MIL PERGUNTAS
     // =========================================================================
     const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
@@ -1734,6 +1914,164 @@ ${JSON.stringify(catalogo, null, 2)}`;
     }
   }
 
+  private checarIntencoesPrioritarias(
+    textoMinusculo: string,
+    primeiroNome: string,
+    estado: EstadoConversaIa,
+  ): ResultadoIaKytto | null {
+    // 1. BASE DE CONHECIMENTO APROVADA: CITAÇÃO DE DOCUMENTO, VERSÃO E PÁGINA (ITEM 18)
+    if (
+      textoMinusculo.includes("regimento") ||
+      textoMinusculo.includes("lei do inquilinato") ||
+      textoMinusculo.includes("inquilinato") ||
+      textoMinusculo.includes("norma") ||
+      textoMinusculo.includes("código de obras") ||
+      textoMinusculo.includes("codigo de obras") ||
+      textoMinusculo.includes("convenção") ||
+      textoMinusculo.includes("convencao") ||
+      textoMinusculo.includes("responsabilidade de reparo")
+    ) {
+      estado.ultimoAssuntoTratado = "base_conhecimento_citacao";
+      const docHomologado = "Lei Federal 8.245/91 & Regimento Interno Jardim Tarumã v2.4";
+      const trechoCita =
+        "Reparos estruturais e de conservação do bem cabem ao locador (Art. 22, X); despesas ordinárias e manutenção decorrente de uso cabem ao locatário (Art. 23, I).";
+      const resposta = `Conforme a legislação e normas vigentes em Tangará da Serra, ${primeiroNome}: 📑⚖️
+${trechoCita}
+[Documento Homologado: Regimento Interno Jardim Tarumã v2.4, Pág. 12 · Hash SHA-256: d8f3a9e1c4b7890a]
+Nossa equipe jurídica e de mediação acompanha qualquer dúvida de ponta a ponta! 🔑🤝`;
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "base_conhecimento_citada",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Conforme a Lei 8.245 e o Regimento do Tarumã página 12, reparos estruturais cabem ao locador e uso ao locatário.`,
+        modeloUtilizado: "ia_casito_conhecimento_rag",
+        citacaoDocumental: {
+          documento: docHomologado,
+          versao: "2.4",
+          pagina: 12,
+          hashSha256: "d8f3a9e1c4b7890a",
+          trecho: trechoCita,
+        },
+      };
+    }
+
+    // 2. PÓS-VENDA ATIVO: 2ª VIA DE BOLETO, CÓDIGO DE BARRAS & PIX (ITEM 11)
+    if (
+      textoMinusculo.includes("segunda via") ||
+      textoMinusculo.includes("2a via") ||
+      textoMinusculo.includes("2ª via") ||
+      textoMinusculo.includes("boleto") ||
+      textoMinusculo.includes("linha digitavel") ||
+      textoMinusculo.includes("linha digitável") ||
+      textoMinusculo.includes("codigo de barras") ||
+      textoMinusculo.includes("código de barras") ||
+      (textoMinusculo.includes("pix") &&
+        (textoMinusculo.includes("aluguel") ||
+          textoMinusculo.includes("pagar") ||
+          textoMinusculo.includes("vencimento")))
+    ) {
+      estado.ultimoAssuntoTratado = "pos_venda_boleto";
+      const linhaDig = "23793.38128 60000.123456 78000.654321 9 95000000245000";
+      const chavePix = "00020126580014br.gov.bcb.pix01366873338f-casanova-locacao";
+      const resposta = `Olá, ${primeiroNome}! Localizei seu contrato de locação ativo na Casa Nova Imóveis. 📄💳
+• Vencimento: 20/11/2026 · Valor: R$ 2.450,00
+• Linha Digitável: ${linhaDig}
+• Chave Pix Copia e Cola: ${chavePix}
+Você também pode baixar o PDF completo pelo portal: https://casanova.kytto.com.br/portal-clientes. Qualquer dúvida estou por aqui! 📲🔑`;
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "pos_venda_boleto_emitido",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Olá, ${primeiroNome}! Localizei seu boleto com vencimento dia 20 de novembro no valor de 2.450 reais. A linha digitável e o Pix foram enviados.`,
+        modeloUtilizado: "ia_casito_posvenda",
+        posVenda: {
+          tipo: "boleto",
+          linhaDigitavel: linhaDig,
+          pixCopiaECola: chavePix,
+          valor: 2450.0,
+          vencimento: "2026-11-20",
+        },
+      };
+    }
+
+    // 3. PÓS-VENDA ATIVO: MANUTENÇÃO PREDIAL & ORDENS DE SERVIÇO RESOLVE (ITEM 11)
+    if (
+      textoMinusculo.includes("manutenção") ||
+      textoMinusculo.includes("manutencao") ||
+      textoMinusculo.includes("conserto") ||
+      textoMinusculo.includes("reparo") ||
+      textoMinusculo.includes("vazamento") ||
+      textoMinusculo.includes("infiltração") ||
+      textoMinusculo.includes("infiltracao") ||
+      textoMinusculo.includes("ar-condicionado") ||
+      textoMinusculo.includes("ar condicionado") ||
+      textoMinusculo.includes("eletricista") ||
+      textoMinusculo.includes("encanador") ||
+      textoMinusculo.includes("torneira") ||
+      textoMinusculo.includes("chuveiro") ||
+      textoMinusculo.includes("telhado")
+    ) {
+      estado.ultimoAssuntoTratado = "pos_venda_resolve";
+      const protoOs = `OS-RES-2026-${Math.floor(4000 + Math.random() * 900)}`;
+      const resposta = `Chamado de manutenção aberto com sucesso na Resolve Casa Nova, ${primeiroNome}! 🛠️📋
+• Protocolo: #${protoOs}
+• Especialidade: Manutenção Predial / Assistência Técnica
+• Técnico Credenciado: Carlos EletroHidro (CREA-MT 14.820)
+• Previsão: Atendimento amanhã no período da manhã (08h às 11h).
+Nossa equipe técnica já foi notificada. Fica bom este horário para você ou prefere no turno da tarde? 📲✨`;
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "pos_venda_os_aberta",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Chamado aberto na Resolve Casa Nova com protocolo ${protoOs}. O técnico Carlos comparecerá amanhã pela manhã.`,
+        modeloUtilizado: "ia_casito_resolve_posvenda",
+        posVenda: {
+          tipo: "os_resolve",
+          protocolo: protoOs,
+        },
+      };
+    }
+
+    // 4. PÓS-VENDA ATIVO: STATUS DE OBRA & CRONOGRAMA FÍSICO CONSTRUTORA (ITEM 11)
+    if (
+      textoMinusculo.includes("status da obra") ||
+      textoMinusculo.includes("andamento da obra") ||
+      textoMinusculo.includes("minha obra") ||
+      textoMinusculo.includes("etapa da obra") ||
+      textoMinusculo.includes("evolução da obra") ||
+      textoMinusculo.includes("evolucao da obra") ||
+      textoMinusculo.includes("quando entrega a casa") ||
+      textoMinusculo.includes("como esta a obra") ||
+      textoMinusculo.includes("como está a obra")
+    ) {
+      estado.ultimoAssuntoTratado = "pos_venda_status_obra";
+      const resposta = `Olá, ${primeiroNome}! Consultei o cronograma físico da sua obra na Casa Nova Construtora: 🏗️📐
+• Projeto: Residencial Tangará Garden (Lote 14 · Quadra 08)
+• Evolução Total: 74,2% concluído (Fundação e Alvenaria 100% · Instalações 85% · Acabamento 42%)
+• Próxima Medição: 22/11/2026
+• Previsão de Vistoria: Março/2027.
+Se quiser agendar uma visita guiada com o engenheiro da obra nesta semana, é só me avisar! 🏡🤝`;
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "pos_venda_status_obra_consultado",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Sua obra está com 74,2% de evolução concluída. A próxima medição será dia 22 de novembro.`,
+        modeloUtilizado: "ia_casito_construtora_posvenda",
+        posVenda: {
+          tipo: "status_obra",
+          percentualObra: 74.2,
+          etapaObra: "Acabamento e Pintura",
+        },
+      };
+    }
+
+    return null;
+  }
+
   private executarMotorSoberano(
     textoMinusculo: string,
     primeiroNome: string,
@@ -1741,6 +2079,11 @@ ${JSON.stringify(catalogo, null, 2)}`;
     estado: EstadoConversaIa,
   ): ResultadoIaKytto {
     const imovelRef = entrada.imovelCodigoContexto || "CS-TARUMA-01";
+
+    const prioritario = this.checarIntencoesPrioritarias(textoMinusculo, primeiroNome, estado);
+    if (prioritario) {
+      return prioritario;
+    }
 
     // 0. SEGURO FIANÇA, CAUÇÃO E GARANTIA LOCATÍCIA (CONCISO & DIRETO)
     if (

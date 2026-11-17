@@ -122,6 +122,13 @@ const RoletaDistribuicaoLeads = lazy(() => import("./plataforma/RoletaDistribuic
 const PainelReguaCobrancaEDimob = lazy(() => import("./plataforma/PainelReguaCobrancaEDimob"));
 const PainelObrasCronogramaSinapi = lazy(() => import("./plataforma/PainelObrasCronogramaSinapi"));
 const PainelOticaNfceCaixa = lazy(() => import("./plataforma/PainelOticaNfceCaixa"));
+const CadastroImovelIa = lazy(() => import("./plataforma/CadastroImovelIa"));
+const VistoriaImoveisApp = lazy(() => import("./plataforma/VistoriaImoveisApp"));
+const ParceriasImobiliarias = lazy(() => import("./plataforma/ParceriasImobiliarias"));
+const RoletaLeadsPage = lazy(() => import("./plataforma/RoletaLeadsPage"));
+const RoteiroVisitasOtimizado = lazy(() => import("./plataforma/RoteiroVisitasOtimizado"));
+const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
+const RateioComissoesPage = lazy(() => import("./plataforma/RateioComissoesPage"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -235,6 +242,14 @@ export function App() {
       <Route path="/erp" element={<Navigate to="/plataforma/erp" replace />} />
       <Route path="/admin/financeiro" element={<Navigate to="/plataforma/financeiro" replace />} />
       <Route path="/financeiro" element={<Navigate to="/plataforma/financeiro" replace />} />
+      <Route path="/roleta-leads" element={<Navigate to="/plataforma/roleta-leads" replace />} />
+      <Route path="/locacao-regua-dimob" element={<Navigate to="/plataforma/locacao-regua-dimob" replace />} />
+      <Route path="/vistorias" element={<Navigate to="/plataforma/vistorias" replace />} />
+      <Route path="/vistoria" element={<Navigate to="/plataforma/vistorias" replace />} />
+      <Route path="/parcerias" element={<Navigate to="/plataforma/parcerias" replace />} />
+      <Route path="/roteiro-visitas" element={<Navigate to="/plataforma/roteiro-visitas" replace />} />
+      <Route path="/cadastro-imovel-ia" element={<Navigate to="/plataforma/cadastro-imovel-ia" replace />} />
+      <Route path="/rateio-comissoes" element={<Navigate to="/plataforma/rateio-comissoes" replace />} />
       <Route
         path="/loja-resolve"
         element={
@@ -460,6 +475,62 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <CentralContratosMinutas />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cadastro-imovel-ia"
+          element={
+            <Suspense fallback={espera}>
+              <CadastroImovelIa />
+            </Suspense>
+          }
+        />
+        <Route
+          path="vistorias"
+          element={
+            <Suspense fallback={espera}>
+              <VistoriaImoveisApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="parcerias"
+          element={
+            <Suspense fallback={espera}>
+              <ParceriasImobiliarias />
+            </Suspense>
+          }
+        />
+        <Route
+          path="roleta-leads"
+          element={
+            <Suspense fallback={espera}>
+              <RoletaLeadsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="roteiro-visitas"
+          element={
+            <Suspense fallback={espera}>
+              <RoteiroVisitasOtimizado />
+            </Suspense>
+          }
+        />
+        <Route
+          path="locacao-regua-dimob"
+          element={
+            <Suspense fallback={espera}>
+              <LocacaoReguaDimobPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="rateio-comissoes"
+          element={
+            <Suspense fallback={espera}>
+              <RateioComissoesPage />
             </Suspense>
           }
         />
