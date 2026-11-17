@@ -1,0 +1,31 @@
+flowchart LR
+    subgraph CAMPO["Canteiro de Obras"]
+        direction TB
+        APP["App de Campo (Offline-First)"]
+        FVS["FVS / FVM (PBQP-H SiAC)"]
+        MED["Medição Física por EAP (Fotos GPS)"]
+        REQ["Requisição de Saída pelo Mestre"]
+    end
+
+    subgraph SYNC["Sincronização & Auditoria"]
+        FILA["Fila Offline Sync"]
+        APROV["Aprovação Segregada (Gestor/Diretoria)"]
+    end
+
+    subgraph SUP["Suprimentos & Almoxarifado"]
+        direction TB
+        COT["Comprador Autônomo / Cotações MT"]
+        PED["Pedido de Compra com Timestamp ICP"]
+        NFE["Entrada de NF-e (SEFAZ-MT / XML)"]
+        TWM["Conferência 3-Way Match"]
+        KARDEX["Ficha Kardex & Custo Médio da Obra"]
+    end
+
+    APP --> FVS --> MED
+    APP --> REQ
+    MED --> FILA --> APROV
+    APROV --> COT --> PED
+    PED --> TWM
+    NFE --> TWM
+    TWM --> KARDEX
+    REQ --> KARDEX

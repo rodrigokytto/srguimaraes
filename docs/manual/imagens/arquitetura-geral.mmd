@@ -1,0 +1,67 @@
+graph TB
+    subgraph PLATAFORMA["Plataforma Casa Nova (Padrão PRD)"]
+        direction TB
+
+        subgraph ENG["1. Engenharia & Planejamento"]
+            BIM["BIM / IFC Parser (STEP ISO 10303-21)"]
+            QTO["Quantity Takeoff (QTO Automatizado)"]
+            SINAPI["Base SINAPI-MT & BDI (TCU 2622/2013)"]
+            CPM["Cronograma CPM (Linha de Base)"]
+            LOB["Linha de Balanço (LOB Casas Repetidas)"]
+        end
+
+        subgraph CAMPO["2. Campo & Qualidade"]
+            APP["App de Campo Offline-First"]
+            FVS["Inspeções FVS/FVM (PBQP-H SiAC)"]
+            EAP["Medição Física por EAP (Fotos GPS)"]
+            VID["Vídeo 3D Evolutivo (SketchUp .skp)"]
+        end
+
+        subgraph SUP["3. Suprimentos & Almoxarifado"]
+            COMP["Comprador Inteligente Autônomo"]
+            COTA["Cotações Regionais Tangará da Serra/MT"]
+            TWM["3-Way Match (Pedido x NF-e x Entrega)"]
+            EST["Estoque & Kardex por Obra"]
+            BACEN["Monitor BACEN SGS 7456 / CUB-MT"]
+        end
+
+        subgraph CTRL["4. Controle & IA Preditiva"]
+            EVM["Valor Agregado (SPI, CPI, EAC, TCPI)"]
+            CURVA["Curva S Financeira e Física"]
+            IAP["IA Prescritiva de Canteiro"]
+        end
+
+        subgraph COM["5. Comercial & Cliente"]
+            ESP["Espelho de Vendas em Tempo Real"]
+            IAC["IA Atendimento Lançamentos (WhatsApp)"]
+            VEND["Vendas na Planta & Amortização"]
+            PORTAL["Portal do Cliente (NBR 15575)"]
+        end
+
+        subgraph LEG["6. Jurídico & Fiscal"]
+            AUD["Auditoria Jurídica (Lei 13.786/2018)"]
+            ASSIN["Assinatura Eletrônica Avançada"]
+            RET["Apuração RET 1%/4% (DARF 4095)"]
+            ISS["ISSQN Tangará & Dedução Materiais"]
+            POC["Receita POC (CPC 47 / IFRS 15)"]
+        end
+
+        subgraph FIN["7. ERP Financeiro"]
+            CC["Centros de Custo por Empreendimento"]
+            OFX["Parser Extrato Bancário OFX"]
+            CONC["Conciliação Automática"]
+            FLUX["Fluxo de Caixa Projetado 12m"]
+        end
+    end
+
+    BIM --> QTO --> SINAPI --> CPM --> LOB
+    LOB --> EAP
+    APP --> FVS --> EAP
+    EAP --> EVM --> CURVA --> IAP
+    SINAPI --> COMP --> COTA --> TWM --> EST
+    EST --> CC
+    BACEN --> VEND
+    ESP --> IAC --> VEND --> AUD --> ASSIN
+    ASSIN --> PORTAL
+    TWM --> OFX --> CONC --> CC --> FLUX
+    VEND --> RET --> ISS --> POC
