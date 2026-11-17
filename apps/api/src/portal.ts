@@ -3979,19 +3979,8 @@ export async function registrarPortal(
           }
 
           // Persistência segura em disco autorizada pelo usuário
-          try {
-            import("node:fs/promises").then((fs) => {
-              fs.mkdir("/home/ubuntu/Imob_facil/storage/documentos", { recursive: true }).then(() => {
-                fs.writeFile(
-                  `/home/ubuntu/Imob_facil/storage/documentos/${novoDocAnexo.id}.json`,
-                  JSON.stringify(novoDocAnexo, null, 2),
-                  "utf-8",
-                ).catch(() => {});
-              });
-            });
-          } catch {
-            // Ignora erro de disco secundario
-          }
+          // O documento fica no cadastro da conversa e segue para a conferência da equipe. Não se grava dado de cliente
+          // no disco do contêiner: no Cloud Run não há /home/ubuntu e o erro sem tratamento derrubava o servidor (503).
         }
       }
 
