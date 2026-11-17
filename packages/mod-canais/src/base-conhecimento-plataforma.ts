@@ -20,6 +20,7 @@ export interface TopicoConhecimentoCanonica {
   id: string;
   categoria:
     | "locacao"
+    | "locacao_digital"
     | "financiamento_caixa"
     | "bairros_tangara"
     | "construtora_obras"
