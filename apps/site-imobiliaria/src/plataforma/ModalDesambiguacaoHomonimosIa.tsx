@@ -572,6 +572,190 @@ export const ModalDesambiguacaoHomonimosIa: React.FC<ModalDesambiguacaoHomonimos
                         <span style={{ color: "#34d399" }}>✓ CNDT: {cand.certidoes.certidaoTrt23Cndt}</span>
                       </div>
                     </div>
+
+                    {/* QUADRANTES FORENSES METICULOSOS DE IA (SELEÇÃO ATIVA) */}
+                    {isSelected && (
+                      <div
+                        style={{
+                          marginTop: 14,
+                          paddingTop: 12,
+                          borderTop: "1.5px dashed rgba(16, 185, 129, 0.4)",
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                          gap: 10,
+                          fontSize: 11,
+                        }}
+                      >
+                        {/* 1. Capacidade Caixa Habitacional */}
+                        {cand.capacidadeFinanceiraCaixa && (
+                          <div
+                            style={{
+                              backgroundColor: "rgba(15, 23, 42, 0.8)",
+                              padding: 10,
+                              borderRadius: 8,
+                              border: "1px solid rgba(14, 165, 233, 0.3)",
+                            }}
+                          >
+                            <div
+                              style={{
+                                fontWeight: 800,
+                                color: "#38bdf8",
+                                marginBottom: 4,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <span>🏦</span> CAPACIDADE CAIXA & HABITACIONAL
+                            </div>
+                            <div style={{ color: "#cbd5e1", lineHeight: 1.4 }}>
+                              <div>
+                                • <strong>Score Habitacional:</strong>{" "}
+                                {cand.capacidadeFinanceiraCaixa.scoreHabitacionalCaixa} pts (
+                                {cand.capacidadeFinanceiraCaixa.categoriaCaixa})
+                              </div>
+                              <div>
+                                • <strong>Financiamento Máximo:</strong>{" "}
+                                {cand.capacidadeFinanceiraCaixa.capacidadeMaximaFinanciamento} (
+                                {cand.capacidadeFinanceiraCaixa.sistemaAmortizacaoRecomendado})
+                              </div>
+                              <div>
+                                • <strong>Prestação Teto (30%):</strong>{" "}
+                                {cand.capacidadeFinanceiraCaixa.prestacaoMaxima30Renda} (Renda:{" "}
+                                {cand.capacidadeFinanceiraCaixa.rendaComprovadaMes})
+                              </div>
+                              <div>
+                                • <strong>Saldo FGTS p/ Entrada:</strong>{" "}
+                                {cand.capacidadeFinanceiraCaixa.usoFgtsEntrada}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 2. Risco Forense & Prevenção à Fraude */}
+                        {cand.analiseRiscoCompliance && (
+                          <div
+                            style={{
+                              backgroundColor: "rgba(15, 23, 42, 0.8)",
+                              padding: 10,
+                              borderRadius: 8,
+                              border: "1px solid rgba(16, 185, 129, 0.3)",
+                            }}
+                          >
+                            <div
+                              style={{
+                                fontWeight: 800,
+                                color: "#34d399",
+                                marginBottom: 4,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <span>🛡️</span> COMPLIANCE PLD/CFT & FRAUDE
+                            </div>
+                            <div style={{ color: "#cbd5e1", lineHeight: 1.4 }}>
+                              <div>
+                                • <strong>Enquadramento PEP:</strong> {cand.analiseRiscoCompliance.statusPep}
+                              </div>
+                              <div>
+                                • <strong>Score Anti-Fraude:</strong> {cand.analiseRiscoCompliance.scoreRiscoFraude}
+                                /1000 ({cand.analiseRiscoCompliance.classificacaoRisco})
+                              </div>
+                              <div>
+                                • <strong>Listas Restritivas:</strong> {cand.analiseRiscoCompliance.listasRestritivas}
+                              </div>
+                              <div>
+                                • <strong>SEMA-MT / IBAMA:</strong> {cand.analiseRiscoCompliance.embargosAmbientais}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 3. Outorga Conjugal e Notarial */}
+                        {cand.qualificacaoNotarialOutorga && (
+                          <div
+                            style={{
+                              backgroundColor: "rgba(15, 23, 42, 0.8)",
+                              padding: 10,
+                              borderRadius: 8,
+                              border: "1px solid rgba(168, 85, 247, 0.3)",
+                            }}
+                          >
+                            <div
+                              style={{
+                                fontWeight: 800,
+                                color: "#c084fc",
+                                marginBottom: 4,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <span>⚖️</span> REGIME DE BENS & OUTORGA CC
+                            </div>
+                            <div style={{ color: "#cbd5e1", lineHeight: 1.4 }}>
+                              <div>
+                                • <strong>Regime Matrimonial:</strong> {cand.qualificacaoNotarialOutorga.regimeBens}
+                              </div>
+                              <div>
+                                • <strong>Outorga Art. 1.647 CC:</strong>{" "}
+                                {cand.qualificacaoNotarialOutorga.exigenciaOutorgaArt1647}
+                              </div>
+                              {cand.qualificacaoNotarialOutorga.conjugeNome && (
+                                <div>
+                                  • <strong>Cônjuge:</strong> {cand.qualificacaoNotarialOutorga.conjugeNome} (
+                                  {cand.qualificacaoNotarialOutorga.conjugeCpf})
+                                </div>
+                              )}
+                              <div>
+                                • <strong>Pacto / Escritura:</strong>{" "}
+                                {cand.qualificacaoNotarialOutorga.pactoAntenupcial}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 4. Parecer Pericial de IA */}
+                        {cand.parecerForenseIa && (
+                          <div
+                            style={{
+                              backgroundColor: "rgba(15, 23, 42, 0.8)",
+                              padding: 10,
+                              borderRadius: 8,
+                              border: "1px solid rgba(245, 158, 11, 0.3)",
+                            }}
+                          >
+                            <div
+                              style={{
+                                fontWeight: 800,
+                                color: "#fbbf24",
+                                marginBottom: 4,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <span>📜</span> PARECER PERICIAL DE IA (MESA)
+                            </div>
+                            <div style={{ color: "#cbd5e1", lineHeight: 1.4 }}>
+                              <div style={{ color: "#fef08a", fontWeight: 700 }}>
+                                • {cand.parecerForenseIa.conclusao.replace(/_/g, " ")}
+                              </div>
+                              <div style={{ fontSize: 10, color: "#94a3b8", margin: "2px 0" }}>
+                                {cand.parecerForenseIa.resumoExecutivo}
+                              </div>
+                              <div>
+                                • <strong>Recomendação:</strong> {cand.parecerForenseIa.recomendacaoMesaCredito}
+                              </div>
+                              <div style={{ fontSize: 9, fontFamily: "monospace", color: "#64748b", marginTop: 4 }}>
+                                SHA-256: {cand.parecerForenseIa.hashAssinaturaSha256.substring(0, 24)}...
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </button>
                 );
               })}

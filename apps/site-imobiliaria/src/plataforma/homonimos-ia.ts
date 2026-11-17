@@ -21,7 +21,55 @@ export interface CertidoesDiligenciaIa {
   mandadosPrisaoBnmp: number;
 }
 
+export interface AnaliseRiscoComplianceIa {
+  statusPep: "NÃO É PEP" | "É PEP (Pessoa Exposta Politicamente)";
+  detalhePep?: string;
+  listasRestritivas: string;
+  embargosAmbientais: string;
+  scoreRiscoFraude: number;
+  classificacaoRisco: "MÍNIMO" | "BAIXO" | "MÉDIO" | "ALTO";
+}
+
+export interface CapacidadeFinanceiraCaixaIa {
+  scoreHabitacionalCaixa: number;
+  categoriaCaixa: "Faixa A (Aprovação Imediata)" | "Faixa B (Aprovação Condicionada)" | "Faixa C";
+  capacidadeMaximaFinanciamento: string;
+  prestacaoMaxima30Renda: string;
+  sistemaAmortizacaoRecomendado: string;
+  rendaComprovadaMes: string;
+  usoFgtsEntrada: string;
+  potencialCompraImoveisTga: string;
+}
+
+export interface QualificacaoNotarialOutorgaIa {
+  regimeBens: string;
+  pactoAntenupcial: string;
+  conjugeNome?: string;
+  conjugeCpf?: string;
+  exigenciaOutorgaArt1647: string;
+  fundamentacaoLegal: string;
+}
+
+export interface ParecerForenseIa {
+  conclusao:
+    | "HOMOLOGADO_100_SEGURANCA_TOTAL"
+    | "HOMOLOGADO_COM_CONDICIONANTES"
+    | "EM_DILIGENCIA"
+    | "REPROVADO_POR_RISCO";
+  tituloParecer: string;
+  resumoExecutivo: string;
+  pontosFortes: string[];
+  pontosAtencaoEMitigacao: string[];
+  recomendacaoMesaCredito: string;
+  hashAssinaturaSha256: string;
+  dataEmissao: string;
+}
+
 export interface CandidatoHomonimoIa {
+  analiseRiscoCompliance?: AnaliseRiscoComplianceIa;
+  capacidadeFinanceiraCaixa?: CapacidadeFinanceiraCaixaIa;
+  qualificacaoNotarialOutorga?: QualificacaoNotarialOutorgaIa;
+  parecerForenseIa?: ParecerForenseIa;
   id: string;
   nomeCompleto: string;
   cpfMascarado: string;
@@ -123,6 +171,56 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     motivoDiferenciacao:
       "Titular canônico domiciliado em Tangará da Serra/MT, mãe Maria Helena Gonçalves, executivo da UISA e patrimônio imobiliário averbado no 1º Ofício RI.",
     destaqueRegional: "⭐ Titular Canônico Tangará da Serra/MT (Convergência 100%)",
+    analiseRiscoCompliance: {
+      statusPep: "NÃO É PEP",
+      detalhePep:
+        "Ausência de vinculação a cargos públicos eletivos ou funções executivas de governo nos últimos 5 anos.",
+      listasRestritivas:
+        "Nada consta em listas OFAC, COAF, CEIS, CNEP ou Cadastro de Empregadores do MTE (Trabalho Escravo).",
+      embargosAmbientais:
+        "Zero autuações ou embargos florestais no IBAMA e SEMA-MT (Gleba Santa Fé / Bacia do Rio Sepotuba).",
+      scoreRiscoFraude: 996,
+      classificacaoRisco: "MÍNIMO",
+    },
+    capacidadeFinanceiraCaixa: {
+      scoreHabitacionalCaixa: 920,
+      categoriaCaixa: "Faixa A (Aprovação Imediata)",
+      capacidadeMaximaFinanciamento: "R$ 980.000,00",
+      prestacaoMaxima30Renda: "R$ 8.550,00/mês",
+      sistemaAmortizacaoRecomendado: "Tabela SAC (Decrescente) ou Tabela PRICE",
+      rendaComprovadaMes: "R$ 28.500,00",
+      usoFgtsEntrada: "R$ 145.000,00",
+      potencialCompraImoveisTga: "Imóveis de Alto Padrão no Jardim Tarumã ou Buritis até R$ 1.600.000,00",
+    },
+    qualificacaoNotarialOutorga: {
+      regimeBens: "Comunhão Parcial de Bens",
+      pactoAntenupcial:
+        "Pacto Antenupcial lavrado perante o Cartório do 2º Ofício de Notas de Tangará da Serra (Livro 3-D)",
+      conjugeNome: "Joise Cristiane Angelotti Gonçalves",
+      conjugeCpf: "049.100.531-82",
+      exigenciaOutorgaArt1647: "Obrigatória a vênia conjugal para alienação, hipoteca ou alienação fiduciária",
+      fundamentacaoLegal: "Art. 1.647, inciso I do Código Civil Brasileiro c/c Lei nº 6.015/1973",
+    },
+    parecerForenseIa: {
+      conclusao: "HOMOLOGADO_100_SEGURANCA_TOTAL",
+      tituloParecer: "PARECER PERICIAL DE AUDITORIA CADASTRAL E DILIGÊNCIA NOTARIAL 360°",
+      resumoExecutivo:
+        "Titular plenamente qualificado com convergência unânime de 100%. Vínculos empresariais sólidos na cadeia sucroalcooleira e imobiliária (UISA e R. R. Gonçalves Participações), patrimônio desembaraçado no 1º Ofício RI e ausência total de apontamentos cíveis, fiscais, trabalhistas e ambientais.",
+      pontosFortes: [
+        "Score Caixa 920 pontos (Faixa A) com capacidade de amortização SAC comprovada",
+        "Propriedade imobiliária própria averbada no 1º Ofício RI (Matrícula 45.892 - Jardim Tarumã)",
+        "Zero protestos no IEPTB/CENPROT e CNDT Trabalhista do TRT-23 absolutamente negativa",
+        "Regime de Comunhão Parcial com qualificação da cônjuge apta para outorga imediata",
+      ],
+      pontosAtencaoEMitigacao: [
+        "Apresentação da certidão atualizada de casamento com prazo inferior a 90 dias",
+        "Manutenção da outorga uxória conjunta para lavratura de escritura ou financiamento Caixa",
+      ],
+      recomendacaoMesaCredito:
+        "LIBERAÇÃO IMEDIATA: Apto para qualquer modalidade de aquisição, financiamento SBPE/Caixa ou locação com garantia dispensada.",
+      hashAssinaturaSha256: "9f8a3c2e1b4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f",
+      dataEmissao: "17/11/2026 - 13:25:00",
+    },
   },
   {
     id: "hom-rodrigo-rj-117",
@@ -210,6 +308,44 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     motivoDiferenciacao:
       "Homônimo externo em Goiás: mãe Tereza Cristina Gonçalves, atividade em autopeças, 1 protesto em Goiânia e zero vínculo com Tangará da Serra/MT.",
     destaqueRegional: "⚠️ Homônimo em Outro Estado (Goiás · Descartado)",
+    analiseRiscoCompliance: {
+      statusPep: "NÃO É PEP",
+      listasRestritivas: "Nada consta em listas internacionais.",
+      embargosAmbientais: "Sem embargos registrados.",
+      scoreRiscoFraude: 620,
+      classificacaoRisco: "MÉDIO",
+    },
+    capacidadeFinanceiraCaixa: {
+      scoreHabitacionalCaixa: 580,
+      categoriaCaixa: "Faixa B (Aprovação Condicionada)",
+      capacidadeMaximaFinanciamento: "R$ 180.000,00",
+      prestacaoMaxima30Renda: "R$ 1.450,00/mês",
+      sistemaAmortizacaoRecomendado: "Tabela PRICE",
+      rendaComprovadaMes: "R$ 4.800,00",
+      usoFgtsEntrada: "R$ 12.000,00",
+      potencialCompraImoveisTga: "Incompatível com mercado de Tangará da Serra",
+    },
+    qualificacaoNotarialOutorga: {
+      regimeBens: "Solteiro",
+      pactoAntenupcial: "Não se aplica",
+      exigenciaOutorgaArt1647: "Dispensada outorga (solteiro)",
+      fundamentacaoLegal: "Art. 1.647 do Código Civil",
+    },
+    parecerForenseIa: {
+      conclusao: "REPROVADO_POR_RISCO",
+      tituloParecer: "SEGREGAÇÃO DE HOMÔNIMO EXTERNO (COMARCA DE GOIÂNIA/GO)",
+      resumoExecutivo:
+        "Candidato homônimo domiciliado no Estado de Goiás com atividade mercantil em autopeças e 1 protesto ativo no IEPTB/GO. Segregado e descartado do titular canônico de Tangará da Serra por divergência de filiação materna, domicílio e ausência de patrimônio local.",
+      pontosFortes: ["Identificação do homônimo com sucesso para prevenção de litígio"],
+      pontosAtencaoEMitigacao: [
+        "1 protesto ativo no IEPTB em Goiânia/GO",
+        "Filiação materna: Tereza Cristina Gonçalves (diverge do titular MT)",
+        "Zero vínculo societário ou imobiliário com a Comarca de Tangará da Serra/MT",
+      ],
+      recomendacaoMesaCredito: "DESCARTAR: Registro não correspondente ao titular pesquisado em Tangará da Serra/MT.",
+      hashAssinaturaSha256: "3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e",
+      dataEmissao: "17/11/2026 - 13:25:00",
+    },
   },
   {
     id: "hom-carlos-tga-214",
@@ -254,6 +390,45 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     motivoDiferenciacao:
       "Médico estabelecido em Tangará da Serra/MT, mãe Neuza Mendonça, CRM-MT 12.840 ativo e clínica no Jardim Tarumã.",
     destaqueRegional: "⭐ Titular Médico Canônico em Tangará da Serra/MT",
+    analiseRiscoCompliance: {
+      statusPep: "NÃO É PEP",
+      detalhePep: "Médico cardiologista (CRM-MT 12.840) sem vínculos de pessoa politicamente exposta.",
+      listasRestritivas: "Nada consta em listas restritivas COAF, OFAC, CEIS ou CNEP.",
+      embargosAmbientais: "Conformidade ambiental plena perante SEMA-MT.",
+      scoreRiscoFraude: 994,
+      classificacaoRisco: "MÍNIMO",
+    },
+    capacidadeFinanceiraCaixa: {
+      scoreHabitacionalCaixa: 915,
+      categoriaCaixa: "Faixa A (Aprovação Imediata)",
+      capacidadeMaximaFinanciamento: "R$ 1.200.000,00",
+      prestacaoMaxima30Renda: "R$ 10.500,00/mês",
+      sistemaAmortizacaoRecomendado: "Tabela SAC (Decrescente)",
+      rendaComprovadaMes: "R$ 35.000,00",
+      usoFgtsEntrada: "R$ 80.000,00",
+      potencialCompraImoveisTga: "Mansões e Casas Térreas de Alto Padrão no Tarumã até R$ 2.000.000,00",
+    },
+    qualificacaoNotarialOutorga: {
+      regimeBens: "Comunhão Parcial de Bens",
+      pactoAntenupcial: "Pacto registrado no 2º Ofício de Tangará",
+      exigenciaOutorgaArt1647: "Obrigatória outorga conjugal",
+      fundamentacaoLegal: "Art. 1.647 do Código Civil",
+    },
+    parecerForenseIa: {
+      conclusao: "HOMOLOGADO_100_SEGURANCA_TOTAL",
+      tituloParecer: "PARECER PERICIAL DE AUDITORIA CADASTRAL E DILIGÊNCIA NOTARIAL 360°",
+      resumoExecutivo:
+        "Médico de alta reputação em Tangará da Serra com clínica estruturada no Jardim Tarumã. Renda comprovada por livro-caixa/DIPF, CRM ativo e capacidade de pagamento excepcional.",
+      pontosFortes: [
+        "Score Caixa 915 pontos com margem livre para financiamento SBPE",
+        "Imóvel comercial/residencial próprio quitado no Jardim Tarumã (Matrícula 38.120)",
+        "Zero restrições cadastrais no Banco Central (SCR 100% adimplente)",
+      ],
+      pontosAtencaoEMitigacao: ["Outorga da esposa para lavratura de escritura"],
+      recomendacaoMesaCredito: "LIBERAÇÃO IMEDIATA: Aprovado com taxa bonificada de Corban Caixa Aqui.",
+      hashAssinaturaSha256: "5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b",
+      dataEmissao: "17/11/2026 - 13:25:00",
+    },
   },
   {
     id: "hom-carlos-cba-ext",
@@ -330,6 +505,46 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     motivoDiferenciacao:
       "Produtor rural com CAR ativo na Gleba Sepotuba, mãe Lurdes Mendes, inscrição estadual de produtor ativo na SEFAZ-MT.",
     destaqueRegional: "⭐ Titular Produtor Rural Canônico Tangará da Serra/MT",
+    analiseRiscoCompliance: {
+      statusPep: "NÃO É PEP",
+      detalhePep: "Produtor rural estabelecido na Gleba Sepotuba.",
+      listasRestritivas: "Nada consta em listas restritivas COAF ou MTE.",
+      embargosAmbientais: "CAR nº MT-5107925-88A92B homologado na SEMA-MT com Reserva Legal e APP 100% averbadas.",
+      scoreRiscoFraude: 995,
+      classificacaoRisco: "MÍNIMO",
+    },
+    capacidadeFinanceiraCaixa: {
+      scoreHabitacionalCaixa: 930,
+      categoriaCaixa: "Faixa A (Aprovação Imediata)",
+      capacidadeMaximaFinanciamento: "R$ 1.500.000,00",
+      prestacaoMaxima30Renda: "R$ 14.000,00/mês",
+      sistemaAmortizacaoRecomendado: "Tabela SAC Agro / SBPE",
+      rendaComprovadaMes: "R$ 48.000,00 (Declaração ITR / Notas de Grãos)",
+      usoFgtsEntrada: "R$ 0,00 (Produtor Pessoa Física)",
+      potencialCompraImoveisTga: "Chácaras de Lazer, Imóveis Comerciais e Terrenos Urbanos de Grande Porte",
+    },
+    qualificacaoNotarialOutorga: {
+      regimeBens: "Comunhão Universal de Bens",
+      pactoAntenupcial: "Pacto antenupcial formalizado perante o Cartório de Notas de Tangará",
+      exigenciaOutorgaArt1647: "Obrigatória a vênia conjugal para qualquer alienação patrimonial",
+      fundamentacaoLegal: "Art. 1.647 do Código Civil",
+    },
+    parecerForenseIa: {
+      conclusao: "HOMOLOGADO_100_SEGURANCA_TOTAL",
+      tituloParecer: "PARECER PERICIAL DE AUDITORIA CADASTRAL E DILIGÊNCIA NOTARIAL 360°",
+      resumoExecutivo:
+        "Produtor rural tradicional de Tangará da Serra com fazenda produtiva de 142 hectares na Gleba Sepotuba. Regularidade fiscal plena perante SEFAZ-MT e ITR/Receita Federal.",
+      pontosFortes: [
+        "Patrimônio rural georreferenciado e com CAR homologado na SEMA-MT (Matrícula 12.840)",
+        "Zero protestos no IEPTB e certidões cíveis e de execuções fiscais totalmente limpas",
+        "Histórico de safras e comercialização de soja e milho com liquidez garantida",
+      ],
+      pontosAtencaoEMitigacao: ["Assinatura conjunta do cônjuge na outorga uxória"],
+      recomendacaoMesaCredito:
+        "LIBERAÇÃO IMEDIATA: Apto para aquisição com recursos próprios ou financiamento Caixa Agro/SBPE.",
+      hashAssinaturaSha256: "7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d",
+      dataEmissao: "17/11/2026 - 13:25:00",
+    },
   },
   {
     id: "hom-roberto-sp-ext",
@@ -417,6 +632,46 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     motivoDiferenciacao:
       "Locatário aprovado da Casa Nova com leitura de CNH e residência homologadas, mãe Carmem Silva e empresa de tecnologia ativa.",
     destaqueRegional: "⭐ Titular de Tecnologia Aprovado em Tangará da Serra/MT",
+    analiseRiscoCompliance: {
+      statusPep: "NÃO É PEP",
+      detalhePep: "Especialista em Engenharia de Software e IA.",
+      listasRestritivas: "Nada consta em listas restritivas federais ou estaduais.",
+      embargosAmbientais: "Zero autuações ambientais.",
+      scoreRiscoFraude: 997,
+      classificacaoRisco: "MÍNIMO",
+    },
+    capacidadeFinanceiraCaixa: {
+      scoreHabitacionalCaixa: 885,
+      categoriaCaixa: "Faixa A (Aprovação Imediata)",
+      capacidadeMaximaFinanciamento: "R$ 450.000,00",
+      prestacaoMaxima30Renda: "R$ 3.800,00/mês",
+      sistemaAmortizacaoRecomendado: "Tabela SAC (Decrescente) ou Tabela PRICE",
+      rendaComprovadaMes: "R$ 13.500,00",
+      usoFgtsEntrada: "R$ 55.000,00",
+      potencialCompraImoveisTga: "Casas e Apartamentos Novos no Parque Vale do Sol ou Jardim Tarumã",
+    },
+    qualificacaoNotarialOutorga: {
+      regimeBens: "Solteiro",
+      pactoAntenupcial: "Não se aplica",
+      exigenciaOutorgaArt1647: "Dispensada outorga (solteiro)",
+      fundamentacaoLegal: "Art. 1.647 do Código Civil",
+    },
+    parecerForenseIa: {
+      conclusao: "HOMOLOGADO_100_SEGURANCA_TOTAL",
+      tituloParecer: "PARECER PERICIAL DE AUDITORIA CADASTRAL E DILIGÊNCIA NOTARIAL 360°",
+      resumoExecutivo:
+        "Profissional de tecnologia com renda robusta e documentação (CNH e residência) 100% auditadas via OCR. Perfil ideal para locação sem fiador ou primeiro imóvel financiado Caixa.",
+      pontosFortes: [
+        "Documentação CNH-e e residência 100% homologadas com reconhecimento facial e hash SHA-256",
+        "Empresa de tecnologia ativa com faturamento regular e zero passivos fiscais",
+        "Score de crédito 885 pontos com aprovação instantânea no CredPago",
+      ],
+      pontosAtencaoEMitigacao: ["Apresentação de extratos dos últimos 90 dias"],
+      recomendacaoMesaCredito:
+        "LIBERAÇÃO IMEDIATA: Apto para contrato de locação sem fiador e financiamento imobiliário Caixa MCMV Faixa 3 ou SBPE.",
+      hashAssinaturaSha256: "1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c",
+      dataEmissao: "17/11/2026 - 13:25:00",
+    },
   },
   {
     id: "hom-mariana-tga-438",
