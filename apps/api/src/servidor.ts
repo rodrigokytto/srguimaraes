@@ -19,6 +19,7 @@ import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { registrarBarramentoEventosEdaRotas } from "./barramento-eventos-eda-rotas.ts";
 import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
@@ -47,6 +48,7 @@ import {
   segundoFator,
   usuarios,
 } from "./catalogo.ts";
+import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
@@ -802,6 +804,8 @@ registrarSegundoFator(app, {
   },
 });
 await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: registros("dados") });
+await registrarBarramentoEventosEdaRotas(app);
+await registrarConsultaCpf360Rotas(app);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {
