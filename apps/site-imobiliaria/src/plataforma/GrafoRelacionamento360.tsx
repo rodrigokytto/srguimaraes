@@ -1,6 +1,8 @@
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronRight,
+  Download,
   ExternalLink,
   Filter,
   Lock,
@@ -8,6 +10,7 @@ import {
   RotateCcw,
   Search,
   Sparkles,
+  Table,
   X,
   Zap,
   ZoomIn,
@@ -41,6 +44,7 @@ export interface NoGrafo360 {
   nivelCerteza:
     | "Notarial (100%)"
     | "Oficial RFB/JUCEMAT (100%)"
+    | "Bancário (BACEN SCR 100%)"
     | "Auditado em Mídias Sociais (99.8%)"
     | "Declarado na Origem"
     | "Sob Sigilo Fiscal (Art. 198 CTN)";
@@ -99,6 +103,10 @@ export function GrafoRelacionamento360({
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [arrastando, setArrastando] = useState<boolean>(false);
   const [pontoInicial, setPontoInicial] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [modoExibicao, setModoExibicao] = useState<"grafo" | "matriz">("grafo");
+  const [posicoesCustom, setPosicoesCustom] = useState<Record<string, { x: number; y: number }>>({});
+  const [noArrastandoId, setNoArrastandoId] = useState<string | null>(null);
+  const [offsetArraste, setOffsetArraste] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // Estado de sincronização por evento interno (Nossa Gente ⇄ Ultra)
   const [sincronizandoEvento, setSincronizandoEvento] = useState<boolean>(false);
@@ -1121,6 +1129,153 @@ export function GrafoRelacionamento360({
       });
     }
 
+    // 14. CLUSTER CONTRATOS DE LOCAÇÃO ATIVOS & INQUILINOS COMERCIAIS (RECEITA RECORRENTE)
+    listaNos.push({
+      id: "locatario_clinica",
+      rotulo: "Inquilino: Clínica Sorriso Tangará",
+      subtitulo: "Contrato LOC-2024-88 · Matrícula 24.110 (Centro) · R$ 4.500/mês",
+      categoria: "patrimonio",
+      tipoVinculo: "Contrato de Locação Comercial Ativo",
+      nivelCerteza: "Notarial (100%)",
+      statusLgpd: "Consentido pelo Titular",
+      detalhes:
+        "Locação comercial na Av. Brasil, Centro de Tangará da Serra/MT. Aluguel mensal de R$ 4.500,00 com garantia CredPago 100% digital, vistoria 360 de entrada averbada e pontualidade exemplar nos últimos 24 meses (Zero inadimplência).",
+      fontePrimaria: "Casa Nova Imóveis - Módulo de Gestão de Contratos e Repasses",
+      documentoReferencia: "Contrato nº LOC-2024-88 / CredPago ID 88912",
+      x: centroX - 220,
+      y: centroY + 230,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "locatario_clinica",
+      tipo: "Locação Ativa (R$ 4.500/mês)",
+      descricaoJuridica: "Contrato de locação comercial regido pela Lei Federal nº 8.245/1991 (Lei do Inquilinato)",
+      cor: "#0d9488",
+    });
+
+    // 15. CLUSTER FINANCIAMENTO HABITACIONAL CAIXA (SFH / ALIENAÇÃO FIDUCIÁRIA LEI 9.514/97)
+    listaNos.push({
+      id: "contrato_caixa_sfh",
+      rotulo: "Caixa Econômica · Contrato SFH/SBPE",
+      subtitulo: "Contrato nº 1.444.891.220-4 · Alienação Fiduciária Matrícula 45.892",
+      categoria: "bancario",
+      tipoVinculo: "Garantia Fiduciária Ativa (Lei 9.514/1997)",
+      nivelCerteza: "Bancário (BACEN SCR 100%)",
+      statusLgpd: "Consentido pelo Titular",
+      detalhes:
+        "Financiamento imobiliário residencial ativo sob o Sistema Financeiro da Habitação (SFH). Saldo devedor de R$ 380.000,00 amortizado rigorosamente em dia sob tabela SAC (prestação R$ 3.840,00/mês com seguros DFI e MIP vigentes). Garantia: Alienação Fiduciária averbada na Matrícula 45.892 do 1º Ofício.",
+      fontePrimaria: "Caixa Econômica Federal (Agência Tangará da Serra - 0612) & BACEN SCR",
+      documentoReferencia: "Contrato Caixa nº 1.444.891.220-4",
+      x: centroX - 140,
+      y: centroY - 220,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "contrato_caixa_sfh",
+      tipo: "Alienação Fiduciária (SFH)",
+      descricaoJuridica: "Gravame de garantia fiduciária em favor da Caixa Econômica Federal averbado em matrícula",
+      cor: "#0284c7",
+    });
+
+    // 16. CLUSTER VEÍCULOS & GRAVAMES DETRAN-MT (SISTEMA NACIONAL DE GRAVAMES - SNG)
+    listaNos.push({
+      id: "veiculo_hilux_gravame",
+      rotulo: "Toyota Hilux SRX 4x4 (MT-RBC-8890)",
+      subtitulo: "Chassi ...8821 · Alienação Fiduciária Banco Toyota · Quitado 85%",
+      categoria: "patrimonio",
+      tipoVinculo: "Veículo Utilitário com Gravame no SNG",
+      nivelCerteza: "Notarial (100%)",
+      statusLgpd: "Público / RFB",
+      detalhes:
+        "Caminhonete utilitária a diesel de uso misto (urbano/agropecuário) registrada perante a 22ª CIRETRAN de Tangará da Serra/MT. Licenciamento 2026 quitado, IPVA regularizado, seguro total ativo e gravame financeiro registrado no Sistema Nacional de Gravames (SNG/B3).",
+      fontePrimaria: "DETRAN-MT & B3 SNG (Sistema Nacional de Gravames)",
+      documentoReferencia: "RENAVAM 01289124410 / Chassi Final 8821",
+      x: centroX - 180,
+      y: centroY + 140,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "veiculo_hilux_gravame",
+      tipo: "Propriedade Móvel Registrada",
+      descricaoJuridica: "Titularidade comprovada com registro veicular ativo e gravame fiduciário em fase de quitação",
+      cor: "#14b8a6",
+    });
+
+    // 17. CLUSTER PROPRIEDADE INTELECTUAL & MARCAS REGISTRADAS (INPI)
+    listaNos.push({
+      id: "marca_inpi",
+      rotulo: "Marca Registrada 'KYTTO CASANOVA' (INPI)",
+      subtitulo: "Processo INPI nº 931.284.110 · Classes 36 e 42",
+      categoria: "societario",
+      tipoVinculo: "Ativo Intangível & Propriedade Intelectual",
+      nivelCerteza: "Notarial (100%)",
+      statusLgpd: "Público / RFB",
+      detalhes:
+        "Certificado de Registro de Marca emitido pelo Instituto Nacional da Propriedade Industrial (INPI) com vigência decenal e exclusividade nacional para serviços de intermediação imobiliária, engenharia, inteligência artificial e software para o setor imobiliário.",
+      fontePrimaria: "Instituto Nacional da Propriedade Industrial (INPI - Revista da Propriedade Industrial)",
+      documentoReferencia: "Processo INPI nº 931.284.110 / RPI nº 2790",
+      linkVerificacao: "https://busca.inpi.gov.br",
+      x: centroX - 320,
+      y: centroY - 100,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "marca_inpi",
+      tipo: "Titularidade Marcária (INPI)",
+      descricaoJuridica: "Direito de propriedade industrial protegido pela Lei Federal nº 9.279/1996 (LPI)",
+      cor: "#059669",
+    });
+
+    // 18. CLUSTER DILIGÊNCIA AMBIENTAL SEMA-MT & ESG
+    listaNos.push({
+      id: "esg_sema_mt",
+      rotulo: "Certidão de Regularidade Ambiental SEMA-MT",
+      subtitulo: "Bacia do Rio Sepotuba · Zero Embargos / 100% Preservado",
+      categoria: "rural",
+      tipoVinculo: "Certidão de Conformidade Ambiental (SEMA-MT)",
+      nivelCerteza: "Notarial (100%)",
+      statusLgpd: "Público / RFB",
+      detalhes:
+        "Certidão Negativa de Autos de Infração e Termos de Embargo emitida pela Secretaria de Estado do Meio Ambiente de Mato Grosso (SEMA-MT) e IBAMA. Atesta integral cumprimento das obrigações florestais e conservação de nascentes na Bacia Hidrográfica do Rio Sepotuba.",
+      fontePrimaria: "SEMA-MT & Sistema Integrado de Monitoramento e Licenciamento Ambiental (SIMLAM)",
+      documentoReferencia: "Certidão Ambiental SEMA-MT nº 88.192/2026",
+      linkVerificacao: "http://monitoramento.sema.mt.gov.br",
+      x: centroX - 250,
+      y: centroY + 40,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "esg_sema_mt",
+      tipo: "Conformidade Ambiental",
+      descricaoJuridica: "Atestado de ausência de passivos ambientais em conformidade com o Código Florestal",
+      cor: "#16a34a",
+    });
+
+    // 19. CLUSTER CENTRAL NOTARIAL DE SERVIÇOS COMPARTILHADOS (CENSEC)
+    listaNos.push({
+      id: "censec_notarial",
+      rotulo: "CENSEC / Central Notarial do Brasil",
+      subtitulo: "Pacto Antenupcial & Procurações Públicas Auditadas",
+      categoria: "notarial",
+      tipoVinculo: "Central Notarial de Serviços Compartilhados",
+      nivelCerteza: "Notarial (100%)",
+      statusLgpd: "Averbado Notarial",
+      detalhes:
+        "Consulta formal na Central Notarial de Serviços Compartilhados do Colégio Notarial do Brasil (CENSEC / Provimento CNJ nº 149/2023). Confirmação de atos notariais lavrados: pacto antenupcial regularizado e inexistência de revogações de mandato ou impedimentos notariais.",
+      fontePrimaria: "Colégio Notarial do Brasil (CNB/CF) & Central CENSEC",
+      documentoReferencia: "Certidão CENSEC nº 2026.CNB.09112",
+      linkVerificacao: "https://www.censec.org.br",
+      x: centroX + 180,
+      y: centroY - 140,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "censec_notarial",
+      tipo: "Auditoria CENSEC",
+      descricaoJuridica: "Rastreabilidade de escrituras e atos notariais em todos os tabelionatos da federação",
+      cor: "#d97706",
+    });
+
     return { nos: listaNos, arestas: listaArestas };
   }, [resultado, homologadoAtual, ehLucas, ehRodrigo, ehJoise, ehCaua, ultimoEventoDespachado]);
 
@@ -1145,8 +1300,8 @@ export function GrafoRelacionamento360({
         !termoBusca ||
         no.rotulo.toLowerCase().includes(termoBusca.toLowerCase()) ||
         no.tipoVinculo.toLowerCase().includes(termoBusca.toLowerCase()) ||
-        (no.subtitulo && no.subtitulo.toLowerCase().includes(termoBusca.toLowerCase())) ||
-        (no.detalhes && no.detalhes.toLowerCase().includes(termoBusca.toLowerCase()));
+        no.subtitulo?.toLowerCase().includes(termoBusca.toLowerCase()) ||
+        no.detalhes?.toLowerCase().includes(termoBusca.toLowerCase());
       return matchCategoria && matchTermo;
     });
   }, [nos, categoriaFiltro, termoBusca]);
@@ -1161,6 +1316,12 @@ export function GrafoRelacionamento360({
     return nos.find((n) => n.id === noSelecionadoId) || null;
   }, [nos, noSelecionadoId]);
 
+  // COORDENADA DINÂMICA DO NÓ (POSIÇÃO PADRÃO OU CUSTOMIZADA POR ARRASTO)
+  const getCoordNo = (no: NoGrafo360) => ({
+    x: posicoesCustom[no.id]?.x ?? no.x,
+    y: posicoesCustom[no.id]?.y ?? no.y,
+  });
+
   // CONTROLES DE ZOOM E PAN
   const handleZoomIn = () => setEscala((prev) => Math.min(prev + 0.15, 2.2));
   const handleZoomOut = () => setEscala((prev) => Math.max(prev - 0.15, 0.6));
@@ -1170,22 +1331,76 @@ export function GrafoRelacionamento360({
     setNoSelecionadoId(null);
     setCategoriaFiltro("todas");
     setTermoBusca("");
+    setPosicoesCustom({});
   };
 
   const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (e.target === e.currentTarget || (e.target as HTMLElement).tagName === "svg") {
+    if (
+      e.target === e.currentTarget ||
+      (e.target as HTMLElement).tagName === "svg" ||
+      (e.target as HTMLElement).tagName === "rect"
+    ) {
       setArrastando(true);
       setPontoInicial({ x: e.clientX - pan.x, y: e.clientY - pan.y });
     }
   };
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (arrastando) {
+    if (noArrastandoId) {
+      const novoX = (e.clientX - pan.x) / escala - offsetArraste.x;
+      const novoY = (e.clientY - pan.y) / escala - offsetArraste.y;
+      setPosicoesCustom((prev) => ({
+        ...prev,
+        [noArrastandoId]: { x: Math.round(novoX), y: Math.round(novoY) },
+      }));
+    } else if (arrastando) {
       setPan({ x: e.clientX - pontoInicial.x, y: e.clientY - pontoInicial.y });
     }
   };
 
-  const handleMouseUp = () => setArrastando(false);
+  const handleMouseUp = () => {
+    setArrastando(false);
+    setNoArrastandoId(null);
+  };
+
+  // EXPORTAÇÃO DO DOSSIÊ DO GRAFO RELACIONAL 360
+  const exportarDossieGrafoJson = () => {
+    const dadosExportacao = {
+      titulo: "Dossiê Forense de Relacionamentos 360° - Casa Nova Imóveis",
+      titular: resultado.nomeCompleto,
+      cpf: resultado.cpf,
+      comarca: "Tangará da Serra - MT",
+      dataAuditoria: new Date().toISOString(),
+      totalConexoes: nos.length,
+      conexoesAuditadas: nos.map((n) => ({
+        rotulo: n.rotulo,
+        subtitulo: n.subtitulo,
+        categoria: n.categoria,
+        tipoVinculo: n.tipoVinculo,
+        grauParentesco: n.grauParentesco,
+        nivelCerteza: n.nivelCerteza,
+        statusLgpd: n.statusLgpd,
+        detalhes: n.detalhes,
+        fontePrimaria: n.fontePrimaria,
+        documentoReferencia: n.documentoReferencia,
+        linkVerificacao: n.linkVerificacao,
+      })),
+      arestasJuridicas: arestas.map((a) => ({
+        de: a.de,
+        para: a.para,
+        tipo: a.tipo,
+        descricaoJuridica: a.descricaoJuridica,
+      })),
+    };
+
+    const blob = new Blob([JSON.stringify(dadosExportacao, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `dossie_grafo_360_${resultado.cpf.replace(/\D/g, "")}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   // PALETA DE CORES POR CATEGORIA
   const corPorCategoria = (cat: CategoriaGrafo, alerta?: boolean) => {
@@ -1288,8 +1503,79 @@ export function GrafoRelacionamento360({
           </div>
         </div>
 
-        {/* BARRA DE AÇÕES: SINCRONIZAR EVENTO INTERNO, BUSCA E ZOOM */}
+        {/* BARRA DE AÇÕES: ALTERNADOR GRAFO/MATRIZ, EXPORTAÇÃO, SINCRONIZAR EVENTO INTERNO, BUSCA E ZOOM */}
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          {/* ALTERNADOR DE MODO: GRAFO VISUAL VS MATRIZ ANALÍTICA */}
+          <div
+            style={{
+              display: "inline-flex",
+              background: "rgba(255, 255, 255, 0.08)",
+              padding: 2,
+              borderRadius: 8,
+              border: "1px solid rgba(255, 255, 255, 0.15)",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setModoExibicao("grafo")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "5px 10px",
+                borderRadius: 6,
+                border: "none",
+                background: modoExibicao === "grafo" ? "#0d9488" : "transparent",
+                color: "#ffffff",
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <Network size={13} /> Grafo Visual
+            </button>
+            <button
+              type="button"
+              onClick={() => setModoExibicao("matriz")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "5px 10px",
+                borderRadius: 6,
+                border: "none",
+                background: modoExibicao === "matriz" ? "#0d9488" : "transparent",
+                color: "#ffffff",
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <Table size={13} /> Matriz Analítica ({nosFiltrados.length})
+            </button>
+          </div>
+
+          {/* BOTÃO DE EXPORTAÇÃO DO DOSSIÊ DO GRAFO */}
+          <button
+            type="button"
+            onClick={exportarDossieGrafoJson}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              padding: "5px 10px",
+              borderRadius: 8,
+              border: "1px solid rgba(255, 255, 255, 0.2)",
+              background: "rgba(255, 255, 255, 0.08)",
+              color: "#ffffff",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+            title="Exportar todos os relacionamentos auditados em formato JSON"
+          >
+            <Download size={13} /> Dossiê (.JSON)
+          </button>
           {/* BOTÃO DE SINCRONIZAÇÃO POR EVENTO INTERNO */}
           <button
             type="button"
@@ -1523,525 +1809,647 @@ export function GrafoRelacionamento360({
         })}
       </div>
 
-      {/* ÁREA PRINCIPAL DO GRAFO (CANVAS SVG INTERATIVO + PAINEL LATERAL) */}
-      <div style={{ display: "flex", position: "relative", minHeight: 480, height: 520, background: "#0b1329" }}>
-        {/* SVG DO GRAFO */}
-        <div style={{ flex: 1, position: "relative", overflow: "hidden", cursor: arrastando ? "grabbing" : "grab" }}>
-          <svg
-            width="100%"
-            height="100%"
-            viewBox="0 0 960 620"
-            role="img"
-            aria-label="Grafo Interativo 360° de Relacionamentos do Titular"
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            style={{ display: "block" }}
-          >
-            <title>Grafo Interativo 360° de Relacionamentos do Titular</title>
-
-            {/* PADRÃO DE FUNDO EM GRADE TECNOLÓGICA SUTIL */}
-            <defs>
-              <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255, 255, 255, 0.04)" strokeWidth="1" />
-                <circle cx="40" cy="40" r="1" fill="rgba(255, 255, 255, 0.08)" />
-              </pattern>
-
-              {/* GRADIENTES PARA OS NÓS */}
-              <radialGradient id="gradTitular" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#14b8a6" />
-                <stop offset="100%" stopColor="#0d9488" />
-              </radialGradient>
-              <radialGradient id="gradFamilia" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#c084fc" />
-                <stop offset="100%" stopColor="#7c3aed" />
-              </radialGradient>
-              <radialGradient id="gradSocietario" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#34d399" />
-                <stop offset="100%" stopColor="#059669" />
-              </radialGradient>
-              <radialGradient id="gradProfissional" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#60a5fa" />
-                <stop offset="100%" stopColor="#2563eb" />
-              </radialGradient>
-              <radialGradient id="gradBancario" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#38bdf8" />
-                <stop offset="100%" stopColor="#0284c7" />
-              </radialGradient>
-              <radialGradient id="gradPatrimonio" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#2dd4bf" />
-                <stop offset="100%" stopColor="#0f766e" />
-              </radialGradient>
-              <radialGradient id="gradAlerta" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#fbbf24" />
-                <stop offset="100%" stopColor="#d97706" />
-              </radialGradient>
-              <radialGradient id="gradRural" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#4ade80" />
-                <stop offset="100%" stopColor="#15803d" />
-              </radialGradient>
-              <radialGradient id="gradJudicial" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#fcd34d" />
-                <stop offset="100%" stopColor="#b45309" />
-              </radialGradient>
-              <radialGradient id="gradEcossistema" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#38bdf8" />
-                <stop offset="100%" stopColor="#0369a1" />
-              </radialGradient>
-            </defs>
-
-            <rect width="100%" height="100%" fill="#0b1329" />
-            <rect width="100%" height="100%" fill="url(#gridPattern)" />
-
-            {/* GRUPO PRINCIPAL COM PAN E ZOOM */}
-            <g transform={`translate(${pan.x}, ${pan.y}) scale(${escala})`}>
-              {/* LINHAS / ARESTAS ENTRE OS NÓS */}
-              {arestasFiltradas.map((aresta) => {
-                const noDe = nos.find((n) => n.id === aresta.de);
-                const noPara = nos.find((n) => n.id === aresta.para);
-                if (!noDe || !noPara) return null;
-
-                const selecionada = noSelecionadoId === aresta.de || noSelecionadoId === aresta.para;
-                const corLinha = selecionada ? "#2dd4bf" : aresta.cor || "rgba(255, 255, 255, 0.25)";
-                const espessura = selecionada ? 2.8 : 1.4;
-
-                const midX = (noDe.x + noPara.x) / 2;
-                const midY = (noDe.y + noPara.y) / 2;
-
-                return (
-                  <g key={`${aresta.de}-${aresta.para}`}>
-                    <line
-                      x1={noDe.x}
-                      y1={noDe.y}
-                      x2={noPara.x}
-                      y2={noPara.y}
-                      stroke={corLinha}
-                      strokeWidth={espessura}
-                      strokeDasharray={aresta.tracoPontilhado ? "5,5" : undefined}
-                      strokeOpacity={selecionada ? 1 : 0.6}
-                    />
-                    <g transform={`translate(${midX}, ${midY})`}>
-                      <rect
-                        x="-45"
-                        y="-10"
-                        width="90"
-                        height="20"
-                        rx="10"
-                        fill="rgba(15, 23, 42, 0.85)"
-                        stroke={corLinha}
-                        strokeWidth="1"
-                      />
-                      <text
-                        x="0"
-                        y="3"
-                        fill="#e2e8f0"
-                        fontSize="8.5"
-                        fontWeight="700"
-                        textAnchor="middle"
-                        fontFamily="sans-serif"
-                      >
-                        {aresta.tipo.length > 18 ? `${aresta.tipo.slice(0, 16)}...` : aresta.tipo}
-                      </text>
-                    </g>
-                  </g>
-                );
-              })}
-
-              {/* NÓS DO GRAFO */}
-              {nosFiltrados.map((no) => {
-                const isTitular = no.categoria === "titular";
-                const isSelecionado = noSelecionadoId === no.id;
-                const raio = isTitular ? 38 : no.alertaSigilo ? 28 : 26;
-                const estiloCor = corPorCategoria(no.categoria, no.alertaSigilo);
-
-                return (
-                  // biome-ignore lint/a11y/useSemanticElements: SVG <g> is interactive within Canvas and cannot be replaced by HTML button
-                  <g
-                    key={no.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Nó ${no.rotulo} - ${no.tipoVinculo}`}
-                    transform={`translate(${no.x}, ${no.y})`}
-                    onClick={() => setNoSelecionadoId(no.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setNoSelecionadoId(no.id);
-                      }
-                    }}
-                    style={{ cursor: "pointer" }}
-                  >
-                    {/* EFEITO DE GLOW / SELEÇÃO */}
-                    {(isSelecionado || isTitular || no.destaque) && (
-                      <circle
-                        r={raio + (isTitular ? 10 : 7)}
-                        fill="none"
-                        stroke={isTitular ? "#14b8a6" : estiloCor.fill}
-                        strokeWidth={isSelecionado ? 3 : 1.5}
-                        strokeOpacity={isSelecionado ? 0.9 : 0.4}
-                        strokeDasharray={isTitular ? "4,4" : undefined}
-                      />
-                    )}
-
-                    {/* CÍRCULO PRINCIPAL DO NÓ */}
-                    <circle
-                      r={raio}
-                      fill={
-                        isTitular
-                          ? "url(#gradTitular)"
-                          : no.alertaSigilo
-                            ? "url(#gradAlerta)"
-                            : no.categoria === "familia"
-                              ? "url(#gradFamilia)"
-                              : no.categoria === "societario"
-                                ? "url(#gradSocietario)"
-                                : no.categoria === "profissional"
-                                  ? "url(#gradProfissional)"
-                                  : no.categoria === "bancario"
-                                    ? "url(#gradBancario)"
-                                    : no.categoria === "patrimonio"
-                                      ? "url(#gradPatrimonio)"
-                                      : no.categoria === "rural"
-                                        ? "url(#gradRural)"
-                                        : no.categoria === "judicial"
-                                          ? "url(#gradJudicial)"
-                                          : no.categoria === "ecossistema"
-                                            ? "url(#gradEcossistema)"
-                                            : estiloCor.bg
-                      }
-                      stroke={isSelecionado ? "#ffffff" : estiloCor.border}
-                      strokeWidth={isSelecionado ? 3 : 2}
-                      filter="drop-shadow(0 4px 8px rgba(0,0,0,0.4))"
-                    />
-
-                    {/* ÍCONE INTERNO OU LETRA */}
-                    <g transform="translate(0, -2)">
-                      {isTitular ? (
-                        <text fill="#ffffff" fontSize="15" fontWeight="900" textAnchor="middle" dy="5">
-                          ★
-                        </text>
-                      ) : no.alertaSigilo ? (
-                        <text fill="#ffffff" fontSize="13" fontWeight="900" textAnchor="middle" dy="4">
-                          ⚠
-                        </text>
-                      ) : (
-                        <text fill="#ffffff" fontSize="10.5" fontWeight="800" textAnchor="middle" dy="3.5">
-                          {no.rotulo.slice(0, 2).toUpperCase()}
-                        </text>
-                      )}
-                    </g>
-
-                    {/* RÓTULO DO NÓ ABAIXO */}
-                    <g transform={`translate(0, ${raio + 14})`}>
-                      <rect
-                        x="-70"
-                        y="-10"
-                        width="140"
-                        height="20"
-                        rx="6"
-                        fill="rgba(15, 23, 42, 0.9)"
-                        stroke={isSelecionado ? "#2dd4bf" : "rgba(255, 255, 255, 0.15)"}
-                        strokeWidth="1"
-                      />
-                      <text
-                        x="0"
-                        y="3"
-                        fill={isSelecionado ? "#2dd4bf" : "#f1f5f9"}
-                        fontSize="9.5"
-                        fontWeight={isSelecionado || isTitular ? "800" : "600"}
-                        textAnchor="middle"
-                        fontFamily="sans-serif"
-                      >
-                        {no.rotulo.length > 20 ? `${no.rotulo.slice(0, 18)}...` : no.rotulo}
-                      </text>
-                    </g>
-
-                    {/* BADGE DE CERTEZA OU SIGILO */}
-                    {no.alertaSigilo ? (
-                      <g transform={`translate(${raio - 6}, -${raio - 6})`}>
-                        <circle r="9" fill="#dc2626" stroke="#ffffff" strokeWidth="1.5" />
-                        <text fill="#ffffff" fontSize="8" fontWeight="900" textAnchor="middle" dy="3">
-                          !
-                        </text>
-                      </g>
-                    ) : (
-                      <g transform={`translate(${raio - 6}, -${raio - 6})`}>
-                        <circle r="8" fill="#10b981" stroke="#ffffff" strokeWidth="1.5" />
-                        <text fill="#ffffff" fontSize="7" fontWeight="900" textAnchor="middle" dy="2.5">
-                          ✓
-                        </text>
-                      </g>
-                    )}
-                  </g>
-                );
-              })}
-            </g>
-          </svg>
-
-          {/* DICA DE INTERATIVIDADE NO CANTO */}
-          <div
-            style={{
-              position: "absolute",
-              bottom: 12,
-              left: 12,
-              background: "rgba(15, 23, 42, 0.8)",
-              backdropFilter: "blur(4px)",
-              padding: "6px 12px",
-              borderRadius: 8,
-              fontSize: 11,
-              color: "#94a3b8",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              pointerEvents: "none",
-              border: "1px solid rgba(255, 255, 255, 0.1)",
-            }}
-          >
-            <span>🖱 Arraste para mover</span>
-            <span>·</span>
-            <span>🔍 Zoom na roda ou botões</span>
-            <span>·</span>
-            <span>👆 Clique em um nó para inspecionar evidências</span>
-          </div>
-        </div>
-
-        {/* DRAWER / PAINEL LATERAL DE DETALHES DO NÓ SELECIONADO */}
-        {noSelecionado && (
-          <div
-            style={{
-              width: 330,
-              background: "#ffffff",
-              borderLeft: "1px solid #e2e8f0",
-              display: "flex",
-              flexDirection: "column",
-              boxShadow: "-4px 0 16px rgba(0, 0, 0, 0.1)",
-              zIndex: 10,
-              animation: "fadeIn 0.2s ease-in-out",
-            }}
-          >
-            {/* CABEÇALHO DO PAINEL LATERAL */}
-            <div
+      {/* ÁREA PRINCIPAL DO GRAFO OU MATRIZ ANALÍTICA */}
+      {modoExibicao === "matriz" ? (
+        <div style={{ background: "#ffffff", padding: 16, overflowX: "auto", minHeight: 480 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+            <div>
+              <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#111827" }}>
+                Matriz Forense de Relacionamentos, Titularidade & Evidências Notariais
+              </h4>
+              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6b7280" }}>
+                Relação analítica de todos os vínculos diretos e colaterais auditados em Tangará da Serra/MT.
+              </p>
+            </div>
+            <span
               style={{
-                padding: "14px 16px",
-                borderBottom: "1px solid #e2e8f0",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "flex-start",
-                background: "#f8fafc",
+                fontSize: 11,
+                fontWeight: 700,
+                padding: "3px 8px",
+                borderRadius: 12,
+                background: "#ecfdf5",
+                color: "#059669",
+                border: "1px solid #a7f3d0",
               }}
             >
-              <div>
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 800,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                    color: noSelecionado.alertaSigilo ? "#b45309" : "#0d9488",
-                  }}
-                >
-                  {noSelecionado.tipoVinculo}
-                </span>
-                <h4 style={{ margin: "2px 0 0", fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
-                  {noSelecionado.rotulo}
-                </h4>
-                {noSelecionado.subtitulo && (
-                  <p style={{ margin: "2px 0 0", fontSize: 11, color: "#64748b" }}>{noSelecionado.subtitulo}</p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setNoSelecionadoId(null)}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "#94a3b8",
-                  cursor: "pointer",
-                  padding: 4,
-                }}
-              >
-                <X size={16} />
-              </button>
-            </div>
+              ● {nosFiltrados.length} Vínculos Filtrados de {nos.length} Totais
+            </span>
+          </div>
 
-            {/* CORPO DO PAINEL LATERAL */}
-            <div style={{ padding: 16, overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: 14 }}>
-              {/* BADGE DE AUDITORIA E CERTEZA */}
-              <div
-                style={{
-                  padding: 10,
-                  borderRadius: 8,
-                  background: noSelecionado.alertaSigilo ? "#fef3c7" : "#ecfdf5",
-                  border: noSelecionado.alertaSigilo ? "1px solid #fde68a" : "1px solid #a7f3d0",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                  {noSelecionado.alertaSigilo ? (
-                    <AlertTriangle size={14} color="#b45309" />
-                  ) : (
-                    <CheckCircle2 size={14} color="#059669" />
-                  )}
-                  <strong
-                    style={{
-                      fontSize: 11,
-                      color: noSelecionado.alertaSigilo ? "#92400e" : "#065f46",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Nível de Evidência: {noSelecionado.nivelCerteza}
-                  </strong>
-                </div>
-                <div style={{ fontSize: 11, color: noSelecionado.alertaSigilo ? "#78350f" : "#047857" }}>
-                  Status LGPD: <strong>{noSelecionado.statusLgpd}</strong>
-                </div>
-              </div>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, textAlign: "left" }}>
+            <thead>
+              <tr style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0" }}>
+                <th style={{ padding: "10px 12px", fontWeight: 700, color: "#475569" }}>Categoria & Vínculo</th>
+                <th style={{ padding: "10px 12px", fontWeight: 700, color: "#475569" }}>Entidade / Bem / Pessoa</th>
+                <th style={{ padding: "10px 12px", fontWeight: 700, color: "#475569" }}>
+                  Detalhamento Notarial & Registro
+                </th>
+                <th style={{ padding: "10px 12px", fontWeight: 700, color: "#475569" }}>Nível de Certeza</th>
+                <th style={{ padding: "10px 12px", fontWeight: 700, color: "#475569" }}>Fonte Auditada</th>
+                <th style={{ padding: "10px 12px", fontWeight: 700, color: "#475569", textAlign: "right" }}>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {nosFiltrados.map((no) => {
+                const corBadge = corPorCategoria(no.categoria, no.alertaSigilo);
+                return (
+                  <tr key={no.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                    <td style={{ padding: "10px 12px" }}>
+                      <span
+                        style={{
+                          display: "inline-block",
+                          padding: "2px 8px",
+                          borderRadius: 6,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          background: corBadge.bg,
+                          color: corBadge.text,
+                          border: `1px solid ${corBadge.border}`,
+                        }}
+                      >
+                        {no.tipoVinculo}
+                      </span>
+                    </td>
+                    <td style={{ padding: "10px 12px" }}>
+                      <div style={{ fontWeight: 700, color: "#0f172a" }}>{no.rotulo}</div>
+                      {no.subtitulo && <div style={{ fontSize: 11, color: "#64748b" }}>{no.subtitulo}</div>}
+                    </td>
+                    <td style={{ padding: "10px 12px", maxWidth: 300 }}>
+                      <div style={{ fontSize: 11, color: "#334155", lineHeight: 1.4 }}>
+                        {no.detalhes.length > 110 ? `${no.detalhes.slice(0, 110)}...` : no.detalhes}
+                      </div>
+                    </td>
+                    <td style={{ padding: "10px 12px" }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "#047857" }}>● {no.nivelCerteza}</span>
+                    </td>
+                    <td style={{ padding: "10px 12px" }}>
+                      <div style={{ fontSize: 11, color: "#475569" }}>{no.fontePrimaria}</div>
+                    </td>
+                    <td style={{ padding: "10px 12px", textAlign: "right" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNoSelecionadoId(no.id);
+                          setModoExibicao("grafo");
+                        }}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          padding: "4px 8px",
+                          borderRadius: 6,
+                          background: "#f0fdfa",
+                          color: "#0f766e",
+                          border: "1px solid #99f6e4",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Inspecionar <ChevronRight size={12} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        /* ÁREA PRINCIPAL DO GRAFO (CANVAS SVG INTERATIVO + PAINEL LATERAL) */
+        <div style={{ display: "flex", position: "relative", minHeight: 480, height: 520, background: "#0b1329" }}>
+          {/* SVG DO GRAFO */}
+          <div style={{ flex: 1, position: "relative", overflow: "hidden", cursor: arrastando ? "grabbing" : "grab" }}>
+            <svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 960 620"
+              role="img"
+              aria-label="Grafo Interativo 360° de Relacionamentos do Titular"
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              style={{ display: "block" }}
+            >
+              <title>Grafo Interativo 360° de Relacionamentos do Titular</title>
 
-              {/* DESCRIÇÃO E DETALHES RELACIONAIS */}
-              <div>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#475569", display: "block", marginBottom: 4 }}>
-                  DETALHAMENTO DO RELACIONAMENTO
-                </span>
-                <p style={{ margin: 0, fontSize: 12, color: "#334155", lineHeight: 1.5 }}>{noSelecionado.detalhes}</p>
-              </div>
+              {/* PADRÃO DE FUNDO EM GRADE TECNOLÓGICA SUTIL */}
+              <defs>
+                <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255, 255, 255, 0.04)" strokeWidth="1" />
+                  <circle cx="40" cy="40" r="1" fill="rgba(255, 255, 255, 0.08)" />
+                </pattern>
 
-              {/* FONTE PRIMÁRIA E REFERÊNCIA DOCUMENTAL */}
-              <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    color: "#64748b",
-                    textTransform: "uppercase",
-                    display: "block",
-                  }}
-                >
-                  FONTE PRIMÁRIA OFICIAL
-                </span>
-                <strong style={{ fontSize: 12, color: "#1e293b", display: "block", marginTop: 2 }}>
-                  {noSelecionado.fontePrimaria}
-                </strong>
-                {noSelecionado.documentoReferencia && (
-                  <div style={{ marginTop: 6, fontSize: 11, color: "#475569" }}>
-                    Ref: <code>{noSelecionado.documentoReferencia}</code>
-                  </div>
-                )}
-              </div>
+                {/* GRADIENTES PARA OS NÓS */}
+                <radialGradient id="gradTitular" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#14b8a6" />
+                  <stop offset="100%" stopColor="#0d9488" />
+                </radialGradient>
+                <radialGradient id="gradFamilia" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#c084fc" />
+                  <stop offset="100%" stopColor="#7c3aed" />
+                </radialGradient>
+                <radialGradient id="gradSocietario" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#34d399" />
+                  <stop offset="100%" stopColor="#059669" />
+                </radialGradient>
+                <radialGradient id="gradProfissional" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#60a5fa" />
+                  <stop offset="100%" stopColor="#2563eb" />
+                </radialGradient>
+                <radialGradient id="gradBancario" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#38bdf8" />
+                  <stop offset="100%" stopColor="#0284c7" />
+                </radialGradient>
+                <radialGradient id="gradPatrimonio" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#2dd4bf" />
+                  <stop offset="100%" stopColor="#0f766e" />
+                </radialGradient>
+                <radialGradient id="gradAlerta" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#fbbf24" />
+                  <stop offset="100%" stopColor="#d97706" />
+                </radialGradient>
+                <radialGradient id="gradRural" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#4ade80" />
+                  <stop offset="100%" stopColor="#15803d" />
+                </radialGradient>
+                <radialGradient id="gradJudicial" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#fcd34d" />
+                  <stop offset="100%" stopColor="#b45309" />
+                </radialGradient>
+                <radialGradient id="gradEcossistema" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#38bdf8" />
+                  <stop offset="100%" stopColor="#0369a1" />
+                </radialGradient>
+              </defs>
 
-              {/* AÇÕES DISPONÍVEIS CONFORME A NATUREZA DO NÓ */}
-              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: "auto" }}>
-                {noSelecionado.id === "barramento_eventos_internos" && (
-                  <button
-                    type="button"
-                    onClick={handleSincronizarEventoInterno}
-                    disabled={sincronizandoEvento}
-                    style={{
-                      background: "#059669",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: 6,
-                      padding: "8px 12px",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <Zap size={14} /> Sincronizar Agora (Nossa Gente ⇄ Ultra)
-                  </button>
-                )}
+              <rect width="100%" height="100%" fill="#0b1329" />
+              <rect width="100%" height="100%" fill="url(#gridPattern)" />
 
-                {noSelecionado.alertaSigilo && onAbrirHomologacao && (
-                  <button
-                    type="button"
-                    onClick={onAbrirHomologacao}
-                    style={{
-                      background: "#7c3aed",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: 6,
-                      padding: "8px 12px",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <Lock size={14} /> Homologar Certidão de Registro Civil
-                  </button>
-                )}
+              {/* GRUPO PRINCIPAL COM PAN E ZOOM */}
+              <g transform={`translate(${pan.x}, ${pan.y}) scale(${escala})`}>
+                {/* LINHAS / ARESTAS ENTRE OS NÓS */}
+                {arestasFiltradas.map((aresta) => {
+                  const noDe = nos.find((n) => n.id === aresta.de);
+                  const noPara = nos.find((n) => n.id === aresta.para);
+                  if (!noDe || !noPara) return null;
 
-                {noSelecionado.linkVerificacao && (
-                  <a
-                    href={noSelecionado.linkVerificacao}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      background: "#f0fdfa",
-                      color: "#0d9488",
-                      border: "1px solid #99f6e4",
-                      borderRadius: 6,
-                      padding: "8px 12px",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      textDecoration: "none",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <ExternalLink size={14} /> Abrir Fonte Oficial Auditada
-                  </a>
-                )}
+                  const selecionada = noSelecionadoId === aresta.de || noSelecionadoId === aresta.para;
+                  const corLinha = selecionada ? "#2dd4bf" : aresta.cor || "rgba(255, 255, 255, 0.25)";
+                  const espessura = selecionada ? 2.8 : 1.4;
 
-                {noSelecionado.categoria === "redes" && onSelecionarAba && (
-                  <button
-                    type="button"
-                    onClick={() => onSelecionarAba("redes")}
-                    style={{
-                      background: "#f1f5f9",
-                      color: "#334155",
-                      border: "1px solid #cbd5e1",
-                      borderRadius: 6,
-                      padding: "8px 12px",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Ver Aba Mídias Sociais & Estilo de Vida
-                  </button>
-                )}
+                  const coordDe = getCoordNo(noDe);
+                  const coordPara = getCoordNo(noPara);
+                  const midX = (coordDe.x + coordPara.x) / 2;
+                  const midY = (coordDe.y + coordPara.y) / 2;
 
-                {noSelecionado.categoria === "patrimonio" && onSelecionarAba && (
-                  <button
-                    type="button"
-                    onClick={() => onSelecionarAba("patrimonio")}
-                    style={{
-                      background: "#f0fdf4",
-                      color: "#166534",
-                      border: "1px solid #bbf7d0",
-                      borderRadius: 6,
-                      padding: "8px 12px",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Ver Aba Bens & Veículos
-                  </button>
-                )}
-              </div>
+                  return (
+                    <g key={`${aresta.de}-${aresta.para}`}>
+                      <line
+                        x1={coordDe.x}
+                        y1={coordDe.y}
+                        x2={coordPara.x}
+                        y2={coordPara.y}
+                        stroke={corLinha}
+                        strokeWidth={espessura}
+                        strokeDasharray={aresta.tracoPontilhado ? "5,5" : undefined}
+                        strokeOpacity={selecionada ? 1 : 0.6}
+                      />
+                      <g transform={`translate(${midX}, ${midY})`}>
+                        <rect
+                          x="-45"
+                          y="-10"
+                          width="90"
+                          height="20"
+                          rx="10"
+                          fill="rgba(15, 23, 42, 0.85)"
+                          stroke={corLinha}
+                          strokeWidth="1"
+                        />
+                        <text
+                          x="0"
+                          y="3"
+                          fill="#e2e8f0"
+                          fontSize="8.5"
+                          fontWeight="700"
+                          textAnchor="middle"
+                          fontFamily="sans-serif"
+                        >
+                          {aresta.tipo.length > 18 ? `${aresta.tipo.slice(0, 16)}...` : aresta.tipo}
+                        </text>
+                      </g>
+                    </g>
+                  );
+                })}
+
+                {/* NÓS DO GRAFO */}
+                {nosFiltrados.map((no) => {
+                  const isTitular = no.categoria === "titular";
+                  const isSelecionado = noSelecionadoId === no.id;
+                  const raio = isTitular ? 38 : no.alertaSigilo ? 28 : 26;
+                  const estiloCor = corPorCategoria(no.categoria, no.alertaSigilo);
+
+                  const coordNo = getCoordNo(no);
+
+                  return (
+                    // biome-ignore lint/a11y/useSemanticElements: SVG <g> is interactive within Canvas and cannot be replaced by HTML button
+                    <g
+                      key={no.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Nó ${no.rotulo} - ${no.tipoVinculo}`}
+                      transform={`translate(${coordNo.x}, ${coordNo.y})`}
+                      onMouseDown={(e) => {
+                        e.stopPropagation();
+                        setNoArrastandoId(no.id);
+                        setOffsetArraste({
+                          x: (e.clientX - pan.x) / escala - coordNo.x,
+                          y: (e.clientY - pan.y) / escala - coordNo.y,
+                        });
+                      }}
+                      onClick={() => setNoSelecionadoId(no.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setNoSelecionadoId(no.id);
+                        }
+                      }}
+                      style={{ cursor: "pointer" }}
+                    >
+                      {/* EFEITO DE GLOW / SELEÇÃO */}
+                      {(isSelecionado || isTitular || no.destaque) && (
+                        <circle
+                          r={raio + (isTitular ? 10 : 7)}
+                          fill="none"
+                          stroke={isTitular ? "#14b8a6" : estiloCor.fill}
+                          strokeWidth={isSelecionado ? 3 : 1.5}
+                          strokeOpacity={isSelecionado ? 0.9 : 0.4}
+                          strokeDasharray={isTitular ? "4,4" : undefined}
+                        />
+                      )}
+
+                      {/* CÍRCULO PRINCIPAL DO NÓ */}
+                      <circle
+                        r={raio}
+                        fill={
+                          isTitular
+                            ? "url(#gradTitular)"
+                            : no.alertaSigilo
+                              ? "url(#gradAlerta)"
+                              : no.categoria === "familia"
+                                ? "url(#gradFamilia)"
+                                : no.categoria === "societario"
+                                  ? "url(#gradSocietario)"
+                                  : no.categoria === "profissional"
+                                    ? "url(#gradProfissional)"
+                                    : no.categoria === "bancario"
+                                      ? "url(#gradBancario)"
+                                      : no.categoria === "patrimonio"
+                                        ? "url(#gradPatrimonio)"
+                                        : no.categoria === "rural"
+                                          ? "url(#gradRural)"
+                                          : no.categoria === "judicial"
+                                            ? "url(#gradJudicial)"
+                                            : no.categoria === "ecossistema"
+                                              ? "url(#gradEcossistema)"
+                                              : estiloCor.bg
+                        }
+                        stroke={isSelecionado ? "#ffffff" : estiloCor.border}
+                        strokeWidth={isSelecionado ? 3 : 2}
+                        filter="drop-shadow(0 4px 8px rgba(0,0,0,0.4))"
+                      />
+
+                      {/* ÍCONE INTERNO OU LETRA */}
+                      <g transform="translate(0, -2)">
+                        {isTitular ? (
+                          <text fill="#ffffff" fontSize="15" fontWeight="900" textAnchor="middle" dy="5">
+                            ★
+                          </text>
+                        ) : no.alertaSigilo ? (
+                          <text fill="#ffffff" fontSize="13" fontWeight="900" textAnchor="middle" dy="4">
+                            ⚠
+                          </text>
+                        ) : (
+                          <text fill="#ffffff" fontSize="10.5" fontWeight="800" textAnchor="middle" dy="3.5">
+                            {no.rotulo.slice(0, 2).toUpperCase()}
+                          </text>
+                        )}
+                      </g>
+
+                      {/* RÓTULO DO NÓ ABAIXO */}
+                      <g transform={`translate(0, ${raio + 14})`}>
+                        <rect
+                          x="-70"
+                          y="-10"
+                          width="140"
+                          height="20"
+                          rx="6"
+                          fill="rgba(15, 23, 42, 0.9)"
+                          stroke={isSelecionado ? "#2dd4bf" : "rgba(255, 255, 255, 0.15)"}
+                          strokeWidth="1"
+                        />
+                        <text
+                          x="0"
+                          y="3"
+                          fill={isSelecionado ? "#2dd4bf" : "#f1f5f9"}
+                          fontSize="9.5"
+                          fontWeight={isSelecionado || isTitular ? "800" : "600"}
+                          textAnchor="middle"
+                          fontFamily="sans-serif"
+                        >
+                          {no.rotulo.length > 20 ? `${no.rotulo.slice(0, 18)}...` : no.rotulo}
+                        </text>
+                      </g>
+
+                      {/* BADGE DE CERTEZA OU SIGILO */}
+                      {no.alertaSigilo ? (
+                        <g transform={`translate(${raio - 6}, -${raio - 6})`}>
+                          <circle r="9" fill="#dc2626" stroke="#ffffff" strokeWidth="1.5" />
+                          <text fill="#ffffff" fontSize="8" fontWeight="900" textAnchor="middle" dy="3">
+                            !
+                          </text>
+                        </g>
+                      ) : (
+                        <g transform={`translate(${raio - 6}, -${raio - 6})`}>
+                          <circle r="8" fill="#10b981" stroke="#ffffff" strokeWidth="1.5" />
+                          <text fill="#ffffff" fontSize="7" fontWeight="900" textAnchor="middle" dy="2.5">
+                            ✓
+                          </text>
+                        </g>
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            </svg>
+
+            {/* DICA DE INTERATIVIDADE NO CANTO */}
+            <div
+              style={{
+                position: "absolute",
+                bottom: 12,
+                left: 12,
+                background: "rgba(15, 23, 42, 0.8)",
+                backdropFilter: "blur(4px)",
+                padding: "6px 12px",
+                borderRadius: 8,
+                fontSize: 11,
+                color: "#94a3b8",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                pointerEvents: "none",
+                border: "1px solid rgba(255, 255, 255, 0.1)",
+              }}
+            >
+              <span>🖱 Arraste para mover</span>
+              <span>·</span>
+              <span>🔍 Zoom na roda ou botões</span>
+              <span>·</span>
+              <span>👆 Clique em um nó para inspecionar evidências</span>
             </div>
           </div>
-        )}
-      </div>
+
+          {/* DRAWER / PAINEL LATERAL DE DETALHES DO NÓ SELECIONADO */}
+          {noSelecionado && (
+            <div
+              style={{
+                width: 330,
+                background: "#ffffff",
+                borderLeft: "1px solid #e2e8f0",
+                display: "flex",
+                flexDirection: "column",
+                boxShadow: "-4px 0 16px rgba(0, 0, 0, 0.1)",
+                zIndex: 10,
+                animation: "fadeIn 0.2s ease-in-out",
+              }}
+            >
+              {/* CABEÇALHO DO PAINEL LATERAL */}
+              <div
+                style={{
+                  padding: "14px 16px",
+                  borderBottom: "1px solid #e2e8f0",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  background: "#f8fafc",
+                }}
+              >
+                <div>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 800,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: noSelecionado.alertaSigilo ? "#b45309" : "#0d9488",
+                    }}
+                  >
+                    {noSelecionado.tipoVinculo}
+                  </span>
+                  <h4 style={{ margin: "2px 0 0", fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
+                    {noSelecionado.rotulo}
+                  </h4>
+                  {noSelecionado.subtitulo && (
+                    <p style={{ margin: "2px 0 0", fontSize: 11, color: "#64748b" }}>{noSelecionado.subtitulo}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNoSelecionadoId(null)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: "#94a3b8",
+                    cursor: "pointer",
+                    padding: 4,
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* CORPO DO PAINEL LATERAL */}
+              <div
+                style={{ padding: 16, overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: 14 }}
+              >
+                {/* BADGE DE AUDITORIA E CERTEZA */}
+                <div
+                  style={{
+                    padding: 10,
+                    borderRadius: 8,
+                    background: noSelecionado.alertaSigilo ? "#fef3c7" : "#ecfdf5",
+                    border: noSelecionado.alertaSigilo ? "1px solid #fde68a" : "1px solid #a7f3d0",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                    {noSelecionado.alertaSigilo ? (
+                      <AlertTriangle size={14} color="#b45309" />
+                    ) : (
+                      <CheckCircle2 size={14} color="#059669" />
+                    )}
+                    <strong
+                      style={{
+                        fontSize: 11,
+                        color: noSelecionado.alertaSigilo ? "#92400e" : "#065f46",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      Nível de Evidência: {noSelecionado.nivelCerteza}
+                    </strong>
+                  </div>
+                  <div style={{ fontSize: 11, color: noSelecionado.alertaSigilo ? "#78350f" : "#047857" }}>
+                    Status LGPD: <strong>{noSelecionado.statusLgpd}</strong>
+                  </div>
+                </div>
+
+                {/* DESCRIÇÃO E DETALHES RELACIONAIS */}
+                <div>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "#475569", display: "block", marginBottom: 4 }}>
+                    DETALHAMENTO DO RELACIONAMENTO
+                  </span>
+                  <p style={{ margin: 0, fontSize: 12, color: "#334155", lineHeight: 1.5 }}>{noSelecionado.detalhes}</p>
+                </div>
+
+                {/* FONTE PRIMÁRIA E REFERÊNCIA DOCUMENTAL */}
+                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      color: "#64748b",
+                      textTransform: "uppercase",
+                      display: "block",
+                    }}
+                  >
+                    FONTE PRIMÁRIA OFICIAL
+                  </span>
+                  <strong style={{ fontSize: 12, color: "#1e293b", display: "block", marginTop: 2 }}>
+                    {noSelecionado.fontePrimaria}
+                  </strong>
+                  {noSelecionado.documentoReferencia && (
+                    <div style={{ marginTop: 6, fontSize: 11, color: "#475569" }}>
+                      Ref: <code>{noSelecionado.documentoReferencia}</code>
+                    </div>
+                  )}
+                </div>
+
+                {/* AÇÕES DISPONÍVEIS CONFORME A NATUREZA DO NÓ */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: "auto" }}>
+                  {noSelecionado.id === "barramento_eventos_internos" && (
+                    <button
+                      type="button"
+                      onClick={handleSincronizarEventoInterno}
+                      disabled={sincronizandoEvento}
+                      style={{
+                        background: "#059669",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: 6,
+                        padding: "8px 12px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <Zap size={14} /> Sincronizar Agora (Nossa Gente ⇄ Ultra)
+                    </button>
+                  )}
+
+                  {noSelecionado.alertaSigilo && onAbrirHomologacao && (
+                    <button
+                      type="button"
+                      onClick={onAbrirHomologacao}
+                      style={{
+                        background: "#7c3aed",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: 6,
+                        padding: "8px 12px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <Lock size={14} /> Homologar Certidão de Registro Civil
+                    </button>
+                  )}
+
+                  {noSelecionado.linkVerificacao && (
+                    <a
+                      href={noSelecionado.linkVerificacao}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        background: "#f0fdfa",
+                        color: "#0d9488",
+                        border: "1px solid #99f6e4",
+                        borderRadius: 6,
+                        padding: "8px 12px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        textDecoration: "none",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <ExternalLink size={14} /> Abrir Fonte Oficial Auditada
+                    </a>
+                  )}
+
+                  {noSelecionado.categoria === "redes" && onSelecionarAba && (
+                    <button
+                      type="button"
+                      onClick={() => onSelecionarAba("redes")}
+                      style={{
+                        background: "#f1f5f9",
+                        color: "#334155",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 6,
+                        padding: "8px 12px",
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Ver Aba Mídias Sociais & Estilo de Vida
+                    </button>
+                  )}
+
+                  {noSelecionado.categoria === "patrimonio" && onSelecionarAba && (
+                    <button
+                      type="button"
+                      onClick={() => onSelecionarAba("patrimonio")}
+                      style={{
+                        background: "#f0fdf4",
+                        color: "#166534",
+                        border: "1px solid #bbf7d0",
+                        borderRadius: 6,
+                        padding: "8px 12px",
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Ver Aba Bens & Veículos
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* RODAPÉ DO GRAFO COM LEGENDA DAS CATEGORIAS */}
       <div
