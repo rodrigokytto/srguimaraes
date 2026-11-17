@@ -18,6 +18,7 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
+import { registrarRotasAuditoriaWebhooksEIA } from "./auditoria-webhooks-ia.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
 import { registrarBarramentoEventosEdaRotas } from "./barramento-eventos-eda-rotas.ts";
 import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
@@ -645,6 +646,7 @@ await registrarImoveisMidia(app, {
 });
 await registrarErpProtegido(app, sessaoVigente);
 await registrarRotasWahaProtegido(app, sessaoVigente);
+await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
