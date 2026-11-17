@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { FaixaDemonstracao } from "../components/FaixaDemonstracao";
 
 export interface AnexoObra {
   id: string;
@@ -386,7 +387,7 @@ const COMPOSICOES_SINAPI_MT = [
   },
 ];
 
-export default function PainelObrasCronogramaSinapi() {
+function PainelObrasCronogramaSinapiConteudo() {
   const [obras, setObras] = useState<ObraConstrucao[]>(() => {
     try {
       const salvo = localStorage.getItem(STORAGE_KEY);
@@ -2280,5 +2281,14 @@ export default function PainelObrasCronogramaSinapi() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function PainelObrasCronogramaSinapi() {
+  return (
+    <>
+      <FaixaDemonstracao detalhe="Percentuais, ARTs e o INCC desta tela são ilustrativos; não há chamada ao Banco Central. As obras reais estão em Construtora > Obras." />
+      <PainelObrasCronogramaSinapiConteudo />
+    </>
   );
 }

@@ -183,13 +183,15 @@ function PainelIncidentesAnpd() {
           gap: 12,
         }}
       >
-        <ShieldCheck style={{ width: 22, height: 22, color: "#16a34a", flexShrink: 0, marginTop: 2 }} />
+        <ShieldCheck style={{ width: 22, height: 22, color: "#d97706", flexShrink: 0, marginTop: 2 }} />
         <div>
-          <strong style={{ color: "#15803d", fontSize: 14 }}>Status de Segurança: Sistema Monitorado & Íntegro</strong>
-          <p style={{ margin: "4px 0 0", color: "#166534", fontSize: 13 }}>
-            Criptografia de repouso AES-256 ativada, transporte seguro TLS 1.3 obrigatório e isolamento de banco de
-            dados em nuvem no Google Cloud Run. Mascaramento ativo em consultas de CPF de clientes conforme art. 46 e 48
-            da LGPD.
+          <strong style={{ color: "#92400e", fontSize: 14 }}>
+            Registro de incidentes: ainda não disponível nesta tela
+          </strong>
+          <p style={{ margin: "4px 0 0", color: "#78350f", fontSize: 13 }}>
+            Este painel não registra nem monitora incidentes. Registre cada incidente no processo do encarregado (DPO),
+            com data da ciência, dados e titulares afetados e medidas adotadas. A comunicação à ANPD e aos titulares,
+            quando houver risco relevante, é feita em até 3 dias úteis (Resolução CD/ANPD nº 15/2024).
           </p>
         </div>
       </div>

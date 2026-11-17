@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
+import { FaixaDemonstracao } from "../components/FaixaDemonstracao";
 
 export interface DocumentoAnexoLead {
   id: string;
@@ -238,7 +239,7 @@ const LEADS_INICIAIS: LeadRoleta[] = [
   },
 ];
 
-export default function RoletaDistribuicaoLeads() {
+function RoletaDistribuicaoLeadsConteudo() {
   // Persistência com localStorage
   const [corretores, setCorretores] = useState<CorretorRoleta[]>(() => {
     try {
@@ -2729,5 +2730,14 @@ export default function RoletaDistribuicaoLeads() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function RoletaDistribuicaoLeads() {
+  return (
+    <>
+      <FaixaDemonstracao detalhe="Corretores, leads e tempos desta tela não vêm do servidor. A roleta real fica em Roleta de leads (com login)." />
+      <RoletaDistribuicaoLeadsConteudo />
+    </>
   );
 }

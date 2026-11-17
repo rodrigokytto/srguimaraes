@@ -1,6 +1,7 @@
 import { CheckCircle2, Edit, FileText, Paperclip, Plus, Printer, Send, Trash2, Upload, X } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { FaixaDemonstracao } from "../components/FaixaDemonstracao";
 
 export interface AnexoOtica {
   id: string;
@@ -225,7 +226,7 @@ const ORDENS_SERVICO_INICIAIS: OsLaboratorio[] = [
   },
 ];
 
-export default function PainelOticaNfceCaixa() {
+function PainelOticaNfceCaixaConteudo() {
   const [lojas, setLojas] = useState<LojaOticaFisica[]>(() => {
     try {
       const salvo = localStorage.getItem(STORAGE_LOJAS_KEY);
@@ -2143,5 +2144,14 @@ export default function PainelOticaNfceCaixa() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function PainelOticaNfceCaixa() {
+  return (
+    <>
+      <FaixaDemonstracao detalhe="Nenhuma NFC-e é emitida nem enviada à SEFAZ-MT: não há emissor nem certificado configurado. Lojas e caixas são ilustrativos." />
+      <PainelOticaNfceCaixaConteudo />
+    </>
   );
 }

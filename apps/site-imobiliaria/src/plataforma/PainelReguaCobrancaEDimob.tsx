@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
+import { FaixaDemonstracao } from "../components/FaixaDemonstracao";
 
 export interface AnexoContrato {
   id: string;
@@ -75,7 +76,7 @@ const STORAGE_KEY = "casanova_contratos_locacao_v2";
 // contratos cadastrados pela equipe. A DIMOB só sai de contratos e repasses reais.
 const CONTRATOS_LOCACAO_INICIAIS: ContratoLocacaoRegua[] = [];
 
-export default function PainelReguaCobrancaEDimob() {
+function PainelReguaCobrancaEDimobConteudo() {
   const [abaAtiva, setAbaAtiva] = useState<"regua" | "dimob" | "repasses">("regua");
   const [contratos, setContratos] = useState<ContratoLocacaoRegua[]>(() => {
     try {
@@ -2852,5 +2853,14 @@ export default function PainelReguaCobrancaEDimob() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function PainelReguaCobrancaEDimob() {
+  return (
+    <>
+      <FaixaDemonstracao detalhe="Os contratos ficam só neste navegador. Nenhuma mensagem, Pix, NSU ou arquivo da Receita é gerado de verdade." />
+      <PainelReguaCobrancaEDimobConteudo />
+    </>
   );
 }

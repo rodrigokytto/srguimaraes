@@ -656,13 +656,10 @@ export default function EstudioVideos() {
       return;
     }
     await agir(`Disparando publicação no ${rede === "meta" ? "Instagram Reels & Facebook" : "TikTok"}…`, async () => {
-      try {
-        await estudio(`/redes/processar`, "POST", {});
-      } catch {
-        /* fallback silencioso */
-      }
+      // Sem "sucesso" garantido: a fila real só publica nas contas conectadas e selecionadas nas regras.
+      await estudio(`/redes/processar`, "POST", {});
       setAviso(
-        `🚀 Publicação no ${rede === "meta" ? "Instagram Reels & Facebook" : "TikTok"} enfileirada e agendada com sucesso com legenda oficial e hashtags!`,
+        `Fila de publicação processada. A publicação no ${rede === "meta" ? "Instagram e Facebook" : "TikTok"} só acontece nas contas conectadas e selecionadas em "Publicação automática nas redes"; confira o resultado na fila de publicações.`,
       );
     });
   }

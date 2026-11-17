@@ -20,6 +20,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import CertificadoGarantiaA4Modal from "../components/CertificadoGarantiaA4Modal";
+import { FaixaDemonstracao } from "../components/FaixaDemonstracao";
 import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { reais } from "../lib/formato";
 import {
@@ -61,7 +62,7 @@ interface OrdemTecnico {
   prioridade: "Normal" | "Urgente" | "Imediato 24h";
 }
 
-export default function AppTecnicoMobilidade() {
+function AppTecnicoMobilidadeConteudo() {
   // Estados de telemetria, laudo técnico, modo offline e suporte
   const [_modoOffline, _setModoOffline] = useState(false);
   const [_sincronizando, _setSincronizando] = useState(false);
@@ -2641,5 +2642,14 @@ export default function AppTecnicoMobilidade() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AppTecnicoMobilidade() {
+  return (
+    <>
+      <FaixaDemonstracao detalhe="As ordens ficam só neste aparelho; ainda não sincronizam com o servidor nem com a equipe." />
+      <AppTecnicoMobilidadeConteudo />
+    </>
   );
 }
