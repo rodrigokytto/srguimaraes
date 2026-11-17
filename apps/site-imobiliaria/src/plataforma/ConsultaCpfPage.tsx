@@ -62,22 +62,19 @@ import { Link } from "react-router-dom";
 import { lerTokenPainel } from "../lib/api";
 import { reais } from "../lib/formato";
 import { CentralRestricoesBureaus } from "./CentralRestricoesBureaus";
-import { PainelStatusMled } from "./PainelStatusMled";
 import type { DadosCpfEnriquecidos } from "./consulta-cpf-tipos";
 import { GrafoRelacionamento360 } from "./GrafoRelacionamento360";
 import { HubNovasBasesDados } from "./HubNovasBasesDados";
 import imoveisNossosData from "./imoveis-nossos-tga.json";
+import { PainelBacenRegistratoBureaus } from "./PainelBacenRegistratoBureaus";
 import { PainelBarramentoEventosUltra } from "./PainelBarramentoEventosUltra";
-import {
-  type CnhDigitalSenatran,
-  type ComprovantesConcessionarias,
-  type DadosEleitoraisTSE,
-  PainelEleitoralESirc,
-  type RegistroCivilSIRC,
-} from "./PainelEleitoralESirc";
-import { PainelPesquisaAvancadaMulticanal } from "./PainelPesquisaAvancadaMulticanal";
-import { type DeclaracaoIrpfRfb, type ExtratoFgtsCaixa, PainelRendaBacenAvancada } from "./PainelRendaBacenAvancada";
+import { PainelDiariosOficiaisEPatrimonioNacional } from "./PainelDiariosOficiaisEPatrimonioNacional";
+import { PainelEleitoralESirc } from "./PainelEleitoralESirc";
 import { PainelFontesConfiaveisAvancadas } from "./PainelFontesConfiaveisAvancadas";
+import { PainelLinhaDoTempoPatrimonial } from "./PainelLinhaDoTempoPatrimonial";
+import { PainelPesquisaAvancadaMulticanal } from "./PainelPesquisaAvancadaMulticanal";
+import { PainelRendaBacenAvancada } from "./PainelRendaBacenAvancada";
+import { PainelStatusMled } from "./PainelStatusMled";
 
 export type { DadosCpfEnriquecidos };
 
@@ -10019,6 +10016,9 @@ export default function ConsultaCpfPage() {
                         declaracaoIrpf={resultado.declaracaoIrpfRfb}
                         extratoFgts={resultado.extratoFgtsCaixa}
                       />
+
+                      {/* NOVO PAINEL BACEN REGISTRATO (SCR, CCS, DICT) & BUREAUS PRIVADOS (SERASA 2.0, QUOD, CENPROT) */}
+                      <PainelBacenRegistratoBureaus cpf={resultado.cpfFormatado} nomeTitular={resultado.nomeCompleto} />
                     </div>
                   )}
                   {/* ABA 3: RESTRIÇÕES
@@ -12554,6 +12554,12 @@ export default function ConsultaCpfPage() {
                               </div>
                             </div>
                           )}
+
+                          {/* NOVO PAINEL DE DIÁRIOS OFICIAIS, INPI, ANAC & MARINHA DO BRASIL */}
+                          <PainelDiariosOficiaisEPatrimonioNacional
+                            cpf={resultado.cpfFormatado}
+                            nomeTitular={resultado.nomeCompleto}
+                          />
                         </div>
                       );
                     })()}
@@ -13323,6 +13329,12 @@ export default function ConsultaCpfPage() {
                         </div>
                       </div>
 
+                      {/* NOVA LINHA DO TEMPO PATRIMONIAL & EVOLUÇÃO HISTÓRICA (2004 - 2026) */}
+                      <PainelLinhaDoTempoPatrimonial
+                        cpf={resultado.cpfFormatado}
+                        nomeTitular={resultado.nomeCompleto}
+                      />
+
                       {/* NOVO CONSOLE & MONITOR DO BARRAMENTO DE EVENTOS CANÔNICOS (EDA): NOSSA GENTE ⇄ ULTRA */}
                       <PainelBarramentoEventosUltra
                         proponente={{
@@ -13333,7 +13345,7 @@ export default function ConsultaCpfPage() {
                         }}
                         onSincronizacaoConcluida={(novoEvento) => {
                           setResultado((prev) => {
-                            if (!prev || !prev.historico) return prev;
+                            if (!prev?.historico) return prev;
                             return {
                               ...prev,
                               historico: {
@@ -13364,657 +13376,388 @@ export default function ConsultaCpfPage() {
                       <div
                         style={{
                           background: "#ffffff",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: 12,
-                        padding: 20,
-                        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "flex-start",
-                          marginBottom: 16,
-                          flexWrap: "wrap",
-                          gap: 10,
-                        }}
-                      >
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          <Building2 size={24} color="#0d9488" />
-                          <div>
-                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "4px 0 6px 0" }}>
-                              <span
-                                style={{
-                                  fontSize: 10,
-                                  background: "#ecfdf5",
-                                  color: "#047857",
-                                  padding: "2px 6px",
-                                  borderRadius: 4,
-                                  fontWeight: 700,
-                                }}
-                              >
-                                ✓ JUCEMAT / REDESIM
-                              </span>
-                              <span
-                                style={{
-                                  fontSize: 10,
-                                  background: "#ecfdf5",
-                                  color: "#047857",
-                                  padding: "2px 6px",
-                                  borderRadius: 4,
-                                  fontWeight: 700,
-                                }}
-                              >
-                                ✓ 1º Ofício RI Tangará
-                              </span>
-                              <span
-                                style={{
-                                  fontSize: 10,
-                                  background: "#ecfdf5",
-                                  color: "#047857",
-                                  padding: "2px 6px",
-                                  borderRadius: 4,
-                                  fontWeight: 700,
-                                }}
-                              >
-                                ✓ TJMT / PJe
-                              </span>
-                              <span
-                                style={{
-                                  fontSize: 10,
-                                  background: "#ecfdf5",
-                                  color: "#047857",
-                                  padding: "2px 6px",
-                                  borderRadius: 4,
-                                  fontWeight: 700,
-                                }}
-                              >
-                                ✓ MTE / CAGED CLT
-                              </span>
-                              <span
-                                style={{
-                                  fontSize: 10,
-                                  background: "#ecfdf5",
-                                  color: "#047857",
-                                  padding: "2px 6px",
-                                  borderRadius: 4,
-                                  fontWeight: 700,
-                                }}
-                              >
-                                ✓ DETRAN-MT Base
-                              </span>
-                              <span
-                                style={{
-                                  fontSize: 10,
-                                  background: "#f0fdf4",
-                                  color: "#15803d",
-                                  padding: "2px 6px",
-                                  borderRadius: 4,
-                                  fontWeight: 700,
-                                  border: "1px solid #bbf7d0",
-                                }}
-                              >
-                                ⚡ Evento Interno: Nossa Gente & Ultra
-                              </span>
-                            </div>
-                            <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
-                              Bens Patrimoniais, Matrículas em Cartório de RI, Veículos & Quadro Societário (QSA)
-                            </h3>
-                            <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6b7280" }}>
-                              Auditoria patrimonial notarial em Registro de Imóveis, base RENAVAM/Detran e participações
-                              societárias no CNPJ/JUCEMAT.
-                            </p>
-                          </div>
-                        </div>
-                        <div
-                          style={{
-                            background: "#f0fdf4",
-                            border: "1px solid #bbf7d0",
-                            padding: "8px 14px",
-                            borderRadius: 8,
-                            textAlign: "right",
-                          }}
-                        >
-                          <span style={{ fontSize: 11, color: "#166534", fontWeight: 700, textTransform: "uppercase" }}>
-                            Patrimônio Declarado Estimado
-                          </span>
-                          <div style={{ fontSize: 18, fontWeight: 800, color: "#15803d" }}>
-                            {resultado.patrimonioRegistrado
-                              ? `R$ ${resultado.patrimonioRegistrado.valorEstimadoPatrimonio.toLocaleString("pt-BR")}`
-                              : "R$ 1.257.000"}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* IMÓVEIS REGISTRADOS EM CARTÓRIOS DE RI */}
-                      <div style={{ marginBottom: 20 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                          <Home size={16} color="#0d9488" />
-                          <span style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", textTransform: "uppercase" }}>
-                            Imóveis Registrados em Cartórios de Registro de Imóveis (RI)
-                          </span>
-                        </div>
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
-                            gap: 12,
-                          }}
-                        >
-                          {(
-                            resultado.patrimonioRegistrado?.imoveisCartorioRI || [
-                              {
-                                cidadeUf: "Tangará da Serra / MT",
-                                cartorioRegistro:
-                                  "1º Ofício de Registro de Imóveis e Tabelionato de Notas de Tangará da Serra/MT",
-                                numeroMatricula: "Matrícula nº 48.912",
-                                tipoImovel: "Terreno Urbano em Condomínio Fechado de Alto Padrão (Lote Residencial)",
-                                areaTotalM2: 450,
-                                valorAvaliacao: 380000,
-                                situacaoOnus: "Livre e Desembaraçado (Sem ônus reais, penhoras ou indisponibilidades)",
-                                anoRegistro: "2021",
-                              },
-                              {
-                                cidadeUf: "Uberaba / MG",
-                                cartorioRegistro: "2º Ofício de Registro de Imóveis de Uberaba/MG",
-                                numeroMatricula: "Matrícula nº 32.105",
-                                tipoImovel: "Apartamento Residencial Edifício Jardim Europa",
-                                areaTotalM2: 118,
-                                valorAvaliacao: 420000,
-                                situacaoOnus: "Quitado / Averbação de cancelamento de garantia fiduciária concluída",
-                                anoRegistro: "2015",
-                              },
-                            ]
-                          ).map((imv) => (
-                            <div
-                              key={imv.numeroMatricula}
-                              style={{
-                                background: "#f8fafc",
-                                border: "1px solid #e2e8f0",
-                                borderRadius: 8,
-                                padding: 14,
-                              }}
-                            >
-                              <div
-                                style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "flex-start",
-                                  marginBottom: 6,
-                                }}
-                              >
-                                <strong style={{ fontSize: 13, color: "#0f766e" }}>{imv.numeroMatricula}</strong>
-                                <span
-                                  style={{
-                                    fontSize: 11,
-                                    background: "#ecfdf5",
-                                    color: "#047857",
-                                    padding: "2px 8px",
-                                    borderRadius: 4,
-                                    fontWeight: 700,
-                                  }}
-                                >
-                                  Registro {imv.anoRegistro}
-                                </span>
-                              </div>
-                              <p style={{ margin: "0 0 6px", fontSize: 13, fontWeight: 700, color: "#1e293b" }}>
-                                {imv.tipoImovel} ({imv.areaTotalM2} m²)
-                              </p>
-                              <div style={{ fontSize: 12, color: "#475569", marginBottom: 4 }}>
-                                {imv.cartorioRegistro} · {imv.cidadeUf}
-                              </div>
-                              <div
-                                style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "center",
-                                  marginTop: 8,
-                                  paddingTop: 8,
-                                  borderTop: "1px solid #e2e8f0",
-                                }}
-                              >
-                                <span style={{ fontSize: 11, color: "#64748b" }}>Avaliação Venal:</span>
-                                <strong style={{ fontSize: 13, color: "#1e293b" }}>
-                                  R$ {imv.valorAvaliacao.toLocaleString("pt-BR")}
-                                </strong>
-                              </div>
-                              <div style={{ marginTop: 4, fontSize: 11, color: "#047857", fontWeight: 600 }}>
-                                ✓ {imv.situacaoOnus}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* VEÍCULOS AUTOMOTORES (DETRAN / RENAVAM) */}
-                      <div style={{ marginBottom: 20 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                          <Car size={16} color="#2563eb" />
-                          <span style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", textTransform: "uppercase" }}>
-                            Veículos Registrados (Detran / Base RENAVAM)
-                          </span>
-                        </div>
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
-                            gap: 12,
-                          }}
-                        >
-                          {(
-                            resultado.patrimonioRegistrado?.veiculosDetran || [
-                              {
-                                marcaModelo: "Toyota Hilux SRX 2.8 4x4 Diesel Automática",
-                                anoFabricacaoModelo: "2024/2024",
-                                placa: "RRA-8E49",
-                                renavam: "01348821902",
-                                valorFipe: 315000,
-                                situacaoGravame:
-                                  "Alienação Fiduciária - Banco Santander S.A. (Contrato adimplente, 32/48 pagas, saldo residual R$ 15.200)",
-                                combustivel: "Diesel S10",
-                              },
-                              {
-                                marcaModelo: "Jeep Compass Longitude 1.3 Turbo Flex Automático",
-                                anoFabricacaoModelo: "2023/2023",
-                                placa: "QNP-4G18",
-                                renavam: "01183920145",
-                                valorFipe: 142000,
-                                situacaoGravame: "Quitado / Sem restrições de gravame",
-                                combustivel: "Flex",
-                              },
-                            ]
-                          ).map((v) => (
-                            <div
-                              key={v.placa}
-                              style={{
-                                background: "#eff6ff",
-                                border: "1px solid #bfdbfe",
-                                borderRadius: 8,
-                                padding: 14,
-                              }}
-                            >
-                              <div
-                                style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "flex-start",
-                                  marginBottom: 6,
-                                }}
-                              >
-                                <strong style={{ fontSize: 13, color: "#1d4ed8" }}>{v.marcaModelo}</strong>
-                                <span
-                                  style={{
-                                    fontSize: 11,
-                                    background: "#dbeafe",
-                                    color: "#1e40af",
-                                    padding: "2px 8px",
-                                    borderRadius: 4,
-                                    fontWeight: 700,
-                                  }}
-                                >
-                                  Ano {v.anoFabricacaoModelo}
-                                </span>
-                              </div>
-                              <div style={{ fontSize: 12, color: "#3b82f6", marginBottom: 4 }}>
-                                Placa: <strong>{v.placa}</strong> · RENAVAM: {v.renavam} · Combustível: {v.combustivel}
-                              </div>
-                              <div
-                                style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "center",
-                                  marginTop: 8,
-                                  paddingTop: 8,
-                                  borderTop: "1px solid #bfdbfe",
-                                }}
-                              >
-                                <span style={{ fontSize: 11, color: "#64748b" }}>Tabela FIPE:</span>
-                                <strong style={{ fontSize: 13, color: "#1e40af" }}>
-                                  R$ {v.valorFipe.toLocaleString("pt-BR")}
-                                </strong>
-                              </div>
-                              <div style={{ marginTop: 4, fontSize: 11, color: "#1e3a8a", fontWeight: 600 }}>
-                                Status: {v.situacaoGravame}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* QUADRO SOCIETÁRIO (QSA - RECEITA FEDERAL / JUCEMAT) */}
-                      <div style={{ marginBottom: 16 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                          <Building size={16} color="#475569" />
-                          <span style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", textTransform: "uppercase" }}>
-                            Participações Societárias & Empresas no CNPJ (Receita Federal / JUCEMAT / JUCEMG)
-                          </span>
-                        </div>
-                        {resultado.dadosPublicos?.empresasVinculadas.map((emp) => (
-                          <div
-                            key={emp.cnpj}
-                            style={{
-                              padding: "12px 16px",
-                              background: "#f8fafc",
-                              borderRadius: 8,
-                              border: "1px solid #e2e8f0",
-                              marginBottom: 8,
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              flexWrap: "wrap",
-                              gap: 10,
-                            }}
-                          >
-                            <div>
-                              <strong style={{ fontSize: 13, color: "#0f172a" }}>{emp.razaoSocial}</strong>
-                              <div style={{ fontSize: 12, color: "#475569", marginTop: 2 }}>
-                                CNPJ: <strong>{emp.cnpj}</strong> · Qualificação: {emp.cargo}
-                              </div>
-                            </div>
-                            <span
-                              style={{
-                                fontSize: 11,
-                                background: "#e0f2fe",
-                                color: "#0369a1",
-                                padding: "4px 10px",
-                                borderRadius: 6,
-                                fontWeight: 700,
-                              }}
-                            >
-                              {emp.participacao}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* FERRAMENTA DE CONSULTA DE CNPJ / QSA EM TEMPO REAL (RECEITA FEDERAL / BRASILAPI) */}
-                      <div
-                        style={{
-                          marginTop: 16,
-                          padding: 16,
-                          background: "#f8fafc",
-                          border: "1px dashed #94a3b8",
-                          borderRadius: 8,
+                          border: "1px solid #e5e7eb",
+                          borderRadius: 12,
+                          padding: 20,
+                          boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
                         }}
                       >
                         <div
                           style={{
                             display: "flex",
                             justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: 10,
+                            alignItems: "flex-start",
+                            marginBottom: 16,
                             flexWrap: "wrap",
-                            gap: 8,
+                            gap: 10,
                           }}
                         >
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <Search size={16} color="#0d9488" />
-                            <strong style={{ fontSize: 13, color: "#0f172a" }}>
-                              Consultar CNPJ & Quadro de Sócios (QSA) em Tempo Real na Receita Federal
-                            </strong>
-                          </div>
-                          <span style={{ fontSize: 11, color: "#64748b" }}>
-                            Fonte Oficial: BrasilAPI / Receita Federal do Brasil
-                          </span>
-                        </div>
-
-                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-                          <input
-                            type="text"
-                            placeholder="Digite o CNPJ (14 dígitos) para pesquisa ao vivo..."
-                            value={cnpjBuscaInput}
-                            onChange={(e) => setCnpjBuscaInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                buscarCnpjAoVivo();
-                              }
-                            }}
-                            style={{
-                              flex: "1 1 260px",
-                              padding: "8px 12px",
-                              border: "1px solid #cbd5e1",
-                              borderRadius: 6,
-                              fontSize: 13,
-                            }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => buscarCnpjAoVivo()}
-                            disabled={cnpjBuscaCarregando}
-                            style={{
-                              padding: "8px 16px",
-                              background: "#0d9488",
-                              color: "#ffffff",
-                              border: "none",
-                              borderRadius: 6,
-                              fontWeight: 700,
-                              fontSize: 12,
-                              cursor: "pointer",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 6,
-                              opacity: cnpjBuscaCarregando ? 0.7 : 1,
-                            }}
-                          >
-                            <Search size={14} />
-                            {cnpjBuscaCarregando ? "Consultando RFB..." : "Consultar CNPJ / QSA"}
-                          </button>
-                        </div>
-
-                        <div
-                          style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 12 }}
-                        >
-                          <span style={{ fontSize: 11, color: "#64748b" }}>Atalhos de CNPJs Cadastrais:</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCnpjBuscaInput("54.518.772/0001-49");
-                              buscarCnpjAoVivo("54518772000149");
-                            }}
-                            style={{
-                              padding: "3px 8px",
-                              fontSize: 11,
-                              background: "#ffffff",
-                              border: "1px solid #cbd5e1",
-                              borderRadius: 4,
-                              cursor: "pointer",
-                              color: "#0284c7",
-                              fontWeight: 600,
-                            }}
-                          >
-                            LP Consultoria (54.518.772/0001-49)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCnpjBuscaInput("38.912.441/0001-20");
-                              buscarCnpjAoVivo("38912441000120");
-                            }}
-                            style={{
-                              padding: "3px 8px",
-                              fontSize: 11,
-                              background: "#ffffff",
-                              border: "1px solid #cbd5e1",
-                              borderRadius: 4,
-                              cursor: "pointer",
-                              color: "#0284c7",
-                              fontWeight: 600,
-                            }}
-                          >
-                            Dias Gestão (38.912.441/0001-20)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCnpjBuscaInput("04.421.173/0001-83");
-                              buscarCnpjAoVivo("04421173000183");
-                            }}
-                            style={{
-                              padding: "3px 8px",
-                              fontSize: 11,
-                              background: "#ffffff",
-                              border: "1px solid #cbd5e1",
-                              borderRadius: 4,
-                              cursor: "pointer",
-                              color: "#0284c7",
-                              fontWeight: 600,
-                            }}
-                          >
-                            UISA Biorrefinaria (04.421.173/0001-83)
-                          </button>
-                        </div>
-
-                        {cnpjBuscaErro && (
-                          <div
-                            style={{
-                              padding: "8px 12px",
-                              background: "#fef2f2",
-                              border: "1px solid #fecaca",
-                              borderRadius: 6,
-                              fontSize: 12,
-                              color: "#991b1b",
-                            }}
-                          >
-                            ⚠️ {cnpjBuscaErro}
-                          </div>
-                        )}
-
-                        {cnpjBuscaResultado && (
-                          <div
-                            style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 8, padding: 14 }}
-                          >
-                            <div
-                              style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "flex-start",
-                                marginBottom: 8,
-                                flexWrap: "wrap",
-                                gap: 8,
-                              }}
-                            >
-                              <div>
-                                <h5 style={{ margin: 0, fontSize: 14, color: "#0f172a", fontWeight: 800 }}>
-                                  {cnpjBuscaResultado.razao_social}
-                                  {cnpjBuscaResultado.nome_fantasia ? ` (${cnpjBuscaResultado.nome_fantasia})` : ""}
-                                </h5>
-                                <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                                  CNPJ: <strong>{cnpjBuscaResultado.cnpj}</strong> · Situação:{" "}
-                                  <span style={{ color: "#16a34a", fontWeight: 700 }}>
-                                    {cnpjBuscaResultado.descricao_situacao_cadastral || "ATIVA"}
-                                  </span>
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => vincularEmpresaAoPatrimonio(cnpjBuscaResultado)}
-                                style={{
-                                  padding: "6px 12px",
-                                  background: "#059669",
-                                  color: "#ffffff",
-                                  border: "none",
-                                  borderRadius: 6,
-                                  fontSize: 11,
-                                  fontWeight: 700,
-                                  cursor: "pointer",
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 4,
-                                }}
-                              >
-                                <UserPlus size={13} /> Vincular ao Patrimônio do Cliente
-                              </button>
-                            </div>
-
-                            <div
-                              style={{
-                                display: "grid",
-                                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                                gap: 8,
-                                fontSize: 11,
-                                background: "#f8fafc",
-                                padding: 10,
-                                borderRadius: 6,
-                                marginBottom: 10,
-                              }}
-                            >
-                              <div>
-                                <span style={{ color: "#64748b", display: "block" }}>Capital Social:</span>
-                                <strong style={{ color: "#0f172a" }}>
-                                  R$ {(cnpjBuscaResultado.capital_social || 0).toLocaleString("pt-BR")}
-                                </strong>
-                              </div>
-                              <div>
-                                <span style={{ color: "#64748b", display: "block" }}>CNAE Principal:</span>
-                                <strong style={{ color: "#0f172a" }}>
-                                  {cnpjBuscaResultado.cnae_fiscal_descricao || "Atividade Empresarial"}
-                                </strong>
-                              </div>
-                              <div>
-                                <span style={{ color: "#64748b", display: "block" }}>Endereço Sede:</span>
-                                <span style={{ color: "#334155" }}>
-                                  {cnpjBuscaResultado.logradouro}, {cnpjBuscaResultado.numero} -{" "}
-                                  {cnpjBuscaResultado.municipio}/{cnpjBuscaResultado.uf}
+                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <Building2 size={24} color="#0d9488" />
+                            <div>
+                              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "4px 0 6px 0" }}>
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    background: "#ecfdf5",
+                                    color: "#047857",
+                                    padding: "2px 6px",
+                                    borderRadius: 4,
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  ✓ JUCEMAT / REDESIM
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    background: "#ecfdf5",
+                                    color: "#047857",
+                                    padding: "2px 6px",
+                                    borderRadius: 4,
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  ✓ 1º Ofício RI Tangará
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    background: "#ecfdf5",
+                                    color: "#047857",
+                                    padding: "2px 6px",
+                                    borderRadius: 4,
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  ✓ TJMT / PJe
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    background: "#ecfdf5",
+                                    color: "#047857",
+                                    padding: "2px 6px",
+                                    borderRadius: 4,
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  ✓ MTE / CAGED CLT
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    background: "#ecfdf5",
+                                    color: "#047857",
+                                    padding: "2px 6px",
+                                    borderRadius: 4,
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  ✓ DETRAN-MT Base
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    background: "#f0fdf4",
+                                    color: "#15803d",
+                                    padding: "2px 6px",
+                                    borderRadius: 4,
+                                    fontWeight: 700,
+                                    border: "1px solid #bbf7d0",
+                                  }}
+                                >
+                                  ⚡ Evento Interno: Nossa Gente & Ultra
                                 </span>
                               </div>
-                            </div>
-
-                            {/* QUADRO DE SÓCIOS E ADMINISTRADORES (QSA) */}
-                            <div>
-                              <strong style={{ fontSize: 12, color: "#334155", display: "block", marginBottom: 6 }}>
-                                Quadro de Sócios e Administradores (QSA Oficial RFB):
-                              </strong>
-                              {cnpjBuscaResultado.qsa && cnpjBuscaResultado.qsa.length > 0 ? (
-                                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                  {cnpjBuscaResultado.qsa.map((socio: any, sIdx: number) => (
-                                    <div
-                                      key={socio.cnpj_cpf_do_socio || socio.nome_socio || `socio-${sIdx}`}
-                                      style={{
-                                        padding: "6px 10px",
-                                        background: "#f1f5f9",
-                                        borderRadius: 6,
-                                        fontSize: 11,
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                        alignItems: "center",
-                                        flexWrap: "wrap",
-                                        gap: 6,
-                                      }}
-                                    >
-                                      <div>
-                                        <strong style={{ color: "#0f172a" }}>{socio.nome_socio}</strong>
-                                        <span style={{ color: "#64748b", marginLeft: 6 }}>
-                                          ({socio.qualificacao_socio || "Sócio"})
-                                        </span>
-                                      </div>
-                                      <div style={{ fontSize: 10, color: "#475569" }}>
-                                        {socio.cnpj_cpf_do_socio && <span>Doc: {socio.cnpj_cpf_do_socio} · </span>}
-                                        {socio.data_entrada_sociedade && (
-                                          <span>Entrada: {socio.data_entrada_sociedade}</span>
-                                        )}
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              ) : (
-                                <div style={{ fontSize: 11, color: "#64748b", fontStyle: "italic" }}>
-                                  Empresa individual ou sem sócios adicionais no QSA da Receita Federal.
-                                </div>
-                              )}
+                              <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
+                                Bens Patrimoniais, Matrículas em Cartório de RI, Veículos & Quadro Societário (QSA)
+                              </h3>
+                              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6b7280" }}>
+                                Auditoria patrimonial notarial em Registro de Imóveis, base RENAVAM/Detran e
+                                participações societárias no CNPJ/JUCEMAT.
+                              </p>
                             </div>
                           </div>
-                        )}
+                          <div
+                            style={{
+                              background: "#f0fdf4",
+                              border: "1px solid #bbf7d0",
+                              padding: "8px 14px",
+                              borderRadius: 8,
+                              textAlign: "right",
+                            }}
+                          >
+                            <span
+                              style={{ fontSize: 11, color: "#166534", fontWeight: 700, textTransform: "uppercase" }}
+                            >
+                              Patrimônio Declarado Estimado
+                            </span>
+                            <div style={{ fontSize: 18, fontWeight: 800, color: "#15803d" }}>
+                              {resultado.patrimonioRegistrado
+                                ? `R$ ${resultado.patrimonioRegistrado.valorEstimadoPatrimonio.toLocaleString("pt-BR")}`
+                                : "R$ 1.257.000"}
+                            </div>
+                          </div>
+                        </div>
 
-                        {/* MÓDULO OFICIAL TABELA FIPE & AVALIAÇÃO DE PERMUTA IMOBILIÁRIA */}
+                        {/* IMÓVEIS REGISTRADOS EM CARTÓRIOS DE RI */}
+                        <div style={{ marginBottom: 20 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                            <Home size={16} color="#0d9488" />
+                            <span
+                              style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", textTransform: "uppercase" }}
+                            >
+                              Imóveis Registrados em Cartórios de Registro de Imóveis (RI)
+                            </span>
+                          </div>
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
+                              gap: 12,
+                            }}
+                          >
+                            {(
+                              resultado.patrimonioRegistrado?.imoveisCartorioRI || [
+                                {
+                                  cidadeUf: "Tangará da Serra / MT",
+                                  cartorioRegistro:
+                                    "1º Ofício de Registro de Imóveis e Tabelionato de Notas de Tangará da Serra/MT",
+                                  numeroMatricula: "Matrícula nº 48.912",
+                                  tipoImovel: "Terreno Urbano em Condomínio Fechado de Alto Padrão (Lote Residencial)",
+                                  areaTotalM2: 450,
+                                  valorAvaliacao: 380000,
+                                  situacaoOnus:
+                                    "Livre e Desembaraçado (Sem ônus reais, penhoras ou indisponibilidades)",
+                                  anoRegistro: "2021",
+                                },
+                                {
+                                  cidadeUf: "Uberaba / MG",
+                                  cartorioRegistro: "2º Ofício de Registro de Imóveis de Uberaba/MG",
+                                  numeroMatricula: "Matrícula nº 32.105",
+                                  tipoImovel: "Apartamento Residencial Edifício Jardim Europa",
+                                  areaTotalM2: 118,
+                                  valorAvaliacao: 420000,
+                                  situacaoOnus: "Quitado / Averbação de cancelamento de garantia fiduciária concluída",
+                                  anoRegistro: "2015",
+                                },
+                              ]
+                            ).map((imv) => (
+                              <div
+                                key={imv.numeroMatricula}
+                                style={{
+                                  background: "#f8fafc",
+                                  border: "1px solid #e2e8f0",
+                                  borderRadius: 8,
+                                  padding: 14,
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "flex-start",
+                                    marginBottom: 6,
+                                  }}
+                                >
+                                  <strong style={{ fontSize: 13, color: "#0f766e" }}>{imv.numeroMatricula}</strong>
+                                  <span
+                                    style={{
+                                      fontSize: 11,
+                                      background: "#ecfdf5",
+                                      color: "#047857",
+                                      padding: "2px 8px",
+                                      borderRadius: 4,
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    Registro {imv.anoRegistro}
+                                  </span>
+                                </div>
+                                <p style={{ margin: "0 0 6px", fontSize: 13, fontWeight: 700, color: "#1e293b" }}>
+                                  {imv.tipoImovel} ({imv.areaTotalM2} m²)
+                                </p>
+                                <div style={{ fontSize: 12, color: "#475569", marginBottom: 4 }}>
+                                  {imv.cartorioRegistro} · {imv.cidadeUf}
+                                </div>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                    marginTop: 8,
+                                    paddingTop: 8,
+                                    borderTop: "1px solid #e2e8f0",
+                                  }}
+                                >
+                                  <span style={{ fontSize: 11, color: "#64748b" }}>Avaliação Venal:</span>
+                                  <strong style={{ fontSize: 13, color: "#1e293b" }}>
+                                    R$ {imv.valorAvaliacao.toLocaleString("pt-BR")}
+                                  </strong>
+                                </div>
+                                <div style={{ marginTop: 4, fontSize: 11, color: "#047857", fontWeight: 600 }}>
+                                  ✓ {imv.situacaoOnus}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* VEÍCULOS AUTOMOTORES (DETRAN / RENAVAM) */}
+                        <div style={{ marginBottom: 20 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                            <Car size={16} color="#2563eb" />
+                            <span
+                              style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", textTransform: "uppercase" }}
+                            >
+                              Veículos Registrados (Detran / Base RENAVAM)
+                            </span>
+                          </div>
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
+                              gap: 12,
+                            }}
+                          >
+                            {(
+                              resultado.patrimonioRegistrado?.veiculosDetran || [
+                                {
+                                  marcaModelo: "Toyota Hilux SRX 2.8 4x4 Diesel Automática",
+                                  anoFabricacaoModelo: "2024/2024",
+                                  placa: "RRA-8E49",
+                                  renavam: "01348821902",
+                                  valorFipe: 315000,
+                                  situacaoGravame:
+                                    "Alienação Fiduciária - Banco Santander S.A. (Contrato adimplente, 32/48 pagas, saldo residual R$ 15.200)",
+                                  combustivel: "Diesel S10",
+                                },
+                                {
+                                  marcaModelo: "Jeep Compass Longitude 1.3 Turbo Flex Automático",
+                                  anoFabricacaoModelo: "2023/2023",
+                                  placa: "QNP-4G18",
+                                  renavam: "01183920145",
+                                  valorFipe: 142000,
+                                  situacaoGravame: "Quitado / Sem restrições de gravame",
+                                  combustivel: "Flex",
+                                },
+                              ]
+                            ).map((v) => (
+                              <div
+                                key={v.placa}
+                                style={{
+                                  background: "#eff6ff",
+                                  border: "1px solid #bfdbfe",
+                                  borderRadius: 8,
+                                  padding: 14,
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "flex-start",
+                                    marginBottom: 6,
+                                  }}
+                                >
+                                  <strong style={{ fontSize: 13, color: "#1d4ed8" }}>{v.marcaModelo}</strong>
+                                  <span
+                                    style={{
+                                      fontSize: 11,
+                                      background: "#dbeafe",
+                                      color: "#1e40af",
+                                      padding: "2px 8px",
+                                      borderRadius: 4,
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    Ano {v.anoFabricacaoModelo}
+                                  </span>
+                                </div>
+                                <div style={{ fontSize: 12, color: "#3b82f6", marginBottom: 4 }}>
+                                  Placa: <strong>{v.placa}</strong> · RENAVAM: {v.renavam} · Combustível:{" "}
+                                  {v.combustivel}
+                                </div>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                    marginTop: 8,
+                                    paddingTop: 8,
+                                    borderTop: "1px solid #bfdbfe",
+                                  }}
+                                >
+                                  <span style={{ fontSize: 11, color: "#64748b" }}>Tabela FIPE:</span>
+                                  <strong style={{ fontSize: 13, color: "#1e40af" }}>
+                                    R$ {v.valorFipe.toLocaleString("pt-BR")}
+                                  </strong>
+                                </div>
+                                <div style={{ marginTop: 4, fontSize: 11, color: "#1e3a8a", fontWeight: 600 }}>
+                                  Status: {v.situacaoGravame}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* QUADRO SOCIETÁRIO (QSA - RECEITA FEDERAL / JUCEMAT) */}
+                        <div style={{ marginBottom: 16 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                            <Building size={16} color="#475569" />
+                            <span
+                              style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", textTransform: "uppercase" }}
+                            >
+                              Participações Societárias & Empresas no CNPJ (Receita Federal / JUCEMAT / JUCEMG)
+                            </span>
+                          </div>
+                          {resultado.dadosPublicos?.empresasVinculadas.map((emp) => (
+                            <div
+                              key={emp.cnpj}
+                              style={{
+                                padding: "12px 16px",
+                                background: "#f8fafc",
+                                borderRadius: 8,
+                                border: "1px solid #e2e8f0",
+                                marginBottom: 8,
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                flexWrap: "wrap",
+                                gap: 10,
+                              }}
+                            >
+                              <div>
+                                <strong style={{ fontSize: 13, color: "#0f172a" }}>{emp.razaoSocial}</strong>
+                                <div style={{ fontSize: 12, color: "#475569", marginTop: 2 }}>
+                                  CNPJ: <strong>{emp.cnpj}</strong> · Qualificação: {emp.cargo}
+                                </div>
+                              </div>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  background: "#e0f2fe",
+                                  color: "#0369a1",
+                                  padding: "4px 10px",
+                                  borderRadius: 6,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                {emp.participacao}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* FERRAMENTA DE CONSULTA DE CNPJ / QSA EM TEMPO REAL (RECEITA FEDERAL / BRASILAPI) */}
                         <div
                           style={{
-                            marginTop: 20,
-                            padding: "16px 20px",
+                            marginTop: 16,
+                            padding: 16,
                             background: "#f8fafc",
-                            border: "1px solid #cbd5e1",
-                            borderRadius: 10,
+                            border: "1px dashed #94a3b8",
+                            borderRadius: 8,
                           }}
                         >
                           <div
@@ -14022,151 +13765,442 @@ export default function ConsultaCpfPage() {
                               display: "flex",
                               justifyContent: "space-between",
                               alignItems: "center",
-                              marginBottom: 12,
+                              marginBottom: 10,
                               flexWrap: "wrap",
                               gap: 8,
                             }}
                           >
-                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                              <Car size={20} color="#0284c7" />
-                              <div>
-                                <h4 style={{ fontSize: 14, fontWeight: 700, margin: 0, color: "#0f172a" }}>
-                                  Consulta Tabela FIPE Oficial & Liquidez de Permuta Imobiliária
-                                </h4>
-                                <p style={{ margin: "2px 0 0", fontSize: 11, color: "#64748b" }}>
-                                  Cotação automotiva oficial da Fundação Instituto de Pesquisas Econômicas via BrasilAPI
-                                  para veículos dados como entrada.
-                                </p>
-                              </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <Search size={16} color="#0d9488" />
+                              <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                                Consultar CNPJ & Quadro de Sócios (QSA) em Tempo Real na Receita Federal
+                              </strong>
                             </div>
-                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setFipeBuscaCodigo("002194-6");
-                                  buscarFipeAoVivo("002194-6");
-                                }}
-                                style={{
-                                  fontSize: 10,
-                                  fontWeight: 700,
-                                  padding: "4px 8px",
-                                  borderRadius: 6,
-                                  border: "1px solid #bae6fd",
-                                  background: "#f0f9ff",
-                                  color: "#0284c7",
-                                  cursor: "pointer",
-                                }}
-                              >
-                                Toyota Hilux 2023 (FIPE 002194-6)
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setFipeBuscaCodigo("015183-1");
-                                  buscarFipeAoVivo("015183-1");
-                                }}
-                                style={{
-                                  fontSize: 10,
-                                  fontWeight: 700,
-                                  padding: "4px 8px",
-                                  borderRadius: 6,
-                                  border: "1px solid #e2e8f0",
-                                  background: "#ffffff",
-                                  color: "#475569",
-                                  cursor: "pointer",
-                                }}
-                              >
-                                Jeep Compass 2022 (FIPE 015183-1)
-                              </button>
-                            </div>
+                            <span style={{ fontSize: 11, color: "#64748b" }}>
+                              Fonte Oficial: BrasilAPI / Receita Federal do Brasil
+                            </span>
                           </div>
 
-                          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
                             <input
                               type="text"
-                              value={fipeBuscaCodigo}
-                              onChange={(e) => setFipeBuscaCodigo(e.target.value)}
-                              placeholder="Digite o código FIPE (ex: 002194-6)..."
+                              placeholder="Digite o CNPJ (14 dígitos) para pesquisa ao vivo..."
+                              value={cnpjBuscaInput}
+                              onChange={(e) => setCnpjBuscaInput(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  buscarCnpjAoVivo();
+                                }
+                              }}
                               style={{
-                                flex: 1,
+                                flex: "1 1 260px",
                                 padding: "8px 12px",
                                 border: "1px solid #cbd5e1",
                                 borderRadius: 6,
-                                fontSize: 12,
-                                outline: "none",
+                                fontSize: 13,
                               }}
                             />
                             <button
                               type="button"
-                              onClick={() => buscarFipeAoVivo()}
-                              disabled={fipeBuscaCarregando}
+                              onClick={() => buscarCnpjAoVivo()}
+                              disabled={cnpjBuscaCarregando}
                               style={{
                                 padding: "8px 16px",
-                                background: "#0284c7",
+                                background: "#0d9488",
                                 color: "#ffffff",
                                 border: "none",
                                 borderRadius: 6,
-                                fontSize: 12,
                                 fontWeight: 700,
+                                fontSize: 12,
                                 cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 6,
+                                opacity: cnpjBuscaCarregando ? 0.7 : 1,
                               }}
                             >
-                              {fipeBuscaCarregando ? "Cotando..." : "Consultar FIPE"}
+                              <Search size={14} />
+                              {cnpjBuscaCarregando ? "Consultando RFB..." : "Consultar CNPJ / QSA"}
                             </button>
                           </div>
 
-                          {fipeBuscaErro && (
-                            <div style={{ fontSize: 11, color: "#b91c1c", marginBottom: 10 }}>⚠️ {fipeBuscaErro}</div>
-                          )}
-
-                          {fipeBuscaResultado && (
-                            <div
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                              flexWrap: "wrap",
+                              marginBottom: 12,
+                            }}
+                          >
+                            <span style={{ fontSize: 11, color: "#64748b" }}>Atalhos de CNPJs Cadastrais:</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCnpjBuscaInput("54.518.772/0001-49");
+                                buscarCnpjAoVivo("54518772000149");
+                              }}
                               style={{
-                                padding: "12px 16px",
+                                padding: "3px 8px",
+                                fontSize: 11,
                                 background: "#ffffff",
-                                border: "1px solid #e2e8f0",
-                                borderRadius: 8,
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                flexWrap: "wrap",
-                                gap: 12,
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 4,
+                                cursor: "pointer",
+                                color: "#0284c7",
+                                fontWeight: 600,
                               }}
                             >
-                              <div>
-                                <span style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", display: "block" }}>
-                                  {fipeBuscaResultado.marca} {fipeBuscaResultado.modelo} ({fipeBuscaResultado.anoModelo}
-                                  )
-                                </span>
-                                <span style={{ fontSize: 11, color: "#64748b" }}>
-                                  Código FIPE: <strong>{fipeBuscaResultado.codigoFipe}</strong> · Combustível:{" "}
-                                  {fipeBuscaResultado.combustivel} · Ref: {fipeBuscaResultado.mesReferencia || "Atual"}
-                                </span>
-                              </div>
-                              <div style={{ textAlign: "right" }}>
-                                <div
+                              LP Consultoria (54.518.772/0001-49)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCnpjBuscaInput("38.912.441/0001-20");
+                                buscarCnpjAoVivo("38912441000120");
+                              }}
+                              style={{
+                                padding: "3px 8px",
+                                fontSize: 11,
+                                background: "#ffffff",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 4,
+                                cursor: "pointer",
+                                color: "#0284c7",
+                                fontWeight: 600,
+                              }}
+                            >
+                              Dias Gestão (38.912.441/0001-20)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCnpjBuscaInput("04.421.173/0001-83");
+                                buscarCnpjAoVivo("04421173000183");
+                              }}
+                              style={{
+                                padding: "3px 8px",
+                                fontSize: 11,
+                                background: "#ffffff",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 4,
+                                cursor: "pointer",
+                                color: "#0284c7",
+                                fontWeight: 600,
+                              }}
+                            >
+                              UISA Biorrefinaria (04.421.173/0001-83)
+                            </button>
+                          </div>
+
+                          {cnpjBuscaErro && (
+                            <div
+                              style={{
+                                padding: "8px 12px",
+                                background: "#fef2f2",
+                                border: "1px solid #fecaca",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                color: "#991b1b",
+                              }}
+                            >
+                              ⚠️ {cnpjBuscaErro}
+                            </div>
+                          )}
+
+                          {cnpjBuscaResultado && (
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 8,
+                                padding: 14,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "flex-start",
+                                  marginBottom: 8,
+                                  flexWrap: "wrap",
+                                  gap: 8,
+                                }}
+                              >
+                                <div>
+                                  <h5 style={{ margin: 0, fontSize: 14, color: "#0f172a", fontWeight: 800 }}>
+                                    {cnpjBuscaResultado.razao_social}
+                                    {cnpjBuscaResultado.nome_fantasia ? ` (${cnpjBuscaResultado.nome_fantasia})` : ""}
+                                  </h5>
+                                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+                                    CNPJ: <strong>{cnpjBuscaResultado.cnpj}</strong> · Situação:{" "}
+                                    <span style={{ color: "#16a34a", fontWeight: 700 }}>
+                                      {cnpjBuscaResultado.descricao_situacao_cadastral || "ATIVA"}
+                                    </span>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => vincularEmpresaAoPatrimonio(cnpjBuscaResultado)}
                                   style={{
-                                    fontSize: 10,
-                                    textTransform: "uppercase",
-                                    color: "#64748b",
+                                    padding: "6px 12px",
+                                    background: "#059669",
+                                    color: "#ffffff",
+                                    border: "none",
+                                    borderRadius: 6,
+                                    fontSize: 11,
                                     fontWeight: 700,
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 4,
                                   }}
                                 >
-                                  Valor Tabela FIPE Oficial
+                                  <UserPlus size={13} /> Vincular ao Patrimônio do Cliente
+                                </button>
+                              </div>
+
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                                  gap: 8,
+                                  fontSize: 11,
+                                  background: "#f8fafc",
+                                  padding: 10,
+                                  borderRadius: 6,
+                                  marginBottom: 10,
+                                }}
+                              >
+                                <div>
+                                  <span style={{ color: "#64748b", display: "block" }}>Capital Social:</span>
+                                  <strong style={{ color: "#0f172a" }}>
+                                    R$ {(cnpjBuscaResultado.capital_social || 0).toLocaleString("pt-BR")}
+                                  </strong>
                                 </div>
-                                <div style={{ fontSize: 16, fontWeight: 800, color: "#0284c7" }}>
-                                  {fipeBuscaResultado.valorFormatado}
+                                <div>
+                                  <span style={{ color: "#64748b", display: "block" }}>CNAE Principal:</span>
+                                  <strong style={{ color: "#0f172a" }}>
+                                    {cnpjBuscaResultado.cnae_fiscal_descricao || "Atividade Empresarial"}
+                                  </strong>
                                 </div>
-                                <div style={{ fontSize: 10, color: "#16a34a", fontWeight: 600 }}>
-                                  Liquidez Permuta (88%): R${" "}
-                                  {(fipeBuscaResultado.liquidezPermutaEstimada || 0).toLocaleString("pt-BR")}
+                                <div>
+                                  <span style={{ color: "#64748b", display: "block" }}>Endereço Sede:</span>
+                                  <span style={{ color: "#334155" }}>
+                                    {cnpjBuscaResultado.logradouro}, {cnpjBuscaResultado.numero} -{" "}
+                                    {cnpjBuscaResultado.municipio}/{cnpjBuscaResultado.uf}
+                                  </span>
                                 </div>
+                              </div>
+
+                              {/* QUADRO DE SÓCIOS E ADMINISTRADORES (QSA) */}
+                              <div>
+                                <strong style={{ fontSize: 12, color: "#334155", display: "block", marginBottom: 6 }}>
+                                  Quadro de Sócios e Administradores (QSA Oficial RFB):
+                                </strong>
+                                {cnpjBuscaResultado.qsa && cnpjBuscaResultado.qsa.length > 0 ? (
+                                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                                    {cnpjBuscaResultado.qsa.map((socio: any, sIdx: number) => (
+                                      <div
+                                        key={socio.cnpj_cpf_do_socio || socio.nome_socio || `socio-${sIdx}`}
+                                        style={{
+                                          padding: "6px 10px",
+                                          background: "#f1f5f9",
+                                          borderRadius: 6,
+                                          fontSize: 11,
+                                          display: "flex",
+                                          justifyContent: "space-between",
+                                          alignItems: "center",
+                                          flexWrap: "wrap",
+                                          gap: 6,
+                                        }}
+                                      >
+                                        <div>
+                                          <strong style={{ color: "#0f172a" }}>{socio.nome_socio}</strong>
+                                          <span style={{ color: "#64748b", marginLeft: 6 }}>
+                                            ({socio.qualificacao_socio || "Sócio"})
+                                          </span>
+                                        </div>
+                                        <div style={{ fontSize: 10, color: "#475569" }}>
+                                          {socio.cnpj_cpf_do_socio && <span>Doc: {socio.cnpj_cpf_do_socio} · </span>}
+                                          {socio.data_entrada_sociedade && (
+                                            <span>Entrada: {socio.data_entrada_sociedade}</span>
+                                          )}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <div style={{ fontSize: 11, color: "#64748b", fontStyle: "italic" }}>
+                                    Empresa individual ou sem sócios adicionais no QSA da Receita Federal.
+                                  </div>
+                                )}
                               </div>
                             </div>
                           )}
+
+                          {/* MÓDULO OFICIAL TABELA FIPE & AVALIAÇÃO DE PERMUTA IMOBILIÁRIA */}
+                          <div
+                            style={{
+                              marginTop: 20,
+                              padding: "16px 20px",
+                              background: "#f8fafc",
+                              border: "1px solid #cbd5e1",
+                              borderRadius: 10,
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                marginBottom: 12,
+                                flexWrap: "wrap",
+                                gap: 8,
+                              }}
+                            >
+                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <Car size={20} color="#0284c7" />
+                                <div>
+                                  <h4 style={{ fontSize: 14, fontWeight: 700, margin: 0, color: "#0f172a" }}>
+                                    Consulta Tabela FIPE Oficial & Liquidez de Permuta Imobiliária
+                                  </h4>
+                                  <p style={{ margin: "2px 0 0", fontSize: 11, color: "#64748b" }}>
+                                    Cotação automotiva oficial da Fundação Instituto de Pesquisas Econômicas via
+                                    BrasilAPI para veículos dados como entrada.
+                                  </p>
+                                </div>
+                              </div>
+                              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setFipeBuscaCodigo("002194-6");
+                                    buscarFipeAoVivo("002194-6");
+                                  }}
+                                  style={{
+                                    fontSize: 10,
+                                    fontWeight: 700,
+                                    padding: "4px 8px",
+                                    borderRadius: 6,
+                                    border: "1px solid #bae6fd",
+                                    background: "#f0f9ff",
+                                    color: "#0284c7",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  Toyota Hilux 2023 (FIPE 002194-6)
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setFipeBuscaCodigo("015183-1");
+                                    buscarFipeAoVivo("015183-1");
+                                  }}
+                                  style={{
+                                    fontSize: 10,
+                                    fontWeight: 700,
+                                    padding: "4px 8px",
+                                    borderRadius: 6,
+                                    border: "1px solid #e2e8f0",
+                                    background: "#ffffff",
+                                    color: "#475569",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  Jeep Compass 2022 (FIPE 015183-1)
+                                </button>
+                              </div>
+                            </div>
+
+                            <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                              <input
+                                type="text"
+                                value={fipeBuscaCodigo}
+                                onChange={(e) => setFipeBuscaCodigo(e.target.value)}
+                                placeholder="Digite o código FIPE (ex: 002194-6)..."
+                                style={{
+                                  flex: 1,
+                                  padding: "8px 12px",
+                                  border: "1px solid #cbd5e1",
+                                  borderRadius: 6,
+                                  fontSize: 12,
+                                  outline: "none",
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => buscarFipeAoVivo()}
+                                disabled={fipeBuscaCarregando}
+                                style={{
+                                  padding: "8px 16px",
+                                  background: "#0284c7",
+                                  color: "#ffffff",
+                                  border: "none",
+                                  borderRadius: 6,
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {fipeBuscaCarregando ? "Cotando..." : "Consultar FIPE"}
+                              </button>
+                            </div>
+
+                            {fipeBuscaErro && (
+                              <div style={{ fontSize: 11, color: "#b91c1c", marginBottom: 10 }}>⚠️ {fipeBuscaErro}</div>
+                            )}
+
+                            {fipeBuscaResultado && (
+                              <div
+                                style={{
+                                  padding: "12px 16px",
+                                  background: "#ffffff",
+                                  border: "1px solid #e2e8f0",
+                                  borderRadius: 8,
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  flexWrap: "wrap",
+                                  gap: 12,
+                                }}
+                              >
+                                <div>
+                                  <span style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", display: "block" }}>
+                                    {fipeBuscaResultado.marca} {fipeBuscaResultado.modelo} (
+                                    {fipeBuscaResultado.anoModelo})
+                                  </span>
+                                  <span style={{ fontSize: 11, color: "#64748b" }}>
+                                    Código FIPE: <strong>{fipeBuscaResultado.codigoFipe}</strong> · Combustível:{" "}
+                                    {fipeBuscaResultado.combustivel} · Ref:{" "}
+                                    {fipeBuscaResultado.mesReferencia || "Atual"}
+                                  </span>
+                                </div>
+                                <div style={{ textAlign: "right" }}>
+                                  <div
+                                    style={{
+                                      fontSize: 10,
+                                      textTransform: "uppercase",
+                                      color: "#64748b",
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    Valor Tabela FIPE Oficial
+                                  </div>
+                                  <div style={{ fontSize: 16, fontWeight: 800, color: "#0284c7" }}>
+                                    {fipeBuscaResultado.valorFormatado}
+                                  </div>
+                                  <div style={{ fontSize: 10, color: "#16a34a", fontWeight: 600 }}>
+                                    Liquidez Permuta (88%): R${" "}
+                                    {(fipeBuscaResultado.liquidezPermutaEstimada || 0).toLocaleString("pt-BR")}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
                     </div>
                   )}
 
