@@ -177,6 +177,109 @@ const DADOS_INICIAIS_CASANOVA: ItemFilaTrex[] = [
   },
 ];
 
+const DADOS_INICIAIS_RESOLVE: ItemFilaTrex[] = [
+  {
+    id: "resolve-os-4011",
+    nome: "Marcos Vinicius",
+    telefone: "+55 (65) 99611-3420",
+    telefoneExibicao: "+55 (65) 99611-3420",
+    status: "ia",
+    assigned: false,
+    isMine: false,
+    precisaAtendente: false,
+    handoffLabel: "Vazamento Hidráulico · OS-RES-4011",
+    handoffRequestedAt: "2026-11-16T14:15:00Z",
+    ultimaInteracaoEm: "2026-11-16T15:20:00Z",
+    ultimaMensagemCliente: "Estou com um vazamento no registro do banheiro no Jardim Tarumã, conseguem mandar alguém?",
+    ultimaRespostaIa:
+      "Olá, Marcos! A Resolve Casa Nova já pode despachar um encanador especializado! 💧🔧 Já abri o chamado OS-RES-2026-4011 com garantia total. Qual turno fica melhor para você: manhã (08h às 12h) ou tarde (13h30 às 17h30)?",
+    empresa: "resolve",
+    mensagens: [
+      {
+        id: "m-res-1",
+        remetente: "cliente",
+        texto: "Estou com um vazamento no registro do banheiro no Jardim Tarumã, conseguem mandar alguém?",
+        horario: "14:15",
+      },
+      {
+        id: "m-res-2",
+        remetente: "trex",
+        texto:
+          "Olá, Marcos! A Resolve Casa Nova já pode despachar um encanador especializado! 💧🔧 Já abri o chamado OS-RES-2026-4011 com garantia total. Você pode me enviar uma foto do ponto com vazamento? Fica melhor para você no turno da manhã ou da tarde?",
+        horario: "14:16",
+      },
+    ],
+  },
+  {
+    id: "resolve-os-4012",
+    nome: "Luciana Silveira",
+    telefone: "+55 (65) 99982-1104",
+    telefoneExibicao: "+55 (65) 99982-1104",
+    status: "ia",
+    assigned: false,
+    isMine: false,
+    precisaAtendente: false,
+    handoffLabel: "Higienização Ar-Condicionado Split · OS-RES-4012",
+    handoffRequestedAt: "2026-11-16T11:30:00Z",
+    ultimaInteracaoEm: "2026-11-16T12:05:00Z",
+    ultimaMensagemCliente: "Gostaria de agendar a limpeza de 2 ar-condicionados split aqui na Vila Alta",
+    ultimaRespostaIa:
+      "Olá, Luciana! Perfeito! ❄️ A Resolve realiza higienização química antibacteriana completa com teste de pressão e dreno. Temos técnicos disponíveis nesta semana. Qual dia fica melhor para você?",
+    empresa: "resolve",
+    mensagens: [
+      {
+        id: "m-res-3",
+        remetente: "cliente",
+        texto: "Gostaria de agendar a limpeza de 2 ar-condicionados split aqui na Vila Alta",
+        horario: "11:30",
+      },
+      {
+        id: "m-res-4",
+        remetente: "trex",
+        texto:
+          "Olá, Luciana! Perfeito! ❄️ A Resolve realiza higienização química antibacteriana completa com teste de pressão e dreno. Temos técnicos disponíveis nesta semana. Qual dia fica melhor para você?",
+        horario: "11:31",
+      },
+    ],
+  },
+];
+
+const DADOS_INICIAIS_CONSTRUTORA: ItemFilaTrex[] = [
+  {
+    id: "const-proj-801",
+    nome: "Eduardo Mendes",
+    telefone: "+55 (65) 99877-5521",
+    telefoneExibicao: "+55 (65) 99877-5521",
+    status: "ia",
+    assigned: false,
+    isMine: false,
+    precisaAtendente: false,
+    handoffLabel: "Construção Casa Térrea 150m² · Caixa",
+    handoffRequestedAt: "2026-11-16T10:10:00Z",
+    ultimaInteracaoEm: "2026-11-16T10:45:00Z",
+    ultimaMensagemCliente:
+      "Tenho um terreno no Jardim Europa e quero construir pela Caixa, qual a economia da Casa Nova?",
+    ultimaRespostaIa:
+      "Olá, Eduardo! Excelente escolha! 🏗️ Na Construtora Casa Nova você economiza até 28% em relação à casa pronta, com projeto 3D personalizado e financiamento Terreno + Construção Caixa! Vamos tomar um café na nossa sede no Centro?",
+    empresa: "construtora",
+    mensagens: [
+      {
+        id: "m-const-1",
+        remetente: "cliente",
+        texto: "Tenho um terreno no Jardim Europa e quero construir pela Caixa, qual a economia da Casa Nova?",
+        horario: "10:10",
+      },
+      {
+        id: "m-const-2",
+        remetente: "trex",
+        texto:
+          "Olá, Eduardo! Excelente escolha! 🏗️ Na Construtora Casa Nova você economiza até 28% em relação à casa pronta, com projeto 3D personalizado e financiamento Terreno + Construção Caixa! Vamos tomar um café na nossa sede no Centro?",
+        horario: "10:11",
+      },
+    ],
+  },
+];
+
 function obterEmpresaInicial(): "casanova" | "construtora" | "resolve" | "dino" {
   if (typeof window !== "undefined") {
     const isCasaNova = window.location.hostname.includes("casanova") || window.location.href.includes("casanova");
@@ -232,7 +335,7 @@ export function WhatsappFilaTrex() {
   const [copiadoMinuta, setCopiadoMinuta] = useState(false);
 
   const [itens, setItens] = useState<ItemFilaTrex[]>(() => {
-    return [...DADOS_INICIAIS_CASANOVA, ...DADOS_INICIAIS_DINO];
+    return [...DADOS_INICIAIS_CASANOVA, ...DADOS_INICIAIS_RESOLVE, ...DADOS_INICIAIS_CONSTRUTORA];
   });
 
   const tocarSomAlerta = useCallback(() => {
@@ -291,7 +394,13 @@ export function WhatsappFilaTrex() {
               (c.mensagens as Array<{ remetente?: string; texto?: string }>)
                 ?.filter((m) => m.remetente !== "cliente")
                 ?.slice(-1)[0]?.texto || "",
-            empresa: "casanova",
+            empresa: /resolve|vazamento|conserto|reparo|encanador|eletricista|chuveiro|ar.?condicionado|pintor/i.test(
+              c.ultimaMensagem || "",
+            )
+              ? "resolve"
+              : /construir|construtora|obra|projeto|planta|terreno \+ construcao/i.test(c.ultimaMensagem || "")
+                ? "construtora"
+                : "casanova",
             mensagens: c.mensagens?.map((m) => ({
               id: m.id,
               remetente: m.remetente === "cliente" ? "cliente" : m.remetente === "corretor" ? "equipe" : "trex",
@@ -674,7 +783,7 @@ export function WhatsappFilaTrex() {
             className={`wa-trex-pill ${subFiltro === "ia" ? "active" : ""}`}
             onClick={() => setSubFiltro(subFiltro === "ia" ? "todas" : "ia")}
           >
-            🤖 {empresaSelecionada === "casanova" ? "Com Casito" : "Com T-Rex"} ({stats.ia})
+            🤖 {empresaSelecionada === "casanova" ? "Com Casito" : "Com IA Atendente"} ({stats.ia})
           </button>
 
           <button
@@ -702,12 +811,50 @@ export function WhatsappFilaTrex() {
           </button>
         </div>
 
-        {/* Linha de Escopo da Unidade */}
-        <div className="wa-human-queue__scope">
-          Escopo:{" "}
-          {empresaSelecionada === "casanova"
-            ? "CASA NOVA IMÓVEIS · Casa Nova Imóveis - Oficial (+55 65 99660-4681) · até 100 conversas por leitura."
-            : `${rotuloEmpresa} · ${rotuloEmpresa} - Principal · até 100 conversas por leitura.`}
+        {/* Linha de Escopo da Unidade com Badge de Proteção Anti-Meta */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "10px",
+            marginTop: "12px",
+            marginBottom: "8px",
+          }}
+        >
+          <div className="wa-human-queue__scope" style={{ margin: 0 }}>
+            Escopo:{" "}
+            {empresaSelecionada === "casanova"
+              ? "CASA NOVA IMÓVEIS · Casa Nova Imóveis - Oficial (+55 65 99660-4681) · até 100 conversas por leitura."
+              : `${rotuloEmpresa} · ${rotuloEmpresa} - Principal · até 100 conversas por leitura.`}
+          </div>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "4px 12px",
+              background: "#ecfdf5",
+              color: "#065f46",
+              borderRadius: "9999px",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              border: "1px solid #a7f3d0",
+              boxShadow: "0 1px 2px rgba(16,185,129,0.1)",
+            }}
+          >
+            <span
+              style={{
+                width: "8px",
+                height: "8px",
+                borderRadius: "50%",
+                background: "#10b981",
+                display: "inline-block",
+              }}
+            />
+            🛡️ Proteção Anti-Meta: Digitação Humana · Blue Check · Anti-Spam Rate Limit · Opt-Out LGPD
+          </div>
         </div>
 
         {/* Grade de Cards das Conversas */}

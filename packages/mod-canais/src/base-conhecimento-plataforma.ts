@@ -335,6 +335,85 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
       `Com total segurança e transparência, ${nome}! 🛡️🧾\n\n• *Sinal de 50%:* Para despachar o profissional em caráter emergencial e separar os insumos no almoxarifado, solicitamos um sinal de 50% via Pix (conciliado automaticamente pela IA);\n• *Saldo de 50%:* Pago somente após a conclusão do serviço e aprovação do laudo de entrega pelo cliente;\n• *Garantia:* Todos os serviços contam com garantia legal de 90 dias (conforme o Código de Defesa do Consumidor) e emissão de Nota Fiscal de Serviços eletrônica (NFS-e).`,
   },
 
+  {
+    id: "loja_resolve_eletrica_chuveiro",
+    categoria: "loja_resolve",
+    titulo: "Eletricista Oficial: Chuveiro, Disjuntor e Fiação em Tangará da Serra",
+    palavrasChaveObrigatorias: [
+      ["eletrica", "elétrica", "chuveiro", "disjuntor", "fiacao", "fiação", "tomada", "curto", "eletricista", "padrao"],
+      ["conserto", "trocar", "arrumar", "resolve", "urgente", "quanto custa", "preco", "preço", "parou de esquentar"],
+    ],
+    termosEquivalentes: ["eletricista resolve", "troca de chuveiro tangara", "disjuntor desarmando", "curto circuito"],
+    scoreBase: 96,
+    respostaOficial: (nome) =>
+      `A Resolve Casa Nova conta com eletricistas certificados em Tangará da Serra para atendimento ágil e seguro, ${nome}! ⚡🔧\n\nAtendemos troca e instalação de chuveiros 110V/220V, substituição de disjuntores desarmando no quadro geral, revisão de tomadas e fiação danificada com garantia técnica.\n\nPara abrirmos sua Ordem de Serviço, envie uma foto do ponto elétrico e o seu bairro por aqui! Qual turno fica melhor para você: manhã (08h às 12h) ou tarde (13h30 às 17h30)?`,
+  },
+  {
+    id: "loja_resolve_hidraulica_vazamento",
+    categoria: "loja_resolve",
+    titulo: "Encanador Oficial: Vazamentos, Torneiras e Canos Furados",
+    palavrasChaveObrigatorias: [
+      [
+        "hidraulica",
+        "hidráulica",
+        "vazamento",
+        "cano furado",
+        "torneira",
+        "descarga",
+        "caixa d'agua",
+        "encanador",
+        "ralo",
+        "esgoto",
+      ],
+      ["conserto", "vazando", "arrumar", "resolve", "pingando", "urgente", "infiltracao", "infiltração"],
+    ],
+    termosEquivalentes: [
+      "encanador tangara da serra",
+      "vazamento de agua resolve",
+      "conserto de descarga",
+      "troca de torneira",
+    ],
+    scoreBase: 96,
+    respostaOficial: (nome) =>
+      `Vazamento requer atenção rápida para evitar desperdício de água e danos ao imóvel, ${nome}! 💧🔧\n\nA equipe da Resolve Casa Nova resolve vazamentos de torneiras, registros gerais, válvulas Hydra, canos perfurados e caixas d'água com peças originais Tigre e Amanco do nosso almoxarifado.\n\nEnvie uma foto ou vídeo curto do vazamento e o seu bairro aqui em Tangará da Serra. Já despachamos a OS com técnico especializado no seu turno de preferência!`,
+  },
+  {
+    id: "loja_resolve_climatizacao_ar",
+    categoria: "loja_resolve",
+    titulo: "Climatização: Higienização Química, Instalação e Recarga de Gás",
+    palavrasChaveObrigatorias: [
+      ["ar condicionado", "ar-condicionado", "split", "climatizacao", "climatização", "ar"],
+      [
+        "limpeza",
+        "higienizacao",
+        "higienização",
+        "gas",
+        "gás",
+        "instalacao",
+        "instalação",
+        "nao gela",
+        "não gela",
+        "pingando",
+      ],
+    ],
+    termosEquivalentes: ["limpeza de ar condicionado tangara", "recarga de gas split", "instalacao ar resolve"],
+    scoreBase: 94,
+    respostaOficial: (nome) =>
+      `O clima de Tangará da Serra exige ar-condicionado sempre limpo e gelando forte, ${nome}! ❄️🌬️\n\nA Resolve realiza higienização química antibacteriana completa de split (eliminando ácaros e fungos), carga de gás ecológico R410a e instalação padrão com teste de vácuo e garantia de fábrica.\n\nQual a capacidade do seu aparelho (9.000, 12.000 ou 18.000 BTUs) e o bairro onde está localizado? Podemos agendar o atendimento para esta semana!`,
+  },
+  {
+    id: "loja_resolve_vistoria_pos_locacao",
+    categoria: "loja_resolve",
+    titulo: "Reparos para Devolução de Chaves e Vistoria de Saída de Locação",
+    palavrasChaveObrigatorias: [
+      ["vistoria", "entrega de chaves", "fim de locacao", "devolver imovel", "caucao de volta", "pintura locacao"],
+      ["resolve", "reforma", "consertar", "reparos aluguel", "pintar", "entrega"],
+    ],
+    termosEquivalentes: ["reforma de entrega aluguel", "pintura para devolver casa", "reparos vistoria saida"],
+    scoreBase: 95,
+    respostaOficial: (nome) =>
+      `Facilitamos 100% a devolução do seu imóvel alugado com liberação rápida da caução, ${nome}! 🏡🗝️\n\nA Resolve executa todos os reparos apontados no laudo de vistoria: pintura no padrão original de entrega, fechamento de furos, revisão elétrica e limpeza pesada.\n\nQuer agendar uma pré-vistoria técnica sem compromisso da Resolve no seu imóvel em Tangará da Serra? É só me falar o endereço!`,
+  },
   // ---------------------------------------------------------------------------
   // 6. JURÍDICO, CARTÓRIOS E OUTORGA CONJUGAL
   // ---------------------------------------------------------------------------

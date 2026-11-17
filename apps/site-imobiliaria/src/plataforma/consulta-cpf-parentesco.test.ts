@@ -295,4 +295,34 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     expect(resultadoDinamico.estiloDeVidaEHobbies.hobbiesPrincipais[0]?.impactoImovelCasaNova).toBeDefined();
     expect(resultadoDinamico.estiloDeVidaEHobbies.preferenciasResidenciais.perfilVizinhança).toContain("Jardim Europa");
   });
+  it("deve conter proponentes M-LEAD de alta qualificação com patrimônio e chaves PIX em Tangará da Serra MT", () => {
+    // 1. Dr. Carlos Eduardo Mendonça (Médico Cirurgião)
+    const drCarlos = CLIENTES_PREQUALIFICADOS["21489033104"];
+    expect(drCarlos).toBeDefined();
+    expect(drCarlos!.nomeCompleto).toBe("DR. CARLOS EDUARDO MENDONÇA");
+    expect(drCarlos!.scoreCredito).toBe(890);
+    expect(drCarlos!.patrimonioRegistrado?.totalBensDeclarados).toBe(3);
+    expect(drCarlos!.patrimonioRegistrado?.imoveisCartorioRI[0]?.cidadeUf).toContain("Tangará da Serra");
+    expect(drCarlos!.patrimonioRegistrado?.veiculosDetran[0]?.marcaModelo).toContain("Toyota SW4");
+    expect(drCarlos!.dadosBancariosEChavesPix?.chavesPixCadastradasBacen.length).toBeGreaterThan(0);
+    expect(drCarlos!.dadosTrabalhistasCLT?.cargoRegistrado).toContain("Médico Cirurgião");
+
+    // 2. Mariana Alencar Vieira (Engenheira Civil)
+    const mariana = CLIENTES_PREQUALIFICADOS["43891024855"];
+    expect(mariana).toBeDefined();
+    expect(mariana!.nomeCompleto).toBe("MARIANA ALENCAR VIEIRA");
+    expect(mariana!.scoreCredito).toBe(830);
+    expect(mariana!.patrimonioRegistrado?.veiculosDetran[0]?.marcaModelo).toContain("BMW X1");
+    expect(mariana!.patrimonioRegistrado?.imoveisCartorioRI[1]?.tipoImovel).toContain("Jardim Tarumã");
+
+    // 3. Roberto Mendes de Oliveira (Produtor Rural / Agrônomo)
+    const roberto = CLIENTES_PREQUALIFICADOS["10928374820"];
+    expect(roberto).toBeDefined();
+    expect(roberto!.nomeCompleto).toBe("ROBERTO MENDES DE OLIVEIRA");
+    expect(roberto!.scoreCredito).toBe(920);
+    expect(roberto!.rendaPresumidaMensal).toBe(54000);
+    expect(roberto!.patrimonioRegistrado?.valorEstimadoPatrimonio).toBe(4800000);
+    expect(roberto!.patrimonioRegistrado?.imoveisCartorioRI[0]?.tipoImovel).toContain("Fazenda Tangará");
+    expect(roberto!.patrimonioRegistrado?.veiculosDetran[0]?.marcaModelo).toContain("Hilux GR-Sport");
+  });
 });

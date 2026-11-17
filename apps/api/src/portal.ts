@@ -233,6 +233,61 @@ export const WAHA_CHAVE_GCP =
   process.env.WAHA_CHAVE || "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811";
 export const WAHA_SESSAO_GCP = process.env.WAHA_SESSAO || "casanova";
 
+export async function despacharMensagemWahaComProtecaoMeta(
+  chatId: string,
+  texto: string,
+): Promise<{ ok: boolean; status?: number; erro?: string }> {
+  const destChatId = chatId.includes("@") ? chatId : `${chatId.replace(/\D/g, "")}@c.us`;
+
+  try {
+    // 1. Simulação de leitura (Blue Check / Seen) com pequeno jitter humano
+    await new Promise((r) => setTimeout(r, 450 + Math.random() * 450));
+    fetch(`${WAHA_URL_GCP}/api/sendSeen`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+      body: JSON.stringify({ session: WAHA_SESSAO_GCP, chatId: destChatId }),
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => null);
+
+    // 2. Inicia indicador "digitando..." (startTyping) no WhatsApp do cliente
+    await fetch(`${WAHA_URL_GCP}/api/startTyping`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+      body: JSON.stringify({ session: WAHA_SESSAO_GCP, chatId: destChatId }),
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => null);
+
+    // 3. Simula tempo de digitação humano proporcional com jitter (anti-fingerprint)
+    const delayCalculado = Math.min(Math.max(texto.length * 25 + Math.random() * 700, 1800), 4000);
+    await new Promise((r) => setTimeout(r, delayCalculado));
+
+    // 4. Finaliza indicador de digitação (stopTyping)
+    fetch(`${WAHA_URL_GCP}/api/stopTyping`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+      body: JSON.stringify({ session: WAHA_SESSAO_GCP, chatId: destChatId }),
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => null);
+
+    // 5. Envia o texto final
+    const res = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+      body: JSON.stringify({
+        session: WAHA_SESSAO_GCP,
+        chatId: destChatId,
+        text: texto,
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+
+    return { ok: res.ok, status: res.status };
+  } catch (e: any) {
+    console.warn("Erro ao despachar no WhatsApp pelo WAHA:", e);
+    return { ok: false, erro: e?.message || "Falha de rede WAHA" };
+  }
+}
+
 export function formatarTelefoneBR(numero: string): string {
   const parte = String(numero || "").split(":")[0] ?? "";
   const semSufixo = parte.split("@")[0] ?? "";
@@ -4114,6 +4169,57 @@ export async function registrarPortal(
         }
       }
 
+      // 3.4. Salvaguardas Anti-Meta & Anti-Ban: Opt-Out e Handoff para Atendimento Humano
+      const pedeOptOut = /^(parar|pare|sair|cancelar|descadastrar|n[aã]o quero mais receber|spam)$/i.test(texto.trim());
+      if (pedeOptOut) {
+        convEncontrada.modoAtendimento = "humano";
+        convEncontrada.status = "encerrado";
+        protecaoAntiMeta.registrarOptOut(convEncontrada.telefone);
+        const msgOptOut = `Compreendido e respeitado! ✅ Seu número foi descadastrado de mensagens automáticas da Casa Nova Imóveis. Caso precise de algo no futuro, estamos à sua disposição!`;
+        const msgHist: MensagemWhatsAppOficial = {
+          id: `m-waha-optout-${Date.now()}`,
+          remetente: "casito",
+          nomeRemetente: "Casito (IA Casa Nova)",
+          texto: msgOptOut,
+          horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "entregue",
+        };
+        convEncontrada.mensagens.push(msgHist);
+        convEncontrada.ultimaMensagem = msgOptOut;
+        await despacharMensagemWahaComProtecaoMeta(cid, msgOptOut);
+        return { ok: true, optOut: true };
+      }
+
+      const pedeHumano =
+        /falar com (humano|atendente|pessoa|corretor)|n[aã]o quero (falar com )?rob[oô]|chamar corretor|me liga|reclama[çc][aã]o|procon|falar com algu[eé]m/i.test(
+          texto,
+        );
+      if (pedeHumano) {
+        convEncontrada.modoAtendimento = "humano";
+        convEncontrada.status = "coleta_urgente";
+        iaKyttoCasanova.registrarAtendimentoHumano(convEncontrada.telefone, 180);
+        const msgAviso = `Entendido perfeitamente! 🤝 Já transferi seu atendimento para um corretor da nossa equipe Casa Nova assumir diretamente por aqui com você. Um momento, por favor!`;
+        const msgHist: MensagemWhatsAppOficial = {
+          id: `m-waha-humano-${Date.now()}`,
+          remetente: "casito",
+          nomeRemetente: "Casito (IA Casa Nova)",
+          texto: msgAviso,
+          horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "entregue",
+        };
+        convEncontrada.mensagens.push(msgHist);
+        convEncontrada.ultimaMensagem = msgAviso;
+        await despacharMensagemWahaComProtecaoMeta(cid, msgAviso);
+        return { ok: true, handoffHumano: true };
+      }
+
+      // Se o atendimento estiver com controle humano exclusivo, não responde automaticamente
+      if (convEncontrada.modoAtendimento === "humano") {
+        return { ok: true, ignorado: true, motivo: "Atendimento sob controle humano exclusivo da equipe." };
+      }
+
       // 4. Se a IA estiver ativa, gera resposta inteligente com proteção Anti-Spam Meta
       let respIaTexto = "";
       if (CONFIG_WAHA_PADRAO.iaAutonomaAtiva) {
@@ -4175,22 +4281,8 @@ export async function registrarPortal(
           convEncontrada.horarioUltimaMensagem = msgCasito.horario;
           CONFIG_WAHA_PADRAO.totalRespostasIa += 1;
 
-          // Despacha no WhatsApp oficial via WAHA
-          try {
-            const destChatId = cid;
-            await fetch(`${WAHA_URL_GCP}/api/sendText`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-              body: JSON.stringify({
-                session: WAHA_SESSAO_GCP,
-                chatId: destChatId,
-                text: respIaTexto,
-              }),
-              signal: AbortSignal.timeout(30000),
-            });
-          } catch (e) {
-            console.warn("Erro ao despachar no WhatsApp pelo WAHA:", e);
-          }
+          // Despacha no WhatsApp oficial via WAHA com proteção Anti-Meta completa
+          await despacharMensagemWahaComProtecaoMeta(cid, respIaTexto);
         }
       }
 
