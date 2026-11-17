@@ -2,49 +2,72 @@
 # ==============================================================================
 # SCRIPT DE IMPLANTAÇÃO OFICIAL EM PRODUÇÃO (PRD) — GOOGLE CLOUD PLATFORM
 # Plataforma Casanova / Consulta 360 Enterprise v3.5.0
-# Conta Autorizada: rodrigo.goncalves@kytto.com.br | Projeto: casanova
+# Conta Autorizada: rodrigo.goncalves@kytto.com.br
 # Região: southamerica-east1 (São Paulo)
 # ==============================================================================
 
 set -euo pipefail
 
-PROJECT_ID="casanova"
+ACCOUNT="rodrigo.goncalves@kytto.com.br"
 REGION="southamerica-east1"
 SERVICE_NAME="casanova-api"
-ACCOUNT="rodrigo.goncalves@kytto.com.br"
 
 echo "========================================================================"
 echo "🚀 Iniciando Implantação em Produção no GCP Cloud Run"
-echo "Projeto: ${PROJECT_ID} | Região: ${REGION}"
-echo "Conta:   ${ACCOUNT}"
+echo "Conta Alvo: ${ACCOUNT} | Região: ${REGION}"
 echo "========================================================================"
 
-# 1. Configurar conta e projeto ativo
-echo "▶ [1/5] Configurando contexto do GCP..."
-gcloud config set account "${ACCOUNT}" || true
-gcloud config set project "${PROJECT_ID}"
+# 1. Verificar e renovar autenticação no Google Cloud
+echo "▶ [1/5] Verificando credenciais no Google Cloud..."
+if ! gcloud auth print-access-token --account="${ACCOUNT}" &>/dev/null; then
+  echo "⚠️ Sessão expirada ou não autenticada para [${ACCOUNT}]."
+  echo "👉 Iniciando login no navegador..."
+  gcloud auth login "${ACCOUNT}"
+fi
 
-# 2. Habilitar APIs necessárias
-echo "▶ [2/5] Habilitando APIs essenciais do GCP..."
+gcloud config set account "${ACCOUNT}"
+
+# 2. Identificar ou selecionar o Projeto no GCP
+PROJECT_ID="${1:-${GCP_PROJECT_ID:-casanova}}"
+echo "▶ [2/5] Verificando projeto [${PROJECT_ID}]..."
+
+if ! gcloud projects describe "${PROJECT_ID}" &>/dev/null; then
+  echo "⚠️ Projeto [${PROJECT_ID}] não foi encontrado ou não está acessível."
+  echo "📋 Projetos disponíveis na sua conta:"
+  gcloud projects list || true
+  
+  echo ""
+  read -r -p "Digite o ID do projeto GCP correto para o deploy (ou Enter para tentar criar '${PROJECT_ID}'): " INPUT_PROJECT
+  if [ -n "${INPUT_PROJECT}" ]; then
+    PROJECT_ID="${INPUT_PROJECT}"
+  else
+    echo "Tentando criar projeto '${PROJECT_ID}'..."
+    gcloud projects create "${PROJECT_ID}" --name="Casanova Consulta 360" || true
+  fi
+fi
+
+gcloud config set project "${PROJECT_ID}"
+echo "✅ Projeto ativo definido: ${PROJECT_ID}"
+
+# 3. Habilitar APIs necessárias
+echo "▶ [3/5] Habilitando APIs essenciais (Cloud Run, Cloud Build, Artifact Registry)..."
 gcloud services enable \
   run.googleapis.com \
   cloudbuild.googleapis.com \
   artifactregistry.googleapis.com \
   secretmanager.googleapis.com
 
-# 3. Garantir Repositório no Artifact Registry
-echo "▶ [3/5] Verificando repositório no Artifact Registry..."
+# 4. Garantir Repositório no Artifact Registry
+echo "▶ [4/5] Verificando repositório no Artifact Registry..."
 gcloud artifacts repositories create casanova-repo \
   --repository-format=docker \
   --location="${REGION}" \
-  --description="Repositório Docker Consulta360 / Casanova PRD" || true
+  --description="Repositorio Docker Consulta360 Casanova PRD" 2>/dev/null || true
 
-# 4. Executar Cloud Build
-echo "▶ [4/5] Executando Google Cloud Build a partir do código oficial..."
+# 5. Executar Cloud Build e Deploy
+echo "▶ [5/5] Executando Cloud Build e Implantação no Cloud Run..."
 gcloud builds submit --config=cloudbuild.yaml .
 
-# 5. Obter URL do Serviço em Produção
-echo "▶ [5/5] Obtendo URL oficial do serviço no Cloud Run..."
 URL_PRD=$(gcloud run services describe "${SERVICE_NAME}" --region="${REGION}" --format="value(status.url)")
 
 echo "========================================================================"
