@@ -1,5 +1,5 @@
 import { CalendarClock, CheckCircle2, DollarSign, Download, Send } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface ContratoRegua {
   id: string;

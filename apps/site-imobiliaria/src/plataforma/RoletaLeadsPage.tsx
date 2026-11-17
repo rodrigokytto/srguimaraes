@@ -1,5 +1,5 @@
 import { CheckCircle2, Clock, RotateCcw, Users, Zap } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface Corretor {
   id: string;

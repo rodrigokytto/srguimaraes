@@ -1,5 +1,5 @@
 import { CheckCircle2, FileText, PieChart, Printer } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface SplitItem {
   papel: string;
@@ -50,7 +50,7 @@ export function RateioComissoesPage() {
     } finally {
       setCarregando(false);
     }
-  }, []);
+  }, [selecionado]);
 
   useEffect(() => {
     carregarRateios();

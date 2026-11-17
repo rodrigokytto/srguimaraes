@@ -1,6 +1,6 @@
 import { CheckCircle2, Handshake } from "lucide-react";
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface Corretor {
   id: string;

@@ -137,6 +137,19 @@ export interface RoteiroVisitaOtimizado {
     distanciaKmTrecho: number;
     tempoEstimadoMinutos: number;
     horarioPrevisto: string;
+    valorVenda?: number;
+    fotoFachada?: string;
+    quartos?: number;
+    suites?: number;
+    vagas?: number;
+    gavetaClaviculario?: string;
+    statusTrecho?: "aguardando" | "a_caminho" | "no_imovel" | "concluido";
+    checklist?: {
+      chavesRetiradas: boolean;
+      proprietarioNotificado: boolean;
+      arCondicionadoLuzes: boolean;
+      fichaVisitaPronta: boolean;
+    };
   }[];
   distanciaTotalKm: number;
   tempoTotalDeslocamentoMinutos: number;
@@ -664,7 +677,7 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
 
   app.post("/api/imoveis/cadastro-inteligente-ia/salvar", async (req, reply) => {
     const imovel = req.body as ImovelCadastroIa;
-    if (!imovel || !imovel.codigo) {
+    if (!imovel?.codigo) {
       return reply.code(400).send({ ok: false, erro: "Dados do imóvel incompletos." });
     }
     imovel.publicadoSite = true;
@@ -901,7 +914,19 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
     // Dados reais de geolocalização e distâncias em Tangará da Serra
     const mapaImoveis: Record<
       string,
-      { titulo: string; bairro: string; endereco: string; kmTrecho: number; minTrecho: number }
+      {
+        titulo: string;
+        bairro: string;
+        endereco: string;
+        kmTrecho: number;
+        minTrecho: number;
+        valorVenda: number;
+        fotoFachada: string;
+        quartos: number;
+        suites: number;
+        vagas: number;
+        gavetaClaviculario: string;
+      }
     > = {
       CS1042: {
         titulo: "Casa Térrea no Jardim Tarumã",
@@ -909,6 +934,12 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
         endereco: "Rua das Figueiras, nº 420",
         kmTrecho: 3.8,
         minTrecho: 8,
+        valorVenda: 850000,
+        fotoFachada: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80",
+        quartos: 3,
+        suites: 1,
+        vagas: 2,
+        gavetaClaviculario: "Gaveta B-04 (Claviculário Casa Nova)",
       },
       SB2080: {
         titulo: "Sobrado Moderno no Jardim Buritis / Europa",
@@ -916,13 +947,38 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
         endereco: "Av. dos Buritis, nº 850",
         kmTrecho: 2.4,
         minTrecho: 5,
+        valorVenda: 1250000,
+        fotoFachada: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
+        quartos: 4,
+        suites: 3,
+        vagas: 3,
+        gavetaClaviculario: "Gaveta C-12 (Fechadura Digital biométrica)",
       },
       AP2670: {
-        titulo: "Apartamento Alto Padrão no Centro",
+        titulo: "Apartamento Alto Padrão no Centro (Ed. Solar do Bosque)",
         bairro: "Centro",
-        endereco: "Rua Antônio Hortolani, nº 310",
+        endereco: "Rua Antônio Hortolani, nº 310 - Apto 802",
         kmTrecho: 1.9,
         minTrecho: 4,
+        valorVenda: 680000,
+        fotoFachada: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80",
+        quartos: 3,
+        suites: 2,
+        vagas: 2,
+        gavetaClaviculario: "Portaria com zelador (Chave na recepção)",
+      },
+      CS1190: {
+        titulo: "Casa Térrea no Residencial Manacás",
+        bairro: "Tangará II",
+        endereco: "Rua das Acácias, nº 115",
+        kmTrecho: 4.2,
+        minTrecho: 9,
+        valorVenda: 980000,
+        fotoFachada: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
+        quartos: 3,
+        suites: 2,
+        vagas: 2,
+        gavetaClaviculario: "Gaveta A-08 (Claviculário Casa Nova)",
       },
     };
 
@@ -949,6 +1005,19 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
         distanciaKmTrecho: dados.kmTrecho,
         tempoEstimadoMinutos: dados.minTrecho,
         horarioPrevisto: `${horaPrevista.toString().padStart(2, "0")}:${minPrevisto.toString().padStart(2, "0")}`,
+        valorVenda: dados.valorVenda,
+        fotoFachada: dados.fotoFachada,
+        quartos: dados.quartos,
+        suites: dados.suites,
+        vagas: dados.vagas,
+        gavetaClaviculario: dados.gavetaClaviculario,
+        statusTrecho: idx === 0 ? "a_caminho" : "aguardando",
+        checklist: {
+          chavesRetiradas: true,
+          proprietarioNotificado: true,
+          arCondicionadoLuzes: false,
+          fichaVisitaPronta: true,
+        },
       };
     });
 
@@ -969,6 +1038,96 @@ export async function registrarRotasPendenciasImobiliaria(app: FastifyInstance) 
       roteiro,
       mensagem: "Roteiro de visitas otimizado com menor tempo de trânsito em Tangará da Serra!",
     });
+  });
+
+  // Catalogo de imoveis disponiveis para visitas em Tangará da Serra
+  app.get("/api/crm/visitas-roteiro/imoveis-catalogo", async (_req, reply) => {
+    return reply.send({
+      ok: true,
+      imoveis: [
+        {
+          codigo: "CS1042",
+          titulo: "Casa Térrea no Jardim Tarumã",
+          bairro: "Jardim Tarumã",
+          endereco: "Rua das Figueiras, nº 420",
+          valorVenda: 850000,
+          fotoFachada: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80",
+          quartos: 3,
+          suites: 1,
+          vagas: 2,
+        },
+        {
+          codigo: "SB2080",
+          titulo: "Sobrado Moderno no Jardim Buritis / Europa",
+          bairro: "Jardim Buritis",
+          endereco: "Av. dos Buritis, nº 850",
+          valorVenda: 1250000,
+          fotoFachada: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
+          quartos: 4,
+          suites: 3,
+          vagas: 3,
+        },
+        {
+          codigo: "AP2670",
+          titulo: "Apartamento Alto Padrão no Centro (Ed. Solar do Bosque)",
+          bairro: "Centro",
+          endereco: "Rua Antônio Hortolani, nº 310 - Apto 802",
+          valorVenda: 680000,
+          fotoFachada: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80",
+          quartos: 3,
+          suites: 2,
+          vagas: 2,
+        },
+        {
+          codigo: "CS1190",
+          titulo: "Casa Térrea no Residencial Manacás",
+          bairro: "Tangará II",
+          endereco: "Rua das Acácias, nº 115",
+          valorVenda: 980000,
+          fotoFachada: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
+          quartos: 3,
+          suites: 2,
+          vagas: 2,
+        },
+      ],
+    });
+  });
+
+  app.post("/api/crm/visitas-roteiro/:id/reordenar", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { imoveisOrdem } = req.body as { imoveisOrdem: any[] };
+    const roteiro = STORE_ROTEIROS_VISITAS.get(id);
+    if (!roteiro) return reply.code(404).send({ ok: false, erro: "Roteiro não encontrado." });
+    roteiro.imoveisOrdemOtimizada = imoveisOrdem;
+    return reply.send({ ok: true, roteiro, mensagem: "Ordem dos trechos atualizada com sucesso!" });
+  });
+
+  app.post("/api/crm/visitas-roteiro/:id/status-trecho", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { sequencia, statusTrecho } = req.body as { sequencia: number; statusTrecho: any };
+    const roteiro = STORE_ROTEIROS_VISITAS.get(id);
+    if (!roteiro) return reply.code(404).send({ ok: false, erro: "Roteiro não encontrado." });
+    const trecho = roteiro.imoveisOrdemOtimizada.find((t) => t.sequencia === sequencia);
+    if (trecho) {
+      trecho.statusTrecho = statusTrecho;
+    }
+    return reply.send({
+      ok: true,
+      roteiro,
+      mensagem: `Status do trecho ${sequencia} atualizado para ${statusTrecho}!`,
+    });
+  });
+
+  app.post("/api/crm/visitas-roteiro/:id/checklist", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { sequencia, checklist } = req.body as { sequencia: number; checklist: any };
+    const roteiro = STORE_ROTEIROS_VISITAS.get(id);
+    if (!roteiro) return reply.code(404).send({ ok: false, erro: "Roteiro não encontrado." });
+    const trecho = roteiro.imoveisOrdemOtimizada.find((t) => t.sequencia === sequencia);
+    if (trecho) {
+      trecho.checklist = checklist;
+    }
+    return reply.send({ ok: true, roteiro, mensagem: `Checklist do trecho ${sequencia} atualizado!` });
   });
 
   app.post("/api/crm/visitas-roteiro/:id/opiniao", async (req, reply) => {

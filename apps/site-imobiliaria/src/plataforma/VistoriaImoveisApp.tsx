@@ -1,5 +1,5 @@
 import { CheckCircle2, ClipboardCheck, Droplet, Key, MapPin, Plus, Printer, ShieldCheck, Zap } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface VistoriaItem {
   id: string;
@@ -60,7 +60,7 @@ export function VistoriaImoveisApp() {
     } finally {
       setCarregando(false);
     }
-  }, []);
+  }, [selecionada]);
 
   useEffect(() => {
     carregarVistorias();
