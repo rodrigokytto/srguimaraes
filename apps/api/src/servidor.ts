@@ -179,7 +179,7 @@ if (estadoPersistente) {
   const voltou = await estadoPersistente.carregar();
   console.log(voltou ? "Estado do piloto carregado do Cloud Storage." : "Sem estado salvo: começando do acervo.");
 }
-const plataforma = await montarPlataforma(catalogoModulos, habilitados, { db: banco, eventos, servicos });
+const plataforma = await montarPlataforma(catalogoModulos as any, habilitados, { db: banco, eventos, servicos });
 const ativos = new Set(plataforma.modulos.map((m) => m.nome));
 // O bot do atendimento só enxerga ferramentas dos módulos habilitados nesta instalação.
 canais.definirFerramentas(plataforma.ferramentas);
