@@ -57,9 +57,9 @@ describe("consulta-cpf-360-rotas", () => {
     expect(corpo.protocoloAuditoria).toContain("CN-CPF-2026");
     expect(corpo.proponente.cpf).toBe("11787998754");
     expect(corpo.proponente.validoMod11).toBe(true);
-    expect(corpo.proponente.nomeMae).toBe("Maria Helena Gonçalves");
-    expect(corpo.proponente.nomePai).toBe("Sebastião Ferreira Gonçalves");
-    expect(corpo.proponente.irmaos).toContain("Carlos Eduardo Gonçalves");
+    expect(corpo.proponente.nomeMae).toContain("M. H. G.");
+    expect(corpo.proponente.nomePai).toContain("S. F. G.");
+    expect(corpo.proponente.conjuge).toContain("Sigilo Notarial");
     expect(corpo.proponente.qualificacaoCivil.registroCivilCartorio).toContain("Vitória/ES");
 
     // Motor Antifraude

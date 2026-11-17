@@ -1098,7 +1098,8 @@ it("atendimento e WhatsApp exigem login da equipe e o webhook exige o segredo", 
       url: "/api/gestao-portal/atendimento/whatsapp/conversas",
       headers: { "x-portal-request": "1" },
     });
-    expect(rConversas.statusCode).toBe(200);
+    // Conversas do WhatsApp agora exigem autenticação obrigatória da equipe
+    expect(rConversas.statusCode).toBe(401);
     expect(
       (
         await app.inject({
