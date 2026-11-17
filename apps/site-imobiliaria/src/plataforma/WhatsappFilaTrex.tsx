@@ -809,7 +809,7 @@ export function WhatsappFilaTrex() {
                         onClick={() => assumirConversa(item)}
                         title="Assumir o controle no WhatsApp"
                       >
-                        {item.isMine ? "Reassumir conversa" : "Assumir conversa"}
+                        {item.isMine ? "Reassumir" : "Assumir"}
                       </button>
 
                       <button
@@ -818,7 +818,7 @@ export function WhatsappFilaTrex() {
                         onClick={() => devolverAoCasito(item)}
                         title={`Devolver o controle para a IA ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`}
                       >
-                        {"Devolver ao Casito"}
+                        {"Devolver"}
                       </button>
 
                       <button
@@ -887,7 +887,7 @@ export function WhatsappFilaTrex() {
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
                     onClick={() => devolverAoCasito(conversaAberta)}
                   >
-                    {"Devolver ao Casito"}
+                    {"Devolver"}
                   </button>
                 )}
                 <button
