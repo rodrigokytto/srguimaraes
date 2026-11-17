@@ -61,11 +61,15 @@ Todos os módulos foram integrados ponta a ponta no backend Fastify, no frontend
   * Mecanismo de Auto-Transbordo (Failover): Se o corretor não responder no prazo, o lead é redistribuído automaticamente para o próximo corretor apto.
 
 #### 2.5 Roteiro de Visitas Otimizado & Opinião do Cliente (`RoteiroVisitasOtimizado.tsx`)
-* **Endpoint:** `POST /api/crm/visitas-roteiro/otimizar`, `POST /api/crm/visitas-roteiro/:id/opiniao`.
-* **Capacidade Geográfica:**
-  * Otimiza o trajeto entre múltiplos imóveis selecionados partindo da sede da imobiliária (Av. Brasil, Centro) até os bairros de destino (Jardim Tarumã, Buritis, Vila Alta).
-  * Apresenta a ordem ideal com quilometragem exata por trecho e tempo estimado de deslocamento no trânsito local.
-  * Formulário pós-visita com avaliação por estrelas (1 a 5), análise de preço, conservação e decisão (envio de proposta formal ou motivo de descarte).
+* **Endpoint:** `POST /api/crm/visitas-roteiro/otimizar`, `GET /api/crm/visitas-roteiro/imoveis-catalogo`, `POST /api/crm/visitas-roteiro/:id/reordenar`, `POST /api/crm/visitas-roteiro/:id/opiniao`.
+* **Capacidade Geográfica & Interatividade Completa:**
+  * **Traçado Ilustrado SVG:** Mapa vetorial interativo de Tangará da Serra ligando o Centro (Sede Av. Brasil) às paradas nos bairros (Jardim Tarumã, Jardim Buritis, Centro).
+  * **Navegação GPS Direta:** Botões para abrir o itinerário multiparadas diretamente no **Google Maps** e no **Waze** no celular do corretor.
+  * **Reordenação Dinâmica & Inclusão:** Controle interativo de sequência (subir/descer trecho) e inclusão de novos imóveis de oportunidade em tempo real durante a visita.
+  * **Checklist Pré-Visita do Claviculário:** Controle de chaves na mão (com número da gaveta do claviculário), notificação do proprietário, água e ar-condicionado conferidos.
+  * **Avaliação 360 do Cliente:** Avaliação por 5 dimensões periciais (Localização, Planta, Acabamento, Custo-Benefício e Encantamento Emocional) de 1 a 5 estrelas, gravação/transcrição de áudio do cliente e Termômetro de Compra do corretor (Frio, Morno, Quente e Muito Quente).
+  * **Termo de Visitação Oficial A4:** Documento formal imprimível nos termos dos Arts. 727 e 728 do Código Civil para resguardo de honorários de corretagem com assinaturas do visitante e corretor credenciado Rodrigo Gonçalves (CRECI J 6949).
+  * **Automação Pós-Visita no WhatsApp:** Disparo com 1 clique de mensagem personalizada agradecendo o cliente com os links dos imóveis, fotos e simulação Caixa.
 
 #### 2.6 Régua de Locação D-5 a D+30 e DIMOB Oficial (`LocacaoReguaDimobPage.tsx`)
 * **Endpoint:** `GET /api/locacao/regua-dimob/contratos`, `POST /api/locacao/regua-dimob/disparar-acao`, `GET /api/locacao/regua-dimob/dimob-txt`.
