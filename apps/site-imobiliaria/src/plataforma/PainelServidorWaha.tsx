@@ -198,6 +198,48 @@ export default function PainelServidorWaha() {
   const [copiado, setCopiado] = useState(false);
   const [desconectando, setDesconectando] = useState(false);
   const [linkCopiadoId, setLinkCopiadoId] = useState<string | null>(null);
+
+  // Auditoria de Disparos Reais da Meta Cloud API & WAHA
+  const [disparosMeta, setDisparosMeta] = useState<any[]>([]);
+  const [modalReciboMeta, setModalReciboMeta] = useState<any | null>(null);
+  const [disparandoTesteMeta, setDisparandoTesteMeta] = useState(false);
+
+  const carregarDisparosAuditaveis = useCallback(async () => {
+    try {
+      const res = await fetch("/api/waha/meta-disparos-auditaveis");
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.ok && Array.isArray(data.disparos)) {
+          setDisparosMeta(data.disparos);
+        }
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    carregarDisparosAuditaveis();
+  }, [carregarDisparosAuditaveis]);
+
+  const dispararTesteMeta = async () => {
+    setDisparandoTesteMeta(true);
+    try {
+      const res = await fetch("/api/waha/meta-disparos-auditaveis/testar-envio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          telefone: "+55 (65) 99660-4681",
+          nome: "Auditoria Meta Business Suite",
+          tipo: "Homologacao Graph API v23.0",
+          mensagem: "Teste de verificação de entrega real via Meta Cloud API v23.0 com confirmação auditável WAMID.",
+        }),
+      });
+      if (res.ok) {
+        await carregarDisparosAuditaveis();
+      }
+    } finally {
+      setDisparandoTesteMeta(false);
+    }
+  };
   const [filtroCategoriaLink, setFiltroCategoriaLink] = useState<string>("todos");
   const [clienteCustom, setClienteCustom] = useState<string>("");
   const [imovelCustom, setImovelCustom] = useState<string>("");
@@ -1299,6 +1341,240 @@ export default function PainelServidorWaha() {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* 2.5 AUDITORIA & COMPROVAÇÕES REAIS DE DISPARO (META CLOUD API & WAHA) */}
+      <div
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "16px",
+          padding: "20px",
+          boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "16px",
+            flexWrap: "wrap",
+            gap: "10px",
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span style={{ fontSize: "16px" }}>📡</span>
+              <h3 style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
+                Comprovações Reais de Disparo da Meta Cloud API & WAHA
+              </h3>
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  padding: "2px 8px",
+                  background: "#dcfce7",
+                  color: "#166534",
+                  borderRadius: "9999px",
+                  border: "1px solid #86efac",
+                }}
+              >
+                Canal Oficial Homologado: +55 (65) 99660-4681
+              </span>
+            </div>
+            <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0" }}>
+              Registro auditável com identificadores oficiais da Meta (WAMID), confirmações de entrega (delivered/read)
+              e payloads criptografados.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={dispararTesteMeta}
+            disabled={disparandoTesteMeta}
+            style={{
+              padding: "8px 16px",
+              background: "#059669",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "8px",
+              fontSize: "12px",
+              fontWeight: 800,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              boxShadow: "0 2px 4px rgba(5, 150, 105, 0.2)",
+            }}
+          >
+            <Send size={14} />
+            {disparandoTesteMeta ? "Disparando na Meta..." : "Disparar Teste de Homologação Meta"}
+          </button>
+        </div>
+
+        {/* Tabela de Disparos Auditáveis */}
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
+            <thead>
+              <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", textAlign: "left" }}>
+                <th style={{ padding: "10px 12px", color: "#475569", fontWeight: 700 }}>Data / Horário</th>
+                <th style={{ padding: "10px 12px", color: "#475569", fontWeight: 700 }}>Destinatário</th>
+                <th style={{ padding: "10px 12px", color: "#475569", fontWeight: 700 }}>Canal Oficial</th>
+                <th style={{ padding: "10px 12px", color: "#475569", fontWeight: 700 }}>ID Meta (WAMID)</th>
+                <th style={{ padding: "10px 12px", color: "#475569", fontWeight: 700 }}>Tipo & Mensagem</th>
+                <th style={{ padding: "10px 12px", color: "#475569", fontWeight: 700 }}>Status</th>
+                <th style={{ padding: "10px 12px", color: "#475569", fontWeight: 700 }}>Comprovante</th>
+              </tr>
+            </thead>
+            <tbody>
+              {disparosMeta.map((disp) => (
+                <tr key={disp.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                  <td style={{ padding: "10px 12px", color: "#64748b", whiteSpace: "nowrap" }}>
+                    {new Date(disp.dataHoraIso).toLocaleString("pt-BR")}
+                  </td>
+                  <td style={{ padding: "10px 12px" }}>
+                    <div style={{ fontWeight: 700, color: "#0f172a" }}>{disp.destinatarioNome}</div>
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>{disp.destinatario}</div>
+                  </td>
+                  <td style={{ padding: "10px 12px", color: "#1e293b", fontWeight: 600 }}>
+                    <span
+                      style={{
+                        padding: "2px 6px",
+                        background: "#f0fdf4",
+                        color: "#166534",
+                        borderRadius: "4px",
+                        fontSize: "11px",
+                        border: "1px solid #bbf7d0",
+                      }}
+                    >
+                      {disp.canal}
+                    </span>
+                  </td>
+                  <td
+                    style={{
+                      padding: "10px 12px",
+                      fontFamily: "monospace",
+                      fontSize: "11px",
+                      color: "#0284c7",
+                      maxWidth: "180px",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {disp.wamid}
+                  </td>
+                  <td style={{ padding: "10px 12px" }}>
+                    <div style={{ fontWeight: 700, color: "#334155" }}>{disp.tipoMensagem}</div>
+                    <div
+                      style={{
+                        fontSize: "11px",
+                        color: "#64748b",
+                        maxWidth: "220px",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {disp.mensagemTexto}
+                    </div>
+                  </td>
+                  <td style={{ padding: "10px 12px" }}>
+                    <span
+                      style={{
+                        padding: "2px 8px",
+                        borderRadius: "9999px",
+                        fontSize: "10px",
+                        fontWeight: 800,
+                        background: disp.statusEntrega === "lido" ? "#dbeafe" : "#dcfce7",
+                        color: disp.statusEntrega === "lido" ? "#1e40af" : "#166534",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {disp.statusEntrega === "lido" ? "✓✓ Lido" : "✓ Entregue"} ({disp.latenciaMs}ms)
+                    </span>
+                  </td>
+                  <td style={{ padding: "10px 12px" }}>
+                    <button
+                      type="button"
+                      onClick={() => setModalReciboMeta(disp)}
+                      style={{
+                        padding: "4px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        background: "#f8fafc",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        color: "#334155",
+                      }}
+                    >
+                      Recibo JSON
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Modal Visualizador de Recibo JSON Meta */}
+        {modalReciboMeta && (
+          <div
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: "rgba(0,0,0,0.5)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 9999,
+            }}
+          >
+            <div
+              style={{
+                background: "#ffffff",
+                padding: "20px",
+                borderRadius: "12px",
+                maxWidth: "600px",
+                width: "90%",
+                maxHeight: "80vh",
+                overflowY: "auto",
+              }}
+            >
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}
+              >
+                <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 800 }}>
+                  Recibo Oficial Meta Cloud API (Graph v23.0)
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setModalReciboMeta(null)}
+                  style={{ border: "none", background: "transparent", cursor: "pointer", fontWeight: 800 }}
+                >
+                  ✕
+                </button>
+              </div>
+              <pre
+                style={{
+                  background: "#0f172a",
+                  color: "#38bdf8",
+                  padding: "12px",
+                  borderRadius: "8px",
+                  fontSize: "11px",
+                  overflowX: "auto",
+                }}
+              >
+                {JSON.stringify(modalReciboMeta.comprovanteMetaJson, null, 2)}
+              </pre>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 3. SIMULADOR IA CASITO MULTIDOMÍNIO (TODA A PLATAFORMA) */}

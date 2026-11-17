@@ -21,6 +21,7 @@ import {
   MapPin,
   MessageCircle,
   Paintbrush,
+  Phone,
   Plus,
   Search,
   ShieldCheck,
@@ -881,6 +882,30 @@ export default function LojaResolvePublica() {
     setModalAgendamento(true);
   };
 
+  const iniciarAgendamentoEmergencial = (srvCustom?: ServicoResolve) => {
+    const srvEmergencial =
+      srvCustom ||
+      SERVICOS_RESOLVE.find((s) => s.id === "srv-001" || s.categoria === "eletrica" || s.categoria === "hidraulica") ||
+      SERVICOS_RESOLVE[0]!;
+    setServicoSelecionado(srvEmergencial);
+    setServicosAgendando([
+      {
+        id: srvEmergencial.id,
+        titulo: `${srvEmergencial.titulo} (Plantão Emergencial 1h)`,
+        categoria: srvEmergencial.categoria,
+        precoUnitario: srvEmergencial.preco,
+        quantidade: 1,
+        tempoEstimadoMinutos: 45,
+      },
+    ]);
+    setUrgenciaAgendamento("imediato_24h");
+    setDataAgendada(new Date().toISOString().slice(0, 10));
+    setSlotSelecionado("Imediato (em até 1 hora)");
+    setPassoAgendamento(1);
+    setOsCriada(null);
+    setModalAgendamento(true);
+  };
+
   const iniciarAgendamentoSacola = () => {
     if (resumoCalc.itensDetalhados.length === 0) return;
     const itensConvertidos = resumoCalc.itensDetalhados.map((it) => {
@@ -1448,25 +1473,48 @@ export default function LojaResolvePublica() {
 
           <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
             <span style={{ color: "#fecaca" }}>⏱️ Chegada em até 25 minutos em Tangará</span>
-            <a
-              href={`https://wa.me/5565999883320?text=${encodeURIComponent(`URGÊNCIA 24H TANGARÁ: Preciso de técnico emergencial agora no bairro ${bairroSelecionado.nome}!`)}`}
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                background: "#ffffff",
-                color: "#b91c1c",
-                padding: "4px 12px",
-                borderRadius: "6px",
-                fontWeight: 800,
-                textDecoration: "none",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                fontSize: "11px",
-              }}
-            >
-              <AlertTriangle size={13} color="#b91c1c" /> Acionar Plantão 24h Agora
-            </a>
+            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <button
+                type="button"
+                onClick={() => iniciarAgendamentoEmergencial()}
+                style={{
+                  background: "#ffffff",
+                  color: "#b91c1c",
+                  border: "none",
+                  padding: "5px 14px",
+                  borderRadius: "6px",
+                  fontWeight: 900,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  fontSize: "12px",
+                  boxShadow: "0 2px 6px rgba(0,0,0,0.2)",
+                }}
+              >
+                <Zap size={14} color="#b91c1c" /> Atendimento Emergencial 1h (+100%)
+              </button>
+              <a
+                href={`https://wa.me/5565999883320?text=${encodeURIComponent(`URGÊNCIA 24H TANGARÁ: Preciso de técnico emergencial agora no bairro ${bairroSelecionado.nome}!`)}`}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  background: "rgba(255,255,255,0.2)",
+                  color: "#ffffff",
+                  padding: "4px 10px",
+                  borderRadius: "6px",
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  fontSize: "11px",
+                  border: "1px solid rgba(255,255,255,0.4)",
+                }}
+              >
+                <Phone size={12} color="#ffffff" /> WhatsApp Plantão 24h
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -4206,9 +4254,94 @@ export default function LojaResolvePublica() {
                 <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>
                   1. Serviços Selecionados & Imóvel
                 </h3>
-                <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 16px" }}>
+                <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 12px" }}>
                   Confira os reparos que serão executados pela equipe especializada.
                 </p>
+
+                {/* Seletor Imediato de Nível de Urgência & Plantão 1h */}
+                <div
+                  style={{
+                    marginBottom: 16,
+                    padding: "12px 14px",
+                    borderRadius: "10px",
+                    border: urgenciaAgendamento === "imediato_24h" ? "2px solid #dc2626" : "1px solid #cbd5e1",
+                    background: urgenciaAgendamento === "imediato_24h" ? "#fef2f2" : "#f8fafc",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: 8,
+                    }}
+                  >
+                    <label style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>
+                      Nível de Urgência do Chamado *
+                    </label>
+                    {urgenciaAgendamento === "imediato_24h" && (
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          padding: "2px 8px",
+                          borderRadius: "4px",
+                          background: "#dc2626",
+                          color: "#ffffff",
+                        }}
+                      >
+                        🚨 CHEGADA EM ATÉ 1 HORA (+100%)
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <button
+                      type="button"
+                      onClick={() => setUrgenciaAgendamento("normal")}
+                      style={{
+                        padding: "10px 12px",
+                        borderRadius: "8px",
+                        border: urgenciaAgendamento === "normal" ? "2px solid #0080A9" : "1px solid #cbd5e1",
+                        background: urgenciaAgendamento === "normal" ? "#f0f9ff" : "#ffffff",
+                        textAlign: "left",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
+                        <Calendar size={14} color="#0080A9" />
+                        <span style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>Agendamento Normal</span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: "11px", color: "#64748b" }}>
+                        Data e horário programados na grade padrão.
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUrgenciaAgendamento("imediato_24h");
+                        setDataAgendada(new Date().toISOString().slice(0, 10));
+                        setSlotSelecionado("Imediato (em até 1 hora)");
+                      }}
+                      style={{
+                        padding: "10px 12px",
+                        borderRadius: "8px",
+                        border: urgenciaAgendamento === "imediato_24h" ? "2px solid #dc2626" : "1px solid #fecaca",
+                        background: urgenciaAgendamento === "imediato_24h" ? "#fee2e2" : "#ffffff",
+                        textAlign: "left",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
+                        <Zap size={14} color="#dc2626" />
+                        <span style={{ fontSize: "12px", fontWeight: 800, color: "#991b1b" }}>Serviço Emergencial</span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: "11px", color: "#991b1b", fontWeight: 600 }}>
+                        Atendimento em até 1 hora (Cobrança 100% mais cara).
+                      </p>
+                    </button>
+                  </div>
+                </div>
 
                 {/* Lista de Serviços e Insumos */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>

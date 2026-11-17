@@ -33,15 +33,18 @@ export interface EventoAlertaRisco {
  * Publicador oficial de eventos do módulo Consulta360
  */
 export class PublicadorEventosConsulta360 {
-  constructor(private eventos?: BarramentoEventos) {}
-
-  async publicarConsultaRealizada(evento: EventoConsultaRealizada): Promise<void> {
-    if (!this.eventos) return;
-    await this.eventos.publicar("consulta360.consulta.realizada", evento);
+  private eventos?: BarramentoEventos;
+  constructor(eventos?: BarramentoEventos) {
+    this.eventos = eventos;
   }
 
-  async publicarAlertaRisco(evento: EventoAlertaRisco): Promise<void> {
+  async publicarConsultaRealizada(evento: EventoConsultaRealizada, tenantId = "casanova"): Promise<void> {
     if (!this.eventos) return;
-    await this.eventos.publicar("consulta360.alerta.risco", evento);
+    await this.eventos.publicar("consulta360.consulta.realizada", tenantId, evento);
+  }
+
+  async publicarAlertaRisco(evento: EventoAlertaRisco, tenantId = "casanova"): Promise<void> {
+    if (!this.eventos) return;
+    await this.eventos.publicar("consulta360.alerta.risco", tenantId, evento);
   }
 }

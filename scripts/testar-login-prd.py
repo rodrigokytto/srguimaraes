@@ -1,3 +1,4 @@
+import os
 import time
 from playwright.sync_api import sync_playwright
 
@@ -16,8 +17,10 @@ def main():
         # Localizar inputs de usuário e senha
         inputs = page.locator("input")
         if inputs.count() >= 2:
-            inputs.nth(0).fill("admin")
-            inputs.nth(1).fill("#080581Verdao")
+            user = os.environ.get("IMOB_USUARIO_PAINEL", "admin")
+            senha = os.environ.get("IMOB_SENHA_PAINEL", "")
+            inputs.nth(0).fill(user)
+            inputs.nth(1).fill(senha)
             time.sleep(0.5)
             page.locator("button:has-text('Entrar')").first.click()
             print("Botão Entrar clicado, aguardando resposta...")

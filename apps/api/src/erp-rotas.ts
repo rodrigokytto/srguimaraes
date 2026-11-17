@@ -505,6 +505,15 @@ export async function registrarErpProtegido(
 ) {
   await app.register(async (r) => {
     r.addHook("onRequest", async (req, reply) => {
+      const caminhoReq = (req.url || "").split("?")[0] ?? "";
+      // Rotas públicas da Loja Resolve e endpoints móveis públicos
+      if (
+        caminhoReq.startsWith("/api/erp/resolve/whatsapp") ||
+        caminhoReq.startsWith("/api/resolve/") ||
+        caminhoReq.startsWith("/api/erp/otica/")
+      ) {
+        return;
+      }
       const s = await sessao(req.headers.authorization);
       if (!s) return reply.code(401).send({ erro: "Entre no painel da equipe." });
       const certificado = /\/api\/erp\/fiscal\/certificados(\/|$)/.test(req.url.split("?")[0] ?? "");
@@ -532,11 +541,6 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
     metodo: "POST",
     rota: /^\/api\/admin\/erp\/mde\/manifestar$/,
     mensagem: "Manifestação do destinatário não está integrada à SEFAZ.",
-  },
-  {
-    metodo: "POST",
-    rota: /^\/api\/erp\/resolve\/whatsapp\/enviar-(confirmacao|lembrete-matinal)$/,
-    mensagem: "Envio por WhatsApp não está ligado a este módulo: confirme pelo atendimento.",
   },
   {
     metodo: "POST",
@@ -1762,7 +1766,7 @@ export async function registrarErp(app: FastifyInstance) {
 
   app.post("/api/admin/fechamento-diario/caixas/:id/reabrir", async (req: FastifyRequest, reply: FastifyReply) => {
     const { id } = req.params as { id: string };
-    const body = (req.body as any) || {};
+    const _body = (req.body as any) || {};
     const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
     if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
 
@@ -7863,7 +7867,7 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // DISPARO DE WHATSAPP MULTI-DESTINATÁRIOS (Cliente, Prestador de Serviço, Central TGA e Almoxarifado)
-  app.post("/api/erp/resolve/whatsapp/enviar-confirmacao-multiplos", async (req, reply) => {
+  app.post("/api/erp/resolve/whatsapp/enviar-confirmacao-multiplos", async (req, _reply) => {
     const body = (req.body as any) || {};
     const wahaUrl = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
     const wahaKey = process.env.WAHA_API_KEY || "casanova_waha_super_secret_2026";
@@ -7925,7 +7929,7 @@ export async function registrarErp(app: FastifyInstance) {
   // =========================================================================
   // VALIDAÇÃO INTELIGENTE DE COMPROVANTE POR IA & CONCILIAÇÃO AUTOMÁTICA
   // =========================================================================
-  app.post("/api/erp/resolve/conciliacao/validar-comprovante-ia", async (req, reply) => {
+  app.post("/api/erp/resolve/conciliacao/validar-comprovante-ia", async (req, _reply) => {
     const body = (req.body as any) || {};
     const osId = String(body.osId || "").trim();
     const numeroOs = String(body.numeroOs || "OS-2026-000").trim();

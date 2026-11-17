@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 export interface DocumentoAnexoLead {
   id: string;
@@ -273,6 +274,39 @@ export default function RoletaDistribuicaoLeads() {
   const [modoAutomatico, setModoAutomatico] = useState<boolean>(true);
   const [filtroEspecialidade, setFiltroEspecialidade] = useState<string>("todas");
   const [toast, setToast] = useState<string | null>(null);
+  const [conectadoServidor, setConectadoServidor] = useState(false);
+
+  const obterHeaders = () => {
+    const token = lerTokenPainel();
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+  };
+
+  useEffect(() => {
+    const token = lerTokenPainel();
+    const headers = {
+      "Content-Type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+    fetch("/api/crm/roleta-leads", { headers })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.ok) {
+          setConectadoServidor(true);
+          if (data.corretores && data.corretores.length > 0) {
+            setCorretores((prev) =>
+              prev.map((c) => {
+                const sv = data.corretores.find((x: any) => x.nome.includes(c.nome.split(" ")[0]) || x.id === c.id);
+                return sv ? { ...c, status: sv.status, leadsHoje: sv.leadsAtendidosHoje || c.leadsHoje } : c;
+              }),
+            );
+          }
+        }
+      })
+      .catch(() => setConectadoServidor(false));
+  }, []);
 
   // Modais de CRUD
   const [modalNovoLead, setModalNovoLead] = useState(false);
@@ -626,6 +660,11 @@ export default function RoletaDistribuicaoLeads() {
   const alterarStatusCorretor = (id: string, novoStatus: CorretorRoleta["status"]) => {
     setCorretores((prev) => prev.map((c) => (c.id === id ? { ...c, status: novoStatus } : c)));
     exibirToast(`Status do corretor atualizado para ${novoStatus}.`);
+    fetch("/api/crm/roleta-leads/status-corretor", {
+      method: "POST",
+      headers: obterHeaders(),
+      body: JSON.stringify({ corretorId: id, status: novoStatus }),
+    }).catch(() => null);
   };
 
   // Anexar Documento ao Lead
@@ -732,6 +771,18 @@ export default function RoletaDistribuicaoLeads() {
               }}
             >
               Vendas & CRM
+            </span>
+            <span
+              style={{
+                background: conectadoServidor ? "#15803d" : "#64748b",
+                color: "#ffffff",
+                padding: "4px 8px",
+                borderRadius: 6,
+                fontSize: 11,
+                fontWeight: 600,
+              }}
+            >
+              {conectadoServidor ? "API Conectada" : "Servidor Local"}
             </span>
             <h1 style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", margin: 0 }}>
               Roleta Automática de Leads & Portais Imobiliários

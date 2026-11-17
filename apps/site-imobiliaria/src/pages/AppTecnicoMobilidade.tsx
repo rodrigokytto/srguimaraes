@@ -84,6 +84,19 @@ export default function AppTecnicoMobilidade() {
   // Carregamento e sincronização em tempo real com agendamentos da loja
   const [_ordensStorage, setOrdensStorage] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
   const [alertaNovaOs, setAlertaNovaOs] = useState<string | null>(null);
+  const [_conectadoServidor, setConectadoServidor] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/resolve/ordens-servico-tecnico")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.ok && Array.isArray(data.ordens) && data.ordens.length > 0) {
+          setConectadoServidor(true);
+          setListaOs(data.ordens);
+        }
+      })
+      .catch(() => setConectadoServidor(false));
+  }, []);
 
   useEffect(() => {
     const desinscrever = inscreverEventoInterno("*", (evento) => {

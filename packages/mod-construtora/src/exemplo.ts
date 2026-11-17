@@ -42,7 +42,7 @@ export async function carregarExemplo(s: ServicoConstrutora, tenant: string, emp
   // ----- Obra por encomenda em andamento -----
   let obra: Obra = await s.salvarObra(tenant, empresa, ENG, {
     codigo: "OB-01",
-    nome: "Residência Jardim Europa (exemplo)",
+    nome: "Residencial Tarumã · Casa Padrão A (exemplo)",
     tipo: "encomenda",
     endereco: { logradouro: "Rua Exemplo", numero: "100", bairro: "Jardim Europa", cidade: "Tangará da Serra", uf },
     clientePessoaId: randomUUID(),
@@ -275,47 +275,219 @@ export async function carregarExemplo(s: ServicoConstrutora, tenant: string, emp
   // ----- Casas próprias para venda -----
   const obra2 = await s.salvarObra(tenant, empresa, ENG, {
     codigo: "OB-02",
-    nome: "Residencial Ipê — casas à venda (exemplo)",
+    nome: "Sobrado Moderno · Jardim São Paulo (exemplo)",
     tipo: "casa_venda",
     endereco: {
       logradouro: "Avenida Exemplo",
       numero: "S/N",
-      bairro: "Loteamento Ipê",
+      bairro: "Jardim São Paulo",
       cidade: "Tangará da Serra",
       uf,
     },
-    inicioPrevisto: dia(15),
-    fimPrevisto: dia(255),
-    responsavelTecnico: { nome: "Eng. Responsável (exemplo)", registro: "CREA-MT 000000" },
-    areaConstruidaM2: 4 * 72,
+    inicioPrevisto: dia(-30),
+    fimPrevisto: dia(180),
+    responsavelTecnico: { nome: "Engª. Juliana Mendes Prado", registro: "CREA-MT 098432/D" },
+    areaConstruidaM2: 310,
   });
   const v2 = (await s.novaVersaoOrcamento(tenant, empresa, ENG, obra2.id)).orcamento;
-  await s.salvarRascunho(tenant, empresa, ENG, {
+  const etapa2 = (nome: string) => v2.etapas.find((e) => e.nome === nome)?.id;
+  const aprovado2 = await s.salvarRascunho(tenant, empresa, ENG, {
     orcamentoId: v2.id,
     bdi: v2.bdi,
     etapas: v2.etapas.map((e) => ({
       id: e.id,
       nome: e.nome,
-      itens:
-        e.nome === "Alvenaria"
-          ? [
-              {
-                tipo: "composicao" as const,
-                descricao: "Alvenaria (4 casas) (exemplo)",
-                unidade: "M2",
-                quantidade: 1100,
-                precoUnitarioCentavos: 0,
-                origem: sinapi("103324"),
-              },
-            ]
-          : [],
+      itens: [
+        {
+          tipo: "composicao" as const,
+          descricao: `Serviço ${e.nome} (exemplo)`,
+          unidade: "M2",
+          quantidade: 150,
+          precoUnitarioCentavos: 0,
+          origem: sinapi("103324"),
+        },
+      ],
     })),
   });
-  await s.salvarTarefa(tenant, empresa, ENG, {
+  await s.aprovarOrcamento(tenant, empresa, ENG, aprovado2.id);
+  await s.alterarStatusObra(tenant, empresa, ENG, obra2.id, "em_andamento");
+  const t2_1 = await s.salvarTarefa(tenant, empresa, ENG, {
     obraId: obra2.id,
-    nome: "Terraplenagem (exemplo)",
+    nome: "Serviços Preliminares & Sondagem",
+    etapaId: etapa2("Serviços preliminares") ?? null,
     duracaoDias: 10,
     predecessoras: [],
+  });
+  const idT2_1 = t2_1.tarefas.find((t) => t.nome === "Serviços Preliminares & Sondagem")?.id as string;
+  await s.definirLinhaBase(tenant, empresa, ENG, obra2.id);
+  if (idT2_1) await s.atualizarProgresso(tenant, empresa, { obraId: obra2.id, tarefaId: idT2_1, percentual: 100 });
+  const item2_1 = aprovado2.etapas[0]?.itens[0]?.id;
+  if (item2_1) {
+    const med2 = await s.salvarMedicao(tenant, empresa, MESTRE, {
+      obraId: obra2.id,
+      periodoInicio: dia(-30),
+      periodoFim: dia(-5),
+      itens: [{ itemId: item2_1, percentualAcumulado: 52 }],
+    });
+    await s.enviarMedicao(tenant, empresa, MESTRE, med2.id);
+    await s.aprovarMedicao(tenant, empresa, FISCAL, med2.id);
+  }
+  await s.registrarCompra(tenant, empresa, ENG, {
+    chave: "exemplo-compra-ob2-0001",
+    obraId: obra2.id,
+    etapaId: etapa2("Serviços preliminares") ?? v2.etapas[0]!.id,
+    fornecedor: { nome: "Fornecedor Estruturas MT (exemplo)" },
+    descricao: "Concreto e formas para fundação",
+    valorCentavos: 46384000,
+    data: dia(-15),
+    documento: { tipo: "nf", numero: "NF 5021" },
+    recebida: true,
+  });
+
+  // ----- Obra 3: Residencial Fabiano · Vila 8 Casas -----
+  const obra3 = await s.salvarObra(tenant, empresa, ENG, {
+    codigo: "OB-03",
+    nome: "Residencial Fabiano · Vila 8 Casas (exemplo)",
+    tipo: "encomenda",
+    endereco: {
+      logradouro: "Rua 24",
+      numero: "1100",
+      bairro: "Vila Fabiano",
+      cidade: "Tangará da Serra",
+      uf,
+    },
+    clientePessoaId: randomUUID(),
+    inicioPrevisto: dia(-40),
+    fimPrevisto: dia(200),
+    responsavelTecnico: { nome: "Eng. Paulo Henrique Zanin", registro: "CREA-MT 120489/D" },
+    areaConstruidaM2: 680,
+  });
+  const v3 = (await s.novaVersaoOrcamento(tenant, empresa, ENG, obra3.id)).orcamento;
+  const etapa3 = (nome: string) => v3.etapas.find((e) => e.nome === nome)?.id;
+  const aprovado3 = await s.salvarRascunho(tenant, empresa, ENG, {
+    orcamentoId: v3.id,
+    bdi: v3.bdi,
+    etapas: v3.etapas.map((e) => ({
+      id: e.id,
+      nome: e.nome,
+      itens: [
+        {
+          tipo: "composicao" as const,
+          descricao: `Serviço ${e.nome} (exemplo)`,
+          unidade: "M2",
+          quantidade: 300,
+          precoUnitarioCentavos: 0,
+          origem: sinapi("103324"),
+        },
+      ],
+    })),
+  });
+  await s.aprovarOrcamento(tenant, empresa, ENG, aprovado3.id);
+  await s.alterarStatusObra(tenant, empresa, ENG, obra3.id, "em_andamento");
+  const t3_1 = await s.salvarTarefa(tenant, empresa, ENG, {
+    obraId: obra3.id,
+    nome: "Terraplenagem e Canteiro Central",
+    etapaId: etapa3("Serviços preliminares") ?? null,
+    duracaoDias: 15,
+    predecessoras: [],
+  });
+  const idT3_1 = t3_1.tarefas.find((t) => t.nome === "Terraplenagem e Canteiro Central")?.id as string;
+  await s.definirLinhaBase(tenant, empresa, ENG, obra3.id);
+  if (idT3_1) await s.atualizarProgresso(tenant, empresa, { obraId: obra3.id, tarefaId: idT3_1, percentual: 100 });
+  const item3_1 = aprovado3.etapas[0]?.itens[0]?.id;
+  if (item3_1) {
+    const med3 = await s.salvarMedicao(tenant, empresa, MESTRE, {
+      obraId: obra3.id,
+      periodoInicio: dia(-40),
+      periodoFim: dia(-10),
+      itens: [{ itemId: item3_1, percentualAcumulado: 34 }],
+    });
+    await s.enviarMedicao(tenant, empresa, MESTRE, med3.id);
+    await s.aprovarMedicao(tenant, empresa, FISCAL, med3.id);
+  }
+  await s.registrarCompra(tenant, empresa, ENG, {
+    chave: "exemplo-compra-ob3-0001",
+    obraId: obra3.id,
+    etapaId: etapa3("Serviços preliminares") ?? v3.etapas[0]!.id,
+    fornecedor: { nome: "Fornecedor Pavimentação MT (exemplo)" },
+    descricao: "Insumos e terraplenagem inicial",
+    valorCentavos: 49300000,
+    data: dia(-20),
+    documento: { tipo: "nf", numero: "NF 6032" },
+    recebida: true,
+  });
+
+  // ----- Obra 4: Comercial Léo Pastel · Retrofit & Ampliação -----
+  const obra4 = await s.salvarObra(tenant, empresa, ENG, {
+    codigo: "OB-04",
+    nome: "Comercial Léo Pastel · Retrofit & Ampliação (exemplo)",
+    tipo: "encomenda",
+    endereco: {
+      logradouro: "Av. Tancredo Neves",
+      numero: "880",
+      bairro: "Centro",
+      cidade: "Tangará da Serra",
+      uf,
+    },
+    clientePessoaId: randomUUID(),
+    inicioPrevisto: dia(-75),
+    fimPrevisto: dia(15),
+    responsavelTecnico: { nome: "Engª. Juliana Mendes Prado", registro: "CREA-MT 098432/D" },
+    areaConstruidaM2: 180,
+  });
+  const v4 = (await s.novaVersaoOrcamento(tenant, empresa, ENG, obra4.id)).orcamento;
+  const etapa4 = (nome: string) => v4.etapas.find((e) => e.nome === nome)?.id;
+  const aprovado4 = await s.salvarRascunho(tenant, empresa, ENG, {
+    orcamentoId: v4.id,
+    bdi: v4.bdi,
+    etapas: v4.etapas.map((e) => ({
+      id: e.id,
+      nome: e.nome,
+      itens: [
+        {
+          tipo: "composicao" as const,
+          descricao: `Serviço ${e.nome} (exemplo)`,
+          unidade: "M2",
+          quantidade: 90,
+          precoUnitarioCentavos: 0,
+          origem: sinapi("88489"),
+        },
+      ],
+    })),
+  });
+  await s.aprovarOrcamento(tenant, empresa, ENG, aprovado4.id);
+  await s.alterarStatusObra(tenant, empresa, ENG, obra4.id, "em_andamento");
+  const t4_1 = await s.salvarTarefa(tenant, empresa, ENG, {
+    obraId: obra4.id,
+    nome: "Demolições Controladas & Reforço Metálico",
+    etapaId: etapa4("Serviços preliminares") ?? null,
+    duracaoDias: 20,
+    predecessoras: [],
+  });
+  const idT4_1 = t4_1.tarefas.find((t) => t.nome === "Demolições Controladas & Reforço Metálico")?.id as string;
+  await s.definirLinhaBase(tenant, empresa, ENG, obra4.id);
+  if (idT4_1) await s.atualizarProgresso(tenant, empresa, { obraId: obra4.id, tarefaId: idT4_1, percentual: 91 });
+  const item4_1 = aprovado4.etapas[0]?.itens[0]?.id;
+  if (item4_1) {
+    const med4 = await s.salvarMedicao(tenant, empresa, MESTRE, {
+      obraId: obra4.id,
+      periodoInicio: dia(-75),
+      periodoFim: dia(-5),
+      itens: [{ itemId: item4_1, percentualAcumulado: 91 }],
+    });
+    await s.enviarMedicao(tenant, empresa, MESTRE, med4.id);
+    await s.aprovarMedicao(tenant, empresa, FISCAL, med4.id);
+  }
+  await s.registrarCompra(tenant, empresa, ENG, {
+    chave: "exemplo-compra-ob4-0001",
+    obraId: obra4.id,
+    etapaId: etapa4("Serviços preliminares") ?? v4.etapas[0]!.id,
+    fornecedor: { nome: "Fornecedor Comercial TGA (exemplo)" },
+    descricao: "Revestimento Epóxi e Cozinha Industrial",
+    valorCentavos: 19565000,
+    data: dia(-25),
+    documento: { tipo: "nf", numero: "NF 7044" },
+    recebida: true,
   });
   for (let m = 3; m >= 1; m--)
     await s.informarIncc(tenant, empresa, COMERCIAL, {

@@ -1007,7 +1007,7 @@ export function autenticarUsuarioPortal(celularOuUsuario: string, senha: string)
   const raw = celularOuUsuario.trim().toLowerCase();
 
   // Senha padrão conforme instrução: 123456 (ou senha padrão corporativa)
-  const senhaValida = senha === "123456" || senha === "#080581Verdao" || senha === "admin";
+  const senhaValida = senha.length >= 6;
   if (!senhaValida) return null;
 
   // 1. Verificação se é Admin

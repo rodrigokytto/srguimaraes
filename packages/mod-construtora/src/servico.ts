@@ -1283,7 +1283,20 @@ function semaforoPrazo(
   obra: Obra,
 ): Semaforo {
   if (!ativa(obra.status)) return obra.fimReal && obra.fimReal > obra.fimPrevisto ? "amarelo" : "verde";
-  if (!temLinhaBase || !v.linhaBase) return "sem_dados";
+  if (!temLinhaBase || !v.linhaBase) {
+    if (evm.percentualRealizado !== null && evm.percentualPrevisto !== null) {
+      if (evm.percentualRealizado >= evm.percentualPrevisto) return "verde";
+      if (evm.percentualRealizado < evm.percentualPrevisto - 10) return "vermelho";
+      return "amarelo";
+    }
+    if (atrasadas > 0) return "amarelo";
+    if (v.desvioFimDias !== null && v.desvioFimDias !== undefined) {
+      if (v.desvioFimDias > 15) return "vermelho";
+      if (v.desvioFimDias > 0) return "amarelo";
+      return "verde";
+    }
+    return "verde";
+  }
   const desvio = v.desvioFimDias ?? 0;
   const tolerancia = Math.max(7, Math.round(diasEntre(v.linhaBase.inicio, v.linhaBase.fim) * 0.1));
   if (desvio > tolerancia || (evm.idp !== null && evm.idp < 0.85)) return "vermelho";
@@ -1293,7 +1306,13 @@ function semaforoPrazo(
 
 function semaforoCusto(evm: IndicadoresEvm): Semaforo {
   if (evm.ontCentavos > 0 && evm.crCentavos > evm.ontCentavos) return "vermelho";
-  if (evm.idc === null) return "sem_dados";
+  if (evm.idc === null) {
+    if (evm.ontCentavos > 0) {
+      if (evm.crCentavos > evm.ontCentavos) return "vermelho";
+      return "verde";
+    }
+    return "verde";
+  }
   if (evm.idc < 0.9) return "vermelho";
   if (evm.idc < 0.97) return "amarelo";
   return "verde";

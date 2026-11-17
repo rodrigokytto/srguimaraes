@@ -15,7 +15,8 @@ import {
   X,
 } from "lucide-react";
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 export interface AnexoObra {
   id: string;
@@ -405,6 +406,32 @@ export default function PainelObrasCronogramaSinapi() {
   const [valorParcelaBase, setValorParcelaBase] = useState<number>(5000);
   const [dataContratoIncc, setDataContratoIncc] = useState<string>("2026-01-15");
   const [toast, setToast] = useState<string | null>(null);
+  const [conectadoServidor, setConectadoServidor] = useState(false);
+
+  const obterHeaders = () => {
+    const token = lerTokenPainel();
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+  };
+
+  useEffect(() => {
+    const token = lerTokenPainel();
+    const headers = {
+      "Content-Type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+    fetch("/api/construtora/obras-sinapi-cronograma", { headers })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.ok && Array.isArray(data.obras) && data.obras.length > 0) {
+          setConectadoServidor(true);
+          setObras(data.obras);
+        }
+      })
+      .catch(() => setConectadoServidor(false));
+  }, []);
 
   // Modais
   const [modalNovaObraAberto, setModalNovaObraAberto] = useState(false);
@@ -432,6 +459,14 @@ export default function PainelObrasCronogramaSinapi() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(novasObras));
     } catch (e) {
       console.warn("Erro ao salvar localStorage", e);
+    }
+    // Sincroniza com servidor Fastify
+    if (novasObras.length > 0) {
+      fetch("/api/construtora/obras-sinapi-cronograma/salvar", {
+        method: "POST",
+        headers: obterHeaders(),
+        body: JSON.stringify(novasObras[0]),
+      }).catch(() => null);
     }
   };
 
@@ -686,9 +721,24 @@ export default function PainelObrasCronogramaSinapi() {
             >
               Construtora Casa Nova
             </span>
-            <h1 style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", margin: 0 }}>
-              Obras, Cronograma Físico-Financeiro (SINAPI-MT) & Reajuste INCC
-            </h1>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <h1 style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", margin: 0 }}>
+                Obras, Cronograma Físico-Financeiro (SINAPI-MT) & Reajuste INCC
+              </h1>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: "3px 8px",
+                  borderRadius: 6,
+                  background: conectadoServidor ? "#dcfce7" : "#f1f5f9",
+                  color: conectadoServidor ? "#166534" : "#475569",
+                  border: conectadoServidor ? "1px solid #86efac" : "1px solid #cbd5e1",
+                }}
+              >
+                {conectadoServidor ? "● Servidor Obras Conectado" : "○ Modo Local"}
+              </span>
+            </div>
           </div>
           <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>
             Acompanhamento de canteiros reais em Tangará da Serra com orçamento analítico SINAPI-MT, Curva S, Linha de
@@ -804,10 +854,13 @@ export default function PainelObrasCronogramaSinapi() {
         {obras.map((o) => {
           const selecionada = o.id === obraAtiva.id;
           return (
-            <div
+            <button
+              type="button"
               key={o.id}
               onClick={() => setObraAtivaId(o.id)}
               style={{
+                width: "100%",
+                textAlign: "left",
                 border: selecionada ? "2px solid #d97706" : "1px solid #e2e8f0",
                 background: selecionada ? "#fffbeb" : "#ffffff",
                 borderRadius: 10,
@@ -884,7 +937,7 @@ export default function PainelObrasCronogramaSinapi() {
                 <span>Orçado: {(o.custoOrcadoSinapi / 1000).toFixed(0)}k</span>
                 <span style={{ color: "#0284c7", fontWeight: 600 }}>{o.anexos ? o.anexos.length : 0} docs</span>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -1111,7 +1164,7 @@ export default function PainelObrasCronogramaSinapi() {
                 </thead>
                 <tbody>
                   {obraAtiva.etapas.map((et, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                    <tr key={et.nome || `etapa-${idx}`} style={{ borderBottom: "1px solid #f1f5f9" }}>
                       <td style={{ padding: "12px 14px", fontWeight: 600, color: "#0f172a" }}>{et.nome}</td>
                       <td style={{ padding: "12px 14px", fontWeight: 700, color: "#64748b" }}>{et.pesoPct}%</td>
                       <td style={{ padding: "12px 14px", color: "#64748b" }}>{et.previstoPct}%</td>
@@ -1835,7 +1888,7 @@ export default function PainelObrasCronogramaSinapi() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {formObra.etapas?.map((et, idx) => (
                     <div
-                      key={idx}
+                      key={et.nome || `form-etapa-${idx}`}
                       style={{
                         display: "grid",
                         gridTemplateColumns: "2fr 70px 80px 120px",

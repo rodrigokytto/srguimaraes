@@ -1,5 +1,6 @@
 import { CheckCircle2, FileText, PieChart, Printer } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 interface SplitItem {
   papel: string;
@@ -35,9 +36,17 @@ export function RateioComissoesPage() {
   const [mensagem, _setMensagem] = useState("");
   const [rpaModal, setRpaModal] = useState<SplitItem | null>(null);
 
+  const obterHeaders = useCallback(() => {
+    const token = lerTokenPainel();
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+  }, []);
+
   const carregarRateios = useCallback(async () => {
     try {
-      const res = await fetch("/api/contratos/rateio-comissoes");
+      const res = await fetch("/api/contratos/rateio-comissoes", { headers: obterHeaders() });
       const data = await res.json();
       if (data.ok && data.rateios) {
         setRateios(data.rateios);
@@ -50,7 +59,7 @@ export function RateioComissoesPage() {
     } finally {
       setCarregando(false);
     }
-  }, [selecionado]);
+  }, [selecionado, obterHeaders]);
 
   useEffect(() => {
     carregarRateios();

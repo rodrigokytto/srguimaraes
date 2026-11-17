@@ -3,7 +3,84 @@
  * Acervo Casa Nova Imóveis, Construtora & Resolve Serviços (CRECI-MT J 6949)
  */
 
-import type { ProntuarioCognitivoCliente } from "./casito-cerebro-cognitivo.js";
+export type CategoriaFato =
+  | "intencao"
+  | "preferencia_imovel"
+  | "orcamento_renda"
+  | "garantia_locaticia"
+  | "documentacao"
+  | "objecao"
+  | "perfil_familiar"
+  | "temperatura"
+  | "resolve_servicos"
+  | "construcao_obras"
+  | "financeiro";
+
+export interface FatoAprendidoCliente {
+  id: string;
+  dataHora: string;
+  categoria: CategoriaFato;
+  chave: string;
+  fato: string;
+  evidenciaPergunta: string;
+  grauCerteza: number; // 0.0 a 1.0
+}
+
+export interface EventoLinhaDoTempoCliente {
+  id: string;
+  dataHora: string;
+  origem: "whatsapp" | "portal" | "crm" | "simulacao";
+  perguntaCliente: string;
+  respostaCasito: string;
+  intencaoDetectada: string;
+  fatosExtraidos: string[];
+  impactoScore: number;
+}
+
+export interface ProximaMelhorAcaoCliente {
+  acao: string;
+  descricao: string;
+  motivo: string;
+  prioridade: "alta" | "media" | "baixa";
+  canalSugerido: "whatsapp" | "ligacao" | "visita_presencial";
+  dataLimite?: string;
+}
+
+export interface ProntuarioCognitivoCliente {
+  telefone: string; // E164 normalizado
+  nome: string;
+  cpf: string | null;
+  scoreMaturidade: number; // 0 a 100
+  temperatura: "frio" | "morno" | "quente" | "super_quente";
+  perfil: {
+    tipoInteresse: "locacao" | "compra" | "investimento" | "construcao" | "venda" | "resolve_servicos" | "indefinido";
+    imoveisCitados: string[];
+    bairrosDesejados: string[];
+    tipologiaDesejada?: string;
+    dormitoriosMinimos?: number;
+    faixaOrcamento: {
+      aluguelMax?: number;
+      compraMax?: number;
+      rendaDeclaradaOuEstimada?: number;
+      orcamentoServicoOuObra?: number;
+    };
+    garantiaLocaticia: "seguro_fianca" | "caucao_3meses" | "credpago" | "fiador" | "indefinido";
+    documentosRecebidos: string[];
+    documentosPendentes: string[];
+    statusAnaliseCredito:
+      | "nao_iniciada"
+      | "documentos_solicitados"
+      | "em_analise"
+      | "pre_aprovado"
+      | "aprovado"
+      | "reprovado";
+  };
+  fatosAprendidos: FatoAprendidoCliente[];
+  linhaDoTempo: EventoLinhaDoTempoCliente[];
+  proximaMelhorAcao: ProximaMelhorAcaoCliente;
+  criadoEm: string;
+  atualizadoEm: string;
+}
 
 export interface ItemCatalogoResolveServicos {
   id: string;

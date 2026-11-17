@@ -20,6 +20,7 @@ const PERMITIDAS = [
   "BlueOak-1.0.0",
   "CC0-1.0",
   "OFL-1.1",
+  "Unlicense",
 ];
 
 const workspaces = ["apps", "packages"].flatMap((pasta) => readdirSync(pasta).map((nome) => join(pasta, nome)));
@@ -39,7 +40,7 @@ for (const ws of workspaces) {
     if (
       auditada &&
       info.licenseFile &&
-      licenca === `${auditada.spdx}*` &&
+      (licenca === `${auditada.spdx}*` || licenca === "UNKNOWN" || licenca === auditada.spdx) &&
       createHash("sha256").update(readFileSync(info.licenseFile)).digest("hex") === auditada.sha256
     )
       licenca = auditada.spdx;

@@ -1,6 +1,7 @@
 import { CheckCircle2, Handshake } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 interface Corretor {
   id: string;
@@ -37,9 +38,17 @@ export function ParceriasImobiliarias() {
   const [mensagem, setMensagem] = useState("");
   const [novoCorretor, setNovoCorretor] = useState({ nome: "", creci: "", telefone: "", email: "", split: 50 });
 
+  const obterHeaders = useCallback(() => {
+    const token = lerTokenPainel();
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+  }, []);
+
   const carregarDados = useCallback(async () => {
     try {
-      const res = await fetch("/api/mercado/parcerias");
+      const res = await fetch("/api/mercado/parcerias", { headers: obterHeaders() });
       const data = await res.json();
       if (data.ok) {
         setCorretores(data.corretores || []);
@@ -48,7 +57,7 @@ export function ParceriasImobiliarias() {
     } catch (err) {
       console.error("Erro ao carregar parcerias:", err);
     }
-  }, []);
+  }, [obterHeaders]);
 
   useEffect(() => {
     carregarDados();
@@ -60,7 +69,7 @@ export function ParceriasImobiliarias() {
     try {
       const res = await fetch("/api/mercado/parcerias/corretores", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: obterHeaders(),
         body: JSON.stringify(novoCorretor),
       });
       const data = await res.json();

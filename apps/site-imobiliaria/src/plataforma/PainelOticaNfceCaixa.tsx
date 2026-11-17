@@ -1,6 +1,7 @@
 import { CheckCircle2, Edit, FileText, Paperclip, Plus, Printer, Send, Trash2, Upload, X } from "lucide-react";
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 export interface AnexoOtica {
   id: string;
@@ -240,6 +241,29 @@ export default function PainelOticaNfceCaixa() {
   const lojaSelecionada = lojas.find((l) => l.id === lojaSelecionadaId) || lojas[0]!;
 
   const [aba, setAba] = useState<"lojas" | "laboratorio" | "pdv_nfce">("lojas");
+  const [_conectadoServidor, setConectadoServidor] = useState(false);
+
+  useEffect(() => {
+    const token = lerTokenPainel();
+    const headers = {
+      "Content-Type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+    Promise.all([
+      fetch("/api/erp/otica/lojas-caixa", { headers }).then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/erp/otica/ordens-servico", { headers }).then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([dadosLojas, dadosOs]) => {
+        if (dadosLojas?.ok && Array.isArray(dadosLojas.lojas)) {
+          setConectadoServidor(true);
+          setLojas(dadosLojas.lojas);
+        }
+        if (dadosOs?.ok && Array.isArray(dadosOs.ordens)) {
+          setOrdensServico(dadosOs.ordens);
+        }
+      })
+      .catch(() => setConectadoServidor(false));
+  }, []);
 
   const [ordensServico, setOrdensServico] = useState<OsLaboratorio[]>(() => {
     try {
@@ -664,10 +688,13 @@ export default function PainelOticaNfceCaixa() {
             {lojas.map((l) => {
               const selecionada = l.id === lojaSelecionada.id;
               return (
-                <div
+                <button
+                  type="button"
                   key={l.id}
                   onClick={() => setLojaSelecionadaId(l.id)}
                   style={{
+                    textAlign: "left",
+                    width: "100%",
                     background: "#ffffff",
                     border: selecionada ? "2px solid #0284c7" : "1px solid #e2e8f0",
                     borderRadius: 12,
@@ -740,7 +767,7 @@ export default function PainelOticaNfceCaixa() {
                       </strong>
                     </div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>

@@ -151,8 +151,8 @@ export default function PaginaAplicativosAndroid() {
     if (!ctx) return;
     setIsDrawing(true);
     const rect = canvas.getBoundingClientRect();
-    const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
-    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
+    const clientX = "touches" in e ? (e.touches[0]?.clientX ?? 0) : e.clientX;
+    const clientY = "touches" in e ? (e.touches[0]?.clientY ?? 0) : e.clientY;
     ctx.beginPath();
     ctx.moveTo(clientX - rect.left, clientY - rect.top);
   };
@@ -164,8 +164,8 @@ export default function PaginaAplicativosAndroid() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const rect = canvas.getBoundingClientRect();
-    const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
-    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
+    const clientX = "touches" in e ? (e.touches[0]?.clientX ?? 0) : e.clientX;
+    const clientY = "touches" in e ? (e.touches[0]?.clientY ?? 0) : e.clientY;
     ctx.lineWidth = 2.5;
     ctx.lineCap = "round";
     ctx.strokeStyle = "#0284c7";
@@ -242,6 +242,8 @@ export default function PaginaAplicativosAndroid() {
       imagem: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=900&q=80",
     },
   ];
+
+  const imovelShowroomAtual = imoveisShowroom[imovelShowroomIndex] || imoveisShowroom[0]!;
 
   return (
     <div className="samsung-page-wrap">
@@ -1107,7 +1109,7 @@ export default function PaginaAplicativosAndroid() {
                             <div className="emul-card" style={{ padding: 0, overflow: "hidden", position: "relative" }}>
                               <div style={{ position: "relative", height: "240px" }}>
                                 <img
-                                  src={imoveisShowroom[imovelShowroomIndex].imagem}
+                                  src={imovelShowroomAtual.imagem}
                                   alt="Imóvel Showroom"
                                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                                 />
@@ -1139,15 +1141,15 @@ export default function PaginaAplicativosAndroid() {
                                         Disponível para Visita Imediata
                                       </span>
                                       <h3 style={{ fontSize: "18px", fontWeight: 800, margin: "6px 0 2px 0" }}>
-                                        {imoveisShowroom[imovelShowroomIndex].titulo}
+                                        {imovelShowroomAtual.titulo}
                                       </h3>
                                       <p style={{ fontSize: "12px", color: "#cbd5e1", margin: 0 }}>
-                                        {imoveisShowroom[imovelShowroomIndex].bairro}
+                                        {imovelShowroomAtual.bairro}
                                       </p>
                                     </div>
                                     <div style={{ textAlign: "right" }}>
                                       <span style={{ fontSize: "20px", fontWeight: 800, color: "#34d399" }}>
-                                        {imoveisShowroom[imovelShowroomIndex].preco}
+                                        {imovelShowroomAtual.preco}
                                       </span>
                                     </div>
                                   </div>
@@ -1164,12 +1166,12 @@ export default function PaginaAplicativosAndroid() {
                                     marginBottom: "12px",
                                   }}
                                 >
-                                  <span>📐 {imoveisShowroom[imovelShowroomIndex].metragem}</span>
-                                  <span>🛏️ {imoveisShowroom[imovelShowroomIndex].quartos}</span>
-                                  <span>🚗 {imoveisShowroom[imovelShowroomIndex].vagas}</span>
+                                  <span>📐 {imovelShowroomAtual.metragem}</span>
+                                  <span>🛏️ {imovelShowroomAtual.quartos}</span>
+                                  <span>🚗 {imovelShowroomAtual.vagas}</span>
                                 </div>
                                 <p style={{ fontSize: "13px", color: "#cbd5e1", margin: "0 0 14px 0" }}>
-                                  <strong>Destaques:</strong> {imoveisShowroom[imovelShowroomIndex].destaques}
+                                  <strong>Destaques:</strong> {imovelShowroomAtual.destaques}
                                 </p>
 
                                 <div

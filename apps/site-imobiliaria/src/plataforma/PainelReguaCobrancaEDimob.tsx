@@ -15,7 +15,8 @@ import {
   X,
 } from "lucide-react";
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 export interface AnexoContrato {
   id: string;
@@ -218,6 +219,31 @@ const CONTRATOS_LOCACAO_INICIAIS: ContratoLocacaoRegua[] = [
 
 export default function PainelReguaCobrancaEDimob() {
   const [abaAtiva, setAbaAtiva] = useState<"regua" | "dimob" | "repasses">("regua");
+  const [_conectadoServidor, setConectadoServidor] = useState(false);
+
+  const obterHeaders = () => {
+    const token = lerTokenPainel();
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+  };
+
+  useEffect(() => {
+    const token = lerTokenPainel();
+    const headers = {
+      "Content-Type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+    fetch("/api/locacao/regua-dimob/contratos", { headers })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.ok) {
+          setConectadoServidor(true);
+        }
+      })
+      .catch(() => setConectadoServidor(false));
+  }, []);
   const [contratos, setContratos] = useState<ContratoLocacaoRegua[]>(() => {
     try {
       const salvo = localStorage.getItem(STORAGE_KEY);
@@ -515,6 +541,11 @@ export default function PainelReguaCobrancaEDimob() {
     );
     atualizarEGuardarContratos(atualizados);
     exibirToast(`✓ Notificação de "${etapaNome}" despachada via WhatsApp com QR Code Pix e boleto Febraban!`);
+    fetch("/api/locacao/regua-dimob/disparar-acao", {
+      method: "POST",
+      headers: obterHeaders(),
+      body: JSON.stringify({ contratoId: id, acao: etapaNome }),
+    }).catch(() => null);
   };
 
   // EFETUAR REPASSE PIX
@@ -537,6 +568,11 @@ export default function PainelReguaCobrancaEDimob() {
       setModalComprovantePixAberto(true);
     }
     exibirToast(`✓ Repasse Pix efetuado com sucesso ao proprietário! Comprovante emitido.`);
+    fetch("/api/locacao/regua-dimob/repassar-proprietario", {
+      method: "POST",
+      headers: obterHeaders(),
+      body: JSON.stringify({ contratoId: id }),
+    }).catch(() => null);
   };
 
   // ESTORNAR REPASSE

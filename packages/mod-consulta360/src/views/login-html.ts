@@ -2,9 +2,7 @@ import { CONFIG_OFICIAL_KYTTO } from "../config-kytto.ts";
 
 /**
  * Renderiza a tela oficial de autenticação da Plataforma Casanova / Consulta 360
- * Credenciais corporativas de PRD:
- * Usuário: Admin
- * Senha: #080581Verdao
+ * Credenciais corporativas de PRD configuradas no ambiente / Secret Manager.
  */
 export function renderizarHtmlLogin(erroMsg?: string, returnTo: string = "/plataforma/consulta-cpf"): string {
   const cnpjKytto = CONFIG_OFICIAL_KYTTO.empresa.cnpj;
@@ -126,14 +124,11 @@ export function renderizarHtmlLogin(erroMsg?: string, returnTo: string = "/plata
       <!-- Informações Oficiais de Acesso -->
       <div class="p-3 rounded-xl bg-slate-950/50 border border-slate-800 text-[11px] text-slate-400 space-y-1">
         <div class="flex items-center justify-between text-slate-300 font-medium">
-          <span><i class="fa-solid fa-key text-emerald-400 mr-1"></i> Credenciais PRD Autorizadas:</span>
+          <span><i class="fa-solid fa-shield-halved text-emerald-400 mr-1"></i> Acesso Restrito e Auditado:</span>
         </div>
-        <div class="flex justify-between text-slate-400">
-          <span>Usuário:</span> <strong class="text-emerald-400 mono">Admin</strong>
-        </div>
-        <div class="flex justify-between text-slate-400">
-          <span>Senha:</span> <strong class="text-emerald-400 mono">#080581Verdao</strong>
-        </div>
+        <p class="text-slate-400 text-[11px] leading-relaxed">
+          Informe seu usuário e credencial institucional atribuídos pela administração de TI.
+        </p>
       </div>
 
       <!-- Botão de Login -->

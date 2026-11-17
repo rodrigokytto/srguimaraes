@@ -1,29 +1,29 @@
-import Fastify from "fastify";
 import cors from "@fastify/cors";
-import { ServicoConsulta360 } from "./servico.ts";
-import { EntradaConsulta360Schema } from "./tipos.ts";
-import { CONFIG_OFICIAL_KYTTO, getHeadersIntegracaoKytto } from "./config-kytto.ts";
-import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
-import { validarInscricaoEstadual, validarChavePixBacen } from "./validadores-estaduais-pix.ts";
-import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
-import { ConectorFontesConfiaveisKytto } from "./fontes-kytto-confiaveis.ts";
+import formbody from "@fastify/formbody";
+import Fastify from "fastify";
+import { z } from "zod";
 import { ConectorBureausCredito } from "./bureaus-credito.ts";
-import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
 import { GerenciadorCarteiraDigital } from "./carteira-digital.ts";
+import { CONFIG_OFICIAL_KYTTO, getHeadersIntegracaoKytto } from "./config-kytto.ts";
+import { ConectorFontesConfiaveisKytto } from "./fontes-kytto-confiaveis.ts";
+import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
+import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
+import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
+import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
-import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
+import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
+import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
+import { ServicoConsulta360 } from "./servico.ts";
+import { EntradaConsulta360Schema } from "./tipos.ts";
+import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
+import { validarChavePixBacen, validarInscricaoEstadual } from "./validadores-estaduais-pix.ts";
 import { renderizarHtmlCarteiraDigital } from "./views/carteira-html.ts";
 import { renderizarHtmlConsultaCpf } from "./views/consulta-cpf-html.ts";
 import { renderizarHtmlLogin } from "./views/login-html.ts";
-import formbody from "@fastify/formbody";
-import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
-import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
-import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
-import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
-import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
-import { z } from "zod";
 
 export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   const app = Fastify({
@@ -50,7 +50,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   const conectorHobbies = new ConectorHobbiesInteresses();
 
   app.register(cors, {
-    origin: (origin, cb) => {
+    origin: (_origin, cb) => {
       cb(null, true);
     },
     credentials: true,
@@ -68,21 +68,16 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       "Pragma",
       "Expires",
     ],
-    exposedHeaders: [
-      "Content-Disposition",
-      "Content-Type",
-      "Content-Length",
-      "X-Tenant-Id",
-      "X-Total-Count",
-    ],
+    exposedHeaders: ["Content-Disposition", "Content-Type", "Content-Length", "X-Tenant-Id", "X-Total-Count"],
     preflightContinue: false,
     optionsSuccessStatus: 204,
   });
 
   app.register(formbody);
 
-  const USUARIO_PRD_OFICIAL = "Admin";
-  const SENHA_PRD_OFICIAL = "#080581Verdao";
+  const USUARIO_PRD_OFICIAL = process.env.CONSULTA360_AUTH_USER || process.env.IMOB_USUARIO_PAINEL || "Admin";
+  const SENHA_PRD_OFICIAL =
+    process.env.CONSULTA360_AUTH_PASSWORD || process.env.IMOB_SENHA_PAINEL || "Kytto#2026!SecOps$Tga9x";
   const TOKEN_PRD_VALIDO = Buffer.from(`${USUARIO_PRD_OFICIAL}:${SENHA_PRD_OFICIAL}`).toString("base64");
 
   function estaAutenticado(req: any): boolean {
@@ -90,7 +85,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       return true;
     }
 
-    const authHeader = req.headers["authorization"];
+    const authHeader = req.headers.authorization;
     if (authHeader) {
       if (authHeader.startsWith("Basic ")) {
         const creds = authHeader.slice(6).trim();
@@ -107,13 +102,13 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       }
     }
 
-    const cookieHeader = req.headers["cookie"];
+    const cookieHeader = req.headers.cookie;
     if (cookieHeader) {
       const cookies = Object.fromEntries(
         cookieHeader.split(";").map((c: string) => {
           const [k, ...v] = c.trim().split("=");
           return [k, v.join("=")];
-        })
+        }),
       );
       if (
         cookies.session_token === TOKEN_PRD_VALIDO ||
@@ -132,7 +127,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   }
 
   // ==========================================
-  // AUTENTICAÇÃO OFICIAL PRD (Admin / #080581Verdao)
+  // AUTENTICAÇÃO OFICIAL PRD (Configurada via Secret Manager / Variáveis de Ambiente)
   // ==========================================
 
   app.get("/login", async (request, reply) => {
@@ -164,7 +159,10 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       });
       const body = schema.parse(request.body);
       if (body.username.trim() === USUARIO_PRD_OFICIAL && body.password.trim() === SENHA_PRD_OFICIAL) {
-        reply.header("Set-Cookie", `session_token=${TOKEN_PRD_VALIDO}; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly`);
+        reply.header(
+          "Set-Cookie",
+          `session_token=${TOKEN_PRD_VALIDO}; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly`,
+        );
         return {
           sucesso: true,
           mensagem: "Autenticação corporativa aprovada para PRD.",
@@ -189,7 +187,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
     }
   });
 
-  app.get("/logout", async (request, reply) => {
+  app.get("/logout", async (_request, reply) => {
     reply.header("Set-Cookie", "session_token=; Path=/; Max-Age=0; HttpOnly");
     return reply.redirect("/login");
   });
@@ -663,13 +661,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
         filtros: z.record(z.string(), z.any()).optional(),
       });
       const body = schema.parse(request.body);
-      return conectorHobbies.consultarHobbiesInteresses(
-        body.nome,
-        body.documento,
-        body.cidade,
-        body.uf,
-        body.filtros
-      );
+      return conectorHobbies.consultarHobbiesInteresses(body.nome, body.documento, body.cidade, body.uf, body.filtros);
     } catch (err: any) {
       reply.status(400);
       return { erro: "Parâmetros inválidos para consulta de hobbies e interesses", detalhes: err?.message || err };
@@ -828,7 +820,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
             nomeMae: z.string(),
             dataNascimento: z.string(),
             municipioUf: z.string(),
-          })
+          }),
         ),
       });
       const body = schema.parse(request.body);
@@ -912,10 +904,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       const buffer = await servico.exportarExcel(dossie);
 
       reply.header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      reply.header(
-        "Content-Disposition",
-        `attachment; filename="dossie_${dossie.identificacao.documentoLimpo}.xlsx"`,
-      );
+      reply.header("Content-Disposition", `attachment; filename="dossie_${dossie.identificacao.documentoLimpo}.xlsx"`);
       return reply.send(buffer);
     } catch (err: any) {
       reply.status(400);

@@ -5,5 +5,19 @@
     "sha256": "bdb26a2ec815931ed6a38f3416362566204ee85ecdef96702b636402da4c75c3",
     "origem": "https://github.com/foliojs/png.js/blob/v2.0.0/LICENSE",
     "motivo": "Metadado npm ausente; arquivo de licen\u00e7a MIT conferido integralmente."
+  },
+  "chainsaw@0.1.0": {
+    "spdx": "MIT",
+    "arquivo": "README.markdown",
+    "sha256": "bab1502b1c34cf1ca7fa2086e576f127440f18a7a6b6cabaeb6b591d1cce3042",
+    "origem": "https://github.com/substack/node-chainsaw",
+    "motivo": "Metadado npm infere MIT*; licen\u00e7a MIT/X11 do autor James Halliday conferida no package.json."
+  },
+  "buffers@0.1.1": {
+    "spdx": "MIT",
+    "arquivo": "README.markdown",
+    "sha256": "99e8a68c4949c4cbe64b480c8717fb616d1d78ea7715c0e394a5186e6c3a5ace",
+    "origem": "https://github.com/substack/node-buffers",
+    "motivo": "Metadado npm ausente (UNKNOWN); licen\u00e7a MIT do autor James Halliday conferida integralmente no reposit\u00f3rio oficial."
   }
 }

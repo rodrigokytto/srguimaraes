@@ -526,7 +526,7 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
     const c = chamar(["construtora.ler"]);
     const [r] = await Promise.all([c.resumo(), c.resumo()]);
     expect(r.exemplo).toBe(true);
-    expect(r.obras).toHaveLength(2);
+    expect(r.obras).toHaveLength(4);
     expect(r.obras.every((o) => o.nome.includes("(exemplo)"))).toBe(true);
     const painel = await c.painel();
     const ob1 = painel.find((p) => p.obra.codigo === "OB-01");
