@@ -36,7 +36,24 @@ X-Kytto-Environment: production
 
 ---
 
-## 2. Carteira Digital de Créditos, Cartões e PIX (Opções 1, 2 e 3)
+## 2. Autenticação Corporativa Oficial e Controle de Acesso PRD
+
+Para garantir conformidade de segurança e controle estrito em ambiente de produção (PRD), foi implementada uma camada de autenticação corporativa cobrindo todas as rotas web e endpoints da plataforma:
+
+* **Link Direto de Acesso em Produção:** [Plataforma Consulta CPF 360](https://3360-i11rge87qv8zazr86t2ow-0c4ecefb.us5.manus.computer/plataforma/consulta-cpf)
+* **Tela Oficial de Login:** [Acesso Seguro Casanova DataGraph 360](https://3360-i11rge87qv8zazr86t2ow-0c4ecefb.us5.manus.computer/login)
+* **Usuário Autorizado:** `Admin`
+* **Senha Oficial PRD:** `#080581Verdao`
+* **Token Criptográfico Base64:** `QWRtaW46IzA4MDU4MVZlcmRhbw==`
+* **Mecanismos de Segurança:**
+  * **Formulário Web e API REST:** Autenticação interativa via `POST /login` e `POST /api/v1/auth/login` com emissão de cookie seguro `session_token` (HttpOnly, SameSite=Lax, validade de 30 dias).
+  * **HTTP Basic Authentication:** Suporte direto ao header `Authorization: Basic QWRtaW46IzA4MDU4MVZlcmRhbw==` para integrações entre sistemas (Ultra × Nossa Gente).
+  * **Proteção e Redirecionamento Automático:** Tentativas de acesso não autenticado a rotas protegidas (`/plataforma/consulta-cpf`, `/plataforma/carteira-creditos`) são redirecionadas para `/login?returnTo=...`.
+  * **Encerramento de Sessão (Logout):** Endpoint `/logout` com limpeza imediata de cookies de autenticação e redirecionamento para o login.
+
+---
+
+## 3. Carteira Digital de Créditos, Cartões e PIX (Opções 1, 2 e 3)
 
 Construído o módulo completo de cobrança, tokenização e gestão de saldo pré-pago em `src/carteira-digital.ts` (`GerenciadorCarteiraDigital`), integrado com interface web interativa em `GET /plataforma/carteira-creditos`:
 
