@@ -137,11 +137,6 @@ export class ProtecaoAntiMetaEngine {
   /**
    * Aplica Spin-Syntax / Paráfraseamento dinâmico para evitar hashes de texto duplicados
    */
-<<<<<<< HEAD
-  public sanitizarMensagemCasito(texto: string, primeiroNome = "Amigo(a)"): string {
-    if (!texto) return "";
-    return this.variarTextoAntiSpam(texto, primeiroNome);
-=======
   /**
    * Sanitiza e prepara a mensagem do Casito com proteções anti-spam e anti-phishing
    */
@@ -150,7 +145,6 @@ export class ProtecaoAntiMetaEngine {
     const variada = this.variarTextoAntiSpam(texto, primeiroNome);
     // Anti-phishing: substitui eventuais códigos de barras ou linhas digitáveis estáticas
     return variada.replace(/\b\d{5}\.\d{5}\s+\d{5}\.\d{6}\s+\d{5}\.\d{6}\s+\d\s+\d{14}\b/g, "[canal seguro portal]");
->>>>>>> a2c880d6 (fix(seguranca): sanear 6 itens criticos de conformidade, antifraude, LGPD e deploy)
   }
 
   public variarTextoAntiSpam(textoBase: string, primeiroNome = "Amigo(a)"): string {
