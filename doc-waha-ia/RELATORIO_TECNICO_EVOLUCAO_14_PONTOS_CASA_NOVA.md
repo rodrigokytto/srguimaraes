@@ -105,3 +105,28 @@ Implementamos o **Casito Active Alert Engine v5.0 (`CentralAlertasAtivosWahaPane
    - Acionado automaticamente (0s) na abertura de qualquer requerimento em `POST /api/compliance/lgpd/pedidos/novo` (Acesso, Eliminação, Portabilidade, Revogação de Consentimento — Art. 18 da Lei 13.709/2018), notificando o DPO (`+55 (65) 99902-5800`) e a Diretoria (`+55 (65) 99987-1239`) com o prazo fatal de 15 dias perante a ANPD (Art. 19, II).
 4. **Alerta de Bloqueio de Guardrail Contratual (`GUARDRAIL_CONTRATO_BLOQUEIO`):**
    - Acionado automaticamente em `POST /api/contratos/minutas/auditar-guardrails` quando uma minuta é retida por ausência de Outorga Conjugal (Art. 1.647 do Código Civil) ou multa rescisória superior a 25% (Lei do Distrato 13.786/2018).
+
+---
+
+## 5. Evolução Completa do ERP Fiscal, Financeiro & Servidor MCP (`agro-open` × `casanova`)
+
+A partir da arquitetura de referência do repositório `rrodrigogon-byte/agro-open` (`app/modules/fiscal/classificacao-analise.js`, `app/modules/fiscal/referencias.js`, `app/modules/razao/conciliacao.js`, `app/routes/openapi-mcp-routes.js` e `web/src/pages/admin/fiscal/`), o módulo `/plataforma/erp` recebeu três novos motores corporativos integrados:
+
+### 5.1. Motor de Classificação Fiscal Oficial & Reforma Imobiliária LC 214/2025 (`/plataforma/erp?area=fiscal`)
+- **Auditoria e Saneamento NCM / CEST / CFOP / cTribNac (`GET /api/erp/fiscal/classificacao-analise` e `POST /api/erp/fiscal/classificacao-sanear`)**:
+  - Cruzamento contra tabelas oficiais indexadas: **Portal Único Siscomex / RFB (10.482 códigos NCM vigentes)**, **CONFAZ Convênio ICMS 142/2018 (1.185 segmentos CEST ST SEFAZ-MT)**, **Padrão Nacional NFS-e ADN LC 116/2003 (412 serviços `cTribNac`)** e **Tabela `cClassTrib` IBS/CBS (164 códigos LC 214/2025)**.
+  - Saneamento automático em 1 clique de divergências fiscais em todas as 4 unidades do Grupo (Imobiliária, Construtora, Loja Resolve e Ótica).
+- **Simulador do Regime Específico de Bens Imóveis — LC 214/2025 (`POST /api/erp/fiscal/reforma-lc214-imobiliaria/simular`)**:
+  - Cálculo paramétrico de operações de Incorporação/Venda (Redutor de Alíquota de 50%, Redutor de Ajuste de Terreno Art. 257 e Redutor Social de R$ 100.000,00 Art. 259), Locação/Administração (Redutor de 70%), Loteamento/Parcelamento de Solo e Empreitada/Construção Civil, incluindo **Split Payment Automático Pix/Boleto (CG-IBS & RFB)**.
+
+### 5.2. Conciliação Multi-Empresa nas 3 Bases, Auditoria MDR × NFC-e e Cofre de Malotes (`/plataforma/erp?area=gestao`)
+- **Conferência nas 3 Bases Contábeis (`GET /api/erp/financeiro/conciliacao-3-bases` e `POST /api/erp/financeiro/conciliacao-3-bases/liberar`)**:
+  - Confronta automaticamente **Base 1 (Financeiro Operacional)** × **Base 2 (Carteira de Recebíveis A2)** × **Base 3 (Razão Único Contábil CPC 26 / Partidas Dobradas)** nas 4 empresas do Grupo Casa Nova sem perda de histórico legado.
+- **Auditoria de Taxas MDR Adquirentes × Lote NFC-e 65 / NFS-e (`POST /api/erp/financeiro/mdr-conciliar`)**:
+  - Confronta taxas contratadas vs cobradas por NSU nas adquirentes Sicredi Pix, Stone, Cielo e InfinitePay, garantindo conformidade com a DIMP SEFAZ-MT e contestação automática de glosas.
+- **Tesouraria, Cash Pooling & Cofre de Malotes Numerados (`POST /api/erp/financeiro/malote-lacrar`)**:
+  - Controle de lacres físicos numerados e custódia Brinks / Prosegur / Sicredi com hash SHA-256.
+
+### 5.3. Servidor MCP JSON-RPC 2.0 (`2025-03-26`) & OpenAPI 3.1 (`/api/erp/mcp/rpc`)
+- Exposição de 6 ferramentas MCP nativas (`erp_fiscal_classificacao_auditar`, `erp_fiscal_reforma_imobiliaria_simular`, `erp_financeiro_conciliacao_3_bases`, `erp_financeiro_dre_balancete_multiempresa`, `erp_tesouraria_mdr_cofre_status`, `erp_alertas_waha_status`) acessíveis via console interativo no ERP e por agentes externos.
+

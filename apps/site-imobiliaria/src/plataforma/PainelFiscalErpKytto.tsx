@@ -46,6 +46,7 @@ import {
   simularTributacaoCompleta,
 } from "./matriz-tributaria-mt";
 import PainelAuditoriaDimpErpKytto from "./PainelAuditoriaDimpErpKytto";
+import { PainelClassificacaoReformaMcpFiscalErp } from "./PainelClassificacaoReformaMcpFiscalErp";
 import PainelMdeDestinatarioErpKytto from "./PainelMdeDestinatarioErpKytto";
 import PainelMdfeTransporteSefaz from "./PainelMdfeTransporteSefaz";
 import PainelPacoteContadorErpKytto from "./PainelPacoteContadorErpKytto";
@@ -1689,6 +1690,8 @@ export default function PainelFiscalErpKytto({
       >
         {[
           { id: "matriz_tributaria", label: "Matriz Tributária SEFAZ-MT", icon: Landmark },
+          { id: "classificacao_siscomex", label: "Classificação NCM/CEST/cTribNac (Siscomex)", icon: FileCheck },
+          { id: "mcp_fiscal_openapi", label: "Servidor MCP Fiscal & OpenAPI 3.1", icon: Server },
           { id: "simulador_impostos", label: "Simulador de Carga Tributária", icon: Calculator },
           { id: "reforma_tributaria", label: "Reforma Tributária 2026 (IBS/CBS)", icon: Sparkles },
           { id: "icms_st_mt", label: "ICMS-ST & MVA Mato Grosso", icon: Scale },
@@ -1731,6 +1734,18 @@ export default function PainelFiscalErpKytto({
           );
         })}
       </div>
+
+      {/* MOTOR ENTERPRISE AGRO-OPEN: CLASSIFICAÇÃO FISCAL SISCOMEX, REFORMA LC 214/2025 IMOBILIÁRIA & MCP SERVER */}
+      <PainelClassificacaoReformaMcpFiscalErp
+        modoInicial={
+          subAba === "reforma_tributaria"
+            ? "reforma_imob"
+            : subAba === "mcp_fiscal_openapi"
+              ? "mcp_fiscal"
+              : "classificacao"
+        }
+        exibirToast={exibirToast}
+      />
 
       {/* ===================================================================== */}
       {/* ABA 1: MATRIZ TRIBUTÁRIA SEFAZ-MT & PARÂMETROS HOMOLOGADOS */}

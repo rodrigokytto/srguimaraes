@@ -543,5 +543,52 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     const dataStatus = JSON.parse(resStatus.payload);
     expect(dataStatus.ordem.colunaDespacho).toBe("concluido");
     expect(dataStatus.ordem.nfseNumero).toContain("NFS-e");
+  it("19. ERP Kytto Agro-Open: Classificação Fiscal Siscomex, Reforma LC 214/2025, Razão 3 Bases e MCP JSON-RPC 2.0", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+
+    const resClf = await app.inject({ method: "GET", url: "/api/erp/fiscal/classificacao-auditoria" });
+    expect(resClf.statusCode).toBe(200);
+    const bodyClf = resClf.json();
+    expect(bodyClf.ok).toBe(true);
+    expect(bodyClf.itens.length).toBeGreaterThanOrEqual(8);
+
+    const resSan = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/classificacao-conferir",
+      payload: { acao: "sanear_lote" },
+    });
+    expect(resSan.statusCode).toBe(200);
+    expect(resSan.json().indiceConformidadePct).toBe(100);
+
+    const resRef = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/reforma-ibs-cbs/simular",
+      payload: {
+        modalidade: "venda_imovel_novo",
+        valorOperacao: 650000,
+        custoTerrenoDedutivel: 140000,
+        insumosComCredito: 180000,
+      },
+    });
+    expect(resRef.statusCode).toBe(200);
+    expect(resRef.json().simulacao.redutorAliquotaPct).toBe(50);
+
+    const resRaz = await app.inject({ method: "GET", url: "/api/erp/financeiro/razao-conciliacao-3bases" });
+    expect(resRaz.statusCode).toBe(200);
+    expect(resRaz.json().empresas.length).toBe(4);
+
+    const resMcp = await app.inject({
+      method: "POST",
+      url: "/api/erp/mcp/rpc",
+      payload: {
+        jsonrpc: "2.0",
+        id: 99,
+        method: "tools/call",
+        params: { name: "erp_financeiro_dre_cpc26", arguments: { competencia: "2026-11" } },
+      },
+    });
+    expect(resMcp.statusCode).toBe(200);
+    expect(resMcp.json().result.structuredContent.ebitdaConsolidado).toBeGreaterThan(0);
   });
 });

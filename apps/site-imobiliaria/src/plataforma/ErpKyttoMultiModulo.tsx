@@ -77,6 +77,7 @@ import PainelParceirosPrestadoresErpKytto from "./PainelParceirosPrestadoresErpK
 import PainelPatrimonioAtivosErpKytto from "./PainelPatrimonioAtivosErpKytto";
 import PainelPdvBalcaoOfflineErpKytto from "./PainelPdvBalcaoOfflineErpKytto";
 import PainelPropostasOrcamentosErpKytto from "./PainelPropostasOrcamentosErpKytto";
+import { PainelRazao3BasesMdrTesourariaErp } from "./PainelRazao3BasesMdrTesourariaErp";
 import PainelRetencoesReinfErpKytto from "./PainelRetencoesReinfErpKytto";
 import PainelRhFolhaEsocialErpKytto from "./PainelRhFolhaEsocialErpKytto";
 import PainelServicosPrecosErpKytto from "./PainelServicosPrecosErpKytto";
@@ -1797,6 +1798,8 @@ export default function ErpKyttoMultiModulo() {
             {areaAtiva === "fiscal" &&
               [
                 { id: "matriz_tributaria", label: "Matriz Tributária MT" },
+                { id: "classificacao_siscomex", label: "Classificação NCM/CEST/cTribNac" },
+                { id: "mcp_fiscal_openapi", label: "Servidor MCP Fiscal" },
                 { id: "simulador_impostos", label: "Simulador de Impostos" },
                 { id: "reforma_tributaria", label: "Reforma Tributária 2026" },
                 { id: "icms_st_mt", label: "ICMS-ST MT" },
@@ -1897,6 +1900,7 @@ export default function ErpKyttoMultiModulo() {
             {areaAtiva === "gestao" &&
               [
                 { id: "geral", label: "Visão Geral & Caixa" },
+                { id: "razao_3bases_mdr", label: "🏛️ Razão 3 Bases, MDR & Cofre (Agro-Open)" },
                 { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
                 { id: "automacao_financeira", label: "⚡ Robô & Automação de Contas" },
                 { id: "consolidacao_multiempresa", label: "🏛️ Consolidação Multi-Empresa" },
@@ -5112,6 +5116,11 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* ABA 4: GESTÃO FINANCEIRA & DRE CONECTADA AO RAZÃO ÚNICO */}
           {/* ========================================================================= */}
+          {areaAtiva === "gestao" && (
+            <div style={{ marginBottom: 18 }}>
+              <PainelRazao3BasesMdrTesourariaErp exibirToast={exibirToast} />
+            </div>
+          )}
           {areaAtiva === "gestao" && subAba === "crediario_carne" && (
             <PainelCrediarioErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
