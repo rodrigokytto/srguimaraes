@@ -690,14 +690,17 @@ export const segundoFator = new ServicoSegundoFator({
 });
 export const usuarios = new ServicoUsuarios(repositorioAcesso, segundoFator);
 
-const avisosEquipe = criarServicoAvisos({
+export const repositorioAvisosEquipe = registros("leiloes");
+export const avisosEquipe = criarServicoAvisos({
   escopoAmbiente: async () => {
     const site = await imobiliaria.repositorio.resolverSite("casanova");
     return site ? { tenantId: site.tenantId, empresaId: site.empresaId } : null;
   },
-  repositorio: registros("leiloes"),
+  repositorio: repositorioAvisosEquipe,
   segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
   env: process.env,
+  situacaoCertificado: async (tenant: string) =>
+    documentos.certificados ? documentos.certificados.situacao(tenant) : null,
 });
 export const leiloes = criarModuloLeiloes({
   mercado: integracoes.radar,

@@ -18,6 +18,7 @@ import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { AcoesDoGrupo } from "./AcoesDoGrupo";
+import { CartaoUltimosAlertasEquipe } from "./AvisosEquipe";
 import { PainelAtalhosExecutivo360 } from "./BarraNavegacaoRapidaModulos360";
 import { ConciliacaoAcervo } from "./ConciliacaoAcervo";
 import {
@@ -132,6 +133,9 @@ export function Hoje() {
 
       {/* DECISÕES PRIORITÁRIAS PARA HOJE */}
       <HojePendencias />
+
+      {/* ÚLTIMOS ALERTAS OPERACIONAIS DA EQUIPE (INFRAESTRUTURA APROVADA WAHA) */}
+      <CartaoUltimosAlertasEquipe />
 
       {/* SUÍTE EXECUTIVA DE MÓDULOS AVANÇADOS 360 */}
       <PainelAtalhosExecutivo360 />

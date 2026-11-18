@@ -20,12 +20,12 @@ from pathlib import Path
 from typing import Any
 
 WAHA_URL = os.environ.get("WAHA_URL", "http://127.0.0.1:3000").rstrip("/")
-BRIDGE_SECRET = os.environ.get("WAHA_CONTROL_BRIDGE_SECRET", "casanova_kytto_bridge_secret_996604681_kytto_2026")
+BRIDGE_SECRET = os.environ.get("WAHA_CONTROL_BRIDGE_SECRET", "")
 WEBHOOK_URL = os.environ.get("WAHA_WEBHOOK_URL", "https://casanova.kytto.com.br/api/gestao-portal/atendimento/waha/webhook")
-WEBHOOK_SECRET = os.environ.get("WAHA_WEBHOOK_SECRET", "casanova_webhook_secret_key_2026")
-WEBHOOK_HMAC_KEY = os.environ.get("WAHA_WEBHOOK_HMAC_KEY", "casanova_hmac_sha512_verification_secret_key_2026")
+WEBHOOK_SECRET = os.environ.get("WAHA_WEBHOOK_SECRET", "")
+WEBHOOK_HMAC_KEY = os.environ.get("WAHA_WEBHOOK_HMAC_KEY", "")
 API_KEY_FILE = Path(os.environ.get("WAHA_API_KEY_FILE", "/opt/kytto-waha/api-key.plaintext"))
-DEFAULT_API_KEY = os.environ.get("WAHA_API_KEY", "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811")  # gitleaks:allow
+DEFAULT_API_KEY = os.environ.get("WAHA_API_KEY", "")
 
 SESSION_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{1,119}$")
 PHONE_PATTERN = re.compile(r"^[0-9]{8,15}$")

@@ -2,7 +2,6 @@ import { AlertTriangle, CheckCircle2, PlusCircle } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
-import { CentralAlertasAtivosWahaPanel } from "./CentralAlertasAtivosWahaPanel";
 
 interface EmpresaRazao3Bases {
   empresaId: string;
@@ -168,7 +167,7 @@ const MALOTES_INICIAIS: MaloteTesouraria[] = [
     valorCedulas: 18450.0,
     valorMoedas: 320.0,
     valorTotal: 18770.0,
-    responsavelConferencia: "Rodrigo Ribeiro Gonçalves",
+    responsavelConferencia: "Diretoria Financeira Casa Nova",
     statusCustodia: "CREDITADO_EM_CONTA",
     criadoEm: "2026-11-18T10:40:00Z",
   },
@@ -324,7 +323,7 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
         valorCedulas,
         valorMoedas,
         valorTotal: Number((valorCedulas + valorMoedas).toFixed(2)),
-        responsavelConferencia: "Rodrigo Ribeiro Gonçalves",
+        responsavelConferencia: "Diretoria Financeira Casa Nova",
         statusCustodia: "LACRADO_AGUARDANDO_COLETA",
         criadoEm: new Date().toISOString(),
       };
@@ -343,9 +342,6 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      {/* SENTINELA WHATSAPP PARA TESOURARIA, RAZÃO E FECHAMENTO */}
-      <CentralAlertasAtivosWahaPanel tituloCustom="Sentinela Financeiro & Fiscal WhatsApp (Casito/WAHA) — Fechamento Razão, Certificado A1 & Índices" />
-
       {/* CABEÇALHO FINANCEIRO ENTERPRISE (AGRO-OPEN PORT) */}
       <div
         style={{

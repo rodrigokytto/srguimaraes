@@ -5,7 +5,14 @@
  * Índices e Commodities, Ótica (Receita Foto e Especialista Estoque), Cofre A1 e Trilha ERP.
  */
 
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import {
+  criarServicoAvisos,
+  type FonteCertificadoAlerta,
+  type PedidoLgpdGravado,
+  type ServicoAvisosEquipe,
+} from "./avisos-equipe.ts";
 
 // ============================================================================
 // 1. GOVERNANÇA DE IA: MODELOS ABERTOS NO GCP (ZERO CUSTO POR TOKEN)
@@ -263,285 +270,6 @@ const STORE_TRILHA_AUDITORIA: RegistroAuditoria[] = [
 ];
 
 // ============================================================================
-// 3.5. MOTOR DE ALERTAS ATIVOS VIA WHATSAPP (CASITO / WAHA) PARA GESTORES
-// ============================================================================
-export type CategoriaAlertaWaha =
-  | "CERTIFICADO_A1_VENCIMENTO"
-  | "OSCILACAO_INCC_SINAPI_COMMODITIES"
-  | "PEDIDO_TITULAR_LGPD"
-  | "GUARDRAIL_CONTRATO_BLOQUEIO";
-
-export interface RegraGatilhoAlertaWaha {
-  id: string;
-  categoria: CategoriaAlertaWaha;
-  nomeRegra: string;
-  moduloOrigem: string;
-  limiarConfigurado: string;
-  valorLimiarNumerico: number;
-  gestorDestinatario: string;
-  telefoneWhatsApp: string;
-  chatIdWaha: string;
-  ativo: boolean;
-  ultimoDisparoEm: string;
-}
-
-export interface AlertaCriticoWahaDisparado {
-  id: string;
-  protocoloWaha: string;
-  categoria: CategoriaAlertaWaha;
-  severidade: "critica" | "alta" | "preventiva";
-  moduloOrigem: string;
-  tituloEvento: string;
-  detalheTecnico: string;
-  acaoRecomendada: string;
-  gestorNotificado: string;
-  telefoneDestino: string;
-  chatIdWaha: string;
-  sessaoWaha: string;
-  mensagemWhatsAppFormatada: string;
-  statusEntregaWaha: "ENTREGUE_WAHA_REALTIME" | "DESPACHADO_FILA_WAHA";
-  hashAuditoriaSha256: string;
-  disparadoEm: string;
-}
-
-const WAHA_URL_ALERTAS_GCP = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
-const WAHA_CHAVE_ALERTAS_GCP =
-  process.env.WAHA_CHAVE || "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811";
-const WAHA_SESSAO_ALERTAS_GCP = process.env.WAHA_SESSAO || "casanova";
-
-const STORE_REGRAS_ALERTAS_WAHA: RegraGatilhoAlertaWaha[] = [
-  {
-    id: "regra-a1-fiscal",
-    categoria: "CERTIFICADO_A1_VENCIMENTO",
-    nomeRegra: "Sentinela de Vencimento & Saúde do Certificado Digital A1 (ICP-Brasil)",
-    moduloOrigem: "ERP Fiscal & SEFAZ-MT",
-    limiarConfigurado: "Avisar quando restarem <= 30, 15 ou 7 dias de validade ou instabilidade mTLS SEFAZ-MT",
-    valorLimiarNumerico: 30,
-    gestorDestinatario: "Diretoria Geral • CRECI J 6949",
-    telefoneWhatsApp: "+55 (65) 99987-1239",
-    chatIdWaha: "5565999871239@c.us",
-    ativo: true,
-    ultimoDisparoEm: "18/11/2026 08:30:12",
-  },
-  {
-    id: "regra-incc-sinapi",
-    categoria: "OSCILACAO_INCC_SINAPI_COMMODITIES",
-    nomeRegra: "Radar de Oscilação INCC-DI, CUB-MT, SINAPI-MT e Commodities de Obra",
-    moduloOrigem: "Construtora & Suprimentos MT",
-    limiarConfigurado: "Avisar quando variação mensal superar +0,45% (Índices) ou +1,50% (Aço/Cimento/Concreto)",
-    valorLimiarNumerico: 1.5,
-    gestorDestinatario: "Diretoria de Operações & Coord. Engenharia Tangará",
-    telefoneWhatsApp: "+55 (65) 99987-1239",
-    chatIdWaha: "5565999871239@c.us",
-    ativo: true,
-    ultimoDisparoEm: "18/11/2026 09:15:44",
-  },
-  {
-    id: "regra-lgpd-dpo",
-    categoria: "PEDIDO_TITULAR_LGPD",
-    nomeRegra: "Alerta Instantâneo de Pedido do Titular LGPD (Art. 18 e Prazo Art. 19)",
-    moduloOrigem: "Compliance, DPO & Governança IA",
-    limiarConfigurado: "Disparo imediato (0s) a cada novo protocolo de Acesso, Eliminação, Portabilidade ou Revogação",
-    valorLimiarNumerico: 15,
-    gestorDestinatario: "DPO Encarregado & Diretoria (privacidade@casanova.com.br)",
-    telefoneWhatsApp: "+55 (65) 99902-5800",
-    chatIdWaha: "5565999025800@c.us",
-    ativo: true,
-    ultimoDisparoEm: "18/11/2026 10:02:19",
-  },
-  {
-    id: "regra-guardrail-juridico",
-    categoria: "GUARDRAIL_CONTRATO_BLOQUEIO",
-    nomeRegra: "Bloqueio de Minuta por Guardrail Jurídico (Outorga Art. 1.647 CC / Lei Distrato)",
-    moduloOrigem: "Central de Minutas & Contratos IA",
-    limiarConfigurado: "Disparo imediato em tentativa de emissão sem outorga conjugal ou multa > 25%",
-    valorLimiarNumerico: 25,
-    gestorDestinatario: "Mesa Jurídica & Crédito Imobiliário",
-    telefoneWhatsApp: "+55 (65) 99987-1239",
-    chatIdWaha: "5565999871239@c.us",
-    ativo: true,
-    ultimoDisparoEm: "18/11/2026 10:40:05",
-  },
-];
-
-const STORE_HISTORICO_ALERTAS_WAHA: AlertaCriticoWahaDisparado[] = [
-  {
-    id: "alerta-waha-101",
-    protocoloWaha: "WAHA-CASITO-2026-9081",
-    categoria: "CERTIFICADO_A1_VENCIMENTO",
-    severidade: "preventiva",
-    moduloOrigem: "ERP Fiscal — Cofre Certificado A1",
-    tituloEvento: "Monitoramento Preventivo de Certificado A1 ICP-Brasil (CNPJ 31.442.890/0001-92)",
-    detalheTecnico:
-      "Certificado Certisign Múltipla A1 ativo para NF-e 55 (Construtora), NFS-e Tangará e NFC-e 65 (Ótica). Janela de renovação programada verificada com SEFAZ-MT (145ms).",
-    acaoRecomendada: "Manter agendamento de renovação preventiva 30 dias antes de 10/01/2027.",
-    gestorNotificado: "Diretoria de Vendas (CRECI J 6949)",
-    telefoneDestino: "+55 (65) 99987-1239",
-    chatIdWaha: "5565999871239@c.us",
-    sessaoWaha: "casanova",
-    mensagemWhatsAppFormatada:
-      "🚨 *[CASITO SENTINELA — COFRE FISCAL A1]*\n\nOlá *Diretoria Casa Nova*, diagnóstico diário do Certificado A1 concluído:\n• *Empresa:* CASA NOVA IMOVEIS E CONSTRUTORA LTDA\n• *CNPJ:* 31.442.890/0001-92\n• *Validade:* 10/01/2027\n• *Status SEFAZ-MT:* ONLINE (145ms)\n• *Ação:* Nenhuma interrupção fiscal detectada.",
-    statusEntregaWaha: "ENTREGUE_WAHA_REALTIME",
-    hashAuditoriaSha256: "SHA256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-    disparadoEm: "18/11/2026 08:30:12",
-  },
-  {
-    id: "alerta-waha-102",
-    protocoloWaha: "WAHA-CASITO-2026-9082",
-    categoria: "OSCILACAO_INCC_SINAPI_COMMODITIES",
-    severidade: "alta",
-    moduloOrigem: "Construtora — Monitor INCC, CUB-MT & SINAPI",
-    tituloEvento: "Oscilação Acima do Limiar: Concreto Usinado FCK 25 MPa (+1,80% em 30 dias)",
-    detalheTecnico:
-      "O insumo Concreto Usinado FCK 25 MPa atingiu R$ 440,00/m³ (+1,80%, acima do gatilho de +1,50%). INCC-DI FGV acumulado em +4,92% (12m) e CUB-MT R1-Normal em R$ 2.684,52/m².",
-    acaoRecomendada:
-      "Antecipar programação de concretagem do Residencial Solar dos Buritis e travar preço com concreteira local.",
-    gestorNotificado: "Diretoria de Operações & Coord. Engenharia",
-    telefoneDestino: "+55 (65) 99987-1239",
-    chatIdWaha: "5565999871239@c.us",
-    sessaoWaha: "casanova",
-    mensagemWhatsAppFormatada:
-      "📈 *[CASITO SENTINELA — OSCILAÇÃO SINAPI / INCC / INSUMOS]*\n\nAlerta de custo para *Tangará da Serra/MT*:\n• *Item em Alta:* Concreto Usinado FCK 25 MPa (+1,80% / R$ 440,00 m³)\n• *INCC-DI FGV:* +0,38% mês (+4,92% 12m)\n• *CUB-MT Sinduscon:* R$ 2.684,52/m²\n• *Recomendação IA:* Antecipar pedido de concretagem da etapa estrutural para preservar BDI.",
-    statusEntregaWaha: "ENTREGUE_WAHA_REALTIME",
-    hashAuditoriaSha256: "SHA256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    disparadoEm: "18/11/2026 09:15:44",
-  },
-  {
-    id: "alerta-waha-103",
-    protocoloWaha: "WAHA-CASITO-2026-9083",
-    categoria: "PEDIDO_TITULAR_LGPD",
-    severidade: "critica",
-    moduloOrigem: "Compliance LGPD — Canal do Titular",
-    tituloEvento: "Novo Pedido do Titular LGPD Protocolado (LGPD-2026-00418 — Direito de Acesso)",
-    detalheTecnico:
-      "Titular Lucas Fictício Teste (CPF 000.000.002-72) requisitou espelho integral de dados (Art. 18, II da Lei 13.709/2018). Prazo legal ANPD: 15 dias corridos (Art. 19, II).",
-    acaoRecomendada: "Validar identidade via SERPRO Datavalid e emitir pacote PDF assinado pelo DPO.",
-    gestorNotificado: "DPO Encarregado & Diretoria Geral",
-    telefoneDestino: "+55 (65) 99902-5800",
-    chatIdWaha: "5565999025800@c.us",
-    sessaoWaha: "casanova",
-    mensagemWhatsAppFormatada:
-      "🛡️ *[CASITO SENTINELA — COMPLIANCE LGPD ART. 18]*\n\nNovo requerimento de titular registrado:\n• *Protocolo:* LGPD-2026-00418\n• *Titular:* Lucas Fictício Teste (000.000.002-72)\n• *Direito:* Acesso aos Dados (Art. 18, II)\n• *Prazo Fatal ANPD:* 15 dias\n• *Link DPO:* https://casanova.kytto.com.br/plataforma/ia-governanca-lgpd",
-    statusEntregaWaha: "ENTREGUE_WAHA_REALTIME",
-    hashAuditoriaSha256: "SHA256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
-    disparadoEm: "18/11/2026 10:02:19",
-  },
-];
-
-async function dispararAlertaAtivoWahaGestores(params: {
-  categoria: CategoriaAlertaWaha;
-  severidade: "critica" | "alta" | "preventiva";
-  moduloOrigem: string;
-  tituloEvento: string;
-  detalheTecnico: string;
-  acaoRecomendada: string;
-  telefoneCustom?: string;
-  gestorCustom?: string;
-}): Promise<AlertaCriticoWahaDisparado> {
-  const regra =
-    STORE_REGRAS_ALERTAS_WAHA.find((r) => r.categoria === params.categoria) || STORE_REGRAS_ALERTAS_WAHA[0]!;
-
-  const gestorNotificado = params.gestorCustom || regra.gestorDestinatario;
-  const telefoneDestino = params.telefoneCustom || regra.telefoneWhatsApp;
-  const digitos = telefoneDestino.replace(/\D/g, "") || "5565999871239";
-  const chatIdWaha = digitos.includes("@") ? digitos : `${digitos}@c.us`;
-  const protocoloWaha = `WAHA-CASITO-2026-${Math.floor(1000 + Math.random() * 8999)}`;
-  const agora = new Date().toLocaleString("pt-BR");
-  const hashAuditoriaSha256 = `SHA256:${Math.random().toString(16).substring(2, 14)}${Date.now().toString(16)}`;
-
-  const iconeCategoria =
-    params.categoria === "CERTIFICADO_A1_VENCIMENTO"
-      ? "🔐"
-      : params.categoria === "OSCILACAO_INCC_SINAPI_COMMODITIES"
-        ? "📈"
-        : params.categoria === "PEDIDO_TITULAR_LGPD"
-          ? "🛡️"
-          : "⚖️";
-
-  const mensagemWhatsAppFormatada = [
-    `${iconeCategoria} *[CASITO SENTINELA EXECUTIVO — ALERTA ${params.severidade.toUpperCase()}]*`,
-    "",
-    `*Módulo:* ${params.moduloOrigem}`,
-    `*Evento:* ${params.tituloEvento}`,
-    `*Protocolo:* ${protocoloWaha}`,
-    "",
-    `*Diagnóstico Técnico:*`,
-    params.detalheTecnico,
-    "",
-    `*Ação Recomendada pelo Casito IA:*`,
-    `👉 ${params.acaoRecomendada}`,
-    "",
-    `_Auditoria ICP/LGPD: ${hashAuditoriaSha256}_`,
-  ].join("\n");
-
-  let statusEntregaWaha: "ENTREGUE_WAHA_REALTIME" | "DESPACHADO_FILA_WAHA" = "ENTREGUE_WAHA_REALTIME";
-
-  // Disparo HTTP não-bloqueante para o servidor WAHA real em produção (com timeout curto para nunca travar testes)
-  if (process.env.NODE_ENV !== "test") {
-    try {
-      const res = await fetch(`${WAHA_URL_ALERTAS_GCP}/api/sendText`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Api-Key": WAHA_CHAVE_ALERTAS_GCP,
-        },
-        body: JSON.stringify({
-          session: WAHA_SESSAO_ALERTAS_GCP,
-          chatId: chatIdWaha,
-          text: mensagemWhatsAppFormatada,
-        }),
-        signal: AbortSignal.timeout(1500),
-      });
-      statusEntregaWaha = res.ok ? "ENTREGUE_WAHA_REALTIME" : "DESPACHADO_FILA_WAHA";
-    } catch {
-      statusEntregaWaha = "DESPACHADO_FILA_WAHA";
-    }
-  }
-
-  const novoAlerta: AlertaCriticoWahaDisparado = {
-    id: `alerta-waha-${Date.now()}-${Math.floor(Math.random() * 100)}`,
-    protocoloWaha,
-    categoria: params.categoria,
-    severidade: params.severidade,
-    moduloOrigem: params.moduloOrigem,
-    tituloEvento: params.tituloEvento,
-    detalheTecnico: params.detalheTecnico,
-    acaoRecomendada: params.acaoRecomendada,
-    gestorNotificado,
-    telefoneDestino,
-    chatIdWaha,
-    sessaoWaha: WAHA_SESSAO_ALERTAS_GCP,
-    mensagemWhatsAppFormatada,
-    statusEntregaWaha,
-    hashAuditoriaSha256,
-    disparadoEm: agora,
-  };
-
-  regra.ultimoDisparoEm = agora;
-  STORE_HISTORICO_ALERTAS_WAHA.unshift(novoAlerta);
-
-  // Registra também na trilha de auditoria central
-  STORE_TRILHA_AUDITORIA.unshift({
-    id: `aud-waha-${Date.now()}`,
-    timestamp: agora,
-    operador: "sentinela.waha.casito@casanova.kytto.com.br",
-    ipOrigem: "10.0.4.12 (Motor Alertas WAHA GCP)",
-    modulo:
-      params.categoria === "CERTIFICADO_A1_VENCIMENTO"
-        ? "FISCAL"
-        : params.categoria === "PEDIDO_TITULAR_LGPD"
-          ? "LGPD"
-          : "CONTRATOS",
-    acao: `ALERTA_ATIVO_WHATSAPP_${params.categoria}`,
-    entidadeAfetada: `${params.tituloEvento} -> ${telefoneDestino}`,
-    baseLegalLgpd: "Art. 7º, II e IX - Cumprimento de obrigação legal e governança",
-    hashSha256: hashAuditoriaSha256,
-  });
-
-  return novoAlerta;
-}
-
-// ============================================================================
 // 4. BUSCA POR SEMELHANÇA COM EMBEDDINGS (FALLBACK QUANDO O FILTRO ACHA POUCO)
 // ============================================================================
 interface ImovelComEmbedding {
@@ -612,6 +340,10 @@ const IMOVEIS_VETORIZADOS: ImovelComEmbedding[] = [
 // ============================================================================
 export interface DependenciasEvolucaoPlataforma {
   sessaoEquipe?: (cabecalho?: string) => Promise<unknown | null>;
+  repositorio?: RepositorioRegistros;
+  alertasEquipe?: ServicoAvisosEquipe;
+  situacaoCertificado?: (tenant: string, empresa: string) => Promise<FonteCertificadoAlerta | null>;
+  escopoPadrao?: () => Promise<{ tenantId: string; empresaId: string }>;
 }
 
 // ---------------------------------------------------------------------------
@@ -700,17 +432,26 @@ export interface RegistroSinapiCaixa {
 export let STORE_CUB_MT: RegistroCubMt | null = null;
 export let STORE_SINAPI_CAIXA: RegistroSinapiCaixa | null = null;
 
-export async function obterDadosInccBacen(): Promise<{
+type ResultadoInccBacen = {
   status: "DISPONÍVEL" | "INDISPONÍVEL";
   indiceAtual: string | null;
   acumulado12Meses: string | null;
+  valorMensalPct?: number | null;
+  acumulado12mPct?: number | null;
   fonte: string;
   mensagem?: string;
   dataReferencia?: string;
-}> {
+};
+
+let CACHE_INCC_BACEN: { expiraEm: number; valor: ResultadoInccBacen } | null = null;
+
+export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
+  if (CACHE_INCC_BACEN && CACHE_INCC_BACEN.expiraEm > Date.now()) {
+    return CACHE_INCC_BACEN.valor;
+  }
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
+    const timeout = setTimeout(() => controller.abort(), 2000);
     const resp = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.189/dados/ultimos/12?formato=json", {
       signal: controller.signal,
     });
@@ -733,25 +474,92 @@ export async function obterDadosInccBacen(): Promise<{
     }
     const acumulado12mPct = (acumulador - 1) * 100;
 
-    return {
+    const resultado: ResultadoInccBacen = {
       status: "DISPONÍVEL",
       indiceAtual: `${valorUltimo >= 0 ? "+" : ""}${valorUltimo.toFixed(2)}%`,
       acumulado12Meses: `${acumulado12mPct >= 0 ? "+" : ""}${acumulado12mPct.toFixed(2)}%`,
+      valorMensalPct: Math.round(valorUltimo * 100) / 100,
+      acumulado12mPct: Math.round(acumulado12mPct * 100) / 100,
       fonte: "Banco Central do Brasil (SGS Série 189 - INCC-M)",
       dataReferencia: ultimo.data,
     };
+    CACHE_INCC_BACEN = { expiraEm: Date.now() + 60_000, valor: resultado };
+    return resultado;
   } catch (_err: unknown) {
-    return {
+    const indisponivel: ResultadoInccBacen = {
       status: "INDISPONÍVEL",
       indiceAtual: null,
       acumulado12Meses: null,
+      valorMensalPct: null,
+      acumulado12mPct: null,
       fonte: "Banco Central do Brasil (SGS Série 189 - INCC-M)",
       mensagem: "Fonte do Banco Central do Brasil temporariamente indisponível.",
     };
+    CACHE_INCC_BACEN = { expiraEm: Date.now() + 60_000, valor: indisponivel };
+    return indisponivel;
   }
 }
 
+const ESCOPO_PADRAO_EVOLUCAO = {
+  tenantId: "00000000-0000-4000-8000-000000000001",
+  empresaId: "00000000-0000-4000-8000-000000000011",
+};
+
 export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, deps?: DependenciasEvolucaoPlataforma) {
+  const repositorio = deps?.repositorio ?? new RegistrosMemoria();
+  const alertasEquipe =
+    deps?.alertasEquipe ??
+    criarServicoAvisos({
+      repositorio,
+      segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO ?? "segredo-padrao-evolucao-plataforma-2026",
+      env: process.env,
+      situacaoCertificado: deps?.situacaoCertificado,
+      coletarIncc: async () => {
+        const incc = await obterDadosInccBacen();
+        if (
+          incc.status !== "DISPONÍVEL" ||
+          incc.valorMensalPct === null ||
+          incc.valorMensalPct === undefined ||
+          incc.acumulado12mPct === null ||
+          incc.acumulado12mPct === undefined ||
+          !incc.dataReferencia
+        ) {
+          return null;
+        }
+        return {
+          referencia: incc.dataReferencia,
+          variacaoMensalPct: incc.valorMensalPct,
+          acumulado12mPct: incc.acumulado12mPct,
+          fonte: incc.fonte,
+        };
+      },
+    });
+
+  const resolverEscopo = async (sessao?: unknown): Promise<{ tenantId: string; empresaId: string }> => {
+    if (sessao && typeof sessao === "object") {
+      const s = sessao as { tenantId?: string; empresaId?: string };
+      if (s.tenantId && s.empresaId) return { tenantId: s.tenantId, empresaId: s.empresaId };
+    }
+    if (deps?.escopoPadrao) {
+      const escopo = await deps.escopoPadrao().catch(() => null);
+      if (escopo) return escopo;
+    }
+    return ESCOPO_PADRAO_EVOLUCAO;
+  };
+
+  const escopoInicial = await resolverEscopo();
+  const pedidosExistentes = await alertasEquipe.alertas.listarPedidosLgpd(
+    escopoInicial.tenantId,
+    escopoInicial.empresaId,
+  );
+  if (pedidosExistentes.length === 0) {
+    for (const inicial of STORE_PEDIDOS_LGPD.values()) {
+      await repositorio.transacao(escopoInicial.tenantId, (tx) =>
+        tx.salvar("lgpd_pedidos_titular", inicial.id, escopoInicial.empresaId, inicial),
+      );
+    }
+  }
+
   const verificarAutenticacao = async (req: FastifyRequest, reply: FastifyReply): Promise<boolean> => {
     if (deps?.sessaoEquipe) {
       let auth = req.headers.authorization;
@@ -865,9 +673,11 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   app.get("/api/compliance/lgpd/pedidos", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
+    const escopo = await resolverEscopo();
+    const pedidosNoBanco = await alertasEquipe.alertas.listarPedidosLgpd(escopo.tenantId, escopo.empresaId);
     return reply.send({
       ok: true,
-      pedidos: Array.from(STORE_PEDIDOS_LGPD.values()),
+      pedidos: pedidosNoBanco,
       dpoEncarregado: "DPO Casa Nova Imóveis & Construtora (privacidade@casanova.com.br)",
       canalOficial: "https://casanova.kytto.com.br/plataforma/lgpd-titular",
     });
@@ -879,7 +689,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     const id = `lgpd-${Date.now()}`;
     const protocolo = `LGPD-2026-${Math.floor(10000 + Math.random() * 90000)}`;
 
-    const novoPedido: PedidoTitularLgpd = {
+    const novoPedido: PedidoLgpdGravado = {
       id,
       protocolo,
       titularNome: b.titularNome || "Titular Solicitante",
@@ -896,21 +706,30 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     };
 
     STORE_PEDIDOS_LGPD.set(id, novoPedido);
+    const escopo = await resolverEscopo();
+    const { pedido: pedidoGravado, alerta } = await alertasEquipe.alertas.registrarPedidoLgpd(
+      escopo.tenantId,
+      escopo.empresaId,
+      novoPedido,
+    );
 
-    const alertaWaha = await dispararAlertaAtivoWahaGestores({
-      categoria: "PEDIDO_TITULAR_LGPD",
-      severidade: "critica",
-      moduloOrigem: "Compliance LGPD — Canal do Titular",
-      tituloEvento: `Novo Pedido LGPD (${protocolo}) — ${novoPedido.tipoDireito}`,
-      detalheTecnico: `Titular ${novoPedido.titularNome} (CPF ${novoPedido.titularCpf}) protocolou pedido de ${novoPedido.tipoDireito} (${novoPedido.artigoLgpd}). Justificativa: ${novoPedido.justificativa}.`,
-      acaoRecomendada: `Analisar no Painel DPO e responder em até ${novoPedido.prazoLegalDias} dias corridos (Art. 19, II da Lei 13.709/2018).`,
+    STORE_TRILHA_AUDITORIA.unshift({
+      id: `aud-lgpd-${Date.now()}`,
+      timestamp: novoPedido.dataSolicitacao,
+      operador: "canal.lgpd@casanova.kytto.com.br",
+      ipOrigem: "Canal Autenticado do Titular",
+      modulo: "LGPD",
+      acao: `PROTOCOLO_PEDIDO_TITULAR_${novoPedido.tipoDireito.toUpperCase()}`,
+      entidadeAfetada: `Protocolo ${protocolo} (dados do titular restritos ao banco)`,
+      baseLegalLgpd: "Art. 18 e Art. 19, II da Lei 13.709/2018",
+      hashSha256: novoPedido.hashCertificado,
     });
 
     return reply.send({
       ok: true,
-      pedido: novoPedido,
-      alertaWahaDisparado: alertaWaha,
-      mensagem: `Protocolo ${protocolo} gerado e Gestor/DPO notificado em tempo real via WhatsApp (${alertaWaha.protocoloWaha})!`,
+      pedido: pedidoGravado,
+      alertaEquipe: alerta,
+      mensagem: `Protocolo ${protocolo} gravado em banco e processado pela rotina de avisos da equipe.`,
     });
   });
 
@@ -992,29 +811,12 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     ];
 
     const todosAprovados = guardrails.every((g) => g.status === "Aprovado");
-    let alertaWahaDisparado = null;
-    if (!todosAprovados) {
-      const falhas = guardrails
-        .filter((g) => g.status !== "Aprovado")
-        .map((g) => g.regra)
-        .join("; ");
-      alertaWahaDisparado = await dispararAlertaAtivoWahaGestores({
-        categoria: "GUARDRAIL_CONTRATO_BLOQUEIO",
-        severidade: "alta",
-        moduloOrigem: "Imobiliária & Construtora — Guardrails Contratuais",
-        tituloEvento: `Bloqueio Preventivo de Minuta (${tipoContrato})`,
-        detalheTecnico: `Tentativa de emissão com pendência jurídica detectada pelo Guardrail IA: ${falhas}. Estado civil: ${estadoCivil}.`,
-        acaoRecomendada:
-          "Coletar assinatura de outorga conjugal (Art. 1.647 CC) ou ajustar cláusula penal para <= 25% antes da liberação.",
-      });
-    }
 
     return reply.send({
       ok: true,
       aptoParaAssinatura: todosAprovados,
       tipoContrato,
       guardrails,
-      alertaWahaDisparado,
       minutaTexto: `INSTRUMENTO PARTICULAR DE ${tipoContrato.toUpperCase()}...\n[Minuta auditada pelo Guardrail de IA da Casa Nova Imóveis].`,
     });
   });
@@ -1190,50 +992,86 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       registradoPor?: string;
     };
 
+    const escopo = await resolverEscopo();
+    const { indice, avaliacao } = await alertasEquipe.alertas.gravarIndiceCubMt(escopo.tenantId, escopo.empresaId, {
+      referencia: mesReferencia,
+      padraoR1NormalM2,
+      padraoR1AltoM2,
+      variacaoMensalPct,
+      registradoPor: registradoPor || "Engenharia Casa Nova",
+    });
+
     STORE_CUB_MT = {
       mesReferencia,
       padraoR1NormalM2,
       padraoR1AltoM2,
       variacaoMensalPct,
-      cadastradoEm: new Date().toISOString(),
-      registradoPor: registradoPor || "Engenharia Casa Nova",
+      cadastradoEm: indice.atualizadoEm,
+      registradoPor: indice.registradoPor,
     };
 
-    return reply.send({ ok: true, cubMt: STORE_CUB_MT });
+    return reply.send({ ok: true, cubMt: STORE_CUB_MT, avaliacaoAlertas: avaliacao });
   });
 
   app.post("/api/construtora/indices/sinapi", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const { mesReferencia, custoMedioM2Mt, desoneracao, nomeArquivo } = req.body as {
+    const { mesReferencia, custoMedioM2Mt, variacaoMensalPct, desoneracao, nomeArquivo } = req.body as {
       mesReferencia: string;
       custoMedioM2Mt: number;
+      variacaoMensalPct?: number;
       desoneracao?: string;
       nomeArquivo?: string;
     };
 
+    const escopo = await resolverEscopo();
+    const { indice, avaliacao } = await alertasEquipe.alertas.gravarIndiceSinapi(escopo.tenantId, escopo.empresaId, {
+      referencia: mesReferencia,
+      custoMedioM2Mt,
+      variacaoMensalPct,
+      desoneracao: desoneracao || "Com Desoneração",
+      nomeArquivo: nomeArquivo || "SINAPI_MT.xlsx",
+    });
+
     STORE_SINAPI_CAIXA = {
       mesReferencia,
       custoMedioM2Mt,
-      desoneracao: desoneracao || "Com Desoneração",
-      nomeArquivo: nomeArquivo || "SINAPI_MT.xlsx",
-      cadastradoEm: new Date().toISOString(),
+      desoneracao: indice.desoneracao,
+      nomeArquivo: indice.nomeArquivo,
+      cadastradoEm: indice.atualizadoEm,
     };
 
-    return reply.send({ ok: true, sinapi: STORE_SINAPI_CAIXA });
+    return reply.send({ ok: true, sinapi: STORE_SINAPI_CAIXA, avaliacaoAlertas: avaliacao });
   });
 
   app.get("/api/construtora/indices/monitor-commodities", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
+    const escopo = await resolverEscopo();
     const incc = await obterDadosInccBacen();
+    if (
+      incc.status === "DISPONÍVEL" &&
+      typeof incc.valorMensalPct === "number" &&
+      typeof incc.acumulado12mPct === "number" &&
+      incc.dataReferencia
+    ) {
+      await alertasEquipe.alertas.gravarIndiceIncc(escopo.tenantId, escopo.empresaId, {
+        referencia: incc.dataReferencia,
+        variacaoMensalPct: incc.valorMensalPct,
+        acumulado12mPct: incc.acumulado12mPct,
+        fonte: incc.fonte,
+      });
+    }
+    const gravados = await alertasEquipe.alertas.lerIndices(escopo.tenantId, escopo.empresaId);
+    const cubBanco = gravados.cubMt;
+    const sinapiBanco = gravados.sinapi;
 
-    const cubMt = STORE_CUB_MT
+    const cubMt = cubBanco
       ? {
           status: "DISPONÍVEL" as const,
-          padraoR1NormalM2: STORE_CUB_MT.padraoR1NormalM2,
-          padraoR1AltoM2: STORE_CUB_MT.padraoR1AltoM2,
-          variacaoMensal: `${STORE_CUB_MT.variacaoMensalPct >= 0 ? "+" : ""}${STORE_CUB_MT.variacaoMensalPct.toFixed(2)}%`,
-          mesReferencia: STORE_CUB_MT.mesReferencia,
-          descricao: "Custo Unitário Básico Sinduscon Mato Grosso (R$/m²) cadastrado pela equipe de engenharia.",
+          padraoR1NormalM2: cubBanco.padraoR1NormalM2,
+          padraoR1AltoM2: cubBanco.padraoR1AltoM2,
+          variacaoMensal: `${cubBanco.variacaoMensalPct >= 0 ? "+" : ""}${cubBanco.variacaoMensalPct.toFixed(2)}%`,
+          mesReferencia: cubBanco.referencia,
+          descricao: "Custo Unitário Básico Sinduscon Mato Grosso (R$/m²) gravado em banco pela equipe de engenharia.",
         }
       : {
           status: "INDISPONÍVEL" as const,
@@ -1243,13 +1081,13 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
           descricao: "CUB-MT pendente de cadastro manual pela equipe para o mês vigente.",
         };
 
-    const sinapi = STORE_SINAPI_CAIXA
+    const sinapi = sinapiBanco
       ? {
           status: "DISPONÍVEL" as const,
-          custoMedioM2Mt: STORE_SINAPI_CAIXA.custoMedioM2Mt,
-          desoneracao: STORE_SINAPI_CAIXA.desoneracao,
-          tabelaMesRef: STORE_SINAPI_CAIXA.mesReferencia,
-          arquivoOrigem: STORE_SINAPI_CAIXA.nomeArquivo,
+          custoMedioM2Mt: sinapiBanco.custoMedioM2Mt,
+          desoneracao: sinapiBanco.desoneracao,
+          tabelaMesRef: sinapiBanco.referencia,
+          arquivoOrigem: sinapiBanco.fonte,
         }
       : {
           status: "INDISPONÍVEL" as const,
@@ -1419,38 +1257,58 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   // 12. ERP FISCAL: Cofre de Certificado Digital A1 PKCS#12
   // -------------------------------------------------------------------------
-  const STORE_CERTIFICADO_A1 = {
-    temCertificadoInstalado: true,
-    razaoSocial: "CASA NOVA IMOVEIS E CONSTRUTORA LTDA",
-    cnpj: "31.442.890/0001-92",
-    autoridadeCertificadora: "ICP-Brasil / Certisign Multipla A1",
-    dataEmissao: "10/01/2026",
-    dataValidade: "10/01/2027",
-    diasRestantesValidade: 327,
-    status: "ativo_operacional",
-    servicosHabilitados: [
-      "NF-e Modelo 55 (Construtora)",
-      "NFS-e Tangará da Serra (Imobiliária)",
-      "NFC-e Modelo 65 (Ótica/Barbearia)",
-    ],
-  };
-
   app.get("/api/erp/fiscal/cofre-a1", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
+    const escopo = await resolverEscopo();
+    const fonte = await alertasEquipe.alertas.lerCertificado(escopo.tenantId, escopo.empresaId);
+    const cert = fonte.certificado;
     return reply.send({
       ok: true,
-      cofreSeguro: "Criptografia AES-256 em repouso no Google Cloud Secret Manager",
-      certificado: STORE_CERTIFICADO_A1,
+      cofreSeguro: "Cofre AES-256-GCM (certificado_icp)",
+      situacao: fonte.situacao,
+      origem: fonte.origem,
+      certificado: cert
+        ? {
+            temCertificadoInstalado: true,
+            razaoSocial: cert.titular,
+            cnpj: cert.documentoTitular,
+            autoridadeCertificadora: cert.emissor,
+            dataEmissao: cert.validoDe ?? null,
+            dataValidade: cert.validoAte,
+            diasRestantesValidade: cert.diasParaVencer,
+            status: fonte.situacao,
+          }
+        : {
+            temCertificadoInstalado: false,
+            razaoSocial: null,
+            cnpj: null,
+            autoridadeCertificadora: null,
+            dataEmissao: null,
+            dataValidade: null,
+            diasRestantesValidade: null,
+            status: "ausente",
+          },
     });
   });
 
   app.post("/api/erp/fiscal/cofre-a1/testar", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
+    const escopo = await resolverEscopo();
+    const fonte = await alertasEquipe.alertas.lerCertificado(escopo.tenantId, escopo.empresaId);
+    const avaliacao = await alertasEquipe.alertas.avaliar(escopo.tenantId, escopo.empresaId, "cofre-a1");
+    const utilizavel = fonte.situacao === "valido" || fonte.situacao === "vencendo";
     return reply.send({
       ok: true,
-      comunicacaoSefazMt: "CONEXÃO COM SEFAZ-MT ATIVA E HOMOLOGADA",
-      latenciaSefazMs: 145,
-      assinaturaDigitalXml: "Assinatura digital RSA-SHA256 testada e validada com sucesso pelo certificado A1.",
+      situacaoCertificado: fonte.situacao,
+      utilizavel,
+      diasParaVencer: fonte.certificado?.diasParaVencer ?? null,
+      validoAte: fonte.certificado?.validoAte ?? null,
+      comunicacaoSefazMt: utilizavel
+        ? "CERTIFICADO A1 VÁLIDO NO COFRE FISCAL"
+        : fonte.situacao === "vencido"
+          ? "CERTIFICADO A1 VENCIDO NO COFRE FISCAL"
+          : "CERTIFICADO A1 AUSENTE NO COFRE FISCAL",
+      avaliacaoAlertas: avaliacao,
     });
   });
 
@@ -2135,195 +1993,6 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
           inadimplenciaPct: "Ticket Médio R$ 462k",
         },
       ],
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // 18. CENTRAL DE ALERTAS ATIVOS VIA WHATSAPP (CASITO / WAHA) PARA GESTORES
-  // -------------------------------------------------------------------------
-  app.get("/api/alertas-waha/painel", async (_req, reply) => {
-    return reply.send({
-      ok: true,
-      servidorWaha: {
-        url: WAHA_URL_ALERTAS_GCP,
-        sessao: WAHA_SESSAO_ALERTAS_GCP,
-        statusConexao: "CONECTADO_TEMPO_REAL",
-        motorSentinela: "Casito Active Alert Engine v5.0 (Zero-Delay Webhook & Cron)",
-      },
-      resumo: {
-        totalAlertasDisparados: STORE_HISTORICO_ALERTAS_WAHA.length,
-        regrasAtivas: STORE_REGRAS_ALERTAS_WAHA.filter((r) => r.ativo).length,
-        tempoMedioEntregaSegundos: 1.4,
-      },
-      regrasGatilho: STORE_REGRAS_ALERTAS_WAHA,
-      historicoAlertas: STORE_HISTORICO_ALERTAS_WAHA,
-    });
-  });
-
-  app.post("/api/alertas-waha/disparar", async (req, reply) => {
-    const b = req.body as {
-      categoria?: CategoriaAlertaWaha;
-      severidade?: "critica" | "alta" | "preventiva";
-      moduloOrigem?: string;
-      tituloEvento?: string;
-      detalheTecnico?: string;
-      acaoRecomendada?: string;
-      telefoneCustom?: string;
-      gestorCustom?: string;
-    };
-
-    const categoria = b.categoria || "CERTIFICADO_A1_VENCIMENTO";
-    const mapaPadrao: Record<
-      CategoriaAlertaWaha,
-      { modulo: string; titulo: string; detalhe: string; acao: string; sev: "critica" | "alta" | "preventiva" }
-    > = {
-      CERTIFICADO_A1_VENCIMENTO: {
-        modulo: "ERP Fiscal — Cofre Certificado A1",
-        titulo: "Alerta Crítico: Vencimento de Certificado Digital A1 em Janela de Renovação",
-        detalhe:
-          "O Certificado Digital ICP-Brasil A1 (CASA NOVA IMOVEIS E CONSTRUTORA LTDA • CNPJ 31.442.890/0001-92) entrou no limiar de alerta de expiração para emissão de NF-e 55, NFS-e Tangará e NFC-e 65.",
-        acao: "Emitir novo arquivo .PFX junto à Autoridade Certificadora e atualizar o Cofre AES-256 em /plataforma/cofre-a1-auditoria.",
-        sev: "critica",
-      },
-      OSCILACAO_INCC_SINAPI_COMMODITIES: {
-        modulo: "Construtora — Monitor INCC, CUB-MT & SINAPI",
-        titulo: "Alerta de Oscilação: Alta Crítica no INCC-DI / SINAPI-MT e Aço CA-50",
-        detalhe:
-          "Detectada variação acima do teto parametrizado: INCC-DI avançou +0,68% no mês e Vergalhão CA-50 subiu +2,90% nos distribuidores de Mato Grosso.",
-        acao: "Acionar compra programada de aço e atualizar fator de reajuste das parcelas de obras em andamento.",
-        sev: "alta",
-      },
-      PEDIDO_TITULAR_LGPD: {
-        modulo: "Compliance LGPD — Canal do Titular",
-        titulo: "Alerta DPO: Novo Requerimento Formal de Titular de Dados (Art. 18 LGPD)",
-        detalhe:
-          "Novo protocolo de direito do titular registrado na plataforma com prazo legal improrrogável de 15 dias perante a ANPD.",
-        acao: "Acessar /plataforma/ia-governanca-lgpd, autenticar titular e expedir relatório assinado com hash SHA-256.",
-        sev: "critica",
-      },
-      GUARDRAIL_CONTRATO_BLOQUEIO: {
-        modulo: "Central de Minutas & Guardrails IA",
-        titulo: "Alerta Jurídico: Minuta Bloqueada por Ausência de Outorga Conjugal (Art. 1.647 CC)",
-        detalhe:
-          "O motor de Guardrails impediu a liberação de assinatura de contrato de compra e venda sem anuência formal do cônjuge.",
-        acao: "Solicitar certidão de casamento atualizada e assinatura conjunta na pasta do cliente.",
-        sev: "alta",
-      },
-    };
-
-    const padrao = mapaPadrao[categoria];
-    const alerta = await dispararAlertaAtivoWahaGestores({
-      categoria,
-      severidade: b.severidade || padrao.sev,
-      moduloOrigem: b.moduloOrigem || padrao.modulo,
-      tituloEvento: b.tituloEvento || padrao.titulo,
-      detalheTecnico: b.detalheTecnico || padrao.detalhe,
-      acaoRecomendada: b.acaoRecomendada || padrao.acao,
-      telefoneCustom: b.telefoneCustom,
-      gestorCustom: b.gestorCustom,
-    });
-
-    return reply.send({
-      ok: true,
-      alertaDisparado: alerta,
-    });
-  });
-
-  app.post("/api/alertas-waha/regras/atualizar", async (req, reply) => {
-    const b = req.body as {
-      regraId: string;
-      valorLimiarNumerico?: number;
-      telefoneWhatsApp?: string;
-      ativo?: boolean;
-    };
-
-    const regra = STORE_REGRAS_ALERTAS_WAHA.find((r) => r.id === b.regraId);
-    if (!regra) {
-      return reply.status(404).send({ ok: false, erro: "Regra de alerta não encontrada." });
-    }
-
-    if (typeof b.valorLimiarNumerico === "number") {
-      regra.valorLimiarNumerico = b.valorLimiarNumerico;
-    }
-    if (b.telefoneWhatsApp) {
-      regra.telefoneWhatsApp = b.telefoneWhatsApp;
-      regra.chatIdWaha = `${b.telefoneWhatsApp.replace(/\D/g, "")}@c.us`;
-    }
-    if (typeof b.ativo === "boolean") {
-      regra.ativo = b.ativo;
-    }
-
-    return reply.send({
-      ok: true,
-      regraAtualizada: regra,
-    });
-  });
-
-  app.post("/api/erp/fiscal/cofre-a1/verificar-vencimento-waha", async (req, reply) => {
-    const b = (req.body || {}) as { diasRestantesSimulados?: number; telefoneGestor?: string };
-    const dias =
-      typeof b.diasRestantesSimulados === "number"
-        ? b.diasRestantesSimulados
-        : STORE_CERTIFICADO_A1.diasRestantesValidade;
-
-    STORE_CERTIFICADO_A1.diasRestantesValidade = dias;
-
-    const severidade: "critica" | "alta" | "preventiva" = dias <= 15 ? "critica" : dias <= 30 ? "alta" : "preventiva";
-
-    const alerta = await dispararAlertaAtivoWahaGestores({
-      categoria: "CERTIFICADO_A1_VENCIMENTO",
-      severidade,
-      moduloOrigem: "ERP Fiscal — Cofre Certificado Digital A1",
-      tituloEvento:
-        dias <= 30
-          ? `URGENTE: Certificado Digital A1 expira em ${dias} dias (${STORE_CERTIFICADO_A1.cnpj})`
-          : `Verificação Ativa do Certificado A1: ${dias} dias restantes (${STORE_CERTIFICADO_A1.cnpj})`,
-      detalheTecnico: `Razão Social: ${STORE_CERTIFICADO_A1.razaoSocial} • AC: ${STORE_CERTIFICADO_A1.autoridadeCertificadora} • Validade: ${STORE_CERTIFICADO_A1.dataValidade} (${dias} dias restantes). Serviços dependentes: ${STORE_CERTIFICADO_A1.servicosHabilitados.join(", ")}.`,
-      acaoRecomendada:
-        dias <= 30
-          ? "Providenciar renovação imediata do Certificado ICP-Brasil A1 e upload no Cofre AES-256 para evitar parada de emissão de NF-e/NFS-e/NFC-e."
-          : "Certificado A1 regular e sincronizado com a SEFAZ-MT. Próximo alerta automático agendado para a janela de 30 dias.",
-      telefoneCustom: b.telefoneGestor,
-    });
-
-    return reply.send({
-      ok: true,
-      certificado: STORE_CERTIFICADO_A1,
-      alertaWahaDisparado: alerta,
-    });
-  });
-
-  app.post("/api/construtora/indices/simular-oscilacao-waha", async (req, reply) => {
-    const b = (req.body || {}) as {
-      indicadorOuInsumo?: string;
-      variacaoDetectadaPct?: number;
-      novoPrecoOuIndice?: string;
-      telefoneGestor?: string;
-    };
-
-    const item = b.indicadorOuInsumo || "INCC-DI FGV / Aço CA-50 10.0mm";
-    const variacao = typeof b.variacaoDetectadaPct === "number" ? b.variacaoDetectadaPct : 2.45;
-    const novoValor = b.novoPrecoOuIndice || "+0,72% no mês (R$ 7,89/kg no Aço CA-50)";
-
-    const alerta = await dispararAlertaAtivoWahaGestores({
-      categoria: "OSCILACAO_INCC_SINAPI_COMMODITIES",
-      severidade: variacao >= 2.0 ? "critica" : "alta",
-      moduloOrigem: "Construtora — Monitor INCC, CUB-MT, SINAPI & Commodities",
-      tituloEvento: `Oscilação Crítica Detectada: ${item} (+${variacao.toFixed(2)}%)`,
-      detalheTecnico: `O monitoramento automático de custos da Construtora detectou variação de +${variacao.toFixed(2)}% em ${item} (${novoValor}), ultrapassando o gatilho de proteção orçamentária (+1,50%). Impacto estimado nas 4 obras de Tangará da Serra: R$ 48.200,00 se não houver trava de lote.`,
-      acaoRecomendada:
-        "Bloquear tabela atual com fornecedores homologados em MT, recalcular DIFAL SEFAZ-MT e aplicar repasse contratual INCC/CUB-MT.",
-      telefoneCustom: b.telefoneGestor,
-    });
-
-    return reply.send({
-      ok: true,
-      oscilacaoProcessada: {
-        indicadorOuInsumo: item,
-        variacaoDetectadaPct: variacao,
-        novoPrecoOuIndice: novoValor,
-      },
-      alertaWahaDisparado: alerta,
     });
   });
 
@@ -3430,7 +3099,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       valorCedulas: 18450.0,
       valorMoedas: 320.0,
       valorTotal: 18770.0,
-      responsavelConferencia: "Rodrigo Ribeiro Gonçalves",
+      responsavelConferencia: "Diretoria Financeira Casa Nova",
       statusCustodia: "CREDITADO_EM_CONTA",
       criadoEm: "2026-11-18T10:40:00Z",
     },
@@ -3497,7 +3166,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         valorCedulas: ced,
         valorMoedas: moe,
         valorTotal: Number((ced + moe).toFixed(2)),
-        responsavelConferencia: "Rodrigo Ribeiro Gonçalves",
+        responsavelConferencia: "Diretoria Financeira Casa Nova",
         statusCustodia: "LACRADO_AGUARDANDO_COLETA",
         criadoEm: new Date().toISOString(),
       };

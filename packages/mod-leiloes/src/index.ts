@@ -1586,6 +1586,22 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
             ),
           ),
         ),
+      ultimosAlertas: procedimentoComPermissao("integracoes.ler")
+        .input(entradaMercado.extend({ limite: z.number().int().min(1).max(50).default(10) }))
+        .query(async ({ ctx, input }) =>
+          servicoAvisos().ultimosAlertas(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site), input.limite),
+        ),
+      avaliarAlertas: procedimentoComPermissao("integracoes.verificar")
+        .input(entradaMercado.extend({ confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) =>
+          comErro(async () =>
+            servicoAvisos().avaliarAlertas(
+              ctx.tenantId,
+              await mercadoEmpresa(ctx.tenantId, input.site),
+              ctx.usuarioId ?? "equipe",
+            ),
+          ),
+        ),
     }),
     cadastroInicial: router({
       listar: procedimentoComPermissao("pessoas.ler")

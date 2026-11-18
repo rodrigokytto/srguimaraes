@@ -14,7 +14,7 @@ export function canalLembretesAluguel() {
   const numero = process.env.PORTAL_WHATSAPP_META_PHONE_ID;
   const versao = process.env.PORTAL_WHATSAPP_META_GRAPH_VERSION;
   const wahaUrl = (process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app").replace(/\/$/, "");
-  const wahaChave = process.env.WAHA_CHAVE || "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811";
+  const wahaChave = process.env.WAHA_CHAVE || "";
   const wahaSessao = process.env.WAHA_SESSAO || "casanova";
 
   return async (telefone: string, dia: DiaLembrete, parametros: string[]) => {

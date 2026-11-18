@@ -1,4 +1,15 @@
-import { BellRing, CheckCircle2, Circle, Link2, QrCode, Save, Send, Smartphone } from "lucide-react";
+import {
+  Activity,
+  BellRing,
+  CheckCircle2,
+  Circle,
+  Link2,
+  QrCode,
+  Save,
+  Send,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
@@ -10,12 +21,18 @@ import "./mercado-diario.css";
 
 /*
  * Avisos à equipe, configurados aqui: e-mails e WhatsApps da equipe, SMTP, servidor WAHA (pareamento do
- * aparelho por QR code ou código) e a chave geral. Chave do WAHA e senha do SMTP são só de escrita: depois de
- * salvas, a tela só mostra "guardada". WhatsApp pelo WAHA é só para a equipe, nunca para cliente.
+ * aparelho por QR code ou código), regras de alertas operacionais (Certificado A1 do cofre fiscal, índices
+ * de construção gravados em banco e pedidos LGPD gravados em banco) e a chave geral. Chave do WAHA e senha
+ * do SMTP são só de escrita: depois de salvas, a tela só mostra "guardada". WhatsApp pelo WAHA é só para
+ * destinatários cadastrados da equipe, nunca para cliente, sem número ou texto livres e sem dados pessoais.
  */
 
 type Visao = Awaited<ReturnType<typeof api.leiloes.mercado.avisos.consultar.query>>;
 type Waha = Awaited<ReturnType<typeof api.leiloes.mercado.avisos.waha.mutate>>;
+type RespostaUltimosAlertas = Awaited<ReturnType<typeof api.leiloes.mercado.avisos.ultimosAlertas.query>>;
+type AlertaRegistrado = RespostaUltimosAlertas["itens"][number];
+type AvaliacaoAlertas = Awaited<ReturnType<typeof api.leiloes.mercado.avisos.avaliarAlertas.mutate>>;
+
 const lista = (s: string) =>
   s
     .split(/[\n,;]+/)
@@ -35,7 +52,25 @@ const STATUS: Record<string, string> = {
 };
 const traduzir = (s: string) => STATUS[s] ?? "Situação desconhecida no servidor";
 
+const ROTULO_CATEGORIA: Record<AlertaRegistrado["categoria"], string> = {
+  certificado_a1: "Certificado A1 (Cofre Fiscal)",
+  indices_construcao: "Índices de construção (Banco)",
+  pedido_lgpd: "Pedido LGPD (Banco)",
+};
+
+const ROTULO_ENTREGA: Record<AlertaRegistrado["statusEntrega"], { texto: string; classe: string }> = {
+  entregue: { texto: "Entregue (confirmado pelo WAHA)", classe: "validada" },
+  falhou: { texto: "Entrega não confirmada", classe: "falha" },
+  desligado: { texto: "Registrado (avisos desligados)", classe: "pendente" },
+  sem_canal: { texto: "Registrado (sem canal pronto)", classe: "pendente" },
+};
+
 function Formulario({ v, aoSalvar }: { v: Visao; aoSalvar: (n: Visao) => void }) {
+  const regras = v.regrasAlertas ?? {
+    certificadoA1: { ativo: true, diasAntecedencia: 30 },
+    indicesConstrucao: { ativo: true, limiarVariacaoPct: 0.5 },
+    pedidosLgpd: { ativo: true, diasPrazoAlerta: 15 },
+  };
   const [emails, setEmails] = useState(v.emails.join("\n")),
     [numeros, setNumeros] = useState(v.whatsapp.join("\n")),
     [usarSmtp, setUsarSmtp] = useState(!!v.smtp),
@@ -47,6 +82,12 @@ function Formulario({ v, aoSalvar }: { v: Visao; aoSalvar: (n: Visao) => void })
     [url, setUrl] = useState(v.waha?.url ?? ""),
     [sessao, setSessao] = useState(v.waha?.sessao ?? "default"),
     [chave, setChave] = useState(""),
+    [certAtivo, setCertAtivo] = useState(regras.certificadoA1.ativo),
+    [certDias, setCertDias] = useState(String(regras.certificadoA1.diasAntecedencia)),
+    [indAtivo, setIndAtivo] = useState(regras.indicesConstrucao.ativo),
+    [indLimiar, setIndLimiar] = useState(String(regras.indicesConstrucao.limiarVariacaoPct)),
+    [lgpdAtivo, setLgpdAtivo] = useState(regras.pedidosLgpd.ativo),
+    [lgpdDias, setLgpdDias] = useState(String(regras.pedidosLgpd.diasPrazoAlerta)),
     [ocupado, setOcupado] = useState(false),
     [erro, setErro] = useState("");
   const salvar = async (e: FormEvent) => {
@@ -70,6 +111,20 @@ function Formulario({ v, aoSalvar }: { v: Visao; aoSalvar: (n: Visao) => void })
             : null,
           // Sem endereço, o WhatsApp fica desligado; com endereço, vale o servidor informado.
           waha: url.trim() ? { url: url.trim(), sessao: sessao.trim() || "default", chave: chave || undefined } : null,
+          regrasAlertas: {
+            certificadoA1: {
+              ativo: certAtivo,
+              diasAntecedencia: Math.max(1, Math.min(90, Math.round(Number(certDias) || 30))),
+            },
+            indicesConstrucao: {
+              ativo: indAtivo,
+              limiarVariacaoPct: Math.max(0.05, Math.min(50, Number(String(indLimiar).replace(",", ".")) || 0.5)),
+            },
+            pedidosLgpd: {
+              ativo: lgpdAtivo,
+              diasPrazoAlerta: Math.max(1, Math.min(15, Math.round(Number(lgpdDias) || 15))),
+            },
+          },
         },
       });
       setSenha("");
@@ -126,6 +181,52 @@ function Formulario({ v, aoSalvar }: { v: Visao; aoSalvar: (n: Visao) => void })
             </label>
           </>
         )}
+      </fieldset>
+      <fieldset>
+        <legend>Regras de alertas operacionais da equipe (fontes reais)</legend>
+        <p className="grupo-ajuda inteiro">
+          Os alertas operacionais usam apenas os destinatários da equipe cadastrados no passo 1, sem número ou texto
+          livres e sem dados pessoais na mensagem. O status só fica como entregue quando o WAHA confirma a entrega.
+        </p>
+        <label className="avisos-check">
+          <input type="checkbox" checked={certAtivo} onChange={(e) => setCertAtivo(e.target.checked)} /> Alertar
+          vencimento real do Certificado Digital A1 (lido do cofre fiscal)
+        </label>
+        <label>
+          Antecedência do alerta do Certificado A1 (dias)
+          <input
+            inputMode="numeric"
+            value={certDias}
+            onChange={(e) => setCertDias(e.target.value)}
+            disabled={!certAtivo}
+          />
+        </label>
+        <label className="avisos-check">
+          <input type="checkbox" checked={indAtivo} onChange={(e) => setIndAtivo(e.target.checked)} /> Alertar oscilação
+          dos índices de construção gravados em banco (INCC BACEN SGS 189, CUB-MT e SINAPI)
+        </label>
+        <label>
+          Limiar de variação mensal dos índices (%)
+          <input
+            inputMode="decimal"
+            value={indLimiar}
+            onChange={(e) => setIndLimiar(e.target.value)}
+            disabled={!indAtivo}
+          />
+        </label>
+        <label className="avisos-check">
+          <input type="checkbox" checked={lgpdAtivo} onChange={(e) => setLgpdAtivo(e.target.checked)} /> Alertar pedidos
+          LGPD em aberto gravados em banco (somente protocolo, sem dados pessoais)
+        </label>
+        <label>
+          Prazo legal de alerta LGPD (dias)
+          <input
+            inputMode="numeric"
+            value={lgpdDias}
+            onChange={(e) => setLgpdDias(e.target.value)}
+            disabled={!lgpdAtivo}
+          />
+        </label>
       </fieldset>
       <fieldset>
         <legend>E-mail que envia (opcional)</legend>
@@ -296,9 +397,16 @@ export function AvisosEquipe() {
     () => (pode ? api.leiloes.mercado.avisos.consultar.query({ site: SITE }) : Promise.resolve(null)),
     [pode],
   );
+  const rAlertas = useCarregar(
+    () => (pode ? api.leiloes.mercado.avisos.ultimosAlertas.query({ site: SITE, limite: 10 }) : Promise.resolve(null)),
+    [pode],
+  );
   const [v, setV] = useState<Visao | null>(null),
+    [alertas, setAlertas] = useState<AlertaRegistrado[]>([]),
+    [avaliacao, setAvaliacao] = useState<AvaliacaoAlertas | null>(null),
     [confirmar, setConfirmar] = useState(false),
     [ocupado, setOcupado] = useState(false),
+    [avaliando, setAvaliando] = useState(false),
     [erro, setErro] = useState(""),
     [resultado, setResultado] = useState(""),
     [testeOk, setTesteOk] = useState(false);
@@ -309,6 +417,9 @@ export function AvisosEquipe() {
   useEffect(() => {
     if (r.dados) setV(r.dados);
   }, [r.dados]);
+  useEffect(() => {
+    if (rAlertas.dados) setAlertas(rAlertas.dados.itens);
+  }, [rAlertas.dados]);
   if (!pode) return null;
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!v) return <Carregando texto="Lendo a configuração dos avisos…" />;
@@ -342,6 +453,19 @@ export function AvisosEquipe() {
       setOcupado(false);
     }
   };
+  const avaliarFontes = async () => {
+    setErro("");
+    setAvaliando(true);
+    try {
+      const res = await api.leiloes.mercado.avisos.avaliarAlertas.mutate({ site: SITE, confirmado: true });
+      setAvaliacao(res);
+      setAlertas(res.ultimosAlertas);
+    } catch (x) {
+      setErro(mensagemErro(x));
+    } finally {
+      setAvaliando(false);
+    }
+  };
   const semCanal = !v.canaisProntos.length;
   const passos = [
     { feito: v.emails.length + v.whatsapp.length > 0, texto: "Quem recebe: números e e-mails da equipe", ancora: 1 },
@@ -368,7 +492,9 @@ export function AvisosEquipe() {
         </span>
       </div>
       <p className="grupo-ajuda">
-        Resumo diário do mercado e alertas das fontes, enviados só para a equipe (nunca para clientes). Canais prontos:{" "}
+        Resumo diário do mercado e alertas operacionais (Certificado A1 do cofre fiscal, índices de construção e pedidos
+        LGPD gravados em banco), enviados só para a equipe cadastrada (nunca para clientes, sem texto livre e sem dados
+        pessoais). Canais prontos:{" "}
         <strong>
           {v.canaisProntos.length
             ? v.canaisProntos.map((c) => (c === "email" ? "e-mail" : "WhatsApp")).join(" e ")
@@ -456,7 +582,8 @@ export function AvisosEquipe() {
         {confirmar && !v.ligado && (
           <div className="coletas-confirmacao">
             <p>
-              Ao ligar, o resumo das 6h20 e os alertas das fontes passam a ser enviados todo dia para os canais prontos.
+              Ao ligar, o resumo das 6h20 e os alertas operacionais passam a ser enviados para os destinatários
+              cadastrados da equipe nos canais prontos.
             </p>
             <div className="grupo-acoes">
               <button type="button" className="plat-botao" disabled={ocupado || semCanal} onClick={() => ligar(true)}>
@@ -469,6 +596,148 @@ export function AvisosEquipe() {
           </div>
         )}
       </div>
+      <div className="avisos-bloco" id="avisos-passo-5">
+        <h3>5. Verificação das fontes reais e últimos alertas da equipe</h3>
+        <p className="grupo-ajuda">
+          Avalia a validade real do Certificado Digital A1 no cofre fiscal, os índices de construção gravados em banco
+          (INCC BACEN SGS 189, CUB-MT e SINAPI) e os pedidos LGPD gravados em banco. Nenhum dado pessoal é incluído nas
+          mensagens e o status só marca entregue quando o WAHA confirma o recebimento.
+        </p>
+        <div className="grupo-acoes">
+          <button type="button" className="plat-botao sec" disabled={avaliando} onClick={avaliarFontes}>
+            <Activity aria-hidden="true" /> {avaliando ? "Avaliando fontes reais…" : "Avaliar fontes reais agora"}
+          </button>
+        </div>
+        {avaliacao && (
+          <div className="avisos-ok" style={{ marginTop: 10 }}>
+            <strong>
+              Diagnóstico das fontes reais ({new Date(avaliacao.avaliadoEm).toLocaleTimeString("pt-BR")}):
+            </strong>
+            <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+              <li>
+                Certificado A1 (cofre fiscal):{" "}
+                {avaliacao.fontes.certificadoA1.situacao !== "ausente"
+                  ? `${avaliacao.fontes.certificadoA1.situacao} · ${avaliacao.fontes.certificadoA1.diasParaVencer ?? 0} dia(s) para vencer`
+                  : "ausente no cofre fiscal"}
+              </li>
+              <li>
+                Índices de construção em banco:{" "}
+                {[
+                  avaliacao.fontes.indicesConstrucao.incc
+                    ? `INCC ${avaliacao.fontes.indicesConstrucao.incc.referencia} (${avaliacao.fontes.indicesConstrucao.incc.variacaoMensalPct}%)`
+                    : null,
+                  avaliacao.fontes.indicesConstrucao.cubMt
+                    ? `CUB-MT ${avaliacao.fontes.indicesConstrucao.cubMt.referencia} (${avaliacao.fontes.indicesConstrucao.cubMt.variacaoMensalPct}%)`
+                    : null,
+                  avaliacao.fontes.indicesConstrucao.sinapi
+                    ? `SINAPI ${avaliacao.fontes.indicesConstrucao.sinapi.referencia}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "nenhum índice gravado"}
+              </li>
+              <li>
+                Pedidos LGPD em banco: {avaliacao.fontes.pedidosLgpd.emAnalise} em análise (de{" "}
+                {avaliacao.fontes.pedidosLgpd.totalGravados} gravado(s)) ·{" "}
+                {avaliacao.fontes.pedidosLgpd.protocolosEmAnalise.length
+                  ? `protocolos: ${avaliacao.fontes.pedidosLgpd.protocolosEmAnalise.map((p) => p.protocolo).join(", ")}`
+                  : "nenhum pendente"}
+              </li>
+            </ul>
+          </div>
+        )}
+        <ListaAlertasEquipe alertas={alertas} />
+      </div>
+    </section>
+  );
+}
+
+function ListaAlertasEquipe({ alertas }: { alertas: AlertaRegistrado[] }) {
+  if (!alertas.length) {
+    return (
+      <p className="grupo-ajuda" style={{ marginTop: 10 }}>
+        Nenhum alerta operacional disparado até o momento.
+      </p>
+    );
+  }
+  return (
+    <ul className="plat-linhas" style={{ listStyle: "none", margin: "12px 0 0", padding: 0 }}>
+      {alertas.map((a) => {
+        const st = ROTULO_ENTREGA[a.statusEntrega];
+        return (
+          <li
+            key={a.id}
+            className="plat-linha"
+            style={{ flexDirection: "column", alignItems: "flex-start", gap: 6, padding: "10px 12px" }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                width: "100%",
+                flexWrap: "wrap",
+                gap: 8,
+              }}
+            >
+              <strong>
+                {ROTULO_CATEGORIA[a.categoria]} · {a.titulo}
+              </strong>
+              <span className={`grupo-status ${st.classe}`}>{st.texto}</span>
+            </div>
+            <p style={{ margin: 0, fontSize: 13 }}>{a.resumo}</p>
+            <small style={{ color: "var(--p-texto3)" }}>
+              Destinatários da equipe: {a.destinatarios.length ? a.destinatarios.join(", ") : "nenhum cadastrado"} ·{" "}
+              {a.detalheEntrega} · {new Date(a.criadoEm).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })}
+            </small>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Cartão de últimos alertas operacionais da equipe exibido na tela Hoje. */
+export function CartaoUltimosAlertasEquipe() {
+  const ambiente = useAmbiente(),
+    pode = temPermissao(ambiente, "integracoes.ler");
+  const r = useCarregar(
+    () => (pode ? api.leiloes.mercado.avisos.ultimosAlertas.query({ site: SITE, limite: 5 }) : Promise.resolve(null)),
+    [pode],
+  );
+  if (!pode || !r.dados) return null;
+  const alertas = r.dados.itens;
+  return (
+    <section
+      className="grupo-cartao"
+      aria-labelledby="hoje-ultimos-alertas-equipe"
+      style={{
+        background: "#ffffff",
+        border: "1px solid var(--p-borda)",
+        borderRadius: 14,
+        padding: 18,
+      }}
+    >
+      <div
+        className="grupo-topo"
+        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}
+      >
+        <div>
+          <span className="grupo-eyebrow">Infraestrutura aprovada · Servidor Kytto (WAHA)</span>
+          <h2 id="hoje-ultimos-alertas-equipe" style={{ margin: "2px 0 0", fontSize: 17 }}>
+            <ShieldCheck aria-hidden="true" className="avisos-ico" /> Últimos alertas operacionais da equipe
+          </h2>
+        </div>
+        <Link className="plat-botao sec peq" to="/plataforma/integracoes#whatsapp-waha">
+          Configurar em Integrações
+        </Link>
+      </div>
+      <p className="grupo-ajuda" style={{ margin: "6px 0 10px" }}>
+        Validade real do Certificado A1 no cofre fiscal, índices de construção de fonte real (INCC BACEN SGS 189, CUB-MT
+        e SINAPI) e pedidos LGPD gravados em banco — enviados somente aos destinatários cadastrados da equipe, sem dados
+        pessoais e marcados como entregues apenas após confirmação do WAHA.
+      </p>
+      <ListaAlertasEquipe alertas={alertas} />
     </section>
   );
 }

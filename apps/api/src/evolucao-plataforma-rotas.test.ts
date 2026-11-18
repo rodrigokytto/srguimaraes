@@ -1,3 +1,4 @@
+import { RegistrosMemoria } from "@plataforma/db";
 import fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { registrarEvolucaoPlataformaRotas } from "./evolucao-plataforma-rotas.ts";
@@ -59,9 +60,15 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(dataCit.citacaoFormal.versao).toBe("v2026.1");
   });
 
-  it("deve gerenciar Compliance LGPD (Pedidos do Titular e Trilha de Auditoria Forense)", async () => {
+  it("deve gerenciar Compliance LGPD (Pedidos do Titular persistidos em banco e Trilha de Auditoria Forense)", async () => {
+    const tenantId = "00000000-0000-4000-8000-000000000001";
+    const empresaId = "00000000-0000-4000-8000-000000000011";
+    const repositorio = new RegistrosMemoria();
     const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app);
+    await registrarEvolucaoPlataformaRotas(app, {
+      repositorio,
+      escopoPadrao: async () => ({ tenantId, empresaId }),
+    });
 
     const resPedidos = await app.inject({
       method: "GET",
@@ -70,6 +77,30 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resPedidos.statusCode).toBe(200);
     const dataPedidos = JSON.parse(resPedidos.payload);
     expect(dataPedidos.pedidos.length).toBeGreaterThanOrEqual(1);
+
+    // Criar novo pedido LGPD e verificar que é gravado em banco e o alerta registrado não leva dados pessoais
+    const resNovo = await app.inject({
+      method: "POST",
+      url: "/api/compliance/lgpd/pedidos/novo",
+      payload: {
+        titularNome: "Maria Titular",
+        titularCpf: "000.000.001-91",
+        titularEmail: "maria@exemplo.com.br",
+        tipoDireito: "Portabilidade",
+      },
+    });
+    expect(resNovo.statusCode).toBe(200);
+    const corpoNovo = resNovo.json();
+    const protocoloCriado = corpoNovo.pedido.protocolo;
+    expect(corpoNovo.alertaEquipe.titulo).toContain(protocoloCriado);
+    expect(corpoNovo.alertaEquipe.resumo).not.toContain("Maria Titular");
+    expect(corpoNovo.alertaEquipe.resumo).not.toContain("000.000.001-91");
+    expect(corpoNovo.alertaEquipe.resumo).not.toContain("maria@exemplo.com.br");
+
+    const gravados = await repositorio.transacao(tenantId, (tx) =>
+      tx.listar<{ protocolo: string }>("lgpd_pedidos_titular", empresaId),
+    );
+    expect(gravados.some((g) => g.protocolo === protocoloCriado)).toBe(true);
 
     const resTrilha = await app.inject({
       method: "GET",
@@ -186,9 +217,15 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data2.cndEstadualSefazMt.situacao).toBe("VÁLIDA");
   });
 
-  it("deve monitorar índices e commodities de construção (INCC, CUB-MT, SINAPI)", async () => {
+  it("deve monitorar índices e commodities de construção (INCC, CUB-MT, SINAPI) e persistir em banco", async () => {
+    const tenantId = "00000000-0000-4000-8000-000000000001";
+    const empresaId = "00000000-0000-4000-8000-000000000011";
+    const repositorio = new RegistrosMemoria();
     const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app);
+    await registrarEvolucaoPlataformaRotas(app, {
+      repositorio,
+      escopoPadrao: async () => ({ tenantId, empresaId }),
+    });
 
     // 1. Cadastrar CUB-MT manualmente
     const resCub = await app.inject({
@@ -213,6 +250,12 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.indicesOficiais.cubMtSinduscon.status).toBe("DISPONÍVEL");
     expect(data.indicesOficiais.cubMtSinduscon.padraoR1NormalM2).toBe(2684.52);
     expect(data.commoditiesPrincipais.length).toBeGreaterThanOrEqual(4);
+
+    // Verificar que CUB-MT foi gravado em banco
+    const cubNoBanco = await repositorio.transacao(tenantId, (tx) =>
+      tx.obter<{ padraoR1NormalM2: number }>("indices_construcao", `${empresaId}:cub_mt`, empresaId),
+    );
+    expect(cubNoBanco?.padraoR1NormalM2).toBe(2684.52);
   });
 
   it("deve realizar auditoria de contratos de construtora e aprovação em lote", async () => {
@@ -265,9 +308,27 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.analiseGiroEstoque.alertaReposicaoLentesGiroRapido.length).toBeGreaterThan(0);
   });
 
-  it("deve gerenciar o Cofre de Certificado Digital A1 e testar comunicação SEFAZ-MT", async () => {
+  it("deve gerenciar o Cofre de Certificado Digital A1 lendo a validade real do cofre fiscal e testar comunicação SEFAZ-MT", async () => {
+    const expiraEm = new Date(Date.now() + 85 * 86_400_000).toISOString();
     const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app);
+    await registrarEvolucaoPlataformaRotas(app, {
+      escopoPadrao: async () => ({
+        tenantId: "00000000-0000-4000-8000-000000000001",
+        empresaId: "00000000-0000-4000-8000-000000000011",
+      }),
+      situacaoCertificado: async () => ({
+        situacao: "valido",
+        origem: "plataforma",
+        utilizavel: true,
+        certificado: {
+          titular: "CASA NOVA IMOBILIARIA E CONSTRUTORA LTDA",
+          documentoTitular: "31.442.890/0001-92",
+          emissor: "AC SOLUTI Multipla v5",
+          validoAte: expiraEm,
+          diasParaVencer: 85,
+        },
+      }),
+    });
 
     const resCofre = await app.inject({
       method: "GET",
@@ -277,6 +338,8 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     const dataCofre = JSON.parse(resCofre.payload);
     expect(dataCofre.certificado.temCertificadoInstalado).toBe(true);
     expect(dataCofre.certificado.cnpj).toBe("31.442.890/0001-92");
+    expect(dataCofre.certificado.diasRestantesValidade).toBe(85);
+    expect(dataCofre.situacao).toBe("valido");
 
     const resTestar = await app.inject({
       method: "POST",
@@ -284,7 +347,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     });
     expect(resTestar.statusCode).toBe(200);
     const dataTestar = JSON.parse(resTestar.payload);
-    expect(dataTestar.comunicacaoSefazMt).toContain("HOMOLOGADA");
+    expect(dataTestar.comunicacaoSefazMt).toContain("VÁLIDO NO COFRE FISCAL");
   });
 
   it("deve consultar e registrar eventos na Trilha de Auditoria do ERP", async () => {
@@ -447,61 +510,26 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resComToken.statusCode).toBe(200);
   });
 
-  it("18. Central de Alertas Ativos via WhatsApp (Casito/WAHA): Certificado A1, Oscilação INCC/SINAPI e LGPD", async () => {
+  it("garante que as antigas rotas abertas de alerta WAHA foram removidas e retornam 404", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-    const resPainel = await app.inject({
-      method: "GET",
-      url: "/api/alertas-waha/painel",
-    });
-    expect(resPainel.statusCode).toBe(200);
-    const bodyPainel = resPainel.json();
-    expect(bodyPainel.ok).toBe(true);
-    expect(bodyPainel.regrasGatilho.length).toBeGreaterThanOrEqual(4);
-    expect(bodyPainel.historicoAlertas.length).toBeGreaterThanOrEqual(3);
 
-    // 18.1 Alerta de vencimento do Certificado A1 (12 dias restantes -> severidade critica)
-    const resA1 = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/cofre-a1/verificar-vencimento-waha",
-      payload: { diasRestantesSimulados: 12, telefoneGestor: "+55 (65) 99987-1239" },
-    });
-    expect(resA1.statusCode).toBe(200);
-    const bodyA1 = resA1.json();
-    expect(bodyA1.ok).toBe(true);
-    expect(bodyA1.alertaWahaDisparado.categoria).toBe("CERTIFICADO_A1_VENCIMENTO");
-    expect(bodyA1.alertaWahaDisparado.severidade).toBe("critica");
-    expect(bodyA1.alertaWahaDisparado.chatIdWaha).toBe("5565999871239@c.us");
+    const rotasRemovidas: Array<{ method: "GET" | "POST"; url: string }> = [
+      { method: "GET", url: "/api/alertas-waha/painel" },
+      { method: "POST", url: "/api/alertas-waha/disparar" },
+      { method: "POST", url: "/api/alertas-waha/regras/atualizar" },
+      { method: "POST", url: "/api/erp/fiscal/cofre-a1/verificar-vencimento-waha" },
+      { method: "POST", url: "/api/construtora/indices/simular-oscilacao-waha" },
+    ];
 
-    // 18.2 Alerta de oscilação crítica do INCC / SINAPI / Commodities
-    const resOsc = await app.inject({
-      method: "POST",
-      url: "/api/construtora/indices/simular-oscilacao-waha",
-      payload: {
-        indicadorOuInsumo: "INCC-DI FGV & Aço CA-50 10mm",
-        variacaoDetectadaPct: 2.85,
-        novoPrecoOuIndice: "+0,81% mês / R$ 7,95 kg",
-      },
-    });
-    expect(resOsc.statusCode).toBe(200);
-    const bodyOsc = resOsc.json();
-    expect(bodyOsc.ok).toBe(true);
-    expect(bodyOsc.alertaWahaDisparado.categoria).toBe("OSCILACAO_INCC_SINAPI_COMMODITIES");
-    expect(bodyOsc.alertaWahaDisparado.severidade).toBe("critica");
-
-    // 18.3 Atualização de limiar de regra de alerta WAHA
-    const resRegra = await app.inject({
-      method: "POST",
-      url: "/api/alertas-waha/regras/atualizar",
-      payload: {
-        regraId: "regra-a1-fiscal",
-        valorLimiarNumerico: 20,
-        telefoneWhatsApp: "+55 (65) 99987-1239",
-        ativo: true,
-      },
-    });
-    expect(resRegra.statusCode).toBe(200);
-    expect(resRegra.json().regraAtualizada.valorLimiarNumerico).toBe(20);
+    for (const rota of rotasRemovidas) {
+      const res = await app.inject({
+        method: rota.method,
+        url: rota.url,
+        payload: rota.method === "POST" ? {} : undefined,
+      });
+      expect(res.statusCode, `A rota ${rota.method} ${rota.url} não deve existir`).toBe(404);
+    }
   });
 
   it("deve consultar o Quadro do Dia (visao=despacho), criar OS, atualizar etapa e despachar viatura", async () => {

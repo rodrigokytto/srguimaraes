@@ -60,12 +60,8 @@ export class WahaCliente {
         process.env.WAHA_CONTROL_URL ||
         "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app"
       ).replace(/\/$/, ""),
-      apiKey:
-        config?.apiKey || process.env.WAHA_CHAVE || "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811",
-      bridgeSecret:
-        config?.bridgeSecret ||
-        process.env.WAHA_CONTROL_BRIDGE_SECRET ||
-        "casanova_kytto_bridge_secret_996604681_kytto_2026",
+      apiKey: config?.apiKey || process.env.WAHA_CHAVE || "",
+      bridgeSecret: config?.bridgeSecret || process.env.WAHA_CONTROL_BRIDGE_SECRET || "",
       sessaoPadrao: config?.sessaoPadrao || process.env.WAHA_SESSAO || "casanova",
       webhookUrl:
         config?.webhookUrl ||

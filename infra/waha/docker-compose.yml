@@ -6,7 +6,7 @@ services:
     environment:
       - WAHA_WORKER_ID=casanova-waha-dev
       - WAHA_PRINT_QR=false
-      - WAHA_API_KEY=sha512:casanova_waha_super_secret_api_key_8d771e61f62038afddb0e499461e4014
+      - WAHA_API_KEY=${WAHA_API_KEY:-}
       - WAHA_DASHBOARD_ENABLED=false
       - WAHA_EVENTS_DOWNLOAD_MEDIA=true
       - WHATSAPP_FILES_FOLDER=/app/.sessions/files

@@ -27,6 +27,7 @@ import {
   type AppRouter,
   appRouter,
   automacao,
+  avisosEquipe,
   canais,
   catalogoModulos,
   conexaoPostgres,
@@ -798,7 +799,19 @@ await registrarRotasPendenciasImobiliaria(app, {
     },
   ],
 });
-await registrarEvolucaoPlataformaRotas(app, { sessaoEquipe: sessaoVigente });
+await registrarEvolucaoPlataformaRotas(app, {
+  sessaoEquipe: sessaoVigente,
+  repositorio: registros("leiloes"),
+  alertasEquipe: avisosEquipe,
+  situacaoCertificado: async (tenant) => (documentos.certificados ? documentos.certificados.situacao(tenant) : null),
+  escopoPadrao: async () => {
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    return {
+      tenantId: site?.tenantId ?? "00000000-0000-4000-8000-000000000001",
+      empresaId: site?.empresaId ?? "00000000-0000-4000-8000-000000000011",
+    };
+  },
+});
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {

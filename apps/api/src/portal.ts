@@ -237,8 +237,7 @@ export const STORE_CADASTROS_CLIENTES_CASITO = new Map<string, any>();
 export const STORE_CONVERSAS_WHATSAPP = new Map<string, ConversaWhatsAppOficial>();
 
 export const WAHA_URL_GCP = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
-export const WAHA_CHAVE_GCP =
-  process.env.WAHA_CHAVE || "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811";
+export const WAHA_CHAVE_GCP = process.env.WAHA_CHAVE || "";
 export const WAHA_SESSAO_GCP = process.env.WAHA_SESSAO || "casanova";
 
 export async function despacharMensagemWahaComProtecaoMeta(
