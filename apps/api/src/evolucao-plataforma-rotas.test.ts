@@ -371,7 +371,6 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(dataPerg.sqlAuditadoReadOnly).toContain("SELECT");
   });
 
-<<<<<<< HEAD
   it("deve bloquear acesso sem sessão quando configurada sessaoEquipe e liberar com token válido", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app, {
@@ -398,7 +397,8 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       headers: { authorization: "Bearer token-valido" },
     });
     expect(resComToken.statusCode).toBe(200);
-=======
+  });
+
   it("18. Central de Alertas Ativos via WhatsApp (Casito/WAHA): Certificado A1, Oscilação INCC/SINAPI e LGPD", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
@@ -454,6 +454,5 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     });
     expect(resRegra.statusCode).toBe(200);
     expect(resRegra.json().regraAtualizada.valorLimiarNumerico).toBe(20);
->>>>>>> ff0b703f (feat(alertas-waha): alertas ativos via whatsapp casito para certificado a1, incc/sinapi e lgpd)
   });
 });
