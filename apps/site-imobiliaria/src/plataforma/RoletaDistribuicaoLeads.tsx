@@ -23,6 +23,7 @@ import {
 import type React from "react";
 import { useEffect, useState } from "react";
 import { FaixaDemonstracao } from "../components/FaixaDemonstracao";
+import { lerTokenPainel } from "../lib/api";
 
 export interface DocumentoAnexoLead {
   id: string;
@@ -271,6 +272,54 @@ function RoletaDistribuicaoLeadsConteudo() {
     } catch {}
   }, [leads]);
 
+  // Sincronização inicial com o servidor real (/api/crm/roleta-leads) e inscrição Web Push
+  useEffect(() => {
+    const token = lerTokenPainel();
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+    fetch("/api/crm/roleta-leads", { headers })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.ok && Array.isArray(data.leads) && data.leads.length > 0) {
+          setLeads((prev) => {
+            const idsLocais = new Set(prev.map((p) => p.id));
+            const doServidor: LeadRoleta[] = data.leads
+              .filter((dl: any) => !idsLocais.has(dl.id))
+              .map((dl: any, idx: number) => ({
+                id: dl.id,
+                codigo: `LD-SRV-${idx + 1}`,
+                nome: dl.clienteNome,
+                telefone: dl.clienteTelefone,
+                email: "cliente@casanova.com.br",
+                origem: dl.origem || "WhatsApp Casito",
+                imovelCodigo: dl.imovelInteresseCodigo || "CS1042",
+                imovelTitulo: `Imóvel ${dl.imovelInteresseCodigo || "CS1042"} · ${dl.bairroInteresse || "Jardim Tarumã"}`,
+                bairro: dl.bairroInteresse || "Jardim Tarumã",
+                valor: 850000,
+                tipo: "venda",
+                categoriaImovel: "alto_padrao",
+                mensagem: `Lead sincronizado do servidor (${dl.origem}).`,
+                dataHora: dl.horarioRecebimento || "10:00",
+                corretorAtribuidoId: dl.corretorAtribuidoId || "corretor-01",
+                corretorNome: dl.corretorAtribuidoNome || "Rodrigo Gonçalves",
+                statusSla: dl.primeiraRespostaEm ? "respondido" : "no_prazo",
+                segundosRestantes: dl.slaSegundosRestantes ?? 300,
+                transbordoOcorrido: dl.status === "repassado_sla",
+                primeiraRespostaEm: dl.primeiraRespostaEm,
+                anexos: [],
+              }));
+            return doServidor.length > 0 ? [...doServidor, ...prev] : prev;
+          });
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/notificacoes/push/subscrever", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({ corretorId: "equipe-casanova" }),
+    }).catch(() => {});
+  }, []);
+
   const [modoAutomatico, setModoAutomatico] = useState<boolean>(true);
   const [filtroEspecialidade, setFiltroEspecialidade] = useState<string>("todas");
   const [toast, setToast] = useState<string | null>(null);
@@ -404,6 +453,47 @@ function RoletaDistribuicaoLeadsConteudo() {
   const dispararWebhookPortal = (e: React.FormEvent) => {
     e.preventDefault();
     const corretorEscolhido = selecionarProximoCorretor(webhookCategoria);
+    const token = lerTokenPainel();
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+
+    fetch("/integracoes/portais/leads/webhook?site=casanova", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        clientName: webhookNome,
+        clientPhoneNumber: webhookTelefone,
+        clientEmail: webhookEmail,
+        origin: webhookOrigem,
+        listingId: webhookImovelCodigo,
+        message: webhookMensagem,
+      }),
+    }).catch(() => {});
+
+    fetch("/api/crm/roleta-leads/webhook-portal", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        portal: webhookOrigem,
+        clienteNome: webhookNome,
+        clienteTelefone: webhookTelefone,
+        email: webhookEmail,
+        imovelCodigo: webhookImovelCodigo,
+        mensagem: webhookMensagem,
+      }),
+    }).catch(() => {});
+
+    fetch("/api/notificacoes/push/disparar", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        titulo: `Novo Lead ${webhookOrigem}: ${webhookNome}`,
+        corpo: `Atribuído a ${corretorEscolhido.nome} (${webhookImovelCodigo})`,
+        corretorId: corretorEscolhido.id,
+      }),
+    }).catch(() => {});
 
     const novoLead: LeadRoleta = {
       id: `lead-${Date.now()}`,
@@ -452,6 +542,24 @@ function RoletaDistribuicaoLeadsConteudo() {
     } else {
       corretorEscolhido = corretores.find((c) => c.id === leadFormCorretorId) || corretores[0]!;
     }
+
+    const token = lerTokenPainel();
+    fetch("/api/crm/roleta-leads/distribuir", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        clienteNome: leadFormNome,
+        clienteTelefone: leadFormTelefone,
+        clienteEmail: leadFormEmail,
+        origem: leadFormOrigem,
+        imovelInteresse: leadFormImovelTitulo || "CS1042",
+        bairroInteresse: leadFormBairro,
+        mensagem: leadFormMensagem,
+      }),
+    }).catch(() => {});
 
     const novoLead: LeadRoleta = {
       id: `lead-${Date.now()}`,
@@ -522,6 +630,15 @@ function RoletaDistribuicaoLeadsConteudo() {
   // Movimentar Status do Lead
   const salvarMovimentacaoStatus = (novoStatus: LeadRoleta["statusSla"]) => {
     if (!modalMovimentarLead) return;
+    const token = lerTokenPainel();
+    fetch("/api/crm/roleta-leads/registrar-resposta", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ leadId: modalMovimentarLead.id, novoStatus: "em_atendimento" }),
+    }).catch(() => {});
     setLeads((prev) =>
       prev.map((l) =>
         l.id === modalMovimentarLead.id
@@ -586,6 +703,21 @@ function RoletaDistribuicaoLeadsConteudo() {
       taxaConversao: 0,
       posicaoFila: corretores.length + 1,
     };
+    const token = lerTokenPainel();
+    fetch("/api/crm/roleta-leads/corretores", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        id: novo.id,
+        nome: novo.nome,
+        creci: novo.creci,
+        telefone: novo.telefone,
+        status: novo.status === "pausa" ? "pausado" : novo.status === "em_atendimento" ? "online" : novo.status,
+      }),
+    }).catch(() => {});
     setCorretores((prev) => [...prev, novo]);
     setModalNovoCorretor(false);
     exibirToast(`✓ Corretor(a) ${novo.nome} adicionado(a) à roleta de Tangará!`);
@@ -625,6 +757,18 @@ function RoletaDistribuicaoLeadsConteudo() {
 
   // Alterar Status Rápido do Corretor
   const alterarStatusCorretor = (id: string, novoStatus: CorretorRoleta["status"]) => {
+    const token = lerTokenPainel();
+    fetch("/api/crm/roleta-leads/status-corretor", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        corretorId: id,
+        status: novoStatus === "pausa" ? "pausado" : novoStatus === "em_atendimento" ? "online" : novoStatus,
+      }),
+    }).catch(() => {});
     setCorretores((prev) => prev.map((c) => (c.id === id ? { ...c, status: novoStatus } : c)));
     exibirToast(`Status do corretor atualizado para ${novoStatus}.`);
   };

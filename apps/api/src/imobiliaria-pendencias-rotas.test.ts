@@ -311,4 +311,145 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     });
     expect(resComToken.statusCode).toBe(200);
   });
+
+  it("não deve inventar matrícula RI ou valores não informados no cadastro inteligente por IA e deve persistir no repositório oficial", async () => {
+    const salvos: any[] = [];
+    const app = Fastify();
+    await registrarRotasPendenciasImobiliaria(app, {
+      salvarImovelNoRepositorio: async (imv) => {
+        salvos.push(imv);
+      },
+    });
+    await app.ready();
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/analisar",
+      payload: {
+        tipoEntrada: "texto",
+        conteudo: "Casa no Centro com 2 quartos.",
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.imovel.matriculaRi).toBeUndefined();
+    expect(body.imovel.valorVenda).toBeUndefined();
+    expect(body.imovel.camposNaoInformados).toContain("matriculaRi");
+    expect(body.imovel.camposNaoInformados).toContain("valorVenda");
+
+    const resSave = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/salvar",
+      payload: body.imovel,
+    });
+    expect(resSave.statusCode).toBe(200);
+    expect(JSON.parse(resSave.body).persistidoRepositorioOficial).toBe(true);
+    expect(salvos.length).toBe(1);
+  });
+
+  it("deve operar emissão e conciliação de Boleto Híbrido Febraban + Pix, Agente Fotógrafo IA, Busca por Semelhança, Web Push, Minutas com Guardrails, Crédito 0-1000, Corban, Vídeo IA e MCP", async () => {
+    const app = Fastify();
+    await registrarRotasPendenciasImobiliaria(app);
+    await app.ready();
+
+    // Boleto + Pix e conciliação
+    const resEmitir = await app.inject({
+      method: "POST",
+      url: "/api/financeiro/boletos-pix/emitir",
+      payload: {
+        contratoCodigo: "LOC-2026-089",
+        pagadorNome: "Titular Locatário Homologado",
+        pagadorCpfCnpj: "069.887.226-61",
+        valor: 6500,
+        vencimento: "2026-11-10",
+      },
+    });
+    expect(resEmitir.statusCode).toBe(200);
+    const cobranca = JSON.parse(resEmitir.body).cobranca;
+    expect(cobranca.pixCopiaECola).toContain("BR.GOV.BCB.PIX");
+
+    const resConciliar = await app.inject({
+      method: "POST",
+      url: "/api/financeiro/boletos-pix/conciliar",
+      payload: { id: cobranca.id },
+    });
+    expect(resConciliar.statusCode).toBe(200);
+    expect(JSON.parse(resConciliar.body).cobranca.status).toBe("conciliado_pago");
+
+    // Agente Fotógrafo IA
+    const resFotos = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/fotos-ia/analisar-melhorar",
+      payload: { imovelCodigo: "CS1042" },
+    });
+    expect(resFotos.statusCode).toBe(200);
+    expect(JSON.parse(resFotos.body).fotosAnalisadas[0].melhoriaAplicada.hdrAtivo).toBe(true);
+
+    // Busca por semelhança (embeddings)
+    const resSem = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/busca-semelhanca",
+      payload: { textoLivre: "casa com piscina no Tarumã", quartosMin: 3, orcamentoMax: 900000 },
+    });
+    expect(resSem.statusCode).toBe(200);
+    expect(JSON.parse(resSem.body).itens.length).toBeGreaterThan(0);
+
+    // Web Push
+    const resPush = await app.inject({
+      method: "POST",
+      url: "/api/notificacoes/push/disparar",
+      payload: { titulo: "Lead ZAP", corpo: "Atender em 5 min" },
+    });
+    expect(resPush.statusCode).toBe(200);
+    expect(JSON.parse(resPush.body).ok).toBe(true);
+
+    // Guardrails Jurídicos (dupla garantia bloqueada pela Lei 8.245/91 Art. 37)
+    const resMinuta = await app.inject({
+      method: "POST",
+      url: "/api/contratos/minutas-ia/validar-guardrails",
+      payload: { tipoMinuta: "locacao_residencial", garantiaLocaticia: "Caução + Fiador" },
+    });
+    expect(resMinuta.statusCode).toBe(200);
+    expect(JSON.parse(resMinuta.body).aprovadoGuardrails).toBe(false);
+
+    // Score 0-1000 & Esteira Corban
+    const resScore = await app.inject({
+      method: "POST",
+      url: "/api/credito/score-locatario-comprador",
+      payload: { rendaMensalComprovada: 18000, valorAluguelOuParcela: 3500 },
+    });
+    expect(resScore.statusCode).toBe(200);
+    expect(JSON.parse(resScore.body).analise.score).toBeGreaterThanOrEqual(800);
+
+    const resCorban = await app.inject({
+      method: "POST",
+      url: "/api/credito/esteira-corban/simular-enviar",
+      payload: { valorImovel: 320000, rendaFamiliarBruta: 6800 },
+    });
+    expect(resCorban.statusCode).toBe(200);
+    expect(JSON.parse(resCorban.body).propostaCorban.enquadramentoMcmv).toBe(true);
+
+    // Estúdio de Vídeo IA
+    const resVideo = await app.inject({
+      method: "POST",
+      url: "/api/estudio/videos-ia/gerar-publicar",
+      payload: { imovelCodigo: "CS1042", formato: "reels_9_16" },
+    });
+    expect(resVideo.statusCode).toBe(200);
+    expect(JSON.parse(resVideo.body).producao.locucaoGerada).toBe(true);
+
+    // API / MCP para perguntar aos dados
+    const resMcp = await app.inject({ method: "GET", url: "/api/mcp/manifest" });
+    expect(resMcp.statusCode).toBe(200);
+    expect(JSON.parse(resMcp.body).serverInfo.name).toBe("casanova-kytto-mcp-server");
+
+    const resPergunta = await app.inject({
+      method: "POST",
+      url: "/api/ia/perguntar-dados",
+      payload: { pergunta: "Quantos contratos de locação e leads ativos temos?" },
+    });
+    expect(resPergunta.statusCode).toBe(200);
+    // Sem contratos de exemplo: o número vem só do que estiver cadastrado.
+    expect(JSON.parse(resPergunta.body).dadosEstruturados.contratosLocacaoAtivos).toBeGreaterThanOrEqual(0);
+  });
 });

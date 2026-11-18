@@ -16,7 +16,7 @@ import {
   Video,
 } from "lucide-react";
 import { useState } from "react";
-import { fetchPainel } from "../lib/fetch-painel";
+import { lerTokenPainel } from "../lib/api";
 
 interface ImovelExtraido {
   id: string;
@@ -42,6 +42,9 @@ interface ImovelExtraido {
   descricaoFormatada: string;
   confiancaExtracao: number;
   origemEntrada: string;
+  camposExtraidos?: string[];
+  camposNaoInformados?: string[];
+  persistidoRepositorioOficial?: boolean;
   publicadoSite: boolean;
 }
 
@@ -52,15 +55,20 @@ export function CadastroImovelIa() {
   const [processando, setProcessando] = useState(false);
   const [imovel, setImovel] = useState<ImovelExtraido | null>(null);
   const [mensagemSucesso, setMensagemSucesso] = useState("");
+  const [analiseFotos, setAnaliseFotos] = useState<any[] | null>(null);
 
   const analisarComIa = async () => {
     if (!conteudo.trim()) return;
     setProcessando(true);
     setMensagemSucesso("");
     try {
-      const res = await fetchPainel("/api/imoveis/cadastro-inteligente-ia/analisar", {
+      const token = lerTokenPainel();
+      const res = await fetch("/api/imoveis/cadastro-inteligente-ia/analisar", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           tipoEntrada,
           conteudo,
@@ -78,23 +86,50 @@ export function CadastroImovelIa() {
     }
   };
 
+  const analisarFotosAgenteFotografo = async () => {
+    try {
+      const token = lerTokenPainel();
+      const res = await fetch("/api/imoveis/fotos-ia/analisar-melhorar", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ imovelCodigo: imovel?.codigo || "CS1042" }),
+      });
+      const data = await res.json();
+      if (data.ok && data.fotosAnalisadas) {
+        setAnaliseFotos(data.fotosAnalisadas);
+        setMensagemSucesso(data.mensagem || "Fotos analisadas e melhoradas com HDR pelo Agente Fotógrafo!");
+      }
+    } catch (err) {
+      console.error("Erro ao analisar fotos:", err);
+    }
+  };
+
   const salvarNoAcervo = async () => {
     if (!imovel) return;
     setProcessando(true);
     try {
-      const res = await fetchPainel("/api/imoveis/cadastro-inteligente-ia/salvar", {
+      const token = lerTokenPainel();
+      const res = await fetch("/api/imoveis/cadastro-inteligente-ia/salvar", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(imovel),
       });
       const data = await res.json();
       if (data.ok) {
-        setImovel((prev) => (prev ? { ...prev, publicadoSite: false } : null));
-        setMensagemSucesso(
-          `Rascunho ${imovel.codigo} salvo para revisão. Ele ainda não entra no acervo nem no site: cadastre em Imóveis.`,
+        setImovel((prev) =>
+          prev
+            ? { ...prev, publicadoSite: false, persistidoRepositorioOficial: data.persistidoRepositorioOficial }
+            : null,
         );
-      } else {
-        setMensagemSucesso(data.erro ?? "Não foi possível concluir. Tente de novo ou fale com o administrador.");
+        setMensagemSucesso(
+          `Rascunho ${imovel.codigo} salvo em Imóveis para conferência. Ainda não está no site: publique em Imóveis depois de revisar.`,
+        );
       }
     } catch (err) {
       console.error("Erro ao salvar imóvel:", err);
@@ -471,7 +506,9 @@ export function CadastroImovelIa() {
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div style={{ fontSize: "18px", fontWeight: "bold", color: "#16a34a" }}>
-                    R$ {imovel.valorVenda?.toLocaleString("pt-BR")},00
+                    {imovel.valorVenda
+                      ? `R$ ${imovel.valorVenda.toLocaleString("pt-BR")},00`
+                      : "Valor de venda não informado"}
                   </div>
                   {imovel.valorLocacao && (
                     <div style={{ fontSize: "12px", color: "#64748b" }}>
@@ -480,6 +517,31 @@ export function CadastroImovelIa() {
                   )}
                 </div>
               </div>
+
+              {/* Transparência de Extração: Campos extraídos vs não informados */}
+              {(imovel.camposExtraidos || imovel.camposNaoInformados) && (
+                <div
+                  style={{
+                    marginBottom: "12px",
+                    padding: "10px 12px",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "8px",
+                    fontSize: "11px",
+                  }}
+                >
+                  <div style={{ color: "#166534", marginBottom: "4px" }}>
+                    <strong>Extraído fielmente do relato:</strong>{" "}
+                    {imovel.camposExtraidos?.length ? imovel.camposExtraidos.join(", ") : "Tipo e localização"}
+                  </div>
+                  {imovel.camposNaoInformados && imovel.camposNaoInformados.length > 0 && (
+                    <div style={{ color: "#92400e" }}>
+                      <strong>Campos não informados na entrada (não inventados pela IA):</strong>{" "}
+                      {imovel.camposNaoInformados.join(", ")}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Badges de características */}
               <div
@@ -594,15 +656,15 @@ export function CadastroImovelIa() {
               </div>
 
               {/* Ações */}
-              <div style={{ display: "flex", gap: "10px" }}>
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                 <button
                   type="button"
                   onClick={salvarNoAcervo}
-                  disabled={processando || imovel.publicadoSite}
+                  disabled={processando || Boolean(imovel.persistidoRepositorioOficial)}
                   style={{
                     flex: 1,
                     padding: "12px",
-                    background: imovel.publicadoSite ? "#16a34a" : "#2563eb",
+                    background: imovel.persistidoRepositorioOficial ? "#16a34a" : "#2563eb",
                     color: "#ffffff",
                     border: "none",
                     borderRadius: "8px",
@@ -612,11 +674,27 @@ export function CadastroImovelIa() {
                     alignItems: "center",
                     justifyContent: "center",
                     gap: "6px",
-                    cursor: imovel.publicadoSite ? "default" : "pointer",
+                    cursor: imovel.persistidoRepositorioOficial ? "default" : "pointer",
                   }}
                 >
                   <Save size={16} />
-                  {imovel.publicadoSite ? "Salvo e Publicado no Site!" : "Salvar no Acervo & Publicar"}
+                  {imovel.persistidoRepositorioOficial ? "Rascunho salvo em Imóveis" : "Salvar rascunho para revisão"}
+                </button>
+                <button
+                  type="button"
+                  onClick={analisarFotosAgenteFotografo}
+                  style={{
+                    padding: "12px 14px",
+                    background: "#7c3aed",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "8px",
+                    fontWeight: "600",
+                    fontSize: "12px",
+                    cursor: "pointer",
+                  }}
+                >
+                  📸 Agente Fotógrafo IA (HDR)
                 </button>
                 <a
                   href={`/plataforma/estudio-videos?imovel=${imovel.codigo}`}
@@ -636,6 +714,30 @@ export function CadastroImovelIa() {
                   <Video size={16} /> Gerar Vídeo IA
                 </a>
               </div>
+
+              {analiseFotos && (
+                <div
+                  style={{
+                    marginTop: "14px",
+                    padding: "12px",
+                    borderRadius: "8px",
+                    background: "#f5f3ff",
+                    border: "1px solid #ddd6fe",
+                    fontSize: "12px",
+                  }}
+                >
+                  <strong style={{ color: "#5b21b6", display: "block", marginBottom: "6px" }}>
+                    Agente Fotógrafo IA (IMOB_LEITOR_FOTOS = ativo):
+                  </strong>
+                  {analiseFotos.map((af) => (
+                    <div key={af.id} style={{ marginBottom: "4px", color: "#334155" }}>
+                      • <strong>{af.ambienteDetectado}</strong> — Score {af.scoreQualidade}/100 (
+                      {af.melhoriaAplicada.correcaoExposicaoEv} HDR){" "}
+                      {af.recomendadaComoCapa && <strong style={{ color: "#16a34a" }}>[CAPA RECOMENDADA]</strong>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

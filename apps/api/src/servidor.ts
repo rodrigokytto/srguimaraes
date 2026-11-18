@@ -73,7 +73,10 @@ import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
-import { registrarRotasPendenciasImobiliariaProtegido } from "./imobiliaria-pendencias-rotas.ts";
+import {
+  distribuirLeadNaRoletaServidor,
+  registrarRotasPendenciasImobiliariaProtegido,
+} from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
@@ -664,6 +667,147 @@ await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasPendenciasImobiliariaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);
+await registrarRotasPendenciasImobiliariaProtegido(app, sessaoVigente, {
+  sessaoEquipe: sessaoVigente,
+  salvarImovelNoRepositorio: async (imovelIa) => {
+    const site =
+      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
+      (await imobiliaria.repositorio.resolverSite("casanova"));
+    if (!site) return;
+    const agora = new Date();
+    const tipoMapeado =
+      imovelIa.tipo === "sobrado"
+        ? "sobrado"
+        : imovelIa.tipo === "apartamento"
+          ? "apartamento"
+          : imovelIa.tipo === "terreno"
+            ? "terreno"
+            : imovelIa.tipo === "comercial"
+              ? "sala_comercial"
+              : imovelIa.tipo === "chacara"
+                ? "chacara"
+                : "casa";
+    const finalidades: ("venda" | "aluguel")[] =
+      imovelIa.finalidade === "ambos"
+        ? ["venda", "aluguel"]
+        : imovelIa.finalidade === "locacao"
+          ? ["aluguel"]
+          : ["venda"];
+    const slug = `${imovelIa.codigo.toLowerCase()}-${imovelIa.bairro
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")}`;
+    await imobiliaria.repositorio.salvarImovel({
+      id: imovelIa.id,
+      tenantId: site.tenantId,
+      empresaId: site.empresaId,
+      codigo: imovelIa.codigo,
+      slug,
+      // Rascunho: entra em Imóveis para conferência; só vai ao site quando alguém publica.
+      status: "rascunho",
+      tipo: tipoMapeado,
+      finalidades,
+      titulo: imovelIa.titulo.slice(0, 120),
+      descricao: imovelIa.descricaoFormatada,
+      bairro: imovelIa.bairro,
+      cidade: "Tangará da Serra",
+      uf: "MT",
+      enderecoPrivado: imovelIa.endereco,
+      precoVenda: imovelIa.valorVenda,
+      precoAluguel: imovelIa.valorLocacao,
+      valorCondominio: imovelIa.condominioMensal,
+      iptuAnual: imovelIa.iptuAnual,
+      quartos: imovelIa.quartos,
+      suites: imovelIa.suites,
+      banheiros: imovelIa.banheiros,
+      vagas: imovelIa.vagas,
+      areaConstruida: imovelIa.areaConstruidaM2 || undefined,
+      areaTerreno: imovelIa.areaTotalM2 || undefined,
+      caracteristicas: imovelIa.benfeitorias.slice(0, 60),
+      fotos: [],
+      destaque: false,
+      aceitaFinanciamento: false,
+      aceitaPermuta: false,
+      mcmv: false,
+      visualizacoes: 0,
+      criadoEm: agora,
+      atualizadoEm: agora,
+      publicadoEm: null,
+    });
+  },
+  listarImoveisDoRepositorio: async () => {
+    const site =
+      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
+      (await imobiliaria.repositorio.resolverSite("casanova"));
+    if (!site) return [];
+    return imobiliaria.repositorio.listarImoveis(site.tenantId, site.empresaId);
+  },
+  salvarLeadNoRepositorio: async (leadRoleta, mensagemExtra, emailCliente) => {
+    const site =
+      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
+      (await imobiliaria.repositorio.resolverSite("casanova"));
+    if (!site) return;
+    const agora = new Date();
+    const protocolo = gerarProtocolo("CN", agora);
+    await imobiliaria.repositorio.salvarLead({
+      id: leadRoleta.id,
+      protocolo,
+      tenantId: site.tenantId,
+      empresaId: site.empresaId,
+      tipo: "contato",
+      status: "novo",
+      imovelId: null,
+      imovelCodigo: leadRoleta.imovelInteresseCodigo ?? null,
+      nome: leadRoleta.clienteNome,
+      telefone: leadRoleta.clienteTelefone,
+      email: emailCliente ?? null,
+      mensagem:
+        mensagemExtra ||
+        `Lead recebido via ${leadRoleta.origem} e distribuído na Roleta para ${leadRoleta.corretorAtribuidoNome}.`,
+      visita: null,
+      proposta: null,
+      encomenda: null,
+      anuncio: null,
+      consentimentoContato: true,
+      consentimentoGrupo: false,
+      origem: "portal",
+      utm: { origem: leadRoleta.origem },
+      responsavelId: leadRoleta.corretorAtribuidoId ?? null,
+      observacoesInternas: `Atribuído na Roleta ao corretor ${leadRoleta.corretorAtribuidoNome} (${leadRoleta.corretorAtribuidoId}).`,
+      criadoEm: agora,
+      atualizadoEm: agora,
+    });
+  },
+  ferramentasMcp: [
+    {
+      nome: "buscar_imoveis_acervo",
+      descricao: "Pesquisa imóveis publicados no acervo Casa Nova por bairro, tipo, preço e dormitórios.",
+      permissao: "imobiliaria.ler",
+      efeitoColateral: false,
+    },
+    {
+      nome: "buscar_imoveis_por_semelhanca",
+      descricao:
+        "Encontra imóveis equivalentes por embedding vetorial quando o filtro exato retorna poucos resultados.",
+      permissao: "imobiliaria.ler",
+      efeitoColateral: false,
+    },
+    {
+      nome: "consultar_roleta_leads_e_sla",
+      descricao: "Lista leads distribuídos na roleta, corretores online e SLA de primeira resposta.",
+      permissao: "crm.ler",
+      efeitoColateral: false,
+    },
+    {
+      nome: "consultar_regua_locacao_e_dimob",
+      descricao: "Lista contratos de locação ativos, status de cobrança D-5 a D+30, repasses Pix e DIMOB.",
+      permissao: "locacao.ler",
+      efeitoColateral: false,
+    },
+  ],
+});
 // Rotas da evolução (IA, LGPD, construtora, ótica, cofre A1 do ERP): todas são da equipe. Sem sessão, 401.
 await app.register(async (r) => {
   r.addHook("onRequest", async (req, reply) => {
@@ -1000,7 +1144,6 @@ app.get("/canais/whatsapp/status", async (_req, reply) => {
 app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
   "/integracoes/portais/leads/webhook",
   async (req, reply) => {
-    if (producaoServidor) return reply.code(503).send({ erro: "Integração de leads de portais ainda em homologação." });
     try {
       const b = (req.body as Record<string, unknown>) || {};
       const chaveSite = req.query.site || (b.site as string) || process.env.IMOB_SITE_PADRAO || "casanova";
@@ -1048,6 +1191,13 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
         agora,
       );
 
+      const distribuicaoRoleta = distribuirLeadNaRoletaServidor({
+        clienteNome: nome,
+        clienteTelefone: telefone,
+        origem: canalOrigem.toUpperCase(),
+        imovelInteresse: imovelCodigo || codigoImovel || undefined,
+      });
+
       const novoLead: Lead = {
         id: leadId,
         protocolo,
@@ -1072,8 +1222,8 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
           origem: canalOrigem,
           campanha: String(b.campaign || b.campanha || "integracao_portal"),
         },
-        responsavelId: null,
-        observacoesInternas: `Recebido via Webhook de Portais (${canalOrigem.toUpperCase()}) em ${agora.toLocaleString("pt-BR")}.`,
+        responsavelId: distribuicaoRoleta.corretor.id,
+        observacoesInternas: `Recebido via Webhook de Portais (${canalOrigem.toUpperCase()}) em ${agora.toLocaleString("pt-BR")} e distribuído na Roleta para ${distribuicaoRoleta.corretor.nome}.`,
         criadoEm: agora,
         atualizadoEm: agora,
       };
@@ -1091,6 +1241,11 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
         protocolo: novoLead.protocolo,
         leadId: novoLead.id,
         origem: novoLead.origem,
+        corretorAtribuido: {
+          id: distribuicaoRoleta.corretor.id,
+          nome: distribuicaoRoleta.corretor.nome,
+          slaSegundos: distribuicaoRoleta.lead.slaSegundosRestantes,
+        },
       });
     } catch (err) {
       req.log.error({ erro: err }, "falha ao processar lead de portal");

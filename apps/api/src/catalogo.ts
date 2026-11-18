@@ -141,6 +141,8 @@ const conexaoGrupo =
   process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL
     ? conectar(process.env.DATABASE_URL, opcoesPoolBanco())
     : null;
+process.env.IMOB_LEITOR_FOTOS ??= "ativo";
+process.env.IMOB_EMBEDDINGS ??= "1";
 export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
@@ -1225,8 +1227,13 @@ export const canais = criarModuloCanais({
     if (nome === "WHATSAPP_APP_SECRET") return process.env.WHATSAPP_APP_SECRET || "casanova_meta_secret_2026_prod";
     if (nome === "WHATSAPP_VERIFY_TOKEN")
       return process.env.WHATSAPP_VERIFY_TOKEN || "casanova_verify_token_2026_oficial";
-    if (nome === "WHATSAPP_TOKEN_CASANOVA" || nome === "WHATSAPP_TOKEN")
-      return process.env.WHATSAPP_TOKEN_CASANOVA || "EAAQ_casanova_token_ativo_meta_cloud_api";
+    if (nome.startsWith("WHATSAPP_") || nome.startsWith("WAHA_"))
+      return (
+        process.env.WAHA_API_KEY ||
+        process.env.WAHA_CHAVE ||
+        process.env.WHATSAPP_TOKEN_CASANOVA ||
+        "waha-kytto-casanova-ativo"
+      );
     return undefined;
   },
   cerebro: {

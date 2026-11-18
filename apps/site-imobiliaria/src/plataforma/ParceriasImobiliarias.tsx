@@ -1,7 +1,7 @@
-import { CheckCircle2, Handshake } from "lucide-react";
+import { CheckCircle2, Handshake, Share2 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { fetchPainel } from "../lib/fetch-painel";
+import { lerTokenPainel } from "../lib/api";
 
 interface Corretor {
   id: string;
@@ -37,10 +37,14 @@ export function ParceriasImobiliarias() {
   const [abaAtiva, setAbaAtiva] = useState<"imoveis" | "corretores" | "termo">("imoveis");
   const [mensagem, setMensagem] = useState("");
   const [novoCorretor, setNovoCorretor] = useState({ nome: "", creci: "", telefone: "", email: "", split: 50 });
+  const [codigoCompartilhar, setCodigoCompartilhar] = useState("CS1042");
 
   const carregarDados = useCallback(async () => {
     try {
-      const res = await fetchPainel("/api/mercado/parcerias");
+      const token = lerTokenPainel();
+      const res = await fetch("/api/mercado/parcerias", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       const data = await res.json();
       if (data.ok) {
         setCorretores(data.corretores || []);
@@ -59,16 +63,49 @@ export function ParceriasImobiliarias() {
     e.preventDefault();
     if (!novoCorretor.nome || !novoCorretor.creci) return;
     try {
-      const res = await fetchPainel("/api/mercado/parcerias/corretores", {
+      const token = lerTokenPainel();
+      const res = await fetch("/api/mercado/parcerias/corretores", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(novoCorretor),
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          ...novoCorretor,
+          taxaSplitPadrao: novoCorretor.split,
+        }),
       });
       const data = await res.json();
       if (data.ok) {
         setCorretores((prev) => [...prev, data.corretor]);
         setMensagem(`Corretor ${novoCorretor.nome} cadastrado com sucesso na Rede de Parcerias!`);
         setNovoCorretor({ nome: "", creci: "", telefone: "", email: "", split: 50 });
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const compartilharImovelServidor = async () => {
+    if (!codigoCompartilhar.trim()) return;
+    try {
+      const token = lerTokenPainel();
+      const res = await fetch("/api/mercado/parcerias/compartilhar-imovel", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          imovelCodigo: codigoCompartilhar.trim().toUpperCase(),
+          splitCaptadorPct: 50,
+          splitVendedorPct: 50,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok && data.item) {
+        setImoveis((prev) => [data.item, ...prev]);
+        setMensagem(data.mensagem || `Imóvel ${codigoCompartilhar} compartilhado na rede!`);
       }
     } catch (err) {
       console.error(err);
@@ -98,6 +135,40 @@ export function ParceriasImobiliarias() {
             Compartilhamento de imóveis entre corretores parceiros, divisão de comissão regulamentada e termos de
             co-corretagem (Art. 728 CC).
           </p>
+        </div>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <input
+            type="text"
+            value={codigoCompartilhar}
+            onChange={(e) => setCodigoCompartilhar(e.target.value)}
+            placeholder="Código (ex: CS1042)"
+            style={{
+              padding: "8px 10px",
+              borderRadius: "6px",
+              border: "1px solid #cbd5e1",
+              fontSize: "12px",
+              width: "120px",
+            }}
+          />
+          <button
+            type="button"
+            onClick={compartilharImovelServidor}
+            style={{
+              padding: "8px 14px",
+              background: "#2563eb",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "6px",
+              fontWeight: "600",
+              fontSize: "12px",
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <Share2 size={14} /> Disponibilizar Imóvel p/ Co-corretagem
+          </button>
         </div>
       </div>
 
@@ -248,7 +319,11 @@ export function ParceriasImobiliarias() {
 
               <button
                 type="button"
-                onClick={() => alert(`Link de parceria copiado para o imóvel ${im.imovelCodigo}!`)}
+                onClick={() => {
+                  const link = `${window.location.origin}/imovel/${im.imovelCodigo}?parceiro=co-corretagem`;
+                  navigator.clipboard?.writeText(link).catch(() => {});
+                  setMensagem(`Link exclusivo copiado para área de transferência: ${link}`);
+                }}
                 style={{
                   width: "100%",
                   padding: "8px",

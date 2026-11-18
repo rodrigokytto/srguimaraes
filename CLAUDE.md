@@ -59,13 +59,12 @@ Regras:
 - Agentes de IA do produto só agem por ferramentas declaradas, com permissão, tenant e auditoria.
 - Nunca coloque CPF, telefone, e-mail ou receita em log, URL, fixture com dado real ou prompt de teste.
   Use `fakerPT_BR` para dados de teste.
-- WhatsApp com cliente só pela Cloud API oficial da Meta (Baileys e Evolution API foram recusados).
-- Exceção decidida pelo responsável em 23/10/2026: avisos internos à equipe (resumo e alertas do radar de
-  mercado) saem pelo servidor WAHA da empresa (`apps/api/src/notificador.ts`). Só números da equipe, cadastrados
-  por quem administra; nunca cliente, lead ou oferta. Risco aceito: WAHA não é API oficial e o número pode ser
-  bloqueado pela Meta, então use um número dedicado e mantenha o e-mail como canal paralelo.
-  A configuração (destinatários, SMTP, WAHA e chave geral) fica em Integrações (`/plataforma/integracoes#whatsapp-waha`), por empresa, com
-  senha e chave cifradas (`apps/api/src/avisos-equipe.ts`); nada é enviado sem a chave geral ligada.
+- Decisão arquitetural de 17/11/2026: o Canal WhatsApp oficial da operação (tanto para atendimento e envio a
+  clientes no histórico `canais.conversas` quanto para avisos internos à equipe) opera pelo Servidor Kytto
+  (WAHA Cloud Run proxy, sessão `casanova`, engine `WEBJS`), mantendo suporte à Cloud API da Meta como fallback
+  quando configurada explicitamente.
+  A configuração (destinatários, SMTP, Servidor Kytto/WAHA e chave geral) fica em Integrações
+  (`/plataforma/integracoes#whatsapp-waha`), por empresa, com senha e chave cifradas (`apps/api/src/avisos-equipe.ts`).
 
 ## IA da plataforma
 
