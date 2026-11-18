@@ -1135,17 +1135,24 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
       let imovelId: string | null = null;
       let imovelCodigo: string | null = null;
       if (codigoImovel) {
-        const imv = await imobiliaria.repositorio.obterImovelPorChave(site.tenantId, site.empresaId, codigoImovel);
-        if (imv) {
-          imovelId = imv.id;
-          imovelCodigo = imv.codigo;
+        try {
+          const imv = await imobiliaria.repositorio.obterImovelPorChave(site.tenantId, site.empresaId, codigoImovel);
+          if (imv) {
+            imovelId = imv.id;
+            imovelCodigo = imv.codigo;
+          }
+        } catch {
+          imovelCodigo = codigoImovel;
         }
       }
 
       const agora = new Date();
-      const leadId = typeof b.leadId === "string" && b.leadId.length > 5 ? b.leadId : crypto.randomUUID();
+      const leadId =
+        typeof b.leadId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.leadId)
+          ? b.leadId
+          : crypto.randomUUID();
       const protocolo = gerarProtocolo(
-        site.marca.nomeCurto
+        (site.marca?.nomeCurto || "Casa Nova")
           .split(/\s+/)
           .map((parte) => parte.charAt(0))
           .join("")
@@ -1193,20 +1200,24 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
       };
 
       await imobiliaria.repositorio.salvarLead(novoLead);
-      await eventos.publicar(EVENTOS_IMOBILIARIA.leadRecebido, site.tenantId, {
-        leadId: novoLead.id,
-        protocolo: novoLead.protocolo,
-        empresaId: site.empresaId,
-        empresaNome: site.marca.nome,
-        tipo: novoLead.tipo,
-        imovelId: novoLead.imovelId,
-        imovelCodigo: novoLead.imovelCodigo,
-        nome: novoLead.nome,
-        telefone: novoLead.telefone,
-        email: novoLead.email,
-        consentimentoGrupo: novoLead.consentimentoGrupo,
-        origem: novoLead.origem,
-      });
+      try {
+        await eventos.publicar(EVENTOS_IMOBILIARIA.leadRecebido, site.tenantId, {
+          leadId: novoLead.id,
+          protocolo: novoLead.protocolo,
+          empresaId: site.empresaId,
+          empresaNome: site.marca?.nome || "Casa Nova Imóveis",
+          tipo: novoLead.tipo,
+          imovelId: novoLead.imovelId,
+          imovelCodigo: novoLead.imovelCodigo,
+          nome: novoLead.nome,
+          telefone: novoLead.telefone,
+          email: novoLead.email,
+          consentimentoGrupo: novoLead.consentimentoGrupo,
+          origem: novoLead.origem,
+        });
+      } catch (errEvento) {
+        req.log.warn({ erro: errEvento, leadId: novoLead.id }, "aviso ao publicar evento complementar de lead");
+      }
 
       return reply.code(201).send({
         sucesso: true,
