@@ -863,7 +863,7 @@ export default function AppTecnicoMobilidade() {
               <Navigation size={16} /> Abrir GPS (Rotas)
             </a>
             <a
-              href={`https://api.whatsapp.com/send?phone=5565999990000&text=${encodeURIComponent(`Olá ${os.cliente}, aqui é o técnico ${tecnicoAtual.nome} da Resolve Casa Nova! Estou a caminho do seu imóvel.`)}`}
+              href={`https://api.whatsapp.com/send?phone=55${os.telefone.replace(/\D/g, "") || "65996604681"}&text=${encodeURIComponent(`Olá ${os.cliente}, aqui é o técnico ${tecnicoAtual.nome} da Resolve Casa Nova! Estou a caminho do seu imóvel.`)}`}
               target="_blank"
               rel="noreferrer"
               style={{
@@ -1996,12 +1996,12 @@ export default function AppTecnicoMobilidade() {
                 <div style={{ fontSize: 11, color: "#64748b" }}>Plantão de cálculos de carga e transformadores</div>
                 <div style={{ marginTop: 6 }}>
                   <a
-                    href="https://wa.me/5565999883320?text=Engenheiro,%20estou%20em%20atendimento%20e%20preciso%20de%20suporte%20técnico%20urgente%20no%20local."
+                    href="https://wa.me/5565996604681?text=Engenheiro,%20estou%20em%20atendimento%20e%20preciso%20de%20suporte%20técnico%20urgente%20no%20local."
                     target="_blank"
                     rel="noreferrer"
                     style={{ fontSize: 12, color: "#22c55e", fontWeight: 700, textDecoration: "none" }}
                   >
-                    💬 Chamar no WhatsApp: (65) 99988-3320
+                    💬 Chamar no WhatsApp: (65) 99660-4681
                   </a>
                 </div>
               </div>
@@ -2013,12 +2013,12 @@ export default function AppTecnicoMobilidade() {
                 <div style={{ fontSize: 11, color: "#64748b" }}>Suporte em bombas submersas e colunas d'água</div>
                 <div style={{ marginTop: 6 }}>
                   <a
-                    href="https://wa.me/5565999883320?text=Mestre%20Gilberto,%20preciso%20de%20orientação%20hidráulica%20na%20OS."
+                    href="https://wa.me/5565996604681?text=Mestre%20Gilberto,%20preciso%20de%20orientação%20hidráulica%20na%20OS."
                     target="_blank"
                     rel="noreferrer"
                     style={{ fontSize: 12, color: "#22c55e", fontWeight: 700, textDecoration: "none" }}
                   >
-                    💬 Chamar no WhatsApp: (65) 99988-3320
+                    💬 Chamar no WhatsApp: (65) 99660-4681
                   </a>
                 </div>
               </div>
@@ -2095,7 +2095,7 @@ export default function AppTecnicoMobilidade() {
                 matricula: tecnicoAtual.matricula,
                 nome: tecnicoAtual.nome,
                 especialidade: tecnicoAtual.especialidade,
-                telefone: "(65) 99988-3320",
+                telefone: "(65) 99660-4681",
                 fotoUrl: "",
                 veiculo: "Viatura Oficial Resolve",
                 placa: "TGA-2026",

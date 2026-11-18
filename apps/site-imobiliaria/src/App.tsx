@@ -269,6 +269,9 @@ export function App() {
       <Route path="/resolve" element={<Navigate to="/loja-resolve" replace />} />
       <Route path="/resolve-casanova" element={<Navigate to="/loja-resolve" replace />} />
       <Route path="/resolve_casanova" element={<Navigate to="/loja-resolve" replace />} />
+      <Route path="/resolve/parceiro" element={<Navigate to="/loja-resolve?parceiro=1" replace />} />
+      <Route path="/portal-parceiro" element={<Navigate to="/loja-resolve?parceiro=1" replace />} />
+      <Route path="/parceiro-resolve" element={<Navigate to="/loja-resolve?parceiro=1" replace />} />
       <Route
         path="/resolve/tecnico"
         element={

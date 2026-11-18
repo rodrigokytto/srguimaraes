@@ -455,6 +455,21 @@ export default function ModalPortalParceiroPrestador({
     if (atualizada) {
       recarregar();
       exibirToast(msgSucesso);
+      const telDigits = atualizada.clienteTelefone.replace(/\D/g, "");
+      if (telDigits.length >= 10) {
+        fetch("/api/erp/resolve/whatsapp/enviar-confirmacao", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            osId: atualizada.id,
+            numeroOs: atualizada.numeroOs,
+            protocolo: atualizada.numeroOs,
+            clienteNome: atualizada.clienteNome,
+            telefone: telDigits.startsWith("55") ? telDigits : `55${telDigits}`,
+            mensagem: `🛠️ *ATUALIZAÇÃO DE CHAMADO RESOLVE CASA NOVA*\n\nOlá, *${atualizada.clienteNome}*!\nO técnico parceiro *${parceiroAtivo?.nomeCompleto || atualizada.tecnicoNome || "Resolve Casa Nova"}* atualizou sua Ordem de Serviço *${atualizada.numeroOs}*:\n📌 *Status:* ${msgSucesso}\n📍 *Local:* ${atualizada.endereco} (${atualizada.bairro})`,
+          }),
+        }).catch(() => {});
+      }
     }
   };
 
@@ -627,6 +642,24 @@ export default function ModalPortalParceiroPrestador({
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <a
+              href="/resolve/tecnico"
+              style={{
+                background: "rgba(16, 185, 129, 0.2)",
+                border: "1px solid #34d399",
+                color: "#ecfdf5",
+                padding: "6px 12px",
+                borderRadius: "8px",
+                fontSize: "12px",
+                fontWeight: 800,
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <Smartphone size={14} /> App Mobile Campo
+            </a>
             {sessao && (
               <button
                 type="button"
