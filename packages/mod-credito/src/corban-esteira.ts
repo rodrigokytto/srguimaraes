@@ -617,11 +617,11 @@ export function criarPropostaCorban(dados: {
 
 export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
   const p1 = criarPropostaCorban({
-    nomeProponente: "Lucas dos Passos Silva",
-    cpfProponente: "069.887.226-61",
+    nomeProponente: "Lucas Fictício Teste",
+    cpfProponente: "000.000.002-72",
     dataNascimento: "1988-06-14",
     telefoneWhatsApp: "+55 65 99660-4681",
-    email: "lucas.passos@uisa.com.br",
+    email: "lucas.passos@exemplo.invalid",
     rendaBrutaMensalCentavos: 31_000_00,
     fgtsDisponivelCentavos: 8_500_000,
     codigoImovel: "TGA-MAT-45892",
@@ -643,8 +643,8 @@ export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
     "Proposta pré-qualificada com Score 895 no Bureau Casito e margem DTI 24,1% aprovada pela Mesa Corban.";
 
   const p2 = criarPropostaCorban({
-    nomeProponente: "Rodrigo Ribeiro Gonçalves",
-    cpfProponente: "117.879.987-54",
+    nomeProponente: "Rodrigo Fictício Teste",
+    cpfProponente: "000.000.001-91",
     dataNascimento: "1985-03-22",
     telefoneWhatsApp: "+55 65 99660-4681",
     email: "rodrigo@casanova.kytto.com.br",

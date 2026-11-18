@@ -412,7 +412,7 @@ export const BASES_DADOS_CATALOGO_16NOV: ItemBaseDados[] = [
     id: "barramento-eventos-grupo",
     categoria: "dados_proprios",
     categoriaRotulo: "Dados Próprios do Grupo (Event-Driven)",
-    nome: "Barramento de Eventos Internos (Nossa Gente ⇄ Ultra ⇄ Casa Nova)",
+    nome: "Barramento de Eventos Internos (Diretório Interno ⇄ Ultra ⇄ Casa Nova)",
     oQueTraz:
       "Eventos corporativos em tempo real: compras, visitas, propostas, contratos, pagamentos, perfil de busca e histórico",
     acesso: "Barramento Fastify interno com garantia de entrega, idempotência e assinatura criptográfica SHA-256",

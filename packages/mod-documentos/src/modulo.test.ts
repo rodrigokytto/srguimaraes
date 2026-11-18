@@ -35,7 +35,7 @@ const extracaoCnh: ResultadoExtracao = {
   classificacao: "documento",
   campos: [
     { nome: "nome", valor: "Fulano", confianca: 0.95, fonte: { pagina: 1, trecho: "NOME FULANO" } },
-    { nome: "cpf", valor: "111.444.777-35", confianca: 0.6, fonte: { pagina: 1, trecho: "CPF 111.444.777-35" } },
+    { nome: "cpf", valor: "000.000.014-06", confianca: 0.6, fonte: { pagina: 1, trecho: "CPF 000.000.014-06" } },
     { nome: "data_nascimento", valor: "31/02/1990", confianca: 0.9, fonte: { pagina: 1, trecho: "31/02/1990" } },
   ],
 };
@@ -235,7 +235,7 @@ describe("central de documentos", () => {
         versaoRegistro: d.versaoRegistro,
         decisao: "aprovado",
         campos: [
-          { nome: "cpf", valor: "111.444.777-35" },
+          { nome: "cpf", valor: "000.000.014-06" },
           { nome: "data_nascimento", valor: "28/02/1990" },
         ],
       }),
@@ -414,7 +414,7 @@ describe("central de documentos", () => {
     expect(cpf).toMatchObject({
       confianca: 0.6,
       baixaConfianca: true,
-      fonte: { pagina: 1, trecho: "CPF 111.444.777-35" },
+      fonte: { pagina: 1, trecho: "CPF 000.000.014-06" },
     });
     expect(d.extracao?.campos.find((x) => x.nome === "data_nascimento")?.problema).toBe("Data inválida.");
     // Extraído ainda não serve para decisão.
@@ -435,7 +435,7 @@ describe("central de documentos", () => {
         versaoRegistro: d.versaoRegistro,
         decisao: "aprovado",
         campos: [
-          { nome: "cpf", valor: "111.444.777-35" },
+          { nome: "cpf", valor: "000.000.014-06" },
           { nome: "data_nascimento", valor: "30/02/1990" },
         ],
       }),
@@ -456,7 +456,7 @@ describe("central de documentos", () => {
       decisao: "aprovado",
       campos: [
         { nome: "nome", valor: "Fulano" },
-        { nome: "cpf", valor: "111.444.777-35" },
+        { nome: "cpf", valor: "000.000.014-06" },
         { nome: "data_nascimento", valor: "28/02/1990" },
       ],
     });
@@ -608,12 +608,12 @@ describe("extrator pelo CerebroIA", () => {
   it("zera a confiança quando o trecho indicado não está no texto da página", async () => {
     const prompts: string[] = [];
     const extrator = criarExtratorCerebro(
-      async () => [{ pagina: 1, texto: "NOME FULANO DE TAL\nCPF 111.444.777-35" }],
+      async () => [{ pagina: 1, texto: "NOME FULANO DE TAL\nCPF 000.000.014-06" }],
       async (_t, tarefa, prompt) => {
         expect(tarefa).toBe("leitura_documentos");
         prompts.push(prompt);
         return `Segue: {"classificacao":"documento","campos":[
-          {"nome":"cpf","valor":"111.444.777-35","pagina":1,"trecho":"CPF 111.444.777-35","confianca":0.97},
+          {"nome":"cpf","valor":"000.000.014-06","pagina":1,"trecho":"CPF 000.000.014-06","confianca":0.97},
           {"nome":"nome","valor":"Fulano","pagina":1,"trecho":"NOME INVENTADO","confianca":0.99}]}`;
       },
     );

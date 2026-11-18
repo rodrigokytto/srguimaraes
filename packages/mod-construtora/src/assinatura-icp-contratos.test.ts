@@ -37,7 +37,7 @@ const entrada = {
   numeroContrato: "CT-2026-001",
   tituloContrato: "Fornecimento fictício de cimento",
   conteudoMinuta: "Minuta fictícia de fornecimento para ensaio automatizado, sem efeito jurídico algum.",
-  signatarios: [{ nome: "Pessoa Fictícia", cpf: "52998224725", papel: "Fornecedor", canal: "presencial" as const }],
+  signatarios: [{ nome: "Pessoa Fictícia", cpf: "00000001244", papel: "Fornecedor", canal: "presencial" as const }],
 };
 
 describe("assinatura de contratos com o certificado A1 da empresa", () => {

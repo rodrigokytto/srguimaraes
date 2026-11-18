@@ -10,12 +10,12 @@
 
 ## 1. Contexto e Diagnóstico do Problema
 
-O cliente reportou que, ao interagir com o WhatsApp oficial da Casa Nova Imóveis (+55 65 99660-4681), o assistente virtual Casito não conseguiu compreender adequadamente a mensagem enviada pelo cliente contendo um número de CPF (`segue cpf - 06988722661`), respondendo com uma mensagem genérica de boas-vindas ("Como vai? Que alegria enorme falar com você!...").
+O cliente reportou que, ao interagir com o WhatsApp oficial da Casa Nova Imóveis (+55 65 99660-4681), o assistente virtual Casito não conseguiu compreender adequadamente a mensagem enviada pelo cliente contendo um número de CPF (`segue cpf - 00000000272`), respondendo com uma mensagem genérica de boas-vindas ("Como vai? Que alegria enorme falar com você!...").
 
 ### 1.1. Causa Raiz Identificada
 1. **Expressão Regular Rígida:** O motor anterior utilizava um regex restritivo que esperava estritamente o formato pontuado `\b\d{3}\.\d{3}\.\d{3}-\d{2}\b`, falhando ao receber CPFs contínuos sem pontuação ou acompanhados de texto informal como "segue cpf - ".
 2. **Ausência de Validação Matemática dos Dígitos Verificadores:** O sistema não possuía cálculo dos módulos 11 para conferir a legitimidade do CPF antes de acionar a esteira de análise de crédito.
-3. **Desconexão com o Bureau Imobiliário e Dados do Cliente:** O CPF enviado (`06988722661`) pertence ao cadastro pré-qualificado de Lucas dos Passos Silva (Score 815, renda presumida de R$ 35.000,00, poder de compra Caixa de R$ 1.170.690,00). O Casito não consultava essa base cadastral para gerar uma resposta rica e personalizada.
+3. **Desconexão com o Bureau Imobiliário e Dados do Cliente:** O CPF enviado (`00000000272`) pertence ao cadastro pré-qualificado de Lucas Fictício Teste (Score 815, renda presumida de R$ 35.000,00, poder de compra Caixa de R$ 1.170.690,00). O Casito não consultava essa base cadastral para gerar uma resposta rica e personalizada.
 4. **Alucinação do Modelo Base em Locação:** Em consultas envolvendo aluguel de alto padrão no Jardim Tarumã ou Buritis, o modelo base afirmava erroneamente que "não havia imóveis disponíveis", em vez de apresentar o catálogo oficial de locação sem fiador (CS1042 a R$ 6.500/mês e SB2080 a R$ 8.200/mês).
 5. **Spin-Syntax Redundante na Proteção Anti-Meta:** O algoritmo de randomização de mensagens prefixava saudações que resultavam em duplicações como "Oi, Lucas! Lucas...".
 
@@ -27,9 +27,9 @@ Desenvolvemos e integramos uma arquitetura cognitiva profunda no Casito, combina
 
 ### 2.1. Extração Inteligente e Validação Matemática de CPF
 Criamos a função `extrairCpf(texto)`, capaz de reconhecer CPFs em qualquer formatação:
-- Formatado com pontos e traço: `069.887.226-61`
-- Contínuo de 11 dígitos: `06988722661`
-- Acompanhado de prefixos naturais: `segue cpf - 06988722661`, `cpf: 06988722661`, `meu doc 06988722661`
+- Formatado com pontos e traço: `000.000.002-72`
+- Contínuo de 11 dígitos: `00000000272`
+- Acompanhado de prefixos naturais: `segue cpf - 00000000272`, `cpf: 00000000272`, `meu doc 00000000272`
 
 A função `validarCpf(cpf)` realiza a verificação dos dois dígitos verificadores através do algoritmo oficial da Receita Federal (módulo 11), rejeitando sequências repetidas (ex: `111.111.111-11`) ou numerações matematicamente inválidas, orientando cordialmente o cliente a reenviar os dados em caso de erro.
 
@@ -59,11 +59,11 @@ Todos os 61 testes automatizados do pacote `@plataforma/mod-canais` foram execut
 
 | Cenário de Teste | Entrada Simulada | Resultado Esperado | Status |
 | :--- | :--- | :--- | :---: |
-| Extração de CPF não formatado | `segue cpf - 06988722661` | Extrai `06988722661` | ✅ Aprovado |
-| Validação de CPF Válido | `06988722661` | `validarCpf === true` | ✅ Aprovado |
+| Extração de CPF não formatado | `segue cpf - 00000000272` | Extrai `00000000272` | ✅ Aprovado |
+| Validação de CPF Válido | `00000000272` | `validarCpf === true` | ✅ Aprovado |
 | Rejeição de CPF Inválido | `11111111111` | `validarCpf === false` | ✅ Aprovado |
 | Turno 1: Busca de Locação | `Quero ver opções de casas de 3 quartos no Tarumã e Buritis` | Apresenta CS1042 e SB2080 | ✅ Aprovado |
-| Turno 2: Envio de CPF | `segue cpf - 06988722661` | Pré-aprovação Lucas, Score 815, Caixa, Art. 1.647 CC | ✅ Aprovado |
+| Turno 2: Envio de CPF | `segue cpf - 00000000272` | Pré-aprovação Lucas, Score 815, Caixa, Art. 1.647 CC | ✅ Aprovado |
 | Turno 3: Data de Nascimento | `28/11/1985` | Confirma nascimento e finaliza dossiê cadastral | ✅ Aprovado |
 | Turno 4: Agendamento de Visita | `amanhã às 10h` | Protocolo VIS-2026, 10h, corretor Rodrigo Gonçalves | ✅ Aprovado |
 | Proteção Anti-Meta | `variarTextoAntiSpam(texto, "Rodrigo")` | Não duplica "Oi, Rodrigo! Rodrigo!" | ✅ Aprovado |

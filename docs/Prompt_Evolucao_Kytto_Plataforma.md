@@ -34,8 +34,8 @@ A auditoria forense em modo somente leitura sobre o banco PostgreSQL de produç�
    - Persistência real em PostgreSQL e integrações ao vivo (RFB/BrasilAPI, VTEX, BCB, SINAPI/IBGE).
    - Assinatura Eletrônica Avançada no servidor conforme Lei Federal nº 14.063/2020 (`ServicoAssinaturaAvancada`) com carimbo SHA-256 e trilha de auditoria.
    - Status dinâmico de infraestrutura GCP (`ServicosGcpIntegrados`) e comprovação criptográfica de entrega de eventos (`ULTRA-ACK`).
-2. **Desvinculação de Marcas Legadas (UISA / Fluig)**:
-   - Removidas referências operacionais e estilos legados de `UISA` e `Fluig` nos módulos de compras, contratos e estilos CSS.
+2. **Desvinculação de Marcas Legadas (Empresa Fictícia / Fluig)**:
+   - Removidas referências operacionais e estilos legados de `Empresa Fictícia` e `Fluig` nos módulos de compras, contratos e estilos CSS.
 3. **Utilitários Padronizados (`formatadores.ts`) e `/health`**:
    - Disponibilizados `formatarMoeda`, `formatarDataHora` (`America/Cuiaba`), `formatarTelefone`, `formatarCpfCnpj`, `validarCpf`, `validarCnpj` e `consultarCnpjReceita` em `@plataforma/modulo-sdk`, `@plataforma/mod-construtora` e `apps/site-imobiliaria/src/lib/formatadores.ts`.
    - Endpoint `/health` enxuto em `apps/api/src/servidor.ts`.

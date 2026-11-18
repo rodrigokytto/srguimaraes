@@ -20,7 +20,7 @@ describe("Módulo Soberano de Boletos Febraban & Bolecode", () => {
 
   it("calcula módulo 11 conforme norma Febraban", () => {
     // 43 posições
-    const codigo43 = "1049999900001500001234567890123456789012345";
+    const codigo43 = "1049999900001500000000001406123456789012345";
     const dvGeral = calcularDvModulo11Febraban(codigo43);
     expect(dvGeral).toBeGreaterThanOrEqual(1);
     expect(dvGeral).toBeLessThanOrEqual(9);
@@ -72,7 +72,7 @@ describe("Módulo Soberano de Boletos Febraban & Bolecode", () => {
   });
 
   it("gera código de barras I25 vetorial válido em SVG", () => {
-    const svg = gerarSvgCodigoBarrasI25("10492999900001500001234567890123456789012345");
+    const svg = gerarSvgCodigoBarrasI25("10492999900001500000000001406123456789012345");
     expect(svg).toContain("<svg");
     expect(svg).toContain('preserveAspectRatio="none"');
     // 4 start + 220 dados + 3 stop = 227 elementos totais (114 barras pretas)

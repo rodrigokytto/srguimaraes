@@ -4,7 +4,7 @@
  * nem por texto livre de evento.
  */
 
-/** "52998224725" → "***.982.247-**" (CPF); CNPJ é dado público da empresa e aparece inteiro. */
+/** "00000001244" → "***.000.012-**" (CPF); CNPJ é dado público da empresa e aparece inteiro. */
 export function mascararDocumento(documento: string | null): string | null {
   if (!documento) return null;
   if (documento.length === 14) return documento.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5");

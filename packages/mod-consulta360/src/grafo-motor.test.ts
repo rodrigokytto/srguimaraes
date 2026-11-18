@@ -69,7 +69,7 @@ describe("Motor de Grafos de Relacionamento Multinível (1º, 2º e 3º Graus)",
     const grafo = motor.construirGrafo(
       {
         titularId: "53338003000104",
-        titularNome: "PATRICIA FERRARI PAULINO GONCALVES",
+        titularNome: "PATRICIA FICTICIA TESTE",
         titularTipo: "PJ",
         filiacao: {
           nomeMae: "MARIA DE LOURDES FERRARI",
@@ -83,7 +83,7 @@ describe("Motor de Grafos de Relacionamento Multinível (1º, 2º e 3º Graus)",
             qualificacao: "Sócio-Administrador",
             percentual: 100,
             sociosSecundarios: [
-              { nome: "RODRIGO RIBEIRO GONCALVES", documentoParcial: "***.000.001-**", qualificacao: "Sócio Diretor" },
+              { nome: "RODRIGO FICTICIO TESTE", documentoParcial: "***.000.001-**", qualificacao: "Sócio Diretor" },
             ],
           },
         ],

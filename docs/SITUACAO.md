@@ -109,7 +109,7 @@ Feed de anúncios VRSync (ZAP/Viva Real) · monitor de leilões judiciais e moto
 
 ## 9. Próximos passos sugeridos
 
-0. Ambiente de teste no Cloud Run (projeto avd-uisa-sistema-vision, serviço casanova-teste, fotos no bucket próprio); CNAME casanova → ghs.googlehosted.com no registro.br (o endereço provisório nossacasa sai depois). Depois: mostrar ao Eduardo e pedir o logo em vetor.
+0. Ambiente de teste no Cloud Run (projeto gcp-projeto-casanova, serviço casanova-teste, fotos no bucket próprio); CNAME casanova → ghs.googlehosted.com no registro.br (o endereço provisório nossacasa sai depois). Depois: mostrar ao Eduardo e pedir o logo em vetor.
 1. Validar o protótipo com o Eduardo e levantar a lista completa dos negócios dele.
 2. Subir o banco (migrations dos módulos `core`, `pessoas`, `crm`, `ia`) e a primeira tela real.
 3. Importar as bases atuais (dlt) e medir a duplicidade de clientes.

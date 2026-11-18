@@ -184,7 +184,7 @@ export const PainelDiariosOficiaisEPatrimonioNacional: React.FC<PainelDiariosOfi
       municipioAtendimento: "Tangará da Serra/MT",
       pisPasepNumero: "128.49120.88-4",
       tempoContribuicaoEstavelAnos: 22,
-      situacaoRaisESocial: "Vínculo Executivo CLT UISA ativo sem interrupções",
+      situacaoRaisESocial: "Vínculo Executivo CLT Empresa Fictícia ativo sem interrupções",
     },
   };
 
@@ -212,7 +212,7 @@ export const PainelDiariosOficiaisEPatrimonioNacional: React.FC<PainelDiariosOfi
       setFeedback({
         sucesso: true,
         mensagem:
-          "Publicações oficiais, marcas INPI, aeronaves/embarcações e passaporte PF sincronizados com Ultra Construtora e Nossa Gente!",
+          "Publicações oficiais, marcas INPI, aeronaves/embarcações e passaporte PF sincronizados com Ultra Construtora e Diretório Interno!",
         trackingId: resultado.trackingId,
       });
 

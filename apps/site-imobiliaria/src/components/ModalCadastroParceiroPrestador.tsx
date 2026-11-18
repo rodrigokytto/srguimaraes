@@ -492,7 +492,7 @@ export default function ModalCadastroParceiroPrestador({
                     <input
                       type="text"
                       required
-                      placeholder="(65) 99999-0000 ou (14) 99746-2929"
+                      placeholder="(65) 99999-0000 ou (14) 90000-0001"
                       value={whatsapp}
                       onChange={(e) => setWhatsapp(e.target.value)}
                       style={{

@@ -21,12 +21,12 @@ describe("Novas Integrações Completas (CGU, TSE, INSS, PGFN)", () => {
     expect(res.cnepTotalSancoes).toBe(0);
     expect(res.cepimTotalSancoes).toBe(0);
     expect(res.idoneidadeContratacaoPublica).toBe(true);
-    expect(res.parecerCompliance).toContain("PATRICIA FERRARI PAULINO GONCALVES");
+    expect(res.parecerCompliance).toContain("PATRICIA FICTICIA TESTE");
   });
 
   // 2. TSE - Quitação e Regularidade Eleitoral
   it("deve consultar TSE e emitir certidão de quitação eleitoral válida para escrituras", async () => {
-    const res = await conectorTse.consultarQuitacaoEleitoral("52998224725", "CARLOS EDUARDO FERREIRA");
+    const res = await conectorTse.consultarQuitacaoEleitoral("00000001244", "CARLOS EDUARDO FERREIRA");
 
     expect(res.fonteOficial).toBe("TRIBUNAL_SUPERIOR_ELEITORAL_TSE");
     expect(res.situacaoEleitoral).toBe("REGULAR");
@@ -57,6 +57,6 @@ describe("Novas Integrações Completas (CGU, TSE, INSS, PGFN)", () => {
     expect(res.situacaoFiscalFederal).toBe("REGULAR_SEM_DEBITOS");
     expect(res.totalInscricoesDau).toBe(0);
     expect(res.emissaoCndFederalPossivel).toBe(true);
-    expect(res.parecerFiscal).toContain("PATRICIA FERRARI PAULINO GONCALVES");
+    expect(res.parecerFiscal).toContain("PATRICIA FICTICIA TESTE");
   });
 });

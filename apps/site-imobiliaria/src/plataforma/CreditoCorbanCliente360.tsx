@@ -165,7 +165,7 @@ export default function CreditoCorbanCliente360({
           </h3>
           <p style={{ margin: 0, fontSize: "0.88rem", color: "#64748b" }}>
             Gestão direta de crédito imobiliário, aprovações bancárias, comparativo entre bancos e sincronização por
-            evento interno com os sistemas Nossa Gente e Ultra.
+            evento interno com os sistemas Diretório Interno e Ultra.
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>

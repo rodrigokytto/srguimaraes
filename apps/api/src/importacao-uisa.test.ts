@@ -27,7 +27,7 @@ const valores = [
   "Empresa fictícia",
 ];
 
-describe("migração operacional UISA", () => {
+describe("migração operacional Empresa Fictícia", () => {
   it("preserva o ID, o documento válido e a data sem inventar consentimento ou papel comercial", () => {
     expect(cpfValido(valores[2]!)).toBe(true);
     const r = prepararColaboradorUisa({ colunas, valores, empresaId });

@@ -2,12 +2,13 @@ import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import {
   aprovarPropostaAprendizado,
+  aprovarTodasPropostasAprendizado,
   executarAuditoriaWebhooksEIA,
   registrarRotasAuditoriaWebhooksEIA,
 } from "./auditoria-webhooks-ia.ts";
 
 describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA", () => {
-  it("deve executar a auditoria consolidada e retornar status dos webhooks e métricas de eficiência", async () => {
+  it("deve executar a auditoria consolidada e confirmar propostas prop-001, prop-002 e prop-003 homologadas pelo DPO", async () => {
     const relatorio = await executarAuditoriaWebhooksEIA();
 
     expect(relatorio).toBeDefined();
@@ -34,20 +35,29 @@ describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA"
     expect(relatorio.eficienciaComparada.tempoMedioRespostaIaSegundos).toBeLessThan(5);
     expect(relatorio.eficienciaComparada.visitasAgendadasIa).toBe(14);
 
-    // Governança de Aprendizado da IA
-    expect(relatorio.aprendizadoIa.statusGovernanca).toBe("AGUARDANDO_APROVACAO_HUMANA");
-    expect(relatorio.aprendizadoIa.propostasAprendizado.length).toBeGreaterThan(0);
+    // Governança de Aprendizado da IA homologada pelo DPO e Jurídico
+    expect(relatorio.aprendizadoIa.statusGovernanca).toBe("HOMOLOGADO_DPO_EM_PRODUCAO");
+    expect(relatorio.aprendizadoIa.totalRegrasAtivasNoMotor).toBeGreaterThanOrEqual(3);
+    expect(relatorio.aprendizadoIa.propostasAprendizado).toHaveLength(3);
+    for (const prop of relatorio.aprendizadoIa.propostasAprendizado) {
+      expect(prop.status).toBe("APROVADO_EM_PRODUCAO");
+      expect(prop.implantadoNoMotorCasito).toBe(true);
+      expect(prop.hashHomologacaoSha256).toHaveLength(64);
+    }
   });
 
-  it("deve permitir a aprovação humana de uma proposta de aprendizado da IA", () => {
-    const ok = aprovarPropostaAprendizado("prop-001", "Rodrigo Gonçalves (DPO / Key User)");
+  it("deve permitir a aprovação individual e em lote de propostas de aprendizado com sincronização no motor Casito", () => {
+    const ok = aprovarPropostaAprendizado("prop-001", "DPO e Jurídico Casa Nova");
     expect(ok).toBe(true);
+
+    const lote = aprovarTodasPropostasAprendizado("DPO e Jurídico Casa Nova");
+    expect(lote.totalAprovadas).toBe(3);
 
     const inexistente = aprovarPropostaAprendizado("prop-9999", "Admin");
     expect(inexistente).toBe(false);
   });
 
-  it("deve proteger as rotas com autenticação 401 e responder com relatório quando autenticado", async () => {
+  it("deve proteger as rotas com autenticação 401 e responder com relatório e regras ativas quando autenticado", async () => {
     const app = Fastify();
 
     await registrarRotasAuditoriaWebhooksEIA(app, async (auth) => {
@@ -75,19 +85,31 @@ describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA"
     expect(corpo.ok).toBe(true);
     expect(corpo.relatorio.auditoriaWebhooks.itens).toHaveLength(2);
 
-    // 3. Aprovação de Proposta via API
+    // 3. Listar regras ativas no motor Casito
+    const resRegras = await app.inject({
+      method: "GET",
+      url: "/api/auditoria/webhooks-ia/regras-ativas",
+      headers: { authorization: "Bearer token-valido" },
+    });
+    expect(resRegras.statusCode).toBe(200);
+    const corpoRegras = resRegras.json();
+    expect(corpoRegras.ok).toBe(true);
+    expect(corpoRegras.total).toBeGreaterThanOrEqual(3);
+
+    // 4. Aprovação de Proposta via API
     const resAprovar = await app.inject({
       method: "POST",
       url: "/api/auditoria/webhooks-ia/aprovar",
       headers: { authorization: "Bearer token-valido" },
       payload: {
         propostaId: "prop-002",
-        aprovadorNome: "Rodrigo Gonçalves",
+        aprovadorNome: "DPO e Jurídico Casa Nova",
       },
     });
     expect(resAprovar.statusCode).toBe(200);
     const corpoAprovar = resAprovar.json();
     expect(corpoAprovar.ok).toBe(true);
-    expect(corpoAprovar.aprovadoPor).toBe("Rodrigo Gonçalves");
+    expect(corpoAprovar.aprovadoPor).toBe("DPO e Jurídico Casa Nova");
+    expect(corpoAprovar.implantadoNoMotorCasito).toBe(true);
   });
 });

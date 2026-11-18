@@ -36,3 +36,18 @@ reason = "tinypool 1.1.1 (crítica, via vitest 3). Só ambiente de testes, não 
 id = "GHSA-85c8-ppgw-ccpr"
 ignoreUntil = 2026-11-21T00:00:00Z
 reason = "tinypool 1.1.1 (crítica, via vitest 3). Mesmo caso da anterior."
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2026-11-21T00:00:00Z
+reason = "glob 10.5.0 / 13.0.7 (média, 6.3). Dependência transitiva de ferramentas de build/CLI; atualizar em PR próprio."
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2026-11-21T00:00:00Z
+reason = "minimatch 9.0.9 / 10.2.6 (média, 6.9). Dependência transitiva de ferramentas de build/CLI; atualizar em PR próprio."
+
+[[IgnoredVulns]]
+id = "GHSA-fc5q-39xc-vjpf"
+ignoreUntil = 2026-11-21T00:00:00Z
+reason = "picomatch 4.0.7 (alta, 8.7). Ainda sem versão corrigida publicada no npm (FIXED VERSION: --); transitiva de ferramentas de build/teste."

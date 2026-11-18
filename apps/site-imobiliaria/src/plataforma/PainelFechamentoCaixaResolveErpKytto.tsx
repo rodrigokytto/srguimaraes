@@ -336,7 +336,7 @@ export default function PainelFechamentoCaixaResolveErpKytto({
       taxaComissao: 80,
       comissaoPagar: 1936.0,
       statusPagamento: "pendente",
-      chavePix: "14997462929",
+      chavePix: "65900000001",
     },
   ]);
 

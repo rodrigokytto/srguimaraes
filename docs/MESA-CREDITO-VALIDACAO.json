@@ -4,12 +4,12 @@
   "basePullRequest": 9,
   "commitCodigo": "680ad7dc7139c8eea69d1ed5b285f0bec0e19097",
   "cloudBuild": {
-    "projeto": "avd-uisa-sistema-vision",
+    "projeto": "gcp-projeto-casanova",
     "id": "964e13ad-43e7-4270-b296-b9221df70bce",
     "status": "SUCCESS"
   },
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:dd392ac90e2a909855dab1e19ab8ccc720f5d0fb4b4b55cc420716802260186d",
-  "relatorios": "gs://avd-uisa-sistema-vision_cloudbuild/producao/964e13ad-43e7-4270-b296-b9221df70bce/",
+  "imagem": "us-central1-docker.pkg.dev/gcp-projeto-casanova/imob-facil/casanova-producao@sha256:dd392ac90e2a909855dab1e19ab8ccc720f5d0fb4b4b55cc420716802260186d",
+  "relatorios": "gs://gcp-projeto-casanova_cloudbuild/producao/964e13ad-43e7-4270-b296-b9221df70bce/",
   "validacao": {
     "testesLocais": 313,
     "testesCondicionaisIgnoradosLocalmente": 10,

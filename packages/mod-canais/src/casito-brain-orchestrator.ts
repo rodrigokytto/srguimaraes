@@ -720,7 +720,7 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
       if (divergencia.divergente) {
         ctx.etapaFunil = "divergencia_titularidade";
         const emoji = emojiCasito("seguranca-juridica");
-        const respostaDivergencia = `⚠️ *ALERTA DE DIVERGÊNCIA DE TITULARIDADE IDENTIFICADA* ⚠️\n\nOlá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 069.887.226-61).\n\n⚖️ *Por segurança jurídica e conformidade notarial (Lei 8.245/91 e Art. 1.647 do Código Civil):*\n1️⃣ Se *${divergencia.nomeDetectado}* for seu **cônjuge** (para a Outorga Conjugal obrigatória) ou **fiador/co-titular**, por favor nos confirme para vincularmos na modalidade correta do seu dossiê!\n2️⃣ Se o contrato for ser formalizado em seu próprio nome (*${primeiroNome}*), por favor envie a foto ou PDF da **sua própria CNH ou RG** para homologarmos 100% o seu cadastro e emitirmos o contrato! 🏡🔑`;
+        const respostaDivergencia = `⚠️ *ALERTA DE DIVERGÊNCIA DE TITULARIDADE IDENTIFICADA* ⚠️\n\nOlá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 000.000.002-72).\n\n⚖️ *Por segurança jurídica e conformidade notarial (Lei 8.245/91 e Art. 1.647 do Código Civil):*\n1️⃣ Se *${divergencia.nomeDetectado}* for seu **cônjuge** (para a Outorga Conjugal obrigatória) ou **fiador/co-titular**, por favor nos confirme para vincularmos na modalidade correta do seu dossiê!\n2️⃣ Se o contrato for ser formalizado em seu próprio nome (*${primeiroNome}*), por favor envie a foto ou PDF da **sua própria CNH ou RG** para homologarmos 100% o seu cadastro e emitirmos o contrato! 🏡🔑`;
 
         return {
           respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDivergencia, primeiroNome),
@@ -740,8 +740,8 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
       ctx.etapaFunil = "cpf_notarial";
       const emoji = emojiCasito("seguranca-juridica");
       const nomeArq = infoDoc.nomeArquivoDetectado;
-      const nomeTitular = ctx.clienteNome || "Cauã Rafael Angelotti Gonçalves";
-      const cpfTitular = "069.887.226-61";
+      const nomeTitular = ctx.clienteNome || "Cauã Fictício Teste";
+      const cpfTitular = "000.000.002-72";
 
       let respostaDoc = "";
       if (infoDoc.tipo === "cnh" || infoDoc.tipo === "rg") {

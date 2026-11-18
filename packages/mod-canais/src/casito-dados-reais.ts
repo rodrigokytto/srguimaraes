@@ -23,7 +23,7 @@ export interface FatoAprendidoCliente {
   chave: string;
   fato: string;
   evidenciaPergunta: string;
-  grauCerteza: number;
+  grauCerteza: number; // 0.0 a 1.0
 }
 
 export interface EventoLinhaDoTempoCliente {
@@ -47,10 +47,10 @@ export interface ProximaMelhorAcaoCliente {
 }
 
 export interface ProntuarioCognitivoCliente {
-  telefone: string;
+  telefone: string; // E164 normalizado
   nome: string;
   cpf: string | null;
-  scoreMaturidade: number;
+  scoreMaturidade: number; // 0 a 100
   temperatura: "frio" | "morno" | "quente" | "super_quente";
   perfil: {
     tipoInteresse: "locacao" | "compra" | "investimento" | "construcao" | "venda" | "resolve_servicos" | "indefinido";

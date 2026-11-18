@@ -9,8 +9,8 @@ describe("Novas Fontes Integradas & Sincronização por Eventos Internos", () =>
   it("PainelEleitoralESirc renderiza dados do TSE, SIRC, Senatran e Concessionárias", () => {
     const html = renderToString(
       React.createElement(PainelEleitoralESirc, {
-        nomeCliente: "RODRIGO RIBEIRO GONÇALVES",
-        cpf: "117.879.987-54",
+        nomeCliente: "RODRIGO FICTÍCIO TESTE",
+        cpf: "000.000.001-91",
       }),
     );
 
@@ -25,8 +25,8 @@ describe("Novas Fontes Integradas & Sincronização por Eventos Internos", () =>
   it("PainelRendaBacenAvancada renderiza declaração IRPF, extrato FGTS Caixa e bancos regionais", () => {
     const html = renderToString(
       React.createElement(PainelRendaBacenAvancada, {
-        nomeCliente: "RODRIGO RIBEIRO GONÇALVES",
-        cpf: "117.879.987-54",
+        nomeCliente: "RODRIGO FICTÍCIO TESTE",
+        cpf: "000.000.001-91",
         rendaMensal: 31000,
       }),
     );
@@ -43,8 +43,8 @@ describe("Novas Fontes Integradas & Sincronização por Eventos Internos", () =>
     const html = renderToString(
       React.createElement(PainelBarramentoEventosUltra, {
         proponente: {
-          cpf: "117.879.987-54",
-          nome: "RODRIGO RIBEIRO GONÇALVES",
+          cpf: "000.000.001-91",
+          nome: "RODRIGO FICTÍCIO TESTE",
           score: 840,
           renda: 31000,
         },
@@ -52,7 +52,7 @@ describe("Novas Fontes Integradas & Sincronização por Eventos Internos", () =>
     );
 
     expect(html).toContain("Barramento de Eventos Internos (EDA)");
-    expect(html).toContain("Nossa Gente RH / DP (UISA)");
+    expect(html).toContain("Diretório Interno RH / DP (Empresa Fictícia)");
     expect(html).toContain("Ultra Construtora ERP");
     expect(html).toContain("Kytto Enterprise EventBus");
     expect(html).toContain("Disparar Evento Interno Agora");

@@ -103,6 +103,7 @@ export {
   iaKyttoCasanova,
   type MensagemEntradaIa,
   type PerguntaRefinamentoIa,
+  type RegraAprendizadoHomologadaIa,
   type ResultadoDesambiguacaoIa,
   type ResultadoIaKytto,
   type VinculoCnpjIa,

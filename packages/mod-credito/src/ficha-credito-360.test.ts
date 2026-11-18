@@ -15,7 +15,7 @@ const T = "00000000-0000-4000-8000-000000000001";
 const P = "00000000-0000-4000-8000-000000000002";
 const D = "00000000-0000-4000-8000-000000000003";
 const AGORA = new Date("2026-11-16T12:00:00Z");
-const dados = async () => ({ tipo: "PF" as const, nome: "Fulana", documento: "529.982.247-25", nascimento: null });
+const dados = async () => ({ tipo: "PF" as const, nome: "Fulana", documento: "000.000.012-44", nascimento: null });
 
 describe("Ficha de crédito 360", () => {
   it("usa a consulta realizada mais recente por assunto, marca validade e não inventa o resto", () => {
@@ -87,7 +87,7 @@ describe("Protestos", () => {
     const fonte = new FonteProtestos({ repositorio: repo, cliente, dados, agora: () => AGORA });
     const r = (await fonte.consultar(T, P)).resumo;
     expect(r).toMatchObject({ constamProtestos: true, quantidadeProtestos: 2, ufsProtesto: "MT, SP", doCache: false });
-    expect(JSON.stringify(r)).not.toContain("52998224725");
+    expect(JSON.stringify(r)).not.toContain("00000001244");
     expect((await fonte.consultar(T, P)).resumo.doCache).toBe(true);
     expect(cliente.consultar).toHaveBeenCalledTimes(1);
     const invalida = new FonteProtestos({

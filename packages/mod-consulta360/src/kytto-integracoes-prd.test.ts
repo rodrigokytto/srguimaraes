@@ -6,7 +6,7 @@ import { ServicoConsulta360 } from "./servico.ts";
 
 describe("Integrações Corporativas Kytto PRD & Espelho casanova.kytto.com.br", () => {
   it("deve validar a configuração institucional oficial da empresa Kytto", () => {
-    expect(CONFIG_OFICIAL_KYTTO.empresa.razaoSocial).toBe("PATRICIA FERRARI PAULINO GONCALVES");
+    expect(CONFIG_OFICIAL_KYTTO.empresa.razaoSocial).toBe("PATRICIA FICTICIA TESTE");
     expect(CONFIG_OFICIAL_KYTTO.empresa.cnpj).toBe("53.338.003/0001-04");
     expect(CONFIG_OFICIAL_KYTTO.empresa.cnpjLimpo).toBe("53338003000104");
     expect(CONFIG_OFICIAL_KYTTO.empresa.inscricaoMunicipal).toBe("11738");
@@ -20,7 +20,7 @@ describe("Integrações Corporativas Kytto PRD & Espelho casanova.kytto.com.br",
   it("deve gerar headers padronizados com carimbo de auditoria institucional da Kytto", () => {
     const headers = getHeadersIntegracaoKytto("bureau-credito");
     expect(headers["X-Kytto-Requester-CNPJ"]).toBe("53.338.003/0001-04");
-    expect(headers["X-Kytto-Organization"]).toBe("PATRICIA FERRARI PAULINO GONCALVES");
+    expect(headers["X-Kytto-Organization"]).toBe("PATRICIA FICTICIA TESTE");
     expect(headers["X-Kytto-Municipal-Reg"]).toBe("11738");
     expect(headers["X-Kytto-IBGE-Origin"]).toBe("3530201");
     expect(headers["X-Kytto-Audit-Integrity"]?.length).toBe(64);
@@ -30,7 +30,7 @@ describe("Integrações Corporativas Kytto PRD & Espelho casanova.kytto.com.br",
     const carimbo = gerarCarimboDpoKytto("KYTTO-PRD-001", "53338003000104");
     expect(carimbo.protocoloAuditoria).toBe("KYTTO-PRD-001");
     expect(carimbo.hashIntegridadeSha256.length).toBe(64);
-    expect(carimbo.entidadeEmissora.razaoSocial).toBe("PATRICIA FERRARI PAULINO GONCALVES");
+    expect(carimbo.entidadeEmissora.razaoSocial).toBe("PATRICIA FICTICIA TESTE");
     expect(carimbo.amparoLegal).toContain("Art. 7º");
   });
 
@@ -138,7 +138,7 @@ describe("Integrações Corporativas Kytto PRD & Espelho casanova.kytto.com.br",
     // Entidade emissora oficial Kytto
     expect(dossie.entidadeEmissoraKytto).toBeDefined();
     expect(dossie.entidadeEmissoraKytto?.cnpj).toBe("53.338.003/0001-04");
-    expect(dossie.entidadeEmissoraKytto?.razaoSocial).toBe("PATRICIA FERRARI PAULINO GONCALVES");
+    expect(dossie.entidadeEmissoraKytto?.razaoSocial).toBe("PATRICIA FICTICIA TESTE");
 
     // Blocos espelho da tela oficial
     expect(dossie.qualificacaoCivil).toBeDefined();

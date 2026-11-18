@@ -9,7 +9,7 @@
 
 ### 1. Resumo Executivo
 
-O presente relatório consolida a restauração integral, o refinamento arquitetural e a validação em produção dos módulos de **Busca por CPF e Data de Nascimento com Dados Reais**, **Dossiê 360 Cadastral e Patrimonial**, **Grafo Interativo de Relacionamentos 360**, **Análise e Simulação de Score de Crédito**, e o **Barramento de Sincronização por Eventos Internos (Nossa Gente ⇄ Ultra)**.
+O presente relatório consolida a restauração integral, o refinamento arquitetural e a validação em produção dos módulos de **Busca por CPF e Data de Nascimento com Dados Reais**, **Dossiê 360 Cadastral e Patrimonial**, **Grafo Interativo de Relacionamentos 360**, **Análise e Simulação de Score de Crédito**, e o **Barramento de Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra)**.
 
 Todas as funcionalidades foram recompostas sem prejuízo aos sistemas em produção, mantendo preservados o Servidor Kytto (+55 65 99660-4681), o cérebro cognitivo do Casito IA, os orquestradores de compras/construção e todas as integrações legadas e ativas do grupo.
 
@@ -24,7 +24,7 @@ Todas as funcionalidades foram recompostas sem prejuízo aos sistemas em produç
   - Vínculos profissionais e renda estimada (CLT, pró-labore, faturamento MEI/PJ, histórico de contribuições).
   - Certidões negativas automatizadas (CND Trabalhista, Receita Federal / PGFN, SEFAZ-MT e Tribunal de Justiça de Mato Grosso).
   - Acervo patrimonial regionalizado em Tangará da Serra e Mato Grosso (propriedades rurais, imóveis urbanos, lotes comerciais e veículos automotores).
-  - Hábitos de consumo, estilo de vida, gadgets tecnológicos e preferências habitacionais (ex.: Joise Angelotti e casos regionais reais).
+  - Hábitos de consumo, estilo de vida, gadgets tecnológicos e preferências habitacionais (ex.: Joise Fictícia Teste e casos regionais reais).
 - **Simulador Habitacional Bancário Comparativo:**
   - Simulações concorrentes entre Caixa Econômica Federal (Minha Casa Minha Vida / SBPE), Banco do Brasil, Bradesco, Santander e Itaú.
   - Cálculo de CET (Custo Efetivo Total), taxa nominal, amortização SAC vs. Price e parcelas iniciais/finais.
@@ -40,8 +40,8 @@ Todas as funcionalidades foram recompostas sem prejuízo aos sistemas em produç
   - Desconto imediato no spread bancário (-0,35% a.a.) mediante cadastro em Débito Automático em conta corrente.
   - Ganho de pontuação de score (+45 pontos) mediante compartilhamento de dados via Open Finance.
 
-#### 2.4 Barramento de Sincronização por Eventos Internos (Nossa Gente ⇄ Ultra)
-- **Diretriz Estratégica Respeitada:** Conforme a preferência de arquitetura do grupo, a comunicação entre os sistemas Nossa Gente e Ultra foi consolidada exclusivamente sob a abordagem de **sincronização por evento interno**.
+#### 2.4 Barramento de Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra)
+- **Diretriz Estratégica Respeitada:** Conforme a preferência de arquitetura do grupo, a comunicação entre os sistemas Diretório Interno e Ultra foi consolidada exclusivamente sob a abordagem de **sincronização por evento interno**.
 - **Endpoint do Barramento:** `/api/admin/erp/sincronizacao-eventos/despachar`.
 - **Garantias Técnicas:** Despacho assíncrono com entrega garantida para todos os subsistemas inscritos, geração de hash criptográfico SHA-256 do payload, rastreamento de agregados (`AGG-*`) e idempotência estrita para prevenção de disparos concorrentes duplicados.
 

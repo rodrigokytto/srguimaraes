@@ -37,9 +37,11 @@ export const PainelDiligenciaImobiliariaCartoriosTGA: React.FC<PainelDiligenciaI
   nomeTitular,
 }) => {
   const cpfLimpo = (cpf || "").replace(/\D/g, "");
-  const ehLucas = cpfLimpo === "06988722661" || nomeTitular.toUpperCase().includes("LUCAS DOS PASSOS");
-  const ehCaua = cpfLimpo === "07436612140" || nomeTitular.toUpperCase().includes("CAUÃ");
-  const ehJoise = cpfLimpo === "04910053182" || nomeTitular.toUpperCase().includes("JOISE");
+  const ehLucas = cpfLimpo === "00000000272" || nomeTitular.toUpperCase().includes("LUCAS DOS PASSOS");
+  const _ehRodrigo =
+    cpfLimpo === "00000000191" || cpfLimpo === "00000001163" || nomeTitular.toUpperCase().includes("RODRIGO");
+  const ehCaua = cpfLimpo === "00000000515" || nomeTitular.toUpperCase().includes("CAUÃ");
+  const ehJoise = cpfLimpo === "00000000353" || nomeTitular.toUpperCase().includes("JOISE");
 
   const [sincronizando, setSincronizando] = useState(false);
   const [feedbackEnvio, setFeedbackEnvio] = useState<string | null>(null);

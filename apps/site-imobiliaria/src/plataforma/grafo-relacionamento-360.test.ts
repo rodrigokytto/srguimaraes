@@ -21,53 +21,53 @@ describe("Auditoria de Filiação e Regras de Sigilo Notarial (Art. 198 CTN)", (
   });
 
   it("clientes com filiação sob sigilo devem explicitar respaldo no Art. 198 do CTN", () => {
-    const lucas = CLIENTES_PREQUALIFICADOS["06988722661"];
+    const lucas = CLIENTES_PREQUALIFICADOS["00000000272"];
     expect(lucas).toBeDefined();
     if (!lucas) throw new Error("Lucas não encontrado");
     expect(lucas.nomeMae).toContain("Sigilo Fiscal");
     expect(lucas.nomeMae).toContain("Art. 198 do CTN");
     expect(lucas.nomePai).toContain("Sigilo Fiscal");
 
-    const patricia = CLIENTES_PREQUALIFICADOS["32285522843"];
+    const patricia = CLIENTES_PREQUALIFICADOS["00000001163"];
     expect(patricia).toBeDefined();
     if (!patricia) throw new Error("Patrícia não encontrada");
     expect(patricia.nomeMae).toContain("Sigilo Fiscal");
 
-    const fernando = CLIENTES_PREQUALIFICADOS["52998224725"];
+    const fernando = CLIENTES_PREQUALIFICADOS["00000001244"];
     expect(fernando).toBeDefined();
     if (!fernando) throw new Error("Fernando não encontrado");
     expect(fernando.nomeMae).toContain("Sigilo Fiscal");
   });
 
-  it("cliente Cauã Rafael (homologado) possui filiação comprovada com Rodrigo Ribeiro e Joise Angelotti", () => {
-    const caua = CLIENTES_PREQUALIFICADOS["07436612140"];
+  it("cliente Cauã Rafael (homologado) possui filiação comprovada com Rodrigo Ribeiro e Joise Fictícia Teste", () => {
+    const caua = CLIENTES_PREQUALIFICADOS["00000000515"];
     expect(caua).toBeDefined();
     if (!caua) throw new Error("Cauã não encontrado");
     expect(caua.nomeMae).toContain("Sigilo Notarial");
-    expect(caua.nomePai).toBe("Rodrigo Ribeiro Gonçalves");
+    expect(caua.nomePai).toBe("Rodrigo Fictício Teste");
     expect(caua.qualificacaoCivil?.registroCivilCartorio).toContain("Tangará da Serra/MT");
     expect(caua.qualificacaoCivil?.registroCivilLivroTermo).toContain("12.840");
   });
 
-  it("deve contemplar rastreabilidade de eventos internos entre Nossa Gente e Ultra na linha do tempo", () => {
-    const lucas = CLIENTES_PREQUALIFICADOS["06988722661"];
+  it("deve contemplar rastreabilidade de eventos internos entre Diretório Interno e Ultra na linha do tempo", () => {
+    const lucas = CLIENTES_PREQUALIFICADOS["00000000272"];
     expect(lucas).toBeDefined();
     if (!lucas) throw new Error("Lucas não encontrado");
-    expect(lucas.historico?.origemCadastro).toContain("Nossa Gente x Ultra");
+    expect(lucas.historico?.origemCadastro).toContain("Diretório Interno x Ultra");
     const eventoSinc = lucas.historico?.eventosLinhaDoTempo.find(
-      (e) => e.evento.includes("nossagente.colaborador.atualizado") || e.canal.includes("Nossa Gente"),
+      (e) => e.evento.includes("nossagente.colaborador.atualizado") || e.canal.includes("Diretório Interno"),
     );
     expect(eventoSinc).toBeDefined();
-    expect(eventoSinc?.canal).toContain("Barramento de Eventos Internos (Nossa Gente x Ultra)");
+    expect(eventoSinc?.canal).toContain("Barramento de Eventos Internos (Diretório Interno x Ultra)");
 
-    const rodrigo = CLIENTES_PREQUALIFICADOS["11787998754"];
+    const rodrigo = CLIENTES_PREQUALIFICADOS["00000000191"];
     expect(rodrigo).toBeDefined();
     if (!rodrigo) throw new Error("Rodrigo não encontrado");
     expect(rodrigo.historico?.origemCadastro).toContain("NossaGente");
   });
 
   it("deve mapear bens patrimoniais registrados no 1º Ofício e DETRAN-MT para proponentes homologados", () => {
-    const lucas = CLIENTES_PREQUALIFICADOS["06988722661"];
+    const lucas = CLIENTES_PREQUALIFICADOS["00000000272"];
     expect(lucas).toBeDefined();
     if (!lucas) throw new Error("Lucas não encontrado");
     expect(lucas.patrimonioRegistrado).toBeDefined();
@@ -79,7 +79,7 @@ describe("Auditoria de Filiação e Regras de Sigilo Notarial (Art. 198 CTN)", (
   });
 
   it("deve conter dados bancários oficiais e chaves PIX registradas no BACEN / DICT", () => {
-    const rodrigo = CLIENTES_PREQUALIFICADOS["11787998754"];
+    const rodrigo = CLIENTES_PREQUALIFICADOS["00000000191"];
     expect(rodrigo).toBeDefined();
     if (!rodrigo) throw new Error("Rodrigo não encontrado");
     expect(rodrigo.dadosBancariosEChavesPix).toBeDefined();
@@ -90,7 +90,7 @@ describe("Auditoria de Filiação e Regras de Sigilo Notarial (Art. 198 CTN)", (
   });
 
   it("deve validar integração de concessionárias de serviços públicos (Energisa e SAMAE)", () => {
-    const lucas = CLIENTES_PREQUALIFICADOS["06988722661"];
+    const lucas = CLIENTES_PREQUALIFICADOS["00000000272"];
     expect(lucas).toBeDefined();
     if (!lucas) throw new Error("Lucas não encontrado");
     expect(lucas.endereco?.cidade).toBe("Tangará da Serra");
@@ -98,7 +98,7 @@ describe("Auditoria de Filiação e Regras de Sigilo Notarial (Art. 198 CTN)", (
   });
 
   it("deve validar conformidade de certidões perante tribunais (TJMT, TRT-23 e TRF-1) e órgãos ambientais (SEMA/IBAMA)", () => {
-    const rodrigo = CLIENTES_PREQUALIFICADOS["11787998754"];
+    const rodrigo = CLIENTES_PREQUALIFICADOS["00000000191"];
     expect(rodrigo).toBeDefined();
     if (!rodrigo) throw new Error("Rodrigo não encontrado");
   });

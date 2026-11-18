@@ -275,7 +275,7 @@ export function PainelViabilidadeCurvaAbc() {
   const [resultadoFluxo, setResultadoFluxo] = useState<ResultadoMotorViabilidade | null>(null);
   const [erroFluxo, setErroFluxo] = useState<string | null>(null);
 
-  // Estados de Sincronização por Eventos Internos (Nossa Gente × Ultra × Construtora)
+  // Estados de Sincronização por Eventos Internos (Diretório Interno × Ultra × Construtora)
   type ReciboDespacho = Awaited<ReturnType<typeof api.construtora.compras.despacharEventoSincronizacao.mutate>>;
   const [despachandoEvento, setDespachandoEvento] = useState(false);
   const [reciboDespacho, setReciboDespacho] = useState<ReciboDespacho | null>(null);
@@ -407,7 +407,7 @@ export function PainelViabilidadeCurvaAbc() {
     }
   };
 
-  // Ação 2: Despachar Sincronização por Evento Interno (Nossa Gente × Ultra)
+  // Ação 2: Despachar Sincronização por Evento Interno (Diretório Interno × Ultra)
   const dispararSincronizacaoInterna = async () => {
     setDespachandoEvento(true);
     setErroDespacho(null);
@@ -1639,7 +1639,7 @@ export function PainelViabilidadeCurvaAbc() {
             >
               <div>
                 <h3 style={{ fontSize: "15px", fontWeight: "700", color: "#0f172a", margin: 0 }}>
-                  Barramento de Eventos Internos (Nossa Gente × Ultra × Construtora)
+                  Barramento de Eventos Internos (Diretório Interno × Ultra × Construtora)
                 </h3>
                 <p style={{ fontSize: "12px", color: "#64748b", margin: 0 }}>
                   Sincronização em tempo real de viabilidade, requisição de insumos e alocação de equipes de canteiro
@@ -1788,7 +1788,7 @@ export function PainelViabilidadeCurvaAbc() {
                   Destino 2 (RH & Equipes)
                 </span>
                 <div style={{ fontSize: "13px", fontWeight: "700", color: "#0f172a", marginTop: "2px" }}>
-                  Nossa Gente
+                  Diretório Interno
                 </div>
                 <div style={{ fontSize: "11px", color: "#7c3aed" }}>Mão de Obra e Encargos</div>
               </div>

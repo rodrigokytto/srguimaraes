@@ -73,12 +73,12 @@ Quando o sistema detecta que o termo pesquisado possui múltiplos registros pote
    * `Goiânia/GO` (descarta homônimo de Goiás)
    * `São Paulo/SP`
 2. **Filiação Materna (Nome da mãe)**:
-   * `Maria Helena Gonçalves` (titular canônico Tangará da Serra)
+   * `Genitora Fictícia Teste` (titular canônico Tangará da Serra)
    * `Neuza Mendonça`
    * `Lurdes Mendes`
    * `Carmem Silva`
 3. **Ramo ou Vínculo Empresarial (CNPJ / QSA)**:
-   * `UISA Biorrefinaria` (vínculo institucional com a biorrefinaria em MT)
+   * `Empresa Fictícia Biorrefinaria` (vínculo institucional com a biorrefinaria em MT)
    * `Produtor Rural / Fazenda`
    * `Clínica Médica`
    * `Tecnologia & Sistemas`
@@ -90,16 +90,16 @@ Quando o sistema detecta que o termo pesquisado possui múltiplos registros pote
 ### 3.2. Diferenciação Rigorosa de Candidatos Homônimos
 O pop-up apresenta a tabela analítica com o comparativo instantâneo:
 * **Candidato Recomendado (99.8% Assertividade)**:  
-  * **Nome:** RODRIGO RIBEIRO GONÇALVES  
+  * **Nome:** RODRIGO FICTÍCIO TESTE  
   * **CPF:** 049.382.***-09 (Válido Módulo 11 RFB)  
   * **Localização:** Tangará da Serra/MT (Bairro Centro)  
-  * **Mãe:** Maria Helena Gonçalves  
+  * **Mãe:** Genitora Fictícia Teste  
   * **Cargo:** Executivo Corporativo & Bioenergia Agroindustrial  
   * **CNPJs:** 03.250.771/0001-83 (uisa Biorrefinaria) e 14.892.410/0001-95 (R. R. Gonçalves Participações)  
   * **Imóvel:** Matrícula nº 45.892 (1º Ofício RI - Jardim Tarumã)  
   * **Certidões:** CENPROT: 0 protestos | TJMT: Nada consta | CNDT: Negativa  
 * **Candidato Homônimo Descartado (42.0% Assertividade)**:  
-  * **Nome:** Rodrigo Ribeiro Gonçalves  
+  * **Nome:** Rodrigo Fictício Teste  
   * **CPF:** 892.410.***-72  
   * **Localização:** Goiânia/GO (Setor Bueno)  
   * **Mãe:** Neuza Mendonça Gonçalves  
@@ -112,7 +112,7 @@ O pop-up apresenta a tabela analítica com o comparativo instantâneo:
 Após a seleção do candidato no pop-up, o Dossiê 360° é carregado imediatamente e recebe o selo de auditoria:
 
 > **DESAMBIGUAÇÃO FORENSE REALIZADA COM 100% DE ASSERTIVIDADE (MOTOR COGNITIVO IA) · CONCLUÍDO**  
-> *Titular RODRIGO RIBEIRO GONÇALVES (049.382.\*\*\*-09) segregado e homologado com precisão. Homônimos em outras comarcas descartados por cruzamento de filiação (Maria Helena Gonçalves), domicílio (Tangará da Serra/MT) e vínculos de CNPJ (uisa Biorrefinaria Agroindustrial S.A.).*
+> *Titular RODRIGO FICTÍCIO TESTE (049.382.\*\*\*-09) segregado e homologado com precisão. Homônimos em outras comarcas descartados por cruzamento de filiação (Genitora Fictícia Teste), domicílio (Tangará da Serra/MT) e vínculos de CNPJ (uisa Biorrefinaria Agroindustrial S.A.).*
 
 ---
 
@@ -122,9 +122,9 @@ Após a seleção do candidato no pop-up, o Dossiê 360° é carregado imediatam
 | :--- | :--- | :--- |
 | `validacao_01_consulta_cpf_botao_desambiguar.png` | 1440 × 900 | Botão "Desambiguar Homônimos (IA)" na tela inicial de consulta |
 | `validacao_02_modal_homonimos_questionamentos.png` | 1440 × 900 | Pop-up aberto com os 4 blocos de perguntas de refino e candidatos mapeados |
-| `validacao_03_modal_homonimos_refinado_100.png` | 1440 × 900 | Chips de Tangará da Serra/MT, Maria Helena e UISA Biorrefinaria ativados |
+| `validacao_03_modal_homonimos_refinado_100.png` | 1440 × 900 | Chips de Tangará da Serra/MT, Maria Helena e Empresa Fictícia Biorrefinaria ativados |
 | `validacao_04_dossie_com_banner_desambiguacao.png` | 1440 × 900 | Dossiê 360° carregado com banner verde de desambiguação forense concluída |
-| `validacao_05_qualificacao_filiacao_e_vinculos_cnpj.png` | 1440 × 900 | CPF 04938271109, Data Nasc. 14/05/1982, filiação e vínculos CNPJ homologados |
+| `validacao_05_qualificacao_filiacao_e_vinculos_cnpj.png` | 1440 × 900 | CPF 00000000434, Data Nasc. 14/05/1982, filiação e vínculos CNPJ homologados |
 | `validacao_06_busca_nominal_aciona_popup_ia.png` | 1440 × 900 | Busca textual por "Rodrigo" no input acionando o pop-up de forma autônoma |
 
 ---

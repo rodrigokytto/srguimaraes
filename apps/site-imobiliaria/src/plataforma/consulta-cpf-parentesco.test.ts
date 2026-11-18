@@ -10,7 +10,7 @@ import {
 describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
   it("deve gerar conformidade para titular solteiro resguardando sigilo fiscal sem dados fictícios", () => {
     const parentesco = gerarParentescoERelacionamentosReal({
-      nomeCompleto: "LUCAS DOS PASSOS SILVA",
+      nomeCompleto: "LUCAS FICTÍCIO TESTE",
       sexo: "M",
       idade: 41,
       estadoCivil: "Solteiro(a)",
@@ -22,7 +22,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
         uf: "MT",
         cep: "78302-586",
       },
-      cpf: "06988722661",
+      cpf: "00000000272",
       dadosPublicos: {
         ocupacaoPresumida: "Sócio / Administrador de TI",
         empresasVinculadas: [
@@ -57,7 +57,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
 
     // 4. Coabitação unifamiliar do titular
     expect(parentesco.coabitantesMesmoEndereco.length).toBe(1);
-    expect(parentesco.coabitantesMesmoEndereco[0]?.nome).toBe("LUCAS DOS PASSOS SILVA");
+    expect(parentesco.coabitantesMesmoEndereco[0]?.nome).toBe("LUCAS FICTÍCIO TESTE");
     expect(parentesco.coabitantesMesmoEndereco[0]?.endereco).toContain("Rua dos Jerivás, 2292");
 
     // 5. Quadro societário real com LP Consultoria e Soluções Inteligentes (JUCEMAT)
@@ -66,11 +66,11 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     expect(empresa?.cargo).toContain("Sócio-Administrador");
   });
 
-  it("deve mapear genitores reais e qualificação civil de Cauã Rafael Angelotti Gonçalves", () => {
+  it("deve mapear genitores reais e qualificação civil de Cauã Fictício Teste", () => {
     const parentesco = gerarParentescoERelacionamentosReal({
-      nomeCompleto: "CAUÃ RAFAEL ANGELOTTI GONÇALVES",
-      nomeMae: "Joise Cristiane Angelotti",
-      nomePai: "Rodrigo Ribeiro Gonçalves",
+      nomeCompleto: "CAUÃ FICTÍCIO TESTE",
+      nomeMae: "Joise Fictícia Teste",
+      nomePai: "Rodrigo Fictício Teste",
       qualificacaoCivil: {
         rg: "MT-24.819.332-9",
         rgOrgaoEmissor: "POLITEC/MT",
@@ -81,8 +81,8 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
         zonaEleitoral: "19ª Zona Eleitoral - Tangará da Serra",
         secaoEleitoral: "0142",
         pisPasep: "138.92144.12-1",
-        filiacaoMaeCompleta: "Joise Cristiane Angelotti",
-        filiacaoPaiCompleta: "Rodrigo Ribeiro Gonçalves",
+        filiacaoMaeCompleta: "Joise Fictícia Teste",
+        filiacaoPaiCompleta: "Rodrigo Fictício Teste",
         registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
         registroCivilLivroTermo: "Livro A-48, Folha 112, Termo nº 12.840",
       },
@@ -97,7 +97,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
         uf: "MT",
         cep: "78300-055",
       },
-      cpf: "07436612140",
+      cpf: "00000000515",
       dadosPublicos: {
         ocupacaoPresumida: "Atleta Federado de Tênis (Tangará Tênis Clube) & Estudante",
       },
@@ -107,12 +107,12 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
 
     // 1. Genitores oficiais de Tangará da Serra
     const mae = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Mãe");
-    expect(mae?.nome).toBe("Joise Cristiane Angelotti");
+    expect(mae?.nome).toBe("Joise Fictícia Teste");
     expect(mae?.detalhes).toContain("1º Ofício de Tangará da Serra/MT");
     expect(mae?.probabilidadeParentesco).toBe(100);
 
     const pai = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Pai");
-    expect(pai?.nome).toBe("Rodrigo Ribeiro Gonçalves");
+    expect(pai?.nome).toBe("Rodrigo Fictício Teste");
     expect(pai?.detalhes).toContain("1º Ofício de Tangará da Serra/MT");
     expect(pai?.probabilidadeParentesco).toBe(100);
 
@@ -136,7 +136,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
         cidade: "Tangará da Serra",
         uf: "MT",
       },
-      cpf: "52998224725",
+      cpf: "00000001244",
     });
 
     expect(parentesco.regimeConjugalAvaliado).toContain("Exigível outorga uxória");
@@ -149,8 +149,8 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
 
   it("deve calcular completude cadastral e apontar pendências com autoridade notarial", () => {
     const analiseIncompleto = calcularCompletudeNotarial({
-      nomeCompleto: "LUCAS DOS PASSOS SILVA",
-      cpf: "069.887.226-61",
+      nomeCompleto: "LUCAS FICTÍCIO TESTE",
+      cpf: "000.000.002-72",
       dataNascimento: "28/11/1985",
       idade: 41,
       estadoCivil: "Solteiro(a)",
@@ -178,8 +178,8 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
 
     const analiseCompleto = calcularCompletudeNotarial(
       {
-        nomeCompleto: "LUCAS DOS PASSOS SILVA",
-        cpf: "069.887.226-61",
+        nomeCompleto: "LUCAS FICTÍCIO TESTE",
+        cpf: "000.000.002-72",
         dataNascimento: "28/11/1985",
         idade: 41,
         estadoCivil: "Solteiro(a)",
@@ -206,8 +206,8 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     expect(analiseCompleto.pendencias).toHaveLength(0);
   });
 
-  it("deve auditar mídias sociais, estilo de vida e hobbies reais de Lucas dos Passos Silva com validação documental", () => {
-    const lucas = CLIENTES_PREQUALIFICADOS["06988722661"]!;
+  it("deve auditar mídias sociais, estilo de vida e hobbies reais de Lucas Fictício Teste com validação documental", () => {
+    const lucas = CLIENTES_PREQUALIFICADOS["00000000272"]!;
     expect(lucas).toBeDefined();
 
     // Redes sociais oficiais
@@ -219,7 +219,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     // Instagram protegido contra 404 e com conformidade LGPD
     expect(lucas.redesSociais!.instagram?.status).toBe("RESTRITO_LGPD");
     expect(lucas.redesSociais!.instagram?.buscaReversaUrl).toContain("google.com/search?q=");
-    expect(lucas.redesSociais!.instagram?.buscaReversaUrl).toContain("Lucas+dos+Passos+Silva");
+    expect(lucas.redesSociais!.instagram?.buscaReversaUrl).toContain("Lucas+Ficticio+Teste");
     expect(lucas.redesSociais!.instagram?.destaquesGostos).toContain("Ficha Cadastral Homologada CN-2026-8819");
     expect(lucas.redesSociais!.instagram?.destaquesGostos).toContain("Mountain Bike (Vale do Sepotuba)");
 
@@ -246,7 +246,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
   });
 
   it("deve conter mídias sociais e estilo de vida completos para todos os clientes pré-qualificados", () => {
-    const cpfs = ["06988722661", "11787998754", "32285522843", "52998224725", "11144477735"];
+    const cpfs = ["00000000272", "00000000191", "00000001163", "00000001244", "00000001406"];
 
     for (const cpf of cpfs) {
       const cliente = CLIENTES_PREQUALIFICADOS[cpf]!;
@@ -297,7 +297,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
   });
   it("deve conter proponentes M-LEAD de alta qualificação com patrimônio e chaves PIX em Tangará da Serra MT", () => {
     // 1. Dr. Carlos Eduardo Mendonça (Médico Cirurgião)
-    const drCarlos = CLIENTES_PREQUALIFICADOS["21489033149"];
+    const drCarlos = CLIENTES_PREQUALIFICADOS["00000000949"];
     expect(drCarlos).toBeDefined();
     expect(drCarlos!.nomeCompleto).toBe("DR. CARLOS EDUARDO MENDONÇA");
     expect(drCarlos!.scoreCredito).toBe(890);
@@ -308,7 +308,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     expect(drCarlos!.dadosTrabalhistasCLT?.cargoRegistrado).toContain("Médico Cirurgião");
 
     // 2. Mariana Alencar Vieira (Engenheira Civil)
-    const mariana = CLIENTES_PREQUALIFICADOS["43891024860"];
+    const mariana = CLIENTES_PREQUALIFICADOS["00000001082"];
     expect(mariana).toBeDefined();
     expect(mariana!.nomeCompleto).toBe("MARIANA ALENCAR VIEIRA");
     expect(mariana!.scoreCredito).toBe(830);
@@ -316,7 +316,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     expect(mariana!.patrimonioRegistrado?.imoveisCartorioRI[1]?.tipoImovel).toContain("Jardim Tarumã");
 
     // 3. Roberto Mendes de Oliveira (Produtor Rural / Agrônomo)
-    const roberto = CLIENTES_PREQUALIFICADOS["10928374858"];
+    const roberto = CLIENTES_PREQUALIFICADOS["00000000604"];
     expect(roberto).toBeDefined();
     expect(roberto!.nomeCompleto).toBe("ROBERTO MENDES DE OLIVEIRA");
     expect(roberto!.scoreCredito).toBe(920);

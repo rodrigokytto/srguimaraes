@@ -12,7 +12,7 @@ test("perfil 360 mantém consentimentos e revogação acessíveis sem alargar a 
     data: {
       empresaId: randomUUID(),
       empresaTipo: "outra",
-      empresaNome: "UISA (NossaGente)",
+      empresaNome: "Empresa Fictícia (NossaGente)",
       sistema: "teste-responsivo",
       idExterno: randomUUID(),
       nome: "Perfil fictício de consentimento",
@@ -27,7 +27,7 @@ test("perfil 360 mantém consentimentos e revogação acessíveis sem alargar a 
   );
   await page.goto(`/plataforma/cliente-360/${pessoaId}`);
   await expect(page.getByRole("heading", { name: "Perfil fictício de consentimento", exact: true })).toBeVisible();
-  await expect(page.getByText(/UISA|NossaGente|teste-responsivo/)).toHaveCount(0);
+  await expect(page.getByText(/Empresa Fictícia|NossaGente|teste-responsivo/)).toHaveCount(0);
   await expect(page.getByRole("row").filter({ hasText: /^Cadastro [a-f0-9]{8}/ })).toContainText("Atendimento");
   for (const width of [390, 820, 1280]) {
     await page.setViewportSize({ width, height: 900 });

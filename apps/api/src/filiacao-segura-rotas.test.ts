@@ -23,8 +23,8 @@ describe("Busca e Validação Segura de Filiação (Fontes Seguras & Registro No
 
   it("deve validar e homologar a filiação com hash SHA-256 e proveniência documental", () => {
     const reg = salvarValidacaoFiliacaoSegura({
-      cpf: "11787998754",
-      nomeTitular: "RODRIGO RIBEIRO GONÇALVES",
+      cpf: "00000000191",
+      nomeTitular: "RODRIGO FICTÍCIO TESTE",
       nomeMae: "NOME REAL DA MAE AUDITADA",
       nomePai: "NOME REAL DO PAI AUDITADO",
       fonteSegura: "CERTIDAO_NASCIMENTO_LIVRO_A",
@@ -41,7 +41,7 @@ describe("Busca e Validação Segura de Filiação (Fontes Seguras & Registro No
     expect(reg.nomePai).toBe("NOME REAL DO PAI AUDITADO");
     expect(reg.fonteSegura).toBe("CERTIDAO_NASCIMENTO_LIVRO_A");
 
-    const obtido = obterFiliacaoSegura("11787998754");
+    const obtido = obterFiliacaoSegura("00000000191");
     expect(obtido).toEqual(reg);
   });
 
@@ -86,8 +86,8 @@ describe("Busca e Validação Segura de Filiação (Fontes Seguras & Registro No
       url: "/api/cpf-360/validar-filiacao-segura",
       headers: { authorization: "Bearer token-corban-valido" },
       payload: {
-        cpf: "06988722661",
-        nomeTitular: "Lucas dos Passos Silva",
+        cpf: "00000000272",
+        nomeTitular: "Lucas Fictício Teste",
         nomeMae: "Aparecida dos Passos Silva",
         nomePai: "Marcos Silva",
         paiDeclarado: true,
@@ -105,7 +105,7 @@ describe("Busca e Validação Segura de Filiação (Fontes Seguras & Registro No
     // 5. Consulta após validação -> VALIDADO_DOCUMENTALMENTE
     const resConsultar = await app.inject({
       method: "GET",
-      url: "/api/cpf-360/filiacao-segura/06988722661",
+      url: "/api/cpf-360/filiacao-segura/00000000272",
       headers: { authorization: "Bearer token-corban-valido" },
     });
     expect(resConsultar.statusCode).toBe(200);

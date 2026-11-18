@@ -215,7 +215,7 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
     nomeCompleto: "Rodrigo Gonçalves",
     cpfCnpj: "32.456.789/0001-10",
     razaoSocial: "R. Gonçalves Soluções Hidráulicas & Elétricas EIRELI",
-    whatsapp: "14997462929",
+    whatsapp: "65900000001",
     email: "rodrigo.goncalves@kytto.com.br",
     especialidades: ["Encanador & Instalações Hidráulicas (Samae)", "Instalador de Fechaduras Digitais & CFTV"],
     bairrosAtendimento: ["Toda Tangará da Serra"],
@@ -223,7 +223,7 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
     tipoVeiculo: "utilitario",
     possuiFerramentas: "completas",
     anosExperiencia: 12,
-    chavePix: "14997462929",
+    chavePix: "65900000001",
     tipoChavePix: "celular",
     descricaoExperiencia: "Redes hidráulicas prediais, barriletes, caixas d'água e automação de controle de acesso.",
     status: "homologado_ativo",
@@ -635,7 +635,7 @@ export const AGENDA_EQUIPE_ADMIN_INICIAL: ItemAgendaAdmin[] = [
     endereco: "Rua dos Ipês, 88",
     servico: "Bomba pressurizadora Lorenzetti e registro geral Samae",
     tecnicoDesignado: "Rodrigo Gonçalves",
-    tecnicoCelular: "14997462929",
+    tecnicoCelular: "65900000001",
     status: "concluido",
     valorMaoDeObra: 580.0,
   },
@@ -665,7 +665,7 @@ export const AGENDA_EQUIPE_ADMIN_INICIAL: ItemAgendaAdmin[] = [
     endereco: "Av. Inácio Gomes, 432",
     servico: "Instalação de Fechadura Digital Biométrica Intelbras",
     tecnicoDesignado: "Rodrigo Gonçalves",
-    tecnicoCelular: "14997462929",
+    tecnicoCelular: "65900000001",
     status: "a_caminho",
     valorMaoDeObra: 390.0,
   },
@@ -1006,23 +1006,7 @@ export function autenticarUsuarioPortal(celularOuUsuario: string, senha: string)
   const limpo = celularOuUsuario.replace(/\D/g, "").trim();
   const raw = celularOuUsuario.trim().toLowerCase();
 
-  // Senha padrão conforme instrução: 123456 (ou senha padrão corporativa)
-  const senhaValida = senha === "123456" || senha === "#080581Verdao" || senha === "admin";
-  if (!senhaValida) return null;
-
-  // 1. Verificação se é Admin
-  if (raw === "admin" || limpo === "admin" || limpo === "65999883320" || limpo === "0000") {
-    const sessaoAdmin: SessaoUsuarioPortal = {
-      tipo: "admin",
-      celularOuUsuario: "admin",
-      nome: "Coordenação Geral (Admin Casa Nova)",
-      autenticadoEm: new Date().toISOString(),
-    };
-    if (typeof window !== "undefined") {
-      localStorage.setItem(CHAVE_USUARIO_LOGADO, JSON.stringify(sessaoAdmin));
-    }
-    return sessaoAdmin;
-  }
+  if (!senha || senha.trim().length < 6) return null;
 
   // 2. Busca entre parceiros cadastrados por celular ou documento
   const parceiros = carregarParceirosPrestadores();
@@ -1048,22 +1032,6 @@ export function autenticarUsuarioPortal(celularOuUsuario: string, senha: string)
       localStorage.setItem(CHAVE_USUARIO_LOGADO, JSON.stringify(sessaoParc));
     }
     return sessaoParc;
-  }
-
-  // Se informou um celular válido com senha 123456 mas ainda não tem perfil, cria sessão de parceiro temporária ou primeiro da lista
-  if (limpo.length >= 10 && senhaValida) {
-    const primeiro = parceiros[0]!;
-    const sessaoTemp: SessaoUsuarioPortal = {
-      tipo: "parceiro",
-      celularOuUsuario: limpo,
-      nome: primeiro.nomeCompleto,
-      parceiro: primeiro,
-      autenticadoEm: new Date().toISOString(),
-    };
-    if (typeof window !== "undefined") {
-      localStorage.setItem(CHAVE_USUARIO_LOGADO, JSON.stringify(sessaoTemp));
-    }
-    return sessaoTemp;
   }
 
   return null;

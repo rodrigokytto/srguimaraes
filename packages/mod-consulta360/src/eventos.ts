@@ -33,7 +33,11 @@ export interface EventoAlertaRisco {
  * Publicador oficial de eventos do módulo Consulta360
  */
 export class PublicadorEventosConsulta360 {
-  constructor(private eventos?: BarramentoEventos) {}
+  private readonly eventos?: BarramentoEventos;
+
+  constructor(eventos?: BarramentoEventos) {
+    this.eventos = eventos;
+  }
 
   async publicarConsultaRealizada(evento: EventoConsultaRealizada): Promise<void> {
     if (!this.eventos) return;

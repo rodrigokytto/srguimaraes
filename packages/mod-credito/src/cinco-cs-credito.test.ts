@@ -4,8 +4,8 @@ import { avaliarCincoCsCredito, type EntradaCincoCs } from "./cinco-cs-credito.t
 describe("Motor de Análise de Risco dos 5 Cs do Crédito Imobiliário", () => {
   it("aprova com prioridade (Rating AAA) cliente de alta renda com score elevado e garantias perfeitas", () => {
     const entrada: EntradaCincoCs = {
-      nomeProponente: "Lucas dos Passos Silva",
-      cpfProponente: "069.887.226-61",
+      nomeProponente: "Lucas Fictício Teste",
+      cpfProponente: "000.000.002-72",
       rendaBrutaMensalCentavos: 31_000_00, // R$ 31.000,00
       valorImovelCentavos: 85_000_000, // R$ 850.000,00
       valorFinanciamentoCentavos: 68_000_000, // R$ 680.000,00 (80%)

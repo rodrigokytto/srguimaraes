@@ -69,7 +69,7 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
         imovelCodigo: "SB2080",
         imovelTitulo: "Sobrado no Jardim Buritis",
         tipoVistoria: "entrada",
-        locatarioNome: "Lucas dos Passos Silva",
+        locatarioNome: "Lucas Fictício Teste",
         medidorEnergisaUc: "0991204-1",
         medidorEnergisaLeituraKwh: 22400,
         medidorSamaeHidrometro: "SAM-7740-TGA",
@@ -346,7 +346,7 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
       payload: {
         contratoCodigo: "LOC-2026-089",
         pagadorNome: "Titular Locatário Homologado",
-        pagadorCpfCnpj: "069.887.226-61",
+        pagadorCpfCnpj: "000.000.002-72",
         valor: 6500,
         vencimento: "2026-11-10",
       },

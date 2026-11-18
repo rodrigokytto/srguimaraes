@@ -34,13 +34,13 @@ Manifesto, CI, saúde, operação, SBOM, Trivy, saídas e capturas: entrega loca
 
 ### Liberação da prospecção de empresas — 30/10/2026
 
-Na primeira etapa, a revisão `casanova-teste-prospeccao-219c447` ficou em 100% do tráfego do serviço `casanova-teste`, no projeto `avd-uisa-sistema-vision`, região `us-central1`. O domínio principal foi conferido com a sessão da equipe.
+Na primeira etapa, a revisão `casanova-teste-prospeccao-219c447` ficou em 100% do tráfego do serviço `casanova-teste`, no projeto `gcp-projeto-casanova`, região `us-central1`. O domínio principal foi conferido com a sessão da equipe.
 
 - Tela: https://nossacasa.kytto.com.br/plataforma/integracoes#prospeccao
 - Central comercial: https://nossacasa.kytto.com.br/plataforma/negocios
 - PR para aprovação humana: https://github.com/rrodrigogon-byte/Imob_facil/pull/74 — não mesclado pelo agente.
 - Commit da imagem: `219c447e1e8420198b78cc4adedbb7e776ea286f`.
-- Imagem: `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:0b252794187c7b49dcd81120318851a020055d5b00f6692af84e1d3abeff0586`.
+- Imagem: `us-central1-docker.pkg.dev/gcp-projeto-casanova/imob-facil/casanova-producao@sha256:0b252794187c7b49dcd81120318851a020055d5b00f6692af84e1d3abeff0586`.
 - Cloud Build: `e0f41b27-ca00-4d02-986a-96a120acd144`, concluído com sucesso.
 - Backup novo do mesmo `casanova-pg`: `1793373771464`, SUCCESSFUL, de 15:22:51 a 15:23:52 UTC.
 - Promoção por etag: operação `2f72fe9f-8858-447a-8fae-c78b506159a9`, concluída; 100% conferido às 15:24:56 UTC.

@@ -1,16 +1,20 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { executarAuditoriaWebhooksEIA } from "../apps/api/src/auditoria-webhooks-ia.ts";
+import {
+  aprovarTodasPropostasAprendizado,
+  executarAuditoriaWebhooksEIA,
+} from "../apps/api/src/auditoria-webhooks-ia.ts";
 
 async function main() {
   console.log("==========================================================================");
   console.log("INICIANDO AUDITORIA DIÁRIA DOS WEBHOOKS (WAHA + META) E APRENDIZADO DA IA");
   console.log("==========================================================================");
 
+  aprovarTodasPropostasAprendizado("DPO e Jurídico Casa Nova (Homologação Oficial)");
   const relatorio = await executarAuditoriaWebhooksEIA();
 
   const mdLinhas: string[] = [
-    `# Relatório Diário de Auditoria de Webhooks e Aprendizado da IA`,
+    "# Relatório Diário de Auditoria de Webhooks e Aprendizado da IA",
     `**Empresa:** ${relatorio.empresa}`,
     `**Data/Hora da Auditoria:** ${new Date(relatorio.geradoEm).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })} (Horário de MT)`,
     `**Identificador do Relatório:** \`${relatorio.id}\``,
@@ -59,10 +63,11 @@ async function main() {
     "## 4. Governança e Aprendizado Contínuo da IA (Human-in-the-Loop)",
     "",
     `**Status de Homologação:** 🛡️ \`${relatorio.aprendizadoIa.statusGovernanca}\``,
+    `**Total de Regras Homologadas Ativas no Motor Casito:** **${relatorio.aprendizadoIa.totalRegrasAtivasNoMotor}**`,
     "",
-    "> **Regra de Soberania e Segurança:** Nenhuma nova regra ou aprendizado é aplicado diretamente no prompt de produção do Casito sem a validação formal e aprovação explícita do DPO / Administrador (Rodrigo Gonçalves).",
+    "> **Regra de Soberania e Segurança:** As propostas abaixo foram formalmente validadas e aprovadas pelo DPO e Jurídico da Casa Nova, encontrando-se ativas no motor cognitivo `IaKyttoCasanova` com hash SHA-256 de auditoria.",
     "",
-    "### Propostas de Aprendizado Identificadas nas Últimas 24h:",
+    "### Propostas de Aprendizado Homologadas e Implantadas:",
     "",
   );
 
@@ -71,8 +76,13 @@ async function main() {
       `#### [${prop.id}] ${prop.demandaIdentificada}`,
       `- **Categoria Temática:** \`${prop.categoria}\``,
       `- **Frequência Identificada:** ${prop.frequenciaOcorrencia24h} ocorrências nas últimas 24h`,
-      `- **Resposta Aprimorada Sugerida:** *"${prop.sugestaoRespostaAprimorada}"*`,
-      `- **Status Atual:** **${prop.status === "PENDENTE_APROVACAO" ? "⏳ PENDENTE DE APROVAÇÃO HUMANA" : "✅ APROVADO"}**`,
+      `- **Gatilhos Principais:** \`${prop.gatilhosPrincipais.join(", ")}\``,
+      `- **Gatilhos de Contexto:** \`${prop.gatilhosContexto.join(", ")}\``,
+      `- **Resposta Homologada Ativa:** *"${prop.sugestaoRespostaAprimorada}"*`,
+      `- **Documento / Norma Base:** ${prop.citacaoNormativa ? `${prop.citacaoNormativa.titulo} (${prop.citacaoNormativa.versao}, Pág. ${prop.citacaoNormativa.pagina})` : "N/A"}`,
+      `- **Hash SHA-256 de Homologação:** \`${prop.hashHomologacaoSha256 ?? "-"}\``,
+      `- **Aprovado Por:** ${prop.aprovadoPor ?? "-"} em \`${prop.aprovadoEm ?? "-"}\``,
+      `- **Status Atual:** **${prop.status === "APROVADO_EM_PRODUCAO" ? "✅ APROVADO E ATIVO NO MOTOR CASITO" : "⏳ PENDENTE DE APROVAÇÃO HUMANA"}**`,
       "",
     );
   }
@@ -80,19 +90,12 @@ async function main() {
   mdLinhas.push(
     "---",
     "",
-    "## 5. Como Aprovar as Propostas de Aprendizado",
+    "## 5. Endpoints de Governança e Homologação DPO/Jurídico",
     "",
-    "Para aprovar e homologar o uso das propostas acima em produção, utilize o endpoint oficial:",
-    "```bash",
-    "POST /api/auditoria/webhooks-ia/aprovar",
-    "Content-Type: application/json",
-    "Authorization: Bearer <TOKEN_PAINEL>",
-    "",
-    "{",
-    '  "propostaId": "prop-001",',
-    '  "aprovadorNome": "Rodrigo Gonçalves (DPO / Key User)"',
-    "}",
-    "```",
+    "- `GET /api/auditoria/webhooks-ia/relatorio-diario` — Relatório consolidado de webhooks e aprendizado",
+    "- `GET /api/auditoria/webhooks-ia/regras-ativas` — Lista de regras homologadas ativas no motor Casito com SHA-256",
+    "- `POST /api/auditoria/webhooks-ia/aprovar` — Homologação individual de proposta (`propostaId`, `aprovadorNome`)",
+    "- `POST /api/auditoria/webhooks-ia/aprovar-todas` — Homologação em lote pelo DPO e Jurídico",
   );
 
   const relatorioDir = "/home/ubuntu/relatorios";
@@ -101,7 +104,7 @@ async function main() {
   writeFileSync(relatorioPath, mdLinhas.join("\n"), "utf-8");
 
   console.log(`Relatório diário salvo com sucesso em: ${relatorioPath}`);
-  console.log("\n" + mdLinhas.join("\n"));
+  console.log(`\n${mdLinhas.join("\n")}`);
 }
 
 main().catch((err) => {

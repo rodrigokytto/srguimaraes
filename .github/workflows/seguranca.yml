@@ -41,6 +41,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm licencas
+      - name: Verificar proteção de dados pessoais (LGPD) e isolamento
+        run: pnpm verificar:dados-pessoais
 
   vulnerabilidades:
     name: Vulnerabilidades (OSV-Scanner)

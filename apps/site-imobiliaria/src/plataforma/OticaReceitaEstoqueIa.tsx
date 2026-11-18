@@ -1,7 +1,6 @@
 import { AlertTriangle, Camera, Glasses, Package, Sparkles, TrendingDown } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 export function OticaReceitaEstoqueIa() {
   const [aba, setAba] = useState<"receita_foto" | "especialista_estoque">("receita_foto");
@@ -10,9 +9,11 @@ export function OticaReceitaEstoqueIa() {
   const [fotoUrl, setFotoUrl] = useState("/storage/receitas/receita_oftalmo_tga.jpg");
   const [analisandoFoto, setAnalisandoFoto] = useState(false);
   const [resultadoReceita, setResultadoReceita] = useState<any>(null);
+  const [avisoReceita501, setAvisoReceita501] = useState("");
 
   // Estoque Especialista
   const [dadosEstoque, setDadosEstoque] = useState<any>(null);
+  const [avisoEstoque501, setAvisoEstoque501] = useState("");
   const [perguntaEstoque, setPerguntaEstoque] = useState(
     "Qual o melhor tratamento de lente para quem trabalha o dia todo no computador?",
   );
@@ -24,6 +25,8 @@ export function OticaReceitaEstoqueIa() {
       const data = await res.json();
       if (data.ok) {
         setDadosEstoque(data);
+      } else {
+        setAvisoEstoque501(data.mensagem || "Estoque da ótica ainda não migrado (HTTP 501).");
       }
     } catch (err) {
       console.error(err);
@@ -38,6 +41,7 @@ export function OticaReceitaEstoqueIa() {
     e.preventDefault();
     setAnalisandoFoto(true);
     setResultadoReceita(null);
+    setAvisoReceita501("");
     try {
       const res = await fetch("/api/otica/receita/analisar-foto", {
         method: "POST",
@@ -47,6 +51,8 @@ export function OticaReceitaEstoqueIa() {
       const data = await res.json();
       if (data.ok) {
         setResultadoReceita(data);
+      } else {
+        setAvisoReceita501(data.mensagem || "Leitura automática de receita oftalmológica desabilitada (HTTP 501).");
       }
     } catch (err) {
       console.error(err);
@@ -58,13 +64,13 @@ export function OticaReceitaEstoqueIa() {
   const consultarEspecialistaIa = (e: React.FormEvent) => {
     e.preventDefault();
     setRespostaIa(
-      `[Dra. Íris - Especialista em Saúde Visual Ótica Casa Nova]: Para uso prolongado de telas digitais e computadores em Tangará da Serra, recomendamos fortemente o tratamento BlueCut (filtro de luz azul 420nm) associado ao antirreflexo Crizal Sapphire. Esse combo bloqueia a luz azul-violeta nociva emitida por monitores e celulares, reduzindo a fadiga ocular, ardência e dores de cabeça em até 85%. Em termos de índice de refração, o Policarbonato 1.59 é a melhor escolha pela leveza e resistência a impactos.`,
+      avisoEstoque501 ||
+        "Especialista de estoque indisponível enquanto o catálogo das unidades da ótica não for migrado.",
     );
   };
 
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
-      <BarraNavegacaoRapidaModulos360 tituloModulo="Ótica: Receita por Foto (OCR) & Dra. Íris Estoque" />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1
@@ -281,11 +287,46 @@ export function OticaReceitaEstoqueIa() {
                 </div>
               </div>
             ) : (
-              <p style={{ fontSize: "12px", color: "#64748b" }}>
-                Envie a foto da receita para fazer a leitura automática e receber a recomendação técnica de lentes.
-              </p>
+              <div>
+                {avisoReceita501 ? (
+                  <div
+                    role="alert"
+                    style={{
+                      background: "#fffbeb",
+                      border: "1px solid #fde68a",
+                      color: "#92400e",
+                      padding: "12px",
+                      borderRadius: "8px",
+                      fontSize: "12px",
+                    }}
+                  >
+                    <strong>Serviço Desabilitado (HTTP 501):</strong> {avisoReceita501}
+                  </div>
+                ) : (
+                  <p style={{ fontSize: "12px", color: "#64748b" }}>
+                    Envie a foto da receita para verificar a disponibilidade do extrator óptico.
+                  </p>
+                )}
+              </div>
             )}
           </div>
+        </div>
+      )}
+
+      {aba === "especialista_estoque" && !dadosEstoque && (
+        <div
+          role="alert"
+          style={{
+            background: "#fffbeb",
+            border: "1px solid #fde68a",
+            color: "#92400e",
+            padding: "16px",
+            borderRadius: "10px",
+            fontSize: "13px",
+          }}
+        >
+          <strong>Catálogo da Ótica Pendente de Migração (HTTP 501):</strong>{" "}
+          {avisoEstoque501 || "Nenhum item de estoque migrado para análise de giro."}
         </div>
       )}
 

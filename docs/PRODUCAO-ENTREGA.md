@@ -57,7 +57,7 @@ O plano começa com indexação e automações desabilitadas. Liberar indexaçã
 
 ## Ambiente atual preservado
 
-Consulta somente leitura em 21/10/2026: serviço `casanova-teste`, região `us-central1`, projeto `avd-uisa-sistema-vision`; tráfego 100% na revisão `casanova-teste-00013-446`, com tag `cerebro` apontando para `casanova-teste-00016-wel`. Banco Cloud SQL `casanova-pg` com backups habilitados. A revisão etiquetada e o banco não foram alterados. Essa fotografia pode mudar com o trabalho de outros operadores; não utilizá-la como autorização ou estado corrente.
+Consulta somente leitura em 21/10/2026: serviço `casanova-teste`, região `us-central1`, projeto `gcp-projeto-casanova`; tráfego 100% na revisão `casanova-teste-00013-446`, com tag `cerebro` apontando para `casanova-teste-00016-wel`. Banco Cloud SQL `casanova-pg` com backups habilitados. A revisão etiquetada e o banco não foram alterados. Essa fotografia pode mudar com o trabalho de outros operadores; não utilizá-la como autorização ou estado corrente.
 
 A nova produção exige destino próprio. Não reaproveitar silenciosamente o serviço/base de teste. O gerador bloqueia `casanova-teste` e não executa nenhum comando remoto.
 

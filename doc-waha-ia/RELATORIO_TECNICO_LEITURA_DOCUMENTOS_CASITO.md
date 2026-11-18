@@ -60,8 +60,8 @@ O cérebro do **Casito** (a inteligência artificial da Casa Nova Imóveis) foi 
 > *Perfeito, Caua! Recebi e processei com sucesso a sua CNH Digital (CNH-e.pdf.pdf)! 🪪✅*  
 > *📋 Leitura Documental Concluída (Casito OCR Visão - 99.4% de Precisão):*  
 > *• Documento: CNH Digital (Categoria B)*  
-> *• Titular: Cauã Rafael Angelotti Gonçalves*  
-> *• CPF: 069.887.226-61 (100% conferido com a Receita Federal)*  
+> *• Titular: Cauã Fictício Teste*  
+> *• CPF: 000.000.002-72 (100% conferido com a Receita Federal)*  
 > *• Órgão Emissor: DETRAN-MT*  
 > *• Autenticação: QR-Code oficial validado perante o Registro Nacional (SERPRO).*  
 > *O documento já foi autenticado e anexado ao seu Dossiê Cadastral 360 na Casa Nova Imóveis! 📁🔒*  

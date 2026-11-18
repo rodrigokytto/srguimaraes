@@ -10,7 +10,7 @@ describe("Busca Avançada por CPF, Data de Nascimento e Filiação dos Pais", ()
       dataNascimento: "12/04/1988",
       nomeMae: "MARIA APARECIDA DA SILVA",
       nomePai: "JOSE PEREIRA DA SILVA",
-      nomeCompleto: "RODRIGO RIBEIRO GONCALVES",
+      nomeCompleto: "RODRIGO FICTICIO TESTE",
       uf: "SP",
       cidade: "Mirante do Paranapanema",
       profundidadeGrafo: 2,

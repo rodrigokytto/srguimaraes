@@ -48,7 +48,7 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (Cons
     expect(parecer.signatariosHomologados.contratante.nome).toBe("Rodrigo Gonçalves");
     expect(parecer.dimensoes.length).toBe(6);
     expect(parecer.secoesMinuta.length).toBeGreaterThanOrEqual(10);
-    expect(parecer.minutaCompletaTexto).toContain("RODRIGO RIBEIRO GONÇALVES");
+    expect(parecer.minutaCompletaTexto).toContain("RODRIGO FICTÍCIO TESTE");
     expect(parecer.rastreabilidadeProcesso.protocoloGovernancaCasaNova).toMatch(/^NC-PROC-2026-\d+$/);
     expect(parecer.rastreabilidadeProcesso.motorAssinatura).toContain(
       "Assinatura Eletrônica Avançada Construtora Casa Nova",

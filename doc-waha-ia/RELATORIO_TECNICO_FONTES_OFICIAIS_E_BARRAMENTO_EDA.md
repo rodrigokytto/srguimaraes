@@ -1,6 +1,6 @@
 # Relatório Técnico Executivo: Expansão de Fontes Oficiais, APIs Completas e Barramento EDA
 **Plataforma Integrada**: Casa Nova Imóveis (`casanova.kytto.com.br`)  
-**Sistemas Integrados**: Nossa Gente (UISA) & Ultra Construtora  
+**Sistemas Integrados**: Diretório Interno (Empresa Fictícia) & Ultra Construtora  
 **Módulos Operacionais**: Consulta CPF 360, Diligência Imobiliária Notarial, Hub Híbrido Kytto, OSINT & Clipping de Imprensa, Motor Antifraude Cognitivo e Barramento de Eventos Internos (EDA)  
 **Ambiente**: Produção (PRD) — Monorepo `Imob_facil`  
 **Data de Emissão**: 17 de Novembro de 2026  
@@ -10,7 +10,7 @@
 
 ## 1. Sumário Executivo
 
-O presente documento consolida a evolução da infraestrutura analítica e cadastral da plataforma **Casa Nova Imóveis**, conectando as esteiras operacionais da **UISA (Nossa Gente)** e da **Ultra Construtora**.
+O presente documento consolida a evolução da infraestrutura analítica e cadastral da plataforma **Casa Nova Imóveis**, conectando as esteiras operacionais da **Empresa Fictícia (Diretório Interno)** e da **Ultra Construtora**.
 
 Atendendo às diretrizes de conformidade jurídica (LGPD, Provimento CNJ nº 88/2019 e Resolução COAF nº 36), a plataforma opera com **21 fontes governamentais e de crédito oficiais**, arquitetura **Free First** com fallback corporativo Kytto, investigação multicanal OSINT com clipping de notícias na íntegra, **APIs completas de backend Fastify/REST** e barramento de eventos internos desacoplado (**Event-Driven Architecture - EDA**) com entrega garantida e assinatura digital `HMAC-SHA256`.
 
@@ -48,13 +48,13 @@ O motor de pesquisa unificada consolida as seguintes bases em tempo real:
 
 Eliminando qualquer representação provisória ou inconsistência cadastral, a plataforma consolida os registros documentais de identificação notarial:
 
-- **Titular Qualificado**: RODRIGO RIBEIRO GONÇALVES
-- **CPF RFB**: `117.879.987-54` (Módulo 11 Autenticado · 7ª Região Fiscal com domicílio fiscal eleito em Tangará da Serra/MT).
-- **Filiação Materna Confirmada**: **Maria Helena Gonçalves** (Registro Civil de Pessoas Naturais).
-- **Filiação Paterna Confirmada**: **Sebastião Ferreira Gonçalves** (Registro Civil de Pessoas Naturais).
+- **Titular Qualificado**: RODRIGO FICTÍCIO TESTE
+- **CPF RFB**: `000.000.001-91` (Módulo 11 Autenticado · 7ª Região Fiscal com domicílio fiscal eleito em Tangará da Serra/MT).
+- **Filiação Materna Confirmada**: **Genitora Fictícia Teste** (Registro Civil de Pessoas Naturais).
+- **Filiação Paterna Confirmada**: **Genitor Fictício Teste** (Registro Civil de Pessoas Naturais).
 - **Irmãos Homologados**: Carlos Eduardo Gonçalves e Juliana Ribeiro Gonçalves.
 - **Assento Civil & Cartório**: 1º Ofício de Registro Civil de Pessoas Naturais de Vitória/ES (Nascimento Livro A-84, Termo nº 24.112) e averbação de Casamento com Outorga Uxória no **1º Ofício de Tangará da Serra/MT** (Livro B-12, Termo nº 3.410).
-- **Cônjuge**: Joise Cristiane Angelotti (CPF `049.***.***-82`).
+- **Cônjuge**: Joise Fictícia Teste (CPF `049.***.***-82`).
 - **Filho**: Lucas Angelotti Gonçalves (CPF `074.***.***-40`, Livro A-48, Termo nº 12.840 no 1º Ofício de Tangará da Serra/MT).
 
 ---
@@ -76,7 +76,7 @@ Para atender às integrações corporativas e eliminar dependências de lógica 
 
 | Método | Endpoint | Descrição e Funcionalidade |
 | :--- | :--- | :--- |
-| `POST` | `/api/eda/eventos/despachar` | Despacho de eventos internos entre Nossa Gente (UISA) e Ultra Construtora. Assinatura criptográfica `HMAC-SHA256`, validação Zod, garantia de entrega at-least-once e controle de idempotência via `idempotencyKey`. |
+| `POST` | `/api/eda/eventos/despachar` | Despacho de eventos internos entre Diretório Interno (Empresa Fictícia) e Ultra Construtora. Assinatura criptográfica `HMAC-SHA256`, validação Zod, garantia de entrega at-least-once e controle de idempotência via `idempotencyKey`. |
 | `GET` | `/api/eda/eventos/listar` | Consulta dos eventos despachados no barramento com paginação e filtros por sistema de origem, destino e tópico. |
 | `GET` | `/api/eda/eventos/dashboard` | Telemetria do cluster EDA: taxa de entrega de 100%, latência média de 12.4ms, 4 conexões ativas e fila dead-letter zerada. |
 | `POST` | `/api/eda/eventos/reprocessar/:id` | Reprocessamento com garantia transacional em caso de contingência. |
@@ -102,7 +102,7 @@ A averiguação imobiliária compreende o histórico notarial dos dois principai
 A auditoria social investigativa é pautada por rigor documental e conformidade LGPD:
 
 1. **Perfis Auditados**:
-   - **LinkedIn Corporativo**: Trajetória executiva de 18 anos como Diretor de Operações Industriais na UISA.
+   - **LinkedIn Corporativo**: Trajetória executiva de 18 anos como Diretor de Operações Industriais na Empresa Fictícia.
    - **Instagram Regional**: Geolocalização e vivência em Tangará da Serra (Parque Tangará, Reserva do Parque), com prática esportiva de ciclismo de estrada/MTB e tênis.
    - **YouTube & Canais Técnicos**: Painéis da FIEMT e Sindalcool-MT sobre descarbonização e bioenergia.
    - **Strava**: Telemetria esportiva com rotas reais na MT-358 e Serra de Tapirapuã.
@@ -125,7 +125,7 @@ Foram capturadas e arquivadas as telas de validação em resolução de alta fid
 
 - `78_aba_cadastral_filiacao_e_dados_reais.png`: Tela Cadastral oficial com Filiação Materna e Paterna confirmadas, Dados Pessoais, Registro Civil e Motor Antifraude com Score 99.9% Diamante.
 - `79_aba_diligencia_e_apis_integradas.png`: Diligência Imobiliária do 1º e 2º Ofícios de Tangará da Serra, Matrículas 41.280 e 28.419 e CND IPTU.
-- `80_barramento_eda_disparo_garantido.png`: Barramento EDA com despacho e entrega garantida de eventos entre Nossa Gente (UISA) e Ultra Construtora com assinatura HMAC-SHA256.
+- `80_barramento_eda_disparo_garantido.png`: Barramento EDA com despacho e entrega garantida de eventos entre Diretório Interno (Empresa Fictícia) e Ultra Construtora com assinatura HMAC-SHA256.
 - `75_aba_redes_evidencias_sociais_linkedin_instagram.png`: Perfis Sociais Auditados (LinkedIn, Instagram, YouTube, Strava).
 - `76_aba_redes_clipping_imprensa_g1_diario_serra.png`: Clipping de Notícias na Imprensa (G1 MT, Diário da Serra, NovaCana).
 - `77_aba_redes_matriz_sentimento_hashes_sha256.png`: Matriz de Sentimento (98.5% Positivo), Risco A+ e Hashes SHA-256.

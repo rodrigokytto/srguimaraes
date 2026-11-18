@@ -1,8 +1,5 @@
 import { CheckCircle2, FileCheck, Key, Lock, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { lerTokenPainel } from "../lib/api";
-import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
-import { CentralAlertasAtivosWahaPanel } from "./CentralAlertasAtivosWahaPanel";
 
 interface CertificadoA1 {
   temCertificadoInstalado: boolean;
@@ -43,12 +40,8 @@ export function CofreCertificadoA1Auditoria() {
   const carregarDados = useCallback(async () => {
     try {
       const [resCofre, resLogs] = await Promise.all([
-        fetch("/api/erp/fiscal/cofre-a1", {
-          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-        }),
-        fetch("/api/erp/gestao/auditoria-trilha", {
-          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-        }),
+        fetch("/api/erp/fiscal/cofre-a1"),
+        fetch("/api/erp/gestao/auditoria-trilha"),
       ]);
       const [dCofre, dLogs] = await Promise.all([resCofre.json(), resLogs.json()]);
       if (dCofre.ok) setCertificado(dCofre.certificado);
@@ -68,12 +61,9 @@ export function CofreCertificadoA1Auditoria() {
     try {
       const res = await fetch("/api/erp/fiscal/cofre-a1/testar", {
         method: "POST",
-        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
       });
       const data = await res.json();
-      if (data.ok) {
-        setResultadoTesteSefaz(data);
-      }
+      setResultadoTesteSefaz({ ...data, httpStatus: res.status });
     } catch (err) {
       console.error(err);
     } finally {
@@ -83,11 +73,6 @@ export function CofreCertificadoA1Auditoria() {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
-      <BarraNavegacaoRapidaModulos360 tituloModulo="Cofre Certificado Digital A1 & Trilha ERP" />
-      <CentralAlertasAtivosWahaPanel
-        categoriaFoco="CERTIFICADO_A1_VENCIMENTO"
-        tituloCustom="Sentinela WhatsApp (Casito/WAHA) — Vencimento do Certificado Digital A1 & SEFAZ-MT"
-      />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1
@@ -170,25 +155,28 @@ export function CofreCertificadoA1Auditoria() {
                     style={{
                       fontSize: "11px",
                       fontWeight: "bold",
-                      background: "#dcfce7",
-                      color: "#166534",
+                      background: certificado.temCertificadoInstalado ? "#dcfce7" : "#fef3c7",
+                      color: certificado.temCertificadoInstalado ? "#166534" : "#92400e",
                       padding: "2px 8px",
                       borderRadius: "4px",
                     }}
                   >
-                    Certificado Ativo no Cofre ✓
+                    {certificado.temCertificadoInstalado
+                      ? "Certificado Ativo no Cofre ✓"
+                      : "Nenhum Certificado A1 Instalado"}
                   </span>
                   <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "6px 0 2px 0", color: "#0f172a" }}>
-                    {certificado.razaoSocial}
+                    {certificado.razaoSocial || "Certificado não configurado"}
                   </h3>
                   <div style={{ fontSize: "12px", color: "#64748b" }}>
-                    CNPJ: {certificado.cnpj} • Autoridade: {certificado.autoridadeCertificadora}
+                    CNPJ: {certificado.cnpj || "Não informado"} • Autoridade:{" "}
+                    {certificado.autoridadeCertificadora || "Não informada"}
                   </div>
                 </div>
 
                 <div style={{ textAlign: "right" }}>
                   <div style={{ fontSize: "18px", fontWeight: "bold", color: "#16a34a" }}>
-                    {certificado.diasRestantesValidade} dias
+                    {certificado.diasRestantesValidade ?? 0} dias
                   </div>
                   <div style={{ fontSize: "11px", color: "#64748b" }}>Restantes de Validade</div>
                 </div>
@@ -279,20 +267,24 @@ export function CofreCertificadoA1Auditoria() {
               <div
                 style={{
                   marginTop: "16px",
-                  background: "#ecfdf5",
-                  border: "1px solid #a7f3d0",
+                  background: resultadoTesteSefaz.ok ? "#ecfdf5" : "#fffbeb",
+                  border: resultadoTesteSefaz.ok ? "1px solid #a7f3d0" : "1px solid #fde68a",
                   padding: "14px",
                   borderRadius: "8px",
                 }}
               >
-                <span style={{ fontSize: "11px", fontWeight: "bold", color: "#065f46" }}>
-                  {resultadoTesteSefaz.comunicacaoSefazMt}
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: "bold",
+                    color: resultadoTesteSefaz.ok ? "#065f46" : "#92400e",
+                  }}
+                >
+                  {resultadoTesteSefaz.comunicacaoSefazMt ||
+                    `HTTP ${resultadoTesteSefaz.httpStatus} · ${resultadoTesteSefaz.codigo || "Não Implementado"}`}
                 </span>
-                <div style={{ fontSize: "12px", color: "#166534", marginTop: "4px" }}>
-                  Latência: {resultadoTesteSefaz.latenciaSefazMs} ms • Chave RSA-2048 ativa
-                </div>
                 <p style={{ fontSize: "11px", color: "#334155", margin: "6px 0 0 0" }}>
-                  {resultadoTesteSefaz.assinaturaDigitalXml}
+                  {resultadoTesteSefaz.assinaturaDigitalXml || resultadoTesteSefaz.mensagem}
                 </p>
               </div>
             )}

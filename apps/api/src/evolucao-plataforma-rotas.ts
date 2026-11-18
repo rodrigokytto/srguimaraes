@@ -110,7 +110,7 @@ const BASE_DOCUMENTOS_APROVADA: DocumentoBaseAprovada[] = [
     codigoOficial: "MN-CASANOVA-2026/02",
     versao: "v3.2 (Novembro/2026)",
     dataAprovacao: "01/11/2026",
-    aprovador: "Rodrigo Ribeiro Gonçalves (CRECI J 6949)",
+    aprovador: "Diretoria de Operações (CRECI J 6949)",
     totalPaginas: 48,
     categoria: "Imobiliário",
     trechosIndexados: [
@@ -210,9 +210,9 @@ const STORE_PEDIDOS_LGPD = new Map<string, PedidoTitularLgpd>([
     {
       id: "lgpd-001",
       protocolo: "LGPD-2026-00418",
-      titularNome: "Lucas dos Passos Silva",
-      titularCpf: "069.887.226-61",
-      titularEmail: "lucas.passos@uisa.com.br",
+      titularNome: "Titular Solicitante de Dados",
+      titularCpf: "000.000.001-91",
+      titularEmail: "titular.solicitante@casanovaimoveistga.com.br",
       tipoDireito: "AcessoDados",
       artigoLgpd: "Art. 18, II da Lei 13.709/2018 (Direito de Acesso)",
       justificativa: "Solicitação de espelho de todos os dados cadastrais, propostas e vistorias vinculadas ao CPF.",
@@ -256,7 +256,7 @@ const STORE_TRILHA_AUDITORIA: RegistroAuditoria[] = [
     ipOrigem: "10.0.4.12 (GCP us-central1 Cluster)",
     modulo: "IA_CEREBRO",
     acao: "DESAMBIGUACAO_HOMONIMO_FORENSE",
-    entidadeAfetada: "CPF 049.382.711-09 (Rodrigo Ribeiro Gonçalves)",
+    entidadeAfetada: "CPF 000.000.001-91 (Titular Auditado)",
     baseLegalLgpd: "Art. 7º, II - Cumprimento de obrigação legal (Prov. CNJ 88/2019)",
     hashSha256: "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
   },
@@ -317,7 +317,7 @@ const STORE_REGRAS_ALERTAS_WAHA: RegraGatilhoAlertaWaha[] = [
     moduloOrigem: "ERP Fiscal & SEFAZ-MT",
     limiarConfigurado: "Avisar quando restarem <= 30, 15 ou 7 dias de validade ou instabilidade mTLS SEFAZ-MT",
     valorLimiarNumerico: 30,
-    gestorDestinatario: "Rodrigo Ribeiro Gonçalves (Diretor Geral • CRECI J 6949)",
+    gestorDestinatario: "Diretoria Geral • CRECI J 6949",
     telefoneWhatsApp: "+55 (65) 99987-1239",
     chatIdWaha: "5565999871239@c.us",
     ativo: true,
@@ -330,7 +330,7 @@ const STORE_REGRAS_ALERTAS_WAHA: RegraGatilhoAlertaWaha[] = [
     moduloOrigem: "Construtora & Suprimentos MT",
     limiarConfigurado: "Avisar quando variação mensal superar +0,45% (Índices) ou +1,50% (Aço/Cimento/Concreto)",
     valorLimiarNumerico: 1.5,
-    gestorDestinatario: "Rodrigo Ribeiro Gonçalves & Coord. Engenharia Tangará",
+    gestorDestinatario: "Diretoria de Operações & Coord. Engenharia Tangará",
     telefoneWhatsApp: "+55 (65) 99987-1239",
     chatIdWaha: "5565999871239@c.us",
     ativo: true,
@@ -356,7 +356,7 @@ const STORE_REGRAS_ALERTAS_WAHA: RegraGatilhoAlertaWaha[] = [
     moduloOrigem: "Central de Minutas & Contratos IA",
     limiarConfigurado: "Disparo imediato em tentativa de emissão sem outorga conjugal ou multa > 25%",
     valorLimiarNumerico: 25,
-    gestorDestinatario: "Rodrigo Ribeiro Gonçalves (Mesa Jurídica & Crédito)",
+    gestorDestinatario: "Mesa Jurídica & Crédito Imobiliário",
     telefoneWhatsApp: "+55 (65) 99987-1239",
     chatIdWaha: "5565999871239@c.us",
     ativo: true,
@@ -375,12 +375,12 @@ const STORE_HISTORICO_ALERTAS_WAHA: AlertaCriticoWahaDisparado[] = [
     detalheTecnico:
       "Certificado Certisign Múltipla A1 ativo para NF-e 55 (Construtora), NFS-e Tangará e NFC-e 65 (Ótica). Janela de renovação programada verificada com SEFAZ-MT (145ms).",
     acaoRecomendada: "Manter agendamento de renovação preventiva 30 dias antes de 10/01/2027.",
-    gestorNotificado: "Rodrigo Ribeiro Gonçalves (CRECI J 6949)",
+    gestorNotificado: "Diretoria de Vendas (CRECI J 6949)",
     telefoneDestino: "+55 (65) 99987-1239",
     chatIdWaha: "5565999871239@c.us",
     sessaoWaha: "casanova",
     mensagemWhatsAppFormatada:
-      "🚨 *[CASITO SENTINELA — COFRE FISCAL A1]*\n\nOlá *Rodrigo Ribeiro Gonçalves*, diagnóstico diário do Certificado A1 concluído:\n• *Empresa:* CASA NOVA IMOVEIS E CONSTRUTORA LTDA\n• *CNPJ:* 31.442.890/0001-92\n• *Validade:* 10/01/2027\n• *Status SEFAZ-MT:* ONLINE (145ms)\n• *Ação:* Nenhuma interrupção fiscal detectada.",
+      "🚨 *[CASITO SENTINELA — COFRE FISCAL A1]*\n\nOlá *Diretoria Casa Nova*, diagnóstico diário do Certificado A1 concluído:\n• *Empresa:* CASA NOVA IMOVEIS E CONSTRUTORA LTDA\n• *CNPJ:* 31.442.890/0001-92\n• *Validade:* 10/01/2027\n• *Status SEFAZ-MT:* ONLINE (145ms)\n• *Ação:* Nenhuma interrupção fiscal detectada.",
     statusEntregaWaha: "ENTREGUE_WAHA_REALTIME",
     hashAuditoriaSha256: "SHA256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
     disparadoEm: "18/11/2026 08:30:12",
@@ -396,7 +396,7 @@ const STORE_HISTORICO_ALERTAS_WAHA: AlertaCriticoWahaDisparado[] = [
       "O insumo Concreto Usinado FCK 25 MPa atingiu R$ 440,00/m³ (+1,80%, acima do gatilho de +1,50%). INCC-DI FGV acumulado em +4,92% (12m) e CUB-MT R1-Normal em R$ 2.684,52/m².",
     acaoRecomendada:
       "Antecipar programação de concretagem do Residencial Solar dos Buritis e travar preço com concreteira local.",
-    gestorNotificado: "Rodrigo Ribeiro Gonçalves & Coord. Engenharia",
+    gestorNotificado: "Diretoria de Operações & Coord. Engenharia",
     telefoneDestino: "+55 (65) 99987-1239",
     chatIdWaha: "5565999871239@c.us",
     sessaoWaha: "casanova",
@@ -414,14 +414,14 @@ const STORE_HISTORICO_ALERTAS_WAHA: AlertaCriticoWahaDisparado[] = [
     moduloOrigem: "Compliance LGPD — Canal do Titular",
     tituloEvento: "Novo Pedido do Titular LGPD Protocolado (LGPD-2026-00418 — Direito de Acesso)",
     detalheTecnico:
-      "Titular Lucas dos Passos Silva (CPF 069.887.226-61) requisitou espelho integral de dados (Art. 18, II da Lei 13.709/2018). Prazo legal ANPD: 15 dias corridos (Art. 19, II).",
+      "Titular Lucas Fictício Teste (CPF 000.000.002-72) requisitou espelho integral de dados (Art. 18, II da Lei 13.709/2018). Prazo legal ANPD: 15 dias corridos (Art. 19, II).",
     acaoRecomendada: "Validar identidade via SERPRO Datavalid e emitir pacote PDF assinado pelo DPO.",
-    gestorNotificado: "DPO Encarregado & Rodrigo Ribeiro Gonçalves",
+    gestorNotificado: "DPO Encarregado & Diretoria Geral",
     telefoneDestino: "+55 (65) 99902-5800",
     chatIdWaha: "5565999025800@c.us",
     sessaoWaha: "casanova",
     mensagemWhatsAppFormatada:
-      "🛡️ *[CASITO SENTINELA — COMPLIANCE LGPD ART. 18]*\n\nNovo requerimento de titular registrado:\n• *Protocolo:* LGPD-2026-00418\n• *Titular:* Lucas dos Passos Silva (069.887.226-61)\n• *Direito:* Acesso aos Dados (Art. 18, II)\n• *Prazo Fatal ANPD:* 15 dias\n• *Link DPO:* https://casanova.kytto.com.br/plataforma/ia-governanca-lgpd",
+      "🛡️ *[CASITO SENTINELA — COMPLIANCE LGPD ART. 18]*\n\nNovo requerimento de titular registrado:\n• *Protocolo:* LGPD-2026-00418\n• *Titular:* Lucas Fictício Teste (000.000.002-72)\n• *Direito:* Acesso aos Dados (Art. 18, II)\n• *Prazo Fatal ANPD:* 15 dias\n• *Link DPO:* https://casanova.kytto.com.br/plataforma/ia-governanca-lgpd",
     statusEntregaWaha: "ENTREGUE_WAHA_REALTIME",
     hashAuditoriaSha256: "SHA256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
     disparadoEm: "18/11/2026 10:02:19",
@@ -612,6 +612,143 @@ const IMOVEIS_VETORIZADOS: ImovelComEmbedding[] = [
 // ============================================================================
 export interface DependenciasEvolucaoPlataforma {
   sessaoEquipe?: (cabecalho?: string) => Promise<unknown | null>;
+}
+
+// ---------------------------------------------------------------------------
+// Armazenamento em memória e lógica pericial de CND da SEFAZ-MT
+// ---------------------------------------------------------------------------
+export interface RegistroCndFornecedor {
+  fornecedorCnpj: string;
+  nomeArquivoPdf: string;
+  dataValidade: string; // YYYY-MM-DD
+  chaveAutenticidade16?: string;
+  anexadoEm: string;
+  registradoPor: string;
+}
+
+export const STORE_CNDS_FORNECEDORES = new Map<string, RegistroCndFornecedor>();
+
+export function calcularSituacaoCnd(dataValidade?: string | null): {
+  situacao: "VÁLIDA" | "VENCIDA" | "NÃO REGISTRADA";
+  mensagem: string;
+  validaAte: string | null;
+  diasRestantes: number | null;
+} {
+  if (!dataValidade) {
+    return {
+      situacao: "NÃO REGISTRADA",
+      mensagem: "Nenhuma CND anexada para este fornecedor. A SEFAZ-MT não possui API pública; anexe o PDF oficial.",
+      validaAte: null,
+      diasRestantes: null,
+    };
+  }
+
+  const fim = new Date(dataValidade);
+  if (Number.isNaN(fim.getTime())) {
+    return {
+      situacao: "NÃO REGISTRADA",
+      mensagem: "Data de validade da certidão em formato inválido.",
+      validaAte: null,
+      diasRestantes: null,
+    };
+  }
+
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  fim.setHours(23, 59, 59, 999);
+
+  const diffMs = fim.getTime() - hoje.getTime();
+  const diasRestantes = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diasRestantes >= 0) {
+    return {
+      situacao: "VÁLIDA",
+      mensagem: `Certidão válida até ${fim.toLocaleDateString("pt-BR")}.`,
+      validaAte: dataValidade,
+      diasRestantes,
+    };
+  }
+
+  return {
+    situacao: "VENCIDA",
+    mensagem: `Certidão expirada em ${fim.toLocaleDateString("pt-BR")}. É necessário anexar nova CND da SEFAZ-MT.`,
+    validaAte: dataValidade,
+    diasRestantes,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Armazenamento de Índices: CUB-MT (manual) e SINAPI (arquivo Caixa)
+// ---------------------------------------------------------------------------
+export interface RegistroCubMt {
+  mesReferencia: string;
+  padraoR1NormalM2: number;
+  padraoR1AltoM2: number;
+  variacaoMensalPct: number;
+  cadastradoEm: string;
+  registradoPor: string;
+}
+
+export interface RegistroSinapiCaixa {
+  mesReferencia: string;
+  custoMedioM2Mt: number;
+  desoneracao: string;
+  nomeArquivo: string;
+  cadastradoEm: string;
+}
+
+export let STORE_CUB_MT: RegistroCubMt | null = null;
+export let STORE_SINAPI_CAIXA: RegistroSinapiCaixa | null = null;
+
+export async function obterDadosInccBacen(): Promise<{
+  status: "DISPONÍVEL" | "INDISPONÍVEL";
+  indiceAtual: string | null;
+  acumulado12Meses: string | null;
+  fonte: string;
+  mensagem?: string;
+  dataReferencia?: string;
+}> {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
+    const resp = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.189/dados/ultimos/12?formato=json", {
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const serie = (await resp.json()) as Array<{ data: string; valor: string }>;
+    if (!Array.isArray(serie) || serie.length === 0) throw new Error("Série vazia");
+
+    const ultimo = serie[serie.length - 1];
+    if (!ultimo) throw new Error("Série vazia");
+    const valorUltimo = parseFloat(ultimo.valor.replace(",", "."));
+
+    let acumulador = 1;
+    for (const item of serie) {
+      const v = parseFloat(item.valor.replace(",", "."));
+      if (!Number.isNaN(v)) {
+        acumulador *= 1 + v / 100;
+      }
+    }
+    const acumulado12mPct = (acumulador - 1) * 100;
+
+    return {
+      status: "DISPONÍVEL",
+      indiceAtual: `${valorUltimo >= 0 ? "+" : ""}${valorUltimo.toFixed(2)}%`,
+      acumulado12Meses: `${acumulado12mPct >= 0 ? "+" : ""}${acumulado12mPct.toFixed(2)}%`,
+      fonte: "Banco Central do Brasil (SGS Série 189 - INCC-M)",
+      dataReferencia: ultimo.data,
+    };
+  } catch (_err: unknown) {
+    return {
+      status: "INDISPONÍVEL",
+      indiceAtual: null,
+      acumulado12Meses: null,
+      fonte: "Banco Central do Brasil (SGS Série 189 - INCC-M)",
+      mensagem: "Fonte do Banco Central do Brasil temporariamente indisponível.",
+    };
+  }
 }
 
 export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, deps?: DependenciasEvolucaoPlataforma) {
@@ -943,6 +1080,48 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   // 7. CONSTRUTORA SUPRIMENTOS: CND Estadual MT, DIFAL SEFAZ-MT e Frete
   // -------------------------------------------------------------------------
+  app.post("/api/construtora/suprimentos/cnd-anexar", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { fornecedorCnpj, nomeArquivoPdf, dataValidade, chaveAutenticidade16, registradoPor } = req.body as {
+      fornecedorCnpj: string;
+      nomeArquivoPdf?: string;
+      dataValidade: string;
+      chaveAutenticidade16?: string;
+      registradoPor?: string;
+    };
+
+    if (!fornecedorCnpj || !dataValidade) {
+      return reply.code(400).send({ ok: false, erro: "fornecedorCnpj e dataValidade são obrigatórios." });
+    }
+
+    const cnpjLimpo = fornecedorCnpj.replace(/\D/g, "");
+    const reg: RegistroCndFornecedor = {
+      fornecedorCnpj: cnpjLimpo,
+      nomeArquivoPdf: nomeArquivoPdf || "cnd_estadual_sefaz_mt.pdf",
+      dataValidade,
+      chaveAutenticidade16,
+      anexadoEm: new Date().toISOString(),
+      registradoPor: registradoPor || "Equipe de Suprimentos",
+    };
+
+    STORE_CNDS_FORNECEDORES.set(cnpjLimpo, reg);
+    const avaliacao = calcularSituacaoCnd(reg.dataValidade);
+
+    return reply.send({
+      ok: true,
+      registro: reg,
+      cndEstadualSefazMt: {
+        situacao: avaliacao.situacao,
+        mensagem: avaliacao.mensagem,
+        validaAte: reg.dataValidade,
+        diasRestantes: avaliacao.diasRestantes,
+        arquivoPdfAnexado: reg.nomeArquivoPdf,
+        chaveAutenticidade16: reg.chaveAutenticidade16 || null,
+        avisoLegal: "A SEFAZ-MT não possui API pública de CND. Situação calculada a partir do PDF anexado.",
+      },
+    });
+  });
+
   app.post("/api/construtora/suprimentos/cnd-difal-frete", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
     const { fornecedorCnpj, estadoOrigem, valorMercadoria, pesoToneladas } = req.body as {
@@ -962,17 +1141,24 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     const valorFretePorTonelada = estadoOrigem === "MT" ? 180 : 380;
     const valorFreteTotal = pesoToneladas * valorFretePorTonelada;
 
+    const cnpjLimpo = (fornecedorCnpj || "").replace(/\D/g, "");
+    const cndCadastrada = STORE_CNDS_FORNECEDORES.get(cnpjLimpo);
+    const avaliacaoCnd = calcularSituacaoCnd(cndCadastrada?.dataValidade);
+
     return reply.send({
       ok: true,
       fornecedorCnpj,
       cndEstadualSefazMt: {
-        situacao: "REGULAR / CERTIDÃO NEGATIVA DE DÉBITOS SEFAZ-MT DISPONÍVEL",
+        situacao: avaliacaoCnd.situacao,
+        mensagem: avaliacaoCnd.mensagem,
+        validaAte: cndCadastrada?.dataValidade || null,
+        diasRestantes: avaliacaoCnd.diasRestantes ?? null,
+        arquivoPdfAnexado: cndCadastrada?.nomeArquivoPdf || null,
+        chaveAutenticidade16: cndCadastrada?.chaveAutenticidade16 || null,
         portalEmissaoOficial: "https://www.sefaz.mt.gov.br/cnd/emissao",
         portalAutenticidadeOficial: "https://www.sefaz.mt.gov.br/cnd/autenticidade",
-        procedimento:
-          "Emissão de CND eletrônica de fornecedor via chave de 16 caracteres e Inscrição Estadual no Portal e-Process da SEFAZ-MT.",
-        bloqueioFiscal: false,
-        validadeDias: 60,
+        avisoLegal:
+          "A SEFAZ-MT não possui API pública de CND. A situação deriva exclusivamente da validade da certidão em PDF anexada pela equipe.",
       },
       tributarioSefazMt: {
         aliquotaInterestadualPct: aliquotaInterestadual,
@@ -994,28 +1180,92 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   // 8. MONITOR DE COMMODITIES E ÍNDICES (INCC, CUB-MT, SINAPI MT)
   // -------------------------------------------------------------------------
+  app.post("/api/construtora/indices/cub-mt", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { mesReferencia, padraoR1NormalM2, padraoR1AltoM2, variacaoMensalPct, registradoPor } = req.body as {
+      mesReferencia: string;
+      padraoR1NormalM2: number;
+      padraoR1AltoM2: number;
+      variacaoMensalPct: number;
+      registradoPor?: string;
+    };
+
+    STORE_CUB_MT = {
+      mesReferencia,
+      padraoR1NormalM2,
+      padraoR1AltoM2,
+      variacaoMensalPct,
+      cadastradoEm: new Date().toISOString(),
+      registradoPor: registradoPor || "Engenharia Casa Nova",
+    };
+
+    return reply.send({ ok: true, cubMt: STORE_CUB_MT });
+  });
+
+  app.post("/api/construtora/indices/sinapi", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { mesReferencia, custoMedioM2Mt, desoneracao, nomeArquivo } = req.body as {
+      mesReferencia: string;
+      custoMedioM2Mt: number;
+      desoneracao?: string;
+      nomeArquivo?: string;
+    };
+
+    STORE_SINAPI_CAIXA = {
+      mesReferencia,
+      custoMedioM2Mt,
+      desoneracao: desoneracao || "Com Desoneração",
+      nomeArquivo: nomeArquivo || "SINAPI_MT.xlsx",
+      cadastradoEm: new Date().toISOString(),
+    };
+
+    return reply.send({ ok: true, sinapi: STORE_SINAPI_CAIXA });
+  });
+
   app.get("/api/construtora/indices/monitor-commodities", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
+    const incc = await obterDadosInccBacen();
+
+    const cubMt = STORE_CUB_MT
+      ? {
+          status: "DISPONÍVEL" as const,
+          padraoR1NormalM2: STORE_CUB_MT.padraoR1NormalM2,
+          padraoR1AltoM2: STORE_CUB_MT.padraoR1AltoM2,
+          variacaoMensal: `${STORE_CUB_MT.variacaoMensalPct >= 0 ? "+" : ""}${STORE_CUB_MT.variacaoMensalPct.toFixed(2)}%`,
+          mesReferencia: STORE_CUB_MT.mesReferencia,
+          descricao: "Custo Unitário Básico Sinduscon Mato Grosso (R$/m²) cadastrado pela equipe de engenharia.",
+        }
+      : {
+          status: "INDISPONÍVEL" as const,
+          padraoR1NormalM2: null,
+          padraoR1AltoM2: null,
+          variacaoMensal: null,
+          descricao: "CUB-MT pendente de cadastro manual pela equipe para o mês vigente.",
+        };
+
+    const sinapi = STORE_SINAPI_CAIXA
+      ? {
+          status: "DISPONÍVEL" as const,
+          custoMedioM2Mt: STORE_SINAPI_CAIXA.custoMedioM2Mt,
+          desoneracao: STORE_SINAPI_CAIXA.desoneracao,
+          tabelaMesRef: STORE_SINAPI_CAIXA.mesReferencia,
+          arquivoOrigem: STORE_SINAPI_CAIXA.nomeArquivo,
+        }
+      : {
+          status: "INDISPONÍVEL" as const,
+          custoMedioM2Mt: null,
+          desoneracao: null,
+          tabelaMesRef: null,
+          mensagem: "Arquivo oficial do SINAPI da Caixa Econômica Federal pendente de importação para o período.",
+        };
+
     return reply.send({
       ok: true,
-      dataAtualizacao: "17/11/2026",
+      dataAtualizacao: new Date().toLocaleDateString("pt-BR"),
       indicesOficiais: {
-        inccDiFgv: {
-          indiceAtual: "+0.38%",
-          acumulado12Meses: "+4.92%",
-          descricao: "Índice Nacional de Custo da Construção (Reajuste de contratos na planta)",
-        },
-        cubMtSinduscon: {
-          padraoR1NormalM2: 2684.52,
-          padraoR1AltoM2: 3410.8,
-          variacaoMensal: "+0.25%",
-          descricao: "Custo Unitário Básico Sinduscon Mato Grosso (R$/m²)",
-        },
-        sinapiCaixaIbgeMt: {
-          custoMedioM2Mt: 1824.15,
-          desoneracao: "Com Desoneração da Folha",
-          tabelaMesRef: "11/2026",
-        },
+        inccDiFgv: incc,
+        cubMtSinduscon: cubMt,
+        sinapiCaixaIbgeMt: sinapi,
       },
       commoditiesPrincipais: [
         {
@@ -1102,7 +1352,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       dadosExtraidos: {
         medicoOftalmologista: "Dr. Roberto Mendonça - CRM-MT 5421",
         dataReceita: "10/11/2026 (Válida por 12 meses)",
-        pacienteNome: "Lucas dos Passos Silva",
+        pacienteNome: "Lucas Fictício Teste",
         olhoDireitoOD: {
           esferico: -2.25,
           cilindrico: -0.75,
@@ -1421,7 +1671,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       imovelCodigo: "CN-TGA-101",
       imovelTitulo: "Mansão Contemporânea Jardim Tarumã",
       etapaFunilCriada: "Novo Lead Qualificado (Entrada Automática)",
-      corretorRoleta: "Rodrigo Ribeiro Gonçalves (CRECI J 6949)",
+      corretorRoleta: "Diretoria de Vendas (CRECI J 6949)",
       statusCasitoWhats: "Boas-vindas e ficha técnica enviadas em 4s",
       statusWebPushCorretor: "Push VAPID entregue no Galaxy S24 Ultra (Lido)",
       recebidoEm: "17/11/2026 18:42:10",
@@ -1444,7 +1694,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   const STORE_PUSH_NOTIFICACOES = [
     {
       id: "push-501",
-      corretorDestino: "Rodrigo Ribeiro Gonçalves",
+      corretorDestino: "Corretor Homologado Casa Nova",
       dispositivo: "Samsung Galaxy Tab S9 / S24 Ultra (PWA Nativo)",
       titulo: "🔥 Novo Lead ZAP Imóveis no Funil!",
       corpo: "Dr. Henrique Vasconcelos pediu visita na Mansão Tarumã (R$ 1,85M). SLA Roleta: 15 min.",
@@ -1493,7 +1743,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         imovelCodigo: b.imovelCodigo || "CN-TGA-101",
         imovelTitulo: `Imóvel Sincronizado (${b.imovelCodigo || "CN-TGA-101"})`,
         etapaFunilCriada: "Novo Lead no Funil CRM (Ingestão Automática 0s)",
-        corretorRoleta: "Rodrigo Ribeiro Gonçalves (CRECI J 6949)",
+        corretorRoleta: "Diretoria de Vendas (CRECI J 6949)",
         statusCasitoWhats: "Saudação personalizada + link do tour virtual 3D enviados via WhatsApp",
         statusWebPushCorretor: "Alerta Web Push VAPID disparado com som no app do corretor",
         recebidoEm: new Date().toLocaleString("pt-BR"),
@@ -1531,7 +1781,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     };
     const push = {
       id: `push-${Date.now()}`,
-      corretorDestino: b.corretorDestino || "Rodrigo Ribeiro Gonçalves",
+      corretorDestino: b.corretorDestino || "Corretor Homologado Casa Nova",
       dispositivo: "Todos os Dispositivos Inscritos do Corretor (VAPID Web Push)",
       titulo: b.titulo || "🔔 Notificação Instantânea Casa Nova",
       corpo: b.corpo || "Uma nova proposta comercial aguarda sua assinatura na Mesa de Crédito.",
@@ -1603,7 +1853,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       banco: "Banco do Brasil (Ag. 1316-1)",
       contratoLocacao: "LOC-2026-114 (Sala Comercial Centro)",
       inquilino: "Clínica Odontológica Sorriso MT",
-      proprietario: "Rodrigo Ribeiro Gonçalves",
+      proprietario: "Corretor Homologado Casa Nova",
       valorAluguelPago: 6800.0,
       taxaAdministracaoCasaNova: 680.0,
       repasseLiquidoProprietario: 6120.0,
@@ -1694,8 +1944,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         ok: true,
         analise: {
           protocoloCorban: `CCA-CAIXA-${Date.now()}`,
-          proponente: b.nome || "Rodrigo Ribeiro Gonçalves",
-          cpf: b.cpf || "049.382.711-09",
+          proponente: b.nome || "Corretor Homologado Casa Nova",
+          cpf: b.cpf || "000.000.004-34",
           scoreCalculado: aprovado ? 928 : 685,
           faixaRisco: aprovado ? "AA (Risco Mínimo — Aprovação Automática)" : "B (Requer Composição de Renda)",
           validacaoSerproDatavalid: "SITUAÇÃO REGULAR RFB • Biometria 99.6% Autêntica",

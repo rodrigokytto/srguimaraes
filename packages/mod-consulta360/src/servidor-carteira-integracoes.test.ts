@@ -50,7 +50,7 @@ describe("Servidor Fastify - Endpoints de Carteira Digital, HTML e Novas Integra
       url: "/api/v1/carteira/cartoes",
       payload: {
         numeroCartao: "4532 0151 1283 0366",
-        nomeTitular: "PATRICIA FERRARI PAULINO GONCALVES",
+        nomeTitular: "PATRICIA FICTICIA TESTE",
         mesExpiracao: 12,
         anoExpiracao: 2030,
         cvv: "123",
@@ -191,7 +191,7 @@ describe("Servidor Fastify - Endpoints de Carteira Digital, HTML e Novas Integra
   it("GET /api/v1/eleitoral/tse/:cpf deve consultar quitação eleitoral no TSE", async () => {
     const res = await app.inject({
       method: "GET",
-      url: "/api/v1/eleitoral/tse/52998224725?nome=CARLOS%20EDUARDO",
+      url: "/api/v1/eleitoral/tse/00000001244?nome=CARLOS%20EDUARDO",
     });
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);

@@ -26,7 +26,7 @@ const servico = {
 const pessoa: CadastroFiscal = {
   id: P,
   nome: "Pessoa fictícia",
-  documento: "52998224725",
+  documento: "00000001244",
   papeis: ["cliente"],
   emails: [{ id: EMAIL, valor: "cadastro@example.invalid" }],
 };
@@ -89,7 +89,7 @@ function preparar() {
 const entradaRecibo = () => ({
   chave: "recibo-cadastro",
   emitente,
-  pagador: { nome: "Nome adulterado", documento: "11144477735" },
+  pagador: { nome: "Nome adulterado", documento: "00000001406" },
   valorCentavos: 12500,
   referente: "Serviço fictício",
   competencia: "2026-10",

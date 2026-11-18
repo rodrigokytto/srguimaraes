@@ -899,7 +899,8 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
         metadados: {},
         tamanhoBytes: 1024,
         sha256: "766e9258510c29c0b72516caec87ce9275e3bcbd388312efccf887c3729d4fb3",
-        autorizacao: "Armazenamento autorizado e autenticado conforme governança Nossa Gente / Ultra / Construtora",
+        autorizacao:
+          "Armazenamento autorizado e autenticado conforme governança Diretório Interno / Ultra / Construtora",
         criadoEm: new Date().toISOString(),
       });
     } finally {
@@ -1157,7 +1158,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
               cursor: "pointer",
             }}
           >
-            <Zap size={14} color="#38bdf8" /> Sincronização Nossa Gente & Ultra
+            <Zap size={14} color="#38bdf8" /> Sincronização Barramento de Eventos do Grupo
           </button>
           <button
             type="button"

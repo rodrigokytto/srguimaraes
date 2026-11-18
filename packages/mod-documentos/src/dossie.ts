@@ -1255,7 +1255,7 @@ export function avaliarHomologacaoContratual100(
 ): ParecerHomologacaoContratual100 {
   const docs = documentosAnexados || [];
   const nome = dadosCliente?.nome || "Cliente";
-  const cpf = dadosCliente?.cpf || "069.887.226-61";
+  const cpf = dadosCliente?.cpf || "000.000.002-72";
   const rg = dadosCliente?.rg || "18.492.031-8 SSP/MT";
   const estadoCivil = dadosCliente?.estadoCivil || "Casado(a) sob Regime de Comunhão Parcial";
   const precisaOutorga = estadoCivil.toLowerCase().includes("casad") || estadoCivil.toLowerCase().includes("uni");

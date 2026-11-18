@@ -1,8 +1,6 @@
 import { Bell, CheckCircle2, Globe, Radio, Send, Smartphone, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { lerTokenPainel } from "../lib/api";
-import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface PortalConectado {
   portal: string;
@@ -50,7 +48,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
   const [imovelCodigo, setImovelCodigo] = useState("CN-TGA-101");
   const [enviandoLead, setEnviandoLead] = useState(false);
 
-  const [corretorPush, setCorretorPush] = useState("Rodrigo Ribeiro Gonçalves (CRECI J 6949)");
+  const [corretorPush, setCorretorPush] = useState("Rodrigo Fictício Teste (CRECI J 6949)");
   const [tituloPush, setTituloPush] = useState("📲 Alerta de Plantão: Proposta à Vista no Tarumã!");
   const [corpoPush, setCorpoPush] = useState(
     "Cliente confirmou intenção de compra de R$ 1.450.000,00. Abrir ficha no App do Corretor.",
@@ -59,9 +57,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
 
   const carregarPainel = useCallback(async () => {
     try {
-      const r = await fetch("/api/portais/integracao-leads-push/painel", {
-        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-      });
+      const r = await fetch("/api/portais/integracao-leads-push/painel");
       const d = await r.json();
       if (d.ok) {
         setPortais(d.portaisConectados || []);
@@ -83,10 +79,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
     try {
       const r = await fetch("/api/portais/integracao-leads-push/simular-lead-portal", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ portalOrigem, clienteNome, clienteTelefone, imovelCodigo }),
       });
       const d = await r.json();
@@ -104,10 +97,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
     try {
       const r = await fetch("/api/portais/integracao-leads-push/disparar-push", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           corretorDestino: corretorPush,
           titulo: tituloPush,
@@ -118,17 +108,6 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
       const d = await r.json();
       if (d.ok && d.push) {
         setPushes((prev) => [d.push, ...prev]);
-        if (typeof window !== "undefined" && "Notification" in window) {
-          if (Notification.permission === "granted") {
-            new Notification(tituloPush, { body: corpoPush, icon: "/pwa-192.png" });
-          } else if (Notification.permission !== "denied") {
-            Notification.requestPermission().then((perm) => {
-              if (perm === "granted") {
-                new Notification(tituloPush, { body: corpoPush, icon: "/pwa-192.png" });
-              }
-            });
-          }
-        }
       }
     } finally {
       setEnviandoPush(false);
@@ -137,7 +116,6 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1360px", margin: "0 auto", color: "#0f172a" }}>
-      <BarraNavegacaoRapidaModulos360 tituloModulo="Hub VRSync & Web Push VAPID" />
       <div
         style={{
           background: "linear-gradient(135deg, #0f172a 0%, #1e40af 100%)",

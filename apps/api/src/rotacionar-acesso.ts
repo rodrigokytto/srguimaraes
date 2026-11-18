@@ -7,11 +7,11 @@ try {
   if (process.env.ROTACAO_CONFIRMADA !== "1") throw new Error("Rotação não confirmada.");
   const etapa = process.env.ROTACAO_ETAPA;
   if (etapa !== "preparar" && etapa !== "concluir") throw new Error("Etapa inválida.");
-  const alvo = process.env.COPIA_CLOUDSQL ?? "avd-uisa-sistema-vision:us-central1:casanova-pg";
+  const alvo = process.env.COPIA_CLOUDSQL ?? "gcp-projeto-casanova:us-central1:casanova-pg";
   if (
     ![
-      "avd-uisa-sistema-vision:us-central1:casanova-pg",
-      "avd-uisa-sistema-vision:us-central1:casanova-restauro-mesa-20261022",
+      "gcp-projeto-casanova:us-central1:casanova-pg",
+      "gcp-projeto-casanova:us-central1:casanova-restauro-mesa-20261022",
     ].includes(alvo)
   )
     throw new Error("Alvo inválido.");
@@ -19,7 +19,7 @@ try {
     const v = process.env[nome];
     if (!v) throw new Error("Referência ausente.");
     const u = new URL(v.replace("@/", "@localhost/"));
-    if (u.searchParams.get("host") !== "/cloudsql/avd-uisa-sistema-vision:us-central1:casanova-pg")
+    if (u.searchParams.get("host") !== "/cloudsql/gcp-projeto-casanova:us-central1:casanova-pg")
       throw new Error("Origem inválida.");
     u.searchParams.set("host", `/cloudsql/${alvo}`);
     return u;

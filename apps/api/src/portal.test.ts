@@ -230,7 +230,7 @@ describe("HTTP do portal", () => {
     const { app, cookie, c, portal } = await preparar();
     const propostaModelo = criarPropostaCorban({
       nomeProponente: "Proponente fictício",
-      cpfProponente: "529.982.247-25",
+      cpfProponente: "000.000.012-44",
       dataNascimento: "1990-01-01",
       telefoneWhatsApp: "",
       email: "",

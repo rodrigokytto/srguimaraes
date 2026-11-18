@@ -135,6 +135,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
 
+    // 1. Sem certidão anexada, situação deve ser "NÃO REGISTRADA"
     const res = await app.inject({
       method: "POST",
       url: "/api/construtora/suprimentos/cnd-difal-frete",
@@ -149,12 +150,58 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     const data = JSON.parse(res.payload);
     expect(data.tributarioSefazMt.difalPct).toBe(10); // 17% MT - 7% SP
     expect(data.tributarioSefazMt.valorDifalSefazMt).toBe(10000);
-    expect(data.cndEstadualSefazMt.situacao).toContain("CERTIDÃO NEGATIVA");
+    expect(data.cndEstadualSefazMt.situacao).toBe("NÃO REGISTRADA");
+    expect(data.cndEstadualSefazMt.situacao).not.toBe("REGULAR");
+
+    // 2. Anexar certidão válida e verificar situação "VÁLIDA"
+    const validadeFutura = new Date();
+    validadeFutura.setDate(validadeFutura.getDate() + 45);
+    const resAnexo = await app.inject({
+      method: "POST",
+      url: "/api/construtora/suprimentos/cnd-anexar",
+      payload: {
+        fornecedorCnpj: "03.221.849/0001-33",
+        nomeArquivoPdf: "certidao_sefaz_mt_valida.pdf",
+        dataValidade: validadeFutura.toISOString().slice(0, 10),
+        chaveAutenticidade16: "A1B2C3D4E5F67890",
+      },
+    });
+    expect(resAnexo.statusCode).toBe(200);
+    const dataAnexo = JSON.parse(resAnexo.payload);
+    expect(dataAnexo.cndEstadualSefazMt.situacao).toBe("VÁLIDA");
+    expect(dataAnexo.cndEstadualSefazMt.diasRestantes).toBeGreaterThan(0);
+
+    // 3. Consultar novamente e verificar que a CND agora reflete a validade real
+    const res2 = await app.inject({
+      method: "POST",
+      url: "/api/construtora/suprimentos/cnd-difal-frete",
+      payload: {
+        fornecedorCnpj: "03.221.849/0001-33",
+        estadoOrigem: "MT",
+        valorMercadoria: 50000,
+        pesoToneladas: 5,
+      },
+    });
+    const data2 = JSON.parse(res2.payload);
+    expect(data2.cndEstadualSefazMt.situacao).toBe("VÁLIDA");
   });
 
   it("deve monitorar índices e commodities de construção (INCC, CUB-MT, SINAPI)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
+
+    // 1. Cadastrar CUB-MT manualmente
+    const resCub = await app.inject({
+      method: "POST",
+      url: "/api/construtora/indices/cub-mt",
+      payload: {
+        mesReferencia: "11/2026",
+        padraoR1NormalM2: 2684.52,
+        padraoR1AltoM2: 3410.8,
+        variacaoMensalPct: 0.25,
+      },
+    });
+    expect(resCub.statusCode).toBe(200);
 
     const res = await app.inject({
       method: "GET",
@@ -163,7 +210,8 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(res.statusCode).toBe(200);
     const data = JSON.parse(res.payload);
     expect(data.indicesOficiais.inccDiFgv).toBeDefined();
-    expect(data.indicesOficiais.cubMtSinduscon.padraoR1NormalM2).toBeGreaterThan(2000);
+    expect(data.indicesOficiais.cubMtSinduscon.status).toBe("DISPONÍVEL");
+    expect(data.indicesOficiais.cubMtSinduscon.padraoR1NormalM2).toBe(2684.52);
     expect(data.commoditiesPrincipais.length).toBeGreaterThanOrEqual(4);
   });
 
@@ -335,8 +383,8 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       method: "POST",
       url: "/api/financeiro-credito/open-finance-conciliacao/analisar-credito-corban",
       payload: {
-        nome: "Rodrigo Ribeiro Gonçalves",
-        cpf: "049.382.711-09",
+        nome: "Proponente Homologado Teste",
+        cpf: "000.000.001-91",
         rendaBrutaMensal: 22000,
         valorImovel: 650000,
         modalidade: "sbpe_balcao",

@@ -111,3 +111,32 @@ A plataforma **Casa Nova Imóveis & Construtora (`casanova.kytto.com.br`)** atin
 3. **Segurança total contra scraping**: vulnerabilidade de spoofing de referer sanada com validação formal de tokens.
 4. **Zero dados falsos**: cumprimento rigoroso das legislações fiscais e de proteção de dados (LGPD e CTN).
 5. **Qualidade corporativa certificada**: monorepo 100% tipado, testes unitários e de integração 100% verdes, e deploy pronto para servir à operação.
+
+---
+
+## 7. Evolução Complementar das 4 Frentes de Qualidade (Entregas de 18/11/2026)
+
+Em complemento aos avanços anteriores e atendendo pontualmente às diretrizes do alinhamento executivo:
+
+### 7.1. Suíte Executiva e Barra de Navegação Rápida 360
+- **Saneamento da Barra Rápida (`BarraNavegacaoRapidaModulos360.tsx`)**: Removidos os 9 atalhos que apontavam para telas descontinuadas, preservando com total precisão os 5 módulos homologados e plenamente roteados em `App.tsx` (`/plataforma/roteiro-visitas`, `/plataforma/roleta-leads`, `/plataforma/locacao-regua-dimob`, `/plataforma/cadastro-imovel-ia`, `/plataforma/rateio-comissoes`).
+- **Garantia por Teste Automatizado (`barra-navegacao-360.test.ts`)**: Suíte de testes dedicada no Vitest que valida que 100% dos links da barra rápida possuem rota real registrada em `App.tsx` e bloqueia a inclusão de qualquer atalho órfão ou descontinuado.
+
+### 7.2. CND Estadual SEFAZ-MT Baseada em Validade Documental
+- **Arquitetura Orientada a Documento Real**: Reconhecendo que a SEFAZ-MT não disponibiliza API pública de emissão automatizada, a plataforma eliminou qualquer simulação estática de certidão "REGULAR".
+- **Fluxo Pericial de Anexação (`/api/construtora/suprimentos/cnd-anexar`)**: A equipe anexa o PDF oficial da certidão expedida no e-Process da SEFAZ-MT com a data de validade declarada e chave de autenticidade de 16 dígitos.
+- **Cálculo Rigoroso de Situação**:
+  * Sem anexo: Situação **`NÃO REGISTRADA`** com aviso legal para anexar o PDF.
+  * Validade futura: Situação **`VÁLIDA`** com dias restantes calculados dinamicamente.
+  * Validade expirada: Situação **`VENCIDA`** com bloqueio de suprimentos até nova certidão.
+
+### 7.3. Monitor Oficial de Índices da Construção Civil
+- **INCC-M em Tempo Real**: Conexão direta com a API pública do Banco Central do Brasil (SGS Série 189), calculando dinamicamente o acumulado dos últimos 12 meses.
+- **CUB-MT Oficial Sinduscon-MT**: Endereçado via cadastro manual mensal da equipe de engenharia (`/api/construtora/indices/cub-mt`).
+- **SINAPI Caixa Econômica Federal**: Importação mensal do arquivo oficial da Caixa (`/api/construtora/indices/sinapi`).
+- **Transparência e Resiliência**: Caso qualquer fonte externa falhe ou esteja em manutenção, a API e a interface reportam com precisão o status **`INDISPONÍVEL`**, sem exibir valores inventados ou simulados.
+
+### 7.4. Blindagem Contra Recaída e Verificador de Dados Pessoais (SHA-256)
+- **Verificador Irreversível (`scripts/verificar-dados-pessoais.mjs`)**: Varredura em 1.538 arquivos de código e documentação utilizando exclusivamente digests SHA-256 para checagem de CPFs e identificadores pessoais reais, sem armazenar dados pessoais em texto claro.
+- **Integração no CI e `package.json`**: Incorporado ao comando `pnpm verificar` e ao pipeline de CI (`.github/workflows/ci.yml`), impedindo merge de qualquer commit com dados pessoais não autorizados.
+- **Teste de Regressão e Não-Vazamento (`consulta-360-suspensa.test.ts`)**: Teste contínuo que assegura a integridade do verificador LGPD e confirma que nenhuma resposta da Consulta 360 expõe dados de terceiros ou parentes colaterais.

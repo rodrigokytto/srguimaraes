@@ -1,8 +1,6 @@
 import { Camera, CheckCircle2, Image, Sparkles, Star, Wand2 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { lerTokenPainel } from "../lib/api";
-import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface FotoAcervo {
   id: string;
@@ -38,9 +36,7 @@ export const FotografoIaAcervoPage: React.FC = () => {
 
   const carregarAcervo = useCallback(async () => {
     try {
-      const r = await fetch("/api/imoveis/fotografo-ia/acervo", {
-        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-      });
+      const r = await fetch("/api/imoveis/fotografo-ia/acervo");
       const d = await r.json();
       if (d.ok) {
         setFotos(d.fotos || []);
@@ -60,10 +56,7 @@ export const FotografoIaAcervoPage: React.FC = () => {
     try {
       const r = await fetch("/api/imoveis/fotografo-ia/melhorar", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imovelCodigo, ambiente, pipeline, definirComoCapa }),
       });
       const d = await r.json();
@@ -77,7 +70,6 @@ export const FotografoIaAcervoPage: React.FC = () => {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1360px", margin: "0 auto", color: "#0f172a" }}>
-      <BarraNavegacaoRapidaModulos360 tituloModulo="Agente Fotógrafo IA Vision v4.2" />
       <div
         style={{
           background: "linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)",

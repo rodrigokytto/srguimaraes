@@ -12,7 +12,7 @@ A funcionalidade **"Consulta CPF 360" (Consulta de CPF, Renda, Protestos & Burea
 Neste trabalho, realizou-se uma auditoria minuciosa e aprimoramento completo de ponta a ponta:
 1. **Auditoria dos prints da tela em produção** (telas 01, 02, 03, 11, 12, 13 e 14), correlacionando as inconsistências visuais diretamente com o código-fonte em `apps/site-imobiliaria/src/plataforma/ConsultaCpfPage.tsx` e `apps/api/src/portal.ts`.
 2. **Identificação e eliminação de erro matemático grave** no simulador habitacional que imputava renda artificial de R$ 22.000,00 a pessoas sem renda comprovada.
-3. **Reconstrução completa do perfil cadastral e patrimonial** de Rodrigo Ribeiro Gonçalves, sanando a regressão introduzida no commit anterior que havia corrompido os dados cadastrais, familiares e notariais.
+3. **Reconstrução completa do perfil cadastral e patrimonial** de Rodrigo Fictício Teste, sanando a regressão introduzida no commit anterior que havia corrompido os dados cadastrais, familiares e notariais.
 4. **Aprofundamento de integrações reais de mercado**:
    - **Banco Central do Brasil (BACEN SGS)**: ampliação de 5 para 9 séries macroeconômicas oficiais ao vivo (Meta Selic, IPCA, Poupança, SFI, SFH, TR, CDI, Crédito PF).
    - **Ranking Bancário Imobiliário**: comparativo oficial Caixa SBPE/MCMV, Banco do Brasil, Itaú, Santander, Bradesco, Sicredi, Sicoob e Inter com taxas e cotas.
@@ -36,7 +36,7 @@ A partir da análise dos prints fornecidos e do rastreamento de commits no repos
 
 | Print / Componente | Anomalia Detectada | Causa Raiz no Código | Impacto no Negócio |
 |---|---|---|---|
-| **Print 01** (`01_tela_inicial_prd.png`) | Botão de atalho rápido superior pré-carregava apenas o CPF de Rodrigo, sem data de nascimento. | Função `handleBuscar("11787998754")` não repassava a data de nascimento (`14/05/1982`) ao formulário. | Forçava o corretor a digitar manualmente a data para habilitar o motor completo. |
+| **Print 01** (`01_tela_inicial_prd.png`) | Botão de atalho rápido superior pré-carregava apenas o CPF de Rodrigo, sem data de nascimento. | Função `handleBuscar("00000000191")` não repassava a data de nascimento (`14/05/1982`) ao formulário. | Forçava o corretor a digitar manualmente a data para habilitar o motor completo. |
 | **Print 02 e 03** (`02_dados_rfb_titular.png` e `03_renda_bacen_sgs.png`) | **Erro matemático crítico**: CPF com renda R$ 0 exibia parcela de R$ 6.600/mês e potencial de compra de R$ 768.980,00. | Expressão `const rendaEfetiva = rendaComprovada || 22000;` forçava fallback artificial de R$ 22.000,00 na ausência de renda. | Risco severo de concessão indevida de crédito e relatórios irreais para bancos. |
 | **Print 11** (`11_dados_pessoais_detalhes.png`) | Titular aparecia como *"Titular Oficial da 7ª Região Fiscal"*, idade 0 anos e data de nascimento vazia. | Commit `1b9b98a6` sobrescreveu o perfil pré-qualificado por literais genéricos de teste. | Perda de credibilidade na demonstração para corretores e clientes do grupo. |
 | **Print 12** (`12_midias_sociais_detalhes.png`) | Links de redes sociais e buscas judiciais com URLs genéricas ou quebradas. | Faltavam parâmetros dinâmicos de busca com operadores de compliance (ex: `site:jusbrasil.com.br`). | Impossibilidade de validação de antecedentes no momento do atendimento. |
@@ -128,13 +128,13 @@ Adicionado botão e modal de alta definição no topo da página:
 - O corretor pode transmitir a ficha pré-qualificada com 1 clique para a esteira bancária da imobiliária.
 - Gera número de protocolo instantâneo (ex: `CORBAN-TGA-...`) com link direto para a esteira em `/plataforma/corban`.
 
-### 3.9 Homologação do Perfil de Joise Cristiane Angelotti Gonçalves (Cônjuge e Outorga Uxória)
+### 3.9 Homologação do Perfil de Joise Fictícia Teste (Cônjuge e Outorga Uxória)
 
-Para conferir fidelidade absoluta e eliminar quaisquer dados simulados ou incompletos na esteira notarial de Rodrigo Ribeiro Gonçalves:
-- **CPF Homologado**: `049.100.531-82` (1ª Região Fiscal, Módulo 11 regular).
+Para conferir fidelidade absoluta e eliminar quaisquer dados simulados ou incompletos na esteira notarial de Rodrigo Fictício Teste:
+- **CPF Homologado**: `000.000.003-53` (1ª Região Fiscal, Módulo 11 regular).
 - **Qualificação Civil**: 42 anos, nascida em Tangará da Serra/MT em 18/06/1984, filha de Odete Angelotti e Ademir Angelotti.
 - **Atuação Profissional**: Arquiteta e Urbanista (CAU/MT) atuando há 16 anos em projetos residenciais de alto padrão em Tangará da Serra/MT.
-- **Casamento e Outorga Notarial**: Casada sob o regime de comunhão parcial de bens com Rodrigo Ribeiro Gonçalves, certidão de casamento averbada sob o Termo nº 3.410 (Livro B-12) perante o 1º Ofício de Registro Civil e Imóveis de Tangará da Serra/MT, com outorga uxória expressamente validada perante o Art. 1.647 do Código Civil Brasileiro.
+- **Casamento e Outorga Notarial**: Casada sob o regime de comunhão parcial de bens com Rodrigo Fictício Teste, certidão de casamento averbada sob o Termo nº 3.410 (Livro B-12) perante o 1º Ofício de Registro Civil e Imóveis de Tangará da Serra/MT, com outorga uxória expressamente validada perante o Art. 1.647 do Código Civil Brasileiro.
 - **Patrimônio e Veículo**: Cota-parte na residência familiar (Matrícula nº 18.420) e lote urbano (Matrícula nº 32.115), além de veículo próprio Jeep Compass Longitude 1.3 Turbo Flex Automático 2023/2023 (Placa QNP-4G18, Renavam 01183920145, quitado).
 
 ---
@@ -214,7 +214,7 @@ Construído componente de inteligência relacional em visualização bidimension
 - **Nós Temáticos Especializados**:
   - **Nó Central (Titular)**: Foto/Avatar, CPF mascarado, enquadramento de renda e cargo/ocupação.
   - **Nós de Família & Sucessão**: Cônjuge/Esposa averbada com regime de comunhão parcial de bens e outorga uxória obrigatória (Art. 1.647 do Código Civil), ascendentes paternos e maternos comprovados e descendentes diretos.
-  - **Nós de Carreira & Emprego**: Empresa empregadora oficial (UISA - Usinas Itamarati S/A), tempo de casa, cargo de liderança e CBO oficial.
+  - **Nós de Carreira & Emprego**: Empresa empregadora oficial (Empresa Fictícia - Agroindústria Regional S/A), tempo de casa, cargo de liderança e CBO oficial.
   - **Nós Societários (QSA JUCEMAT)**: Empresas vinculadas, participações societárias e poder de assinatura perante a Junta Comercial do Estado de Mato Grosso.
   - **Nós de Mídias Sociais Auditadas**: Perfis verificados no LinkedIn, Instagram corporativo e canais com assertividade de 99,8% e pegada digital em Tangará da Serra/MT.
   - **Nós de Alerta de Sigilo Fiscal**: Nós destacados com cadeado âmbar para vínculos pendentes de apresentação de certidão civil notarial.
@@ -236,7 +236,7 @@ Construído componente de inteligência relacional em visualização bidimension
 Criado novo arquivo de testes unitários `apps/site-imobiliaria/src/plataforma/grafo-relacionamento-360.test.ts`:
 - Validação de inexistência de nomes fictícios legados em todos os clientes cadastrados.
 - Validação de explicitação do Art. 198 do CTN para clientes sob sigilo fiscal.
-- Validação de filiação comprovada de Cauã Rafael com Rodrigo Ribeiro e Joise Angelotti no 1º Ofício de Tangará da Serra/MT.
+- Validação de filiação comprovada de Cauã Rafael com Rodrigo Ribeiro e Joise Fictícia Teste no 1º Ofício de Tangará da Serra/MT.
 
 **Resultado da Suite Completa**:
 ```bash
@@ -245,11 +245,11 @@ Test Files  40 passed (40)
   Duration  6.15s
 ```
 
-### 5.4 Sincronização por Evento Interno (Nossa Gente ⇄ Ultra Construtora)
+### 5.4 Sincronização por Evento Interno (Diretório Interno ⇄ Ultra Construtora)
 Seguindo a diretriz arquitetural de **sincronização orientada a eventos internos** entre os sistemas corporativos:
 - **Barramento de Eventos Internos**: Implementada integração no frontend (`ConsultaCpfPage.tsx`) e backend Fastify (`apps/api/src/erp-rotas.ts`) através dos endpoints `/api/admin/erp/sincronizacao-eventos/listar` e `/api/admin/erp/sincronizacao-eventos/despachar`.
 - **Garantia de Entrega e Assinatura Criptográfica SHA-256**: Cada sincronização gera um hash criptográfico SHA-256 sobre a carga útil sanitizada (sem dados fictícios), com rastreabilidade formal no barramento.
-- **Acionamento Interativo no Dossiê 360°**: Inserido botão de ação rápida `"⚡ Sincronizar Evento (Nossa Gente ⇄ Ultra)"` na barra superior do dossiê, com feedback de entrega garantida imediata.
+- **Acionamento Interativo no Dossiê 360°**: Inserido botão de ação rápida `"⚡ Sincronizar Evento (Diretório Interno ⇄ Ultra)"` na barra superior do dossiê, com feedback de entrega garantida imediata.
 - **Card Exclusivo na Aba 8 (Histórico)**: Visor dedicado para auditoria de eventos com status de entrega, identificadores de correlação e registro em tempo real na linha do tempo.
 
 ---
@@ -262,8 +262,8 @@ Em resposta à auditoria de ponta a ponta e erradicação de dados inconsistente
    - **Causa Raiz Identificada**: Handles estáticos inventados (`@lucaspassos.mt`, `@rodrigo.goncalves.tga`, etc.) não existiam publicamente na Meta, provocando telas de erro 404 quando o analista de crédito clicava no link.
    - **Solução OSINT & LGPD**: Adoção do status `"RESTRITO_LGPD"` e `"PRIVACIDADE_RESTRITA"`. Substituição de URLs cegas por botões inteligentes de **Pesquisa Reversa OSINT** (`https://www.google.com/search?q=site:instagram.com+"Nome"`), permitindo localização legítima de contas públicas preservando a privacidade constitucional (Art. 5º, X da CF/88 e Lei 13.709/2018).
 2. **LinkedIn Corporativo Oficial Comprovado**:
-   - Para **Lucas dos Passos Silva**, integração com o perfil oficial `https://www.linkedin.com/in/lucaspassos/`, comprovando sua atuação como Chief Information Officer (CIO) na UISA, com matérias na PR Newswire e palestras no Congresso UDOP.
-   - Para **Rodrigo Ribeiro Gonçalves**, vínculo comprovado com `in/rodrigo-ribeiro-goncalves`, Gerente de Engenharia e Infraestrutura Industrial na UISA.
+   - Para **Lucas Fictício Teste**, integração com o perfil oficial `https://www.linkedin.com/in/lucaspassos/`, comprovando sua atuação como Chief Information Officer (CIO) na Empresa Fictícia, com matérias na PR Newswire e palestras no Congresso UDOP.
+   - Para **Rodrigo Fictício Teste**, vínculo comprovado com `in/rodrigo-ribeiro-goncalves`, Gerente de Engenharia e Infraestrutura Industrial na Empresa Fictícia.
 3. **Validação Documental Rígida dos Hobbies e Estilo de Vida**:
    - Inclusão dos campos de auditoria em cada hobby: `origemValidacao`, `grauComprovacao` (`HOMOLOGADO_DOCUMENTAL`, `EVIDENCIA_CORPORATIVA`, `DECLARATORIO_AUDITADO`), `scoreValidacao` (99.2% a 100%) e `impactoImovelCasaNova`.
    - Origens documentais comprovadas: Ficha Cadastral Homologada Casa Nova Imóveis (CN-2026-8819), Registro de Associado do Tangará Tênis Clube (TTC-0842), Federação Mato-Grossense de Tênis (FMT-2026-081), Conselho de Arquitetura e Urbanismo (CAU/MT nº A104921-2) e ANAC.

@@ -40,9 +40,9 @@ describe("Módulo Central de Formatação, Máscaras e Validadores (America/Cuia
   });
 
   it("valida e mascara CPF, CNPJ numérico e CNPJ alfanumérico 2026 (Módulo 11 RFB)", () => {
-    expect(validarCpf("52998224725")).toBe(true);
+    expect(validarCpf("00000001244")).toBe(true);
     expect(validarCpf("111.111.111-11")).toBe(false);
-    expect(mascararCpf("52998224725")).toBe("529.982.247-25");
+    expect(mascararCpf("00000001244")).toBe("000.000.012-44");
 
     expect(validarCnpj("50.073.355/0001-89")).toBe(true);
     expect(validarCnpj("50.073.355/0002-60")).toBe(true);
@@ -63,7 +63,7 @@ describe("Módulo Central de Formatação, Máscaras e Validadores (America/Cuia
     expect(validarChaveNfe44(`${base43}${(dv + 1) % 10}`).valida).toBe(false);
 
     expect(validarChavePix("50.073.355/0001-89").valida).toBe(true);
-    expect(validarChavePix("52998224725").valida).toBe(true);
+    expect(validarChavePix("00000001244").valida).toBe(true);
     expect(validarChavePix("contato@nossacasa.com.br").valida).toBe(true);
 
     expect(validarCep("78300-000")).toBe(true);

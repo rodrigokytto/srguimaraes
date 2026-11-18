@@ -7,7 +7,7 @@ describe("Testes do Painel de Evidências Digitais, Redes Sociais e Clipping de 
   it("deve renderizar o cabeçalho de evidências e reputação ilibada", () => {
     const html = renderToString(
       React.createElement(PainelEvidenciasSociaisENoticias, {
-        cpf: "117.879.987-54",
+        cpf: "000.000.001-91",
         nomeTitular: "Rodrigo Gonçalves de Oliveira",
       }),
     );

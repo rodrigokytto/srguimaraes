@@ -86,7 +86,7 @@ type Estado = {
 export function EditarImovel() {
   const raiz = useRaizGestao();
   const { id } = useParams();
-  const novo = id === "novo";
+  const novo = !id || id === "novo";
   const site = useSite();
   const navegar = useNavigate();
   const [dados, setDados] = useState<Formulario>({ ...VAZIO, cidade: site.contatos.cidade, uf: site.contatos.uf });

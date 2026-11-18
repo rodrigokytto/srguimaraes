@@ -14,7 +14,7 @@ Este arquivo é a fonte de verdade da tarefa. Leia inteiro antes de mexer em bra
 ## 1. Onde estamos (22/10/2026, 18h de Cuiabá)
 
 ### Produção
-- Serviço `casanova-teste` (projeto `avd-uisa-sistema-vision`, `us-central1`), domínios `nossacasa.kytto.com.br` (principal) e `casanova.kytto.com.br`.
+- Serviço `casanova-teste` (projeto `gcp-projeto-casanova`, `us-central1`), domínios `nossacasa.kytto.com.br` (principal) e `casanova.kytto.com.br`.
 - Tráfego 100%: **`casanova-teste-reaisf224f16`** (tag `credito-reais`, commit `f224f16` — "preserva conversão monetária dos formulários existentes"). Revisão anterior estável: `casanova-teste-prd87b5f99` (tag `auditoria-prd`).
 - Módulos ativos no ar: `core, pessoas, crm, ia, imobiliaria, dados, fiscal, integracoes, automacao, oportunidades, otica, leiloes, portal, construtora, c360`.
 - Banco `casanova-pg`. Backups sob demanda de hoje: `1792691697326`, `1792693011190`, `1792693823322` (todos `SUCCESSFUL`). Usuário de runtime `casanova_runtime` (segredo `casanova-runtime-mesa-url`).
@@ -50,7 +50,7 @@ Base: `plataforma-completa@f226b2b` + merge de `codex/correcoes-auditoria-202610
 - **`credito` depende de `documentos`**, e `documentos` exige `DOCUMENTOS_GCS` (bucket privado) em produção. Sem bucket, os dois ficam desligados; com bucket, entram juntos.
 
 **Evidências:** 543 testes; tipos 20/20; arquitetura sem violação (389 módulos); licenças 20 workspaces; knip limpo; E2E portal 26/26 (computador e celular); E2E site 6/6; `pnpm test:prd` aprovado (22 testes de navegador em modo produção, usuário restrito); **simulação em Postgres 16 com o histórico real de produção** (migrations da sua linha + as 5 do job das 18:37): reproduz a falha antiga e, com a unificada, aplica só as 4 pendentes, `verificarMigracoes` confere 26, RLS forçado. Imagem do Cloud Build `1160f74e-cc1d-4989-89d7-70ffedad4cb1` validada:
-`us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:e33d6bb2cd9b311a75f8bffce19c70a2e8ab08918e9332c5bc766bd46dad9c19`
+`us-central1-docker.pkg.dev/gcp-projeto-casanova/imob-facil/casanova-producao@sha256:e33d6bb2cd9b311a75f8bffce19c70a2e8ab08918e9332c5bc766bd46dad9c19`
 (gerada de `6f971e2`; **já está desatualizada** — a unificada recebeu a ótica inteligente depois. Gere outra a partir do commit final).
 
 ## 3. Tarefa: unir

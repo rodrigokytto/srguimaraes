@@ -93,12 +93,12 @@ No módulo conversacional (`packages/mod-canais/src/casito-brain-orchestrator.ts
 
 Para garantir que o operador nunca encontre uma esteira vazia, foram homologadas propostas reais no padrão territorial de Tangará da Serra/MT:
 
-1. **Lucas dos Passos Silva (Protocolo: `CBN-2026-0001`):**
+1. **Lucas Fictício Teste (Protocolo: `CBN-2026-0001`):**
    - Imóvel: Sobrado Residencial Manacás (Jardim Tarumã).
    - Valor do Imóvel: R$ 850.000,00 · Financiado: R$ 680.000,00 (80%).
    - Instituição: Caixa Econômica Federal · Sistema SAC em 360 meses.
    - Renda Mensal: R$ 31.000,00 · Rating 5 Cs: **AAA (940/1000)**.
-2. **Rodrigo Ribeiro Gonçalves (Protocolo: `CBN-2026-0002`):**
+2. **Rodrigo Fictício Teste (Protocolo: `CBN-2026-0002`):**
    - Imóvel: Casa Térrea Alto Padrão (Jardim Buritis).
    - Valor do Imóvel: R$ 1.250.000,00 · Financiado: R$ 1.000.000,00 (80%).
    - Instituição: Banco do Brasil · Sistema SAC em 420 meses.

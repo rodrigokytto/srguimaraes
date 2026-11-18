@@ -230,7 +230,7 @@ export class ConectorFontesConfiaveisKytto {
       linkVerificacaoOficial: "https://www.institucional.jucesp.sp.gov.br",
       detalhes: {
         naturezaJuridica: "213-5 - Empresário (Individual)",
-        titularEmpresarial: "PATRICIA FERRARI PAULINO GONCALVES",
+        titularEmpresarial: "PATRICIA FICTICIA TESTE",
         municipioSede: "Mirante do Paranapanema / SP",
         dataInicioAtividades: "28/12/2023",
         situacaoRegistro: "ATIVO E REGULAR",

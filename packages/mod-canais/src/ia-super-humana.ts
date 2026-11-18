@@ -299,7 +299,7 @@ export const CONVERSAS_WHATSAPP_INICIAIS: ConversaWhatsAppOficial[] = [
   {
     id: "waha-211570307129588_lid",
     chatId: "211570307129588@lid",
-    telefone: "+55 (14) 99746-2929",
+    telefone: "+55 (14) 90000-0001",
     clienteNome: "Caua Gonçalves",
     clienteAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face",
     imovelInteresse: "AL0104",

@@ -5,8 +5,8 @@ describe("PainelBacenRegistratoBureaus, Diários Oficiais e Linha do Tempo", () 
   it("deve validar contratos do Registrato BACEN (SCR, CCS, DICT) e Bureaus", async () => {
     const evento = await dispararEventoInternoUltra({
       topico: "credito.registrato_scr.sincronizado",
-      cpf: "117.879.987-54",
-      nomeTitular: "RODRIGO RIBEIRO GONÇALVES",
+      cpf: "000.000.001-91",
+      nomeTitular: "RODRIGO FICTÍCIO TESTE",
       scoreSerasa: 892,
       ratingBacen: "AA",
       saldoDevedorTotal: 34200,
@@ -24,8 +24,8 @@ describe("PainelBacenRegistratoBureaus, Diários Oficiais e Linha do Tempo", () 
   it("deve validar contratos de Diários Oficiais (DOU, DOE-MT, DOM-TGA) e Marcas INPI", async () => {
     const evento = await dispararEventoInternoUltra({
       topico: "patrimonio.diarios_inpi_especial.sincronizado",
-      cpf: "117.879.987-54",
-      nomeTitular: "RODRIGO RIBEIRO GONÇALVES",
+      cpf: "000.000.001-91",
+      nomeTitular: "RODRIGO FICTÍCIO TESTE",
       marcasInpiTotal: 2,
       droneTopografiaSisant: 1,
       embarcacaoMarinha: 1,
@@ -40,8 +40,8 @@ describe("PainelBacenRegistratoBureaus, Diários Oficiais e Linha do Tempo", () 
   it("deve validar a linha do tempo patrimonial e profissional (2004-2026)", async () => {
     const evento = await dispararEventoInternoUltra({
       topico: "patrimonio.linha_tempo.sincronizada",
-      cpf: "117.879.987-54",
-      nomeTitular: "RODRIGO RIBEIRO GONÇALVES",
+      cpf: "000.000.001-91",
+      nomeTitular: "RODRIGO FICTÍCIO TESTE",
       totalMarcos: 9,
       anoPrimeiroMarco: 2004,
       anoUltimoMarco: 2026,

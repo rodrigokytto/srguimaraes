@@ -89,7 +89,7 @@ export class ArmazenamentoSeguroArquivos {
       tamanhoBytes,
       sha256,
       dadosBase64: entrada.dadosBase64,
-      autorizacao: "Armazenamento autorizado e autenticado conforme governança Nossa Gente / Ultra / Construtora",
+      autorizacao: "Armazenamento autorizado e autenticado conforme governança Diretório Interno / Ultra / Construtora",
       obraId: entrada.obraId,
       pedidoId: entrada.pedidoId,
       metadados: entrada.metadados || {},
@@ -203,7 +203,8 @@ export class ArmazenamentoSeguroArquivos {
         tamanhoBytes: 42560,
         sha256: "10a7227ade22bb007518dbb14d064d2f3b0d5a282264d6d94a8682d68866650a",
         dadosBase64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-        autorizacao: "Armazenamento autorizado e autenticado conforme governança Nossa Gente / Ultra / Construtora",
+        autorizacao:
+          "Armazenamento autorizado e autenticado conforme governança Diretório Interno / Ultra / Construtora",
         pedidoId: "PC-2026-0101",
         metadados: {
           aprovador: "Rodrigo Gonçalves",
@@ -235,7 +236,8 @@ export class ArmazenamentoSeguroArquivos {
           "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFI+PgplbmRvYmoK",
         ),
         dadosBase64: "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFI+PgplbmRvYmoK",
-        autorizacao: "Armazenamento autorizado e autenticado conforme governança Nossa Gente / Ultra / Construtora",
+        autorizacao:
+          "Armazenamento autorizado e autenticado conforme governança Diretório Interno / Ultra / Construtora",
         pedidoId: "PC-2026-0102",
         metadados: {
           laboratorio: "Laboratório Parecis de Solos e Concreto",
@@ -258,7 +260,8 @@ export class ArmazenamentoSeguroArquivos {
         ),
         dadosBase64:
           "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
-        autorizacao: "Armazenamento autorizado e autenticado conforme governança Nossa Gente / Ultra / Construtora",
+        autorizacao:
+          "Armazenamento autorizado e autenticado conforme governança Diretório Interno / Ultra / Construtora",
         pedidoId: "PC-2026-0103",
         metadados: {
           fornecedor: "Hiperliga Atacado da Construção",

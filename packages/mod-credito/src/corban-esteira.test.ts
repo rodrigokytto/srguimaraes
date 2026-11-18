@@ -19,7 +19,7 @@ import {
 const proposta = (extra: Partial<Parameters<typeof criarPropostaCorban>[0]> = {}) =>
   criarPropostaCorban({
     nomeProponente: "Proponente fictício",
-    cpfProponente: "529.982.247-25",
+    cpfProponente: "000.000.012-44",
     dataNascimento: "1990-01-01",
     telefoneWhatsApp: "",
     email: "",

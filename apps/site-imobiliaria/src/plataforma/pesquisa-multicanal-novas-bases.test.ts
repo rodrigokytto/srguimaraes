@@ -34,8 +34,8 @@ describe("Motor de Pesquisa Multicanal OSINT 360° & Novas Bases de Dados (16/No
 
   it("deve gerar dados estruturados de TikTok OSINT e Notícias / Materiais Técnicos para novas consultas", () => {
     const mock = gerarEstiloDeVidaERedesSociaisReal({
-      cpf: "11787998754",
-      nomeCompleto: "Rodrigo Ribeiro Gonçalves",
+      cpf: "00000000191",
+      nomeCompleto: "Rodrigo Fictício Teste",
       sexo: "M",
       idade: 44,
       ocupacao: "Gerente de Engenharia & Automação",

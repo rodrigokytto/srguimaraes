@@ -4,7 +4,7 @@ import { iaKyttoCasanova } from "./ia-kytto-casanova.ts";
 describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visita no Jardim Tarumã", () => {
   it("deve conduzir a jornada completa com qualificação BANT de 0 a 100 pontos, simulação Caixa e agendamento", async () => {
     const telefone = "+5565992228899";
-    const nome = "Lucas dos Passos Silva";
+    const nome = "Lucas Fictício Teste";
 
     // =========================================================================
     // TURNO 1: Apresentação da Demanda e Orçamento (Jardim Tarumã 3 Quartos)
@@ -39,14 +39,14 @@ describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visi
     const r2 = await iaKyttoCasanova.processarMensagem({
       telefoneCliente: telefone,
       nomeCliente: nome,
-      mensagem: "meu cpf é 069.887.226-61, sou Lucas, pode fazer a simulação do financiamento Caixa?",
+      mensagem: "meu cpf é 000.000.002-72, sou Lucas, pode fazer a simulação do financiamento Caixa?",
     });
 
     console.log(`[Casito]: ${r2.respostaTexto}`);
     console.log(`[Ação]: ${r2.acaoDeterminada}`);
     console.log(`[BANT Score]: ${r2.qualificacaoBant?.scoreSdr} pts (Authority: ${r2.qualificacaoBant?.authority})`);
 
-    expect(r2.dadosCadastrais?.cpfFormatado).toBe("069.887.226-61");
+    expect(r2.dadosCadastrais?.cpfFormatado).toBe("000.000.002-72");
     // Agora tem Budget + Need + Authority = 75 pontos (Qualificado!)
     expect(r2.qualificacaoBant?.scoreSdr).toBeGreaterThanOrEqual(75);
     expect(r2.qualificacaoBant?.qualificado).toBe(true);

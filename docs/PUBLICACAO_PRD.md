@@ -1,7 +1,7 @@
 # Publicação em Produção - Casa Nova Imóveis
 
-**Responsável Técnico:** Rodrigo Gonçalves <rodrigo.goncalves@uisa.com.br>  
-**Projeto GCP:** avd-uisa-sistema-vision  
+**Responsável Técnico:** Rodrigo Gonçalves <rodrigo.goncalves@exemplo.invalid>  
+**Projeto GCP:** gcp-projeto-casanova  
 **Região Cloud Run:** us-central1  
 **Serviço:** casanova-teste  
 **Domínio:** https://casanova.kytto.com.br  

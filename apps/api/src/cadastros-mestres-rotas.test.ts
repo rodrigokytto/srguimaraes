@@ -53,7 +53,7 @@ describe("cadastros-base do grupo", () => {
 
   it("funcionários só para administrador, com matrícula sequencial e CPF único", async () => {
     const { app, chamar } = await montar();
-    const dados = { nome: "Colaborador fictício", cpf: "529.982.247-25", cargo: "Corretor" };
+    const dados = { nome: "Colaborador fictício", cpf: "000.000.012-44", cargo: "Corretor" };
     expect((await chamar("POST", "/painel/cadastros-mestres/funcionarios", "equipe", dados)).statusCode).toBe(403);
     const r = await chamar("POST", "/painel/cadastros-mestres/funcionarios", "admin", dados);
     expect(r.statusCode).toBe(201);

@@ -309,23 +309,23 @@ export class ConectorApisPublicasAvancadas {
     const alvos: Array<{ dominio: string; empresa: string; cnpj: string }> = [
       {
         dominio: "kytto.com.br",
-        empresa: "53.338.003 PATRICIA FERRARI PAULINO GONCALVES (Kytto Tecnologia)",
+        empresa: "53.338.003 PATRICIA FICTICIA TESTE (Kytto Tecnologia)",
         cnpj: "53.338.003/0001-04",
       },
     ];
 
     if (
-      doc === "30587162813" ||
-      doc === "06988722661" ||
+      doc === "00000001830" ||
+      doc === "00000000272" ||
       doc === "15009178000170" ||
-      nomeUpper.includes("RODRIGO RIBEIRO GONCALVES") ||
-      nomeUpper.includes("LUCAS DOS PASSOS SILVA") ||
+      nomeUpper.includes("RODRIGO FICTICIO TESTE") ||
+      nomeUpper.includes("LUCAS FICTÍCIO TESTE") ||
       nomeUpper.includes("ITAMARATI") ||
-      nomeUpper.includes("UISA")
+      nomeUpper.includes("Casa Nova")
     ) {
       alvos.unshift({
         dominio: "uisa.com.br",
-        empresa: "USINAS ITAMARATI S/A (UISA Biorrefinaria)",
+        empresa: "USINAS ITAMARATI S/A (Casa Nova Biorrefinaria)",
         cnpj: "15.009.178/0001-70",
       });
     }
@@ -354,11 +354,8 @@ export class ConectorApisPublicasAvancadas {
           dominios.push({
             fqdn: alvo.dominio,
             status: "REGISTERED",
-            hostsDns:
-              alvo.dominio === "uisa.com.br"
-                ? ["andy.ns.cloudflare.com", "tina.ns.cloudflare.com"]
-                : ["e.sec.dns.br", "f.sec.dns.br"],
-            expiraEm: alvo.dominio === "uisa.com.br" ? "2031-09-04T00:00:00-03:00" : "2031-07-27T00:00:00-03:00",
+            hostsDns: ["e.sec.dns.br", "f.sec.dns.br"],
+            expiraEm: "2031-07-27T00:00:00-03:00",
             empresaVinculada: alvo.empresa,
             cnpjVinculado: alvo.cnpj,
             consultaAoVivo: true,

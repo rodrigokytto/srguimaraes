@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { ArmazenamentoSeguroArquivos } from "./armazenamento-seguro-dados.ts";
 import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 
-describe("Onda 1: Sincronização por Eventos Internos (Nossa Gente × Ultra × Construtora)", () => {
+describe("Onda 1: Sincronização por Eventos Internos (Diretório Interno × Ultra × Construtora)", () => {
   const tenantId = "a0000000-0000-0000-0000-000000000001";
   let repo: RegistrosMemoria;
   let barramento: BarramentoMemoria;
@@ -16,7 +16,7 @@ describe("Onda 1: Sincronização por Eventos Internos (Nossa Gente × Ultra × 
     ArmazenamentoSeguroArquivos.configurar(repo, barramento);
   });
 
-  it("deve despachar evento de sincronização entre Nossa Gente, Ultra e Construtora", async () => {
+  it("deve despachar evento de sincronização entre Diretório Interno, Ultra e Construtora", async () => {
     const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "nossagente.gestor.aprovacao_concluida",
       origem: "nossagente_rh",

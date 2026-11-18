@@ -10,7 +10,7 @@
  */
 
 import { z } from "zod";
-import type { CanalFornecedorInfo } from "./integracao-marketplaces-regionais.js";
+import type { CanalFornecedorInfo } from "./integracao-marketplaces-regionais.ts";
 
 // ============================================================================
 // 1. POLOS DISTRIBUIDORES EXPANDIDOS DE MATO GROSSO (ONDA 2)

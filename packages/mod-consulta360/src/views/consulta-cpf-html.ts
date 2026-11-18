@@ -308,7 +308,7 @@ export function renderizarHtmlConsultaCpf(): string {
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-1">
           <div class="text-xs font-medium text-slate-500">Vínculos Societários & QSA</div>
           <div class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-empresas">3 empresas</div>
-          <div class="text-[11px] text-slate-500">UISA · Estância Gonçalves · Kytto</div>
+          <div class="text-[11px] text-slate-500">Casa Nova · Estância Gonçalves · Kytto</div>
         </div>
         <!-- Card 5 -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-1">
@@ -363,7 +363,7 @@ export function renderizarHtmlConsultaCpf(): string {
                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                   <i class="fa-solid fa-id-card"></i>
                 </div>
-                <input type="text" id="input-cpf" required placeholder="Digite o CPF (ex: 305.871.628-13 ou 069.887.226-61)..."
+                <input type="text" id="input-cpf" required placeholder="Digite o CPF (ex: 000.000.001-91 ou 000.000.012-44)..."
                   class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 mono text-sm shadow-sm transition">
               </div>
               <div class="md:col-span-4">
@@ -431,7 +431,7 @@ export function renderizarHtmlConsultaCpf(): string {
                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                   <i class="fa-solid fa-user-tag"></i>
                 </div>
-                <input type="text" id="input-nome" placeholder="Digite o Nome Completo (ex: Patricia Ferrari Paulino Gonçalves)..."
+                <input type="text" id="input-nome" placeholder="Digite o Nome Completo (ex: Patricia Fictícia Teste)..."
                   class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 text-sm shadow-sm transition">
               </div>
               <div class="md:col-span-4">
@@ -445,17 +445,17 @@ export function renderizarHtmlConsultaCpf(): string {
           <!-- Atalhos Rápidos com Exemplos Reais -->
           <div class="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-500">
             <span class="font-medium text-slate-600"><i class="fa-solid fa-flask text-emerald-600 mr-1"></i> Exemplos Rápidos:</span>
-            <button type="button" onclick="aplicarExemplo('30587162813', 'cpf')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-semibold transition">
-              👤 CPF 305.871.628-13 (Rodrigo Ribeiro Gonçalves • Diretor UISA)
+            <button type="button" onclick="aplicarExemplo('00000001830', 'cpf')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-semibold transition">
+              👤 CPF 000.000.018-30 (Rodrigo Fictício Teste • Diretor Casa Nova)
             </button>
-            <button type="button" onclick="aplicarExemplo('06988722661', 'cpf')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold transition">
-              👤 CPF 069.887.226-61 (Lucas Passos • CIO UISA)
+            <button type="button" onclick="aplicarExemplo('00000000272', 'cpf')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold transition">
+              👤 CPF 000.000.002-72 (Lucas Passos • CIO Casa Nova)
             </button>
             <button type="button" onclick="aplicarExemplo('53338003000104', 'cnpj')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
               🏢 CNPJ Oficial Kytto (Patricia)
             </button>
             <button type="button" onclick="aplicarExemplo('15009178000170', 'cnpj')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
-              🏭 UISA • Usinas Itamarati S/A (Rodrigo & Diretoria)
+              🏭 Casa Nova • Agroindústria Regional S/A (Rodrigo & Diretoria)
             </button>
           </div>
         </form>
@@ -518,9 +518,9 @@ export function renderizarHtmlConsultaCpf(): string {
                 </span>
                 <span class="text-xs text-slate-500">Protocolo: <span id="res-protocolo" class="mono font-semibold text-slate-700">KYTTO-360-HOMOLOG</span></span>
               </div>
-              <h2 id="res-nome" class="text-xl md:text-2xl font-black text-slate-900">RODRIGO RIBEIRO GONCALVES</h2>
+              <h2 id="res-nome" class="text-xl md:text-2xl font-black text-slate-900">RODRIGO FICTICIO TESTE</h2>
               <div class="text-xs text-slate-500 flex flex-wrap gap-4 pt-1">
-                <span>Documento: <b id="res-documento" class="mono text-slate-700">305.871.628-13</b></span>
+                <span>Documento: <b id="res-documento" class="mono text-slate-700">000.000.018-30</b></span>
                 <span>Situação RFB: <b id="res-situacao-rfb" class="text-emerald-600">REGULAR</b></span>
                 <span>Idade / Tempo: <b id="res-idade" class="text-slate-700">8ª Região Fiscal RFB (SP)</b></span>
               </div>
@@ -1404,7 +1404,7 @@ export function renderizarHtmlConsultaCpf(): string {
       inicializarGrafoDemo();
       inicializarGrafoLancamentoDemo();
       executarValidacaoTodasIntegracoes();
-      aplicarExemplo('30587162813', 'cpf');
+      aplicarExemplo('00000001830', 'cpf');
     });
 
     // Seletor de Modo de Busca
@@ -2167,7 +2167,7 @@ export function renderizarHtmlConsultaCpf(): string {
 
     function consultarDocumentoDoNo() {
       if (!noSelecionadoAtual) return;
-      const doc = noSelecionadoAtual.documentoOuReferencia || noSelecionadoAtual.id.replace(/D/g, '');
+      const doc = noSelecionadoAtual.documentoOuReferencia || noSelecionadoAtual.id.replace(/[^0-9]/g, '');
       if (doc && (doc.length === 11 || doc.length === 14)) {
         if (doc.length === 14) {
           aplicarExemplo(doc, 'cnpj');

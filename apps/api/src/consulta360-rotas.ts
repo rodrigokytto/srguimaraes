@@ -31,7 +31,7 @@ export function registrarConsulta360Rotas(app: FastifyInstance, servico: Servico
         "ESG & IBAMA (Embargos Ambientais)",
         "BACEN SGS (SELIC, CDI, IPCA, TR, Taxa SFH e Endividamento SFN)",
         "BrasilAPI Taxas & Rede Bancária SFN / ISPB PIX",
-        "NIC.br / Registro.br WHOIS & DNS (uisa.com.br / kytto.com.br)",
+        "NIC.br / Registro.br WHOIS & DNS (casanovaimoveistga.com.br / kytto.com.br)",
         "IBGE Censo Demográfico de Nomes (Índice de Homonímia)",
         "CVM Corretoras Supervisionadas (Mercado de Capitais)",
         "Câmara dos Deputados Dados Abertos (PEP Legislativo)",
@@ -56,8 +56,10 @@ export function registrarConsulta360Rotas(app: FastifyInstance, servico: Servico
     "/api/consulta360/apis-publicas/avancadas",
     async (req: FastifyRequest<{ Querystring: { nome?: string; dominios?: string } }>, reply) => {
       try {
-        const nome = req.query.nome || "RODRIGO RIBEIRO GONCALVES";
-        const dominios = req.query.dominios ? req.query.dominios.split(",") : ["uisa.com.br", "kytto.com.br"];
+        const nome = req.query.nome || "RODRIGO FICTICIO TESTE";
+        const dominios = req.query.dominios
+          ? req.query.dominios.split(",")
+          : ["casanovaimoveistga.com.br", "kytto.com.br"];
         const integrador = new IntegradorApisPublicasAvancadas();
         const resultado = await integrador.consultarTodas(nome, dominios);
         return reply.send(resultado);

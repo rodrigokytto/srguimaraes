@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
  */
 export const CONFIG_OFICIAL_KYTTO = {
   empresa: {
-    razaoSocial: "PATRICIA FERRARI PAULINO GONCALVES",
+    razaoSocial: "PATRICIA FICTICIA TESTE",
     nomeFantasia: "KYTTO TECNOLOGIA E SOLUCOES DIGITAIS",
     cnpj: "53.338.003/0001-04",
     cnpjLimpo: "53338003000104",
@@ -84,7 +84,7 @@ export function getHeadersIntegracaoKytto(solicitante: string = "sistema-imobili
     .digest("hex");
 
   return {
-    "User-Agent": "Kytto-Consulta360/2.2 (PATRICIA FERRARI PAULINO GONCALVES; CNPJ 53.338.003/0001-04)",
+    "User-Agent": "Kytto-Consulta360/2.2 (PATRICIA FICTICIA TESTE; CNPJ 53.338.003/0001-04)",
     "X-Kytto-Requester-CNPJ": CONFIG_OFICIAL_KYTTO.empresa.cnpj,
     "X-Kytto-Requester-CNPJ-Clean": CONFIG_OFICIAL_KYTTO.empresa.cnpjLimpo,
     "X-Kytto-Organization": CONFIG_OFICIAL_KYTTO.empresa.razaoSocial,

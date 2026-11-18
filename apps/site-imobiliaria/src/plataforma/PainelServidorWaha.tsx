@@ -192,7 +192,7 @@ export default function PainelServidorWaha() {
 
   const [qrCodeImg, setQrCodeImg] = useState<string | null>(null);
   const [carregandoQr, setCarregandoQr] = useState(false);
-  const [telefoneParear, setTelefoneParear] = useState("014997462929");
+  const [telefoneParear, setTelefoneParear] = useState("065900000001");
   const [codigoPareamento, setCodigoPareamento] = useState<string | null>(null);
   const [gerandoCodigo, setGerandoCodigo] = useState(false);
   const [copiado, setCopiado] = useState(false);
@@ -204,7 +204,7 @@ export default function PainelServidorWaha() {
   const [assuntoCustom, setAssuntoCustom] = useState<string>("visita");
 
   // Form de Envio
-  const [numeroEnvio, setNumeroEnvio] = useState("014997462929");
+  const [numeroEnvio, setNumeroEnvio] = useState("065900000001");
   const [textoEnvio, setTextoEnvio] = useState(
     "Olá Rodrigo! Teste oficial da Casa Nova Imóveis via Servidor Kytto na Nuvem Kytto (+55 65 99660-4681) com Proteção Anti-Meta e IA Casito integrada!",
   );
@@ -212,8 +212,8 @@ export default function PainelServidorWaha() {
   const [resultadoEnvio, setResultadoEnvio] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // Estados para Confirmação Oficial de Agendamento de Visita
-  const [agNome, setAgNome] = useState("Rodrigo Ribeiro Gonçalves");
-  const [agTelefone, setAgTelefone] = useState("014997462929");
+  const [agNome, setAgNome] = useState("Rodrigo Fictício Teste");
+  const [agTelefone, setAgTelefone] = useState("065900000001");
   const [agImovel, setAgImovel] = useState("Casa Térrea de Alto Padrão no Jardim Tarumã (Cód: CS1042)");
   const [agEndereco, setAgEndereco] = useState("Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT");
   const [agData, setAgData] = useState("18/11/2026");
@@ -1254,7 +1254,7 @@ export default function PainelServidorWaha() {
               style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}
             >
               <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>
-                ⚡ Eventos Nossa Gente & Ultra
+                ⚡ Eventos Barramento de Eventos do Grupo
               </span>
               <span
                 style={{
@@ -1506,7 +1506,7 @@ export default function PainelServidorWaha() {
                 cursor: "pointer",
               }}
             >
-              📊 ERP Construtora (Nossa Gente)
+              📊 ERP Construtora (Diretório Interno)
             </button>
             <button
               type="button"
@@ -1877,7 +1877,7 @@ export default function PainelServidorWaha() {
                   ) : (
                     conversasFiltradas.map((conv) => {
                       const ativa = conv.id === conversaAtivaId;
-                      const ehRodrigo = conv.telefone.includes("997462929") || conv.clienteNome.includes("Rodrigo");
+                      const ehRodrigo = conv.telefone.includes("900000001") || conv.clienteNome.includes("Rodrigo");
                       return (
                         <button
                           type="button"
@@ -2791,7 +2791,7 @@ export default function PainelServidorWaha() {
                   type="text"
                   value={telefoneParear}
                   onChange={(e) => setTelefoneParear(e.target.value)}
-                  placeholder="Ex: 014997462929"
+                  placeholder="Ex: 065900000001"
                   style={{
                     flex: 1,
                     padding: "8px 12px",
@@ -2926,7 +2926,7 @@ export default function PainelServidorWaha() {
               type="text"
               value={numeroEnvio}
               onChange={(e) => setNumeroEnvio(e.target.value)}
-              placeholder="014997462929"
+              placeholder="065900000001"
               style={{
                 width: "100%",
                 padding: "8px 12px",

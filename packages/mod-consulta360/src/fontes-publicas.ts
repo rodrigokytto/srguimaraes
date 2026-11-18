@@ -103,9 +103,9 @@ export class AdaptadorFontesPublicas {
                     cnpjLimpo === "53338003000104"
                       ? [
                           {
-                            nome: "RODRIGO RIBEIRO GONCALVES (Co-Sócio em 64.336.577/0001-51)",
+                            nome: "RODRIGO FICTICIO TESTE (Co-Sócio em 64.336.577/0001-51)",
                             documentoParcial: "***.871.628-**",
-                            qualificacao: "Produtor Rural / Diretor UISA",
+                            qualificacao: "Produtor Rural / Diretor Casa Nova",
                           },
                         ]
                       : [],

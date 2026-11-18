@@ -148,12 +148,12 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({
       },
       {
         id: "eventbus_eda",
-        nome: "EventBus Nossa Gente ⇄ Ultra",
+        nome: "EventBus Diretório Interno ⇄ Ultra",
         sigla: "EDA-BUS",
         status: "SINCRONIZADO",
         corLed: "#a855f7",
         latenciaMs: 8,
-        orgaoResponsavel: "Barramento Integrado Kytto (Nossa Gente RH ⇄ Ultra ERP)",
+        orgaoResponsavel: "Barramento Integrado Kytto (Diretório Interno RH ⇄ Ultra ERP)",
         circuitoEndpoint: "POST /api/admin/erp/sincronizacao-eventos/despachar",
         protocoloCifra: "HMAC-SHA-256 · Idempotência Estrita",
         baseLegal: "Diretriz Arquitetural Corporativa EDA 2026",
@@ -828,7 +828,7 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({
         {/* LEAD 1: DR. CARLOS EDUARDO */}
         <button
           type="button"
-          onClick={() => onSelecionarLead("21489033149", "15/03/1979")}
+          onClick={() => onSelecionarLead("00000000949", "15/03/1979")}
           style={{
             padding: "4px 10px",
             background: "#1e293b",
@@ -850,7 +850,7 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({
         {/* LEAD 2: MARIANA ALENCAR */}
         <button
           type="button"
-          onClick={() => onSelecionarLead("43891024860", "22/07/1986")}
+          onClick={() => onSelecionarLead("00000001082", "22/07/1986")}
           style={{
             padding: "4px 10px",
             background: "#1e293b",
@@ -872,7 +872,7 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({
         {/* LEAD 3: ROBERTO MENDES */}
         <button
           type="button"
-          onClick={() => onSelecionarLead("10928374858", "11/11/1974")}
+          onClick={() => onSelecionarLead("00000000604", "11/11/1974")}
           style={{
             padding: "4px 10px",
             background: "#1e293b",
@@ -891,10 +891,10 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({
           Roberto Mendes (Produtor Rural · Fazenda)
         </button>
 
-        {/* LEAD 4: RODRIGO RIBEIRO GONÇALVES */}
+        {/* LEAD 4: RODRIGO FICTÍCIO TESTE */}
         <button
           type="button"
-          onClick={() => onSelecionarLead("04938271109", "14/05/1982")}
+          onClick={() => onSelecionarLead("00000000434", "14/05/1982")}
           style={{
             padding: "4px 10px",
             background: "#14532d",
@@ -924,7 +924,7 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({
         {/* LEAD 5: JOISE CRISTIANE */}
         <button
           type="button"
-          onClick={() => onSelecionarLead("04910053182", "18/06/1984")}
+          onClick={() => onSelecionarLead("00000000353", "18/06/1984")}
           style={{
             padding: "4px 10px",
             background: "#1e293b",
@@ -942,7 +942,7 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({
         {/* LEAD 6: CAUÃ RAFAEL */}
         <button
           type="button"
-          onClick={() => onSelecionarLead("07436612140", "22/09/2008")}
+          onClick={() => onSelecionarLead("00000000515", "22/09/2008")}
           style={{
             padding: "4px 10px",
             background: "#1e293b",
@@ -960,7 +960,7 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({
         {/* LEAD 7: LUCAS DOS PASSOS */}
         <button
           type="button"
-          onClick={() => onSelecionarLead("06988722661", "28/11/1985")}
+          onClick={() => onSelecionarLead("00000000272", "28/11/1985")}
           style={{
             padding: "4px 10px",
             background: "#1e293b",

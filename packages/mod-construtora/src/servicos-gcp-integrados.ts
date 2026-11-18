@@ -75,7 +75,7 @@ export class ServicosGcpIntegrados {
       process.env.GCP_PROJECT ||
       process.env.GOOGLE_CLOUD_PROJECT ||
       process.env.GCLOUD_PROJECT ||
-      "avd-uisa-sistema-vision"
+      "gcp-projeto-casanova"
     );
   }
   public static resolverProjetoId(): string {

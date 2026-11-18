@@ -85,6 +85,6 @@ describe("Protestos (Direct Data)", () => {
   });
   it("erro não expõe a URL com o documento", async () => {
     const c = criarClienteProtestosDirectd("t", (async () => json({}, 500)) as unknown as typeof fetch);
-    await expect(c.consultar("52998224725")).rejects.toThrow(/^Consulta de protestos indisponível \(HTTP 500\)\.$/);
+    await expect(c.consultar("00000001244")).rejects.toThrow(/^Consulta de protestos indisponível \(HTTP 500\)\.$/);
   });
 });

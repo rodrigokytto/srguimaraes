@@ -191,7 +191,7 @@ test("perfil importado permite inclusão explícita no CRM sem expor marcas de o
     data: {
       empresaId: randomUUID(),
       empresaTipo: "outra",
-      empresaNome: "UISA (NossaGente)",
+      empresaNome: "Empresa Fictícia (NossaGente)",
       sistema: "nossagente",
       idExterno: randomUUID(),
       nome: "Perfil importado fictício",
@@ -218,11 +218,11 @@ test("perfil importado permite inclusão explícita no CRM sem expor marcas de o
   await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toBeFocused();
   await page.getByRole("tab", { name: "Histórico", exact: true }).click();
   await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
-  await expect(page.getByText(/UISA|NossaGente|nossagente/)).toHaveCount(0);
+  await expect(page.getByText(/Empresa Fictícia|NossaGente|nossagente/)).toHaveCount(0);
   for (const nome of ["Linha do tempo", "Revisões cadastrais", "Histórico"]) {
     await page.getByRole("tab", { name: new RegExp(nome) }).click();
     await expect(page.getByRole("tab", { name: new RegExp(nome) })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByText(/UISA|NossaGente|nossagente/)).toHaveCount(0);
+    await expect(page.getByText(/Empresa Fictícia|NossaGente|nossagente/)).toHaveCount(0);
   }
   await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toHaveAttribute("aria-selected", "true");

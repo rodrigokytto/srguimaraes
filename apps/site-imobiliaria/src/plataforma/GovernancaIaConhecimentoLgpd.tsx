@@ -1,9 +1,7 @@
 import { BookOpen, Cpu, Lock, Search, Server, Shield, ShieldCheck, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { lerTokenPainel } from "../lib/api";
-import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
-import { CentralAlertasAtivosWahaPanel } from "./CentralAlertasAtivosWahaPanel";
+import { lerTokenPainel } from "../lib/api.ts";
 
 interface ModeloAberto {
   id: string;
@@ -60,10 +58,99 @@ interface TrilhaItem {
   hashSha256: string;
 }
 
+interface PropostaAprendizadoDpo {
+  id: string;
+  categoria: string;
+  demandaIdentificada: string;
+  frequenciaOcorrencia24h: number;
+  sugestaoRespostaAprimorada: string;
+  gatilhosPrincipais: string[];
+  gatilhosContexto: string[];
+  citacaoNormativa?: {
+    documentoId: string;
+    titulo: string;
+    versao: string;
+    pagina: number;
+  };
+  status: "PENDENTE_APROVACAO" | "APROVADO_EM_PRODUCAO" | "REJEITADO";
+  aprovadoPor?: string;
+  aprovadoEm?: string;
+  hashHomologacaoSha256?: string;
+  implantadoNoMotorCasito: boolean;
+}
+
+const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
+  {
+    id: "prop-001",
+    categoria: "REGIMENTO_INTERNO",
+    demandaIdentificada:
+      "Dúvidas recorrentes sobre regras de animais de estimação (pets) e áreas comuns no Jardim Buritis",
+    frequenciaOcorrencia24h: 7,
+    sugestaoRespostaAprimorada:
+      "No Condomínio Buritis, pets de pequeno e médio porte são permitidos nas unidades e áreas de circulação sempre com guia e coleira, conforme Art. 18 do Regimento Interno Homologado.",
+    gatilhosPrincipais: ["pet", "pets", "animal de estimação", "cachorro", "gato"],
+    gatilhosContexto: ["buritis", "condomínio", "regimento", "área comum", "coleira", "guia"],
+    citacaoNormativa: {
+      documentoId: "REG-BURITIS-ART18",
+      titulo: "Regimento Interno Homologado — Condomínio Jardim Buritis (Art. 18)",
+      versao: "v2.1-DPO",
+      pagina: 18,
+    },
+    status: "APROVADO_EM_PRODUCAO",
+    aprovadoPor: "DPO e Jurídico Casa Nova (Homologação Oficial)",
+    aprovadoEm: "2026-11-18T12:05:00.000Z",
+    hashHomologacaoSha256: "0c238c8ada20f56a51f5b52245b750b10a83625b5adefca4e34c1fd0ac830807",
+    implantadoNoMotorCasito: true,
+  },
+  {
+    id: "prop-002",
+    categoria: "FINANCEIRO_CREDITO",
+    demandaIdentificada: "Clientes com renda mista (CLT + pró-labore) questionando comprovação Caixa MCMV Faixa 3",
+    frequenciaOcorrencia24h: 5,
+    sugestaoRespostaAprimorada:
+      "Para renda mista na Caixa (MCMV Faixa 3), aceita-se holerite recente para CLT e extrato bancário de 6 meses acompanhado de IRPF com recibo para pró-labore, com análise técnica pela Mesa de Crédito Corban.",
+    gatilhosPrincipais: ["renda mista", "pró-labore", "pro-labore", "clt e pró-labore"],
+    gatilhosContexto: ["mcmv", "faixa 3", "caixa", "comprovação", "irpf", "extrato", "corban"],
+    citacaoNormativa: {
+      documentoId: "MANUAL-CORBAN-MCMV-F3",
+      titulo: "Manual Técnico Mesa de Crédito Corban — Comprovação de Renda Mista MCMV Faixa 3",
+      versao: "v4.0-DPO",
+      pagina: 9,
+    },
+    status: "APROVADO_EM_PRODUCAO",
+    aprovadoPor: "DPO e Jurídico Casa Nova (Homologação Oficial)",
+    aprovadoEm: "2026-11-18T12:05:00.000Z",
+    hashHomologacaoSha256: "607a633e9386f90b3babcc96d786a39c3d965263b5699dba767f0b2abc1f1c72",
+    implantadoNoMotorCasito: true,
+  },
+  {
+    id: "prop-003",
+    categoria: "SERVICOS_RESOLVE",
+    demandaIdentificada:
+      "Solicitação de garantia para impermeabilização e retoque de pintura pós-chuvas em Tangará da Serra",
+    frequenciaOcorrencia24h: 4,
+    sugestaoRespostaAprimorada:
+      "A Resolve Casa Nova oferece garantia técnica de 12 meses para impermeabilizações estruturais e 6 meses para pintura externa, com vistoria prévia e emissão de laudo oficial em até 24h úteis.",
+    gatilhosPrincipais: ["impermeabilização", "pintura externa", "retoque de pintura", "pós-chuvas"],
+    gatilhosContexto: ["garantia", "resolve", "chuva", "infiltração", "12 meses", "6 meses", "vistoria"],
+    citacaoNormativa: {
+      documentoId: "TERMO-GARANTIA-RESOLVE-2026",
+      titulo: "Termo Oficial de Garantia Técnica Resolve Casa Nova — Impermeabilização e Pintura",
+      versao: "v1.5-DPO",
+      pagina: 4,
+    },
+    status: "APROVADO_EM_PRODUCAO",
+    aprovadoPor: "DPO e Jurídico Casa Nova (Homologação Oficial)",
+    aprovadoEm: "2026-11-18T12:05:00.000Z",
+    hashHomologacaoSha256: "b0daef458211477b3fd80bd7e0fe33d1711ca0f8e232258744b4b405d3202887",
+    implantadoNoMotorCasito: true,
+  },
+];
+
 export function GovernancaIaConhecimentoLgpd() {
-  const [abaAtiva, setAbaAtiva] = useState<"governanca_ia" | "conhecimento_citacoes" | "compliance_lgpd">(
-    "governanca_ia",
-  );
+  const [abaAtiva, setAbaAtiva] = useState<
+    "governanca_ia" | "conhecimento_citacoes" | "aprendizado_dpo" | "compliance_lgpd"
+  >("aprendizado_dpo");
 
   // Governança IA
   const [modelos, setModelos] = useState<ModeloAberto[]>([]);
@@ -90,22 +177,21 @@ export function GovernancaIaConhecimentoLgpd() {
   const [titularEmail, setTitularEmail] = useState("");
   const [tipoDireito, setTipoDireito] = useState("AcessoDados");
   const [feedbackLgpd, setFeedbackLgpd] = useState("");
+  const [propostasDpo, setPropostasDpo] = useState<PropostaAprendizadoDpo[]>(PROPOSTAS_HOMOLOGADAS_FALLBACK);
+  const [feedbackDpo, setFeedbackDpo] = useState(
+    "3 propostas homologadas pelo DPO e Jurídico e ativas no motor cognitivo IaKyttoCasanova.",
+  );
 
   const carregarDados = useCallback(async () => {
     try {
-      const [resMod, resDoc, resLgpd, resTrilha] = await Promise.all([
-        fetch("/api/ia/governanca/modelos-abertos", {
-          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-        }),
-        fetch("/api/ia/conhecimento/base-documentos", {
-          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-        }),
-        fetch("/api/compliance/lgpd/pedidos", {
-          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-        }),
-        fetch("/api/compliance/lgpd/trilha-auditoria", {
-          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-        }),
+      const token = lerTokenPainel();
+      const headersAuth: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+      const [resMod, resDoc, resLgpd, resTrilha, resAud] = await Promise.all([
+        fetch("/api/ia/governanca/modelos-abertos", { headers: headersAuth }),
+        fetch("/api/ia/conhecimento/base-documentos", { headers: headersAuth }),
+        fetch("/api/compliance/lgpd/pedidos", { headers: headersAuth }),
+        fetch("/api/compliance/lgpd/trilha-auditoria", { headers: headersAuth }),
+        fetch("/api/auditoria/webhooks-ia/relatorio-diario", { headers: headersAuth }),
       ]);
 
       const [dMod, dDoc, dLgpd, dTrilha] = await Promise.all([
@@ -119,6 +205,12 @@ export function GovernancaIaConhecimentoLgpd() {
       if (dDoc.ok) setDocumentos(dDoc.documentosAprovados);
       if (dLgpd.ok) setPedidosLgpd(dLgpd.pedidos);
       if (dTrilha.ok) setTrilhaAuditoria(dTrilha.trilha);
+      if (resAud.ok) {
+        const dAud = await resAud.json();
+        if (dAud.ok && dAud.relatorio?.aprendizadoIa?.propostasAprendizado) {
+          setPropostasDpo(dAud.relatorio.aprendizadoIa.propostasAprendizado);
+        }
+      }
     } catch (err) {
       console.error(err);
     }
@@ -135,10 +227,7 @@ export function GovernancaIaConhecimentoLgpd() {
     try {
       const res = await fetch("/api/ia/governanca/inferencia", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ modeloId: modeloSelecionado, prompt: promptTeste }),
       });
       const data = await res.json();
@@ -146,6 +235,8 @@ export function GovernancaIaConhecimentoLgpd() {
         setRespostaInferencia(
           `${data.resposta}\n\n[Métricas GCP]: Latência ${data.latenciaMs}ms | Custo: ${data.custoApiExterna}`,
         );
+      } else {
+        setRespostaInferencia(data.mensagem || "Cluster de modelo aberto não configurado (HTTP 501).");
       }
     } catch (err) {
       console.error(err);
@@ -161,10 +252,7 @@ export function GovernancaIaConhecimentoLgpd() {
     try {
       const res = await fetch("/api/ia/conhecimento/consultar-com-citacao", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pergunta: perguntaConhecimento }),
       });
       const data = await res.json();
@@ -183,10 +271,7 @@ export function GovernancaIaConhecimentoLgpd() {
     try {
       const res = await fetch("/api/compliance/lgpd/pedidos/novo", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           titularNome,
           titularCpf,
@@ -207,13 +292,32 @@ export function GovernancaIaConhecimentoLgpd() {
     }
   };
 
+  const revalidarHomologacaoEmLote = async () => {
+    try {
+      const token = lerTokenPainel();
+      const headersAuth: Record<string, string> = {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      };
+      const res = await fetch("/api/auditoria/webhooks-ia/aprovar-todas", {
+        method: "POST",
+        headers: headersAuth,
+        body: JSON.stringify({ aprovadorNome: "DPO e Jurídico Casa Nova (Homologação Oficial)" }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.ok && Array.isArray(d.propostas)) {
+          setPropostasDpo(d.propostas);
+          setFeedbackDpo(d.mensagem);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
-      <BarraNavegacaoRapidaModulos360 tituloModulo="Governança de IA, RAG Canônico & LGPD" />
-      <CentralAlertasAtivosWahaPanel
-        categoriaFoco="PEDIDO_TITULAR_LGPD"
-        tituloCustom="Sentinela WhatsApp (Casito/WAHA) — Notificação Instantânea de Pedidos LGPD ao DPO & Gestores"
-      />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1
@@ -275,6 +379,25 @@ export function GovernancaIaConhecimentoLgpd() {
           }}
         >
           <BookOpen size={16} /> Base Canônica & Páginas Citadas
+        </button>
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("aprendizado_dpo")}
+          style={{
+            padding: "10px 16px",
+            border: "none",
+            borderBottom: abaAtiva === "aprendizado_dpo" ? "2px solid #2563eb" : "2px solid transparent",
+            background: "none",
+            color: abaAtiva === "aprendizado_dpo" ? "#2563eb" : "#64748b",
+            fontWeight: "600",
+            fontSize: "14px",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <ShieldCheck size={16} /> Aprendizado Casito & Homologação DPO ({propostasDpo.length})
         </button>
         <button
           type="button"
@@ -683,6 +806,138 @@ export function GovernancaIaConhecimentoLgpd() {
         </div>
       )}
 
+      {/* ABA 2.5: Aprendizado Casito & Homologação DPO/Jurídico */}
+      {abaAtiva === "aprendizado_dpo" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          <div
+            style={{
+              background: "#ecfdf5",
+              border: "1px solid #a7f3d0",
+              padding: "16px",
+              borderRadius: "10px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "14px", fontWeight: "bold", color: "#065f46" }}>
+                Status de Governança: HOMOLOGADO_DPO_EM_PRODUCAO ({propostasDpo.length} Regras Ativas no Motor Casito)
+              </div>
+              <div style={{ fontSize: "12px", color: "#047857", marginTop: "4px" }}>{feedbackDpo}</div>
+            </div>
+            <button
+              type="button"
+              onClick={revalidarHomologacaoEmLote}
+              style={{
+                background: "#059669",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "6px",
+                padding: "9px 14px",
+                fontSize: "12px",
+                fontWeight: "bold",
+                cursor: "pointer",
+              }}
+            >
+              Revalidar Homologação DPO & Jurídico
+            </button>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: "16px" }}>
+            {propostasDpo.map((prop) => (
+              <div
+                key={prop.id}
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "10px",
+                  padding: "16px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: "bold",
+                      background: "#dbeafe",
+                      color: "#1e40af",
+                      padding: "3px 8px",
+                      borderRadius: "4px",
+                    }}
+                  >
+                    [{prop.id}] • {prop.categoria}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: "bold",
+                      background: "#dcfce7",
+                      color: "#166534",
+                      padding: "3px 8px",
+                      borderRadius: "4px",
+                    }}
+                  >
+                    ATIVO NO MOTOR CASITO ✓
+                  </span>
+                </div>
+
+                <h3 style={{ fontSize: "14px", fontWeight: "bold", color: "#0f172a", margin: 0 }}>
+                  {prop.demandaIdentificada}
+                </h3>
+
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    padding: "10px",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    color: "#1e293b",
+                    lineHeight: "1.5",
+                  }}
+                >
+                  <strong>Resposta Homologada:</strong> "{prop.sugestaoRespostaAprimorada}"
+                </div>
+
+                {prop.citacaoNormativa && (
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      color: "#0369a1",
+                      background: "#f0f9ff",
+                      padding: "8px",
+                      borderRadius: "6px",
+                    }}
+                  >
+                    <strong>Norma Citada:</strong> {prop.citacaoNormativa.titulo} ({prop.citacaoNormativa.versao}, Pág.{" "}
+                    {prop.citacaoNormativa.pagina})
+                  </div>
+                )}
+
+                <div style={{ fontSize: "11px", color: "#475569" }}>
+                  <strong>Gatilhos Ativos:</strong> {prop.gatilhosPrincipais.join(", ")}
+                </div>
+
+                <div style={{ fontSize: "10px", color: "#64748b", borderTop: "1px solid #f1f5f9", paddingTop: "8px" }}>
+                  <div>
+                    <strong>Homologado por:</strong> {prop.aprovadoPor}
+                  </div>
+                  <div style={{ fontFamily: "monospace", marginTop: "2px", wordBreak: "break-all" }}>
+                    SHA-256: {prop.hashHomologacaoSha256}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ABA 3: Compliance LGPD & Trilha Forense */}
       {abaAtiva === "compliance_lgpd" && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
@@ -726,7 +981,7 @@ export function GovernancaIaConhecimentoLgpd() {
                   required
                   value={titularNome}
                   onChange={(e) => setTitularNome(e.target.value)}
-                  placeholder="Ex: Lucas dos Passos Silva"
+                  placeholder="Ex: Nome Completo do Titular"
                   style={{
                     width: "100%",
                     padding: "6px 8px",

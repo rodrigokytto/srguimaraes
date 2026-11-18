@@ -56,7 +56,7 @@ export function AutomacaoCobrancasGestao({ resumo: _resumo, atualizar: _atualiza
       vencimento: "2026-11-05", // Vencida
       valorCentavos: 175000,
       situacao: "vencida",
-      pagadorNome: "Dr. Roberto Mendes Consultoria",
+      pagadorNome: "Titular Fictício Roberto Mendes Consultoria",
       pagadorCpfCnpj: "12.345.678/0001-90",
       imovelReferencia: "Av. Brasil, 890, Sl 302 - Centro",
       bancoEmissor: "itau",

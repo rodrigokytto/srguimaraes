@@ -45,9 +45,9 @@ def main():
         page.goto("http://localhost:4173/plataforma/consulta-cpf", wait_until="networkidle", timeout=30000)
         time.sleep(2)
 
-        # Clicar no atalho de Rodrigo Ribeiro Gonçalves
-        print("Preenchendo Rodrigo Ribeiro Gonçalves...")
-        btn_rodrigo = page.locator("button:has-text('117.879.987-54')")
+        # Clicar no atalho de Rodrigo Fictício Teste
+        print("Preenchendo Rodrigo Fictício Teste...")
+        btn_rodrigo = page.locator("button:has-text('000.000.001-91')")
         if btn_rodrigo.count() > 0:
             btn_rodrigo.first.click()
             time.sleep(2)

@@ -20,7 +20,7 @@ Atendendo à diretriz de aprimoramento contínuo e sofisticação dos modelos de
    - O modal de exportação e impressão do Dossiê Cadastral 360° em formato A4 (`modalDossieAberto`) foi expandido com a seção estruturada dos **4 Quadrantes Forenses**:
      - *Quadrante 1:* Capacidade Habitacional Caixa (Score 920 pts, Teto R$ 980.000, Parcela SAC R$ 8.550, FGTS R$ 145.000).
      - *Quadrante 2:* Compliance PLD/CFT & Fraude (PEP Negativo, Anti-Fraude 996/1000, Listas Restritivas e Regularidade Ambiental SEMA/IBAMA).
-     - *Quadrante 3:* Regime de Bens & Outorga Matrimonial (Comunhão Parcial, Vênia Conjugal Obrigatória, Cônjuge Joise Cristiane Angelotti Gonçalves CPF 049.100.531-82, Pacto 2º Ofício Livro 3-D).
+     - *Quadrante 3:* Regime de Bens & Outorga Matrimonial (Comunhão Parcial, Vênia Conjugal Obrigatória, Cônjuge Joise Fictícia Teste CPF 000.000.003-53, Pacto 2º Ofício Livro 3-D).
      - *Quadrante 4:* Parecer Pericial de IA & Deliberação da Mesa (Homologação 100% Segurança Total, Liberação Imediata).
    - Inclui carimbo notarial digital (Provimento CNJ nº 88/2019), hash SHA-256 e assinaturas do Proponente e do Responsável Técnico CRECI J 6949.
 

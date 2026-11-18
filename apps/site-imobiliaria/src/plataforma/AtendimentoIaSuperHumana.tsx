@@ -176,7 +176,7 @@ export function AtendimentoIaSuperHumana() {
     {
       hora: "15:05:12",
       tipo: "RECEIVE_MESSAGE",
-      detalhe: "Recebido 'oie' de +55 14 99746-2929 via sessão casanova-atendimento-ia",
+      detalhe: "Recebido 'oie' de +55 14 90000-0001 via sessão casanova-atendimento-ia",
       status: "200 OK",
     },
     {
@@ -425,9 +425,9 @@ export function AtendimentoIaSuperHumana() {
           event: "message",
           payload: {
             body: wahaMensagemTeste,
-            from: "5514997462929@c.us",
+            from: "5565900000001@c.us",
             pushName: "Rodrigo Gonçalves",
-            sender: "5514997462929",
+            sender: "5565900000001",
           },
         }),
       });

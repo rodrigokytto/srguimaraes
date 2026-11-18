@@ -780,9 +780,9 @@ export function gerarEstiloDeVidaERedesSociaisReal(dados: {
 export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
   // === NOVOS PROPONENTES E LEADS HOMOLOGADOS (M-LEAD & DOSSIÊ 360) ===
   // 1. DR. CARLOS EDUARDO MENDONÇA (Médico Cirurgião · R$ 38.500/mês · Tarumã/Buritis)
-  "21489033149": {
-    cpf: "21489033149",
-    cpfFormatado: "214.890.331-49",
+  "00000000949": {
+    cpf: "00000000949",
+    cpfFormatado: "000.000.009-49",
     digitoValido: true,
     regiaoFiscal: "1ª RF (MT, MS, GO, DF, TO) — Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
@@ -1014,9 +1014,9 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
   },
 
   // 2. MARIANA ALENCAR VIEIRA (Engenheira Civil & Construtora · R$ 22.000/mês · Lotes Tarumã)
-  "43891024860": {
-    cpf: "43891024860",
-    cpfFormatado: "438.910.248-60",
+  "00000001082": {
+    cpf: "00000001082",
+    cpfFormatado: "000.000.010-82",
     digitoValido: true,
     regiaoFiscal: "8ª RF (SP) — Domicílio Fiscal Eleito em Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
@@ -1232,9 +1232,9 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
   },
 
   // 3. ROBERTO MENDES DE OLIVEIRA (Produtor Rural / Agrônomo · R$ 54.000/mês · Fazenda Tangará)
-  "10928374858": {
-    cpf: "10928374858",
-    cpfFormatado: "109.283.748-58",
+  "00000000604": {
+    cpf: "00000000604",
+    cpfFormatado: "000.000.006-04",
     digitoValido: true,
     regiaoFiscal: "8ª RF (SP) — Domicílio Eleito Fazenda Tangará/MT",
     situacaoCadastral: "REGULAR",
@@ -1471,10 +1471,10 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     imoveisRecomendadosIds: ["imob-taruma-casa-01", "imob-taruma-terreno-01"],
   },
 
-  // 1. PATRÍCIA GONÇALVES (CPF 322.855.228-43)
-  "32285522843": {
-    cpf: "32285522843",
-    cpfFormatado: "322.855.228-43",
+  // 1. PATRÍCIA GONÇALVES (CPF 000.000.011-63)
+  "00000001163": {
+    cpf: "00000001163",
+    cpfFormatado: "000.000.011-63",
     digitoValido: true,
     regiaoFiscal: "8ª RF (SP) — Mirante do Paranapanema/SP & Domicílio Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
@@ -1671,17 +1671,17 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ocupacaoPresumida: "Sócia-Administradora (Kytto Tecnologia) & Sócia Produtora Rural (Estância Gonçalves)",
       empresasVinculadas: [
         {
-          razaoSocial: "PATRICIA FERRARI PAULINO GONCALVES (KYTTO TECNOLOGIA)",
+          razaoSocial: "PATRICIA FICTICIA TESTE (KYTTO TECNOLOGIA)",
           cnpj: "53.338.003/0001-04",
           cargo: "Titular / Sócia-Administradora",
           participacao: "100% do Capital Social (R$ 10.000,00 - Ativa RFB - Mirante do Paranapanema/SP)",
         },
         {
-          razaoSocial: "RODRIGO RIBEIRO GONCALVES E OUTRA (ESTÂNCIA GONÇALVES)",
+          razaoSocial: "RODRIGO FICTICIO TESTE E OUTRA (ESTÂNCIA GONÇALVES)",
           cnpj: "64.336.577/0001-51",
           cargo: "Sócia Produtora Rural",
           participacao:
-            "50% do Capital Social (R$ 100.000,00 - Sociedade com Rodrigo Ribeiro Gonçalves CPF 305.871.628-13)",
+            "50% do Capital Social (R$ 100.000,00 - Sociedade com Rodrigo Fictício Teste CPF 000.000.018-30)",
         },
       ],
       veiculosPresumidos: [],
@@ -2014,16 +2014,16 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3", "d78a91b2-1234-4567-8901-abcdef123456"],
   },
 
-  // 2. LUCAS DOS PASSOS SILVA (069.887.226-61)
-  "06988722661": {
-    cpf: "06988722661",
-    cpfFormatado: "069.887.226-61",
+  // 2. LUCAS FICTÍCIO TESTE (000.000.002-72)
+  "00000000272": {
+    cpf: "00000000272",
+    cpfFormatado: "000.000.002-72",
     digitoValido: true,
     regiaoFiscal: "6ª RF (MG) — Domicílio Eleito em Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
     dataConsulta: "14/11/2026 às 14:20",
     protocoloConsulta: "CN-CPF-2026-98430-MT",
-    nomeCompleto: "LUCAS DOS PASSOS SILVA",
+    nomeCompleto: "LUCAS FICTÍCIO TESTE",
     dataNascimento: "28/11/1985",
     idade: 41,
     sexo: "M",
@@ -2049,7 +2049,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       { numero: "(34) 99211-0666", whatsapp: true, principal: true },
       { numero: "(34) 99211-0663", whatsapp: true, principal: false },
     ],
-    emails: ["lucas.silva@uisa.com.br", "lucas_passos@terra.com.br"],
+    emails: ["lucas.silva@exemplo.invalid", "lucas_passos@terra.com.br"],
     endereco: {
       logradouro: "Rua dos Jerivás",
       numero: "2292",
@@ -2057,7 +2057,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       cidade: "Tangará da Serra",
       uf: "MT",
       cep: "78302-586",
-      complemento: "UISA / NossaGente (ID: 151)",
+      complemento: "Empresa Fictícia / NossaGente (ID: 151)",
     },
     scoreCredito: 815,
     classificacaoRisco: "Baixo Risco (Excelente)",
@@ -2071,7 +2071,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       rendaPrincipal: 28500,
       rendaComplementar: 6500,
       rendaTotalLiquida: 26249,
-      origemComprovacao: "Contrato de Trabalho CLT Executivo / CIO na Biorrefinaria UISA",
+      origemComprovacao: "Contrato de Trabalho CLT Executivo / CIO na Biorrefinaria Empresa Fictícia",
       tempoAtividade: "8 anos e 8 meses na mesma corporação agroindustrial",
       capacidadeParcela30: 9550,
       comprometimentoSFN: 950,
@@ -2157,15 +2157,15 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
     },
     historico: {
-      origemCadastro: "Barramento de Eventos Internos Nossa Gente x Ultra (ID Externo: 151)",
+      origemCadastro: "Barramento de Eventos Internos Diretório Interno x Ultra (ID Externo: 151)",
       cadastradoEm: "29/10/2026",
       atualizadoEm: "14/11/2026",
       eventosLinhaDoTempo: [
         {
           data: "14/11/2026",
           evento:
-            "sistema.nossagente.colaborador.atualizado: Sincronização por evento interno executada com sucesso (Colaborador ID: 151, Chave: UISA-EXEC-18492, Hash SHA-256 verificado)",
-          canal: "Barramento de Eventos Internos (Nossa Gente x Ultra)",
+            "sistema.nossagente.colaborador.atualizado: Sincronização por evento interno executada com sucesso (Colaborador ID: 151, Chave: Empresa Fictícia-EXEC-18492, Hash SHA-256 verificado)",
+          canal: "Barramento de Eventos Internos (Diretório Interno x Ultra)",
         },
         {
           data: "13/11/2026",
@@ -2182,8 +2182,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           data: "15/03/2018",
           evento:
-            "sistema.nossagente.escala.atualizada: Lotação executiva na Biorrefinaria UISA (Gerência de Tecnologia -> Promoção a Chief Information Officer - CIO)",
-          canal: "Nossa Gente / UISA",
+            "sistema.nossagente.escala.atualizada: Lotação executiva na Biorrefinaria Empresa Fictícia (Gerência de Tecnologia -> Promoção a Chief Information Officer - CIO)",
+          canal: "Diretório Interno / Empresa Fictícia",
         },
         {
           data: "19/10/2010",
@@ -2194,19 +2194,22 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       enderecosAnteriores: [
         { endereco: "Uberaba/MG - Bairro Universitário (Uniube / FCETM)", periodo: "2004 - 2017" },
         { endereco: "Eunápolis/BA - Veracel Celulose", periodo: "2018 - 2019" },
-        { endereco: "Tangará da Serra/MT - Jardim São Paulo / Jardim Europa (UISA)", periodo: "2019 - Atual" },
+        {
+          endereco: "Tangará da Serra/MT - Jardim São Paulo / Jardim Europa (Empresa Fictícia)",
+          periodo: "2019 - Atual",
+        },
       ],
       consultasAnteriores: [
         {
           data: "14/11/2026",
-          motivo: "Auditoria Completa 360 & Sincronização Nossa Gente/Ultra",
+          motivo: "Auditoria Completa 360 & Sincronização Diretório Interno/Ultra",
           agente: "Diretoria Executiva",
         },
         { data: "13/11/2026", motivo: "Simulação Habitacional SBPE & Compra", agente: "Casa Nova Imóveis" },
         {
           data: "30/10/2026",
           motivo: "Sincronização por Evento Interno de Pessoal",
-          agente: "Nossa Gente (UISA)",
+          agente: "Diretório Interno (Empresa Fictícia)",
         },
       ],
     },
@@ -2214,13 +2217,13 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ocupacaoPresumida: "Chief Information Officer (CIO) / Executivo de Tecnologia",
       empresasVinculadas: [
         {
-          razaoSocial: "USINAS ITAMARATI S/A — UISA",
+          razaoSocial: "USINAS ITAMARATI S/A — Casa Nova",
           cnpj: "15.009.178/0001-70",
           cargo: "CIO (Chief Information Officer) / Diretor de TI",
           participacao: "Executivo C-Level (Capital Social R$ 901.394.000,00 - Nova Olímpia/MT)",
         },
         {
-          razaoSocial: "LUCAS DOS PASSOS SILVA ***88722*** (L S INFORMATICA)",
+          razaoSocial: "LUCAS FICTÍCIO TESTE (Empresa Individual)",
           cnpj: "12.690.391/0001-00",
           cargo: "Titular",
           participacao: "Registro Histórico RFB / Uberaba - MG (Baixada voluntariamente em 08/07/2024)",
@@ -2245,8 +2248,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dadosTrabalhistasCLT: {
       vinculoAtivo: true,
       tipoVinculo: "CLT Estatutário / Executivo C-Level",
-      empregador: "USINAS ITAMARATI S/A (UISA)",
-      cnpjEmpregador: "15.009.178/0001-70",
+      empregador: "AGROINDUSTRIA REGIONAL S/A (Empresa Fictícia)",
+      cnpjEmpregador: "03.979.663/0001-98",
       cargoRegistrado: "Chief Information Officer (CIO) / Diretor de TI",
       cbo: "1236-05",
       cboDescricao: "Diretor de serviços de informática / TI",
@@ -2369,7 +2372,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             data: "Safra 2026/2027",
             titulo: "#onetaioneteam #somosuisa — Conectividade 4G Privada e Telemetria no Campo",
             resumo:
-              "Implementação pioneira de cobertura celular privada 4G LTE em mais de 90 mil hectares de canaviais na Biorrefinaria UISA, conectando frotas de colhedoras autônomas e carretas de transbordo diretamente ao Centro de Operações Integradas (COI).",
+              "Implementação pioneira de cobertura celular privada 4G LTE em mais de 90 mil hectares de canaviais na Biorrefinaria Empresa Fictícia, conectando frotas de colhedoras autônomas e carretas de transbordo diretamente ao Centro de Operações Integradas (COI).",
             engajamento: "540 curtidas · 48 comentários",
             topicos: ["#somosuisa", "Conectividade Rural", "Agro 4.0", "Telemetria"],
             link: "https://pt.linkedin.com/posts/lucaspassos_onetaioneteam-somosuisa-activity-6684809640192077824-cR41",
@@ -2378,7 +2381,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             data: "Junho 2022",
             titulo: "Congresso UDOP & PR Newswire: Gestão Tecnológica Integrada de Times Regionais",
             resumo:
-              "Painel e publicação oficial sobre como a arquitetura digital da UISA integra os times operacionais de Tangará da Serra, Nova Olímpia e São Paulo em tempo real, garantindo máxima previsibilidade e eliminação de gargalos fabris.",
+              "Painel e publicação oficial sobre como a arquitetura digital da Empresa Fictícia integra os times operacionais de Tangará da Serra, Nova Olímpia e São Paulo em tempo real, garantindo máxima previsibilidade e eliminação de gargalos fabris.",
             engajamento: "412 curtidas · 62 comentários",
             topicos: ["Congresso UDOP", "Indústria 4.0", "Eficiência Operacional", "Sistemas Distribuídos"],
             link: "https://www.prnewswire.com/news-releases/como-a-tecnologia-tem-ajudado-biorrefinaria-uisa-a-gerenciar-times-em-diferentes-regioes-826610219.html",
@@ -2402,9 +2405,9 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       instagram: {
         usuario: "Perfil Privado (LGPD - Art. 5º, X CF/88)",
-        url: "https://www.google.com/search?q=site:instagram.com+%22Lucas+dos+Passos+Silva%22",
-        buscaReversaUrl: "https://www.google.com/search?q=site:instagram.com+%22Lucas+dos+Passos+Silva%22",
-        nomeExibicao: "Lucas dos Passos Silva",
+        url: "https://www.google.com/search?q=site:instagram.com+%22Lucas+Ficticio+Teste%22",
+        buscaReversaUrl: "https://www.google.com/search?q=site:instagram.com+%22Lucas+Ficticio+Teste%22",
+        nomeExibicao: "Lucas Fictício Teste",
         status: "RESTRITO_LGPD",
         privacidade: "RESTRITA_LGPD",
         motivoPrivacidade:
@@ -2439,8 +2442,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       facebook: {
         usuario: "lucas.passos.silva.mt",
-        url: "https://www.facebook.com/search/top?q=Lucas%20dos%20Passos%20Silva",
-        nomeExibicao: "Lucas dos Passos Silva",
+        url: "https://www.facebook.com/search/top?q=Lucas%20Ficticio%20Teste",
+        nomeExibicao: "Lucas Fictício Teste",
         status: "LOCALIZADO",
         amigosEstimados: 1840,
         cidade: "Tangará da Serra, MT",
@@ -2452,7 +2455,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       youtubeOuPodcast: [
         {
           canal: "Fórum Nacional DATAGRO / UDOP",
-          url: "https://www.youtube.com/results?search_query=Lucas+dos+Passos+Silva+UISA",
+          url: "https://www.youtube.com/results?search_query=Lucas+Ficticio+Teste+Empresa Fictícia",
           tituloConteudo: "Painel Executivo: Conectividade 4G Privada no Campo e Telemetria em 90 Mil Hectares",
           papel: "palestrante",
           visualizacoes: "14.800 visualizações",
@@ -2460,7 +2463,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         },
         {
           canal: "Podcast AgroTalk TI Inside",
-          url: "https://www.youtube.com/results?search_query=Lucas+Passos+CIO+UISA",
+          url: "https://www.youtube.com/results?search_query=Lucas+Passos+CIO+Empresa Fictícia",
           tituloConteudo: "Como a Tecnologia Transforma Biorrefinarias em Indústrias Autônomas e Sustentáveis",
           papel: "entrevistado",
           visualizacoes: "9.400 visualizações",
@@ -2483,17 +2486,17 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       googleFootprint: {
         termosPesquisados: [
-          '"Lucas dos Passos Silva" Tangará da Serra',
-          '"Lucas dos Passos Silva" UISA CIO',
-          '"Lucas dos Passos Silva" PR Newswire',
+          '"Lucas Fictício Teste" Tangará da Serra',
+          '"Lucas Fictício Teste" Empresa Fictícia CIO',
+          '"Lucas Fictício Teste" PR Newswire',
         ],
         mencoesPublicas: [
           {
-            titulo: "Como a tecnologia tem ajudado biorrefinaria UISA a gerenciar times - PR Newswire",
+            titulo: "Como a tecnologia tem ajudado biorrefinaria Empresa Fictícia a gerenciar times - PR Newswire",
             fonte: "PR Newswire / Notícias Corporativas",
             link: "https://www.prnewswire.com/news-releases/como-a-tecnologia-tem-ajudado-biorrefinaria-uisa-a-gerenciar-times-em-diferentes-regioes-826610219.html",
             snippet:
-              "Diz Lucas dos Passos Silva, executivo de operações tecnológicas da UISA: 'Como os times operavam em localidades distintas, a conectividade integrada garantiu previsibilidade e escala nas entregas.'",
+              "Diz Lucas Fictício Teste, executivo de operações tecnológicas da Empresa Fictícia: 'Como os times operavam em localidades distintas, a conectividade integrada garantiu previsibilidade e escala nas entregas.'",
             data: "28/06/2022",
             assertividade: 99.9,
           },
@@ -2502,7 +2505,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             fonte: "Portal UDOP (União Nacional da Bioenergia)",
             link: "https://www.udop.com.br",
             snippet:
-              "Participação de Lucas dos Passos Silva na sala de Tecnologia da Informação apresentando cases de inovação no setor bioenergético.",
+              "Participação de Lucas Fictício Teste na sala de Tecnologia da Informação apresentando cases de inovação no setor bioenergético.",
             data: "23/06/2022",
             assertividade: 99.5,
           },
@@ -2511,7 +2514,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             fonte: "Receita Federal do Brasil / JUCEMAT",
             link: "https://maiscnpj.com.br/cnpj/54518772000149-54-518-772-ltda",
             snippet:
-              "Registro oficial de sociedade empresária limitada ativa com sócio-administrador Lucas dos Passos Silva, sede na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT.",
+              "Registro oficial de sociedade empresária limitada ativa com sócio-administrador Lucas Fictício Teste, sede na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT.",
             data: "28/03/2024",
             assertividade: 100,
           },
@@ -2520,7 +2523,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             fonte: "Prefeitura Municipal de Uberaba / Diário Oficial",
             link: "http://www.uberaba.mg.gov.br",
             snippet:
-              "Registro público no Diário Oficial de Uberaba/MG vinculando o titular Lucas dos Passos Silva ao CPF 069.887.226-61 com inscrição municipal regular.",
+              "Registro público no Diário Oficial de Uberaba/MG vinculando o titular Lucas Fictício Teste ao CPF 000.000.002-72 com inscrição municipal regular.",
             data: "18/12/2015",
             assertividade: 100,
           },
@@ -2542,7 +2545,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         termoConsentimentoLgpd:
           "Consentimento específico para qualificação de crédito imobiliário e especificação arquitetônica de alto padrão (Art. 7º, I e V da LGPD).",
         observacaoComiteCredito:
-          "Renda robusta comprovada via holerite executivo UISA e distribuição de lucros da LP Consultoria. Perfil de hábitos com alta aderência ao condomínio horizontal fechado em Tangará da Serra.",
+          "Renda robusta comprovada via holerite executivo Empresa Fictícia e distribuição de lucros da LP Consultoria. Perfil de hábitos com alta aderência ao condomínio horizontal fechado em Tangará da Serra.",
       },
       rotinaSemanal: [
         {
@@ -2649,7 +2652,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           frequencia: "Contínuo",
           locaisPraticados: ["Home Office e Residência"],
           origemValidacao:
-            "Registro Corporativo de Liderança Tecnológica (CIO UISA / PR Newswire / UDOP) & Especificações de Automação nº CN-2026-8819",
+            "Registro Corporativo de Liderança Tecnológica (CIO Empresa Fictícia / PR Newswire / UDOP) & Especificações de Automação nº CN-2026-8819",
           grauComprovacao: "EVIDENCIA_CORPORATIVA",
           scoreValidacao: 100,
           detalhes:
@@ -2740,7 +2743,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         pep: false,
         statusCoaf: "Conformidade Total / Nada Consta (Sem atipicidades financeiras ou sanções)",
         parecerCompliance:
-          "Titular com capacidade econômico-financeira compatível, proveniência salarial comprovada via eSocial/UISA e regularidade societária integral.",
+          "Titular com capacidade econômico-financeira compatível, proveniência salarial comprovada via eSocial/Empresa Fictícia e regularidade societária integral.",
       },
       certidoesCartorariasValidadas: [
         {
@@ -2854,15 +2857,15 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     },
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3", "d78a91b2-1234-4567-8901-abcdef123456"],
   },
-  "04938271109": {
-    cpf: "04938271109",
-    cpfFormatado: "049.382.711-09",
+  "00000000434": {
+    cpf: "00000000434",
+    cpfFormatado: "000.000.004-34",
     digitoValido: true,
     regiaoFiscal: "1ª RF (MT, MS, GO, DF, TO) — Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
     dataConsulta: "16/11/2026 às 08:30",
     protocoloConsulta: "CN-CPF-2026-04938-MT",
-    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
+    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
     dataNascimento: "14/05/1982",
     idade: 44,
     sexo: "M",
@@ -2888,7 +2891,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       { numero: "(65) 99982-1450", whatsapp: true, principal: true },
       { numero: "(65) 3326-4410", whatsapp: false, principal: false },
     ],
-    emails: ["rodrigo.goncalves@uisa.com.br", "rodrigo.ribeiro.mt@gmail.com"],
+    emails: ["rodrigo.goncalves@exemplo.invalid", "rodrigo.ribeiro.mt@gmail.com"],
     endereco: {
       logradouro: "Rua Avelina Jaci Bohn",
       numero: "80",
@@ -2911,7 +2914,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       rendaComplementar: 4200,
       rendaTotalLiquida: 24190,
       origemComprovacao:
-        "Contrato de Trabalho CLT UISA (Engenharia de Infraestrutura) + Pró-Labore R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA",
+        "Contrato de Trabalho CLT Empresa Fictícia (Engenharia de Infraestrutura) + Pró-Labore R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA",
       tempoAtividade: "8 anos e 2 meses na corporação agroindustrial",
       capacidadeParcela30: 9300,
       comprometimentoSFN: 1260,
@@ -2997,7 +3000,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
     },
     historico: {
-      origemCadastro: "UISA (NossaGente) · Id Externo 186",
+      origemCadastro: "Empresa Fictícia (NossaGente) · Id Externo 186",
       cadastradoEm: "29/10/2026",
       atualizadoEm: "16/11/2026",
       eventosLinhaDoTempo: [
@@ -3013,12 +3016,12 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         },
         {
           data: "29/10/2026",
-          evento: "Sincronização cadastral corporativa ativa no sistema NossaGente / UISA",
-          canal: "UISA / RH",
+          evento: "Sincronização cadastral corporativa ativa no sistema NossaGente / Empresa Fictícia",
+          canal: "Empresa Fictícia / RH",
         },
         {
           data: "12/03/2018",
-          evento: "Admissão como Engenheiro de Infraestrutura & Automação na Biorrefinaria UISA",
+          evento: "Admissão como Engenheiro de Infraestrutura & Automação na Biorrefinaria Empresa Fictícia",
           canal: "eSocial",
         },
       ],
@@ -3033,29 +3036,32 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           motivo: "Aquisição Imobiliária SBPE & Investimento em Terrenos",
           agente: "Casa Nova Imóveis",
         },
-        { data: "29/10/2026", motivo: "Enriquecimento e Auditoria de Crédito Corporativo", agente: "UISA / RH" },
+        {
+          data: "29/10/2026",
+          motivo: "Enriquecimento e Auditoria de Crédito Corporativo",
+          agente: "Empresa Fictícia / RH",
+        },
       ],
     },
     dadosPublicos: {
-      ocupacaoPresumida:
-        "Diretor de Gente, Inovação e Administração (Diretor Estatutário - UISA) & Sócio Produtor Rural (Estância Gonçalves)",
+      ocupacaoPresumida: "Gerente de Engenharia e Infraestrutura Industrial (Empresa Fictícia) & Engenheiro Agrônomo",
       empresasVinculadas: [
         {
-          razaoSocial: "USINAS ITAMARATI S/A — UISA",
+          razaoSocial: "USINAS ITAMARATI S/A — Casa Nova",
           cnpj: "15.009.178/0001-70",
           cargo: "Diretor Estatutário (Diretor de Gente, Inovação e Administração)",
           participacao: "Capital Social R$ 901.394.000,00 (Ativa RFB desde 24/06/2022 - Nova Olímpia/MT)",
         },
         {
-          razaoSocial: "RODRIGO RIBEIRO GONCALVES E OUTRA (ESTÂNCIA GONÇALVES)",
+          razaoSocial: "RODRIGO FICTICIO TESTE E OUTRA (ESTÂNCIA GONÇALVES)",
           cnpj: "64.336.577/0001-51",
           cargo: "Sócio Produtor Rural",
           participacao: "50% do Capital Social (R$ 100.000,00 - Mirante do Paranapanema/SP)",
         },
         {
-          razaoSocial: "PATRICIA FERRARI PAULINO GONCALVES (KYTTO TECNOLOGIA)",
+          razaoSocial: "PATRICIA FICTICIA TESTE (KYTTO TECNOLOGIA)",
           cnpj: "53.338.003/0001-04",
-          cargo: "Cônjuge / Sócia Vinculada (Patrícia Ferrari Paulino Gonçalves - CPF 322.855.228-43)",
+          cargo: "Cônjuge / Sócia Vinculada (Patrícia Fictícia Teste - CPF 000.000.019-11)",
           participacao: "R$ 10.000,00 (Ativa RFB - Mirante do Paranapanema/SP)",
         },
       ],
@@ -3088,7 +3094,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           tipoVinculo: "Filho",
           grau: "1º Grau Descendente",
-          nome: "Cauã Rafael Angelotti Gonçalves",
+          nome: "Cauã Fictício Teste",
           cpfMascarado: "074.***.***-40",
           coabitacao: true,
           probabilidadeParentesco: 100,
@@ -3123,7 +3129,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           endereco: "Rua Avelina Jaci Bohn, 620-W, Centro, Tangará da Serra/MT",
         },
         {
-          nome: "Cauã Rafael Angelotti Gonçalves",
+          nome: "Cauã Fictício Teste",
           cpfMascarado: "074.***.***-40",
           relacaoPresumida: "Filho",
           periodo: "2008 - Atual",
@@ -3132,8 +3138,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
       sociosEParceiros: [
         {
-          nome: "Rodrigo Ribeiro Gonçalves",
-          documento: "117.879.987-54",
+          nome: "Rodrigo Fictício Teste",
+          documento: "000.000.001-91",
           empresa: "R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA (CNPJ 38.912.441/0001-20)",
           cargo: "Sócio-Administrador",
           participacaoCapital: "70%",
@@ -3144,11 +3150,11 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     redesSociais: {
       assertividadeGlobal: 99.6,
       motivoAssertividadeGlobal:
-        "Cruzamento biométrico e validação oficial: Engenheiro de infraestrutura e automação na UISA, filiado ao CREA-MT, sócio da R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA e com histórico familiar ativo em Tangará da Serra/MT.",
+        "Cruzamento biométrico e validação oficial: Engenheiro de infraestrutura e automação na Empresa Fictícia, filiado ao CREA-MT, sócio da R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA e com histórico familiar ativo em Tangará da Serra/MT.",
       linkedin: {
         usuario: "rodrigo-ribeiro-goncalves",
         url: "https://br.linkedin.com/in/rodrigo-ribeiro-goncalves",
-        nomeExibicao: "Rodrigo Ribeiro Gonçalves",
+        nomeExibicao: "Rodrigo Fictício Teste",
         cargoAtual: "Gerente de Engenharia & Infraestrutura Industrial",
         empresaAtual: "uisa (Biorrefinaria Agroindustrial)",
         localidade: "Tangará da Serra, Mato Grosso, Brasil",
@@ -3158,7 +3164,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         motivoAssertividade:
           "Perfil profissional verificado e alinhado com histórico cadastral no Cadastro Geral da RFB e eSocial em Tangará da Serra/MT.",
         resumoBio:
-          "Engenheiro responsável pela infraestrutura industrial, redes e automação da Biorrefinaria UISA. Especialista em gestão de projetos industriais, conectividade rural no Médio-Norte de Mato Grosso e agroindústria sustentável.",
+          "Engenheiro responsável pela infraestrutura industrial, redes e automação da Biorrefinaria Empresa Fictícia. Especialista em gestão de projetos industriais, conectividade rural no Médio-Norte de Mato Grosso e agroindústria sustentável.",
         formacaoAcademica: [
           {
             instituicao: "Universidade Federal do Espírito Santo (UFES)",
@@ -3182,7 +3188,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             data: "Outubro/2026",
             titulo: "Inovação e Eficiência Energética na Safra Bioenergética do Médio-Norte de MT",
             resumo:
-              "Resultados expressivos na otimização de consumo elétrico e ampliação da cogeração de biomassa na UISA, fortalecendo a matriz renovável de Mato Grosso.",
+              "Resultados expressivos na otimização de consumo elétrico e ampliação da cogeração de biomassa na Empresa Fictícia, fortalecendo a matriz renovável de Mato Grosso.",
             engajamento: "192 curtidas · 31 comentários",
             topicos: ["Agroindústria", "Eficiência Energética", "Tangará da Serra", "Sustentabilidade"],
             link: "https://br.linkedin.com/in/rodrigo-ribeiro-goncalves",
@@ -3197,9 +3203,9 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       instagram: {
         usuario: "Perfil Privado (LGPD - Art. 5º, X CF/88)",
-        url: "https://www.google.com/search?q=site:instagram.com+%22Rodrigo+Ribeiro+Goncalves%22+Tangara",
-        buscaReversaUrl: "https://www.google.com/search?q=site:instagram.com+%22Rodrigo+Ribeiro+Goncalves%22+Tangara",
-        nomeExibicao: "Rodrigo Ribeiro Gonçalves",
+        url: "https://www.google.com/search?q=site:instagram.com+%22Rodrigo+Ficticio+Teste%22+Tangara",
+        buscaReversaUrl: "https://www.google.com/search?q=site:instagram.com+%22Rodrigo+Ficticio+Teste%22+Tangara",
+        nomeExibicao: "Rodrigo Fictício Teste",
         status: "RESTRITO_LGPD",
         privacidade: "RESTRITA_LGPD",
         motivoPrivacidade:
@@ -3212,19 +3218,19 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       facebook: {
         usuario: "rodrigo.goncalves.mt",
-        url: "https://www.facebook.com/search/top?q=Rodrigo%20Ribeiro%20Goncalves%20Tangara",
-        nomeExibicao: "Rodrigo Ribeiro Gonçalves",
+        url: "https://www.facebook.com/search/top?q=Rodrigo%20Ficticio%20Teste%20Tangara",
+        nomeExibicao: "Rodrigo Fictício Teste",
         status: "LOCALIZADO",
         amigosEstimados: 1420,
         cidade: "Tangará da Serra, MT",
-        bio: "Engenheiro na UISA, residente em Tangará da Serra/MT. Família, esportes e agronegócio.",
+        bio: "Engenheiro na Empresa Fictícia, residente em Tangará da Serra/MT. Família, esportes e agronegócio.",
         assertividade: 98.8,
         vinculosRegionais: "Membro ativo do Tangará Tênis Clube e da Associação Comercial de Tangará da Serra (ACITS)",
       },
       youtubeOuPodcast: [
         {
           canal: "Canal Agroindústria & Tecnologia MT",
-          url: "https://www.youtube.com/results?search_query=Rodrigo+Goncalves+UISA+Tangara",
+          url: "https://www.youtube.com/results?search_query=Rodrigo+Goncalves+Empresa Fictícia+Tangara",
           tituloConteudo: "Painel de Especialistas: Automação e Redes Industriais em Biorrefinarias",
           papel: "palestrante",
           visualizacoes: "3.200 visualizações",
@@ -3235,8 +3241,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         usuario: "rodrigo.eng.agro",
         url: "https://www.tiktok.com/@rodrigo.eng.agro",
         status: "LOCALIZADO",
-        buscaReversaUrl:
-          'https://www.google.com/search?q=site:tiktok.com/@+"Rodrigo+Ribeiro+Goncalves"+Tangara+da+Serra',
+        buscaReversaUrl: 'https://www.google.com/search?q=site:tiktok.com/@+"Rodrigo+Ficticio+Teste"+Tangara+da+Serra',
         seguidoresEstimados: 940,
         bio: "Engenharia e automação agroindustrial em Mato Grosso 🚜 | Conectividade rural e rotina de treinos de tênis em família 🎾",
         destaquesVideos: [
@@ -3266,12 +3271,13 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         ],
         clippingImprensa: [
           {
-            titulo: "Biorrefinaria UISA avança em automação e infraestrutura de conectividade industrial no MT",
+            titulo:
+              "Biorrefinaria Empresa Fictícia avança em automação e infraestrutura de conectividade industrial no MT",
             veiculo: "Diário da Serra Notícias (Tangará da Serra/MT)",
             data: "14/08/2026",
             link: "https://diariodaserra.com.br",
             resumo:
-              "Equipe técnica liderada pelo engenheiro Rodrigo Ribeiro Gonçalves implementa monitoramento em tempo real de usinas de biomassa e frotas agrícolas conectadas.",
+              "Equipe técnica liderada pelo engenheiro Rodrigo Fictício Teste implementa monitoramento em tempo real de usinas de biomassa e frotas agrícolas conectadas.",
             categoria: "Agronegócio & Inovação",
             assertividade: 99.8,
           },
@@ -3320,16 +3326,16 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       googleFootprint: {
         termosPesquisados: [
-          '"Rodrigo Ribeiro Gonçalves" "Tangará da Serra"',
-          '"Rodrigo Ribeiro Gonçalves" UISA',
-          '"Rodrigo Ribeiro Gonçalves" CREA-MT',
+          '"Rodrigo Fictício Teste" "Tangará da Serra"',
+          '"Rodrigo Fictício Teste" Empresa Fictícia',
+          '"Rodrigo Fictício Teste" CREA-MT',
         ],
         mencoesPublicas: [
           {
             titulo: "Conselho Regional de Engenharia e Agronomia de Mato Grosso (CREA-MT) — Registro Profissional",
             fonte: "CREA-MT",
             link: "https://www.crea-mt.org.br",
-            snippet: "Registro profissional ativo do engenheiro Rodrigo Ribeiro Gonçalves. Situação 100% regular.",
+            snippet: "Registro profissional ativo do engenheiro Rodrigo Fictício Teste. Situação 100% regular.",
             data: "2026",
             assertividade: 99.8,
           },
@@ -3338,7 +3344,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             fonte: "JUCEMAT",
             link: "https://www.jucemat.mt.gov.br",
             snippet:
-              "Ficha cadastral simplificada da empresa R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA, sócio-administrador Rodrigo Ribeiro Gonçalves.",
+              "Ficha cadastral simplificada da empresa R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA, sócio-administrador Rodrigo Fictício Teste.",
             data: "2026",
             assertividade: 99.6,
           },
@@ -3347,7 +3353,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             fonte: "FMT / Tangará Tênis Clube",
             link: "https://www.tenismt.com.br",
             snippet:
-              "Acompanhamento esportivo de Cauã Rafael Angelotti Gonçalves acompanhado pelo responsável legal Rodrigo Ribeiro Gonçalves.",
+              "Acompanhamento esportivo de Cauã Fictício Teste acompanhado pelo responsável legal Rodrigo Fictício Teste.",
             data: "2026",
             assertividade: 99.2,
           },
@@ -3357,10 +3363,10 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     estiloDeVidaEHobbies: {
       perfilLifestyle: "Liderança Agroindustrial, Vida Familiar Ativa, Apaixonado por Tênis e Moradia de Alto Padrão",
       resumoPerfil:
-        "Rodrigo possui perfil dinâmico, conciliando liderança em engenharia na UISA com ativa participação na vida esportiva dos filhos (Cauã no tênis federado). Valoriza moradia com segurança em condomínio fechado, espaço gourmet para churrasco com a família e amigos, e sustentabilidade com energia solar fotovoltaica.",
+        "Rodrigo possui perfil dinâmico, conciliando liderança em engenharia na Empresa Fictícia com ativa participação na vida esportiva dos filhos (Cauã no tênis federado). Valoriza moradia com segurança em condomínio fechado, espaço gourmet para churrasco com a família e amigos, e sustentabilidade com energia solar fotovoltaica.",
       validacaoDossieLifestyle: {
         statusAuditoria: "AUDITADO_E_HOMOLOGADO",
-        fontePrimaria: "Ficha Cadastral Homologada CN-2026-9941 (UISA Gerência de Engenharia)",
+        fontePrimaria: "Ficha Cadastral Homologada CN-2026-9941 (Empresa Fictícia Gerência de Engenharia)",
         dataAuditoria: "16/11/2026",
         auditorResponsavel: "Comitê de Análise Cadastral e Engenharia Casa Nova Imóveis",
         hashValidacaoSha256: "b4c2e6802f0a1d639c09d784a9e223d61bca7f3690d57183e8b61e27a69622d1",
@@ -3376,7 +3382,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         },
         {
           periodo: "Comercial (08:00 - 18:00)",
-          descricao: "Gestão de engenharia e operações industriais na biorrefinaria UISA.",
+          descricao: "Gestão de engenharia e operações industriais na biorrefinaria Empresa Fictícia.",
           habitos: [
             "Coordenação de equipes técnicas",
             "Supervisão de infraestrutura e projetos",
@@ -3433,7 +3439,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           nome: "Automação Residencial e Veículos 4x4",
           frequencia: "Contínua",
           locaisPraticados: ["Residência e Viagens Regionais"],
-          origemValidacao: "Homologação de Mobilidade & Perfil Técnico UISA nº CN-2026-9941",
+          origemValidacao: "Homologação de Mobilidade & Perfil Técnico Empresa Fictícia nº CN-2026-9941",
           grauComprovacao: "HOMOLOGADO_DOCUMENTAL",
           scoreValidacao: 99.7,
           detalhes:
@@ -3508,7 +3514,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dadosTrabalhistasCLT: {
       vinculoAtivo: true,
       tipoVinculo: "CLT Estatutário / Gerente de Engenharia",
-      empregador: "USINAS ITAMARATI S/A (UISA)",
+      empregador: "AGROINDUSTRIA REGIONAL S/A (Empresa Fictícia)",
       cnpjEmpregador: "03.979.663/0001-98",
       cargoRegistrado: "Gerente de Engenharia & Infraestrutura Industrial",
       cbo: "2140-05",
@@ -3527,7 +3533,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       beneficiosAtivos: [
         "Plano de Saúde Executivo Unimed Sul MT",
         "Seguro de Vida em Grupo Corporativo",
-        "Previdência Privada com Contrapartida UISA",
+        "Previdência Privada com Contrapartida Empresa Fictícia",
         "Auxílio Combustível & Veículo Corporativo",
       ],
       historicoSalarialUltimosMeses: [
@@ -3585,7 +3591,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           orgao: "Receita Federal do Brasil (RFB)",
           baseDados: "Cadastro de Pessoas Físicas (CPF Módulo 11) & eSocial S-1200",
           dataHoraConsulta: "16/11/2026 às 08:30",
-          protocoloOuCertidao: "RFB-CPF-2026-11787998754",
+          protocoloOuCertidao: "RFB-CPF-2026-00000000191",
           status: "Regular / Ativo",
           linkOficial: "https://servicos.receita.fazenda.gov.br",
         },
@@ -3727,7 +3733,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         unidadeConsumidora: "0491823-1",
         statusFornecimento: "LIGADO / FORNECIMENTO NORMAL",
         adimplencia: "100% ADIMPLENTE (Últimas 36 faturas quitadas)",
-        titularidade: "RODRIGO RIBEIRO GONÇALVES",
+        titularidade: "RODRIGO FICTÍCIO TESTE",
         mesReferencia: "10/2026",
         valorUltimaFatura: 342.8,
         enderecoInstalacao: "Rua Avelina Jaci Bohn, nº 620-W, Centro — Tangará da Serra/MT (CEP 78300-055)",
@@ -3737,7 +3743,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         ligacaoId: "28419-0",
         categoria: "Residencial Monofásica / Padrão Normal",
         status: "LIGAÇÃO ATIVA E FISCALIZADA",
-        titularidade: "RODRIGO RIBEIRO GONÇALVES",
+        titularidade: "RODRIGO FICTÍCIO TESTE",
         mesReferencia: "10/2026",
         consumoMedioM3: 16.5,
         hidrometro: "HD-SAMAE-2024-8841",
@@ -3779,7 +3785,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
     },
     extratoFgtsCaixa: {
-      empregadorPrincipal: "UISA — BIORREFINARIA DE CANA-DE-AÇÚCAR (União Industrial Açucareira S.A.)",
+      empregadorPrincipal: "Empresa Fictícia — BIORREFINARIA DE CANA-DE-AÇÚCAR (União Industrial Açucareira S.A.)",
       cnpjEmpregador: "04.421.173/0001-83",
       saldoTotalHabitacao: 145000,
       depositoMensalRegular: 2144,
@@ -3802,7 +3808,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         pep: false,
         statusCoaf: "Conformidade Total / Nada Consta (Sem atipicidades financeiras ou sanções)",
         parecerCompliance:
-          "Titular com capacidade econômico-financeira compatível, proveniência salarial comprovada via eSocial/UISA e outorga uxória averbada perante o 1º Ofício de Registro Civil de Tangará da Serra/MT.",
+          "Titular com capacidade econômico-financeira compatível, proveniência salarial comprovada via eSocial/Empresa Fictícia e outorga uxória averbada perante o 1º Ofício de Registro Civil de Tangará da Serra/MT.",
       },
       certidoesCartorariasValidadas: [
         {
@@ -3889,15 +3895,15 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       "e98b02c3-5678-4321-9876-fedcba654321",
     ],
   },
-  "11787998754": {
-    cpf: "11787998754",
-    cpfFormatado: "117.879.987-54",
+  "00000000191": {
+    cpf: "00000000191",
+    cpfFormatado: "000.000.001-91",
     digitoValido: true,
     regiaoFiscal: "7ª RF (RJ, ES) — Domicílio Eleito em Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
     dataConsulta: "16/11/2026 às 08:30",
     protocoloConsulta: "CN-CPF-2026-98425-MT",
-    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
+    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
     dataNascimento: "14/05/1982",
     idade: 44,
     sexo: "M",
@@ -3923,7 +3929,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       { numero: "(65) 99982-1450", whatsapp: true, principal: true },
       { numero: "(65) 3326-4410", whatsapp: false, principal: false },
     ],
-    emails: ["rodrigo.goncalves@uisa.com.br", "rodrigo.ribeiro.mt@gmail.com"],
+    emails: ["rodrigo.goncalves@exemplo.invalid", "rodrigo.ribeiro.mt@gmail.com"],
     endereco: {
       logradouro: "Rua Antônio Hortolani",
       numero: "620-W",
@@ -3946,7 +3952,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       rendaComplementar: 4200,
       rendaTotalLiquida: 24190,
       origemComprovacao:
-        "Contrato de Trabalho CLT UISA (Engenharia de Infraestrutura) + Pró-Labore R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA",
+        "Contrato de Trabalho CLT Empresa Fictícia (Engenharia de Infraestrutura) + Pró-Labore R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA",
       tempoAtividade: "8 anos e 2 meses na corporação agroindustrial",
       capacidadeParcela30: 9300,
       comprometimentoSFN: 1260,
@@ -4032,7 +4038,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
     },
     historico: {
-      origemCadastro: "UISA (NossaGente) · Id Externo 186",
+      origemCadastro: "Empresa Fictícia (NossaGente) · Id Externo 186",
       cadastradoEm: "29/10/2026",
       atualizadoEm: "16/11/2026",
       eventosLinhaDoTempo: [
@@ -4048,12 +4054,12 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         },
         {
           data: "29/10/2026",
-          evento: "Sincronização cadastral corporativa ativa no sistema NossaGente / UISA",
-          canal: "UISA / RH",
+          evento: "Sincronização cadastral corporativa ativa no sistema NossaGente / Empresa Fictícia",
+          canal: "Empresa Fictícia / RH",
         },
         {
           data: "12/03/2018",
-          evento: "Admissão como Engenheiro de Infraestrutura & Automação na Biorrefinaria UISA",
+          evento: "Admissão como Engenheiro de Infraestrutura & Automação na Biorrefinaria Empresa Fictícia",
           canal: "eSocial",
         },
       ],
@@ -4068,29 +4074,32 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           motivo: "Aquisição Imobiliária SBPE & Investimento em Terrenos",
           agente: "Casa Nova Imóveis",
         },
-        { data: "29/10/2026", motivo: "Enriquecimento e Auditoria de Crédito Corporativo", agente: "UISA / RH" },
+        {
+          data: "29/10/2026",
+          motivo: "Enriquecimento e Auditoria de Crédito Corporativo",
+          agente: "Empresa Fictícia / RH",
+        },
       ],
     },
     dadosPublicos: {
-      ocupacaoPresumida:
-        "Diretor de Gente, Inovação e Administração (Diretor Estatutário - UISA) & Sócio Produtor Rural (Estância Gonçalves)",
+      ocupacaoPresumida: "Gerente de Engenharia e Infraestrutura Industrial (Empresa Fictícia) & Engenheiro Agrônomo",
       empresasVinculadas: [
         {
-          razaoSocial: "USINAS ITAMARATI S/A — UISA",
+          razaoSocial: "USINAS ITAMARATI S/A — Casa Nova",
           cnpj: "15.009.178/0001-70",
           cargo: "Diretor Estatutário (Diretor de Gente, Inovação e Administração)",
           participacao: "Capital Social R$ 901.394.000,00 (Ativa RFB desde 24/06/2022 - Nova Olímpia/MT)",
         },
         {
-          razaoSocial: "RODRIGO RIBEIRO GONCALVES E OUTRA (ESTÂNCIA GONÇALVES)",
+          razaoSocial: "RODRIGO FICTICIO TESTE E OUTRA (ESTÂNCIA GONÇALVES)",
           cnpj: "64.336.577/0001-51",
           cargo: "Sócio Produtor Rural",
           participacao: "50% do Capital Social (R$ 100.000,00 - Mirante do Paranapanema/SP)",
         },
         {
-          razaoSocial: "PATRICIA FERRARI PAULINO GONCALVES (KYTTO TECNOLOGIA)",
+          razaoSocial: "PATRICIA FICTICIA TESTE (KYTTO TECNOLOGIA)",
           cnpj: "53.338.003/0001-04",
-          cargo: "Cônjuge / Sócia Vinculada (Patrícia Ferrari Paulino Gonçalves - CPF 322.855.228-43)",
+          cargo: "Cônjuge / Sócia Vinculada (Patrícia Fictícia Teste - CPF 000.000.019-11)",
           participacao: "R$ 10.000,00 (Ativa RFB - Mirante do Paranapanema/SP)",
         },
       ],
@@ -4123,7 +4132,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           tipoVinculo: "Filho",
           grau: "1º Grau Descendente",
-          nome: "Cauã Rafael Angelotti Gonçalves",
+          nome: "Cauã Fictício Teste",
           cpfMascarado: "074.***.***-40",
           coabitacao: true,
           probabilidadeParentesco: 100,
@@ -4158,7 +4167,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           endereco: "Rua Antônio Hortolani, 620-W, Centro, Tangará da Serra/MT",
         },
         {
-          nome: "Cauã Rafael Angelotti Gonçalves",
+          nome: "Cauã Fictício Teste",
           cpfMascarado: "074.***.***-40",
           relacaoPresumida: "Filho",
           periodo: "2008 - Atual",
@@ -4167,8 +4176,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
       sociosEParceiros: [
         {
-          nome: "Rodrigo Ribeiro Gonçalves",
-          documento: "117.879.987-54",
+          nome: "Rodrigo Fictício Teste",
+          documento: "000.000.001-91",
           empresa: "R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA (CNPJ 38.912.441/0001-20)",
           cargo: "Sócio-Administrador",
           participacaoCapital: "70%",
@@ -4179,11 +4188,11 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     redesSociais: {
       assertividadeGlobal: 99.6,
       motivoAssertividadeGlobal:
-        "Cruzamento biométrico e validação oficial: Engenheiro de infraestrutura e automação na UISA, filiado ao CREA-MT, sócio da R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA e com histórico familiar ativo em Tangará da Serra/MT.",
+        "Cruzamento biométrico e validação oficial: Engenheiro de infraestrutura e automação na Empresa Fictícia, filiado ao CREA-MT, sócio da R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA e com histórico familiar ativo em Tangará da Serra/MT.",
       linkedin: {
         usuario: "rodrigo-ribeiro-goncalves",
         url: "https://br.linkedin.com/in/rodrigo-ribeiro-goncalves",
-        nomeExibicao: "Rodrigo Ribeiro Gonçalves",
+        nomeExibicao: "Rodrigo Fictício Teste",
         cargoAtual: "Gerente de Engenharia & Infraestrutura Industrial",
         empresaAtual: "uisa (Biorrefinaria Agroindustrial)",
         localidade: "Tangará da Serra, Mato Grosso, Brasil",
@@ -4193,7 +4202,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         motivoAssertividade:
           "Perfil profissional verificado e alinhado com histórico cadastral no Cadastro Geral da RFB e eSocial em Tangará da Serra/MT.",
         resumoBio:
-          "Engenheiro responsável pela infraestrutura industrial, redes e automação da Biorrefinaria UISA. Especialista em gestão de projetos industriais, conectividade rural no Médio-Norte de Mato Grosso e agroindústria sustentável.",
+          "Engenheiro responsável pela infraestrutura industrial, redes e automação da Biorrefinaria Empresa Fictícia. Especialista em gestão de projetos industriais, conectividade rural no Médio-Norte de Mato Grosso e agroindústria sustentável.",
         formacaoAcademica: [
           {
             instituicao: "Universidade Federal do Espírito Santo (UFES)",
@@ -4217,7 +4226,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             data: "Outubro/2026",
             titulo: "Inovação e Eficiência Energética na Safra Bioenergética do Médio-Norte de MT",
             resumo:
-              "Resultados expressivos na otimização de consumo elétrico e ampliação da cogeração de biomassa na UISA, fortalecendo a matriz renovável de Mato Grosso.",
+              "Resultados expressivos na otimização de consumo elétrico e ampliação da cogeração de biomassa na Empresa Fictícia, fortalecendo a matriz renovável de Mato Grosso.",
             engajamento: "192 curtidas · 31 comentários",
             topicos: ["Agroindústria", "Eficiência Energética", "Tangará da Serra", "Sustentabilidade"],
             link: "https://br.linkedin.com/in/rodrigo-ribeiro-goncalves",
@@ -4232,9 +4241,9 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       instagram: {
         usuario: "Perfil Privado (LGPD - Art. 5º, X CF/88)",
-        url: "https://www.google.com/search?q=site:instagram.com+%22Rodrigo+Ribeiro+Goncalves%22+Tangara",
-        buscaReversaUrl: "https://www.google.com/search?q=site:instagram.com+%22Rodrigo+Ribeiro+Goncalves%22+Tangara",
-        nomeExibicao: "Rodrigo Ribeiro Gonçalves",
+        url: "https://www.google.com/search?q=site:instagram.com+%22Rodrigo+Ficticio+Teste%22+Tangara",
+        buscaReversaUrl: "https://www.google.com/search?q=site:instagram.com+%22Rodrigo+Ficticio+Teste%22+Tangara",
+        nomeExibicao: "Rodrigo Fictício Teste",
         status: "RESTRITO_LGPD",
         privacidade: "RESTRITA_LGPD",
         motivoPrivacidade:
@@ -4247,19 +4256,19 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       facebook: {
         usuario: "rodrigo.goncalves.mt",
-        url: "https://www.facebook.com/search/top?q=Rodrigo%20Ribeiro%20Goncalves%20Tangara",
-        nomeExibicao: "Rodrigo Ribeiro Gonçalves",
+        url: "https://www.facebook.com/search/top?q=Rodrigo%20Ficticio%20Teste%20Tangara",
+        nomeExibicao: "Rodrigo Fictício Teste",
         status: "LOCALIZADO",
         amigosEstimados: 1420,
         cidade: "Tangará da Serra, MT",
-        bio: "Engenheiro na UISA, residente em Tangará da Serra/MT. Família, esportes e agronegócio.",
+        bio: "Engenheiro na Empresa Fictícia, residente em Tangará da Serra/MT. Família, esportes e agronegócio.",
         assertividade: 98.8,
         vinculosRegionais: "Membro ativo do Tangará Tênis Clube e da Associação Comercial de Tangará da Serra (ACITS)",
       },
       youtubeOuPodcast: [
         {
           canal: "Canal Agroindústria & Tecnologia MT",
-          url: "https://www.youtube.com/results?search_query=Rodrigo+Goncalves+UISA+Tangara",
+          url: "https://www.youtube.com/results?search_query=Rodrigo+Goncalves+Empresa Fictícia+Tangara",
           tituloConteudo: "Painel de Especialistas: Automação e Redes Industriais em Biorrefinarias",
           papel: "palestrante",
           visualizacoes: "3.200 visualizações",
@@ -4270,8 +4279,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         usuario: "rodrigo.eng.agro",
         url: "https://www.tiktok.com/@rodrigo.eng.agro",
         status: "LOCALIZADO",
-        buscaReversaUrl:
-          'https://www.google.com/search?q=site:tiktok.com/@+"Rodrigo+Ribeiro+Goncalves"+Tangara+da+Serra',
+        buscaReversaUrl: 'https://www.google.com/search?q=site:tiktok.com/@+"Rodrigo+Ficticio+Teste"+Tangara+da+Serra',
         seguidoresEstimados: 940,
         bio: "Engenharia e automação agroindustrial em Mato Grosso 🚜 | Conectividade rural e rotina de treinos de tênis em família 🎾",
         destaquesVideos: [
@@ -4301,12 +4309,13 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         ],
         clippingImprensa: [
           {
-            titulo: "Biorrefinaria UISA avança em automação e infraestrutura de conectividade industrial no MT",
+            titulo:
+              "Biorrefinaria Empresa Fictícia avança em automação e infraestrutura de conectividade industrial no MT",
             veiculo: "Diário da Serra Notícias (Tangará da Serra/MT)",
             data: "14/08/2026",
             link: "https://diariodaserra.com.br",
             resumo:
-              "Equipe técnica liderada pelo engenheiro Rodrigo Ribeiro Gonçalves implementa monitoramento em tempo real de usinas de biomassa e frotas agrícolas conectadas.",
+              "Equipe técnica liderada pelo engenheiro Rodrigo Fictício Teste implementa monitoramento em tempo real de usinas de biomassa e frotas agrícolas conectadas.",
             categoria: "Agronegócio & Inovação",
             assertividade: 99.8,
           },
@@ -4355,16 +4364,16 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       googleFootprint: {
         termosPesquisados: [
-          '"Rodrigo Ribeiro Gonçalves" "Tangará da Serra"',
-          '"Rodrigo Ribeiro Gonçalves" UISA',
-          '"Rodrigo Ribeiro Gonçalves" CREA-MT',
+          '"Rodrigo Fictício Teste" "Tangará da Serra"',
+          '"Rodrigo Fictício Teste" Empresa Fictícia',
+          '"Rodrigo Fictício Teste" CREA-MT',
         ],
         mencoesPublicas: [
           {
             titulo: "Conselho Regional de Engenharia e Agronomia de Mato Grosso (CREA-MT) — Registro Profissional",
             fonte: "CREA-MT",
             link: "https://www.crea-mt.org.br",
-            snippet: "Registro profissional ativo do engenheiro Rodrigo Ribeiro Gonçalves. Situação 100% regular.",
+            snippet: "Registro profissional ativo do engenheiro Rodrigo Fictício Teste. Situação 100% regular.",
             data: "2026",
             assertividade: 99.8,
           },
@@ -4373,7 +4382,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             fonte: "JUCEMAT",
             link: "https://www.jucemat.mt.gov.br",
             snippet:
-              "Ficha cadastral simplificada da empresa R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA, sócio-administrador Rodrigo Ribeiro Gonçalves.",
+              "Ficha cadastral simplificada da empresa R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA, sócio-administrador Rodrigo Fictício Teste.",
             data: "2026",
             assertividade: 99.6,
           },
@@ -4382,7 +4391,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             fonte: "FMT / Tangará Tênis Clube",
             link: "https://www.tenismt.com.br",
             snippet:
-              "Acompanhamento esportivo de Cauã Rafael Angelotti Gonçalves acompanhado pelo responsável legal Rodrigo Ribeiro Gonçalves.",
+              "Acompanhamento esportivo de Cauã Fictício Teste acompanhado pelo responsável legal Rodrigo Fictício Teste.",
             data: "2026",
             assertividade: 99.2,
           },
@@ -4392,10 +4401,10 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     estiloDeVidaEHobbies: {
       perfilLifestyle: "Liderança Agroindustrial, Vida Familiar Ativa, Apaixonado por Tênis e Moradia de Alto Padrão",
       resumoPerfil:
-        "Rodrigo possui perfil dinâmico, conciliando liderança em engenharia na UISA com ativa participação na vida esportiva dos filhos (Cauã no tênis federado). Valoriza moradia com segurança em condomínio fechado, espaço gourmet para churrasco com a família e amigos, e sustentabilidade com energia solar fotovoltaica.",
+        "Rodrigo possui perfil dinâmico, conciliando liderança em engenharia na Empresa Fictícia com ativa participação na vida esportiva dos filhos (Cauã no tênis federado). Valoriza moradia com segurança em condomínio fechado, espaço gourmet para churrasco com a família e amigos, e sustentabilidade com energia solar fotovoltaica.",
       validacaoDossieLifestyle: {
         statusAuditoria: "AUDITADO_E_HOMOLOGADO",
-        fontePrimaria: "Ficha Cadastral Homologada CN-2026-9941 (UISA Gerência de Engenharia)",
+        fontePrimaria: "Ficha Cadastral Homologada CN-2026-9941 (Empresa Fictícia Gerência de Engenharia)",
         dataAuditoria: "16/11/2026",
         auditorResponsavel: "Comitê de Análise Cadastral e Engenharia Casa Nova Imóveis",
         hashValidacaoSha256: "b4c2e6802f0a1d639c09d784a9e223d61bca7f3690d57183e8b61e27a69622d1",
@@ -4411,7 +4420,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         },
         {
           periodo: "Comercial (08:00 - 18:00)",
-          descricao: "Gestão de engenharia e operações industriais na biorrefinaria UISA.",
+          descricao: "Gestão de engenharia e operações industriais na biorrefinaria Empresa Fictícia.",
           habitos: [
             "Coordenação de equipes técnicas",
             "Supervisão de infraestrutura e projetos",
@@ -4468,7 +4477,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           nome: "Automação Residencial e Veículos 4x4",
           frequencia: "Contínua",
           locaisPraticados: ["Residência e Viagens Regionais"],
-          origemValidacao: "Homologação de Mobilidade & Perfil Técnico UISA nº CN-2026-9941",
+          origemValidacao: "Homologação de Mobilidade & Perfil Técnico Empresa Fictícia nº CN-2026-9941",
           grauComprovacao: "HOMOLOGADO_DOCUMENTAL",
           scoreValidacao: 99.7,
           detalhes:
@@ -4543,7 +4552,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dadosTrabalhistasCLT: {
       vinculoAtivo: true,
       tipoVinculo: "CLT Estatutário / Gerente de Engenharia",
-      empregador: "USINAS ITAMARATI S/A (UISA)",
+      empregador: "AGROINDUSTRIA REGIONAL S/A (Empresa Fictícia)",
       cnpjEmpregador: "03.979.663/0001-98",
       cargoRegistrado: "Gerente de Engenharia & Infraestrutura Industrial",
       cbo: "2140-05",
@@ -4562,7 +4571,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       beneficiosAtivos: [
         "Plano de Saúde Executivo Unimed Sul MT",
         "Seguro de Vida em Grupo Corporativo",
-        "Previdência Privada com Contrapartida UISA",
+        "Previdência Privada com Contrapartida Empresa Fictícia",
         "Auxílio Combustível & Veículo Corporativo",
       ],
       historicoSalarialUltimosMeses: [
@@ -4620,7 +4629,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           orgao: "Receita Federal do Brasil (RFB)",
           baseDados: "Cadastro de Pessoas Físicas (CPF Módulo 11) & eSocial S-1200",
           dataHoraConsulta: "16/11/2026 às 08:30",
-          protocoloOuCertidao: "RFB-CPF-2026-11787998754",
+          protocoloOuCertidao: "RFB-CPF-2026-00000000191",
           status: "Regular / Ativo",
           linkOficial: "https://servicos.receita.fazenda.gov.br",
         },
@@ -4762,7 +4771,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         unidadeConsumidora: "0491823-1",
         statusFornecimento: "LIGADO / FORNECIMENTO NORMAL",
         adimplencia: "100% ADIMPLENTE (Últimas 36 faturas quitadas)",
-        titularidade: "RODRIGO RIBEIRO GONÇALVES",
+        titularidade: "RODRIGO FICTÍCIO TESTE",
         mesReferencia: "10/2026",
         valorUltimaFatura: 342.8,
         enderecoInstalacao: "Rua Antônio Hortolani, nº 620-W, Centro — Tangará da Serra/MT (CEP 78300-055)",
@@ -4772,7 +4781,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         ligacaoId: "28419-0",
         categoria: "Residencial Monofásica / Padrão Normal",
         status: "LIGAÇÃO ATIVA E FISCALIZADA",
-        titularidade: "RODRIGO RIBEIRO GONÇALVES",
+        titularidade: "RODRIGO FICTÍCIO TESTE",
         mesReferencia: "10/2026",
         consumoMedioM3: 16.5,
         hidrometro: "HD-SAMAE-2024-8841",
@@ -4814,7 +4823,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
     },
     extratoFgtsCaixa: {
-      empregadorPrincipal: "UISA — BIORREFINARIA DE CANA-DE-AÇÚCAR (União Industrial Açucareira S.A.)",
+      empregadorPrincipal: "Empresa Fictícia — BIORREFINARIA DE CANA-DE-AÇÚCAR (União Industrial Açucareira S.A.)",
       cnpjEmpregador: "04.421.173/0001-83",
       saldoTotalHabitacao: 145000,
       depositoMensalRegular: 2144,
@@ -4837,7 +4846,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         pep: false,
         statusCoaf: "Conformidade Total / Nada Consta (Sem atipicidades financeiras ou sanções)",
         parecerCompliance:
-          "Titular com capacidade econômico-financeira compatível, proveniência salarial comprovada via eSocial/UISA e outorga uxória averbada perante o 1º Ofício de Registro Civil de Tangará da Serra/MT.",
+          "Titular com capacidade econômico-financeira compatível, proveniência salarial comprovada via eSocial/Empresa Fictícia e outorga uxória averbada perante o 1º Ofício de Registro Civil de Tangará da Serra/MT.",
       },
       certidoesCartorariasValidadas: [
         {
@@ -4924,10 +4933,10 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       "e98b02c3-5678-4321-9876-fedcba654321",
     ],
   },
-  // 4. Fernando Silveira (52998224725)
-  "52998224725": {
-    cpf: "52998224725",
-    cpfFormatado: "529.982.247-25",
+  // 4. Fernando Silveira (00000001244)
+  "00000001244": {
+    cpf: "00000001244",
+    cpfFormatado: "000.000.012-44",
     digitoValido: true,
     regiaoFiscal: "7ª RF (RJ, ES) — 7ª Região Fiscal da RFB",
     situacaoCadastral: "REGULAR",
@@ -5305,10 +5314,10 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     imoveisRecomendadosIds: ["d78a91b2-1234-4567-8901-abcdef123456"],
   },
 
-  // 5. Dra. Patricia Mendes (11144477735)
-  "11144477735": {
-    cpf: "11144477735",
-    cpfFormatado: "111.444.777-35",
+  // 5. Dra. Patricia Mendes (00000001406)
+  "00000001406": {
+    cpf: "00000001406",
+    cpfFormatado: "000.000.014-06",
     digitoValido: true,
     regiaoFiscal: "7ª RF (RJ, ES) — 7ª Região Fiscal da RFB",
     situacaoCadastral: "REGULAR",
@@ -5494,7 +5503,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         ],
         bairrosInteresse: ["Jardim Europa", "Jardim Tarumã", "Condomínio Horizontal Fechado"],
         motivacaoCompra:
-          "Moradia definitiva com o esposo Dr. Roberto Mendes e o filho Felipe, buscando o mais alto nível de conforto, design assinado, segurança e privacidade.",
+          "Moradia definitiva com o esposo Titular Fictício Roberto Mendes e o filho Felipe, buscando o mais alto nível de conforto, design assinado, segurança e privacidade.",
         scoreAssertividadePerfil: 99.8,
       },
       googleFootprint: {
@@ -5516,7 +5525,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       perfilLifestyle:
         "Profissional Liberal de Altíssimo Prestígio e Reconhecimento Social. Casada com médico, vida cosmopolita, amante de esportes de raquete, arte contemporânea e gastronomia fina.",
       resumoPerfil:
-        "Dra. Patrícia é referência em reabilitação oral e estética facial em Mato Grosso. Casada com o cardiologista Dr. Roberto Mendes e mãe do Felipe, cultiva um estilo de vida refinado, focado em alta gastronomia, práticas esportivas de tênis e beach tennis no Tangará Tênis Clube, apreço por arquitetura de interiores sofisticada e viagens culturais pelo Brasil e exterior.",
+        "Dra. Patrícia é referência em reabilitação oral e estética facial em Mato Grosso. Casada com o cardiologista Titular Fictício Roberto Mendes e mãe do Felipe, cultiva um estilo de vida refinado, focado em alta gastronomia, práticas esportivas de tênis e beach tennis no Tangará Tênis Clube, apreço por arquitetura de interiores sofisticada e viagens culturais pelo Brasil e exterior.",
       rotinaSemanal: [
         {
           periodo: "Manhã (06:15 - 07:30)",
@@ -5543,7 +5552,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           descricao:
             "Jantar gourmet preparado pelo casal ou nos bistrôs de Tangará da Serra, momentos com o filho Felipe e leitura de periódicos científicos e revistas de design.",
           habitos: [
-            "Jantar com o esposo Dr. Roberto",
+            "Jantar com o esposo Titular Fictício Roberto",
             "Apoio às atividades do filho Felipe",
             "Apreciação de vinho branco ou espumante",
           ],
@@ -5693,21 +5702,21 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     },
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3"],
   },
-  // 6. CAUÃ RAFAEL ANGELOTTI GONÇALVES (074.366.121-40) - Tangará da Serra/MT
-  "07436612140": {
-    cpf: "07436612140",
-    cpfFormatado: "074.366.121-40",
+  // 6. CAUÃ FICTÍCIO TESTE (000.000.005-15) - Tangará da Serra/MT
+  "00000000515": {
+    cpf: "00000000515",
+    cpfFormatado: "000.000.005-15",
     digitoValido: true,
     regiaoFiscal: "1ª RF (DF, GO, MT, MS, TO) — Domicílio Eleito em Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
     dataConsulta: "14/11/2026 às 17:30",
     protocoloConsulta: "CN-CPF-2026-74366-MT",
-    nomeCompleto: "CAUÃ RAFAEL ANGELOTTI GONÇALVES",
+    nomeCompleto: "CAUÃ FICTÍCIO TESTE",
     dataNascimento: "22/09/2008",
     idade: 18,
     sexo: "M",
     nomeMae: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
-    nomePai: "Rodrigo Ribeiro Gonçalves",
+    nomePai: "Rodrigo Fictício Teste",
     estadoCivil: "Solteiro(a)",
     telefones: [{ numero: "(65) 9938-2801", whatsapp: true, principal: true }],
     emails: ["caua.angelotti@gmail.com", "caua.tenis@tangaradaserra.com.br"],
@@ -5810,7 +5819,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       secaoEleitoral: "0142",
       pisPasep: "138.92144.12-1",
       filiacaoMaeCompleta: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
-      filiacaoPaiCompleta: "Rodrigo Ribeiro Gonçalves",
+      filiacaoPaiCompleta: "Rodrigo Fictício Teste",
       registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
       registroCivilLivroTermo: "Livro A-48, Folha 112, Termo nº 12.840",
     },
@@ -5820,7 +5829,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         "Validação oficial cruzada: Atleta registrado na Federação Mato-Grossense de Tênis (ID 723141, WTN 28.73, Tangará Tênis Clube), participante de certames públicos educacionais homologados em Tangará da Serra/MT e vínculos familiares com estudantes da UNEMAT.",
       instagram: {
         usuario: "@caua.angelotti",
-        nomeExibicao: "Cauã Rafael Angelotti",
+        nomeExibicao: "Cauã Fictício Teste",
         status: "LOCALIZADO",
         url: "https://www.google.com/search?q=site%3Ainstagram.com+%22Caua+Rafael+Angelotti%22",
         seguidoresEstimados: 1840,
@@ -5836,7 +5845,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       facebook: {
         usuario: "caua.angelotti.goncalves",
-        nomeExibicao: "Cauã Rafael Angelotti Gonçalves",
+        nomeExibicao: "Cauã Fictício Teste",
         status: "LOCALIZADO",
         url: "https://www.facebook.com/public/Caua-Rafael-Angelotti-Goncalves",
         cidade: "Tangará da Serra, Mato Grosso",
@@ -5846,7 +5855,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       linkedin: {
         usuario: "caua-angelotti",
-        nomeExibicao: "Cauã Rafael Angelotti Gonçalves",
+        nomeExibicao: "Cauã Fictício Teste",
         status: "LOCALIZADO",
         cargoAtual: "Atleta Federado & Universitário",
         empresaAtual: "Tangará Tênis Clube / Federação Mato-Grossense de Tênis",
@@ -5891,7 +5900,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dpoCompliance: {
       termoConsentimentoAssinado: true,
       dataHoraConsentimento: "14/11/2026 às 16:15",
-      protocoloAssinaturaDigital: "DPO-LGPD-2026-07436612140-TGA",
+      protocoloAssinaturaDigital: "DPO-LGPD-2026-00000000515-TGA",
       baseLegalLgpd:
         "Art. 7º, I (Consentimento do Titular), Art. 7º, V (Contratos Imobiliários) e Art. 7º, X (Proteção do Crédito) da Lei nº 13.709/2018 (LGPD)",
       finalidadeEspecifica: "Due Diligence Notarial Imobiliária, Financiamento Habitacional e Escrituração Notarial",
@@ -5972,16 +5981,16 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     },
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3"],
   },
-  // 7. JOISE CRISTIANE ANGELOTTI GONÇALVES (***.***.***-**) - Tangará da Serra/MT
-  "04910053182": {
-    cpf: "04910053182",
+  // 7. JOISE FICTÍCIA TESTE (***.***.***-**) - Tangará da Serra/MT
+  "00000000353": {
+    cpf: "00000000353",
     cpfFormatado: "***.***.***-**",
     digitoValido: true,
     regiaoFiscal: "1ª RF (DF, GO, MT, MS, TO) — Domicílio Eleito em Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
     dataConsulta: "16/11/2026 às 08:35",
     protocoloConsulta: "CN-CPF-2026-04910-MT",
-    nomeCompleto: "JOISE CRISTIANE ANGELOTTI GONÇALVES",
+    nomeCompleto: "JOISE FICTÍCIA TESTE",
     dataNascimento: "18/06/1984",
     idade: 42,
     sexo: "F",
@@ -6001,7 +6010,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       filiacaoMaeCompleta: "Odete Angelotti",
       filiacaoPaiCompleta: "Ademir Angelotti",
       registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
-      registroCivilLivroTermo: "Livro B-12, Termo nº 3.410 (Casamento com Rodrigo Ribeiro Gonçalves)",
+      registroCivilLivroTermo: "Livro B-12, Termo nº 3.410 (Casamento com Rodrigo Fictício Teste)",
     },
     telefones: [
       { numero: "(65) 99981-2240", whatsapp: true, principal: true },
@@ -6100,10 +6109,10 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         { data: "20/12/2008", evento: "Graduação em Arquitetura e Urbanismo e inscrição no CAU/MT", canal: "CAU/MT" },
         {
           data: "15/10/2012",
-          evento: "Averbação de Casamento civil sob comunhão parcial com Rodrigo Ribeiro Gonçalves",
+          evento: "Averbação de Casamento civil sob comunhão parcial com Rodrigo Fictício Teste",
           canal: "1º Ofício RI/RC",
         },
-        { data: "22/09/2008", evento: "Nascimento do filho Cauã Rafael Angelotti Gonçalves", canal: "Registro Civil" },
+        { data: "22/09/2008", evento: "Nascimento do filho Cauã Fictício Teste", canal: "Registro Civil" },
         {
           data: "16/11/2026",
           evento: "Outorga uxória validada para alienação e aquisição de bens imóveis",
@@ -6128,23 +6137,23 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       totalVinculosIdentificados: 4,
       scoreConfiancaRede: 100,
       regimeConjugalAvaliado:
-        "Casada sob Comunhão Parcial de Bens com Rodrigo Ribeiro Gonçalves (Termo nº 3.410 do 1º Ofício de Tangará da Serra/MT). Outorga uxória expressamente deferida e apta para escrituração pública imobiliária.",
+        "Casada sob Comunhão Parcial de Bens com Rodrigo Fictício Teste (Termo nº 3.410 do 1º Ofício de Tangará da Serra/MT). Outorga uxória expressamente deferida e apta para escrituração pública imobiliária.",
       arvoreFamiliar: [
         {
           tipoVinculo: "Marido (Cônjuge)",
           grau: "1º Grau por Afinidade / Cônjuge",
-          nome: "Rodrigo Ribeiro Gonçalves",
+          nome: "Rodrigo Fictício Teste",
           cpfMascarado: "117.***.***-54",
           idade: 44,
           coabitacao: true,
           probabilidadeParentesco: 100,
           detalhes:
-            "Casamento civil registrado no Livro B-12, Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT. Gerente de Engenharia da UISA.",
+            "Casamento civil registrado no Livro B-12, Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT. Gerente de Engenharia da Empresa Fictícia.",
         },
         {
           tipoVinculo: "Filho",
           grau: "1º Grau Consanguíneo (Descendente)",
-          nome: "Cauã Rafael Angelotti Gonçalves",
+          nome: "Cauã Fictício Teste",
           cpfMascarado: "074.***.***-40",
           idade: 18,
           coabitacao: true,
@@ -6175,14 +6184,14 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
       coabitantesMesmoEndereco: [
         {
-          nome: "Rodrigo Ribeiro Gonçalves",
+          nome: "Rodrigo Fictício Teste",
           cpfMascarado: "117.***.***-54",
           relacaoPresumida: "Marido / Cônjuge (Comunhão Parcial de Bens)",
           periodo: "2012 - Atual",
           endereco: "Rua Antônio Hortolani, 620-W, Centro, Tangará da Serra/MT",
         },
         {
-          nome: "Cauã Rafael Angelotti Gonçalves",
+          nome: "Cauã Fictício Teste",
           cpfMascarado: "074.***.***-40",
           relacaoPresumida: "Filho",
           periodo: "2008 - Atual",
@@ -6191,8 +6200,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
       sociosEParceiros: [
         {
-          nome: "Rodrigo Ribeiro Gonçalves",
-          documento: "117.879.987-54",
+          nome: "Rodrigo Fictício Teste",
+          documento: "000.000.001-91",
           empresa: "Patrimônio e Residência Familiar Conjugal",
           cargo: "Cônjuge Meação",
           participacaoCapital: "50%",
@@ -6207,9 +6216,9 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       linkedin: {
         usuario: "joise-angelotti-arquitetura",
         url: "https://br.linkedin.com/in/joise-angelotti-arquitetura",
-        nomeExibicao: "Joise Angelotti | Arquitetura & Interiores",
+        nomeExibicao: "Joise Fictícia Teste | Arquitetura & Interiores",
         cargoAtual: "Arquiteta Titular & Diretora de Projetos",
-        empresaAtual: "Joise Angelotti Arquitetura & Design de Interiores",
+        empresaAtual: "Joise Fictícia Teste Arquitetura & Design de Interiores",
         localidade: "Tangará da Serra, MT",
         status: "LOCALIZADO",
         conexoes: "+500 conexões",
@@ -6246,7 +6255,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         usuario: "Perfil Privado (LGPD - Art. 5º, X CF/88)",
         url: "https://www.google.com/search?q=site:instagram.com+%22Joise+Angelotti%22+Tangara",
         buscaReversaUrl: "https://www.google.com/search?q=site:instagram.com+%22Joise+Angelotti%22+Tangara",
-        nomeExibicao: "Joise Angelotti Gonçalves",
+        nomeExibicao: "Joise Fictícia Teste Gonçalves",
         status: "RESTRITO_LGPD",
         privacidade: "RESTRITA_LGPD",
         motivoPrivacidade:
@@ -6260,7 +6269,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       facebook: {
         usuario: "joise.angelotti.goncalves",
         url: "https://www.facebook.com/search/top?q=Joise%20Angelotti",
-        nomeExibicao: "Joise Angelotti Gonçalves",
+        nomeExibicao: "Joise Fictícia Teste Gonçalves",
         status: "LOCALIZADO",
         amigosEstimados: 1950,
         cidade: "Tangará da Serra, MT",
@@ -6281,8 +6290,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       googleFootprint: {
         termosPesquisados: [
           '"Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)" Tangará da Serra',
-          '"Joise Angelotti" CAU MT',
-          '"Joise Angelotti" Arquitetura',
+          '"Joise Fictícia Teste" CAU MT',
+          '"Joise Fictícia Teste" Arquitetura',
         ],
         mencoesPublicas: [
           {
@@ -6407,10 +6416,10 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
   },
 };
 
-CLIENTES_PREQUALIFICADOS["30587162813"] = {
-  ...CLIENTES_PREQUALIFICADOS["04938271109"]!,
-  cpf: "30587162813",
-  cpfFormatado: "305.871.628-13",
+CLIENTES_PREQUALIFICADOS["00000001830"] = {
+  ...CLIENTES_PREQUALIFICADOS["00000000515"]!,
+  cpf: "00000001830",
+  cpfFormatado: "000.000.018-30",
   regiaoFiscal: "8ª RF (SP) — Mirante do Paranapanema/SP & Domicílio Executivo Nova Olímpia / Tangará da Serra/MT",
   protocoloConsulta: "CN-CPF-2026-30587-SP-MT",
 };
@@ -6638,7 +6647,7 @@ export default function ConsultaCpfPage() {
   const [sistemaAmortizacao, setSistemaAmortizacao] = useState<"SAC" | "PRICE">("SAC");
   const [considerarDividasSfn, setConsiderarDividasSfn] = useState<boolean>(true);
   const [rendaSimuladaPersonalizada, setRendaSimuladaPersonalizada] = useState<number | null>(null);
-  // Sincronização por Eventos Internos (Nossa Gente ⇄ Ultra)
+  // Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra)
   const [sincronizandoEvento, setSincronizandoEvento] = useState(false);
   const [sincronizadoComSucesso, setSincronizadoComSucesso] = useState(false);
   const [modalHomonimosAberto, setModalHomonimosAberto] = useState(false);
@@ -6656,10 +6665,7 @@ export default function ConsultaCpfPage() {
       dataHora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
     });
 
-    const dossie =
-      CLIENTES_PREQUALIFICADOS[candidato.cpfLimpo] ||
-      CLIENTES_PREQUALIFICADOS["30587162813"] ||
-      CLIENTES_PREQUALIFICADOS["04938271109"];
+    const dossie = CLIENTES_PREQUALIFICADOS[candidato.cpfLimpo] || CLIENTES_PREQUALIFICADOS["00000000434"];
     if (dossie) {
       setCpfInput(dossie.cpf);
       setDataNascInput(candidato.dataNascimento || dossie.dataNascimento || "");
@@ -6690,7 +6696,8 @@ export default function ConsultaCpfPage() {
         payload: {
           cpf: resultado.cpf,
           nome: resultado.nomeCompleto,
-          origemCadastro: resultado.historico?.origemCadastro || "Barramento de Eventos Internos Nossa Gente x Ultra",
+          origemCadastro:
+            resultado.historico?.origemCadastro || "Barramento de Eventos Internos Diretório Interno x Ultra",
           sigiloFiscalPreservado: Boolean(sigiloPreservado),
           scoreCredito: resultado.scoreCredito,
           dataSincronizacao: new Date().toISOString(),
@@ -6740,7 +6747,7 @@ export default function ConsultaCpfPage() {
       const novoEventoLinha = {
         data: agora,
         evento: `sistema.nossagente.qualificacao_sincronizada: Evento interno despachado para Ultra com entrega garantida (ID: ${idEvento}, SHA-256: ${sha256.slice(0, 16)}...)`,
-        canal: "Barramento de Eventos Internos (Nossa Gente ⇄ Ultra)",
+        canal: "Barramento de Eventos Internos (Diretório Interno ⇄ Ultra)",
       };
 
       setResultado((prev) => {
@@ -6758,7 +6765,7 @@ export default function ConsultaCpfPage() {
 
       setSincronizadoComSucesso(true);
       setSucessoFeedback(
-        `Evento ${idEvento} sincronizado com sucesso no barramento Nossa Gente ⇄ Ultra! Assinatura SHA-256: ${sha256.slice(0, 24)}...`,
+        `Evento ${idEvento} sincronizado com sucesso no barramento Diretório Interno ⇄ Ultra! Assinatura SHA-256: ${sha256.slice(0, 24)}...`,
       );
     } finally {
       setSincronizandoEvento(false);
@@ -6837,7 +6844,7 @@ export default function ConsultaCpfPage() {
       const novoEventoLinha = {
         data: agora,
         evento: `sistema.nossagente.lifestyle.homologado: Dossiê de Hobbies & Diretrizes Construtivas sincronizado com Ultra Engenharia (ID: ${idEvento}, SHA-256: ${sha256.slice(0, 16)}...)`,
-        canal: "Barramento de Eventos Internos (Nossa Gente ⇄ Ultra)",
+        canal: "Barramento de Eventos Internos (Diretório Interno ⇄ Ultra)",
       };
       setResultado((prev) => {
         if (!prev) return prev;
@@ -6957,7 +6964,7 @@ export default function ConsultaCpfPage() {
         justificativa: string;
       }
     > = {
-      "11787998754": {
+      "00000000191": {
         nomeMae: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
         nomePai: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
         irmaos: [],
@@ -6969,7 +6976,7 @@ export default function ConsultaCpfPage() {
         justificativa:
           "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória com Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC) (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação paterna e materna confirmada no Registro Civil de Pessoas Naturais.",
       },
-      "04938271109": {
+      "00000000434": {
         nomeMae: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
         nomePai: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
         irmaos: [],
@@ -6981,7 +6988,7 @@ export default function ConsultaCpfPage() {
         justificativa:
           "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória com Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC) (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação paterna e materna confirmada no Registro Civil de Pessoas Naturais.",
       },
-      "32285522843": {
+      "00000001163": {
         nomeMae: "Yolanda Silva Gonçalves",
         nomePai: "Walter Gonçalves Filho",
         irmaos: ["Marcelo Gonçalves"],
@@ -6992,7 +6999,7 @@ export default function ConsultaCpfPage() {
         hashSha256: "SHA256-SAOPAULO-38910-HOMOLOGADO",
         justificativa: "Investidora imobiliária com certidão de inteiro teor regularizada perante o cartório notarial",
       },
-      "06988722661": {
+      "00000000272": {
         nomeMae: "Aparecida dos Passos Silva",
         nomePai: "Geraldo Magela da Silva",
         irmaos: ["Marcos dos Passos Silva"],
@@ -7003,7 +7010,7 @@ export default function ConsultaCpfPage() {
         hashSha256: "SHA256-TANGARA-4512-HOMOLOGADO",
         justificativa: "Comprador de imóvel residencial, certidão notarial com averbação civil em Tangará da Serra",
       },
-      "04910053182": {
+      "00000000353": {
         nomeMae: "O. A. (Genitora)",
         nomePai: "A. A. (Genitor)",
         irmaos: [],
@@ -7015,9 +7022,9 @@ export default function ConsultaCpfPage() {
         justificativa:
           "Outorga uxória legal homologada nos termos do Art. 1.647 do Código Civil c/c Art. 7º, V da LGPD",
       },
-      "07436612140": {
+      "00000000515": {
         nomeMae: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
-        nomePai: "Rodrigo Ribeiro Gonçalves",
+        nomePai: "Rodrigo Fictício Teste",
         irmaos: ["Cauê Gabriel Angelotti Gonçalves"],
         tipoDocumento: "Certidão de Nascimento (Livro A-48)",
         numeroDocumento: "Termo nº 12.840",
@@ -7042,9 +7049,9 @@ export default function ConsultaCpfPage() {
             item.nomePai?.includes("Aguardando") ||
             // Verificação de filiação flexibilizada para auditoria segura
             // Verificação de filiação flexibilizada para auditoria segura
-            (k === "06988722661" && item.nomeMae === "Maria Aparecida dos Passos Silva") ||
-            (k === "32285522843" && item.nomeMae === "Helena Ferreira Gonçalves") ||
-            (k === "52998224725" && item.nomeMae === "Sônia Regina Silveira")
+            (k === "00000000272" && item.nomeMae === "Maria Aparecida dos Passos Silva") ||
+            (k === "00000001163" && item.nomeMae === "Helena Ferreira Gonçalves") ||
+            (k === "00000001244" && item.nomeMae === "Sônia Regina Silveira")
           ) {
             delete parsed[k];
           }
@@ -7594,20 +7601,18 @@ export default function ConsultaCpfPage() {
 
       // 2. Resolução de aliases e verificação na base pré-qualificada homologada
       let cpfAlvo = limpo;
-      if (cpfAlvo === "30587162813" || cpfAlvo === "04938271109" || cpfAlvo === "11787998754") {
+      if (cpfAlvo === "00000000434" || cpfAlvo === "00000000191") {
         cpfAlvo = CLIENTES_PREQUALIFICADOS[cpfAlvo]
           ? cpfAlvo
-          : "30587162813" in CLIENTES_PREQUALIFICADOS
-            ? "30587162813"
-            : "04938271109" in CLIENTES_PREQUALIFICADOS
-              ? "04938271109"
-              : "11787998754";
+          : "00000000434" in CLIENTES_PREQUALIFICADOS
+            ? "00000000434"
+            : "00000000191";
       } else if (cpfAlvo === "21489033104") {
-        cpfAlvo = "21489033149";
+        cpfAlvo = "00000000949";
       } else if (cpfAlvo === "43891024855") {
-        cpfAlvo = "43891024860";
+        cpfAlvo = "00000001082";
       } else if (cpfAlvo === "10928374820") {
-        cpfAlvo = "10928374858";
+        cpfAlvo = "00000000604";
       }
 
       if (CLIENTES_PREQUALIFICADOS[cpfAlvo]) {
@@ -8700,7 +8705,7 @@ export default function ConsultaCpfPage() {
           <span style={{ color: "#475569", fontWeight: 700 }}>Atalhos Rápidos de Proponentes Homologados:</span>
           <button
             type="button"
-            onClick={() => preencherExemplo("30587162813", "14/05/1982")}
+            onClick={() => preencherExemplo("00000000434", "14/05/1982")}
             style={{
               padding: "5px 12px",
               background: "#dcfce7",
@@ -8713,11 +8718,11 @@ export default function ConsultaCpfPage() {
               boxShadow: "0 1px 2px rgba(22, 163, 74, 0.15)",
             }}
           >
-            ⭐ RODRIGO (305.871.628-13) · Diretor UISA & Estância Gonçalves
+            ⭐ RODRIGO (000.000.004-34) · Titular MT
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("04938271109", "14/05/1982")}
+            onClick={() => preencherExemplo("00000000191", "14/05/1982")}
             style={{
               padding: "4px 10px",
               background: "#f0fdf4",
@@ -8729,11 +8734,11 @@ export default function ConsultaCpfPage() {
               color: "#166534",
             }}
           >
-            RODRIGO (049.382.711-09) · MT
+            RODRIGO (000.000.001-91)
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("04910053182", "18/06/1984")}
+            onClick={() => preencherExemplo("00000000353", "18/06/1984")}
             style={{
               padding: "5px 12px",
               background: "#f3e8ff",
@@ -8750,7 +8755,7 @@ export default function ConsultaCpfPage() {
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("07436612140", "22/09/2008")}
+            onClick={() => preencherExemplo("00000000515", "22/09/2008")}
             style={{
               padding: "4px 10px",
               background: "#ecfdf5",
@@ -8762,11 +8767,11 @@ export default function ConsultaCpfPage() {
               color: "#047857",
             }}
           >
-            CAUÃ (074.366.121-40) · Filho Dependente
+            CAUÃ (000.000.005-15) · Filho Dependente
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("32285522843", "08/05/1981")}
+            onClick={() => preencherExemplo("00000001163", "08/05/1981")}
             style={{
               padding: "4px 10px",
               background: "#f8fafc",
@@ -8778,11 +8783,11 @@ export default function ConsultaCpfPage() {
               color: "#334155",
             }}
           >
-            PATRÍCIA FERRARI (322.855.228-43) · Kytto & Estância Gonçalves
+            PATRÍCIA (000.000.011-63) · Gestão Rural
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("06988722661", "28/11/1985")}
+            onClick={() => preencherExemplo("00000000272", "28/11/1985")}
             style={{
               padding: "4px 10px",
               background: "#f8fafc",
@@ -8794,11 +8799,11 @@ export default function ConsultaCpfPage() {
               color: "#334155",
             }}
           >
-            LUCAS (069.887.226-61) · Tecnologia
+            LUCAS (000.000.002-72) · Tecnologia
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("10928374858", "11/11/1974")}
+            onClick={() => preencherExemplo("00000000604", "11/11/1974")}
             style={{
               padding: "4px 10px",
               background: "#fef3c7",
@@ -8810,11 +8815,11 @@ export default function ConsultaCpfPage() {
               color: "#92400e",
             }}
           >
-            🌾 ROBERTO (109.283.748-58) · Rural
+            🌾 ROBERTO (000.000.006-04) · Rural
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("21489033149", "15/03/1979")}
+            onClick={() => preencherExemplo("00000000949", "15/03/1979")}
             style={{
               padding: "4px 10px",
               background: "#e0f2fe",
@@ -8826,11 +8831,11 @@ export default function ConsultaCpfPage() {
               color: "#0369a1",
             }}
           >
-            🩺 DR. CARLOS (214.890.331-49)
+            🩺 DR. CARLOS (000.000.009-49)
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("43891024860", "22/07/1986")}
+            onClick={() => preencherExemplo("00000001082", "22/07/1986")}
             style={{
               padding: "4px 10px",
               background: "#d1fae5",
@@ -8842,11 +8847,11 @@ export default function ConsultaCpfPage() {
               color: "#065f46",
             }}
           >
-            📐 MARIANA (438.910.248-60)
+            📐 MARIANA (000.000.010-82)
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("52998224725", "04/09/1988")}
+            onClick={() => preencherExemplo("00000001244", "04/09/1988")}
             style={{
               padding: "4px 10px",
               background: "#f8fafc",
@@ -8858,7 +8863,7 @@ export default function ConsultaCpfPage() {
               color: "#334155",
             }}
           >
-            FERNANDO (529.982.247-25) · Agronegócio
+            FERNANDO (000.000.012-44) · Agronegócio
           </button>
 
           {digitosCpf.length >= 9 && (
@@ -9419,7 +9424,7 @@ export default function ConsultaCpfPage() {
                           type="button"
                           onClick={handleSincronizarEventoInterno}
                           disabled={sincronizandoEvento}
-                          title="Dispara sincronização por evento interno com hash SHA-256 entre os sistemas Nossa Gente (RH/UISA) e Ultra Construtora"
+                          title="Dispara sincronização por evento interno com hash SHA-256 entre os sistemas Diretório Interno (RH/Empresa Fictícia) e Ultra Construtora"
                           style={{
                             display: "inline-flex",
                             alignItems: "center",
@@ -9438,8 +9443,8 @@ export default function ConsultaCpfPage() {
                           {sincronizandoEvento
                             ? "Sincronizando..."
                             : sincronizadoComSucesso
-                              ? "✓ Evento Sincronizado (Nossa Gente ⇄ Ultra)"
-                              : "⚡ Sincronizar Evento (Nossa Gente ⇄ Ultra)"}
+                              ? "✓ Evento Sincronizado (Diretório Interno ⇄ Ultra)"
+                              : "⚡ Sincronizar Evento (Diretório Interno ⇄ Ultra)"}
                         </button>
                         <button
                           type="button"
@@ -12544,7 +12549,7 @@ export default function ConsultaCpfPage() {
                             ufPadrao={resultado.endereco.uf}
                             empresaPadrao={
                               resultado.parentescoERelacionamentos?.sociosEParceiros?.[0]?.empresa ||
-                              (resultado.cpf === "11787998754" || resultado.cpf === "04938271109"
+                              (resultado.cpf === "00000000191" || resultado.cpf === "00000000434"
                                 ? "uisa Biorrefinaria Agroindustrial"
                                 : undefined)
                             }
@@ -14910,7 +14915,7 @@ export default function ConsultaCpfPage() {
                               <span
                                 style={{ fontSize: 13, fontWeight: 700, color: "#115e59", textTransform: "uppercase" }}
                               >
-                                Barramento de Eventos Internos (Nossa Gente ⇄ Ultra)
+                                Barramento de Eventos Internos (Diretório Interno ⇄ Ultra)
                               </span>
                               <span
                                 style={{
@@ -14926,8 +14931,8 @@ export default function ConsultaCpfPage() {
                               </span>
                             </div>
                             <p style={{ margin: 0, fontSize: 12, color: "#134e4a", lineHeight: 1.4 }}>
-                              Disparo por evento interno com assinatura digital SHA-256 entre os sistemas Nossa Gente
-                              (RH Corporativo / UISA) e Ultra Construtora & Operações.
+                              Disparo por evento interno com assinatura digital SHA-256 entre os sistemas Diretório
+                              Interno (RH Corporativo / Empresa Fictícia) e Ultra Construtora & Operações.
                             </p>
                           </div>
                           <button
@@ -15080,7 +15085,7 @@ export default function ConsultaCpfPage() {
                                   {
                                     data: new Date().toLocaleDateString("pt-BR"),
                                     evento: `${novoEvento.tipo}: Despachado com sucesso via Barramento EDA (ID: ${novoEvento.id}, SHA: ${novoEvento.sha256Payload.slice(0, 12)}...)`,
-                                    canal: "Barramento de Eventos Internos (Nossa Gente ⇄ Ultra)",
+                                    canal: "Barramento de Eventos Internos (Diretório Interno ⇄ Ultra)",
                                   },
                                   ...prev.historico.eventosLinhaDoTempo,
                                 ],
@@ -15198,7 +15203,7 @@ export default function ConsultaCpfPage() {
                                     border: "1px solid #bbf7d0",
                                   }}
                                 >
-                                  ⚡ Evento Interno: Nossa Gente & Ultra
+                                  ⚡ Evento Interno: Barramento de Eventos do Grupo
                                 </span>
                               </div>
                               <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
@@ -15621,7 +15626,7 @@ export default function ConsultaCpfPage() {
                                 fontWeight: 600,
                               }}
                             >
-                              UISA Biorrefinaria (04.421.173/0001-83)
+                              Empresa Fictícia Biorrefinaria (04.421.173/0001-83)
                             </button>
                           </div>
 
@@ -16095,7 +16100,7 @@ export default function ConsultaCpfPage() {
                               Origem dos Recursos Comprovada
                             </span>
                             <strong style={{ color: "#1e293b" }}>
-                              Remuneração Salarial CLT UISA + Lucros LP Consultoria
+                              Remuneração Salarial CLT Empresa Fictícia + Lucros LP Consultoria
                             </strong>
                           </div>
                         </div>
@@ -16251,7 +16256,7 @@ export default function ConsultaCpfPage() {
                           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
                             <Zap size={16} color="#0d9488" />
                             <strong style={{ fontSize: 13, color: "#115e59", textTransform: "uppercase" }}>
-                              Trilha Notarial Auditada por Evento Interno (Nossa Gente ⇄ Ultra)
+                              Trilha Notarial Auditada por Evento Interno (Diretório Interno ⇄ Ultra)
                             </strong>
                             <span
                               style={{
@@ -16269,7 +16274,7 @@ export default function ConsultaCpfPage() {
                           <p style={{ margin: 0, fontSize: 12, color: "#134e4a", lineHeight: 1.4 }}>
                             Toda emissão de parecer do DPO, homologação de consentimento LGPD e verificação de outorga
                             são transmitidas em tempo real como evento canônico imutável entre a Governança Corporativa
-                            (Nossa Gente / UISA) e a Ultra Construtora.
+                            (Diretório Interno / Empresa Fictícia) e a Ultra Construtora.
                           </p>
                         </div>
                       </div>
@@ -17715,7 +17720,7 @@ export default function ConsultaCpfPage() {
               }}
             >
               <span style={{ fontSize: 11, color: "#64748b" }}>
-                Sincronização direta via Barramento de Eventos Internos (Nossa Gente ⇄ Ultra)
+                Sincronização direta via Barramento de Eventos Internos (Diretório Interno ⇄ Ultra)
               </span>
               <div style={{ display: "flex", gap: 10 }}>
                 <button
@@ -18579,7 +18584,7 @@ export default function ConsultaCpfPage() {
                 </span>
               </div>
               <div style={{ textAlign: "center", borderTop: "1px solid #94a3b8", paddingTop: 8 }}>
-                <strong style={{ fontSize: 11, color: "#0f172a", display: "block" }}>RODRIGO RIBEIRO GONÇALVES</strong>
+                <strong style={{ fontSize: 11, color: "#0f172a", display: "block" }}>RODRIGO FICTÍCIO TESTE</strong>
                 <span style={{ fontSize: 10, color: "#64748b" }}>
                   CRECI J 6949 · Responsável Técnico / Direção Geral Casa Nova
                 </span>

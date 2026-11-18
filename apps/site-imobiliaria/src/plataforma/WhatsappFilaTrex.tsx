@@ -126,7 +126,7 @@ export function WhatsappFilaTrex() {
       "x-portal-request": "1",
     };
     if (token) {
-      authHeaders["authorization"] = `Bearer ${token}`;
+      authHeaders.authorization = `Bearer ${token}`;
     }
     try {
       const res = await fetch("/api/gestao-portal/atendimento/whatsapp/conversas", {
@@ -778,7 +778,7 @@ export function WhatsappFilaTrex() {
                         timeStyle: "short",
                       })}
                     </strong>
-                    {item.handoffRequestedAt && !isNaN(new Date(item.handoffRequestedAt).getTime()) && (
+                    {item.handoffRequestedAt && !Number.isNaN(new Date(item.handoffRequestedAt).getTime()) && (
                       <>
                         {" "}
                         · Esperando:{" "}
@@ -2126,8 +2126,8 @@ export function WhatsappFilaTrex() {
             >
               <div>
                 <div style={{ fontSize: "11px", color: "#94a3b8" }}>TITULAR QUALIFICADO & HOMOLOGADO</div>
-                <strong style={{ fontSize: "14px", color: "#34d399" }}>RODRIGO RIBEIRO GONÇALVES</strong>
-                <span style={{ fontSize: "11px", color: "#cbd5e1", marginLeft: "8px" }}>(049.382.711-09)</span>
+                <strong style={{ fontSize: "14px", color: "#34d399" }}>RODRIGO FICTÍCIO TESTE</strong>
+                <span style={{ fontSize: "11px", color: "#cbd5e1", marginLeft: "8px" }}>(000.000.004-34)</span>
               </div>
               <div style={{ textAlign: "right" }}>
                 <span
@@ -2233,7 +2233,7 @@ export function WhatsappFilaTrex() {
                     • <strong>Vênia Conjugal (Art. 1.647 CC):</strong> Obrigatória para alienação
                   </div>
                   <div>
-                    • <strong>Cônjuge:</strong> Joise Cristiane Angelotti Gonçalves (049.100.531-82)
+                    • <strong>Cônjuge:</strong> Joise Fictícia Teste (000.000.003-53)
                   </div>
                   <div>
                     • <strong>Pacto Antenupcial:</strong> 2º Ofício de Notas TGA (Livro 3-D)
@@ -2394,8 +2394,8 @@ CNPJ/MF sob o nº 22.891.442/0001-90, com sede em Tangará da Serra/MT, neste at
 por seu Responsável Técnico Rodrigo Gonçalves (CRECI J 6949).
 
 2. LOCATÁRIO(A) E CÔNJUGE (OUTORGA CONJUGAL - ART. 1.647 DO CÓDIGO CIVIL):
-Cauã Rafael Angelotti Gonçalves, brasileiro, casado em comunhão parcial de bens, gestor comercial,
-portador do RG nº 18.492.031-8 SSP/MT e inscrito no CPF/MF sob o nº 069.887.226-61, e sua cônjuge
+Cauã Fictício Teste, brasileiro, casado em comunhão parcial de bens, gestor comercial,
+portador do RG nº 18.492.031-8 SSP/MT e inscrito no CPF/MF sob o nº 000.000.002-72, e sua cônjuge
 Mariana Silva Gonçalves, inscrita no CPF sob nº 042.719.831-40 (outorga marital/uxória prestada),
 ambos residentes e domiciliados na Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT.
 

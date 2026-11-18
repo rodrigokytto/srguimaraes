@@ -1,8 +1,6 @@
 import { Building2, Download, FileCheck, HardHat, Play, Sparkles, Truck, Video } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
-import { CentralAlertasAtivosWahaPanel } from "./CentralAlertasAtivosWahaPanel";
 
 interface ProjetoSketchup {
   id: string;
@@ -36,8 +34,8 @@ export function SketchupVideoConstrutora() {
   const [videoFinal, setVideoFinal] = useState<any>(null);
 
   // Suprimentos DIFAL MT
-  const [fornecedorCnpj, setFornecedorCnpj] = useState("03.221.849/0001-33");
-  const [estadoOrigem, setEstadoOrigem] = useState<"SP" | "PR" | "SC" | "MG" | "MT">("SP");
+  const [fornecedorCnpj, setFornecedorCnpj] = useState("00.000.000/0001-00");
+  const [estadoOrigem, setEstadoOrigem] = useState<string>("SP");
   const [valorMercadoria, setValorMercadoria] = useState(120000);
   const [pesoToneladas, setPesoToneladas] = useState(18);
   const [resultadoTributario, setResultadoTributario] = useState<any>(null);
@@ -111,7 +109,7 @@ export function SketchupVideoConstrutora() {
         }),
       });
       const data = await res.json();
-      if (data.ok) {
+      if (data.ok || data.tributarioSefazMt) {
         setResultadoTributario(data);
       }
     } catch (err) {
@@ -143,11 +141,6 @@ export function SketchupVideoConstrutora() {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
-      <BarraNavegacaoRapidaModulos360 tituloModulo="SketchUp 3D, DIFAL SEFAZ-MT & Índices SINAPI" />
-      <CentralAlertasAtivosWahaPanel
-        categoriaFoco="OSCILACAO_INCC_SINAPI_COMMODITIES"
-        tituloCustom="Sentinela WhatsApp (Casito/WAHA) — Oscilações Críticas do INCC, CUB-MT, SINAPI & Insumos"
-      />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1

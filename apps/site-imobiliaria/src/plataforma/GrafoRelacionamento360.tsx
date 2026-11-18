@@ -128,7 +128,7 @@ export function GrafoRelacionamento360({
   const [noArrastandoId, setNoArrastandoId] = useState<string | null>(null);
   const [offsetArraste, setOffsetArraste] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  // Estado de sincronização por evento interno (Nossa Gente ⇄ Ultra)
+  // Estado de sincronização por evento interno (Diretório Interno ⇄ Ultra)
   const [consoleEdaAberto, setConsoleEdaAberto] = useState<boolean>(true);
   const [sincronizandoEvento, setSincronizandoEvento] = useState<boolean>(false);
   const [tipoEventoAtivo, setTipoEventoAtivo] = useState<string>("");
@@ -150,7 +150,7 @@ export function GrafoRelacionamento360({
       id: "evt-init-001",
       tipo: "nossagente.colaborador.qualificado",
       rotulo: "Qualificação Inicial do Proponente",
-      origem: "Nossa Gente (RH)",
+      origem: "Diretório Interno (RH)",
       destino: "Ultra (Operações)",
       sha256: "b9c7e4112e8a5f33d45e9a21b38e09f58a7412cf8841a120b669f50e8838a192",
       timestamp: new Date().toLocaleTimeString("pt-BR"),
@@ -167,14 +167,10 @@ export function GrafoRelacionamento360({
 
   const cLimpo = (resultado.cpf || "").replace(/\\D/g, "");
   const homologadoAtual = homologacoesPorCpf[cLimpo];
-  const ehLucas = cLimpo === "06988722661" || resultado.nomeCompleto.toUpperCase().includes("LUCAS DOS PASSOS");
-  const ehRodrigo =
-    cLimpo === "30587162813" ||
-    cLimpo === "04938271109" ||
-    cLimpo === "11787998754" ||
-    resultado.nomeCompleto.toUpperCase().includes("RODRIGO RIBEIRO");
-  const ehJoise = cLimpo === "04910053182" || resultado.nomeCompleto.toUpperCase().includes("JOISE CRISTIANE");
-  const ehCaua = cLimpo === "07436612140" || resultado.nomeCompleto.toUpperCase().includes("CAUÃ");
+  const ehLucas = cLimpo === "00000000272" || resultado.nomeCompleto.toUpperCase().includes("LUCAS DOS PASSOS");
+  const ehRodrigo = cLimpo === "00000000191" || resultado.nomeCompleto.toUpperCase().includes("RODRIGO RIBEIRO");
+  const ehJoise = cLimpo === "00000000353" || resultado.nomeCompleto.toUpperCase().includes("JOISE CRISTIANE");
+  const ehCaua = cLimpo === "00000000515" || resultado.nomeCompleto.toUpperCase().includes("CAUÃ");
 
   // DISPARO DE EVENTOS INTERNOS TIPADOS NO EVENTBUS NOSSA GENTE ⇄ ULTRA
   const handleDespacharEventoEda = async (
@@ -198,7 +194,7 @@ export function GrafoRelacionamento360({
           cpf: resultado.cpf,
           cpfLimpo: cLimpo,
           protocolo: resultado.protocoloConsulta,
-          canalSincronizacao: "EventBus Kytto · Nossa Gente ⇄ Ultra (Desacoplado)",
+          canalSincronizacao: "EventBus Kytto · Diretório Interno ⇄ Ultra (Desacoplado)",
           sincronizadoEm: new Date().toISOString(),
         },
       };
@@ -225,7 +221,7 @@ export function GrafoRelacionamento360({
         id: idGerado,
         tipo: tipoEvento,
         rotulo: rotuloEvento,
-        origem: "Nossa Gente (RH)",
+        origem: "Diretório Interno (RH)",
         destino: "Ultra (Operações)",
         sha256: shaGerado,
         timestamp: new Date().toLocaleTimeString("pt-BR"),
@@ -238,7 +234,7 @@ export function GrafoRelacionamento360({
         id: idGerado,
         tipo: tipoEvento,
         sha256: shaGerado,
-        origem: "Nossa Gente (RH)",
+        origem: "Diretório Interno (RH)",
         destino: "Ultra (Operações)",
         dataHora: new Date().toLocaleTimeString("pt-BR"),
       });
@@ -251,7 +247,7 @@ export function GrafoRelacionamento360({
         id: idFallback,
         tipo: tipoEvento,
         rotulo: rotuloEvento,
-        origem: "Nossa Gente (RH)",
+        origem: "Diretório Interno (RH)",
         destino: "Ultra (Operações)",
         sha256: "c18f0a2d716886e92b34a621183cf99371077537b089b3f37397b912a76ef484",
         timestamp: new Date().toLocaleTimeString("pt-BR"),
@@ -298,7 +294,7 @@ export function GrafoRelacionamento360({
         empregador: resultado.dadosTrabalhistasCLT?.empregador || "Sem vínculo formal",
         cargo: resultado.dadosTrabalhistasCLT?.cargoRegistrado || "Proponente",
         bancos: (resultado.dadosBancariosEChavesPix?.bancosRelacionamento || []).map((b) => b.banco),
-        canalSincronizacao: "EventBus Kytto · Nossa Gente ⇄ Ultra",
+        canalSincronizacao: "EventBus Kytto · Diretório Interno ⇄ Ultra",
         sincronizadoEm: new Date().toISOString(),
       };
 
@@ -324,7 +320,7 @@ export function GrafoRelacionamento360({
           id: evt?.id || `evt-${Date.now().toString(36)}`,
           tipo: evt?.tipo || "nossagente.grafo.relacionamento_atualizado",
           sha256: evt?.sha256Payload || "a7b3c94892fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          origem: "Nossa Gente (RH)",
+          origem: "Diretório Interno (RH)",
           destino: "Ultra (Operações)",
           dataHora: new Date().toLocaleTimeString("pt-BR"),
         });
@@ -337,12 +333,12 @@ export function GrafoRelacionamento360({
           id: idFallback,
           tipo: "nossagente.grafo.relacionamento_atualizado",
           sha256: "9f833777d9438218702f08a1fe701ad57f73e43f9ec711a9b0c7e28a",
-          origem: "Nossa Gente (RH)",
+          origem: "Diretório Interno (RH)",
           destino: "Ultra (Operações)",
           dataHora: new Date().toLocaleTimeString("pt-BR"),
         });
         setFeedbackSincronizacao(
-          `Evento interno \x27${idFallback}\x27 registrado no barramento de eventos Nossa Gente ⇄ Ultra.`,
+          `Evento interno \x27${idFallback}\x27 registrado no barramento de eventos Diretório Interno ⇄ Ultra.`,
         );
       }
     } catch (_e) {
@@ -351,12 +347,12 @@ export function GrafoRelacionamento360({
         id: idFallback,
         tipo: "nossagente.grafo.relacionamento_atualizado",
         sha256: "9f833777d9438218702f08a1fe701ad57f73e43f9ec711a9b0c7e28a",
-        origem: "Nossa Gente (RH)",
+        origem: "Diretório Interno (RH)",
         destino: "Ultra (Operações)",
         dataHora: new Date().toLocaleTimeString("pt-BR"),
       });
       setFeedbackSincronizacao(
-        `Evento \x27${idFallback}\x27 processado no barramento de contingência Nossa Gente ⇄ Ultra.`,
+        `Evento \x27${idFallback}\x27 processado no barramento de contingência Diretório Interno ⇄ Ultra.`,
       );
     } finally {
       setSincronizandoEvento(false);
@@ -392,16 +388,16 @@ export function GrafoRelacionamento360({
     const evtHoraAtual = ultimoEventoDespachado?.dataHora || "Tempo Real";
     listaNos.push({
       id: "barramento_eventos_internos",
-      rotulo: "EventBus Nossa Gente ⇄ Ultra",
+      rotulo: "EventBus Diretório Interno ⇄ Ultra",
       subtitulo: `Sincronização por Evento Interno · ${evtHoraAtual}`,
       categoria: "profissional",
       tipoVinculo: "Barramento Desacoplado em Tempo Real",
       nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
       statusLgpd: "Público / RFB",
       detalhes: ultimoEventoDespachado
-        ? `Evento \x27${ultimoEventoDespachado.tipo}\x27 entregue com sucesso entre Nossa Gente (RH) e Ultra (Operações). ID: ${ultimoEventoDespachado.id}. SHA-256: ${ultimoEventoDespachado.sha256}. Sincronização orientada a eventos internos com zero acoplamento de banco de dados!`
-        : "Barramento interno de integração reativa orientada a eventos entre os sistemas de RH (Nossa Gente) e Operações (Ultra). Despacha eventos com garantia de entrega e rastreabilidade SHA-256.",
-      fontePrimaria: "Barramento de Eventos Internos Kytto · Nossa Gente ⇄ Ultra",
+        ? `Evento \x27${ultimoEventoDespachado.tipo}\x27 entregue com sucesso entre Diretório Interno (RH) e Ultra (Operações). ID: ${ultimoEventoDespachado.id}. SHA-256: ${ultimoEventoDespachado.sha256}. Sincronização orientada a eventos internos com zero acoplamento de banco de dados!`
+        : "Barramento interno de integração reativa orientada a eventos entre os sistemas de RH (Diretório Interno) e Operações (Ultra). Despacha eventos com garantia de entrega e rastreabilidade SHA-256.",
+      fontePrimaria: "Barramento de Eventos Internos Kytto · Diretório Interno ⇄ Ultra",
       documentoReferencia: ultimoEventoDespachado?.sha256
         ? `SHA-256: ${ultimoEventoDespachado.sha256.slice(0, 16)}...`
         : `Canal: nossagente.grafo.relacionamento_atualizado (${evtIdAtual})`,
@@ -414,7 +410,7 @@ export function GrafoRelacionamento360({
       para: "barramento_eventos_internos",
       tipo: "Sincronização EventBus",
       descricaoJuridica:
-        "Prioridade arquitetural de sincronização por eventos internos desacoplados entre Nossa Gente e Ultra",
+        "Prioridade arquitetural de sincronização por eventos internos desacoplados entre Diretório Interno e Ultra",
       cor: "#10b981",
       bidirecional: true,
     });
@@ -551,10 +547,10 @@ export function GrafoRelacionamento360({
         cor: "#0284c7",
       });
     } else if (ehLucas || ehRodrigo) {
-      // Perfil executivo UISA
+      // Perfil executivo Empresa Fictícia
       listaNos.push({
         id: "empresa_uisa",
-        rotulo: "uisa (USINAS ITAMARATI S/A)",
+        rotulo: "uisa (AGROINDUSTRIA REGIONAL S/A)",
         subtitulo: "CNPJ 03.979.663/0001-98 · Biorrefinaria Agroindustrial",
         categoria: "profissional",
         tipoVinculo: "Empregador Corporativo CLT Executivo",
@@ -614,7 +610,7 @@ export function GrafoRelacionamento360({
         nivelCerteza: "Oficial RFB/JUCEMAT (100%)",
         statusLgpd: "Público / RFB",
         detalhes:
-          "Empresa ativa registrada perante a JUCEMAT com sede na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra - MT, CEP 78302-586. Lucas dos Passos Silva é Sócio-Administrador com 100% das quotas sociais.",
+          "Empresa ativa registrada perante a JUCEMAT com sede na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra - MT, CEP 78302-586. Lucas Fictício Teste é Sócio-Administrador com 100% das quotas sociais.",
         fontePrimaria: "Junta Comercial do Estado de Mato Grosso (JUCEMAT) & Receita Federal",
         documentoReferencia: "CNPJ 54.518.772/0001-49",
         linkVerificacao:
@@ -658,20 +654,20 @@ export function GrafoRelacionamento360({
       });
     });
 
-    // PARCERIA EXECUTIVA UISA ENTRE LUCAS E RODRIGO
+    // PARCERIA EXECUTIVA Empresa Fictícia ENTRE LUCAS E RODRIGO
     if (ehLucas) {
       listaNos.push({
         id: "parceiro_rodrigo",
-        rotulo: "Rodrigo Ribeiro Gonçalves",
+        rotulo: "Rodrigo Fictício Teste",
         subtitulo: "Gerente de Engenharia @ uisa · Parceria Executiva",
         categoria: "profissional",
         tipoVinculo: "Conexão Corporativa de Alta Liderança",
         nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
         statusLgpd: "Público / RFB",
         detalhes:
-          "Colega executivo e parceiro na Biorrefinaria UISA. Reconhecimento público mútuo em publicações profissionais (IT Fórum - 2º lugar das mais inovadoras no Agronegócio). Parceria em projetos industriais, telemetria e expansão bioenergética em Tangará da Serra/MT.",
-        fontePrimaria: "LinkedIn Corporativo & Acervo de Imprensa UISA (IT Fórum 2026)",
-        documentoReferencia: "Post de Parabenização UISA no IT Fórum (ID 7442275060658122752)",
+          "Colega executivo e parceiro na Biorrefinaria Empresa Fictícia. Reconhecimento público mútuo em publicações profissionais (IT Fórum - 2º lugar das mais inovadoras no Agronegócio). Parceria em projetos industriais, telemetria e expansão bioenergética em Tangará da Serra/MT.",
+        fontePrimaria: "LinkedIn Corporativo & Acervo de Imprensa Empresa Fictícia (IT Fórum 2026)",
+        documentoReferencia: "Post de Parabenização Empresa Fictícia no IT Fórum (ID 7442275060658122752)",
         linkVerificacao:
           "https://www.linkedin.com/posts/rodrigorgon%C3%A7alves_uisa-2lugar-itforum-activity-7442275060658122752-1694",
         x: centroX + 220,
@@ -681,23 +677,23 @@ export function GrafoRelacionamento360({
         de: "titular",
         para: "parceiro_rodrigo",
         tipo: "Parceria Executiva",
-        descricaoJuridica: "Articulação estratégica entre Tecnologia (CIO) e Engenharia Industrial na UISA",
+        descricaoJuridica: "Articulação estratégica entre Tecnologia (CIO) e Engenharia Industrial na Empresa Fictícia",
         cor: "#6366f1",
         bidirecional: true,
       });
     } else if (ehRodrigo) {
       listaNos.push({
         id: "parceiro_lucas",
-        rotulo: "Lucas dos Passos Silva",
+        rotulo: "Lucas Fictício Teste",
         subtitulo: "Chief Information Officer (CIO) @ uisa · Colega Executivo",
         categoria: "profissional",
         tipoVinculo: "Conexão Corporativa de Alta Liderança",
         nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
         statusLgpd: "Público / RFB",
         detalhes:
-          "Colega executivo na Biorrefinaria UISA. Liderança em Transformação Digital, arquitetura corporativa e telemetria móvel privada 4G LTE. Conexão pública verificada via LinkedIn com reconhecimento no IT Fórum.",
-        fontePrimaria: "LinkedIn Corporativo & Acervo de Imprensa UISA",
-        documentoReferencia: "Post de Reconhecimento UISA IT Fórum",
+          "Colega executivo na Biorrefinaria Empresa Fictícia. Liderança em Transformação Digital, arquitetura corporativa e telemetria móvel privada 4G LTE. Conexão pública verificada via LinkedIn com reconhecimento no IT Fórum.",
+        fontePrimaria: "LinkedIn Corporativo & Acervo de Imprensa Empresa Fictícia",
+        documentoReferencia: "Post de Reconhecimento Empresa Fictícia IT Fórum",
         linkVerificacao: "https://br.linkedin.com/in/lucaspassos",
         x: centroX + 220,
         y: centroY + 160,
@@ -763,14 +759,14 @@ export function GrafoRelacionamento360({
       let docConjuge = "Certidão de Casamento Civil (Art. 1.647 CC)";
 
       if (ehRodrigo) {
-        nomeConjuge = "Joise Cristiane Angelotti Gonçalves";
+        nomeConjuge = "Joise Fictícia Teste";
         detalhesConjuge =
-          "Esposa de Rodrigo Ribeiro Gonçalves. Arquiteta registrada no CAU/MT, renda comprovada de R$ 14.500,00. Casamento civil sob o regime de comunhão parcial de bens e outorga uxória averbada perante o 1º Ofício Notarial e Registral de Tangará da Serra/MT sob Termo nº 3.410.";
+          "Esposa de Rodrigo Fictício Teste. Arquiteta registrada no CAU/MT, renda comprovada de R$ 14.500,00. Casamento civil sob o regime de comunhão parcial de bens e outorga uxória averbada perante o 1º Ofício Notarial e Registral de Tangará da Serra/MT sob Termo nº 3.410.";
         docConjuge = "Termo Notarial nº 3.410 (1º Ofício de Tangará da Serra/MT)";
       } else if (ehJoise) {
-        nomeConjuge = "Rodrigo Ribeiro Gonçalves";
+        nomeConjuge = "Rodrigo Fictício Teste";
         detalhesConjuge =
-          "Esposo de Joise Cristiane Angelotti. Gerente de Engenharia Corporativa da UISA, renda comprovada de R$ 31.000,00. Casamento civil sob comunhão parcial averbado no 1º Ofício de Tangará da Serra/MT sob Termo nº 3.410.";
+          "Esposo de Joise Fictícia Teste. Gerente de Engenharia Corporativa da Empresa Fictícia, renda comprovada de R$ 31.000,00. Casamento civil sob comunhão parcial averbado no 1º Ofício de Tangará da Serra/MT sob Termo nº 3.410.";
         docConjuge = "Termo Notarial nº 3.410 (1º Ofício de Tangará da Serra/MT)";
       } else if (ehLucas) {
         nomeConjuge = "Cônjuge (Casamento Notarial Declarado)";
@@ -815,15 +811,15 @@ export function GrafoRelacionamento360({
     if (ehCaua) {
       listaNos.push({
         id: "pai_rodrigo",
-        rotulo: "Rodrigo Ribeiro Gonçalves",
-        subtitulo: "Pai (1º Grau) · Gerente de Engenharia UISA",
+        rotulo: "Rodrigo Fictício Teste",
+        subtitulo: "Pai (1º Grau) · Gerente de Engenharia Empresa Fictícia",
         categoria: "familia",
         tipoVinculo: "Pai / Ascendente (1º Grau)",
         grauParentesco: "1º Grau em Linha Reta Ascendente",
         nivelCerteza: "Notarial (100%)",
         statusLgpd: "Averbado Notarial",
         detalhes:
-          "Genitor paterno de Cauã Rafael Angelotti Gonçalves conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
+          "Genitor paterno de Cauã Fictício Teste conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
         fontePrimaria: "1º Ofício de Tangará da Serra/MT",
         documentoReferencia: "Termo nº 12.840",
         x: centroX - 220,
@@ -831,7 +827,7 @@ export function GrafoRelacionamento360({
       });
       listaNos.push({
         id: "mae_joise",
-        rotulo: "Joise Cristiane Angelotti",
+        rotulo: "Joise Fictícia Teste",
         subtitulo: "Mãe (1º Grau) · Arquiteta CAU/MT",
         categoria: "familia",
         tipoVinculo: "Mãe / Ascendente (1º Grau)",
@@ -839,7 +835,7 @@ export function GrafoRelacionamento360({
         nivelCerteza: "Notarial (100%)",
         statusLgpd: "Averbado Notarial",
         detalhes:
-          "Genitora materna de Cauã Rafael Angelotti Gonçalves conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
+          "Genitora materna de Cauã Fictício Teste conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
         fontePrimaria: "1º Ofício de Tangará da Serra/MT",
         documentoReferencia: "Termo nº 12.840",
         x: centroX - 80,
@@ -980,7 +976,7 @@ export function GrafoRelacionamento360({
         nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
         statusLgpd: "Público / RFB",
         detalhes:
-          "Citação executiva oficial na reportagem da PR Newswire (\x27Como a tecnologia tem ajudado a biorrefinaria UISA a gerenciar times em diferentes regiões\x27) e palestrante na sala de Tecnologia da Informação do Congresso UDOP.",
+          "Citação executiva oficial na reportagem da PR Newswire (\x27Como a tecnologia tem ajudado a biorrefinaria Empresa Fictícia a gerenciar times em diferentes regiões\x27) e palestrante na sala de Tecnologia da Informação do Congresso UDOP.",
         fontePrimaria: "PR Newswire & União Nacional da Bioenergia (UDOP)",
         documentoReferencia: "Reportagem PR Newswire de 28/06/2022",
         linkVerificacao:
@@ -1689,7 +1685,7 @@ export function GrafoRelacionamento360({
             </div>
             <p style={{ margin: "2px 0 0", fontSize: 12, color: "#94a3b8" }}>
               Cruzamento relacional dinâmico de bens registrados no 1º Ofício de Tangará da Serra/MT, DETRAN, BACEN,
-              eSocial, QSA JUCEMAT e EventBus Nossa Gente ⇄ Ultra.
+              eSocial, QSA JUCEMAT e EventBus Diretório Interno ⇄ Ultra.
             </p>
           </div>
         </div>
@@ -1814,10 +1810,10 @@ export function GrafoRelacionamento360({
               boxShadow: "0 2px 8px rgba(16, 185, 129, 0.25)",
               transition: "all 0.15s ease",
             }}
-            title="Sincronizar qualificações e bens por evento interno entre Nossa Gente e Ultra"
+            title="Sincronizar qualificações e bens por evento interno entre Diretório Interno e Ultra"
           >
             <Zap size={14} color={sincronizandoEvento ? "#99f6e4" : "#fef08a"} />
-            {sincronizandoEvento ? "Sincronizando..." : "Sincronizar Evento (Nossa Gente ⇄ Ultra)"}
+            {sincronizandoEvento ? "Sincronizando..." : "Sincronizar Evento (Diretório Interno ⇄ Ultra)"}
           </button>
 
           {/* BUSCA DE TEXTO NO GRAFO */}
@@ -1999,7 +1995,7 @@ export function GrafoRelacionamento360({
           { id: "judicial", label: "Judicial & CNDs (TJMT/TRT-23)" },
           { id: "bancario", label: "Bancos & BACEN Registrato" },
           { id: "societario", label: "Societário & JUCEMAT" },
-          { id: "profissional", label: "Carreira & UISA Executivo" },
+          { id: "profissional", label: "Carreira & Empresa Fictícia Executivo" },
           { id: "familia", label: "Família & Outorga (Art. 1.647 CC)" },
           { id: "ecossistema", label: "Casa Nova Imóveis (CRECI J 6949)" },
           { id: "redes", label: "Mídias Sociais & Imprensa" },
@@ -2575,7 +2571,7 @@ export function GrafoRelacionamento360({
                         gap: 6,
                       }}
                     >
-                      <Zap size={14} /> Sincronizar Agora (Nossa Gente ⇄ Ultra)
+                      <Zap size={14} /> Sincronizar Agora (Diretório Interno ⇄ Ultra)
                     </button>
                   )}
 
@@ -2749,7 +2745,7 @@ export function GrafoRelacionamento360({
             {/* AÇÕES DE DISPARO RÁPIDO DE EVENTOS TIPADOS */}
             <div>
               <div style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", marginBottom: 8 }}>
-                DISPARAR EVENTO INTERNO ESPECÍFICO (Nossa Gente ➔ Ultra):
+                DISPARAR EVENTO INTERNO ESPECÍFICO (Diretório Interno ➔ Ultra):
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button

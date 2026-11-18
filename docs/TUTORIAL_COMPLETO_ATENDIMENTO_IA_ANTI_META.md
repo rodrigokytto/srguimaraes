@@ -115,7 +115,7 @@ O motor **CasitoBrainOrchestrator** atua como o cérebro central do atendimento,
 - Exige outorga uxória/marital para cônjuges casados sob Comunhão Parcial ou Universal de Bens.
 - Esclarece sobre a dispensa de anuência no regime de Separação Total de Bens com pacto antenupcial registrado.
 
-### 5. ERP de Obras & Construtora (Nossa Gente & Ultra)
+### 5. ERP de Obras & Construtora (Barramento de Eventos do Grupo)
 - Detalha os boletins de medição física quinzenais no canteiro.
 - Explica o controle de retenção de caução técnica de **5%** para garantia pós-obra e conformidade técnica.
 
@@ -143,13 +143,13 @@ O painel administrativo em `/plataforma/atendimento` disponibiliza duas formas o
 
 ### Procedimento B: Pareamento por Código Numérico de 8 Dígitos
 1. No mesmo card, localize a seção **"Ou conectar digitando código de 8 dígitos no celular"**.
-2. Digite o número do aparelho com DDD (ex: `014997462929` ou `65996604681`).
+2. Digite o número do aparelho com DDD (ex: `065900000001` ou `65996604681`).
 3. Clique em **"Gerar Código"**.
 4. O servidor WAHA gerará um código alfanumérico seguro (ex: `K7X9-2M4P`).
 5. No WhatsApp do celular, selecione **Conectar com número de telefone**, digite o código exibido e confirme.
 
 ### Teste de Disparo Protegido
-1. No card **"Disparo com Proteção Anti-Meta Ativa"**, insira o número de destino (ex: `014997462929`).
+1. No card **"Disparo com Proteção Anti-Meta Ativa"**, insira o número de destino (ex: `065900000001`).
 2. Digite ou personalize o texto da mensagem.
 3. Clique em **"Enviar Mensagem com Proteção Anti-Meta"**.
 4. O sistema executará o jitter de digitação humana e despachará a mensagem através da melhor rota disponível.

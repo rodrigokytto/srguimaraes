@@ -311,7 +311,7 @@ ${texto}`;
       {
         codigo: "GP-01",
         titulo: "Identificação e Qualificação Completa das Partes",
-        conteudo: `CONTRATANTE: CONSTRUTORA CASA NOVA IMÓVEIS LTDA. (Construtora Casa Nova & Casanova Imóveis), pessoa jurídica de direito privado, inscrita no CNPJ sob o nº 03.456.789/0001-88, com sede administrativa na Avenida Brasil, Centro, Tangará da Serra - MT, neste ato representada por seu Diretor Executivo de Tecnologia e Inovação, RODRIGO RIBEIRO GONÇALVES, portador do CPF nº 389.***.***-04.
+        conteudo: `CONTRATANTE: CONSTRUTORA CASA NOVA IMÓVEIS LTDA. (Construtora Casa Nova & Casanova Imóveis), pessoa jurídica de direito privado, inscrita no CNPJ sob o nº 03.456.789/0001-88, com sede administrativa na Avenida Brasil, Centro, Tangará da Serra - MT, neste ato representada por seu Diretor Executivo de Tecnologia e Inovação, RODRIGO FICTÍCIO TESTE, portador do CPF nº 389.***.***-04.
 CONTRATADA: ${params.fornecedorNome}, inscrita no CNPJ nº ${params.fornecedorCnpj}, com sede em ${params.fornecedorEndereco}, doravante denominada simplesmente CONTRATADA.`,
       },
       {

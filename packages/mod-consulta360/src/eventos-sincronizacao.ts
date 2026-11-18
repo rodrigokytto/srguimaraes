@@ -59,7 +59,7 @@ export type TratadorEventoInterno = (evento: EventoInternoPlataforma) => Promise
 
 /**
  * Barramento Corporativo de Sincronização por Evento Interno
- * Comunicação direta e atômica entre os sistemas Nossa Gente e Ultra Construtora
+ * Comunicação direta e atômica entre os sistemas Diretório Interno e Ultra Construtora
  */
 export class BarramentoSincronizacaoInterna {
   private emissor = new EventEmitter();

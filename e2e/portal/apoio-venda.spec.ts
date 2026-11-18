@@ -110,7 +110,7 @@ test("apoio à venda registra e retira declaração sem mostrar procedência té
   await page.getByRole("button", { name: "Conferir complemento do perfil", exact: true }).click();
   const painel = page.getByRole("region", { name: "Conferência de complemento do perfil" });
   await expect(painel.getByRole("heading", { name: "Apoio à venda", exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(painel).not.toContainText(/UISA|uisa_gt|BrasilAPI|Receita Federal|código IBGE/);
+  await expect(painel).not.toContainText(/Empresa Fictícia|uisa_gt|BrasilAPI|Receita Federal|código IBGE/);
   const texto = "Quer casa térrea com jardim para os cachorros";
   await painel.getByLabel("O que ele contou").fill(texto);
   await painel.getByRole("button", { name: "Registrar preferência", exact: true }).click();

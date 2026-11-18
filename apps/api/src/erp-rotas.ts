@@ -236,7 +236,7 @@ const lancamentosMemoria: LancamentoRegistro[] = [
     dataCompetencia: "2026-11-01",
     status: "pendente",
     meioPagamento: "transferencia",
-    contraparteNome: "Dr. Roberto Silveira e Construtora",
+    contraparteNome: "Titular Fictício Roberto Silveira e Construtora",
     documento: "CONTR-882",
     origem: "imobiliaria",
     natureza: "receber",
@@ -1762,7 +1762,7 @@ export async function registrarErp(app: FastifyInstance) {
 
   app.post("/api/admin/fechamento-diario/caixas/:id/reabrir", async (req: FastifyRequest, reply: FastifyReply) => {
     const { id } = req.params as { id: string };
-    const body = (req.body as any) || {};
+    const _body = (req.body as any) || {};
     const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
     if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
 
@@ -2972,7 +2972,7 @@ export async function registrarErp(app: FastifyInstance) {
       valorOriginal: 14500.0,
       dataVencimento: "2026-11-20",
       status: "emitido",
-      codigoBarras: "74891100000014500002600000452100012345678901",
+      codigoBarras: "74891100000014500002600000452100000000014061",
       chavePixCopiaCola:
         "00020126580014BR.GOV.BCB.PIX0136d8123-sicredi-hybrid-pix-4521520400005303986540814500.005802BR5925GRUPO CASA NOVA IMOVEIS6016TANGARA DA SERRA62070503***63047FA1",
     },
@@ -3561,7 +3561,7 @@ export async function registrarErp(app: FastifyInstance) {
       "|0000|020|0|01112026|30112026|GRUPO CASA NOVA MATERIAIS LTDA|08058100000181||MT|135678901|5107958|||A|1|",
       "|0001|0|",
       "|0005|CASA NOVA RESOLVE|78300000|AV BRASIL|1200||CENTRO|6533112200||sac@kytto.com.br|",
-      "|0100|MARCOS VINICIUS CONTABILIDADE|01234567890|012345|01234567000189|78300000|RUA VINTE E SEIS|450||CENTRO|6533221100||contato@contabilmt.com.br|5107958|",
+      "|0100|MARCOS VINICIUS CONTABILIDADE|00000001406|012345|01234567000189|78300000|RUA VINTE E SEIS|450||CENTRO|6533221100||contato@contabilmt.com.br|5107958|",
       "|C001|0|",
       "|C100|0|1|CLI-001|55|00|1|0000042|51261108058100000181550010000000421002|12112026|12112026|14500.00|1|0.00|0.00|14500.00|0|0.00|0.00|14500.00|2465.00|0.00|0.00|0.00|0.00|0.00|0.00|0.00|",
       "|E001|0|",
@@ -4298,7 +4298,7 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 31. Sincronização por Eventos Internos (Nossa Gente ⇄ Ultra)
+  // 31. Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra)
   // -------------------------------------------------------------------------
   const eventosInternosMemoria: Array<{
     id: string;
@@ -4632,7 +4632,7 @@ export async function registrarErp(app: FastifyInstance) {
       Number(((c.valorMedidoAcumulado / c.valorTotalContrato) * 100).toFixed(1)),
     );
 
-    // Dispara sincronização por eventos internos entre Nossa Gente e Ultra
+    // Dispara sincronização por eventos internos entre Diretório Interno e Ultra
     const payloadEvento = {
       contratoId: c.id,
       numeroContrato: c.numeroContrato,
@@ -4660,7 +4660,7 @@ export async function registrarErp(app: FastifyInstance) {
     };
     eventosInternosMemoria.unshift(eventoSinc);
 
-    // Evento reflexo para o Nossa Gente RH validar conformidade trabalhista
+    // Evento reflexo para o Diretório Interno RH validar conformidade trabalhista
     const eventoRh = {
       id: `evt-${randomUUID().slice(0, 8)}`,
       tipo: "nossagente.rh.empreitada_liberada",
@@ -4681,7 +4681,7 @@ export async function registrarErp(app: FastifyInstance) {
 
     return {
       sucesso: true,
-      mensagem: `Medição nº ${novaMedicao.numero} homologada com retenção de caução (5%). Eventos internos despachados para Ultra e Nossa Gente.`,
+      mensagem: `Medição nº ${novaMedicao.numero} homologada com retenção de caução (5%). Eventos internos despachados para Ultra e Diretório Interno.`,
       medicao: novaMedicao,
       contratoAtualizado: c,
       eventosDespachados: [eventoSinc, eventoRh],
@@ -4819,7 +4819,7 @@ export async function registrarErp(app: FastifyInstance) {
     };
     ticketsBalancaMemoria.unshift(novoTicket);
 
-    // Disparo de Evento Interno com entrega garantida para Ultra e Nossa Gente
+    // Disparo de Evento Interno com entrega garantida para Ultra e Diretório Interno
     const payloadEvento = {
       ticketId: novoTicket.id,
       numeroTicket: novoTicket.numeroTicket,
@@ -5206,7 +5206,7 @@ export async function registrarErp(app: FastifyInstance) {
         lote.status = lote.laudoAprovado ? "aprovado" : "reprovado";
       }
 
-      // Disparo de Evento Interno com entrega garantida para Ultra e Nossa Gente
+      // Disparo de Evento Interno com entrega garantida para Ultra e Diretório Interno
       const payloadEvt = {
         loteId: lote.id,
         lote: lote.lote,
@@ -5326,7 +5326,7 @@ export async function registrarErp(app: FastifyInstance) {
   </div>
   <div class="footer">
     Certificado emitido digitalmente pela Central CCO / Laboratório Tecnológico do Concreto Tangará da Serra (MT).<br>
-    Assinatura Eletrônica e Hash SHA-256 autenticados via Barramento de Eventos Internos ERP Kytto / Ultra / Nossa Gente.
+    Assinatura Eletrônica e Hash SHA-256 autenticados via Barramento de Eventos Internos ERP Kytto / Ultra / Diretório Interno.
   </div>
 </body>
 </html>`;
@@ -5478,7 +5478,7 @@ export async function registrarErp(app: FastifyInstance) {
     cam.confiancaOcr = 0.989;
     cam.atualizadoEm = new Date().toLocaleTimeString("pt-BR");
 
-    // Disparo de Evento Interno com entrega garantida para Ultra e Nossa Gente
+    // Disparo de Evento Interno com entrega garantida para Ultra e Diretório Interno
     const payloadEvt = {
       cameraId: cam.id,
       cameraNome: cam.nome,
@@ -5622,7 +5622,7 @@ export async function registrarErp(app: FastifyInstance) {
     os.status = "concluida";
     os.dataConclusao = new Date().toLocaleString("pt-BR");
 
-    // Disparo de Evento Interno com entrega garantida para Ultra e Nossa Gente
+    // Disparo de Evento Interno com entrega garantida para Ultra e Diretório Interno
     const payloadEvt = {
       osId: os.id,
       numeroOs: os.numeroOs,
@@ -5672,7 +5672,7 @@ export async function registrarErp(app: FastifyInstance) {
         deadLetterQueue: 0,
         algoritmoAssinatura: "HMAC-SHA256",
         conexoesAtivas: [
-          { sistema: "Nossa Gente RH / DP", status: "conectado", pingMs: 8 },
+          { sistema: "Diretório Interno RH / DP", status: "conectado", pingMs: 8 },
           { sistema: "Ultra Operações Canteiro", status: "conectado", pingMs: 11 },
           { sistema: "ERP Kytto CasaNossa", status: "conectado", pingMs: 1 },
         ],
@@ -5888,7 +5888,7 @@ export async function registrarErp(app: FastifyInstance) {
     if (body.cep !== undefined) emp.cep = String(body.cep).trim();
     if (body.regimeTributario !== undefined) emp.regimeTributario = String(body.regimeTributario).trim();
 
-    // Disparo de Evento Interno com garantia at-least-once (Nossa Gente ⇄ Ultra ⇄ ERP Kytto)
+    // Disparo de Evento Interno com garantia at-least-once (Diretório Interno ⇄ Ultra ⇄ ERP Kytto)
     const payloadEvt = {
       empresaId: emp.id,
       codigo: emp.codigo,
@@ -5915,7 +5915,7 @@ export async function registrarErp(app: FastifyInstance) {
 
     return {
       sucesso: true,
-      mensagem: `Dados fiscais da empresa ${emp.nomeFantasia} atualizados com sucesso (IM: ${emp.inscricaoMunicipal}, IE: ${emp.inscricaoEstadual}). Evento interno despachado para Nossa Gente e Ultra.`,
+      mensagem: `Dados fiscais da empresa ${emp.nomeFantasia} atualizados com sucesso (IM: ${emp.inscricaoMunicipal}, IE: ${emp.inscricaoEstadual}). Evento interno despachado para Diretório Interno e Ultra.`,
       empresa: emp,
       eventoDespachado: evtFiscal,
     };
@@ -6371,7 +6371,7 @@ export async function registrarErp(app: FastifyInstance) {
 
     notasFiscaisEmitidasMemoria.unshift(novaNota);
 
-    // Disparo de Evento Interno com entrega garantida para Nossa Gente (RH/DP) e Ultra (Operações)
+    // Disparo de Evento Interno com entrega garantida para Diretório Interno (RH/DP) e Ultra (Operações)
     const payloadEvt = {
       notaId: novaNota.id,
       numero: novaNota.numero,
@@ -6741,7 +6741,7 @@ export async function registrarErp(app: FastifyInstance) {
 
     notasFiscaisEmitidasMemoria.unshift(notaSalva);
 
-    // Disparo de Evento Interno com entrega garantida para Nossa Gente e Ultra
+    // Disparo de Evento Interno com entrega garantida para Diretório Interno e Ultra
     const payloadEvt = {
       nfeId: notaSalva.id,
       modelo: "55",
@@ -7863,10 +7863,10 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // DISPARO DE WHATSAPP MULTI-DESTINATÁRIOS (Cliente, Prestador de Serviço, Central TGA e Almoxarifado)
-  app.post("/api/erp/resolve/whatsapp/enviar-confirmacao-multiplos", async (req, reply) => {
+  app.post("/api/erp/resolve/whatsapp/enviar-confirmacao-multiplos", async (req, _reply) => {
     const body = (req.body as any) || {};
     const wahaUrl = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
-    const wahaKey = process.env.WAHA_API_KEY || "casanova_waha_super_secret_2026";
+    const wahaKey = process.env.WAHA_API_KEY || "";
     const wahaSessao = process.env.WAHA_SESSAO || "default";
     const horario = new Date().toLocaleString("pt-BR", { timeZone: "America/Cuiaba" });
 
@@ -7925,7 +7925,7 @@ export async function registrarErp(app: FastifyInstance) {
   // =========================================================================
   // VALIDAÇÃO INTELIGENTE DE COMPROVANTE POR IA & CONCILIAÇÃO AUTOMÁTICA
   // =========================================================================
-  app.post("/api/erp/resolve/conciliacao/validar-comprovante-ia", async (req, reply) => {
+  app.post("/api/erp/resolve/conciliacao/validar-comprovante-ia", async (req, _reply) => {
     const body = (req.body as any) || {};
     const osId = String(body.osId || "").trim();
     const numeroOs = String(body.numeroOs || "OS-2026-000").trim();
@@ -7997,7 +7997,7 @@ export async function registrarErp(app: FastifyInstance) {
 
     // 3. Notificação Automática via WhatsApp para Cliente e Equipe Técnica
     const wahaUrl = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
-    const wahaKey = process.env.WAHA_API_KEY || "casanova_waha_super_secret_2026";
+    const wahaKey = process.env.WAHA_API_KEY || "";
     const wahaSessao = process.env.WAHA_SESSAO || "default";
 
     if (clienteTelefone && clienteTelefone.length >= 10) {
@@ -8094,7 +8094,7 @@ export async function registrarErp(app: FastifyInstance) {
       nomeCompleto: "Rodrigo Gonçalves",
       cpfCnpj: "32.456.789/0001-10",
       razaoSocial: "R. Gonçalves Soluções Hidráulicas & Elétricas EIRELI",
-      whatsapp: "14997462929",
+      whatsapp: "65900000001",
       email: "rodrigo.goncalves@kytto.com.br",
       especialidades: ["Encanador & Instalações Hidráulicas (Samae)", "Instalador de Fechaduras Digitais & CFTV"],
       bairrosAtendimento: ["Toda Tangará da Serra"],
@@ -8102,7 +8102,7 @@ export async function registrarErp(app: FastifyInstance) {
       tipoVeiculo: "utilitario",
       possuiFerramentas: "completas",
       anosExperiencia: 12,
-      chavePix: "14997462929",
+      chavePix: "65900000001",
       status: "homologado_ativo",
       cadastradoEm: "15/11/2026 14:00",
     },

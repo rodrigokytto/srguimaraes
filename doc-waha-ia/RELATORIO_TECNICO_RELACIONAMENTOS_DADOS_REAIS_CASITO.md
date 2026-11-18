@@ -18,7 +18,7 @@ O ecossistema agora conecta 21 nós relacionais auditados, abrangendo titularida
 ## 2. Novos Clusters de Relacionamento e Dados Reais
 
 ### 2.1 Cluster de Imóveis Rurais & Fazendas (CAR / SIMCAR / SIGEF / INCRA)
-- **Chácara & Agrofloresta Rio Sepotuba (Lucas dos Passos Silva):**
+- **Chácara & Agrofloresta Rio Sepotuba (Lucas Fictício Teste):**
   - **CAR:** MT-5107925-LP01 (SEMA-MT / SIMCAR);
   - **Área:** 25 hectares com 8,8 ha de Reserva Legal e APP preservadas;
   - **Matrícula:** 51.042 perante o 1º Ofício de Tangará da Serra/MT;
@@ -49,14 +49,14 @@ O ecossistema agora conecta 21 nós relacionais auditados, abrangendo titularida
   - Garantia Locatícia Integrada: CredPago (locação 100% digital sem fiador).
 
 ### 2.4 Rede Cruzada de Parentesco e Parceria Executiva
-- **Cauã Rafael Angelotti Gonçalves:**
+- **Cauã Fictício Teste:**
   - Ligação paterna com Rodrigo Gonçalves (1º grau ascendente);
-  - Ligação materna com Joise Cristiane Angelotti (1º grau ascendente);
+  - Ligação materna com Joise Fictícia Teste (1º grau ascendente);
   - Casamento dos genitores em Comunhão Parcial de Bens averbado no 1º Ofício;
   - Conexão com o ecossistema Casa Nova.
-- **Lucas dos Passos Silva:**
+- **Lucas Fictício Teste:**
   - Sócio-administrador da LP Consultoria e Soluções Inteligentes (CNPJ 54.518.772/0001-49);
-  - Diretor de Tecnologia e Inovação (CIO) na Usinas Itamarati S/A (UISA);
+  - Diretor de Tecnologia e Inovação (CIO) na Agroindustrial Demonstração S/A;
   - Parceria corporativa com Rodrigo Gonçalves e integração ao ecossistema Casa Nova.
 
 ---
@@ -70,7 +70,7 @@ O componente `GrafoRelacionamento360` recebeu seletores dinâmicos por categoria
 4. **Judicial & CNDs (TJMT/TRT-23):** Certidões negativas estaduais, federais e trabalhistas;
 5. **Bancos & BACEN Registrato:** Contas, operações SFN e chaves Pix;
 6. **Societário & JUCEMAT:** Empresas, quotas societárias e QSA;
-7. **Carreira & UISA Executivo:** Vínculos corporativos e eventos internos;
+7. **Carreira & Empresa Fictícia Executivo:** Vínculos corporativos e eventos internos;
 8. **Família & Outorga (Art. 1.647 CC):** Ascendentes, descendentes e cônjuge com regime de bens;
 9. **Casa Nova Imóveis (CRECI J 6949):** Gestão imobiliária e construtora;
 10. **Mídias Sociais & Imprensa:** LinkedIn corporativo e reportagens setoriais.
@@ -82,7 +82,7 @@ O componente `GrafoRelacionamento360` recebeu seletores dinâmicos por categoria
 Foram adicionados novos tópicos canônicos na base de resposta ultra-rápida do Casito:
 - **`relacionamento_grafo_patrimonial_rural`:** Responde imediatamente sobre matrículas do 1º Ofício, veículos no DETRAN-MT e fazendas cadastradas no SIMCAR/SEMA-MT;
 - **`certidoes_judiciais_tjmt_trt23_cndt`:** Esclarece a regularidade cível na Comarca de Tangará da Serra (TJMT), CNDT trabalhista e certidão de tributos federais;
-- **`vinculo_societario_ecossistema_casanova`:** Detalha a atuação do corretor Rodrigo Gonçalves (CRECI J 6949), a parceria com Lucas dos Passos Silva e o suporte da Loja Resolve.
+- **`vinculo_societario_ecossistema_casanova`:** Detalha a atuação do corretor Rodrigo Gonçalves (CRECI J 6949), a parceria com Lucas Fictício Teste e o suporte da Loja Resolve.
 
 ---
 

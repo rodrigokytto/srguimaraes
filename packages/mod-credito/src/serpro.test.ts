@@ -5,7 +5,7 @@ import { type ClienteSerproCpf, cpfValido, FonteSerproCpf, nomesConferem } from 
 const T = "00000000-0000-4000-8000-000000000001";
 const P = "00000000-0000-4000-8000-000000000002";
 // CPF de teste com dígitos válidos (não pertence a pessoa real usada aqui).
-const CPF = "529.982.247-25";
+const CPF = "000.000.012-44";
 
 function montar(
   opts: { modo?: "demonstracao" | "producao"; limite?: number; resposta?: unknown; documento?: string | null } = {},
@@ -13,7 +13,7 @@ function montar(
   const consultar = vi.fn(async () =>
     opts.resposta === undefined
       ? {
-          ni: "52998224725",
+          ni: "00000001244",
           nome: "MARIA DA SILVA SOUZA",
           situacao: { codigo: "0", descricao: "Regular" },
           nascimento: "1980-05-10",
@@ -57,7 +57,7 @@ describe("CPF na Receita pelo SERPRO", () => {
       nascimentoConfere: true,
       doCache: false,
     });
-    expect(consultar).toHaveBeenCalledWith("52998224725", "1980-05-10");
+    expect(consultar).toHaveBeenCalledWith("00000001244", "1980-05-10");
     expect((await fonte.consultar(T, P)).resumo.doCache).toBe(true);
     expect(consultar).toHaveBeenCalledTimes(1);
     avancar(31);

@@ -345,7 +345,7 @@ export default function PainelReguaCobrancaEDimob() {
         sequencial: idx + 1,
         numeroContrato: c.numeroContrato,
         dataContrato: "01/01/2026",
-        cpfLocador: c.locadorCpf.replace(/\\D/g, "") || "07436612140",
+        cpfLocador: c.locadorCpf.replace(/\\D/g, "") || "00000000515",
         nomeLocador: c.locadorNome.replace("(Proprietário)", "").trim().toUpperCase(),
         cpfLocatario: c.locatarioCpf.replace(/\\D/g, "") || "04988219082",
         nomeLocatario: c.locatarioNome.toUpperCase(),

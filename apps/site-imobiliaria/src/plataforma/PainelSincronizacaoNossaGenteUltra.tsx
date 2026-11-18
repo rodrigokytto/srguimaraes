@@ -1285,7 +1285,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
               gap: "14px",
             }}
           >
-            {/* Sistema 1: Nossa Gente */}
+            {/* Sistema 1: Diretório Interno */}
             <div
               style={{
                 background: "#faf5ff",

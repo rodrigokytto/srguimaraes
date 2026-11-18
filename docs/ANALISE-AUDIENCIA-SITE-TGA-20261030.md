@@ -61,7 +61,7 @@ Contrato mínimo proposto: id único do evento; versão do esquema; tenant/empre
 
 Eventos iniciais: pagina_vista, busca_realizada, busca_sem_resultado, imovel_aberto, whatsapp_clicado, formulario_iniciado e contato_confirmado. Favoritos, comparação, etapas de vídeo e erros sanitizados entram depois. Confirmar envio de contato no servidor, usando id do pedido como chave idempotente; o navegador não decide que uma conversão aconteceu.
 
-Não enviar nome, CPF, telefone, e-mail, renda, texto livre, URL completa com query/token, coordenadas precisas, conteúdo de documentos ou campos de formulário para a telemetria. Sanitizar UTM e referência para evitar dados pessoais colocados indevidamente em campanhas. Não identificar visitante anônimo comparando IP/CPF ou dados importados da UISA. Sessão pseudonimizada continua sujeita a controles; não chamá-la de pessoa anônima identificada.
+Não enviar nome, CPF, telefone, e-mail, renda, texto livre, URL completa com query/token, coordenadas precisas, conteúdo de documentos ou campos de formulário para a telemetria. Sanitizar UTM e referência para evitar dados pessoais colocados indevidamente em campanhas. Não identificar visitante anônimo comparando IP/CPF ou dados importados da Empresa Fictícia. Sessão pseudonimizada continua sujeita a controles; não chamá-la de pessoa anônima identificada.
 
 ## Dicionário de métricas
 

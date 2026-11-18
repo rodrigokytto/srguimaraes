@@ -7,8 +7,8 @@
  * Tangará da Serra/MT · CRECI-MT J 6949
  */
 
-import { casitoCerebroCognitivo, type ProntuarioCognitivoCliente } from "./casito-cerebro-cognitivo.js";
-import { CATALOGO_RESOLVE_SERVICOS, PROJETOS_CONSTRUTORA_CASA_NOVA } from "./casito-dados-reais.js";
+import { casitoCerebroCognitivo, type ProntuarioCognitivoCliente } from "./casito-cerebro-cognitivo.ts";
+import { CATALOGO_RESOLVE_SERVICOS } from "./casito-dados-reais.ts";
 
 export interface ParametrosCalculoCaixa {
   projetoId?: string;

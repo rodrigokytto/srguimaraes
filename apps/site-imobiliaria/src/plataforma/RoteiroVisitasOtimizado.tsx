@@ -141,7 +141,7 @@ export function RoteiroVisitasOtimizado() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          clienteNome: "Lucas dos Passos Silva",
+          clienteNome: "Lucas Fictício Teste",
           clienteTelefone: "+55 (65) 99877-3311",
           dataVisita: "2026-11-18",
           pontoPartida: "Sede Casa Nova (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",

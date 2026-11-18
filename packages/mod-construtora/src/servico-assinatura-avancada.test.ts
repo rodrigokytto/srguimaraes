@@ -8,7 +8,7 @@ describe("Serviço de Assinatura Eletrônica Avançada (Lei 14.063/2020)", () =>
       tituloContrato: "Contrato de Fornecimento de Aço e Cimento",
       conteudoMinuta: "CLÁUSULA PRIMEIRA - O objeto deste contrato é o fornecimento de 5 toneladas de aço Gerdau.",
       signatarioNome: "Rodrigo Gonçalves",
-      signatarioDocumento: "529.982.247-25",
+      signatarioDocumento: "000.000.012-44",
       signatarioEmail: "rodrigo.goncalves@kytto.com.br",
     });
 

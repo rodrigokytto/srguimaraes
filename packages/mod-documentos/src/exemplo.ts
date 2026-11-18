@@ -44,7 +44,7 @@ export async function carregarExemploDocumentos(servico: ServicoDocumentos, tena
       "cnh-exemplo.pdf",
       [
         campo("nome", "Pessoa de Exemplo", 0.97, 1, "NOME PESSOA DE EXEMPLO"),
-        campo("cpf", "111.444.777-35", 0.93, 1, "CPF 111.444.777-35"),
+        campo("cpf", "000.000.014-06", 0.93, 1, "CPF 000.000.014-06"),
         campo("data_nascimento", "15/03/1988", 0.62, 1, "DATA NASC 15/03/198?"),
         campo("validade", "10/02/2030", 0.9, 1, "VALIDADE 10/02/2030"),
       ],
@@ -147,7 +147,7 @@ export async function carregarExemploDossie(
     papel: "proprietario",
     pessoaId: PESSOA_EXEMPLO,
     nome: "Pessoa de Exemplo",
-    cpf: "111.444.777-35",
+    cpf: "000.000.014-06",
     rg: "0000000 SSP/MT",
     estadoCivil: "casado",
     regimeBens: "comunhao_parcial",

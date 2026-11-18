@@ -12,14 +12,14 @@ export function ScoreDetalhePage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const cpfParam = searchParams.get("cpf") || "074.366.121-40";
+  const cpfParam = searchParams.get("cpf") || "000.000.005-15";
   const nomeParam =
     searchParams.get("nome") ||
     (cpfParam.includes("074")
-      ? "CAUÃ RAFAEL ANGELOTTI GONÇALVES"
+      ? "CAUÃ FICTÍCIO TESTE"
       : cpfParam.includes("322")
         ? "PATRÍCIA GONÇALVES"
-        : "LUCAS DOS PASSOS SILVA");
+        : "LUCAS FICTÍCIO TESTE");
   const scoreBase = cpfParam.includes("074") ? 760 : cpfParam.includes("322") ? 810 : 840;
   const rendaBase = cpfParam.includes("074") ? 3500 : cpfParam.includes("322") ? 22000 : 28500;
   const composicaoBase = cpfParam.includes("074") ? 11000 : 0;

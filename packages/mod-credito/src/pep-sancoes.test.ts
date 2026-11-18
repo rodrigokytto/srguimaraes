@@ -5,7 +5,7 @@ import { type ClientePortalTransparencia, FontePepSancoes, resumirPepSancoes } f
 const T = "00000000-0000-4000-8000-000000000001";
 const P = "00000000-0000-4000-8000-000000000002";
 // CPF de teste com dígitos válidos (não pertence a pessoa real usada aqui).
-const CPF = "529.982.247-25";
+const CPF = "000.000.012-44";
 const agora = new Date("2026-11-14T12:00:00Z");
 
 describe("PEP e sanções", () => {
@@ -48,7 +48,7 @@ describe("PEP e sanções", () => {
     });
     const a = await fonte.consultar(T, P);
     expect(a.resumo).toMatchObject({ pep: false, sancoesVigentes: 0, doCache: false });
-    expect(JSON.stringify(a)).not.toContain("52998224725");
+    expect(JSON.stringify(a)).not.toContain("00000001244");
     expect((await fonte.consultar(T, P)).resumo.doCache).toBe(true);
     dia = new Date(agora.getTime() + 8 * 864e5);
     expect((await fonte.consultar(T, P)).resumo.doCache).toBe(false);

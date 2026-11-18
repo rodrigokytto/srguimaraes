@@ -1,10 +1,9 @@
-import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-import { gerarPlanilhaExcelDossie } from "./excel-exporter.ts";
+import { extrairEntradasZipXlsx, gerarPlanilhaExcelDossie } from "./excel-exporter.ts";
 import { ServicoConsulta360 } from "./servico.ts";
 
 describe("Exportador Corporativo de Planilhas Excel (.xlsx) em 6 Abas", () => {
-  it("deve gerar arquivo Excel válido contendo as 6 abas temáticas obrigatórias", async () => {
+  it("deve gerar arquivo Excel válido contendo as 6 abas temáticas obrigatórias, estilos e larguras de coluna", async () => {
     const servico = new ServicoConsulta360({ apiKeyGemini: "" });
     const dossie = await servico.consultar({
       documentoOuNome: "00000000191",
@@ -17,7 +16,7 @@ describe("Exportador Corporativo de Planilhas Excel (.xlsx) em 6 Abas", () => {
       incluirEsgSancoes: true,
       incluirHistoricoPolitico: true,
       incluirMarcasInpi: true,
-      ativarIaGcp: false, // rápido para teste unitário
+      ativarIaGcp: false,
       forcarAtualizacao: true,
     });
 
@@ -25,26 +24,25 @@ describe("Exportador Corporativo de Planilhas Excel (.xlsx) em 6 Abas", () => {
     expect(buffer).toBeInstanceOf(Buffer);
     expect(buffer.length).toBeGreaterThan(1000);
 
-    // Validação dos magic bytes de arquivo ZIP/XLSX: PK\x03\x04 (0x50 0x4B 0x03 0x04)
-    expect(buffer[0]).toBe(0x50);
-    expect(buffer[1]).toBe(0x4b);
-    expect(buffer[2]).toBe(0x03);
-    expect(buffer[3]).toBe(0x04);
+    // Extrai a estrutura real do pacote ZIP/OpenXML
+    const entradas = extrairEntradasZipXlsx(buffer);
+    expect(entradas.has("[Content_Types].xml")).toBe(true);
+    expect(entradas.has("xl/workbook.xml")).toBe(true);
+    expect(entradas.has("xl/styles.xml")).toBe(true);
 
-    // Lê a planilha gerada com ExcelJS para verificar as 6 abas
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buffer as any);
+    const workbookXml = entradas.get("xl/workbook.xml") ?? "";
+    expect(workbookXml).toContain('name="Resumo Executivo"');
+    expect(workbookXml).toContain('name="Societário &amp; QSA"');
+    expect(workbookXml).toContain('name="Processos &amp; Jurídico"');
+    expect(workbookXml).toContain('name="Emprego &amp; Renda"');
+    expect(workbookXml).toContain('name="Grafo &amp; Relacionamentos"');
+    expect(workbookXml).toContain('name="ESG &amp; Sanções"');
 
-    const nomesAbas = wb.worksheets.map((ws) => ws.name);
-    expect(nomesAbas).toContain("Resumo Executivo");
-    expect(nomesAbas).toContain("Societário & QSA");
-    expect(nomesAbas).toContain("Processos & Jurídico");
-    expect(nomesAbas).toContain("Emprego & Renda");
-    expect(nomesAbas).toContain("Grafo & Relacionamentos");
-    expect(nomesAbas).toContain("ESG & Sanções");
-    expect(nomesAbas.length).toBe(6);
-
-    const wsResumo = wb.getWorksheet("Resumo Executivo")!;
-    expect(wsResumo.rowCount).toBeGreaterThan(15);
+    const sheet1Xml = entradas.get("xl/worksheets/sheet1.xml") ?? "";
+    expect(sheet1Xml).toContain('showGridLines="1"');
+    expect(sheet1Xml).toContain('customWidth="1"');
+    expect(sheet1Xml).toContain('<mergeCell ref="A1:B1"/>');
+    expect(sheet1Xml).toContain("DOSSIÊ PERICIAL CADASTRAL 360");
+    expect(entradas.has("xl/worksheets/sheet6.xml")).toBe(true);
   });
 });

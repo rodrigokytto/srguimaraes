@@ -657,7 +657,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(envio).toHaveProperty("protocolo");
   });
 
-  it("27. Sincronização por Eventos Internos (Nossa Gente ⇄ Ultra): disparo com SHA-256 e entrega garantida", async () => {
+  it("27. Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra): disparo com SHA-256 e entrega garantida", async () => {
     const app = await prepararApp();
 
     // Listagem inicial de eventos internos
@@ -673,7 +673,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(lista.eventos[0]).toHaveProperty("origem");
     expect(lista.eventos[0]).toHaveProperty("destino");
 
-    // Despacho de novo evento interno: fechamento de folha Nossa Gente -> Ultra Construtora
+    // Despacho de novo evento interno: fechamento de folha Diretório Interno -> Ultra Construtora
     const respDespacho = await app.inject({
       method: "POST",
       url: "/api/admin/erp/sincronizacao-eventos/despachar",
@@ -726,7 +726,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dre.pontoEquilibrio.status).toBe("SUPERAVITARIO");
   });
 
-  it("29. Contratos de Empreitada de Obra, Medições de Canteiro & Disparo de Evento Interno: homologa avanço e despacha para Ultra e Nossa Gente", async () => {
+  it("29. Contratos de Empreitada de Obra, Medições de Canteiro & Disparo de Evento Interno: homologa avanço e despacha para Ultra e Diretório Interno", async () => {
     const app = await prepararApp();
 
     // 1. Listagem de contratos
@@ -761,7 +761,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(med.medicao.retencaoCaucao).toBe(2500.0); // 5% de caução de garantia
     expect(med.medicao.valorLiquido).toBe(47500.0);
 
-    // Valida que foram despachados eventos internos para Ultra e Nossa Gente
+    // Valida que foram despachados eventos internos para Ultra e Diretório Interno
     expect(med.eventosDespachados.length).toBe(2);
     const evtUltra = med.eventosDespachados.find((e: { tipo: string }) => e.tipo === "ultra.obra.medicao_homologada");
     const evtRh = med.eventosDespachados.find((e: { tipo: string }) => e.tipo === "nossagente.rh.empreitada_liberada");

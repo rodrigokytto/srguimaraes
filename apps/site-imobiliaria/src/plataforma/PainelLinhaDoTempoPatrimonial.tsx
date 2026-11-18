@@ -70,12 +70,12 @@ export const PainelLinhaDoTempoPatrimonial: React.FC<PainelLinhaDoTempoPatrimoni
       ano: 2012,
       dataCompleta: "05/01/2012",
       categoria: "PROFISSIONAL",
-      titulo: "Ingresso no Grupo UISA (Nossa Gente RH)",
+      titulo: "Ingresso no Grupo Empresa Fictícia (Diretório Interno RH)",
       localidade: "Nova Olímpia / Tangará da Serra/MT",
       resumo:
-        "Admissão formal em cargo executivo de liderança operacional na Usina Itamarati S.A. (UISA). Vínculo ininterrupto há 14 anos.",
-      orgaoValidador: "Nossa Gente RH / e-Social MTE",
-      documentoRef: "Matrícula Funcional UISA nº 049812",
+        "Admissão formal em cargo executivo de liderança operacional na Usina Itamarati S.A. (Empresa Fictícia). Vínculo ininterrupto há 14 anos.",
+      orgaoValidador: "Diretório Interno RH / e-Social MTE",
+      documentoRef: "Matrícula Funcional Empresa Fictícia nº 049812",
       impactoScore: "+130 pts (Estabilidade salarial executiva)",
     },
     {
@@ -190,7 +190,7 @@ export const PainelLinhaDoTempoPatrimonial: React.FC<PainelLinhaDoTempoPatrimoni
       setFeedback({
         sucesso: true,
         mensagem:
-          "Linha do tempo patrimonial e profissional sincronizada com Ultra Construtora e Nossa Gente via barramento EDA!",
+          "Linha do tempo patrimonial e profissional sincronizada com Ultra Construtora e Diretório Interno via barramento EDA!",
         trackingId: resultado.trackingId,
       });
 
@@ -382,7 +382,7 @@ export const PainelLinhaDoTempoPatrimonial: React.FC<PainelLinhaDoTempoPatrimoni
                 : cat === "IMOBILIARIO"
                   ? "🏠 Imóveis"
                   : cat === "PROFISSIONAL"
-                    ? "💼 Carreira / UISA"
+                    ? "💼 Carreira / Empresa Fictícia"
                     : cat === "SOCIETARIO"
                       ? "🏢 Empresas"
                       : cat === "VEICULO"

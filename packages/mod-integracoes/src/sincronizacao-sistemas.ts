@@ -5,7 +5,7 @@ import { z } from "zod";
 
 /**
  * Eventos oficiais trocados de forma assíncrona e orientada a eventos internos
- * entre os subsistemas Nossa Gente e Ultra, preservando isolamento por tenant.
+ * entre os subsistemas Diretório Interno e Ultra, preservando isolamento por tenant.
  */
 export const EVENTOS_SISTEMAS = {
   nossaGenteColaborador: "sistema.nossagente.colaborador.atualizado",
@@ -414,7 +414,7 @@ export class ServicoSincronizacaoInterna {
       ultimoEvento: maisRecente
         ? {
             tipo: maisRecente.tipoDado,
-            sistema: maisRecente.sistemaOrigem === "nossa_gente" ? "Nossa Gente" : "Ultra",
+            sistema: maisRecente.sistemaOrigem === "nossa_gente" ? "Diretório Interno" : "Ultra",
             ocorridoEm: maisRecente.armazenadoEm,
           }
         : null,

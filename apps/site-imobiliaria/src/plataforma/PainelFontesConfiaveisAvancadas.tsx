@@ -12,7 +12,8 @@ import {
   Send,
   ShieldCheck,
 } from "lucide-react";
-import React, { useState } from "react";
+import type React from "react";
+import { useState } from "react";
 import { dispararEventoInternoUltra } from "./PainelBarramentoEventosUltra";
 
 export interface FonteOficialAvancada {
@@ -109,7 +110,10 @@ export const PainelFontesConfiaveisAvancadas: React.FC<PainelFontesConfiaveisAva
         { rotulo: "Mandados de Prisão em Aberto", valor: "0 mandados no território nacional" },
         { rotulo: "Mandados de Internação", valor: "Nenhum registro" },
         { rotulo: "Medidas Cautelares Restritivas", valor: "Inexistentes" },
-        { rotulo: "Vara de Origem Consultada", valor: "Comarca de Tangará da Serra e Tribunal de Justiça de MT (TJMT)" },
+        {
+          rotulo: "Vara de Origem Consultada",
+          valor: "Comarca de Tangará da Serra e Tribunal de Justiça de MT (TJMT)",
+        },
       ],
       observacoes:
         "Auditoria de contravigilância criminal e antecedentes pelo BNMP 3.0 em conformidade com Resoluções do CNJ.",
@@ -192,8 +196,14 @@ export const PainelFontesConfiaveisAvancadas: React.FC<PainelFontesConfiaveisAva
       detalhes: [
         { rotulo: "RCTO (Registro Central de Testamentos)", valor: "Não localizado testamento outorgado" },
         { rotulo: "CESDI (Separações, Divórcios e Inventários)", valor: "Sem inventário aberto ou disputa de espólio" },
-        { rotulo: "CEP (Central de Escrituras e Procurações)", valor: "2 procurações públicas ativas lavradas no 1º Ofício de TGA" },
-        { rotulo: "Poderes Outorgados Registrados", valor: "Administração empresarial de cotas e transações civis ordinárias" },
+        {
+          rotulo: "CEP (Central de Escrituras e Procurações)",
+          valor: "2 procurações públicas ativas lavradas no 1º Ofício de TGA",
+        },
+        {
+          rotulo: "Poderes Outorgados Registrados",
+          valor: "Administração empresarial de cotas e transações civis ordinárias",
+        },
       ],
       observacoes:
         "Comprovação notarial de capacidade civil, outorga de poderes vigentes e ausência de inventários conflitantes.",
@@ -244,7 +254,7 @@ export const PainelFontesConfiaveisAvancadas: React.FC<PainelFontesConfiaveisAva
         ...prev,
         [fonte.id]: {
           status: "sucesso",
-          mensagem: `Certidão do ${fonte.sigla} sincronizada com Ultra Construtora e Nossa Gente via barramento EDA!`,
+          mensagem: `Certidão do ${fonte.sigla} sincronizada com Ultra Construtora e Diretório Interno via barramento EDA!`,
           trackingId: resultado.trackingId,
         },
       }));
@@ -387,7 +397,8 @@ export const PainelFontesConfiaveisAvancadas: React.FC<PainelFontesConfiaveisAva
                 </span>
               </div>
               <p style={{ margin: "4px 0 0", fontSize: 13, color: "#cbd5e1" }}>
-                Conexão automatizada com TCU, TCE-MT, CNJ (BNMP 3.0 e CNIA), PGFN Regularize, TRT-23 (CEAT), CENSEC Notarial e SEMA-MT (CAR).
+                Conexão automatizada com TCU, TCE-MT, CNJ (BNMP 3.0 e CNIA), PGFN Regularize, TRT-23 (CEAT), CENSEC
+                Notarial e SEMA-MT (CAR).
               </p>
             </div>
           </div>
@@ -553,9 +564,9 @@ export const PainelFontesConfiaveisAvancadas: React.FC<PainelFontesConfiaveisAva
 
                 {/* DETALHES TÉCNICOS */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
-                  {fonte.detalhes.map((det, idx) => (
+                  {fonte.detalhes.map((det) => (
                     <div
-                      key={idx}
+                      key={det.rotulo}
                       style={{
                         display: "flex",
                         justifyContent: "space-between",

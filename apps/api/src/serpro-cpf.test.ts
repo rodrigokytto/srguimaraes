@@ -43,7 +43,7 @@ describe("cliente SERPRO Consulta CPF", () => {
       if (tokens === 1 && f.mock.calls.filter((c) => !String(c[0]).endsWith("/token")).length === 1)
         return resposta(401, {});
       if (url.includes("00000000000")) return resposta(404, {});
-      return resposta(200, { ni: "52998224725", nome: "MARIA", situacao: { codigo: "0", descricao: "Regular" } });
+      return resposta(200, { ni: "00000001244", nome: "MARIA", situacao: { codigo: "0", descricao: "Regular" } });
     });
     const c = criarClienteSerproCpf(
       {
@@ -54,13 +54,13 @@ describe("cliente SERPRO Consulta CPF", () => {
       },
       f as never,
     );
-    const r = await c.consultar("52998224725", "1980-05-10");
+    const r = await c.consultar("00000001244", "1980-05-10");
     expect(r?.nome).toBe("MARIA");
     expect(tokens).toBe(2);
-    expect(String(f.mock.calls.at(-1)?.[0])).toBe("https://exemplo.serpro/api/v3/cpf/52998224725?nascimento=19800510");
+    expect(String(f.mock.calls.at(-1)?.[0])).toBe("https://exemplo.serpro/api/v3/cpf/00000001244?nascimento=19800510");
     expect(await c.consultar("00000000000", "1980-05-10")).toBeNull();
     expect(tokens).toBe(2);
-    await expect(c.consultar("52998224725", null)).rejects.toThrow(/data de nascimento/);
+    await expect(c.consultar("00000001244", null)).rejects.toThrow(/data de nascimento/);
   });
 
   it.skipIf(!process.env.SERPRO_TESTE_REAL)("consulta de verdade a base de demonstração do SERPRO", async () => {

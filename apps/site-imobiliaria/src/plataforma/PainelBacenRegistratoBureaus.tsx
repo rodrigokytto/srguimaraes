@@ -205,7 +205,7 @@ export const PainelBacenRegistratoBureaus: React.FC<PainelBacenRegistratoBureaus
       setFeedbackSincronizacao({
         sucesso: true,
         mensagem:
-          "Dossiê financeiro BACEN/Registrato e Bureaus sincronizado com Ultra Construtora e Nossa Gente com entrega garantida!",
+          "Dossiê financeiro BACEN/Registrato e Bureaus sincronizado com Ultra Construtora e Diretório Interno com entrega garantida!",
         trackingId: resultado.trackingId,
       });
 

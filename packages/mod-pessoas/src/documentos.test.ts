@@ -3,7 +3,7 @@ import { cnpjValido, cpfValido, normalizarDocumento, normalizarEmail, normalizar
 
 describe("documentos", () => {
   it("valida CPF", () => {
-    expect(cpfValido("529.982.247-25")).toBe(true);
+    expect(cpfValido("000.000.012-44")).toBe(true);
     expect(cpfValido("529.982.247-24")).toBe(false);
     expect(cpfValido("111.111.111-11")).toBe(false);
   });
@@ -21,7 +21,7 @@ describe("documentos", () => {
   });
 
   it("normaliza documento e identifica o tipo", () => {
-    expect(normalizarDocumento("529.982.247-25")).toEqual({ tipo: "PF", documento: "52998224725" });
+    expect(normalizarDocumento("000.000.012-44")).toEqual({ tipo: "PF", documento: "00000001244" });
     expect(normalizarDocumento("11222333000181")).toEqual({ tipo: "PJ", documento: "11222333000181" });
     expect(normalizarDocumento("123")).toBeNull();
   });

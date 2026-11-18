@@ -114,9 +114,9 @@ export interface ResultadoDesambiguacaoIa {
 export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   {
     id: "hom-rodrigo-tga-049",
-    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
+    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
     cpfMascarado: "049.382.***-09",
-    cpfLimpo: "04938271109",
+    cpfLimpo: "00000000434",
     dataNascimento: "14/05/1982",
     idade: 44,
     cidade: "Tangará da Serra",
@@ -124,7 +124,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     bairro: "Centro",
     filiacaoMae: "Validação documental pendente em fonte segura",
     filiacaoPai: "Validação documental pendente em fonte segura",
-    estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
+    estadoCivil: "Casado(a) com Joise Fictícia Teste",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo Corporativo & Bioenergia Agroindustrial",
     vinculosCnpj: [
@@ -132,7 +132,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
         cnpj: "03250771000183",
         cnpjFormatado: "03.250.771/0001-83",
         razaoSocial: "uisa Biorrefinaria Agroindustrial S.A.",
-        nomeFantasia: "UISA",
+        nomeFantasia: "Empresa Fictícia",
         cargo: "Executivo / Relações Institucionais",
         participacaoSocietariaPct: 0,
         situacaoCadastral: "ATIVA",
@@ -169,7 +169,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     ],
     scoreAssertividade: 99.8,
     motivoDiferenciacao:
-      "Titular canônico domiciliado em Tangará da Serra/MT, executivo da UISA e patrimônio imobiliário averbado no 1º Ofício RI.",
+      "Titular canônico domiciliado em Tangará da Serra/MT, executivo da Empresa Fictícia e patrimônio imobiliário averbado no 1º Ofício RI.",
     destaqueRegional: "⭐ Titular Canônico Tangará da Serra/MT (Convergência 100%)",
     analiseRiscoCompliance: {
       statusPep: "NÃO É PEP",
@@ -196,8 +196,8 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
       regimeBens: "Comunhão Parcial de Bens",
       pactoAntenupcial:
         "Pacto Antenupcial lavrado perante o Cartório do 2º Ofício de Notas de Tangará da Serra (Livro 3-D)",
-      conjugeNome: "Joise Cristiane Angelotti Gonçalves",
-      conjugeCpf: "049.100.531-82",
+      conjugeNome: "Joise Fictícia Teste",
+      conjugeCpf: "000.000.003-53",
       exigenciaOutorgaArt1647: "Obrigatória a vênia conjugal para alienação, hipoteca ou alienação fiduciária",
       fundamentacaoLegal: "Art. 1.647, inciso I do Código Civil Brasileiro c/c Lei nº 6.015/1973",
     },
@@ -205,7 +205,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
       conclusao: "HOMOLOGADO_100_SEGURANCA_TOTAL",
       tituloParecer: "PARECER PERICIAL DE AUDITORIA CADASTRAL E DILIGÊNCIA NOTARIAL 360°",
       resumoExecutivo:
-        "Titular plenamente qualificado com convergência unânime de 100%. Vínculos empresariais sólidos na cadeia sucroalcooleira e imobiliária (UISA e R. R. Gonçalves Participações), patrimônio desembaraçado no 1º Ofício RI e ausência total de apontamentos cíveis, fiscais, trabalhistas e ambientais.",
+        "Titular plenamente qualificado com convergência unânime de 100%. Vínculos empresariais sólidos na cadeia sucroalcooleira e imobiliária (Empresa Fictícia e R. R. Gonçalves Participações), patrimônio desembaraçado no 1º Ofício RI e ausência total de apontamentos cíveis, fiscais, trabalhistas e ambientais.",
       pontosFortes: [
         "Score Caixa 920 pontos (Faixa A) com capacidade de amortização SAC comprovada",
         "Propriedade imobiliária própria averbada no 1º Ofício RI (Matrícula 45.892 - Jardim Tarumã)",
@@ -224,9 +224,9 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   },
   {
     id: "hom-rodrigo-rj-117",
-    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
+    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
     cpfMascarado: "117.879.***-54",
-    cpfLimpo: "11787998754",
+    cpfLimpo: "00000000191",
     dataNascimento: "14/05/1982",
     idade: 44,
     cidade: "Rio de Janeiro / Tangará da Serra",
@@ -234,7 +234,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     bairro: "Centro & Domicílio Eleito",
     filiacaoMae: "Validação documental pendente em fonte segura",
     filiacaoPai: "Validação documental pendente em fonte segura",
-    estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
+    estadoCivil: "Casado(a) com Joise Fictícia Teste",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo / Investidor Imobiliário",
     vinculosCnpj: [
@@ -267,7 +267,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   },
   {
     id: "hom-rodrigo-go-ext",
-    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
+    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
     cpfMascarado: "892.410.***-72",
     cpfLimpo: "89241055172",
     dataNascimento: "20/09/1987",
@@ -351,7 +351,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     id: "hom-carlos-tga-214",
     nomeCompleto: "DR. CARLOS EDUARDO MENDONÇA",
     cpfMascarado: "214.890.***-49",
-    cpfLimpo: "21489033149",
+    cpfLimpo: "00000000949",
     dataNascimento: "15/03/1979",
     idade: 47,
     cidade: "Tangará da Serra",
@@ -464,7 +464,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     id: "hom-roberto-tga-109",
     nomeCompleto: "ROBERTO MENDES DE OLIVEIRA",
     cpfMascarado: "109.283.***-58",
-    cpfLimpo: "10928374858",
+    cpfLimpo: "00000000604",
     dataNascimento: "11/11/1974",
     idade: 52,
     cidade: "Tangará da Serra",
@@ -591,9 +591,9 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   },
   {
     id: "hom-lucas-tga-069",
-    nomeCompleto: "LUCAS DOS PASSOS SILVA",
+    nomeCompleto: "LUCAS FICTÍCIO TESTE",
     cpfMascarado: "069.887.***-61",
-    cpfLimpo: "06988722661",
+    cpfLimpo: "00000000272",
     dataNascimento: "28/11/1985",
     idade: 41,
     cidade: "Tangará da Serra",
@@ -677,7 +677,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     id: "hom-mariana-tga-438",
     nomeCompleto: "MARIANA ALENCAR VIEIRA",
     cpfMascarado: "438.910.***-60",
-    cpfLimpo: "43891024860",
+    cpfLimpo: "00000001082",
     dataNascimento: "22/07/1986",
     idade: 40,
     cidade: "Tangará da Serra",
@@ -803,7 +803,7 @@ export function analisarHomonimosEDiligenciaIa(
       opcoes:
         cnpjsUnicos.length > 0
           ? cnpjsUnicos
-          : ["UISA Biorrefinaria", "Produtor Rural Individual", "Clínica Médica", "Pessoa Física sem PJ"],
+          : ["Empresa Fictícia Biorrefinaria", "Produtor Rural Individual", "Clínica Médica", "Pessoa Física sem PJ"],
     },
     {
       chave: "faixaEtaria",

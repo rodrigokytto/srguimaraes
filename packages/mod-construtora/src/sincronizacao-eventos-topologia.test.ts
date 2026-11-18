@@ -3,7 +3,7 @@ import { BarramentoMemoria } from "@plataforma/modulo-sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 
-describe("Integrações Cross-Business e Sincronização por Evento Interno (Nossa Gente × Ultra × Construtora)", () => {
+describe("Integrações Cross-Business e Sincronização por Evento Interno (Diretório Interno × Ultra × Construtora)", () => {
   const tenantId = "a0000000-0000-0000-0000-000000000001";
   let repo: RegistrosMemoria;
   let barramento: BarramentoMemoria;
@@ -14,7 +14,7 @@ describe("Integrações Cross-Business e Sincronização por Evento Interno (Nos
     ServicoSincronizacaoEventosInternos.configurar(repo, barramento);
   });
 
-  it("deve despachar evento de alocação de equipe técnica de canteiro pelo RH (Nossa Gente)", async () => {
+  it("deve despachar evento de alocação de equipe técnica de canteiro pelo RH (Diretório Interno)", async () => {
     const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "nossagente.colaborador.alocacao_canteiro",
       origem: "nossagente_rh",

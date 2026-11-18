@@ -46,7 +46,7 @@ describe("Integrações Avançadas, Fontes Reais e Eventos Internos", () => {
     expect(recuperado.buffer.toString()).toBe("DADOS_CONFIDENCIAIS_DILIGENCIA_PERICIAL_360");
   });
 
-  it("deve sincronizar eventos internos entre Nossa Gente e Ultra Construtora", async () => {
+  it("deve sincronizar eventos internos entre Diretório Interno e Ultra Construtora", async () => {
     const barramento = new BarramentoSincronizacaoInterna();
     let eventoRecebido: any = null;
 

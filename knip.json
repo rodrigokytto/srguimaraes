@@ -2,12 +2,31 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["e2e/**/*.spec.ts", "scripts/*.mjs", "playwright.prd.config.ts", "playwright.credito.config.ts"],
-      "ignoreDependencies": ["license-checker-rseidelsohn"],
+      "entry": [
+        "e2e/**/*.spec.ts",
+        "scripts/*.mjs",
+        "scripts/*.ts",
+        "playwright.prd.config.ts",
+        "playwright.credito.config.ts"
+      ],
+      "ignoreDependencies": ["license-checker-rseidelsohn", "playwright"],
       "ignoreBinaries": ["pg_config", "gcloud"]
     },
     "apps/site-imobiliaria": {
-      "ignore": ["src/lib/transporte-estatico.ts"]
+      "ignore": [
+        "public/sw.js",
+        "src/lib/transporte-estatico.ts",
+        "src/lib/catalogoEstoqueMateriais.ts",
+        "src/components/ModalCentralOrdensResolve.tsx",
+        "src/components/ModalPortalParceiroPrestador.tsx",
+        "src/components/ModalSolicitarQualquerServico.tsx",
+        "src/components/ModalValidarComprovanteIa.tsx",
+        "src/plataforma/CommandPaletteErpKytto.tsx",
+        "src/plataforma/FichaCredito360.tsx",
+        "src/plataforma/LocacaoReguaDimobPage.tsx",
+        "src/plataforma/RoletaLeadsPage.tsx"
+      ],
+      "ignoreDependencies": ["@plataforma/mod-fiscal"]
     },
     "servicos/estudio-cinema": {
       "entry": ["scripts/inventario.mjs", "scripts/skp_para_glb.mjs"]
@@ -36,8 +55,21 @@
     "servicos/estudio-servidor": {
       "entry": ["skp_para_glb.mjs"]
     },
-    "packages/mod-construtora": {
-      "ignoreDependencies": ["@google-cloud/storage"]
+    "packages/mod-consulta360": {
+      "ignoreDependencies": [
+        "@plataforma/db",
+        "@plataforma/mod-core",
+        "@plataforma/mod-dados",
+        "@plataforma/mod-documentos",
+        "@plataforma/modulo-sdk",
+        "@trpc/server",
+        "graphology",
+        "@electric-sql/pglite",
+        "@faker-js/faker"
+      ]
+    },
+    "packages/mod-financeiro": {
+      "ignoreDependencies": ["@plataforma/db", "@plataforma/mod-core"]
     }
   },
   "ignoreBinaries": ["openssl", "ffprobe"]

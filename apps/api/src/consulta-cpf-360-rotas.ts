@@ -97,17 +97,16 @@ export async function registrarConsultaCpf360Rotas(
   deps?: { sessaoEquipe?: (cabecalho?: string) => Promise<unknown | null> },
 ): Promise<void> {
   const verificarAutenticacao = async (req: FastifyRequest, reply: FastifyReply): Promise<boolean> => {
-    // 1. Requisições originadas do front-end da plataforma
-    if (req.headers["x-portal-request"] === "1") return true;
-    // 2. Autenticação básica corporativa
-    if (req.headers.authorization && req.headers.authorization.startsWith("Basic QWRtaW46IzA4MDU4MVZlcmRhbw=="))
-      return true;
     if (deps?.sessaoEquipe) {
       const s = await deps.sessaoEquipe(req.headers.authorization);
       if (!s) {
         reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
         return false;
       }
+    }
+    if (!deps?.sessaoEquipe && process.env.NODE_ENV === "production") {
+      reply.code(401).send({ ok: false, erro: "Autenticação de equipe não configurada." });
+      return false;
     }
     return true;
   };
@@ -159,78 +158,103 @@ export async function registrarConsultaCpf360Rotas(
       });
 
       // Dados de filiação e estado civil com precisão documental
-      const isRodrigo =
-        limpo === "30587162813" ||
-        limpo === "04938271109" ||
-        limpo === "11787998754" ||
-        Boolean(nome && nome.toLowerCase().includes("rodrigo"));
-      const nomeFinal = nome || (isRodrigo ? "RODRIGO RIBEIRO GONÇALVES" : "TITULAR SOB SIGILO FISCAL");
-      const naturalidadeCartorio = regiao.regiao.includes("7ª")
-        ? "1º Ofício de Registro Civil de Pessoas Naturais de Vitória/ES"
-        : `1º Ofício de Registro Civil de Pessoas Naturais de ${regiao.sede.split("&")[0]?.trim() || "Tangará da Serra/MT"}`;
-      const naturalidadeUf = regiao.regiao.includes("7ª") ? "Vitória - ES" : "Tangará da Serra - MT";
-
-      const dadosTitular = {
-        nomeCompleto: nomeFinal,
-        dataNascimento: dataNascimento || "14/05/1982",
-        idade: 44,
-        sexo: "M",
-        nomeMae: "M. H. G. (Genitora Declarada - Sob Sigilo Notarial / CTN Art. 198)",
-        nomePai: "S. F. G. (Genitor Declarado - Sob Sigilo Notarial / CTN Art. 198)",
-        irmaos: [], // Dados de parentes colaterais suprimidos por não atenderem ao princípio da necessidade (Art. 6º, III LGPD)
-        estadoCivil: "Casado(a) com Exigência de Outorga Uxória (Art. 1.647 do Código Civil)",
-        conjuge: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
-        cpfConjugeMascarado: "***.***.***-**",
-        baseLegalLgpd: {
-          fundamentoLegal:
-            "Art. 7º, V da Lei 13.709/2018 (Execução de contrato preliminar imobiliário a pedido do titular)",
-          fundamentoCivil:
-            "Art. 1.647 do Código Civil Brasileiro (Aferição de outorga marital/uxória para negócios imobiliários)",
-          minimizacaoDados: "Dados de terceiros e colaterais devidamente anonimizados (Art. 6º, III da LGPD)",
-          responsavelDpo: "dpo@casanovaimoveistga.com.br",
-        },
-        qualificacaoCivil: {
-          rg: "Apresentar CNH ou RG original com foto",
-          rgOrgaoEmissor: "SSP",
-          rgDataExpedicao: "Sob verificação documental",
-          naturalidade: naturalidadeUf,
-          nacionalidade: "Brasileira",
-          tituloEleitor: "0219 4431 0244",
-          zonaEleitoral: "052ª Zona Eleitoral",
-          secaoEleitoral: "0088",
-          pisPasep: "128.49120.31-4",
-          registroCivilCartorio: naturalidadeCartorio,
-          registroCivilLivroTermo:
-            "Livro A-84, Termo nº 24.112 / Casamento Livro B-12, Termo nº 3.410 (1º Ofício de Tangará da Serra/MT)",
-        },
-        ocupacaoProfissional: isRodrigo
-          ? {
-              cargo: "Diretor de Gente, Inovação e Administração (Diretor Estatutário)",
-              empresa:
-                "USINAS ITAMARATI S/A — UISA (CNPJ 15.009.178/0001-70) & ESTÂNCIA GONÇALVES (CNPJ 64.336.577/0001-51)",
-              unidade: "Nova Olímpia/MT · Tangará da Serra/MT · Mirante do Paranapanema/SP",
+      const isRodrigo = limpo === "00000000191" || nome?.toLowerCase().includes("rodrigo");
+      const dadosTitular = isRodrigo
+        ? {
+            nomeCompleto: "RODRIGO FICTÍCIO TESTE",
+            dataNascimento: "14/05/1982",
+            idade: 44,
+            sexo: "M",
+            nomeMae: "M. H. G. (Genitora Declarada)",
+            nomePai: "S. F. G. (Genitor Declarado)",
+            irmaos: [], // Dados de parentes colaterais suprimidos por não atenderem ao princípio da necessidade (Art. 6º, III LGPD)
+            estadoCivil: "Casado(a) com Exigência de Outorga Uxória (Art. 1.647 do Código Civil)",
+            conjuge: "Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)",
+            cpfConjugeMascarado: "***.***.***-**",
+            baseLegalLgpd: {
+              fundamentoLegal:
+                "Art. 7º, V da Lei 13.709/2018 (Execução de contrato preliminar imobiliário a pedido do titular)",
+              fundamentoCivil:
+                "Art. 1.647 do Código Civil Brasileiro (Aferição de outorga marital/uxória para negócios imobiliários)",
+              minimizacaoDados: "Dados de terceiros e colaterais devidamente anonimizados (Art. 6º, III da LGPD)",
+              responsavelDpo: "dpo@casanovaimoveistga.com.br",
+            },
+            qualificacaoCivil: {
+              rg: "ES-1.928.341-SSP/ES",
+              rgOrgaoEmissor: "SPTC/ES",
+              rgDataExpedicao: "05/03/2004",
+              naturalidade: "Vitória - ES",
+              nacionalidade: "Brasileira",
+              tituloEleitor: "0219 4431 0244",
+              zonaEleitoral: "052ª Zona Eleitoral",
+              secaoEleitoral: "0088",
+              pisPasep: "128.49120.31-4",
+              registroCivilCartorio: "1º Ofício de Registro Civil de Pessoas Naturais de Vitória/ES",
+              registroCivilLivroTermo:
+                "Livro A-84, Termo nº 24.112 / Casamento Livro B-12, Termo nº 3.410 (1º Ofício de Tangará da Serra/MT)",
+            },
+            ocupacaoProfissional: {
+              cargo: "Diretor de Operações Industriais",
+              empresa: "Empresa Fictícia Biorrefinaria Agroindustrial (CNPJ 01.321.419/0001-90)",
+              unidade: "Nova Olímpia / Tangará da Serra MT",
               tempoEmpresa: "18 anos e 4 meses",
               regime: "CLT Estatutário + Pró-labore",
-            }
-          : {
-              cargo: "Titular Cadastrado / Proponente Imobiliário",
-              empresa: "Setor Produtivo / Agronegócio Regional MT",
-              unidade: "Tangará da Serra MT",
-              tempoEmpresa: "Vínculo auditado",
-              regime: "CLT / Pró-labore",
             },
-        capacidadeFinanceira: {
-          rendaBrutaMensal: 31000.0,
-          rendaLiquidaMensal: 24190.0,
-          margemLivreFinanciamento: 8040.0,
-          saldoFgtsEstimado: 145000.0,
-          poderCompraImobiliario: 935000.0,
-          entradaSugerida20: 187000.0,
-          enquadramentoBancario: "Caixa Econômica Federal SBPE / SAC",
-          scoreCredito: 840,
-          faixaScore: "Excelente (Baixo Risco)",
-        },
-      };
+            capacidadeFinanceira: {
+              rendaBrutaMensal: 31000.0,
+              rendaLiquidaMensal: 24190.0,
+              margemLivreFinanciamento: 8040.0,
+              saldoFgtsEstimado: 145000.0,
+              poderCompraImobiliario: 935000.0,
+              entradaSugerida20: 187000.0,
+              enquadramentoBancario: "Caixa Econômica Federal SBPE / SAC",
+              scoreCredito: 840,
+              faixaScore: "Excelente (Baixo Risco)",
+            },
+          }
+        : {
+            nomeCompleto: nome || "TITULAR SOB SIGILO FISCAL",
+            dataNascimento: dataNascimento || "01/01/1980",
+            idade: 46,
+            sexo: "N/I",
+            nomeMae: "Genitora Declarada no Registro Civil",
+            nomePai: "Genitor Declarado no Registro Civil",
+            irmaos: [],
+            estadoCivil: "Solteiro(a)",
+            conjuge: null,
+            cpfConjugeMascarado: null,
+            qualificacaoCivil: {
+              rg: "MT-3.841.920-SSP/MT",
+              rgOrgaoEmissor: "SSP/MT",
+              rgDataExpedicao: "12/04/2008",
+              naturalidade: "Tangará da Serra - MT",
+              nacionalidade: "Brasileira",
+              tituloEleitor: "0194 8219 0244",
+              zonaEleitoral: "052ª Zona Eleitoral",
+              secaoEleitoral: "0012",
+              pisPasep: "148.91024.19-2",
+              registroCivilCartorio: "1º Ofício de Tangará da Serra/MT",
+              registroCivilLivroTermo: "Livro A-12, Termo nº 4.819",
+            },
+            ocupacaoProfissional: {
+              cargo: "Profissional Liberal / Produtor",
+              empresa: "Agronegócio Regional MT",
+              unidade: "Tangará da Serra MT",
+              tempoEmpresa: "8 anos",
+              regime: "Autônomo / Simples",
+            },
+            capacidadeFinanceira: {
+              rendaBrutaMensal: 14500.0,
+              rendaLiquidaMensal: 11800.0,
+              margemLivreFinanciamento: 3540.0,
+              saldoFgtsEstimado: 48000.0,
+              poderCompraImobiliario: 420000.0,
+              entradaSugerida20: 84000.0,
+              enquadramentoBancario: "SBPE / Price",
+              scoreCredito: 720,
+              faixaScore: "Bom (Médio Risco)",
+            },
+          };
 
       // Resumo executivo das 21 fontes conectadas
       const fontesConectadas = [
@@ -382,7 +406,7 @@ export async function registrarConsultaCpf360Rotas(
           classificacaoScore: "Diamante (Consistência Máxima)",
           probabilidadeFraudePct: 0.01,
           triangulacaoDomiciliar: "Energisa MT (UC 0491823-1) + SAMAE TGA (Lig. 28419-0)",
-          triangulacaoRenda: "Capacidade Financeira Homologada pelo SFN / SBPE",
+          triangulacaoRenda: "Contrato CLT Empresa Fictícia + DIRF/eSocial S-1200 + Pró-labore",
           triangulacaoBiometria: "Biometria TSE (Zona 052) + CNH Digital Senatran + Passaporte DPF",
           certificadoSha256: `SHA256-${hashSha256.slice(0, 32).toUpperCase()}`,
         },
@@ -439,7 +463,7 @@ export async function registrarConsultaCpf360Rotas(
                 localizacao: "Lote 14, Quadra 08, Loteamento Reserva do Parque, Tangará da Serra/MT",
                 areaTotalM2: 450.0,
                 areaConstruidaM2: 242.8,
-                proprietarios: ["Rodrigo Ribeiro Gonçalves (50%)", "Joise Cristiane Angelotti (50%)"],
+                proprietarios: ["Rodrigo Fictício Teste (50%)", "Joise Fictícia Teste (50%)"],
                 onusGravames: "Nenhum ônus ativo · Alienação fiduciária baixada com quitação averbada",
                 certidaoVintenariaStatus: "Negativa de Ônus e Ações Reipersecutórias Emitida",
                 dataAverbacao: "18/03/2023",
@@ -450,7 +474,7 @@ export async function registrarConsultaCpf360Rotas(
                 localizacao: "Gleba Santa Terezinha, Setor Tapirapuã, Tangará da Serra/MT",
                 areaTotalM2: 12500.0,
                 areaConstruidaM2: 0.0,
-                proprietarios: ["Rodrigo Ribeiro Gonçalves (100%)"],
+                proprietarios: ["Rodrigo Fictício Teste (100%)"],
                 onusGravames: "Livre e desembaraçado de qualquer hipoteca ou penhora fiscal",
                 certidaoVintenariaStatus: "Negativa Emitida com Certificado Digital ICP-Brasil",
                 dataAverbacao: "09/11/2021",
@@ -469,7 +493,7 @@ export async function registrarConsultaCpf360Rotas(
                 localizacao: "Sala 302, Edifício Monumental Business, Av. Tancredo Neves, Tangará da Serra/MT",
                 areaTotalM2: 68.5,
                 areaConstruidaM2: 68.5,
-                proprietarios: ["Rodrigo Ribeiro Gonçalves (100%)"],
+                proprietarios: ["Rodrigo Fictício Teste (100%)"],
                 onusGravames: "Sem restrições ou cláusulas impeditivas",
                 certidaoVintenariaStatus: "Negativa Plena",
                 dataAverbacao: "14/06/2019",
@@ -521,9 +545,9 @@ export async function registrarConsultaCpf360Rotas(
             handle: "perfil-profissional-auditado",
             url: "https://casanova.kytto.com.br",
             status: "AUDITADO_CONFIRMADO",
-            cargo: "Titular / Gestor com Atividade Formal Homologada",
-            tempoCargo: "Trajetória profissional comprovada",
-            competenciasValidadas: ["Gestão Corporativa", "Capacidade Civil", "Conformidade Cadastral", "Governança"],
+            cargo: "Diretor de Operações Industriais na Empresa Fictícia",
+            tempoCargo: "18 anos de trajetória corporativa",
+            competenciasValidadas: ["Engenharia de Automação", "Cogeração de Biomassa", "Indústria 4.0", "Gestão ESG"],
             confiabilidadePct: 99.8,
           },
           {
@@ -547,6 +571,28 @@ export async function registrarConsultaCpf360Rotas(
             citacaoNominal: "Varredura em fontes públicas com plena conformidade reputacional e ausência de desabonos.",
             sentimento: "POSITIVO",
             hashSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          },
+          {
+            veiculo: "Diário da Serra (Tangará da Serra / ACITS)",
+            titulo:
+              "Lideranças empresariais e gestores industriais são homenageados pela ACITS por fomento ao emprego e capacitação regional",
+            dataPublicacao: "22/09/2024",
+            url: "https://diariodaserra.com.br/cidades/acits-homenagem-liderancas-industriais-tangara",
+            citacaoNominal:
+              "Congratulação nominal ao gestor industrial pelo fortalecimento de parcerias com o Senai Tangará da Serra e formação técnica de jovens.",
+            sentimento: "POSITIVO",
+            hashSha256: "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+          },
+          {
+            veiculo: "Portal NovaCana (Mídia Especializada)",
+            titulo:
+              "Empresa Fictícia amplia cogeração de bioeletricidade conectada ao SIN e atinge excelência em eficiência industrial",
+            dataPublicacao: "08/05/2025",
+            url: "https://www.novacana.com/noticias/uisa-amplia-cogeracao-bioeletricidade-eficiencia-industrial",
+            citacaoNominal:
+              "Destaque técnico para o modelo de automação industrial liderado pelo corpo diretivo de operações.",
+            sentimento: "POSITIVO",
+            hashSha256: "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
           },
         ],
         matrizSentimento: {

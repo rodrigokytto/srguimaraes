@@ -3,11 +3,11 @@ import { BarramentoMemoria } from "@plataforma/modulo-sdk";
 import { describe, expect, it } from "vitest";
 import { EVENTOS_SISTEMAS, ServicoSincronizacaoInterna } from "./sincronizacao-sistemas.ts";
 
-describe("Serviço de Sincronização Interna por Eventos (Nossa Gente & Ultra)", () => {
+describe("Serviço de Sincronização Interna por Eventos (Barramento de Eventos do Grupo)", () => {
   const tenantId = "00000000-0000-4000-8000-000000000001";
   const empresaId = "empresa-teste-456";
 
-  it("sincroniza colaborador do Nossa Gente emitindo evento com proveniência e armazenando cópia segura", async () => {
+  it("sincroniza colaborador do Diretório Interno emitindo evento com proveniência e armazenando cópia segura", async () => {
     const db = new RegistrosMemoria();
     const barramento = new BarramentoMemoria();
     const servico = new ServicoSincronizacaoInterna(db, barramento);
@@ -109,7 +109,7 @@ describe("Serviço de Sincronização Interna por Eventos (Nossa Gente & Ultra)"
     expect(status.metricasPorSistema.ultra.suprimentosConferidos).toBe(1);
   });
 
-  it("sincroniza beneficiário do Nossa Gente com qualificação de crédito habitacional", async () => {
+  it("sincroniza beneficiário do Diretório Interno com qualificação de crédito habitacional", async () => {
     const db = new RegistrosMemoria();
     const barramento = new BarramentoMemoria();
     const servico = new ServicoSincronizacaoInterna(db, barramento);
@@ -118,12 +118,12 @@ describe("Serviço de Sincronização Interna por Eventos (Nossa Gente & Ultra)"
       tenantId,
       empresaId,
       {
-        beneficiarioId: "ben-uisa-099",
-        nome: "Rodrigo Ribeiro Gonçalves",
-        cpf: "117.879.987-54",
+        beneficiarioId: "ben-demo-099",
+        nome: "Rodrigo Fictício Teste",
+        cpf: "000.000.001-91",
         cargo: "Especialista em Gestão e TI Agroindustrial",
         departamento: "diretoria",
-        empresaVinculo: "UISA - Unidade Tangará da Serra",
+        empresaVinculo: "Unidade Agroindustrial Demonstração",
         rendaMensalComprovada: 22000,
         potencialCreditoHabitacional: 750000,
         elegivelMcmvOuSbpe: "SBPE_SAC",
@@ -149,8 +149,8 @@ describe("Serviço de Sincronização Interna por Eventos (Nossa Gente & Ultra)"
       empresaId,
       {
         compradorId: "comp-tga-304",
-        nome: "Cauã Rafael Angelotti Gonçalves",
-        cpf: "074.366.121-40",
+        nome: "Cauã Fictício Teste",
+        cpf: "000.000.005-15",
         telefone: "(65) 9938-2801",
         empreendimentoNome: "Loteamento Jardim Tarumã",
         identificacaoLote: "Quadra 14 - Lote 08",

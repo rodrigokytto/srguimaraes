@@ -52,7 +52,7 @@ export class ConectorPgfnRegularize {
         consultadoEm: agora,
         fonteOficial: "PGFN_REGULARIZE_DAU",
         parecerFiscal:
-          "Entidade PATRICIA FERRARI PAULINO GONCALVES totalmente adimplente perante a Procuradoria-Geral da Fazenda Nacional. Nenhuma inscrição em Dívida Ativa da União (DAU). Certidão Conjunta Negativa Federal ativa.",
+          "Entidade PATRICIA FICTICIA TESTE totalmente adimplente perante a Procuradoria-Geral da Fazenda Nacional. Nenhuma inscrição em Dívida Ativa da União (DAU). Certidão Conjunta Negativa Federal ativa.",
       };
     }
 

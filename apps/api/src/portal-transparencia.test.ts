@@ -6,7 +6,7 @@ import {
   texto,
 } from "./portal-transparencia.ts";
 
-const CPF = "52998224725";
+const CPF = "00000001244";
 const resposta = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status });
 
 describe("cliente do Portal da Transparência", () => {
@@ -25,7 +25,7 @@ describe("cliente do Portal da Transparência", () => {
       if (u.includes("/peps"))
         return resposta([
           {
-            cpf: "***.982.247-**",
+            cpf: "***.000.012-**",
             descricao_funcao: "Vereador",
             nome_orgao: "Câmara fictícia",
             dt_fim_exercicio: "31/12/2024",
@@ -35,7 +35,7 @@ describe("cliente do Portal da Transparência", () => {
       if (u.includes("/ceis"))
         return resposta([
           {
-            sancionado: { codigoFormatado: "529.982.247-25" },
+            sancionado: { codigoFormatado: "000.000.012-44" },
             tipoSancao: { descricaoResumida: "Impedimento" },
             orgaoSancionador: { nome: "Órgão fictício" },
             dataInicioSancao: "01/01/2025",
@@ -57,12 +57,12 @@ describe("cliente do Portal da Transparência", () => {
     expect(await c.sancoes(CPF)).toEqual([
       { cadastro: "CEIS", tipo: "Impedimento", orgao: "Órgão fictício", inicio: "2025-01-01", fim: null },
     ]);
-    expect(requisitar.mock.calls.some(([u]) => String(u).includes("/ceaf?cpfSancionado=52998224725"))).toBe(true);
+    expect(requisitar.mock.calls.some(([u]) => String(u).includes("/ceaf?cpfSancionado=00000001244"))).toBe(true);
   });
 
   it("descarta registro de outro CPF e explica chave recusada", async () => {
     const outro = criarClientePortalTransparencia({ chave: "k" }, (async () =>
-      resposta([{ cpf: "111.444.777-35", descricao_funcao: "x" }])) as typeof fetch);
+      resposta([{ cpf: "000.000.014-06", descricao_funcao: "x" }])) as typeof fetch);
     expect(await outro.pep(CPF)).toEqual([]);
     const recusa = criarClientePortalTransparencia({ chave: "k" }, (async () => resposta({}, 401)) as typeof fetch);
     await expect(recusa.pep(CPF)).rejects.toThrow("recusou a chave");

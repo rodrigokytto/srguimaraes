@@ -7,7 +7,7 @@ describe("prévia de ficha documental", () => {
 FOTO _____ CHAVE PORTARIA DATA 03 / 05 / 2026 CODIGO SITE: TESTE-10
 TIPO: Casa   VALOR: R$ 2.000,00
 Nome: Pessoa Fictícia
-☐CPF: 111.444.777-35 e ☐RG: TESTE-1 ☐Estado Civil: Casado
+☐CPF: 000.000.014-06 e ☐RG: TESTE-1 ☐Estado Civil: Casado
 Qualificação (profissão): Professora   Contato: (65) 99999-0000
 Nome Cônjuge: Pessoa Cônjuge
 ☐CPF: _____ e RG: TESTE-2
@@ -20,7 +20,7 @@ Nome: Outra Pessoa
 Pix: NÃO IMPORTAR`);
     expect(campos.captacao).toMatchObject({
       proprietarioNome: "Pessoa Fictícia",
-      cpf: "111.444.777-35",
+      cpf: "000.000.014-06",
       rg: "TESTE-1",
       estadoCivil: "Casado",
       profissao: "Professora",

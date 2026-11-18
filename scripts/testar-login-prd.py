@@ -1,3 +1,4 @@
+import os
 import time
 from playwright.sync_api import sync_playwright
 
@@ -17,7 +18,7 @@ def main():
         inputs = page.locator("input")
         if inputs.count() >= 2:
             inputs.nth(0).fill("admin")
-            inputs.nth(1).fill("#080581Verdao")
+            inputs.nth(1).fill(os.environ.get("CASANOVA_ADMIN_PASSWORD", ""))
             time.sleep(0.5)
             page.locator("button:has-text('Entrar')").first.click()
             print("Botão Entrar clicado, aguardando resposta...")

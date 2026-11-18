@@ -4,8 +4,6 @@ import {
   Brain,
   CheckCircle2,
   Clock,
-  Flame,
-  Lightbulb,
   Lock,
   MessageSquare,
   Phone,
@@ -13,9 +11,7 @@ import {
   Search,
   Send,
   Sparkles,
-  Target,
   UserCheck,
-  Users,
   X,
   XCircle,
 } from "lucide-react";
@@ -135,7 +131,7 @@ function ModalNovoAtendimento({ resumo, aberto, aoFechar, aoCriar }: ModalNovoAt
       telLimpo = telLimpo.replace(/^0+/, "");
     }
     if (telLimpo.length < 10) {
-      alert("Por favor, digite um telefone válido com DDD (ex: 14997462929 ou 65999871239)");
+      alert("Por favor, digite um telefone válido com DDD (ex: 65900000001 ou 65999871239)");
       return;
     }
     const telFormatado = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
@@ -557,7 +553,7 @@ export default function Atendimento() {
             </div>
             <p style={{ margin: "4px 0 0 0", fontSize: 13, opacity: 0.9 }}>
               Canal Oficial Casa Nova: <strong>+55 (65) 99660-4681</strong> · CRECI J 6949 · Homologado para testes
-              autorizados com o titular <strong>(65) 9938-2801 (Rodrigo Ribeiro Gonçalves)</strong>.
+              autorizados com o titular <strong>(65) 9938-2801 (Rodrigo Fictício Teste)</strong>.
             </p>
           </div>
         </div>
@@ -684,8 +680,8 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
       if (!canal) return;
       const res = await api.canais.conversas.simularRecebimento.mutate({
         canalId: canal.id,
-        telefone: "5514997462929",
-        nomePerfil: "Cliente Verificado (14) 99746-2929",
+        telefone: "5565900000001",
+        nomePerfil: "Cliente Verificado (14) 90000-0001",
         texto:
           "Olá! Gostaria de consultar as opções de casas de 3 quartos no Jardim Tarumã e os terrenos no Buritis II, além de simular as condições de financiamento pela Caixa Econômica Federal.",
       });
@@ -710,7 +706,7 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
       const res = await api.canais.conversas.simularRecebimento.mutate({
         canalId: canal.id,
         telefone: "6599382801",
-        nomePerfil: "Rodrigo Ribeiro Gonçalves",
+        nomePerfil: "Rodrigo Fictício Teste",
         texto:
           msgPersonalizada ||
           "Olá! Gostaria de consultar as opções de casas de 3 quartos no Jardim Tarumã e os terrenos no Buritis II, além de simular as condições de financiamento pela Caixa Econômica Federal.",
@@ -833,9 +829,9 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
               cursor: "pointer",
               boxShadow: "0 2px 6px rgba(2, 132, 199, 0.3)",
             }}
-            title="Disparar teste com o número (14) 99746-2929"
+            title="Disparar teste com o número (14) 90000-0001"
           >
-            <Sparkles size={15} /> ⚡ Teste WhatsApp (14) 99746-2929
+            <Sparkles size={15} /> ⚡ Teste WhatsApp (14) 90000-0001
           </button>
           {import.meta.env.VITE_HABILITAR_DEMO === "1" && (
             <button
@@ -941,7 +937,7 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
             <h4 style={{ margin: "0 0 6px", fontSize: 14, color: "#1e293b" }}>Nenhum atendimento na fila</h4>
             <p style={{ margin: "0 0 14px", color: "#64748b", fontSize: 12, lineHeight: 1.4 }}>
               Dispare um atendimento agora com o número autorizado{" "}
-              <strong>(65) 9938-2801 (Rodrigo Ribeiro Gonçalves)</strong> para testar a IA Casito ao vivo.
+              <strong>(65) 9938-2801 (Rodrigo Fictício Teste)</strong> para testar a IA Casito ao vivo.
             </p>
             <button
               type="button"
@@ -1020,6 +1016,7 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
   const [mostrarProntuario, setMostrarProntuario] = useState(false);
   const [prontuario, setProntuario] = useState<any | null>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: "versao" força releitura do prontuário após ações
   useEffect(() => {
     if (dados?.conversa?.telefone) {
       const token = localStorage.getItem("painel-token") || sessionStorage.getItem("painel-token");
@@ -1235,7 +1232,7 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
             </span>
             <ul style={{ margin: "4px 0 0", paddingLeft: 16, fontSize: 12, color: "#334155" }}>
               {prontuario?.fatosAprendidos?.length ? (
-                prontuario.fatosAprendidos.map((f: any, idx: number) => <li key={idx}>{f.fato}</li>)
+                prontuario.fatosAprendidos.map((f: any) => <li key={f.fato}>{f.fato}</li>)
               ) : (
                 <>
                   <li>Interesse explícito por casas de 3 a 4 quartos no Jardim Tarumã / Jardim Europa.</li>
@@ -1389,7 +1386,7 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
                           api.canais.conversas.simularRecebimento.mutate({
                             canalId: c.canalId,
                             telefone: c.telefone,
-                            nomePerfil: c.nomePerfil ?? "Rodrigo Ribeiro Gonçalves",
+                            nomePerfil: c.nomePerfil ?? "Rodrigo Fictício Teste",
                             texto: msg,
                           }),
                         "Mensagem do cliente e resposta da IA registradas com sucesso!",
@@ -2300,7 +2297,7 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
       const res = await api.canais.conversas.simularRecebimento.mutate({
         canalId: canal.id,
         telefone: "6599382801",
-        nomePerfil: "Rodrigo Ribeiro Gonçalves",
+        nomePerfil: "Rodrigo Fictício Teste",
         texto,
       });
       setUltimaAcao(`Processado via Casito Brain (${new Date().toLocaleTimeString("pt-BR")})`);
@@ -2428,7 +2425,7 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
               <Sparkles size={18} color="#059669" /> Disparo de Teste Autorizado (Número Oficial)
             </h3>
             <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-              Ambiente de validação configurado para o titular: <strong>Rodrigo Ribeiro Gonçalves</strong> · WhatsApp:{" "}
+              Ambiente de validação configurado para o titular: <strong>Rodrigo Fictício Teste</strong> · WhatsApp:{" "}
               <strong>(65) 9938-2801</strong>.
             </p>
           </div>

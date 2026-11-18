@@ -75,6 +75,7 @@ try {
     "canais",
     "documentos",
     "credito",
+    "financeiro",
     "ia",
     "leiloes",
     "acesso",

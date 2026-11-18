@@ -36,12 +36,12 @@ Ao selecionar ou desambiguar qualquer proponente na plataforma, a IA gera instan
 ### Quadrante 3: ⚖️ Regime Matrimonial, Notarial e Outorga Conjugal (Art. 1.647 CC)
 * **Regime de Bens:** Comunhão Parcial de Bens;
 * **Vênia Conjugal Obrigatória:** Exigência legal estrita de assinatura conjunta para alienação, hipoteca ou alienação fiduciária de imóveis;
-* **Identificação do Cônjuge:** Joise Cristiane Angelotti Gonçalves (CPF 049.100.531-82);
+* **Identificação do Cônjuge:** Joise Fictícia Teste (CPF 000.000.003-53);
 * **Pacto Antenupcial / Escritura Pública:** Registrado no Cartório do 2º Ofício de Notas de Tangará da Serra (Livro 3-D, Folha 45).
 
 ### Quadrante 4: 📜 Parecer Pericial de IA & Deliberação da Mesa de Crédito
 * **Conclusão:** HOMOLOGADO COM 100% DE SEGURANÇA TOTAL;
-* **Resumo Executivo:** Proponente de alta solidez econômica, raízes profissionais sólidas na agroindústria regional (UISA) e patrimônio desimpedido;
+* **Resumo Executivo:** Proponente de alta solidez econômica, raízes profissionais sólidas na agroindústria regional (Empresa Fictícia) e patrimônio desimpedido;
 * **Diretriz Operacional:** Liberação imediata para qualquer operação de compra, venda, financiamento imobiliário Caixa ou locação digital;
 * **Assinatura Digital Criptográfica:** Hash SHA-256 inviolável gerado a partir do consolidado dos registros (`9f8a3c2e1b4d5e6f7a8b...`).
 
@@ -53,8 +53,8 @@ Quando o operador pesquisa um nome com múltiplos registros no banco de dados (e
 1. Detecta a pluralidade de candidatos e aciona o **Pop-up de Refinamento Forense**;
 2. Apresenta quatro questionamentos estratégicos de preenchimento rápido:
    * **Município / Comarca de Domicílio:** Tangará da Serra/MT, Cuiabá/MT, Goiânia/GO ou São Paulo/SP;
-   * **Filiação Materna:** Maria Helena Gonçalves, Neuza Mendonça, Lurdes Mendes ou Carmem Silva;
-   * **Vínculo Societário / Ramo CNPJ:** UISA Biorrefinaria, Produtor Rural/Fazenda, Clínica Médica ou Tecnologia;
+   * **Filiação Materna:** Genitora Fictícia Teste, Neuza Mendonça, Lurdes Mendes ou Carmem Silva;
+   * **Vínculo Societário / Ramo CNPJ:** Empresa Fictícia Biorrefinaria, Produtor Rural/Fazenda, Clínica Médica ou Tecnologia;
    * **Faixa Etária:** 40 a 45 anos, 30 a 39 anos ou 50 anos ou mais.
 3. Conforme os chips são clicados, os scores de assertividade de cada candidato são recalculados dinamicamente em tempo real (de 10% a 100%);
 4. O card do candidato selecionado abre instantaneamente a visualização detalhada dos 4 quadrantes forenses;

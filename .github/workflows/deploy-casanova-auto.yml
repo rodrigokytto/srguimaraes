@@ -1,9 +1,13 @@
 name: Deploy Casito Producao
 
+# Regra 1.2: Deploy automatico desligado. Publicacao apenas por acionamento manual explicito a partir do main atualizado.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      confirmar_deploy_prd:
+        description: "Confirmar publicacao manual em Producao (digite SIM)"
+        required: true
+        default: "NAO"
 
 permissions:
   contents: read
@@ -16,6 +20,7 @@ concurrency:
 jobs:
   qualidade-e-seguranca:
     name: Gates de Qualidade e Seguranca
+    if: github.event.inputs.confirmar_deploy_prd == 'SIM' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -30,10 +35,8 @@ jobs:
           cache: pnpm
       - name: Instalar Dependencias Fixadas
         run: pnpm install --frozen-lockfile
-      - name: Verificar Tipagem TypeScript Monorepo
-        run: pnpm typecheck
-      - name: Executar Bateria de Testes Vitest
-        run: pnpm exec turbo run test --concurrency=2
+      - name: Executar Verificacao Completa (typecheck, test, arquitetura, licencas, dados pessoais)
+        run: pnpm verificar
 
   build-and-deploy:
     needs: [qualidade-e-seguranca]
@@ -48,6 +51,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Autenticar no Google Cloud via Service Account
+        id: auth
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
@@ -66,9 +70,9 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: |
-            us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:casito-prd
-            us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:latest
-            us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:${{ github.sha }}
+            us-central1-docker.pkg.dev/${{ steps.auth.outputs.project_id }}/imob-facil/casanova-teste:casito-prd
+            us-central1-docker.pkg.dev/${{ steps.auth.outputs.project_id }}/imob-facil/casanova-teste:latest
+            us-central1-docker.pkg.dev/${{ steps.auth.outputs.project_id }}/imob-facil/casanova-teste:${{ github.sha }}
           build-args: |
             REVISAO=${{ github.sha }}
             VITE_SITE=casanova
@@ -78,9 +82,9 @@ jobs:
       - name: Deploy no Cloud Run (Producao)
         run: |
           gcloud run deploy casanova-teste \
-            --image=us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:${{ github.sha }} \
+            --image=us-central1-docker.pkg.dev/${{ steps.auth.outputs.project_id }}/imob-facil/casanova-teste:${{ github.sha }} \
             --region=us-central1 \
-            --project=avd-uisa-sistema-vision \
+            --project=${{ steps.auth.outputs.project_id }} \
             --platform=managed \
             --memory=2Gi \
             --cpu=2 \
@@ -88,5 +92,5 @@ jobs:
           gcloud run services update-traffic casanova-teste \
             --to-latest \
             --region=us-central1 \
-            --project=avd-uisa-sistema-vision \
+            --project=${{ steps.auth.outputs.project_id }} \
             --quiet

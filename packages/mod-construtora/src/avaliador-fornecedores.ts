@@ -1,6 +1,6 @@
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
-import type { OrigemLoja } from "./pedidos-compra.js";
+import type { OrigemLoja } from "./pedidos-compra.ts";
 import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const CLASSIFICACAO_RISCO_FORNECEDOR = [

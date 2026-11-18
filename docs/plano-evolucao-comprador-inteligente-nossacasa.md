@@ -6,7 +6,7 @@
 **Central de Minutas & Contratos:** [https://nossacasa.kytto.com.br/plataforma/construtora/contratos-minutas](https://nossacasa.kytto.com.br/plataforma/construtora/contratos-minutas)  
 **Estúdio de Vídeos & Projetos de Engenharia:** [https://nossacasa.kytto.com.br/plataforma/estudio-videos](https://nossacasa.kytto.com.br/plataforma/estudio-videos)  
 **Repositório Oficial:** `rrodrigogon-byte/Imob_facil` (Branch `main` · Commit `3301d37`)  
-**Projeto GCP:** `avd-uisa-sistema-vision` (Cloud Run `casanova-teste-00243-28h`, Cloud Build `1aba4966`, Secret Manager)  
+**Projeto GCP:** `gcp-projeto-casanova` (Cloud Run `casanova-teste-00243-28h`, Cloud Build `1aba4966`, Secret Manager)  
 **Data da Homologação:** 10/11/2026 | **Status:** **Ondas 1, 2 e 3 Integralmente Implantadas e Homologadas em Produção (PRD) no GCP sem Mockups**
 
 ---
@@ -50,7 +50,7 @@ A evolução do ecossistema **Nossa Casa** e **Casanova** foi estruturada em ond
    - Verificação prévia de saldo antes do disparo de compras no mercado: quando há saldo suficiente em estoque interno, a IA sugere transferência direta para o canteiro (ex: R$ 2.245,00 de economia de caixa em cimento), despachando a solicitação de transferência com um clique.
 
 7. **Sincronização Prioritária por Eventos Internos (Outbox Pattern) (Onda 1):**
-   - Barramento unificado conectando **Nossa Gente** (RH, Pessoas e Gestores), **Ultra** (Operações, Canteiro e Estoque) e **NossaCasa Construtora** (Suprimentos e Compras).
+   - Barramento unificado conectando **Diretório Interno** (RH, Pessoas e Gestores), **Ultra** (Operações, Canteiro e Estoque) e **NossaCasa Construtora** (Suprimentos e Compras).
    - Tabela `compras_eventos_outbox` em PostgreSQL com garantia at-least-once, idempotência e latência de 1 ms.
 
 8. **Armazenamento Seguro de Cópias de Imagens e Dados (Onda 1):**
@@ -98,7 +98,7 @@ A evolução do ecossistema **Nossa Casa** e **Casanova** foi estruturada em ond
 | `packages/mod-construtora/src/orquestrador-llm.test.ts` | Bateria vitest do orquestrador LLM e pipeline de vídeos | 100% aprovado | ✅ Homologado |
 | `packages/mod-construtora/src/inteligencia-fiscal-logistica-mt.ts` | Polos MT, equalização DIFAL, validador SEFAZ Módulo 11 e estoque Ultra | 11 testes vitest | ✅ Homologado |
 | `packages/mod-construtora/src/inteligencia-fiscal-logistica-mt.test.ts` | Bateria vitest de integridade fiscal e logística MT | 100% aprovado | ✅ Homologado |
-| `packages/mod-construtora/src/sincronizacao-eventos-internos.ts` | Outbox pattern e eventos internos entre Construtora, Nossa Gente e Ultra | 3 testes vitest | ✅ Homologado |
+| `packages/mod-construtora/src/sincronizacao-eventos-internos.ts` | Outbox pattern e eventos internos entre Construtora, Diretório Interno e Ultra | 3 testes vitest | ✅ Homologado |
 | `packages/mod-construtora/src/armazenamento-seguro-dados.ts` | Custódia e integridade de arquivos com hash SHA-256 | Testado integrado | ✅ Homologado |
 | `packages/mod-construtora/src/compras-minutas.test.ts` | Testes ponta a ponta de compras, RFQ, scoring, minutas e facial | 10 testes vitest | ✅ Homologado |
 | `packages/mod-construtora/src/agente-comprador-autonomo.ts` | Motor de compras autônomas com IA, menor TCO e trava <80 | Testado integrado | ✅ Homologado |
@@ -324,7 +324,7 @@ Em atendimento à diretriz de maximizar a soberania tecnológica, eliminar custo
    * *Especialidade:* Operação resiliente em canteiro de obras e áreas rurais/isoladas sem cobertura de internet no interior de Mato Grosso.
 
 ### 7.3 Arquitetura Completa de 7 Pilares Google Cloud Platform (GCP)
-A infraestrutura em Produção no projeto `avd-uisa-sistema-vision` está organizada em 7 pilares corporativos com monitoramento e auditoria em tempo real:
+A infraestrutura em Produção no projeto `gcp-projeto-casanova` está organizada em 7 pilares corporativos com monitoramento e auditoria em tempo real:
 1. **GCP Vertex AI Model Garden:** Hub central para implantação, inferência e ajuste fino de modelos de pesos abertos (Gemma 2, DeepSeek-R1, Llama 3.3, Mistral, Qwen) e modelos multimodais da Google (Gemini 2.5 Flash).
 2. **GCP Cloud Run (Serverless):** Execução do backend Fastify e frontend otimizado com auto-scaling elástico (0 a 100 instâncias), concorrência de até 80 requisições simultâneas por container, TLS nativo e latência ultra-baixa de 18 ms no Brasil (`southamerica-east1` e `us-central1`).
 3. **GCP Cloud Build CI/CD:** Pipeline automatizado integrado ao GitHub (`rrodrigogon-byte/Imob_facil`), com compilação Turbo multi-pacote, execução de testes unitários/integração Vitest e deploy contínuo sem downtime com corte automático de tráfego.
@@ -492,7 +492,7 @@ A Onda 7 consolida o elo fundamental entre suprimentos, execução física de ca
 
 ### 10.2 Pipeline de CI/CD no Cloud Build e Deploy no Cloud Run
 - **Commit Git:** `2adb363 feat(compras): persistencia real e operacao irrestrita em producao sem travas de demonstracao` enviado à branch `main` de `rrodrigogon-byte/Imob_facil`.
-- **Cloud Build:** Build `33adbab4-6538-40f8-8bbc-59b02742d8fa` no projeto `avd-uisa-sistema-vision` executado com êxito total em **00:03:40**:
+- **Cloud Build:** Build `33adbab4-6538-40f8-8bbc-59b02742d8fa` no projeto `gcp-projeto-casanova` executado com êxito total em **00:03:40**:
   * Etapa 0 (Docker Build): `00:01:22` (Green Checkmark).
   * Etapa 1 (Docker Push para Artifact Registry): `00:00:24` (Green Checkmark).
   * Etapa 2 (Cloud Run Deploy `casanova-teste`): `00:01:24` (Green Checkmark).
@@ -552,7 +552,7 @@ A Onda 7 consolida o elo fundamental entre suprimentos, execução física de ca
 
 ### 11.4 Pipeline de CI/CD no Cloud Build e Deploy no Cloud Run
 - **Commit Git:** `17f7b09 feat(compras): onda 10 dossie executivo tco, curva s evm e extrator de voz ia canteiro` enviado à branch `main` de `rrodrigogon-byte/Imob_facil`.
-- **Cloud Build:** Build `15982a36-1860-4f66-bd4c-4131796e7731` no projeto `avd-uisa-sistema-vision` executado com êxito total em **00:03:24**:
+- **Cloud Build:** Build `15982a36-1860-4f66-bd4c-4131796e7731` no projeto `gcp-projeto-casanova` executado com êxito total em **00:03:24**:
   * Etapa 0 (Docker Build): `00:01:22` (Green Checkmark).
   * Etapa 1 (Docker Push para Artifact Registry): `00:00:20` (Green Checkmark).
   * Etapa 2 (Cloud Run Deploy `casanova-teste`): `00:01:21` (Green Checkmark).
@@ -618,7 +618,7 @@ A Onda 11 consolida o Comprador Inteligente Autônomo com inteligência de ponta
 
 ### 12.3 Pipeline de CI/CD no Cloud Build e Deploy no Cloud Run
 - **Commit Git:** `79dc2f0 feat(compras): onda 11 catalogo expandido llms open mcp hub e checkout compras realistas` enviado à branch `main` de `rrodrigogon-byte/Imob_facil`.
-- **Cloud Build:** Build `66b1d6a8-97af-425d-bae8-7ed7345e8a17` no projeto `avd-uisa-sistema-vision` executado com êxito total em **00:03:31**:
+- **Cloud Build:** Build `66b1d6a8-97af-425d-bae8-7ed7345e8a17` no projeto `gcp-projeto-casanova` executado com êxito total em **00:03:31**:
   * Etapa 0 (Docker Build): `00:01:21` (Green Checkmark).
   * Etapa 1 (Docker Push para Artifact Registry): `00:00:19` (Green Checkmark).
   * Etapa 2 (Cloud Run Deploy `casanova-teste`): `00:01:10` (Green Checkmark).
@@ -746,7 +746,7 @@ A Onda 13 garante que absolutamente todas as operações do Comprador Inteligent
   1. **Persistência Transacional Comprovada entre Containers Cloud Run:** Os registros gravados no PostgreSQL durante a revisão anterior (`RC-2026-0004`, `PED-2026-0912` e o 5º fornecedor homologado via Receita Federal) permaneceram 100% preservados após a substituição completa do container para `casanova-teste-00284-b87`.
   2. **Rotulagem Honesta de Auditoria Jurídica e LLMs:** O painel de Auditoria Jurídica exibe `APROVADO POR REGRAS DETERMINÍSTICAS (GP-01 A GP-14)` e o console Multi-LLM informa `deepseek-r1-open (Motor Determinístico Local — sem chave LLM no ambiente)` quando `GEMINI_API_KEY` / `OPENAI_API_KEY` não estão configuradas.
   3. **Cadeia SHA-256 Canônica e Carimbo de Tempo Real do Servidor:** `SHA-256: 97d46c2dacd5e9b9ae57e9b353467a309e175ba3f99b077ae74bb3d1ecb8a8ef · STATUS: REGISTRADO IMUTÁVEL`.
-  4. **Diagnóstico Real de Runtime GCP:** `✔ Diagnóstico de runtime GCP concluído (avd-uisa-sistema-vision): 7/7 pilares verificados.`
+  4. **Diagnóstico Real de Runtime GCP:** `✔ Diagnóstico de runtime GCP concluído (gcp-projeto-casanova): 7/7 pilares verificados.`
 
 ---
 

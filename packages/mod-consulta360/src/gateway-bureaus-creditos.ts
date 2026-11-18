@@ -73,7 +73,7 @@ export class GatewayBureausCreditos {
         const resp = await fetch("https://api.infosimples.com/api/v2/users/me", {
           headers: {
             Authorization: `Bearer ${this.tokenInfoSimples}`,
-            "User-Agent": "Kytto-Casanova/2.5 (PATRICIA FERRARI PAULINO GONCALVES; CNPJ 53.338.003/0001-04)",
+            "User-Agent": "Kytto-Casanova/2.5 (PATRICIA FICTICIA TESTE; CNPJ 53.338.003/0001-04)",
           },
           signal: AbortSignal.timeout(5000),
         });

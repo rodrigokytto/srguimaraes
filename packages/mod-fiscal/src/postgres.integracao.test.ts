@@ -50,7 +50,7 @@ describe.skipIf(!process.env.TESTES_INTEGRACAO && !process.env.TESTES_FISCAL_POS
       const r = await s.criar(T, E, "teste", {
         chave: "postgres-fiscal-automatico",
         emitente: { nome: "Empresa fictícia", cnpj: "11222333000181" },
-        pagador: { nome: "Pessoa fictícia", documento: "52998224725" },
+        pagador: { nome: "Pessoa fictícia", documento: "00000001244" },
         destinatario: { nome: "Pessoa fictícia", email: "teste@example.invalid" },
         valorCentavos: 12345,
         referente: "Persistência fiscal fictícia",
@@ -104,7 +104,7 @@ describe.skipIf(!process.env.TESTES_INTEGRACAO && !process.env.TESTES_FISCAL_POS
     it("filtra o serviço cadastral pelo vínculo da empresa e RLS", async () => {
       await comTenant(restrita.banco, T, async (tx) => {
         await tx.execute(
-          sql`insert into pessoas.pessoa(id,tenant_id,tipo,nome,documento) values(${P}::uuid,${T}::uuid,'PF','Pessoa fictícia PG','52998224725')`,
+          sql`insert into pessoas.pessoa(id,tenant_id,tipo,nome,documento) values(${P}::uuid,${T}::uuid,'PF','Pessoa fictícia PG','00000001244')`,
         );
         await tx.execute(
           sql`insert into pessoas.contato(tenant_id,pessoa_id,tipo,valor) values(${T}::uuid,${P}::uuid,'email','cadastro@example.invalid')`,

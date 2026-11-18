@@ -1603,7 +1603,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "retencoes_reinf", label: "Retenções & Reinf" },
                 { id: "dre_gerencial_avancada", label: "DRE Gerencial Avançada" },
                 { id: "contratos_medicoes_obras", label: "Contratos & Medições Canteiro" },
-                { id: "barramento_eventos", label: "Event Bus (Nossa Gente ⇄ Ultra)" },
+                { id: "barramento_eventos", label: "Event Bus (Diretório Interno ⇄ Ultra)" },
               ].map((t) => (
                 <button
                   key={t.id}

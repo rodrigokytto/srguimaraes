@@ -13,8 +13,8 @@ A configuração `.pr_agent.toml` permanece para quem optar expressamente pelo p
 
 ## Identidade e limites
 
-- Projeto: `avd-uisa-sistema-vision` (`108835006988`).
-- Conta nova, sem chaves: `revisor-pr-vertex@avd-uisa-sistema-vision.iam.gserviceaccount.com`.
+- Projeto: `gcp-projeto-casanova` (`108835006988`).
+- Conta nova, sem chaves: `revisor-pr-vertex@gcp-projeto-casanova.iam.gserviceaccount.com`.
 - Pool novo: `revisor-pr`; provedor novo: `github`. A conexão existente do Claude não muda.
 - Repositório ID `1428647404`, proprietário ID `247424531`.
 - Tokens OIDC aceitos somente do arquivo `.github/workflows/revisor-vertex.yml`, nas branches
@@ -42,17 +42,17 @@ Comandos abaixo são a proposta concreta. Executar somente após autorizar esse 
 Executar uma vez; se algum recurso já existir, conferir antes de continuar, sem sobrescrever IAM.
 
 ```sh
-gcloud iam service-accounts create revisor-pr-vertex --project=avd-uisa-sistema-vision --display-name='Revisor de PRs Vertex'
-gcloud iam roles create revisorVertexPredict --project=avd-uisa-sistema-vision --title='Inferência do revisor de PRs' --permissions=aiplatform.endpoints.predict,serviceusage.services.use --stage=GA
-gcloud projects add-iam-policy-binding avd-uisa-sistema-vision --member=serviceAccount:revisor-pr-vertex@avd-uisa-sistema-vision.iam.gserviceaccount.com --role=projects/avd-uisa-sistema-vision/roles/revisorVertexPredict --condition=None
-gcloud iam workload-identity-pools create revisor-pr --project=avd-uisa-sistema-vision --location=global --display-name='Revisor PR GitHub'
+gcloud iam service-accounts create revisor-pr-vertex --project=gcp-projeto-casanova --display-name='Revisor de PRs Vertex'
+gcloud iam roles create revisorVertexPredict --project=gcp-projeto-casanova --title='Inferência do revisor de PRs' --permissions=aiplatform.endpoints.predict,serviceusage.services.use --stage=GA
+gcloud projects add-iam-policy-binding gcp-projeto-casanova --member=serviceAccount:revisor-pr-vertex@gcp-projeto-casanova.iam.gserviceaccount.com --role=projects/gcp-projeto-casanova/roles/revisorVertexPredict --condition=None
+gcloud iam workload-identity-pools create revisor-pr --project=gcp-projeto-casanova --location=global --display-name='Revisor PR GitHub'
 gcloud iam workload-identity-pools providers create-oidc github \
-  --project=avd-uisa-sistema-vision --location=global --workload-identity-pool=revisor-pr \
+  --project=gcp-projeto-casanova --location=global --workload-identity-pool=revisor-pr \
   --issuer-uri=https://token.actions.githubusercontent.com \
   --attribute-mapping='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id' \
   --attribute-condition="assertion.repository_id == '1428647404' && assertion.repository_owner_id == '247424531' && assertion.workflow_ref in ['rrodrigogon-byte/Imob_facil/.github/workflows/revisor-vertex.yml@refs/heads/main','rrodrigogon-byte/Imob_facil/.github/workflows/revisor-vertex.yml@refs/heads/integracao-final-20261022'] && assertion.event_name in ['pull_request_target','workflow_dispatch']"
-gcloud iam service-accounts add-iam-policy-binding revisor-pr-vertex@avd-uisa-sistema-vision.iam.gserviceaccount.com \
-  --project=avd-uisa-sistema-vision --role=roles/iam.workloadIdentityUser \
+gcloud iam service-accounts add-iam-policy-binding revisor-pr-vertex@gcp-projeto-casanova.iam.gserviceaccount.com \
+  --project=gcp-projeto-casanova --role=roles/iam.workloadIdentityUser \
   --member=principalSet://iam.googleapis.com/projects/108835006988/locations/global/workloadIdentityPools/revisor-pr/attribute.repository_id/1428647404
 ```
 

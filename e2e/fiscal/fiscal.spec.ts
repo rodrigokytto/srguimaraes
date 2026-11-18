@@ -23,7 +23,7 @@ test("recibo confirmado cria entrega e mantém rascunho sem envio", async ({ pag
   await page.getByLabel("Nome / razão social do emitente", { exact: true }).fill("Empresa fictícia E2E");
   await page.getByLabel("CNPJ do emitente", { exact: true }).fill("11222333000181");
   await page.getByLabel("Pagador ou beneficiário", { exact: true }).fill(`Pessoa fictícia ${rotulo}`);
-  await page.getByLabel("CPF/CNPJ do pagador ou tomador", { exact: true }).fill("52998224725");
+  await page.getByLabel("CPF/CNPJ do pagador ou tomador", { exact: true }).fill("00000001244");
   await page.getByLabel("E-mail para envio automático (opcional)").fill("recibo@example.invalid");
   await page.getByLabel("Valor em reais", { exact: true }).fill("125,50");
   await page.getByLabel("Competência", { exact: true }).fill("2026-10");
@@ -66,7 +66,7 @@ test("cadastro único preenche o documento e envia PDF adicional para a fila", a
   await page.getByRole("button", { name: "Cadastrar pessoa", exact: true }).click();
   const cadastro = page.getByRole("group", { name: "Novo cadastro único" });
   await cadastro.getByLabel("Nome / razão social", { exact: true }).fill("Fornecedor fictício E2E");
-  await cadastro.getByLabel("CPF/CNPJ", { exact: true }).fill("11144477735");
+  await cadastro.getByLabel("CPF/CNPJ", { exact: true }).fill("00000001406");
   await cadastro.getByLabel("E-mail", { exact: true }).fill("fornecedor@example.invalid");
   await cadastro.getByRole("combobox", { name: "Vínculo", exact: true }).selectOption("fornecedor");
   await cadastro.getByRole("button", { name: "Salvar cadastro", exact: true }).click();
@@ -145,7 +145,7 @@ test("liquidação do portal gera recibo pelo vínculo cadastral sem duplicaçã
   await page.getByRole("button", { name: "Cadastrar pessoa", exact: true }).click();
   const cadastro = page.getByRole("group", { name: "Novo cadastro único" });
   await cadastro.getByLabel("Nome / razão social", { exact: true }).fill("Cliente cadastral fictício");
-  await cadastro.getByLabel("CPF/CNPJ", { exact: true }).fill("52998224725");
+  await cadastro.getByLabel("CPF/CNPJ", { exact: true }).fill("00000001244");
   await cadastro.getByLabel("E-mail", { exact: true }).fill("automatico@example.invalid");
   await cadastro.getByRole("button", { name: "Salvar cadastro", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "E-mail do cadastro", exact: true })).toHaveValue(/.+/);

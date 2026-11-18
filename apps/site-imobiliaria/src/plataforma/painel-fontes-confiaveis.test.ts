@@ -23,7 +23,7 @@ describe("PainelFontesConfiaveisAvancadas e Barramento EDA", () => {
     expect(orgaosOficiais).toContain("IBAMA / SEMA-MT");
   });
 
-  it("deve disparar evento interno no barramento EDA para sincronizacao entre Nossa Gente e Ultra Construtora", async () => {
+  it("deve disparar evento interno no barramento EDA para sincronizacao entre Diretório Interno e Ultra Construtora", async () => {
     const evento = await dispararEventoInternoUltra({
       topico: "diligencia.fontes_oficiais.sincronizada",
       cpf: "041.920.881-42",

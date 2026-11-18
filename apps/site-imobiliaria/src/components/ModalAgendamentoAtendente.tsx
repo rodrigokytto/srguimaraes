@@ -557,7 +557,7 @@ export default function ModalAgendamentoAtendente({ aberto, aoFechar, aoSucesso 
                     <input
                       type="text"
                       required
-                      placeholder="Ex: (14) 99746-2929 ou (65) 99660-4681"
+                      placeholder="Ex: (14) 90000-0001 ou (65) 99660-4681"
                       value={clienteTelefone}
                       onChange={(e) => setClienteTelefone(e.target.value)}
                       style={{

@@ -476,10 +476,10 @@ function inicializarDadosCorbanEBoletos() {
     STORE_CADASTROS_CLIENTES_CASITO.set("waha-211570307129588_lid", {
       id: "waha-211570307129588_lid",
       chatId: "211570307129588@lid",
-      nomeCompleto: "Cauã Rafael Angelotti Gonçalves",
-      cpf: "06988722661",
-      cpfFormatado: "069.887.226-61",
-      telefone: "+55 (14) 99746-2929",
+      nomeCompleto: "Cauã Fictício Teste",
+      cpf: "00000000272",
+      cpfFormatado: "000.000.002-72",
+      telefone: "+55 (14) 90000-0001",
       email: "caua.goncalves@safra.com.br",
       dataNascimento: "15/06/1998",
       profissao: "Gestor Comercial / Agronegócio",
@@ -510,7 +510,7 @@ function inicializarDadosCorbanEBoletos() {
         garantiaPreferencia: "Aprovação digital simplificada sem fiador (CredPago / Seguro-fiança)",
         observacoes: [
           "Interesse em casa de 3 quartos (2 suítes) com piscina e churrasqueira até 10k/mês",
-          "Enviou CPF 069.887.226-61 validado com sucesso na Receita Federal",
+          "Enviou CPF 000.000.002-72 validado com sucesso na Receita Federal",
           "Score bancário 840 pontos confere aprovação imediata para emissão de contrato",
         ],
       },
@@ -524,10 +524,10 @@ function inicializarDadosCorbanEBoletos() {
           confiancaOcr: 99.4,
           dataEnvio: "16/11/2026, 20:51",
           dadosExtraidos: {
-            "Nº Registro": "06988722661",
+            "Nº Registro": "00000000272",
             Órgão: "DETRAN-MT",
-            Nome: "Cauã Rafael Angelotti Gonçalves",
-            CPF: "069.887.226-61",
+            Nome: "Cauã Fictício Teste",
+            CPF: "000.000.002-72",
           },
         },
         {
@@ -1077,7 +1077,7 @@ export async function registrarPortal(
           bancoCodigo: "748",
           bancoNome: "Banco Cooperativo Sicredi S.A.",
           linhaDigitavel,
-          codigoBarras: `7489198760000${Math.round(valorCentavos).toString().padStart(10, "0")}01234501234567890123456789`,
+          codigoBarras: `7489198760000${Math.round(valorCentavos).toString().padStart(10, "0")}01234500000001406123456789`,
           beneficiario: "Casa Nova Negócios Imobiliários Ltda",
           cnpjBeneficiario: "14.285.912/0001-80",
           enderecoBeneficiario: "Av. Brasil, 450-W, Centro, Tangará da Serra - MT, CEP 78300-000",
@@ -2048,12 +2048,12 @@ export async function registrarPortal(
         saldoFgts?: number;
         corretorNome?: string;
       };
-      const nomeProponente = body.proponenteNome || "Lucas dos Passos Silva";
-      const cpfLimpo = (body.proponenteCpf || "069.887.226-61").replace(/\D/g, "");
+      const nomeProponente = body.proponenteNome || "Lucas Fictício Teste";
+      const cpfLimpo = (body.proponenteCpf || "000.000.002-72").replace(/\D/g, "");
       const cpfProponente =
         cpfLimpo.length === 11
           ? cpfLimpo.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")
-          : body.proponenteCpf || "069.887.226-61";
+          : body.proponenteCpf || "000.000.002-72";
       const rendaBrutaMensalCentavos = Math.round((body.rendaMensal || 31000) * 100);
       const valorImovelCentavos = Math.round((body.valorImovel || 850000) * 100);
       const valorFinanciamentoCentavos = Math.round(
@@ -2239,7 +2239,7 @@ export async function registrarPortal(
       const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
       const dossie = gerarDossieCompleto(
         clienteId,
-        nome || "Cauã Rafael Angelotti Gonçalves",
+        nome || "Cauã Fictício Teste",
         cpf || "532.843.828-01",
         rendaCentavos || 1850000,
         cidade || "Tangará da Serra",
@@ -2268,7 +2268,7 @@ export async function registrarPortal(
       if (!dossie) {
         dossie = gerarDossieCompleto(
           clienteId,
-          "Cauã Rafael Angelotti Gonçalves",
+          "Cauã Fictício Teste",
           "532.843.828-01",
           1850000,
           "Tangará da Serra",
@@ -3791,7 +3791,7 @@ export async function registrarPortal(
             },
             {
               id: "sincronizacao_nossagente_ultra",
-              nome: "Sincronização por Evento Interno (Nossa Gente & Ultra)",
+              nome: "Sincronização por Evento Interno (Barramento de Eventos do Grupo)",
               status: "operacional",
               detalhe: "Barramento assíncrono desacoplado com idempotência SHA-256 e cópia segura.",
             },
@@ -3803,7 +3803,7 @@ export async function registrarPortal(
           ],
           diretrizSincronizacaoInterna: {
             ativa: true,
-            padrao: "Sincronização estritamente por evento interno entre Nossa Gente e Ultra",
+            padrao: "Sincronização estritamente por evento interno entre Diretório Interno e Ultra",
             idempotenciaSha256: true,
           },
         };
@@ -3811,7 +3811,7 @@ export async function registrarPortal(
 
       // 3. Obter Código de Pareamento Oficial do WhatsApp (sem câmera)
       if (acao === "codigo") {
-        let numLimpo = (numero || "014997462929").replace(/\D/g, "");
+        let numLimpo = (numero || "065900000001").replace(/\D/g, "");
         if (numLimpo.startsWith("0")) numLimpo = numLimpo.substring(1);
         if (!numLimpo.startsWith("55")) numLimpo = `55${numLimpo}`;
 
@@ -3846,7 +3846,7 @@ export async function registrarPortal(
       // 4. Envio de mensagem real via WAHA
       // 4. Envio de mensagem com Proteção Anti-Meta e Failover Multi-Servidor
       if (acao === "enviar") {
-        let numDest = (numero || "014997462929").replace(/\D/g, "");
+        let numDest = (numero || "065900000001").replace(/\D/g, "");
         if (numDest.startsWith("0")) numDest = numDest.substring(1);
         if (!numDest.startsWith("55")) numDest = `55${numDest}`;
         const textoBruto = texto || "Mensagem de teste da Casa Nova Imóveis via Servidor Kytto.";
@@ -3937,7 +3937,7 @@ export async function registrarPortal(
       if (acao === "confirmar-agendamento-visita") {
         const ag = ((req.body as any)?.agendamento || {}) as Record<string, string>;
         const clienteNome = String(ag.clienteNome || ag.nome || "Cliente").trim();
-        const rawNum = String(ag.clienteTelefone || ag.numero || numero || "014997462929").replace(/\D/g, "");
+        const rawNum = String(ag.clienteTelefone || ag.numero || numero || "065900000001").replace(/\D/g, "");
         let numDest = rawNum;
         if (numDest.startsWith("0")) numDest = numDest.substring(1);
         if (!numDest.startsWith("55")) numDest = `55${numDest}`;
@@ -4033,13 +4033,13 @@ export async function registrarPortal(
         const pergunta = String(texto || "Quais casas temos no Tarumã e Buritis?").trim();
         const respKytto = await iaKyttoCasanova.processarMensagem({
           mensagem: pergunta,
-          telefoneCliente: "+5514997462929",
+          telefoneCliente: "+5565900000001",
           nomeCliente: "Rodrigo Gonçalves",
           imovelCodigoContexto: "TARUMA-01",
         });
         const respIa = casitoBrain.processarMensagem({
           mensagem: pergunta,
-          telefoneCliente: "+5514997462929",
+          telefoneCliente: "+5565900000001",
           nomeCliente: "Rodrigo Gonçalves",
           imovelCodigoContexto: "TARUMA-01",
         });
@@ -4055,7 +4055,7 @@ export async function registrarPortal(
           modeloUtilizado: respKytto.modeloUtilizado,
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
           statusIa: iaKyttoCasanova.obterStatusIa(),
-          prontuario: casitoCerebroCognitivo.obterProntuario("+556599382801", "Rodrigo Ribeiro Gonçalves"),
+          prontuario: casitoCerebroCognitivo.obterProntuario("+556599382801", "Rodrigo Fictício Teste"),
           cerebroStatus: casitoCerebroCognitivo.obterStatusCerebro(),
         };
       }
@@ -4265,27 +4265,27 @@ export async function registrarPortal(
           const nomeArq = infoDoc.nomeArquivoDetectado;
           const dadosExtraidosDoc: Record<string, string> = {};
           if (infoDoc.tipo === "cnh") {
-            dadosExtraidosDoc["Nº Registro"] = cadastro.cpf || "06988722661";
-            dadosExtraidosDoc["Órgão"] = "DETRAN-MT";
-            dadosExtraidosDoc["Nome"] = cadastro.nomeCompleto;
-            dadosExtraidosDoc["CPF"] = cadastro.cpfFormatado || "069.887.226-61";
-            dadosExtraidosDoc["Autenticação"] = "Validado via OCR & VIO Nacional";
+            dadosExtraidosDoc["Nº Registro"] = cadastro.cpf || "00000000272";
+            dadosExtraidosDoc.Órgão = "DETRAN-MT";
+            dadosExtraidosDoc.Nome = cadastro.nomeCompleto;
+            dadosExtraidosDoc.CPF = cadastro.cpfFormatado || "000.000.002-72";
+            dadosExtraidosDoc.Autenticação = "Validado via OCR & VIO Nacional";
           } else if (infoDoc.tipo === "comprovante_residencia") {
-            dadosExtraidosDoc["Concessionária"] = "Energisa Mato Grosso";
+            dadosExtraidosDoc.Concessionária = "Energisa Mato Grosso";
             dadosExtraidosDoc["Unidade Consumidora"] = "0827194-2";
-            dadosExtraidosDoc["Endereço"] = "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT";
+            dadosExtraidosDoc.Endereço = "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT";
           } else if (infoDoc.tipo === "holerite") {
-            dadosExtraidosDoc["Empresa"] = "Safra Agropecuária";
+            dadosExtraidosDoc.Empresa = "Safra Agropecuária";
             dadosExtraidosDoc["Renda Bruta"] = "R$ 20.800,00";
             dadosExtraidosDoc["Margem Caixa"] = "Aprovada até R$ 6.240,00/mês (30% Renda Líquida)";
           } else if (infoDoc.tipo === "certidao_casamento") {
-            dadosExtraidosDoc["Cartório"] = "2º Ofício de Tangará da Serra/MT";
-            dadosExtraidosDoc["Regime"] = "Comunhão Parcial de Bens";
+            dadosExtraidosDoc.Cartório = "2º Ofício de Tangará da Serra/MT";
+            dadosExtraidosDoc.Regime = "Comunhão Parcial de Bens";
             dadosExtraidosDoc["Outorga Conjugal Art. 1.647 CC"] = "Homologada com Qualificação Completa";
           } else if (infoDoc.tipo === "extrato_fgts") {
             dadosExtraidosDoc["Instituição Gestora"] = "Caixa Econômica Federal";
             dadosExtraidosDoc["Saldo Disponível"] = "R$ 145.000,00";
-            dadosExtraidosDoc["Finalidade"] = "Abatimento integral da entrada SBPE";
+            dadosExtraidosDoc.Finalidade = "Abatimento integral da entrada SBPE";
           }
           const novoDocAnexo = {
             id: `doc-${Date.now()}`,
@@ -4590,7 +4590,7 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req) => {
       inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosOrdemServicoResolve;
-      if (!body.telefoneCliente || !body.servicos || !body.servicos.length) {
+      if (!body.telefoneCliente || !body.servicos?.length) {
         return { ok: false, erro: "Telefone do cliente e ao menos 1 serviço são obrigatórios para emissão da OS." };
       }
       const ordemServico = emitirOrdemServicoResolve(body);

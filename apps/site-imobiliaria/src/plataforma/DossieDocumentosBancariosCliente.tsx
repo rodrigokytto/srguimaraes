@@ -204,7 +204,7 @@ export default function DossieDocumentosBancariosCliente({
         if (dados.ok && dados.evento) {
           setEventoSincronizado(dados.evento);
           setSucessoMsg(
-            `Evento interno '${dados.evento.tipo}' despachado com sucesso para o Nossa Gente e Ultra! Protocolo: ${dados.evento.id.slice(0, 8)}.`,
+            `Evento interno '${dados.evento.tipo}' despachado com sucesso para o Diretório Interno e Ultra! Protocolo: ${dados.evento.id.slice(0, 8)}.`,
           );
           return;
         }
@@ -601,7 +601,7 @@ export default function DossieDocumentosBancariosCliente({
               </span>
               <strong style={{ color: "#0080A9" }}>Cônjuge Teste Homologação</strong>
               <div style={{ fontSize: "12px", color: "#64748B" }}>
-                CPF: 529.982.247-25 · RG: 00.000.000-0 SSP/MT · Casamento Com. Parcial
+                CPF: 000.000.012-44 · RG: 00.000.000-0 SSP/MT · Casamento Com. Parcial
               </div>
             </div>
 
@@ -1173,7 +1173,7 @@ export default function DossieDocumentosBancariosCliente({
               <p>
                 <strong>OUTORGANTE (CÔNJUGE):</strong> Cônjuge Teste Homologação, brasileira, casada sob o regime da
                 Comunhão Parcial de Bens, portadora da Cédula de Identidade RG nº 00.000.000-0 SSP/MT e inscrita no CPF
-                sob o nº 529.982.247-25.
+                sob o nº 000.000.012-44.
               </p>
               <p>
                 <strong>OUTORGADO (TITULAR):</strong> Cliente Teste Homologação, brasileiro, portador da Cédula de
@@ -1401,7 +1401,7 @@ export default function DossieDocumentosBancariosCliente({
                     Cônjuge: <strong>Cônjuge Teste Homologação</strong>
                   </div>
                   <div>
-                    CPF do Cônjuge: <strong>529.982.247-25</strong>
+                    CPF do Cônjuge: <strong>000.000.012-44</strong>
                   </div>
                   <div>
                     Regime: <strong>Comunhão Parcial de Bens</strong>

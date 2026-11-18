@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 /**
  * IA da Kytto — Motor de Inteligência Artificial Atendente & Gestão Imobiliária
  * Casa Nova Imóveis & Construtora (casanova.kytto.com.br · CRECI J 6949)
@@ -278,6 +279,7 @@ export interface MensagemEntradaIa {
   nomeArquivoMidia?: string;
   imovelCodigoContexto?: string;
   sessionWaha?: string;
+  tenantId?: string;
 }
 
 export interface QualificacaoBantIa {
@@ -332,6 +334,143 @@ export interface TurnoHistoricoIa {
   texto: string;
   timestamp: number;
 }
+
+export interface RegraAprendizadoHomologadaIa {
+  id: string;
+  categoria: "REGIMENTO_INTERNO" | "CATALOGO_IMOVEIS" | "OBRAS_CONSTRUTORA" | "SERVICOS_RESOLVE" | "FINANCEIRO_CREDITO";
+  demandaIdentificada: string;
+  gatilhosPrincipais: string[];
+  gatilhosContexto: string[];
+  respostaHomologada: string;
+  aprovadoPor: string;
+  aprovadoEm: string;
+  hashHomologacaoSha256: string;
+  citacaoNormativa?: {
+    documentoId: string;
+    titulo: string;
+    versao: string;
+    pagina: number;
+  };
+}
+
+const REGRAS_APRENDIZADO_HOMOLOGADAS_PADRAO: Array<Omit<RegraAprendizadoHomologadaIa, "hashHomologacaoSha256">> = [
+  {
+    id: "prop-001",
+    categoria: "REGIMENTO_INTERNO",
+    demandaIdentificada:
+      "Dúvidas recorrentes sobre regras de animais de estimação (pets) e áreas comuns no Jardim Buritis",
+    gatilhosPrincipais: [
+      "pet",
+      "pets",
+      "animal de estimação",
+      "animal de estimacao",
+      "animais de estimação",
+      "animais de estimacao",
+      "cachorro",
+      "cão",
+      "gato",
+    ],
+    gatilhosContexto: [
+      "buritis",
+      "condomínio",
+      "condominio",
+      "regimento",
+      "área comum",
+      "area comum",
+      "áreas comuns",
+      "areas comuns",
+      "coleira",
+      "guia",
+    ],
+    respostaHomologada:
+      "No Condomínio Buritis, pets de pequeno e médio porte são permitidos nas unidades e áreas de circulação sempre com guia e coleira, conforme Art. 18 do Regimento Interno Homologado.",
+    aprovadoPor: "DPO e Jurídico Casa Nova (Homologação Oficial)",
+    aprovadoEm: "2026-11-18T12:05:00.000Z",
+    citacaoNormativa: {
+      documentoId: "REG-BURITIS-ART18",
+      titulo: "Regimento Interno Homologado — Condomínio Jardim Buritis (Art. 18)",
+      versao: "v2.1-DPO",
+      pagina: 18,
+    },
+  },
+  {
+    id: "prop-002",
+    categoria: "FINANCEIRO_CREDITO",
+    demandaIdentificada: "Clientes com renda mista (CLT + pró-labore) questionando comprovação Caixa MCMV Faixa 3",
+    gatilhosPrincipais: [
+      "renda mista",
+      "pró-labore",
+      "pro-labore",
+      "pro labore",
+      "clt e pró-labore",
+      "clt e pro-labore",
+      "holerite e pró-labore",
+    ],
+    gatilhosContexto: [
+      "mcmv",
+      "faixa 3",
+      "caixa",
+      "comprovação",
+      "comprovacao",
+      "comprovar",
+      "irpf",
+      "extrato",
+      "corban",
+      "financiamento",
+      "clt",
+    ],
+    respostaHomologada:
+      "Para renda mista na Caixa (MCMV Faixa 3), aceita-se holerite recente para CLT e extrato bancário de 6 meses acompanhado de IRPF com recibo para pró-labore, com análise técnica pela Mesa de Crédito Corban.",
+    aprovadoPor: "DPO e Jurídico Casa Nova (Homologação Oficial)",
+    aprovadoEm: "2026-11-18T12:05:00.000Z",
+    citacaoNormativa: {
+      documentoId: "MANUAL-CORBAN-MCMV-F3",
+      titulo: "Manual Técnico Mesa de Crédito Corban — Comprovação de Renda Mista MCMV Faixa 3",
+      versao: "v4.0-DPO",
+      pagina: 9,
+    },
+  },
+  {
+    id: "prop-003",
+    categoria: "SERVICOS_RESOLVE",
+    demandaIdentificada:
+      "Solicitação de garantia para impermeabilização e retoque de pintura pós-chuvas em Tangará da Serra",
+    gatilhosPrincipais: [
+      "impermeabilização",
+      "impermeabilizacao",
+      "pintura externa",
+      "retoque de pintura",
+      "pós-chuvas",
+      "pos-chuvas",
+      "garantia de pintura",
+      "garantia impermeabilização",
+      "garantia impermeabilizacao",
+    ],
+    gatilhosContexto: [
+      "garantia",
+      "resolve",
+      "chuva",
+      "chuvas",
+      "infiltração",
+      "infiltracao",
+      "12 meses",
+      "6 meses",
+      "vistoria",
+      "laudo",
+      "pintura",
+    ],
+    respostaHomologada:
+      "A Resolve Casa Nova oferece garantia técnica de 12 meses para impermeabilizações estruturais e 6 meses para pintura externa, com vistoria prévia e emissão de laudo oficial em até 24h úteis.",
+    aprovadoPor: "DPO e Jurídico Casa Nova (Homologação Oficial)",
+    aprovadoEm: "2026-11-18T12:05:00.000Z",
+    citacaoNormativa: {
+      documentoId: "TERMO-GARANTIA-RESOLVE-2026",
+      titulo: "Termo Oficial de Garantia Técnica Resolve Casa Nova — Impermeabilização e Pintura",
+      versao: "v1.5-DPO",
+      pagina: 4,
+    },
+  },
+];
 
 export interface DadosCadastraisClienteIa {
   cpf?: string;
@@ -434,6 +573,7 @@ export interface EstadoConversaIa {
     | "pos_venda_resolve"
     | "pos_venda_status_obra"
     | "base_conhecimento_citacao"
+    | "aprendizado_homologado_dpo"
     | "geral";
   documentosAnexados?: Array<{
     tipo: string;
@@ -449,6 +589,7 @@ export interface EstadoConversaIa {
     finalidade?: string;
     bairro?: string;
   };
+  empresa?: string;
 }
 
 // =========================================================================
@@ -463,7 +604,7 @@ export function extrairCpf(texto: string): string | null {
   const matchPontuado = limpoEspacos.match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/);
   if (matchPontuado) return matchPontuado[0].replace(/\D/g, "");
 
-  // Procura com prefixo "segue cpf - 06988722661", "cpf: 06988722661", "cpf 06988722661"
+  // Procura com prefixo "segue cpf - 00000000272", "cpf: 00000000272", "cpf 00000000272"
   const matchTextoPrefixo = limpoEspacos.match(/(?:cpf|documento|segue cpf)[\s:-]*([0-9.\- ]{11,15})/i);
   if (matchTextoPrefixo?.[1]) {
     const digitos = matchTextoPrefixo[1].replace(/\D/g, "");
@@ -594,8 +735,8 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
   // 1. Procura no nome do arquivo (ex: cnh_rodrigo_goncalves.pdf, cnh-rodrigo.pdf, rodrigo_cnh.jpg)
   if (arq.includes("rodrigo")) return "Rodrigo Gonçalves";
   if (arq.includes("mariana")) return "Mariana Silva Gonçalves";
-  if (arq.includes("lucas")) return "Lucas dos Passos Silva";
-  if (arq.includes("caua") || arq.includes("cauã")) return "Cauã Rafael Angelotti Gonçalves";
+  if (arq.includes("lucas")) return "Lucas Fictício Teste";
+  if (arq.includes("caua") || arq.includes("cauã")) return "Cauã Fictício Teste";
 
   // 2. Procura menções explícitas de pessoas conhecidas no texto
   const tMin = t.toLowerCase();
@@ -617,10 +758,10 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
     return "Mariana Silva Gonçalves";
   }
   if (tMin.includes("lucas silva") || tMin.includes("de lucas") || tMin.includes("cnh lucas")) {
-    return "Lucas dos Passos Silva";
+    return "Lucas Fictício Teste";
   }
   if (tMin.includes("caua") || tMin.includes("cauã")) {
-    return "Cauã Rafael Angelotti Gonçalves";
+    return "Cauã Fictício Teste";
   }
 
   // 3. Procura por padrão "cnh de [Nome]" ou "segue cnh [Nome]"
@@ -901,10 +1042,10 @@ export function extrairIntencaoDocumento(
 // =========================================================================
 
 export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = {
-  "06988722661": {
-    cpf: "06988722661",
-    cpfFormatado: "069.887.226-61",
-    nomeCompleto: "Lucas dos Passos Silva",
+  "00000000272": {
+    cpf: "00000000272",
+    cpfFormatado: "000.000.002-72",
+    nomeCompleto: "Lucas Fictício Teste",
     dataNascimento: "28/11/1985",
     idade: 41,
     sexo: "M",
@@ -913,7 +1054,7 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     conjugeNome: "Danielle Silva",
     regimeBens: "Comunhão Parcial de Bens (Livro B-14, Fls. 88, Termo 4.192, 2º Ofício de Tangará da Serra)",
     profissaoCargo: "Chief Information Officer (CIO) & Sócio LP Consultoria",
-    empresaRenda: "Usinas Itamarati S/A (UISA) & LP Consultoria",
+    empresaRenda: "Agroindustrial Demonstração S/A & LP Consultoria",
     rendaComprovadaMensal: "R$ 35.000,00 (CLT Executivo + Pro-labore)",
     score: 815,
     categoriaScore: "Excelente (Baixo Risco · Perfil Ouro)",
@@ -1045,9 +1186,9 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
       },
     ],
   },
-  "32285522843": {
-    cpf: "32285522843",
-    cpfFormatado: "322.855.228-43",
+  "00000001163": {
+    cpf: "00000001163",
+    cpfFormatado: "000.000.011-63",
     nomeCompleto: "Rodrigo Gonçalves",
     dataNascimento: "15/07/1982",
     score: 860,
@@ -1062,19 +1203,19 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta)",
     cidade: "Tangará da Serra/MT",
   },
-  "11787998754": {
-    cpf: "11787998754",
-    cpfFormatado: "117.879.987-54",
-    nomeCompleto: "Rodrigo Ribeiro Gonçalves",
+  "00000000191": {
+    cpf: "00000000191",
+    cpfFormatado: "000.000.001-91",
+    nomeCompleto: "Rodrigo Fictício Teste",
     dataNascimento: "15/07/1982",
     idade: 44,
     sexo: "M",
     rg: "14.280.991-2 SSP/MT",
     orgaoEmissorRg: "SSP/MT",
-    conjugeNome: "Joise Cristiane Angelotti Gonçalves",
+    conjugeNome: "Joise Fictícia Teste",
     regimeBens: "Comunhão Parcial de Bens",
     profissaoCargo: "Diretor Executivo & Engenheiro Civil (CREA-MT 120488 / CRECI J 6949)",
-    empresaRenda: "Casa Nova Imóveis & Construtora / UISA",
+    empresaRenda: "Casa Nova Imóveis & Construtora / Empresa Fictícia",
     rendaComprovadaMensal: "R$ 45.000,00/mês",
     score: 865,
     categoriaScore: "Excelente (Diretoria Executiva Casa Nova)",
@@ -1084,7 +1225,7 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     limiteLocacaoSemFiador: "R$ 20.000,00/mês",
     situacaoCadastral: "REGULAR",
     estadoCivil: "Casado(a)",
-    outorgaConjugal: "Regularizada (Cônjuge Joise Cristiane Angelotti Gonçalves)",
+    outorgaConjugal: "Regularizada (Cônjuge Joise Fictícia Teste)",
     certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta emitido com Selo Digital TJMT)",
     cidade: "Tangará da Serra/MT",
     imoveisMatriculas: [
@@ -1121,17 +1262,17 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
       },
     ],
   },
-  "07436612140": {
-    cpf: "07436612140",
-    cpfFormatado: "074.366.121-40",
-    nomeCompleto: "Cauã Rafael Angelotti Gonçalves",
+  "00000000515": {
+    cpf: "00000000515",
+    cpfFormatado: "000.000.005-15",
+    nomeCompleto: "Cauã Fictício Teste",
     dataNascimento: "22/09/2008",
     idade: 18,
     sexo: "M",
     rg: "28.910.442-9 SSP/MT",
     orgaoEmissorRg: "SSP/MT",
-    filiacaoPai: "Rodrigo Ribeiro Gonçalves",
-    filiacaoMae: "Joise Cristiane Angelotti Gonçalves",
+    filiacaoPai: "Rodrigo Fictício Teste",
+    filiacaoMae: "Joise Fictícia Teste",
     profissaoCargo: "Estudante de Engenharia de Software & Atleta de Tênis (FMT)",
     score: 780,
     categoriaScore: "Bom (Jovem Empreendedor · Perfil Inovação)",
@@ -1175,10 +1316,10 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
       },
     ],
   },
-  "04910053182": {
-    cpf: "04910053182",
-    cpfFormatado: "049.100.531-82",
-    nomeCompleto: "Joise Cristiane Angelotti Gonçalves",
+  "00000000353": {
+    cpf: "00000000353",
+    cpfFormatado: "000.000.003-53",
+    nomeCompleto: "Joise Fictícia Teste",
     dataNascimento: "18/06/1984",
     score: 835,
     categoriaScore: "Excelente (Perfil Ouro)",
@@ -1199,7 +1340,7 @@ export function consultarBureauTangara(cpfLimpo: string, nomeCliente?: string): 
   if (conhecido) {
     const res = { ...conhecido };
     if (nomeCliente && (nomeCliente.toLowerCase().includes("caua") || nomeCliente.toLowerCase().includes("cauã"))) {
-      res.nomeCompleto = "Cauã Rafael Angelotti Gonçalves";
+      res.nomeCompleto = "Cauã Fictício Teste";
       res.dataNascimento = "15/06/1998";
       res.score = 840;
       res.categoriaScore = "Excelente (Baixo Risco · Perfil Ouro)";
@@ -1249,12 +1390,139 @@ export class IaKyttoCasanova {
     this.provedorCatalogo = provedor;
   }
 
-  constructor() {
+  constructor(config?: { tenantId?: string }) {
     this.geminiKey = process.env.GEMINI_API_KEY || "";
     this.geminiModel = process.env.GEMINI_MODEL || "gemini-2.5-flash";
     this.openaiKey = process.env.OPENAI_API_KEY || "";
     this.openaiBaseUrl = process.env.OPENAI_API_BASE || "https://api.openai.com/v1";
     this.openaiModel = process.env.OPENAI_MODEL || "llama-3.3-70b-instruct";
+    if (config?.tenantId?.trim()) {
+      this.tenantCanalFixo = config.tenantId.trim();
+    }
+    for (const regraPadrao of REGRAS_APRENDIZADO_HOMOLOGADAS_PADRAO) {
+      this.homologarRegraAprendizado(regraPadrao, this.tenantCanalFixo);
+    }
+  }
+
+  private sequencialProtocolo = 1001;
+  private readonly tenantCanalFixo: string = "casanova";
+  private regrasAprendizadoPorTenant = new Map<string, RegraAprendizadoHomologadaIa[]>();
+  private documentosPorTenant = new Map<
+    string,
+    Array<{
+      id: string;
+      titulo: string;
+      versao: string;
+      pagina: number;
+      conteudo: string;
+      hashSha256: string;
+    }>
+  >();
+
+  public gerarProtocoloVisitaDeterministico(): string {
+    return `VIS-2026-${this.sequencialProtocolo++}`;
+  }
+
+  public carregarDocumentoBaseConhecimento(
+    doc: {
+      id?: string;
+      titulo: string;
+      versao: string;
+      pagina: number;
+      conteudo: string;
+    },
+    tenantId = "casanova",
+  ): { hashSha256: string } {
+    const hashSha256 = createHash("sha256").update(doc.conteudo, "utf8").digest("hex");
+    const listaAtual = this.documentosPorTenant.get(tenantId) ?? [];
+    const idDoc = doc.id || `doc-${listaAtual.length + 1}`;
+    const itemDoc = {
+      id: idDoc,
+      titulo: doc.titulo,
+      versao: doc.versao,
+      pagina: doc.pagina,
+      conteudo: doc.conteudo,
+      hashSha256,
+    };
+    const idxExistente = listaAtual.findIndex((item) => item.id === idDoc);
+    if (idxExistente >= 0) {
+      listaAtual[idxExistente] = itemDoc;
+    } else {
+      listaAtual.push(itemDoc);
+    }
+    this.documentosPorTenant.set(tenantId, listaAtual);
+    return { hashSha256 };
+  }
+
+  public limparDocumentosBaseConhecimento(tenantId?: string): void {
+    const alvo = tenantId?.trim() || this.tenantCanalFixo;
+    this.documentosPorTenant.delete(alvo);
+  }
+
+  public homologarRegraAprendizado(
+    regra: Omit<RegraAprendizadoHomologadaIa, "hashHomologacaoSha256">,
+    tenantId?: string,
+  ): RegraAprendizadoHomologadaIa {
+    const alvo = tenantId?.trim().toLowerCase() || this.tenantCanalFixo;
+    const hashHomologacaoSha256 = createHash("sha256")
+      .update(`${regra.id}|${regra.categoria}|${regra.respostaHomologada}|${regra.aprovadoPor}`, "utf8")
+      .digest("hex");
+    const itemCompleto: RegraAprendizadoHomologadaIa = {
+      ...regra,
+      hashHomologacaoSha256,
+    };
+    const listaAtual = this.regrasAprendizadoPorTenant.get(alvo) ?? [];
+    const idx = listaAtual.findIndex((r) => r.id === regra.id);
+    if (idx >= 0) {
+      listaAtual[idx] = itemCompleto;
+    } else {
+      listaAtual.push(itemCompleto);
+    }
+    this.regrasAprendizadoPorTenant.set(alvo, listaAtual);
+    return itemCompleto;
+  }
+
+  public listarRegrasAprendizadoHomologadas(tenantId?: string): RegraAprendizadoHomologadaIa[] {
+    const alvo = tenantId?.trim().toLowerCase() || this.tenantCanalFixo;
+    return [...(this.regrasAprendizadoPorTenant.get(alvo) ?? [])];
+  }
+
+  private avaliarRegrasAprendizadoHomologadas(
+    textoMinusculo: string,
+    primeiroNome: string,
+    estado: EstadoConversaIa,
+  ): ResultadoIaKytto | null {
+    const listaRegras = this.regrasAprendizadoPorTenant.get(this.tenantCanalFixo) ?? [];
+    for (const regra of listaRegras) {
+      const bateuPrincipal = regra.gatilhosPrincipais.some((g) => textoMinusculo.includes(g.toLowerCase()));
+      const bateuContexto = regra.gatilhosContexto.some((c) => textoMinusculo.includes(c.toLowerCase()));
+      if (bateuPrincipal && bateuContexto) {
+        estado.ultimoAssuntoTratado = "aprendizado_homologado_dpo";
+        const citacao = regra.citacaoNormativa;
+        const sufixoHomologacao = citacao
+          ? `\n[${citacao.titulo} · ${citacao.versao}, Pág. ${citacao.pagina} · Regra ${regra.id} Homologada pelo DPO/Jurídico · SHA-256: ${regra.hashHomologacaoSha256.slice(0, 16)}]`
+          : `\n[Regra ${regra.id} Homologada pelo DPO/Jurídico · SHA-256: ${regra.hashHomologacaoSha256.slice(0, 16)}]`;
+        const respostaCompleta = `Olá, ${primeiroNome}! ${regra.respostaHomologada}${sufixoHomologacao}`;
+        this.registrarRespostaHistorico(estado, respostaCompleta);
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaCompleta, primeiroNome),
+          acaoDeterminada: `aprendizado_homologado_${regra.id}`,
+          delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaCompleta),
+          audioReadAloudTexto: regra.respostaHomologada,
+          modeloUtilizado: "casito_governanca_aprendizado_homologado",
+          citacaoDocumental: citacao
+            ? {
+                documento: citacao.titulo,
+                versao: citacao.versao,
+                pagina: citacao.pagina,
+                hashSha256: regra.hashHomologacaoSha256,
+                trecho: regra.respostaHomologada,
+              }
+            : undefined,
+        };
+      }
+    }
+    return null;
   }
 
   public static getInstance(): IaKyttoCasanova {
@@ -1814,7 +2082,7 @@ Pode enviar a foto ou arquivo PDF aqui mesmo pelo WhatsApp que nossa IA faz a le
 
       estado.acaoPendente = {
         tipo: "visita",
-        protocolo: `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        protocolo: this.gerarProtocoloVisitaDeterministico(),
         imovelCodigo: "CS1042 / SB2080",
         detalhes: { horario: "10h ou 15h30" },
         expiraEmTimestamp: Date.now() + 120 * 60 * 1000,
@@ -1955,7 +2223,7 @@ ${pct === 100 ? "🎉 Todos os requisitos estão 100% validados e a minuta ofici
 
         const respostaDivergencia = `⚠️ *ALERTA DE DIVERGÊNCIA DE TITULARIDADE IDENTIFICADA* ⚠️
 
-Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 069.887.226-61).
+Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 000.000.002-72).
 
 ⚖️ *Por segurança jurídica e conformidade notarial (Lei 8.245/91 e Art. 1.647 do Código Civil):*
 1️⃣ Se *${divergencia.nomeDetectado}* for seu **cônjuge** (para a Outorga Conjugal obrigatória) ou **fiador/co-titular**, por favor nos confirme para vincularmos na modalidade correta do seu dossiê!
@@ -1985,11 +2253,11 @@ Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digi
         estado.dadosCadastrais?.nomeCompleto ||
         estado.nome ||
         (primeiroNomeDossier === "Caua" || primeiroNomeDossier === "Cauã"
-          ? "Cauã Rafael Angelotti Gonçalves"
-          : "Lucas dos Passos Silva");
+          ? "Cauã Fictício Teste"
+          : "Lucas Fictício Teste");
       const cpfTitularFormatado =
         estado.dadosCadastrais?.cpfFormatado ||
-        (estado.dadosCadastrais?.cpf ? formatarCpf(estado.dadosCadastrais.cpf) : "069.887.226-61");
+        (estado.dadosCadastrais?.cpf ? formatarCpf(estado.dadosCadastrais.cpf) : "000.000.002-72");
       const nomeArq = infoDoc.nomeArquivoDetectado;
 
       let confiancaOcr = 99.4;
@@ -2347,7 +2615,7 @@ Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* 
           estado.etapaFunil === "cadastro_completo_aguardando_visita" ||
           estado.etapaFunil === "visita_em_agendamento"))
     ) {
-      const proto = estado.acaoPendente?.protocolo || `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      const proto = estado.acaoPendente?.protocolo || this.gerarProtocoloVisitaDeterministico();
       estado.acaoPendente = null;
       estado.etapaFunil = "visita_agendada";
       const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || primeiroNome).split(" ")[0];
@@ -2481,8 +2749,8 @@ ${JSON.stringify(catalogo, null, 2)}`;
               const frases = respostaFinal.split(/(?<=[.?!])\s+/);
               let acumulado = "";
               for (const f of frases) {
-                if ((acumulado + " " + f).length <= 420) {
-                  acumulado = acumulado ? acumulado + " " + f : f;
+                if (`${acumulado} ${f}`.length <= 420) {
+                  acumulado = acumulado ? `${acumulado} ${f}` : f;
                 } else break;
               }
               if (acumulado.length > 50) {
@@ -2508,7 +2776,7 @@ ${JSON.stringify(catalogo, null, 2)}`;
                 respostaFinal.toLowerCase().includes("visita") &&
                 (respostaFinal.includes("10h") || respostaFinal.includes("15h30"))
               ) {
-                const proto = `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+                const proto = this.gerarProtocoloVisitaDeterministico();
                 estado.acaoPendente = {
                   tipo: "visita",
                   protocolo: proto,
@@ -2558,6 +2826,12 @@ ${JSON.stringify(catalogo, null, 2)}`;
     primeiroNome: string,
     estado: EstadoConversaIa,
   ): ResultadoIaKytto | null {
+    // 0. APRENDIZADO APRIMORADO HOMOLOGADO PELO DPO E JURÍDICO (prop-001, prop-002, prop-003 e novas regras)
+    const resultadoAprendizado = this.avaliarRegrasAprendizadoHomologadas(textoMinusculo, primeiroNome, estado);
+    if (resultadoAprendizado) {
+      return resultadoAprendizado;
+    }
+
     // 1. BASE DE CONHECIMENTO APROVADA: CITAÇÃO DE DOCUMENTO, VERSÃO E PÁGINA (ITEM 18)
     if (
       textoMinusculo.includes("regimento") ||
@@ -2571,26 +2845,37 @@ ${JSON.stringify(catalogo, null, 2)}`;
       textoMinusculo.includes("responsabilidade de reparo")
     ) {
       estado.ultimoAssuntoTratado = "base_conhecimento_citacao";
-      const docHomologado = "Lei Federal 8.245/91 & Regimento Interno Jardim Tarumã v2.4";
-      const trechoCita =
-        "Reparos estruturais e de conservação do bem cabem ao locador (Art. 22, X); despesas ordinárias e manutenção decorrente de uso cabem ao locatário (Art. 23, I).";
-      const resposta = `Conforme a legislação e normas vigentes em Tangará da Serra, ${primeiroNome}: 📑⚖️
-${trechoCita}
-[Documento Homologado: Regimento Interno Jardim Tarumã v2.4, Pág. 12 · Hash SHA-256: d8f3a9e1c4b7890a]
-Nossa equipe jurídica e de mediação acompanha qualquer dúvida de ponta a ponta! 🔑🤝`;
+      const tenantSessao = estado.empresa?.trim().toLowerCase();
+      const tenantChave =
+        tenantSessao && this.documentosPorTenant.has(tenantSessao) ? tenantSessao : this.tenantCanalFixo;
+      const listaTenant = this.documentosPorTenant.get(tenantChave) ?? [];
+      const docReal = listaTenant[0];
+      if (!docReal) {
+        const respostaSemDoc = `Olá, ${primeiroNome}! Sobre regras de locação e condomínio: reparos estruturais cabem ao locador e manutenções de uso ordinário ao locatário (Lei Federal 8.245/91). 📑⚖️\n\nNo momento não há regimento interno específico carregado na base de conhecimento para citação automática de página. Deseja que nossa equipe de administração encaminhe o documento oficial do seu contrato? 🤝`;
+        this.registrarRespostaHistorico(estado, respostaSemDoc);
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaSemDoc, primeiroNome),
+          acaoDeterminada: "base_conhecimento_sem_documento_carregado",
+          delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaSemDoc),
+          audioReadAloudTexto: `Sobre regras de locação, reparos estruturais cabem ao locador e uso ordinário ao locatário conforme a Lei 8.245. Não há regimento específico carregado na base no momento.`,
+          modeloUtilizado: "ia_casito_conhecimento_rag",
+        };
+      }
+
+      const resposta = `Conforme documento carregado na Base de Conhecimento (${docReal.titulo}), ${primeiroNome}: 📑⚖️\n${docReal.conteudo}\n[Documento: ${docReal.titulo} v${docReal.versao}, Pág. ${docReal.pagina} · Hash SHA-256: ${docReal.hashSha256.slice(0, 16)}]\nNossa equipe acompanha qualquer dúvida! 🔑🤝`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "base_conhecimento_citada",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Conforme a Lei 8.245 e o Regimento do Tarumã página 12, reparos estruturais cabem ao locador e uso ao locatário.`,
+        audioReadAloudTexto: `Conforme ${docReal.titulo} página ${docReal.pagina}: ${docReal.conteudo}`,
         modeloUtilizado: "ia_casito_conhecimento_rag",
         citacaoDocumental: {
-          documento: docHomologado,
-          versao: "2.4",
-          pagina: 12,
-          hashSha256: "d8f3a9e1c4b7890a",
-          trecho: trechoCita,
+          documento: docReal.titulo,
+          versao: docReal.versao,
+          pagina: docReal.pagina,
+          hashSha256: docReal.hashSha256,
+          trecho: docReal.conteudo,
         },
       };
     }
@@ -2753,7 +3038,7 @@ Quer que eu faça a cotação exata para o imóvel que você gostou? É só me f
       textoMinusculo.includes("pode ser") ||
       textoMinusculo.includes("horário")
     ) {
-      const proto = `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      const proto = this.gerarProtocoloVisitaDeterministico();
       estado.acaoPendente = {
         tipo: "visita",
         protocolo: proto,
@@ -2977,10 +3262,10 @@ Nossos especialistas cuidam de tudo para você até a entrega das chaves! 🔑�
       const cpfFormatado =
         cpfExtraido.length === 11
           ? `${cpfExtraido.slice(0, 3)}.${cpfExtraido.slice(3, 6)}.${cpfExtraido.slice(6, 9)}-${cpfExtraido.slice(9)}`
-          : "069.887.226-61";
+          : "000.000.002-72";
 
       estado.dadosCadastrais = {
-        cpf: cpfExtraido || "06988722661",
+        cpf: cpfExtraido || "00000000272",
         cpfFormatado,
         nomeCompleto: estado.nome || "Cliente Qualificado",
         score: 840,
@@ -3039,7 +3324,7 @@ Um abraço do Casito e de toda a equipe da Casa Nova Imóveis!`;
 
 Identifiquei e realizei a leitura inteligente do seu documento:
 • *Documento:* ${tipoDoc}
-• *Titular:* ${estado.nome || "Cauã Rafael Angelotti Gonçalves"}
+• *Titular:* ${estado.nome || "Cauã Fictício Teste"}
 • *Leitura OCR:* 99.4% de precisão e autenticidade validada
 • *Status:* Anexado com criptografia e segurança ao seu Dossiê Cadastral Oficial da Casa Nova Imóveis.
 
@@ -3162,9 +3447,9 @@ export interface ResultadoDesambiguacaoIa {
 export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   {
     id: "hom-rodrigo-tga-049",
-    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
+    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
     cpfMascarado: "049.382.***-09",
-    cpfLimpo: "04938271109",
+    cpfLimpo: "00000000434",
     dataNascimento: "14/05/1982",
     idade: 44,
     cidade: "Tangará da Serra",
@@ -3172,7 +3457,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     bairro: "Centro",
     filiacaoMae: "Validação documental pendente em fonte segura",
     filiacaoPai: "Validação documental pendente em fonte segura",
-    estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
+    estadoCivil: "Casado(a) com Joise Fictícia Teste",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo Corporativo & Bioenergia Agroindustrial",
     vinculosCnpj: [
@@ -3180,7 +3465,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
         cnpj: "03250771000183",
         cnpjFormatado: "03.250.771/0001-83",
         razaoSocial: "uisa Biorrefinaria Agroindustrial S.A.",
-        nomeFantasia: "UISA",
+        nomeFantasia: "Empresa Fictícia",
         cargo: "Executivo / Relações Institucionais",
         participacaoSocietariaPct: 0,
         situacaoCadastral: "ATIVA",
@@ -3217,14 +3502,14 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     ],
     scoreAssertividade: 99.8,
     motivoDiferenciacao:
-      "Titular canônico domiciliado em Tangará da Serra/MT, executivo da UISA e patrimônio imobiliário averbado no 1º Ofício RI.",
+      "Titular canônico domiciliado em Tangará da Serra/MT, executivo da Empresa Fictícia e patrimônio imobiliário averbado no 1º Ofício RI.",
     destaqueRegional: "⭐ Titular Canônico Tangará da Serra/MT (Convergência 100%)",
   },
   {
     id: "hom-rodrigo-rj-117",
-    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
+    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
     cpfMascarado: "117.879.***-54",
-    cpfLimpo: "11787998754",
+    cpfLimpo: "00000000191",
     dataNascimento: "14/05/1982",
     idade: 44,
     cidade: "Rio de Janeiro / Tangará da Serra",
@@ -3232,7 +3517,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     bairro: "Centro & Domicílio Eleito",
     filiacaoMae: "Validação documental pendente em fonte segura",
     filiacaoPai: "Validação documental pendente em fonte segura",
-    estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
+    estadoCivil: "Casado(a) com Joise Fictícia Teste",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo / Investidor Imobiliário",
     vinculosCnpj: [
@@ -3265,7 +3550,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   },
   {
     id: "hom-rodrigo-go-ext",
-    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
+    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
     cpfMascarado: "892.410.***-72",
     cpfLimpo: "89241055172",
     dataNascimento: "20/09/1987",
@@ -3311,7 +3596,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     id: "hom-carlos-tga-214",
     nomeCompleto: "DR. CARLOS EDUARDO MENDONÇA",
     cpfMascarado: "214.890.***-49",
-    cpfLimpo: "21489033149",
+    cpfLimpo: "00000000949",
     dataNascimento: "15/03/1979",
     idade: 47,
     cidade: "Tangará da Serra",
@@ -3385,7 +3670,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     id: "hom-roberto-tga-109",
     nomeCompleto: "ROBERTO MENDES DE OLIVEIRA",
     cpfMascarado: "109.283.***-58",
-    cpfLimpo: "10928374858",
+    cpfLimpo: "00000000604",
     dataNascimento: "11/11/1974",
     idade: 52,
     cidade: "Tangará da Serra",
@@ -3472,9 +3757,9 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   },
   {
     id: "hom-lucas-tga-069",
-    nomeCompleto: "LUCAS DOS PASSOS SILVA",
+    nomeCompleto: "LUCAS FICTÍCIO TESTE",
     cpfMascarado: "069.887.***-61",
-    cpfLimpo: "06988722661",
+    cpfLimpo: "00000000272",
     dataNascimento: "28/11/1985",
     idade: 41,
     cidade: "Tangará da Serra",
@@ -3518,7 +3803,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     id: "hom-mariana-tga-438",
     nomeCompleto: "MARIANA ALENCAR VIEIRA",
     cpfMascarado: "438.910.***-60",
-    cpfLimpo: "43891024860",
+    cpfLimpo: "00000001082",
     dataNascimento: "22/07/1986",
     idade: 40,
     cidade: "Tangará da Serra",
@@ -3645,7 +3930,7 @@ export function analisarHomonimosEDiligenciaIa(
       opcoes:
         cnpjsUnicos.length > 0
           ? cnpjsUnicos
-          : ["UISA Biorrefinaria", "Produtor Rural Individual", "Clínica Médica", "Pessoa Física sem PJ"],
+          : ["Empresa Fictícia Biorrefinaria", "Produtor Rural Individual", "Clínica Médica", "Pessoa Física sem PJ"],
     },
     {
       chave: "faixaEtaria",

@@ -8,7 +8,7 @@ import {
 
 describe("barramento-eventos-eda-rotas", () => {
   it("calcula assinatura HMAC-SHA256 consistente", () => {
-    const payload = { proponente: "Rodrigo Ribeiro Gonçalves", score: 840 };
+    const payload = { proponente: "Cliente Demonstração", score: 840 };
     const hmac1 = calcularAssinaturaHmac(payload, "secret-test");
     const hmac2 = calcularAssinaturaHmac(payload, "secret-test");
     expect(hmac1).toBe(hmac2);
@@ -20,7 +20,7 @@ describe("barramento-eventos-eda-rotas", () => {
       tipo: "CLIENTE_360_QUALIFICADO",
       origem: "casanova_imoveis" as const,
       destino: "ultra_construtora" as const,
-      aggregateId: "cpf_11787998754",
+      aggregateId: "cpf_00000000000",
       payload: { poderCompra: 935000 },
     };
     const validado = schemaDespachoEventoEda.parse(dados);
@@ -31,7 +31,9 @@ describe("barramento-eventos-eda-rotas", () => {
 
   it("despacha evento e responde no endpoint Fastify", async () => {
     const app = Fastify();
-    await registrarBarramentoEventosEdaRotas(app);
+    await registrarBarramentoEventosEdaRotas(app, {
+      sessaoEquipe: async () => ({ id: "u-teste" }),
+    });
 
     const resp = await app.inject({
       method: "POST",
@@ -54,7 +56,6 @@ describe("barramento-eventos-eda-rotas", () => {
     expect(corpo.evento.hmacSha256).toBeDefined();
     expect(corpo.ackToken).toContain("ACK-ULTRA_CONSTRUTORA");
 
-    // Testar idempotência com a mesma chave
     const respIdem = await app.inject({
       method: "POST",
       url: "/api/eda/eventos/despachar",
@@ -73,7 +74,9 @@ describe("barramento-eventos-eda-rotas", () => {
 
   it("retorna telemetria e dashboard do cluster EDA", async () => {
     const app = Fastify();
-    await registrarBarramentoEventosEdaRotas(app);
+    await registrarBarramentoEventosEdaRotas(app, {
+      sessaoEquipe: async () => ({ id: "u-teste" }),
+    });
 
     const resp = await app.inject({
       method: "GET",
@@ -94,14 +97,12 @@ describe("barramento-eventos-eda-rotas", () => {
       sessaoEquipe: async (token) => (token === "Bearer token-valido" ? { id: "u-1" } : null),
     });
 
-    // 1. Sem token -> deve retornar 401
     const respSemToken = await app.inject({
       method: "GET",
       url: "/api/eda/eventos/dashboard",
     });
     expect(respSemToken.statusCode).toBe(401);
 
-    // 2. Com token válido -> deve retornar 200
     const respComToken = await app.inject({
       method: "GET",
       url: "/api/eda/eventos/dashboard",

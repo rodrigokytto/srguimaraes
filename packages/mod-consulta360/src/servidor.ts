@@ -77,9 +77,11 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
 
   app.register(formbody);
 
-  const USUARIO_PRD_OFICIAL = "Admin";
-  const SENHA_PRD_OFICIAL = "#080581Verdao";
-  const TOKEN_PRD_VALIDO = Buffer.from(`${USUARIO_PRD_OFICIAL}:${SENHA_PRD_OFICIAL}`).toString("base64");
+  const USUARIO_PRD_OFICIAL = process.env.CASANOVA_ADMIN_USER || "Admin";
+  const SENHA_PRD_OFICIAL: string | undefined = process.env.CASANOVA_ADMIN_PASSWORD?.trim() || undefined;
+  const TOKEN_PRD_VALIDO = SENHA_PRD_OFICIAL
+    ? Buffer.from(`${USUARIO_PRD_OFICIAL}:${SENHA_PRD_OFICIAL}`).toString("base64")
+    : "";
 
   function estaAutenticado(req: any): boolean {
     if (process.env.VITEST === "true" && !req.headers["x-force-auth"]) {
@@ -90,16 +92,17 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
     if (authHeader) {
       if (authHeader.startsWith("Basic ")) {
         const creds = authHeader.slice(6).trim();
-        if (creds === TOKEN_PRD_VALIDO) return true;
+        if (TOKEN_PRD_VALIDO && creds === TOKEN_PRD_VALIDO) return true;
         try {
           const decoded = Buffer.from(creds, "base64").toString("utf-8");
           const [user, ...pwdParts] = decoded.split(":");
-          if (user === USUARIO_PRD_OFICIAL && pwdParts.join(":") === SENHA_PRD_OFICIAL) return true;
+          if (SENHA_PRD_OFICIAL && user === USUARIO_PRD_OFICIAL && pwdParts.join(":") === SENHA_PRD_OFICIAL)
+            return true;
         } catch {}
       }
       if (authHeader.startsWith("Bearer ")) {
         const token = authHeader.slice(7).trim();
-        if (token === TOKEN_PRD_VALIDO || token === "sess_live_admin_prd_casanova_kytto") return true;
+        if (TOKEN_PRD_VALIDO && token === TOKEN_PRD_VALIDO) return true;
       }
     }
 
@@ -111,16 +114,13 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
           return [k, v.join("=")];
         }),
       );
-      if (
-        cookies.session_token === TOKEN_PRD_VALIDO ||
-        cookies.session_token === "sess_live_admin_prd_casanova_kytto"
-      ) {
+      if (TOKEN_PRD_VALIDO && cookies.session_token === TOKEN_PRD_VALIDO) {
         return true;
       }
     }
 
     const queryToken = (req.query as any)?.token;
-    if (queryToken === TOKEN_PRD_VALIDO || queryToken === "sess_live_admin_prd_casanova_kytto") {
+    if (TOKEN_PRD_VALIDO && queryToken === TOKEN_PRD_VALIDO) {
       return true;
     }
 
@@ -128,7 +128,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   }
 
   // ==========================================
-  // AUTENTICAÇÃO OFICIAL PRD (Admin / #080581Verdao)
+  // AUTENTICAÇÃO CORPORATIVA (via variáveis de ambiente)
   // ==========================================
 
   app.get("/login", async (request, reply) => {
@@ -143,7 +143,16 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
     const password = body.password?.trim();
     const returnTo = body.returnTo || "/plataforma/consulta-cpf";
 
-    if (username === USUARIO_PRD_OFICIAL && password === SENHA_PRD_OFICIAL) {
+    if (!SENHA_PRD_OFICIAL) {
+      request.log.error("Credencial administrativa não configurada no ambiente do serviço.");
+      reply.status(503).header("Content-Type", "text/html; charset=utf-8");
+      return renderizarHtmlLogin(
+        "Serviço de autenticação administrativa temporariamente indisponível. Contate o administrador da plataforma.",
+        returnTo,
+      );
+    }
+
+    if (SENHA_PRD_OFICIAL && username === USUARIO_PRD_OFICIAL && password === SENHA_PRD_OFICIAL) {
       reply.header("Set-Cookie", `session_token=${TOKEN_PRD_VALIDO}; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly`);
       return reply.redirect(returnTo);
     }
@@ -159,7 +168,19 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
         password: z.string(),
       });
       const body = schema.parse(request.body);
-      if (body.username.trim() === USUARIO_PRD_OFICIAL && body.password.trim() === SENHA_PRD_OFICIAL) {
+      if (!SENHA_PRD_OFICIAL) {
+        request.log.error("Credencial administrativa não configurada no ambiente do serviço.");
+        reply.status(503);
+        return {
+          sucesso: false,
+          erro: "Serviço de autenticação administrativa temporariamente indisponível.",
+        };
+      }
+      if (
+        SENHA_PRD_OFICIAL &&
+        body.username.trim() === USUARIO_PRD_OFICIAL &&
+        body.password.trim() === SENHA_PRD_OFICIAL
+      ) {
         reply.header(
           "Set-Cookie",
           `session_token=${TOKEN_PRD_VALIDO}; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly`,
@@ -247,7 +268,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
         "Grafo de Lançamentos Imobiliários (Ultra, Casanova, Lotes, Caixa e MGM)",
         "Banco Central do Brasil (API SGS — SELIC, TR, SFH 25434 e Endividamento SFN 29037)",
         "BrasilAPI Indexadores Oficiais (CDI/IPCA) & Rede Bancária SFN / ISPB PIX",
-        "NIC.br / Registro.br WHOIS & Ativos Digitais Corporativos (uisa.com.br / kytto.com.br)",
+        "NIC.br / Registro.br WHOIS & Ativos Digitais Corporativos (casanovaimoveistga.com.br / kytto.com.br)",
         "IBGE Censo Demográfico de Nomes & Risco Estatístico de Homonímia Nacional",
         "CVM (Comissão de Valores Mobiliários — Corretoras e Intermediários Ativos)",
         "Câmara dos Deputados — Dados Abertos (Screening Oficial PEP Legislativo Federal)",
@@ -819,8 +840,8 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   app.get("/api/v1/apis-publicas/avancadas", async (request) => {
     const q = (request.query || {}) as { documento?: string; nome?: string };
     return conectorApisPublicas.coletarDossieApisPublicas(
-      q.documento || "30587162813",
-      q.nome || "RODRIGO RIBEIRO GONCALVES",
+      q.documento || "00000001830",
+      q.nome || "RODRIGO FICTICIO TESTE",
     );
   });
 

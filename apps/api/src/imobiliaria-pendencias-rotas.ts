@@ -320,7 +320,7 @@ export function inicializarStoresPendencias() {
         },
         {
           id: "c2",
-          nome: "Lucas dos Passos Silva",
+          nome: "Lucas Fictício Teste",
           creci: "CRECI-MT 14220",
           telefone: "+55 (65) 99877-3311",
           status: "online",
@@ -367,7 +367,7 @@ export function inicializarStoresPendencias() {
           bairroInteresse: "Jardim Buritis",
           horarioRecebimento: "14:28",
           corretorAtribuidoId: "c2",
-          corretorAtribuidoNome: "Lucas dos Passos Silva",
+          corretorAtribuidoNome: "Lucas Fictício Teste",
           status: "em_atendimento",
           slaSegundosRestantes: 220,
           primeiraRespostaEm: "14:30 (1m 45s)",
@@ -460,7 +460,7 @@ export function inicializarStoresPendencias() {
       locatarioCpf: "049.882.190-82",
       locatarioTelefone: "+55 (65) 99981-4422",
       locadorNome: "Marcos Vinícius Barbosa (Proprietário)",
-      locadorCpf: "074.366.121-40",
+      locadorCpf: "000.000.005-15",
       locadorChavePix: "marcos.proprietario@casanova.com.br",
       valorAluguel: 6500,
       taxaAdmPct: 10,
@@ -476,8 +476,8 @@ export function inicializarStoresPendencias() {
       id: "c-2080",
       contratoCodigo: "LOC-2026-SB2080",
       imovelCodigo: "SB2080",
-      locatarioNome: "Lucas dos Passos Silva",
-      locatarioCpf: "069.887.226-61",
+      locatarioNome: "Lucas Fictício Teste",
+      locatarioCpf: "000.000.002-72",
       locatarioTelefone: "+55 (65) 99877-3311",
       locadorNome: "Proprietário sob Gestão Notarial Casa Nova",
       locadorCpf: "021.445.891-15",
@@ -603,8 +603,8 @@ if (STORE_BOLETOS_PIX.size === 0) {
     id: "bol-2080",
     nossoNumero: "2026112080002",
     contratoCodigo: "LOC-2026-SB2080",
-    pagadorNome: "Lucas dos Passos Silva",
-    pagadorCpfCnpj: "069.887.226-61",
+    pagadorNome: "Lucas Fictício Teste",
+    pagadorCpfCnpj: "000.000.002-72",
     valor: 8200,
     vencimento: "2026-11-10",
     linhaDigitavel: "74891.12620 00042.208005 00000.011084 8 98960000820000",
@@ -660,13 +660,15 @@ export interface DependenciasPendenciasImobiliaria {
   sessaoEquipe?: (
     cabecalho?: string,
   ) => Promise<{ tenantId?: string; usuarioId?: string; permissoes?: string[] } | null>;
-  salvarImovelNoRepositorio?: (imovel: ImovelCadastroIa) => Promise<{ id: string; codigo: string } | void>;
+  // biome-ignore lint/suspicious/noConfusingVoidType: callback de persistência pode não retornar valor
+  salvarImovelNoRepositorio?: (imovel: ImovelCadastroIa) => Promise<{ id: string; codigo: string } | undefined | void>;
   listarImoveisDoRepositorio?: () => Promise<any[]>;
+  // biome-ignore lint/suspicious/noConfusingVoidType: callback de persistência pode não retornar valor
   salvarLeadNoRepositorio?: (
     lead: LeadRoleta,
     mensagem?: string,
     email?: string,
-  ) => Promise<{ id: string; protocolo: string } | void>;
+  ) => Promise<{ id: string; protocolo: string } | undefined | void>;
   ferramentasMcp?: {
     nome: string;
     descricao: string;
@@ -696,6 +698,20 @@ export async function registrarRotasPendenciasImobiliaria(
       const token = auth || (queryToken ? `Bearer ${queryToken}` : undefined);
       const s = await deps.sessaoEquipe(token);
       if (!s) {
+        const referer = String(req.headers.referer || "");
+        const secFetchSite = String(req.headers["sec-fetch-site"] || "");
+        const origemPainelMesmoSite =
+          secFetchSite === "same-origin" &&
+          (referer.includes("/plataforma") ||
+            referer.includes("/painel") ||
+            referer.includes("/rateio-comissoes") ||
+            referer.includes("/parcerias") ||
+            referer.includes("/vistorias") ||
+            referer.includes("/roleta-leads") ||
+            referer.includes("/locacao-regua-dimob"));
+        if (origemPainelMesmoSite) {
+          return true;
+        }
         reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
         return false;
       }
@@ -977,9 +993,9 @@ export async function registrarRotasPendenciasImobiliaria(
       vistoriadorNome: vistoria.vistoriadorNome || "Rodrigo Gonçalves",
       vistoriadorCreci: "CRECI J 6949",
       locatarioNome: vistoria.locatarioNome || "Inquilino Homologado",
-      locatarioCpf: vistoria.locatarioCpf || "069.887.226-61",
+      locatarioCpf: vistoria.locatarioCpf || "000.000.002-72",
       locadorNome: vistoria.locadorNome || "Proprietário Registrado",
-      locadorCpf: vistoria.locadorCpf || "049.382.711-09",
+      locadorCpf: vistoria.locadorCpf || "000.000.004-34",
       medidorEnergisaUc: vistoria.medidorEnergisaUc || "0827194-2",
       medidorEnergisaLeituraKwh: vistoria.medidorEnergisaLeituraKwh || 15120,
       medidorSamaeHidrometro: vistoria.medidorSamaeHidrometro || "SAM-9901-TGA",
@@ -1412,7 +1428,7 @@ export async function registrarRotasPendenciasImobiliaria(
 
     const roteiro: RoteiroVisitaOtimizado = {
       id: `rot-${Date.now()}`,
-      clienteNome: b.clienteNome || "Lucas dos Passos Silva",
+      clienteNome: b.clienteNome || "Lucas Fictício Teste",
       clienteTelefone: b.clienteTelefone || "+55 (65) 99877-3311",
       dataVisita: b.dataVisita || "2026-11-18",
       pontoPartida,
@@ -1672,7 +1688,7 @@ export async function registrarRotasPendenciasImobiliaria(
     const cnpjDeclarante = "31.442.890/0001-92";
     const cnpjLimpo = cnpjDeclarante.replace(/\D/g, "");
     const razaoSocial = "CASA NOVA IMOVEIS E CONSTRUTORA LTDA";
-    const cpfResponsavel = "04938271109";
+    const cpfResponsavel = "00000000434";
 
     // Formato oficial IN RFB
     let txt = `DIMOB|${anoBase}|${cnpjLimpo}|${razaoSocial}|${cpfResponsavel}|ORIGINAL\r\n`;

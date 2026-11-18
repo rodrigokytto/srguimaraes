@@ -34,7 +34,7 @@ test("complementação 360 diagnostica lacunas sem pesquisar pessoas ou alterar 
   await expect(page.getByRole("heading", { name: "Completar perfis com evidências" })).not.toBeVisible();
   await abrir.click();
   const painel = page.getByRole("region", { name: "Diagnóstico de complementação cadastral" });
-  await expect(painel).not.toContainText(/UISA|uisa_gt|Próxima fonte|cadastros de origem/i);
+  await expect(painel).not.toContainText(/Empresa Fictícia|uisa_gt|Próxima fonte|cadastros de origem/i);
   await expect(painel).toContainText("Contato e documentos dependem de confirmação");
   await page.getByRole("button", { name: "Atualizar diagnóstico", exact: true }).click();
   await expect(painel).toContainText("Nenhum contato ou dado pessoal é enviado a buscadores");
@@ -74,7 +74,7 @@ test("complementação 360 diagnostica lacunas sem pesquisar pessoas ou alterar 
   const individual = page.getByRole("region", { name: "Conferência de complemento do perfil" });
   await expect(individual).toContainText("Conferência geográfica indisponível");
   await expect(individual).toContainText("Telefone, E-mail");
-  await expect(individual).not.toContainText(/UISA|uisa_gt|Origem operacional/);
+  await expect(individual).not.toContainText(/Empresa Fictícia|uisa_gt|Origem operacional/);
   await expect(page.getByRole("heading", { name: nome, exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("perfil-complementacao.png"), fullPage: true });
   await page.unroute("**/trpc/pessoas.clientes.complementacao.perfil*");

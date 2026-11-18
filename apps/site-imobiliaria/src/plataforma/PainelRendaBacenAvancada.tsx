@@ -87,7 +87,7 @@ export const PainelRendaBacenAvancada: React.FC<PainelRendaBacenAvancadaProps> =
   };
 
   const fgts: ExtratoFgtsCaixa = extratoFgts || {
-    empregadorPrincipal: "UISA — BIORREFINARIA DE CANA-DE-AÇÚCAR (União Industrial Açucareira S.A.)",
+    empregadorPrincipal: "Empresa Fictícia — BIORREFINARIA DE CANA-DE-AÇÚCAR (União Industrial Açucareira S.A.)",
     cnpjEmpregador: "04.421.173/0001-83",
     saldoTotalHabitacao: 145000,
     depositoMensalRegular: 2144,

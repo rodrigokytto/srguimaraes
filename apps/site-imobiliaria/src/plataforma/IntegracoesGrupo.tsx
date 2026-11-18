@@ -15,7 +15,6 @@ import HubNovasBasesDados from "./HubNovasBasesDados";
 import MetaLeads from "./MetaLeads";
 import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
 import PainelSaudeFontesTI from "./PainelSaudeFontesTI";
-import PainelSincronizacaoNossaGenteUltra from "./PainelSincronizacaoNossaGenteUltra";
 import ProspeccaoEmpresas from "./ProspeccaoEmpresas";
 import RadarMercado from "./RadarMercado";
 import "./grupo.css";
@@ -81,28 +80,6 @@ export default function IntegracoesGrupo() {
   const [busca, setBusca] = useState("");
   const [estado, setEstado] = useState("");
   const [fonte, setFonte] = useState<{ id: string; resultado: Fonte } | null>(null);
-  const [sincronizandoSistemas, setSincronizandoSistemas] = useState(false);
-  const [msgSincronizacao, setMsgSincronizacao] = useState("");
-
-  const executarSincronizacaoSistemas = async (
-    sistema: "ambos" | "beneficiarios" | "compradores_terrenos" | "nossa_gente" | "ultra" = "ambos",
-  ) => {
-    setSincronizandoSistemas(true);
-    setMsgSincronizacao("");
-    try {
-      const res = await api.integracoes.sincronizacaoSistemas.simular.mutate({ site: SITE, sistema });
-      setMsgSincronizacao(
-        `Sincronização por evento interno realizada com sucesso! Eventos emitidos: ${res.eventosEmitidos.join(
-          ", ",
-        )}. Total de eventos registrados: ${res.status.totalEventosTrafegados}.`,
-      );
-      await r.recarregar();
-    } catch (e) {
-      setMsgSincronizacao(`Erro na sincronização: ${mensagemErro(e)}`);
-    } finally {
-      setSincronizandoSistemas(false);
-    }
-  };
   const r = useCarregar(() => api.integracoes.listar.query({ site: SITE }), []);
   const verificar = async (id?: "ibge" | "bcb") => {
     setOcupado(id ?? "todas");
@@ -175,94 +152,6 @@ export default function IntegracoesGrupo() {
         </div>
       </header>
 
-      {podeVerificar && (
-        <section
-          className="grupo-cartao"
-          aria-label="Sincronização por Evento Interno (Nossa Gente & Ultra)"
-          style={{ borderLeft: "4px solid #0d9488", background: "#f8fafc" }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              flexWrap: "wrap",
-              gap: 12,
-            }}
-          >
-            <div>
-              <span
-                style={{
-                  display: "inline-block",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: "#0f766e",
-                  background: "#ccfbf1",
-                  padding: "2px 8px",
-                  borderRadius: 4,
-                  textTransform: "uppercase",
-                  marginBottom: 4,
-                }}
-              >
-                ● Barramento de Eventos Internos Ativo · Proveniência Criptográfica
-              </span>
-              <h2 style={{ margin: "4px 0 6px 0", fontSize: 18, color: "#0f172a" }}>
-                Sincronização Interna · Nossa Gente & Ultra
-              </h2>
-              <p style={{ margin: 0, color: "#475569", fontSize: 13, maxWidth: 680 }}>
-                Sincronização orientada a eventos internos entre subsistemas, integrando colaboradores, beneficiários de
-                crédito habitacional agroindustrial e compradores de lotes/terrenos de Tangará da Serra e região.
-              </p>
-            </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="plat-botao"
-                disabled={sincronizandoSistemas}
-                onClick={() => executarSincronizacaoSistemas("ambos")}
-                style={{ background: "#0d9488", color: "#ffffff", border: "none" }}
-              >
-                <RefreshCw size={14} className={sincronizandoSistemas ? "anim-girar" : ""} />
-                {sincronizandoSistemas ? "Sincronizando…" : "Sincronizar Todos os Eventos"}
-              </button>
-              <button
-                type="button"
-                className="botao botao-contorno"
-                disabled={sincronizandoSistemas}
-                onClick={() => executarSincronizacaoSistemas("beneficiarios")}
-              >
-                Beneficiários (Nossa Gente)
-              </button>
-              <button
-                type="button"
-                className="botao botao-contorno"
-                disabled={sincronizandoSistemas}
-                onClick={() => executarSincronizacaoSistemas("compradores_terrenos")}
-              >
-                Compradores Terrenos (Ultra)
-              </button>
-            </div>
-          </div>
-          {msgSincronizacao && (
-            <div
-              style={{
-                marginTop: 12,
-                padding: "10px 14px",
-                background: "#f0fdf4",
-                border: "1px solid #bbf7d0",
-                borderRadius: 6,
-                fontSize: 13,
-                color: "#166534",
-                fontWeight: 600,
-              }}
-              role="status"
-            >
-              {msgSincronizacao}
-            </div>
-          )}
-        </section>
-      )}
-
       <details className="grupo-cartao conexoes-ambiente">
         <summary>Informações desta versão</summary>
         <section aria-label="Ambiente desta versão">
@@ -306,7 +195,6 @@ export default function IntegracoesGrupo() {
       <AvisosEquipe />
       <GuiaRequisitosIntegracoes />
       <PainelOnboardingMetaWhatsApp />
-      <PainelSincronizacaoNossaGenteUltra />
       {temPermissao(ambiente, "construtora.orcar") && <HabilitacaoCompras />}
       <PainelSaudeFontesTI />
       <FerramentasCompetitivasIntegradas />

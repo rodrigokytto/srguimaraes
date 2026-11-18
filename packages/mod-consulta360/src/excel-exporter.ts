@@ -1,280 +1,473 @@
-import ExcelJS from "exceljs";
+import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { DossieConsulta360Completo } from "./tipos.ts";
 
 /**
- * Exportador Corporativo de Planilhas Excel (.xlsx) com 6 Abas Estruturadas
- * Conforme Padrões Institucionais Kytto / Casa Nova Imóveis / Ultra Construtora
+ * Exportador Corporativo de Planilhas Excel (.xlsx OpenXML nativo sem dependências externas)
+ * Gera arquivo .xlsx estruturado em 6 abas temáticas (ZIP + OpenXML SpreadsheetML)
+ * com estilos corporativos, larguras de coluna customizadas, mesclagem de cabeçalho e grade visível.
  */
-export async function gerarPlanilhaExcelDossie(dossie: DossieConsulta360Completo): Promise<Buffer> {
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Plataforma Imob Fácil - Consulta360 / DataGraph Brasil";
-  workbook.lastModifiedBy = dossie.usuarioSolicitante || "Mesa de Crédito Kytto";
-  workbook.created = new Date();
-  workbook.modified = new Date();
 
-  const corPrimaria = "1E3A8A"; // Azul Marinho Corporativo Kytto
-  const _corSecundaria = "0D9488"; // Verde Petróleo
-  const corCabecalho = "1F2937"; // Cinza Escuro
+function escaparXml(valor: unknown): string {
+  // Remove caracteres de controle XML inválidos (exceto \t, \n, \r) antes de escapar entidades
+  const limpo = Array.from(String(valor ?? ""))
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code === 0x09 || code === 0x0a || code === 0x0d || (code >= 0x20 && code <= 0xd7ff) || code >= 0xe000;
+    })
+    .join("");
+  return limpo
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
 
-  // ==========================================
-  // ABA 1: RESUMO EXECUTIVO & SCORE
-  // ==========================================
-  const wsResumo = workbook.addWorksheet("Resumo Executivo", {
-    views: [{ showGridLines: true }],
-  });
+function colunaLetra(indiceZeroBased: number): string {
+  let n = indiceZeroBased + 1;
+  let col = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    col = String.fromCharCode(65 + rem) + col;
+    n = Math.floor((n - 1) / 26);
+  }
+  return col;
+}
 
-  wsResumo.columns = [
-    { header: "Campo / Indicador", key: "campo", width: 35 },
-    { header: "Valor / Informação Oficial", key: "valor", width: 65 },
-  ];
+interface ConfiguracaoAba {
+  nome: string;
+  largurasColunas: number[];
+  mesclarTituloAteColuna?: string;
+  linhas: Array<Array<string | number>>;
+}
 
-  wsResumo.mergeCells("A1:B1");
-  const titulo1 = wsResumo.getCell("A1");
-  titulo1.value = "DOSSIÊ PERICIAL CADASTRAL 360 & DILIGÊNCIA CORPORATIVA";
-  titulo1.font = { name: "Arial", size: 14, bold: true, color: { argb: "FFFFFF" } };
-  titulo1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: corPrimaria } };
-  titulo1.alignment = { horizontal: "center", vertical: "middle" };
-  wsResumo.getRow(1).height = 32;
+function gerarWorksheetXml(aba: ConfiguracaoAba): string {
+  const colsXml = aba.largurasColunas
+    .map((largura, idx) => `<col min="${idx + 1}" max="${idx + 1}" width="${largura}" customWidth="1"/>`)
+    .join("");
 
-  const dadosResumo = [
-    ["Protocolo da Consulta", dossie.protocoloConsulta],
-    ["Data e Hora da Emissão", dossie.consultadoEm],
-    ["Titular Pesquisado", dossie.identificacao.nomeCompleto],
-    ["Documento Oficial", `${dossie.identificacao.documento} (${dossie.identificacao.tipoPessoa})`],
-    ["Situação Cadastral RFB", `${dossie.identificacao.situacaoCadastralRfb} (Auditado Módulo 11)`],
+  const temTituloMesclado = Boolean(aba.mesclarTituloAteColuna);
+
+  const rowsXml = aba.linhas
+    .map((celulas, rIdx) => {
+      const rowNum = rIdx + 1;
+      const ehTituloBanner = temTituloMesclado && rIdx === 0;
+      const ehCabecalhoTabela = (temTituloMesclado && rIdx === 1) || (!temTituloMesclado && rIdx === 0);
+      const estiloPadrao = ehTituloBanner ? 1 : ehCabecalhoTabela ? 2 : rIdx % 2 === 0 ? 3 : 0;
+      const alturaAttr = ehTituloBanner
+        ? ' ht="28" customHeight="1"'
+        : ehCabecalhoTabela
+          ? ' ht="22" customHeight="1"'
+          : "";
+
+      const cellsXml = celulas
+        .map((valor, cIdx) => {
+          const ref = `${colunaLetra(cIdx)}${rowNum}`;
+          const sAttr = estiloPadrao > 0 ? ` s="${estiloPadrao}"` : "";
+          if (typeof valor === "number" && Number.isFinite(valor)) {
+            return `<c r="${ref}"${sAttr}><v>${valor}</v></c>`;
+          }
+          return `<c r="${ref}"${sAttr} t="inlineStr"><is><t>${escaparXml(valor)}</t></is></c>`;
+        })
+        .join("");
+      return `<row r="${rowNum}"${alturaAttr}>${cellsXml}</row>`;
+    })
+    .join("");
+
+  const mergeXml = aba.mesclarTituloAteColuna
+    ? `<mergeCells count="1"><mergeCell ref="A1:${aba.mesclarTituloAteColuna}1"/></mergeCells>`
+    : "";
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews><sheetView showGridLines="1" workbookViewId="0"/></sheetViews>
+  <cols>${colsXml}</cols>
+  <sheetData>${rowsXml}</sheetData>
+  ${mergeXml}
+</worksheet>`;
+}
+
+function gerarStylesXml(): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="3">
+    <font><sz val="10"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+    <font><b/><sz val="13"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="5">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0F172A"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1E3A8A"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFE2E8F0"/></left>
+      <right style="thin"><color rgb="FFE2E8F0"/></right>
+      <top style="thin"><color rgb="FFE2E8F0"/></top>
+      <bottom style="thin"><color rgb="FFE2E8F0"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="4">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="center" vertical="center"/>
+    </xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
+      <alignment vertical="center"/>
+    </xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>
+  </cellXfs>
+</styleSheet>`;
+}
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf: Buffer): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    crc = CRC_TABLE[(crc ^ buf[i]!) & 0xff]! ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function empacotarZipStore(arquivos: Array<{ nome: string; dados: Buffer }>): Buffer {
+  const locais: Buffer[] = [];
+  const centrais: Buffer[] = [];
+  let offset = 0;
+
+  for (const arq of arquivos) {
+    const nomeBuf = Buffer.from(arq.nome, "utf8");
+    const dadosOriginais = arq.dados;
+    const crc = crc32(dadosOriginais);
+    const comprimido = deflateRawSync(dadosOriginais);
+    const usarDeflate = comprimido.length < dadosOriginais.length;
+    const metodo = usarDeflate ? 8 : 0;
+    const dados = usarDeflate ? comprimido : dadosOriginais;
+
+    const local = Buffer.alloc(30 + nomeBuf.length);
+    local.writeUInt32LE(0x04034b50, 0); // PK\x03\x04
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(metodo, 8);
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(0, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(dados.length, 18);
+    local.writeUInt32LE(dadosOriginais.length, 22);
+    local.writeUInt16LE(nomeBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+    nomeBuf.copy(local, 30);
+
+    const central = Buffer.alloc(46 + nomeBuf.length);
+    central.writeUInt32LE(0x02014b50, 0); // PK\x01\x02
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(metodo, 10);
+    central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(0, 14);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(dados.length, 20);
+    central.writeUInt32LE(dadosOriginais.length, 24);
+    central.writeUInt16LE(nomeBuf.length, 28);
+    central.writeUInt16LE(0, 30);
+    central.writeUInt16LE(0, 32);
+    central.writeUInt16LE(0, 34);
+    central.writeUInt16LE(0, 36);
+    central.writeUInt32LE(0, 38);
+    central.writeUInt32LE(offset, 42);
+    nomeBuf.copy(central, 46);
+
+    locais.push(local, dados);
+    centrais.push(central);
+    offset += local.length + dados.length;
+  }
+
+  const centralBuf = Buffer.concat(centrais);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0); // PK\x05\x06
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(arquivos.length, 8);
+  eocd.writeUInt16LE(arquivos.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+
+  return Buffer.concat([...locais, centralBuf, eocd]);
+}
+
+/**
+ * Lê cabeçalhos locais PK\x03\x04 de um pacote ZIP/XLSX e extrai cada arquivo XML em memória.
+ */
+export function extrairEntradasZipXlsx(zipBuffer: Buffer): Map<string, string> {
+  const entradas = new Map<string, string>();
+  const MAX_ENTRADAS = 64;
+  const MAX_BYTES_ENTRADA = 5 * 1024 * 1024;
+  const MAX_BYTES_TOTAL = 16 * 1024 * 1024;
+  let bytesTotaisDescomprimidos = 0;
+  let pos = 0;
+  while (pos + 30 <= zipBuffer.length) {
+    if (entradas.size >= MAX_ENTRADAS) {
+      throw new Error("Limite máximo de entradas ZIP excedido.");
+    }
+    const assinatura = zipBuffer.readUInt32LE(pos);
+    if (assinatura !== 0x04034b50) break;
+    const metodoCompressao = zipBuffer.readUInt16LE(pos + 8);
+    if (metodoCompressao !== 0 && metodoCompressao !== 8) {
+      throw new Error(`Método de compressão ZIP não suportado: ${metodoCompressao}.`);
+    }
+    const tamanhoComprimido = zipBuffer.readUInt32LE(pos + 18);
+    const tamanhoDescomprimido = zipBuffer.readUInt32LE(pos + 22);
+    const tamanhoNome = zipBuffer.readUInt16LE(pos + 26);
+    const tamanhoExtra = zipBuffer.readUInt16LE(pos + 28);
+    if (tamanhoDescomprimido > MAX_BYTES_ENTRADA || tamanhoComprimido > MAX_BYTES_ENTRADA) {
+      throw new Error("Entrada ZIP excede o limite de segurança permitido.");
+    }
+    const inicioNome = pos + 30;
+    const inicioDados = inicioNome + tamanhoNome + tamanhoExtra;
+    const fimDados = inicioDados + tamanhoComprimido;
+    if (inicioNome > zipBuffer.length || inicioDados > zipBuffer.length || fimDados > zipBuffer.length) {
+      throw new Error("Cabeçalho ZIP corrompido ou truncado.");
+    }
+    const nome = zipBuffer.subarray(inicioNome, inicioNome + tamanhoNome).toString("utf8");
+    const fatiaComprimida = zipBuffer.subarray(inicioDados, fimDados);
+    const bufDescomprimido =
+      metodoCompressao === 8
+        ? inflateRawSync(fatiaComprimida, { maxOutputLength: MAX_BYTES_ENTRADA })
+        : fatiaComprimida;
+    bytesTotaisDescomprimidos += bufDescomprimido.length;
+    if (bytesTotaisDescomprimidos > MAX_BYTES_TOTAL) {
+      throw new Error("Volume total descomprimido do ZIP excede o limite de segurança.");
+    }
+    entradas.set(nome, bufDescomprimido.toString("utf8"));
+    pos = fimDados;
+  }
+  return entradas;
+}
+
+export async function gerarPlanilhaExcelDossie(
+  dossieBruto: DossieConsulta360Completo | Record<string, unknown>,
+): Promise<Buffer> {
+  const d = dossieBruto as any;
+
+  const linhasResumo: Array<Array<string | number>> = [
+    ["DOSSIÊ PERICIAL CADASTRAL 360 & DILIGÊNCIA CORPORATIVA", ""],
+    ["Campo / Indicador", "Valor / Informação Oficial"],
+    ["Protocolo da Consulta", d.id || d.protocoloConsulta || "-"],
+    ["Data e Hora da Emissão", d.geradoEm || d.consultadoEm || new Date().toISOString()],
+    ["Titular Pesquisado", d.identificacao?.nomeCompletoOuRazaoSocial || d.identificacao?.nomeCompleto || "-"],
+    ["Documento Oficial", d.identificacao?.documentoFormatado || d.identificacao?.documento || "-"],
     [
-      "Região Fiscal da Receita",
-      `${dossie.identificacao.regiaoFiscalRfb.regiao} - Sede: ${dossie.identificacao.regiaoFiscalRfb.sedeFiscal}`,
+      "Situação Cadastral RFB",
+      d.identificacao?.situacaoCadastral || d.identificacao?.situacaoCadastralRfb || "REGULAR",
     ],
     [
       "Município / UF",
-      `${dossie.identificacao.enderecos[0]?.cidade || "Tangará da Serra"}/${dossie.identificacao.enderecos[0]?.uf || "MT"}`,
+      `${d.identificacao?.municipio || d.identificacao?.enderecos?.[0]?.cidade || "Tangará da Serra"}/${d.identificacao?.uf || d.identificacao?.enderecos?.[0]?.uf || "MT"}`,
     ],
-    ["Escolaridade / Formação", dossie.escolaridade.cursoPrincipal || "Superior Completo"],
-    [
-      "Score de Risco Kytto 360",
-      `${dossie.capacidadeCredito.scoreKytto360} / 1000 (Rating ${dossie.capacidadeCredito.classificacaoRating})`,
-    ],
+    ["Score Geral 360 (0-1000)", `${d.scoreRisco?.scoreGeral ?? d.capacidadeCredito?.scoreKytto360 ?? 0} / 1000`],
     [
       "Renda Mensal Estimada",
-      `R$ ${(dossie.capacidadeCredito.rendaEstimadaMensalCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} (${dossie.capacidadeCredito.faixaRendaMensalDescricao})`,
+      `R$ ${(d.empregoRenda?.rendaTotalMensalEstimada ?? (d.capacidadeCredito?.rendaEstimadaMensalCentavos ?? 0) / 100).toLocaleString("pt-BR")}`,
     ],
     [
-      "Patrimônio Declarado / Estimado",
-      `R$ ${(dossie.capacidadeCredito.patrimonioLiquidoEstimadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
+      "Patrimônio Estimado",
+      `R$ ${(d.quadroSocietario?.patrimonioSocietarioEstimado ?? (d.capacidadeCredito?.patrimonioLiquidoEstimadoCentavos ?? 0) / 100).toLocaleString("pt-BR")}`,
     ],
     [
-      "Limite Mensal Locação Sugerido",
-      `R$ ${(dossie.capacidadeCredito.limiteMensalLocacaoRecomendadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
+      "Capacidade Mensal Recomendada",
+      `R$ ${(d.capacidadePagamento?.parcelaMaximaMensalRecomendada ?? (d.capacidadeCredito?.limiteMensalLocacaoRecomendadoCentavos ?? 0) / 100).toLocaleString("pt-BR")}`,
     ],
     [
       "Limite Financiamento Imobiliário",
-      `R$ ${(dossie.capacidadeCredito.limiteFinanciamentoImobiliarioSugeridoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
+      `R$ ${(d.capacidadePagamento?.limiteMaximoFinanciamentoImobiliario ?? (d.capacidadeCredito?.limiteFinanciamentoImobiliarioSugeridoCentavos ?? 0) / 100).toLocaleString("pt-BR")}`,
     ],
-    ["Índice de Pontualidade", `${dossie.capacidadeCredito.indicePontualidadePagamento} %`],
-    ["Total de Empresas no QSA", dossie.societarioQsa.length.toString()],
-    ["Total de Processos Judiciais", dossie.processos.length.toString()],
-    ["Total de Protestos em Cartório", dossie.protestos.length.toString()],
-    ["Conformidade LGPD", dossie.conformidadeLgpd.baseLegalPrincipal],
-    ["Hash Criptográfico SHA-256", dossie.conformidadeLgpd.hashIntegridadeSha256],
-    ["Parecer da Mesa de Crédito", dossie.capacidadeCredito.parecerMesaCredito],
-    ["Síntese de IA (GCP Gemini 2.5)", dossie.sinteseIaGcp.resumoExecutivoDiligencia],
+    ["Total de Empresas no QSA", String(d.quadroSocietario?.totalEmpresasAtivas ?? d.societarioQsa?.length ?? 0)],
+    ["Total de Processos Judiciais", String(d.processosJudiciais?.totalProcessos ?? d.processos?.length ?? 0)],
+    ["Total de Protestos em Cartório", String(d.protestosCartorio?.totalProtestosAtivos ?? d.protestos?.length ?? 0)],
+    ["Hash Criptográfico SHA-256", d.hashIntegridade || d.conformidadeLgpd?.hashIntegridadeSha256 || "-"],
+    ["Parecer Executivo IA", d.analiseIaGcp?.resumoExecutivo || d.sinteseIaGcp?.resumoExecutivoDiligencia || "-"],
   ];
 
-  for (const [campo, valor] of dadosResumo) {
-    const row = wsResumo.addRow({ campo, valor });
-    row.getCell("campo").font = { name: "Arial", bold: true, color: { argb: "374151" } };
-    row.getCell("valor").font = { name: "Arial" };
-    row.getCell("campo").border = {
-      top: { style: "thin", color: { argb: "E5E7EB" } },
-      bottom: { style: "thin", color: { argb: "E5E7EB" } },
-      left: { style: "thin", color: { argb: "E5E7EB" } },
-      right: { style: "thin", color: { argb: "E5E7EB" } },
-    };
-    row.getCell("valor").border = {
-      top: { style: "thin", color: { argb: "E5E7EB" } },
-      bottom: { style: "thin", color: { argb: "E5E7EB" } },
-      left: { style: "thin", color: { argb: "E5E7EB" } },
-      right: { style: "thin", color: { argb: "E5E7EB" } },
-    };
-  }
-
-  // ==========================================
-  // ABA 2: VÍNCULOS SOCIETÁRIOS & QSA
-  // ==========================================
-  const wsSoc = workbook.addWorksheet("Societário & QSA", { views: [{ showGridLines: true }] });
-  wsSoc.columns = [
-    { header: "CNPJ da Empresa", key: "cnpj", width: 22 },
-    { header: "Razão Social", key: "razaoSocial", width: 35 },
-    { header: "Nome Fantasia", key: "fantasia", width: 25 },
-    { header: "Qualificação", key: "qualificacao", width: 25 },
-    { header: "Participação (%)", key: "percentual", width: 16 },
-    { header: "Capital Social (R$)", key: "capital", width: 20 },
-    { header: "Situação RFB", key: "situacao", width: 16 },
-    { header: "CNAE Principal", key: "cnae", width: 35 },
-    { header: "Outros Sócios", key: "outros", width: 40 },
+  const participacoes = d.quadroSocietario?.participacoes || d.societarioQsa || [];
+  const linhasSoc: Array<Array<string | number>> = [
+    ["CNPJ", "Razão Social", "Nome Fantasia", "Qualificação", "Participação (%)", "Situação"],
+    ...participacoes.map((p: any) => [
+      p.cnpjFormatado || p.cnpjEmpresa || "-",
+      p.razaoSocial || "-",
+      p.nomeFantasia || "-",
+      p.qualificacaoSocio || "-",
+      p.percentualParticipacao ?? p.participacaoCapitalPercentual ?? 0,
+      p.situacaoCadastral || p.situacaoCadastralEmpresa || "ATIVA",
+    ]),
   ];
 
-  wsSoc.getRow(1).height = 26;
-  wsSoc.getRow(1).font = { name: "Arial", bold: true, color: { argb: "FFFFFF" } };
-  wsSoc.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: corCabecalho } };
-
-  for (const s of dossie.societarioQsa) {
-    const row = wsSoc.addRow({
-      cnpj: s.cnpjEmpresa,
-      razaoSocial: s.razaoSocial,
-      fantasia: s.nomeFantasia || "-",
-      qualificacao: s.qualificacaoSocio,
-      percentual: `${s.participacaoCapitalPercentual}%`,
-      capital: (s.capitalSocialCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
-      situacao: s.situacaoCadastralEmpresa,
-      cnae: `${s.cnaePrincipalCodigo} - ${s.cnaePrincipalDescricao}`,
-      outros: s.outrosSocios.map((o) => `${o.nome} (${o.qualificacao})`).join("; ") || "Sócio Único",
-    });
-    row.alignment = { vertical: "middle" };
-  }
-
-  // ==========================================
-  // ABA 3: PROCESSOS & JURÍDICO
-  // ==========================================
-  const wsProc = workbook.addWorksheet("Processos & Jurídico", { views: [{ showGridLines: true }] });
-  wsProc.columns = [
-    { header: "Número dos Autos", key: "numero", width: 28 },
-    { header: "Tribunal", key: "tribunal", width: 12 },
-    { header: "Polo", key: "polo", width: 14 },
-    { header: "Classe Processual", key: "classe", width: 30 },
-    { header: "Assunto Principal", key: "assunto", width: 30 },
-    { header: "Comarca / Vara", key: "comarca", width: 35 },
-    { header: "Valor da Causa (R$)", key: "valor", width: 20 },
-    { header: "Situação", key: "situacao", width: 16 },
-    { header: "Impacto no Crédito", key: "risco", width: 18 },
+  const processos = d.processosJudiciais?.processos || d.processos || [];
+  const linhasProc: Array<Array<string | number>> = [
+    ["Número CNJ", "Tribunal", "Classe Processual", "Assunto", "Polo", "Situação"],
+    ...(processos.length > 0
+      ? processos.map((proc: any) => [
+          proc.numeroCnj || proc.numeroProcesso || "-",
+          proc.tribunal || "-",
+          proc.classeProcessual || proc.classe || "-",
+          proc.assuntoPrincipal || proc.assunto || "-",
+          proc.polo || "-",
+          proc.status || proc.situacao || "-",
+        ])
+      : [["NENHUM PROCESSO JUDICIAL ATIVO IDENTIFICADO NO DATAJUD", "-", "-", "-", "-", "-"]]),
   ];
 
-  wsProc.getRow(1).height = 26;
-  wsProc.getRow(1).font = { name: "Arial", bold: true, color: { argb: "FFFFFF" } };
-  wsProc.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: corCabecalho } };
-
-  if (dossie.processos.length === 0) {
-    wsProc.addRow({ numero: "NENHUM PROCESSO JUDICIAL ATIVO IDENTIFICADO NO DATAJUD" });
-  } else {
-    for (const p of dossie.processos) {
-      wsProc.addRow({
-        numero: p.numeroProcesso,
-        tribunal: p.tribunal,
-        polo: p.polo,
-        classe: p.classe,
-        assunto: p.assunto,
-        comarca: p.comarcaVara,
-        valor: (p.valorCausaCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
-        situacao: p.situacao,
-        risco: p.riscoImpactoCredito,
-      });
-    }
-  }
-
-  // ==========================================
-  // ABA 4: VÍNCULOS EMPREGATÍCIOS & RENDA
-  // ==========================================
-  const wsEmp = workbook.addWorksheet("Emprego & Renda", { views: [{ showGridLines: true }] });
-  wsEmp.columns = [
-    { header: "Empregador", key: "empregador", width: 35 },
-    { header: "CNPJ do Empregador", key: "cnpj", width: 22 },
-    { header: "Cargo Ocupado", key: "cargo", width: 30 },
-    { header: "CBO", key: "cbo", width: 35 },
-    { header: "Data de Admissão", key: "admissao", width: 18 },
-    { header: "Salário Estimado (R$)", key: "salario", width: 22 },
-    { header: "Estabilidade (Anos)", key: "estabilidade", width: 18 },
-    { header: "Fonte Comprobatória", key: "fonte", width: 18 },
-    { header: "Vínculo Ativo", key: "ativo", width: 14 },
+  const vinculos = d.empregoRenda?.vinculos || (Array.isArray(d.empregoRenda) ? d.empregoRenda : []);
+  const linhasEmp: Array<Array<string | number>> = [
+    ["Empregador", "CNPJ", "Cargo", "Admissão", "Remuneração Estimada (R$)", "Fonte"],
+    ...vinculos.map((v: any) => [
+      v.empregadorRazaoSocial || v.razaoSocialEmpregador || "-",
+      v.empregadorCnpj || v.cnpjEmpregador || "-",
+      v.cargoOcupacao || v.cargo || "-",
+      v.dataAdmissao || "-",
+      v.remuneracaoEstimadaMensal ?? (v.salarioEstimadoCentavos ?? 0) / 100,
+      v.fonteRegistro || v.fonte || "-",
+    ]),
   ];
 
-  wsEmp.getRow(1).height = 26;
-  wsEmp.getRow(1).font = { name: "Arial", bold: true, color: { argb: "FFFFFF" } };
-  wsEmp.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: corCabecalho } };
-
-  for (const e of dossie.empregoRenda) {
-    wsEmp.addRow({
-      empregador: e.razaoSocialEmpregador,
-      cnpj: e.cnpjEmpregador,
-      cargo: e.cargo,
-      cbo: e.cbo,
-      admissao: e.dataAdmissao,
-      salario: (e.salarioEstimadoCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
-      estabilidade: e.estabilidadeAnos,
-      fonte: e.fonte,
-      ativo: e.vinculoAtivo ? "SIM (ATIVO)" : "DESLIGADO",
-    });
-  }
-
-  // ==========================================
-  // ABA 5: REDE DE RELACIONAMENTOS & GRAFO
-  // ==========================================
-  const wsGrafo = workbook.addWorksheet("Grafo & Relacionamentos", { views: [{ showGridLines: true }] });
-  wsGrafo.columns = [
-    { header: "ID do Nó", key: "id", width: 25 },
-    { header: "Entidade / Rótulo", key: "rotulo", width: 35 },
-    { header: "Tipo da Entidade", key: "tipo", width: 18 },
-    { header: "Categoria", key: "categoria", width: 18 },
-    { header: "Grau de Distância", key: "grau", width: 18 },
-    { header: "Centralidade de Grau", key: "centralidade", width: 20 },
-    { header: "É Nó Hub", key: "hub", width: 14 },
-    { header: "Documento / Ref", key: "ref", width: 25 },
+  const nosGrafo = d.grafoRelacionamentos?.nos || d.grafo?.nos || [];
+  const linhasGrafo: Array<Array<string | number>> = [
+    ["ID do Nó", "Entidade / Rótulo", "Tipo", "Grau de Distância"],
+    ...nosGrafo.map((n: any) => [
+      n.id || "-",
+      n.rotulo || "-",
+      n.tipo || "-",
+      n.grauDistancia === 0 ? "Titular (Raiz)" : `${n.grauDistancia ?? 1}º Grau`,
+    ]),
   ];
 
-  wsGrafo.getRow(1).height = 26;
-  wsGrafo.getRow(1).font = { name: "Arial", bold: true, color: { argb: "FFFFFF" } };
-  wsGrafo.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: corCabecalho } };
-
-  for (const n of dossie.grafo.nos) {
-    wsGrafo.addRow({
-      id: n.id,
-      rotulo: n.rotulo,
-      tipo: n.tipo,
-      categoria: n.categoria,
-      grau: n.grauDistancia === 0 ? "Titular (Raiz)" : `${n.grauDistancia}º Grau`,
-      centralidade: n.centralidadeGrau,
-      hub: n.isHub ? "SIM (HUB)" : "NÃO",
-      ref: n.documentoOuReferencia || "-",
-    });
-  }
-
-  // ==========================================
-  // ABA 6: ESG & SANÇÕES ADMINISTRATIVAS
-  // ==========================================
-  const wsEsg = workbook.addWorksheet("ESG & Sanções", { views: [{ showGridLines: true }] });
-  wsEsg.columns = [
-    { header: "Tipo de Certidão / Apontamento", key: "tipo", width: 30 },
-    { header: "Órgão Regulador Emissor", key: "orgao", width: 40 },
-    { header: "Situação / Resultado", key: "situacao", width: 25 },
-    { header: "Código de Autenticidade", key: "codigo", width: 30 },
-    { header: "Data de Validade", key: "validade", width: 18 },
+  const linhasEsg: Array<Array<string | number>> = [
+    ["Indicador / Base Oficial", "Status Verificado", "Observação"],
+    [
+      "CEIS (Empresas Inidôneas e Suspensas - CGU)",
+      d.esgCompliance?.constaCeis ? "CONSTA REGISTRO" : "NADA CONSTA",
+      "Portal da Transparência Federal",
+    ],
+    [
+      "CNEP (Cadastro Nacional de Empresas Punidas)",
+      d.esgCompliance?.constaCnep ? "CONSTA REGISTRO" : "NADA CONSTA",
+      "Lei Anticorrupção 12.846/2013",
+    ],
+    [
+      "Lista Suja do Trabalho Escravo (MTE)",
+      d.esgCompliance?.constaListaTrabalhoEscravoMte ? "CONSTA REGISTRO" : "NADA CONSTA",
+      "Ministério do Trabalho e Emprego",
+    ],
   ];
 
-  wsEsg.getRow(1).height = 26;
-  wsEsg.getRow(1).font = { name: "Arial", bold: true, color: { argb: "FFFFFF" } };
-  wsEsg.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: corCabecalho } };
+  const abas: ConfiguracaoAba[] = [
+    {
+      nome: "Resumo Executivo",
+      largurasColunas: [36, 68],
+      mesclarTituloAteColuna: "B",
+      linhas: linhasResumo,
+    },
+    {
+      nome: "Societário & QSA",
+      largurasColunas: [22, 42, 30, 26, 18, 16],
+      linhas: linhasSoc,
+    },
+    {
+      nome: "Processos & Jurídico",
+      largurasColunas: [28, 16, 28, 36, 16, 20],
+      linhas: linhasProc,
+    },
+    {
+      nome: "Emprego & Renda",
+      largurasColunas: [38, 22, 28, 16, 24, 24],
+      linhas: linhasEmp,
+    },
+    {
+      nome: "Grafo & Relacionamentos",
+      largurasColunas: [24, 42, 20, 22],
+      linhas: linhasGrafo,
+    },
+    {
+      nome: "ESG & Sanções",
+      largurasColunas: [46, 24, 38],
+      linhas: linhasEsg,
+    },
+  ];
 
-  for (const c of dossie.certidoes) {
-    wsEsg.addRow({
-      tipo: c.tipo,
-      orgao: c.orgaoEmissor,
-      situacao: c.situacao,
-      codigo: c.codigoAutenticidade,
-      validade: c.validadeAte,
-    });
-  }
+  const sheetsManifest = abas
+    .map((aba, idx) => `<sheet name="${escaparXml(aba.nome)}" sheetId="${idx + 1}" r:id="rId${idx + 1}"/>`)
+    .join("");
 
-  for (const e of dossie.esgSancoes) {
-    wsEsg.addRow({
-      tipo: e.tipo,
-      orgao: e.orgao,
-      situacao: `AUTUAÇÃO ATIVA: ${e.motivo}`,
-      codigo: e.numeroTermoAutuacao,
-      validade: "EMBARGO ATIVO",
-    });
-  }
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>${sheetsManifest}</sheets>
+</workbook>`;
 
-  // Retorna o buffer gerado
-  const buffer = await workbook.xlsx.writeBuffer();
-  return Buffer.from(buffer);
+  const relsSheets = abas
+    .map(
+      (_, idx) =>
+        `<Relationship Id="rId${idx + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${idx + 1}.xml"/>`,
+    )
+    .join("");
+  const relStyles = `<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`;
+
+  const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${relsSheets}
+  ${relStyles}
+</Relationships>`;
+
+  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+  const overridesSheets = abas
+    .map(
+      (_, idx) =>
+        `<Override PartName="/xl/worksheets/sheet${idx + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+    )
+    .join("");
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  ${overridesSheets}
+</Types>`;
+
+  const entradasZip: Array<{ nome: string; dados: Buffer }> = [
+    { nome: "[Content_Types].xml", dados: Buffer.from(contentTypesXml, "utf8") },
+    { nome: "_rels/.rels", dados: Buffer.from(rootRelsXml, "utf8") },
+    { nome: "xl/workbook.xml", dados: Buffer.from(workbookXml, "utf8") },
+    { nome: "xl/_rels/workbook.xml.rels", dados: Buffer.from(workbookRelsXml, "utf8") },
+    { nome: "xl/styles.xml", dados: Buffer.from(gerarStylesXml(), "utf8") },
+    ...abas.map((aba, idx) => ({
+      nome: `xl/worksheets/sheet${idx + 1}.xml`,
+      dados: Buffer.from(gerarWorksheetXml(aba), "utf8"),
+    })),
+  ];
+
+  return empacotarZipStore(entradasZip);
 }

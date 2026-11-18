@@ -72,7 +72,7 @@ A integridade do código e a robustez da esteira foram validadas pelos workflows
 
 4. **Workflow `Deploy Casito Producao`:**
    - Construção da imagem Docker multi-stage via Docker Buildx com compilação de assets estáticos e API unificada.
-   - Push automatizado para o Google Cloud Artifact Registry (`us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:casito-prd`).
+   - Push automatizado para o Google Cloud Artifact Registry (`us-central1-docker.pkg.dev/gcp-projeto-casanova/imob-facil/casanova-teste:casito-prd`).
    - Implantação declarativa no Google Cloud Run com 2 vCPUs e 2 GiB de RAM.
    - **Resultado:** Concluído com Sucesso (**Verde** em ~5m58s).
 

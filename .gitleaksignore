@@ -9,3 +9,15 @@ e13abbad6b15219011a553d20eba84bb1d94f0c9:apps/api/src/serpro-cpf.ts:generic-api-
 eb5328fc9b546dd2c8b6424315c88b564e13e5f3:apps/api/src/serpro-cpf.ts:generic-api-key:19
 # Chave de fallback de desenvolvimento da bridge WAHA
 cef73c386d87be3deabecb7d952c9dfe308b1b7a:ops/kytto-waha/control-bridge.py:generic-api-key:28
+# Falsos positivos históricos em commits anteriores (nomes de tipos TS e chaves de idempotência de exemplo)
+6d8e2e4ef51fe0a7b8c059857336e0a147b3ae3b:packages/mod-consulta360/src/autenticacao-prd.test.ts:generic-api-key:67
+26f71fffdc814b42ac5565ba92911e7f06921bf5:packages/mod-consulta360/src/integracao-redes-sociais-osint.ts:linkedin-client-id:90
+26f71fffdc814b42ac5565ba92911e7f06921bf5:packages/mod-consulta360/src/integracao-redes-sociais-osint.ts:linkedin-client-id:116
+a67c7bf8f731b8da9ddc121befe69363dd6b18e1:apps/api/src/barramento-eventos-eda-rotas.ts:generic-api-key:47
+a67c7bf8f731b8da9ddc121befe69363dd6b18e1:apps/api/src/barramento-eventos-eda-rotas.ts:generic-api-key:52
+a67c7bf8f731b8da9ddc121befe69363dd6b18e1:apps/api/src/barramento-eventos-eda-rotas.ts:generic-api-key:74
+a67c7bf8f731b8da9ddc121befe69363dd6b18e1:apps/api/src/barramento-eventos-eda-rotas.ts:generic-api-key:79
+88ec53bd4cb0580ac7534954c4277131896a875e:packages/mod-consulta360/src/integracao-redes-sociais-osint.ts:linkedin-client-id:117
+766bb2033bd27e392e5cdfa5f4341c16b576c733:e2e/portal/integracoes-editaveis.spec.ts:stripe-access-token:37
+34797e88403267f6d93b0414ab21ea4de8f67cd0:packages/mod-integracoes/src/configuracoes.test.ts:stripe-access-token:36
+da75b073190da7383dce5021bfeccc7734b5ec12:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:372

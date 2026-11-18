@@ -5,10 +5,10 @@ import { obterRegiaoFiscalRfb, registrarConsultaCpf360Rotas, validarCpfModulo11 
 describe("consulta-cpf-360-rotas", () => {
   it("valida algoritmo oficial Módulo 11 da Receita Federal com precisão", () => {
     // CPF com dígitos válidos
-    const valido = validarCpfModulo11("11787998754");
+    const valido = validarCpfModulo11("00000000191");
     expect(valido.valido).toBe(true);
-    expect(valido.d1Esperado).toBe(5);
-    expect(valido.d2Esperado).toBe(4);
+    expect(valido.d1Esperado).toBe(9);
+    expect(valido.d2Esperado).toBe(1);
 
     // CPF com dígitos inválidos
     const invalido = validarCpfModulo11("11787998700");
@@ -20,8 +20,8 @@ describe("consulta-cpf-360-rotas", () => {
   });
 
   it("identifica circunscrição fiscal da RFB pelo 9º dígito", () => {
-    // 11787998754 -> 9º dígito é 7 -> 7ª Região Fiscal (ES, RJ)
-    const regiao7 = obterRegiaoFiscalRfb("11787998754");
+    // 00000000787 -> 9º dígito é 7 -> 7ª Região Fiscal (ES, RJ)
+    const regiao7 = obterRegiaoFiscalRfb("00000000787");
     expect(regiao7.regiao).toBe("7ª Região Fiscal");
     expect(regiao7.ufs).toContain("ES");
     expect(regiao7.ufs).toContain("RJ");
@@ -45,8 +45,8 @@ describe("consulta-cpf-360-rotas", () => {
       method: "POST",
       url: "/api/cpf-360/consultar",
       payload: {
-        cpf: "117.879.987-54",
-        nome: "Rodrigo Ribeiro Gonçalves",
+        cpf: "000.000.001-91",
+        nome: "Rodrigo Fictício Teste",
         modo: "hibrido",
       },
     });
@@ -55,7 +55,7 @@ describe("consulta-cpf-360-rotas", () => {
     const corpo = JSON.parse(resp.body);
     expect(corpo.sucesso).toBe(true);
     expect(corpo.protocoloAuditoria).toContain("CN-CPF-2026");
-    expect(corpo.proponente.cpf).toBe("11787998754");
+    expect(corpo.proponente.cpf).toBe("00000000191");
     expect(corpo.proponente.validoMod11).toBe(true);
     expect(corpo.proponente.nomeMae).toContain("M. H. G.");
     expect(corpo.proponente.nomePai).toContain("S. F. G.");
@@ -88,7 +88,7 @@ describe("consulta-cpf-360-rotas", () => {
       method: "POST",
       url: "/api/cpf-360/diligencia-cartoraria",
       payload: {
-        cpf: "11787998754",
+        cpf: "00000000191",
         comarca: "Tangará da Serra",
         uf: "MT",
       },

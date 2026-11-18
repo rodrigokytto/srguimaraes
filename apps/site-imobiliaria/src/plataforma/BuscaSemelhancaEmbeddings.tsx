@@ -1,8 +1,6 @@
 import { Scale, Search, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
-import { CentralAlertasAtivosWahaPanel } from "./CentralAlertasAtivosWahaPanel";
 
 interface ImovelSemelhante {
   codigo: string;
@@ -59,6 +57,9 @@ export function BuscaSemelhancaEmbeddings() {
       if (data.ok) {
         setImoveis(data.imoveis);
         setMensagemBusca(data.mensagem);
+      } else {
+        setImoveis([]);
+        setMensagemBusca(data.mensagem || "Índice vetorial pgvector ainda não populado (HTTP 501).");
       }
     } catch (err) {
       console.error(err);
@@ -98,11 +99,6 @@ export function BuscaSemelhancaEmbeddings() {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
-      <BarraNavegacaoRapidaModulos360 tituloModulo="Busca por Embeddings & Guardrails de Contratos" />
-      <CentralAlertasAtivosWahaPanel
-        categoriaFoco="GUARDRAIL_CONTRATO_BLOQUEIO"
-        tituloCustom="Sentinela WhatsApp (Casito/WAHA) — Alerta de Bloqueio de Guardrail Contratual (Art. 1.647 CC)"
-      />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1

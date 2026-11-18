@@ -9,7 +9,7 @@ describe("Testes dos Novos Painéis de Confiabilidade e Diligência", () => {
   it("PainelMotorAntifraudeEConsistencia deve renderizar métricas antifraude e triangulação de fontes", () => {
     const html = renderToString(
       React.createElement(PainelMotorAntifraudeEConsistencia, {
-        cpf: "117.879.987-54",
+        cpf: "000.000.001-91",
         nomeTitular: "Rodrigo Gonçalves de Oliveira",
       }),
     );
@@ -23,7 +23,7 @@ describe("Testes dos Novos Painéis de Confiabilidade e Diligência", () => {
   it("PainelDiligenciaImobiliariaCartoriosTGA deve renderizar matrículas reais de Tangará da Serra e CND IPTU", () => {
     const html = renderToString(
       React.createElement(PainelDiligenciaImobiliariaCartoriosTGA, {
-        cpf: "117.879.987-54",
+        cpf: "000.000.001-91",
         nomeTitular: "Rodrigo Gonçalves de Oliveira",
       }),
     );
@@ -37,7 +37,7 @@ describe("Testes dos Novos Painéis de Confiabilidade e Diligência", () => {
   it("PainelHubHibridoKytto deve renderizar Free First, InfoSimples e Assertiva com roteamento", () => {
     const html = renderToString(
       React.createElement(PainelHubHibridoKytto, {
-        cpf: "117.879.987-54",
+        cpf: "000.000.001-91",
         nomeTitular: "Rodrigo Gonçalves de Oliveira",
       }),
     );

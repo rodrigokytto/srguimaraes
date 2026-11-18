@@ -877,7 +877,7 @@ export default function ModalPortalParceiroPrestador({
 
                   <button
                     type="button"
-                    onClick={() => handleEntrarAtalho("14997462929", "Rodrigo Gonçalves")}
+                    onClick={() => handleEntrarAtalho("65900000001", "Rodrigo Gonçalves")}
                     style={{
                       background: "#f0fdf4",
                       border: "1px solid #bbf7d0",

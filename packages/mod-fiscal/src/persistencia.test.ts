@@ -48,7 +48,7 @@ describe("Persistência dos módulos do grupo", () => {
     const dados = {
       chave: "persistencia-1",
       emitente: { nome: "Empresa fictícia", cnpj: "11222333000181" },
-      pagador: { nome: "Pessoa fictícia", documento: "52998224725" },
+      pagador: { nome: "Pessoa fictícia", documento: "00000001244" },
       valorCentavos: 1234,
       referente: "Teste persistente de recibo",
       competencia: "2026-10",

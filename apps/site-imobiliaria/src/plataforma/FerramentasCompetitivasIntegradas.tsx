@@ -206,7 +206,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
         destino: "ultra_operacoes",
         aggregateId,
         payload: {
-          motivo: "Sincronização por evento interno entre subsistemas Nossa Gente e Ultra",
+          motivo: "Sincronização por evento interno entre subsistemas Diretório Interno e Ultra",
           prioridade: "alta",
           canteiro: "Jardim Tarumã - Tangará da Serra",
           timestamp: new Date().toISOString(),
@@ -269,7 +269,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
           </h2>
           <p style={{ margin: 0, fontSize: "13px", color: "#475569" }}>
             Simulações bancárias Caixa Econômica, parâmetros do Plano Diretor de Tangará da Serra e barramento de
-            eventos internos entre Nossa Gente e Ultra.
+            eventos internos entre Diretório Interno e Ultra.
           </p>
         </div>
 
@@ -342,7 +342,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
               gap: "6px",
             }}
           >
-            <Zap size={15} color="#d97706" /> Eventos Nossa Gente/Ultra
+            <Zap size={15} color="#d97706" /> Eventos Diretório Interno/Ultra
           </button>
         </div>
       </div>
@@ -794,7 +794,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
         </div>
       )}
 
-      {/* Conteúdo da Aba 3: Eventos Internos Nossa Gente e Ultra */}
+      {/* Conteúdo da Aba 3: Eventos Internos Diretório Interno e Ultra */}
       {abaAtiva === "eventos" && (
         <div style={{ background: "#f8fafc", padding: "20px", borderRadius: "12px", border: "1px solid #fed7aa" }}>
           <div
@@ -812,7 +812,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
                 Prioridade Arquitetural · Eventos Internos
               </span>
               <h3 style={{ margin: "2px 0", fontSize: "17px", fontWeight: 800, color: "#0f172a" }}>
-                Disparo de Evento de Sincronização entre Nossa Gente e Ultra
+                Disparo de Evento de Sincronização entre Diretório Interno e Ultra
               </h3>
             </div>
             <span
@@ -830,7 +830,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
           </div>
 
           <p style={{ fontSize: "13px", color: "#475569", marginBottom: "16px" }}>
-            Conforme a diretriz oficial, a comunicação entre o sistema Nossa Gente (RH/equipe) e o sistema Ultra
+            Conforme a diretriz oficial, a comunicação entre o sistema Diretório Interno (RH/equipe) e o sistema Ultra
             (almoxarifado/operações) ocorre 100% por eventos internos desacoplados com garantia de entrega e trilha de
             auditoria.
           </p>

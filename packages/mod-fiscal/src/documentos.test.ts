@@ -14,7 +14,7 @@ const emitente = { nome: "Emitente fictício de teste", cnpj: "11222333000181" }
 const recibo = (chave = "recibo-001") => ({
   chave,
   emitente,
-  pagador: { nome: "Pessoa fictícia de teste", documento: "52998224725" },
+  pagador: { nome: "Pessoa fictícia de teste", documento: "00000001244" },
   valorCentavos: 125050,
   referente: "Serviço fictício para teste automatizado",
   competencia: "2026-10",
@@ -25,7 +25,7 @@ const nota = () => ({
   emitente,
   inscricaoMunicipal: "123",
   codigoMunicipio: "5107958",
-  tomador: { nome: "Pessoa fictícia", documento: "52998224725" },
+  tomador: { nome: "Pessoa fictícia", documento: "00000001244" },
   discriminacao: "Serviço fictício de teste",
   valorCentavos: 10000,
   itemListaServico: "10.05",

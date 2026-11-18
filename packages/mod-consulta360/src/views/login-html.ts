@@ -2,9 +2,6 @@ import { CONFIG_OFICIAL_KYTTO } from "../config-kytto.ts";
 
 /**
  * Renderiza a tela oficial de autenticação da Plataforma Casanova / Consulta 360
- * Credenciais corporativas de PRD:
- * Usuário: Admin
- * Senha: #080581Verdao
  */
 export function renderizarHtmlLogin(erroMsg?: string, returnTo: string = "/plataforma/consulta-cpf"): string {
   const cnpjKytto = CONFIG_OFICIAL_KYTTO.empresa.cnpj;
@@ -126,13 +123,10 @@ export function renderizarHtmlLogin(erroMsg?: string, returnTo: string = "/plata
       <!-- Informações Oficiais de Acesso -->
       <div class="p-3 rounded-xl bg-slate-950/50 border border-slate-800 text-[11px] text-slate-400 space-y-1">
         <div class="flex items-center justify-between text-slate-300 font-medium">
-          <span><i class="fa-solid fa-key text-emerald-400 mr-1"></i> Credenciais PRD Autorizadas:</span>
+          <span><i class="fa-solid fa-key text-emerald-400 mr-1"></i> Autenticação Corporativa:</span>
         </div>
         <div class="flex justify-between text-slate-400">
-          <span>Usuário:</span> <strong class="text-emerald-400 mono">Admin</strong>
-        </div>
-        <div class="flex justify-between text-slate-400">
-          <span>Senha:</span> <strong class="text-emerald-400 mono">#080581Verdao</strong>
+          <span>Credenciais gerenciadas via variável de ambiente segura no servidor.</span>
         </div>
       </div>
 
@@ -150,7 +144,7 @@ export function renderizarHtmlLogin(erroMsg?: string, returnTo: string = "/plata
     <!-- Rodapé de Governança -->
     <div class="mt-6 pt-4 border-t border-slate-800/80 text-center text-[10px] text-slate-500">
       <p>Sessão Segura TLS 1.3 • Auditoria DPO & LGPD (Art. 41)</p>
-      <p class="mt-0.5">Rodrigo Gonçalves • Kytto Tecnologia & Casanova Imóveis</p>
+      <p class="mt-0.5">Kytto Tecnologia & Casanova Imóveis</p>
     </div>
   </div>
 

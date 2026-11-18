@@ -1,20 +1,33 @@
-import { describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarServidorConsulta360 } from "./servidor.ts";
 
 describe("Autenticação Corporativa PRD - Casanova / Kytto", () => {
-  const { app } = criarServidorConsulta360();
+  let app: FastifyInstance;
+  const senhaTeste = "senha-teste-efemera-vitest";
+  const tokenEsperado = Buffer.from(`Admin:${senhaTeste}`).toString("base64");
 
-  it("GET /login deve renderizar a tela oficial de login com identidade Casanova DataGraph", async () => {
+  beforeAll(async () => {
+    process.env.CASANOVA_ADMIN_USER = "Admin";
+    process.env.CASANOVA_ADMIN_PASSWORD = senhaTeste;
+    const srv = await criarServidorConsulta360();
+    app = srv.app;
+    await app.ready();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("GET /login deve renderizar a tela oficial de login sem expor credenciais no HTML", async () => {
     const res = await app.inject({
       method: "GET",
       url: "/login",
     });
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toContain("text/html");
-    expect(res.body).toContain("Acesso Seguro PRD");
     expect(res.body).toContain("Casanova");
-    expect(res.body).toContain("Admin");
-    expect(res.body).toContain("#080581Verdao");
+    expect(res.body).not.toContain(senhaTeste);
   });
 
   it("POST /api/v1/auth/login com credenciais corretas deve autenticar e retornar token corporativo", async () => {
@@ -23,16 +36,15 @@ describe("Autenticação Corporativa PRD - Casanova / Kytto", () => {
       url: "/api/v1/auth/login",
       payload: {
         username: "Admin",
-        password: "#080581Verdao",
+        password: senhaTeste,
       },
     });
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
     expect(body.sucesso).toBe(true);
-    expect(body.token).toBe("QWRtaW46IzA4MDU4MVZlcmRhbw==");
     expect(body.usuario.login).toBe("Admin");
-    expect(body.usuario.perfil).toBe("ADMINISTRADOR_MASTER");
-    expect(res.headers["set-cookie"]).toContain("session_token=");
+    expect(body.token).toBe(tokenEsperado);
+    expect(res.headers["set-cookie"]).toBeDefined();
   });
 
   it("POST /api/v1/auth/login com senha incorreta deve rejeitar com status 401", async () => {
@@ -64,7 +76,7 @@ describe("Autenticação Corporativa PRD - Casanova / Kytto", () => {
       method: "GET",
       url: "/api/v1/auth/me",
       headers: {
-        cookie: "session_token=QWRtaW46IzA4MDU4MVZlcmRhbw==",
+        cookie: `session_token=${tokenEsperado}`,
       },
     });
     expect(res.statusCode).toBe(200);

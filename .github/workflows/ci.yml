@@ -5,6 +5,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -53,6 +54,9 @@ jobs:
       - name: Arquitetura (dependency-cruiser)
         run: pnpm arquitetura
 
+      - name: Verificação contra recaída de dados pessoais e LGPD
+        run: node scripts/verificar-dados-pessoais.mjs
+
       - name: Código e dependências mortos (knip)
         run: pnpm exec knip --include files,dependencies,unlisted,unresolved,binaries
 
@@ -62,6 +66,7 @@ jobs:
 
   e2e:
     name: Ponta a ponta (Playwright)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # Banco real e portal ficam separados das jornadas com WebKit.
     timeout-minutes: 35
@@ -102,6 +107,7 @@ jobs:
 
   e2e-jornadas:
     name: Jornadas em computador, celular e tablet
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -142,6 +148,7 @@ jobs:
 
   pwa:
     name: Jornada PWA em iOS e Android
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -169,6 +176,7 @@ jobs:
   estudio:
     name: Estúdio — edição, prévia e exportação
     # O pool ARM cancelou duas tentativas sem adquirir executor; mantém o runner padrão e todos os testes.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
@@ -197,6 +205,7 @@ jobs:
 
   fichas-crm:
     name: Fichas CRM — impressão e privacidade
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

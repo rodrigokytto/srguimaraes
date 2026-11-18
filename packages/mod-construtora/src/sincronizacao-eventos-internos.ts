@@ -6,7 +6,7 @@ import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 /**
  * Eventos de domínio para sincronização orientada a eventos internos entre
- * Construtora (Casa Nova), Gestão de Pessoas (Nossa Gente) e Operações/Logística (Ultra).
+ * Construtora (Casa Nova), Gestão de Pessoas (Diretório Interno) e Operações/Logística (Ultra).
  */
 export const EVENTOS_SINCRONIZACAO_INTERNA = [
   "nossagente.colaborador.identificado",
@@ -94,7 +94,7 @@ export class ServicoSincronizacaoEventosInternos {
   }
 
   /**
-   * Dispara um evento de sincronização interna entre os sistemas Nossa Gente, Ultra e Construtora.
+   * Dispara um evento de sincronização interna entre os sistemas Diretório Interno, Ultra e Construtora.
    * Prioriza a entrega por evento interno, mantendo idempotência estrita via hash do payload.
    */
   static async despacharEvento(
@@ -304,7 +304,7 @@ export class ServicoSincronizacaoEventosInternos {
         tentativas: 1,
         erro: null,
         tempoExecucaoMs: 8,
-        sha256Payload: "bc721a99ef01234567890abcdef1234567890abcdef1234567890abcdef12345",
+        sha256Payload: "bc721a99ef00000001406abcdef1234567890abcdef1234567890abcdef12345",
         reciboUltra: {
           confirmado: true,
           protocoloUltra: "ULTRA-ACK-20261110-TGA-0091",

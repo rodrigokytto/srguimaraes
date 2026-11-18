@@ -498,7 +498,7 @@ export default function CompradorInteligenteCasaNova({
     email: string;
     perfil: string;
   } | null>(null);
-  const [cpfSignatarioSessao, setCpfSignatarioSessao] = useState<string>("529.982.247-25");
+  const [cpfSignatarioSessao, setCpfSignatarioSessao] = useState<string>("000.000.012-44");
   const [envelopeDocNativo] = useState<{
     id: string;
     codigo: string;
@@ -3555,7 +3555,7 @@ export default function CompradorInteligenteCasaNova({
                           }}
                         >
                           <span style={{ fontSize: 12, fontWeight: 700, color: "#166534" }}>
-                            Rodrigo Ribeiro Gonçalves
+                            Rodrigo Fictício Teste
                           </span>
                           <span style={{ display: "block", fontSize: 11, color: "#15803d" }}>
                             Diretor Executivo de Tecnologia e Inovação
@@ -5566,7 +5566,7 @@ export default function CompradorInteligenteCasaNova({
         </div>
       )}
 
-      {/* Aba 7: Sincronização por Eventos Internos (Nossa Gente × Ultra × Construtora) */}
+      {/* Aba 7: Sincronização por Eventos Internos (Diretório Interno × Ultra × Construtora) */}
       {abaAtiva === "sincronizacao" && (
         <div className="ci-sincronizacao-container">
           <div className="ci-banner-outbox">
@@ -5576,8 +5576,8 @@ export default function CompradorInteligenteCasaNova({
                 Barramento de Eventos Unificado · Outbox Pattern Ativo
               </h3>
               <p>
-                Sincronização prioritária por eventos internos entre os sistemas <strong>Nossa Gente</strong> (Gestão de
-                Pessoas e Gestores), <strong>Ultra</strong> (Operações, Canteiro e Logística) e{" "}
+                Sincronização prioritária por eventos internos entre os sistemas <strong>Diretório Interno</strong>{" "}
+                (Gestão de Pessoas e Gestores), <strong>Ultra</strong> (Operações, Canteiro e Logística) e{" "}
                 <strong>Casa Nova Construtora</strong> com garantia de entrega, rastreabilidade e idempotência.
               </p>
             </div>
@@ -5634,7 +5634,7 @@ export default function CompradorInteligenteCasaNova({
               <div>
                 <h3 style={{ fontSize: 16, margin: 0, color: "#0f172a" }}>Eventos de Domínio Internos em Tempo Real</h3>
                 <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
-                  Comunicação desacoplada entre Nossa Gente, Ultra e Construtora com rastreamento auditável.
+                  Comunicação desacoplada entre Diretório Interno, Ultra e Construtora com rastreamento auditável.
                 </p>
               </div>
               <span className="ci-status-badge">
@@ -5674,7 +5674,7 @@ export default function CompradorInteligenteCasaNova({
                           }
                         >
                           {ev.origem === "nossagente_rh"
-                            ? "Nossa Gente RH"
+                            ? "Diretório Interno RH"
                             : ev.origem === "ultra_operacoes"
                               ? "Ultra Operações"
                               : "Casa Nova Construtora"}
@@ -5691,7 +5691,7 @@ export default function CompradorInteligenteCasaNova({
                           }
                         >
                           {ev.destino === "nossagente_rh"
-                            ? "Nossa Gente RH"
+                            ? "Diretório Interno RH"
                             : ev.destino === "ultra_operacoes"
                               ? "Ultra Operações"
                               : ev.destino === "todos"

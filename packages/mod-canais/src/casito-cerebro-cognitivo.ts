@@ -20,7 +20,6 @@
 
 import {
   CATALOGO_RESOLVE_SERVICOS,
-  type CategoriaFato,
   type EventoLinhaDoTempoCliente,
   type FatoAprendidoCliente,
   type ItemCatalogoResolveServicos,
@@ -28,7 +27,6 @@ import {
   PRONTUARIOS_REAIS_INICIAIS,
   type ProjetoConstrutoraCasaNova,
   type ProntuarioCognitivoCliente,
-  type ProximaMelhorAcaoCliente,
 } from "./casito-dados-reais.ts";
 
 export type {
@@ -37,7 +35,7 @@ export type {
   FatoAprendidoCliente,
   ProntuarioCognitivoCliente,
   ProximaMelhorAcaoCliente,
-};
+} from "./casito-dados-reais.ts";
 
 export interface PerguntaRegistrada {
   telefoneCliente: string;
@@ -406,7 +404,7 @@ export class CasitoCerebroCognitivo {
         perguntasExemplo: [
           {
             telefoneCliente: "+556599382801",
-            nomeCliente: "Rodrigo Ribeiro Gonçalves",
+            nomeCliente: "Rodrigo Fictício Teste",
             pergunta: "Vocês trabalham com seguro fiança para aluguel? Como funciona a caução de 3 meses?",
             respostaDada: "Excelente escolha, Rodrigo! O Seguro Fiança Locatícia é a forma mais prática...",
             dataHora: agora,
@@ -458,7 +456,7 @@ export class CasitoCerebroCognitivo {
         perguntasExemplo: [
           {
             telefoneCliente: "+556599382801",
-            nomeCliente: "Rodrigo Ribeiro Gonçalves",
+            nomeCliente: "Rodrigo Fictício Teste",
             pergunta: "Gostaria de consultar as opções de casas de 3 quartos no Jardim Tarumã.",
             respostaDada: "Notícia fantástica! Aqui na Casa Nova Imóveis temos correspondente bancário oficial...",
             dataHora: agora,
@@ -554,7 +552,7 @@ export class CasitoCerebroCognitivo {
     // 3. Prontuários Cognitivos Iniciais Integrados
     const prontuarioRodrigo: ProntuarioCognitivoCliente = {
       telefone: "+556599382801",
-      nome: "Rodrigo Ribeiro Gonçalves",
+      nome: "Rodrigo Fictício Teste",
       cpf: "847.192.301-44",
       scoreMaturidade: 85,
       temperatura: "super_quente",
