@@ -4337,6 +4337,8 @@ export async function registrarPortal(
           mensagens: [],
         };
         STORE_CONVERSAS_WHATSAPP.set(convId, convEncontrada);
+      } else if (nome && nome !== "Cliente WhatsApp") {
+        convEncontrada.clienteNome = nome;
       }
 
       // Registra mensagem do cliente
@@ -4564,8 +4566,8 @@ export async function registrarPortal(
 
         const respKytto = await iaKyttoCasanova.processarMensagem({
           mensagem: texto,
-          telefoneCliente: convEncontrada.telefone,
-          nomeCliente: convEncontrada.clienteNome,
+          telefoneCliente: cid ? `${convEncontrada.telefone} ${cid}` : convEncontrada.telefone,
+          nomeCliente: nome || convEncontrada.clienteNome,
           tipoMidia,
           midiaBase64OuUrl: (payload.mediaBase64 || payload.data) as string | undefined,
           mimetypeMidia: mimetype,
