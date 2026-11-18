@@ -1787,7 +1787,7 @@ export async function registrarErp(app: FastifyInstance) {
       id: `doc-cx-${Date.now()}`,
       nome: String(body.nome || "Comprovante"),
       tipo: String(body.tipo || "Recibo"),
-      url: body.url || "",
+      url: String(body.url || ""),
       enviadoEm: new Date().toISOString(),
     };
     cx.anexos.push(novoAnexo);
