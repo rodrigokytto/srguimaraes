@@ -1200,6 +1200,7 @@ export default function LojaResolvePublica() {
       itensDetalhados,
     };
   }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento]);
+  const calcTotalComDescontoPix = resumoCalc.totalGeralPix;
 
   // Modal Pix Checkout
   const abrirCheckoutPix = (srv: ServicoResolve) => {
@@ -6789,14 +6790,18 @@ export default function LojaResolvePublica() {
         onFechar={() => setModalQualquerServicoAberto(false)}
         onContinuarPlataforma={(itemCustom) => {
           setModalQualquerServicoAberto(false);
+          if (itemCustom.clienteNome) setNomeCliente(itemCustom.clienteNome);
+          if (itemCustom.clienteTelefone) setTelefoneCliente(itemCustom.clienteTelefone);
+          setUrgenciaAgendamento(itemCustom.urgencia);
+          setDetalhesProblema(itemCustom.descricao);
           setServicosAgendando([
             {
-              id: itemCustom.id,
-              titulo: itemCustom.titulo,
-              categoria: itemCustom.categoria,
-              precoUnitario: itemCustom.precoBase,
+              id: `custom-${Date.now()}`,
+              titulo: itemCustom.descricao.slice(0, 60) || "Serviço Sob Medida Resolve",
+              categoria: "marido_aluguel",
+              precoUnitario: itemCustom.valorEstimado ?? 150,
               quantidade: 1,
-              tempoEstimadoMinutos: itemCustom.tempoEstimadoMin,
+              tempoEstimadoMinutos: 60,
             },
           ]);
           setPassoAgendamento(2);
