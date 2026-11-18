@@ -1,14 +1,32 @@
-import { Building2, Calendar, Hammer, MessageCircle, Wrench } from "lucide-react";
+import {
+  AlertCircle,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Hammer,
+  History,
+  MessageCircle,
+  Users,
+  Wrench,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import BuscaResponsavel from "../componentes/BuscaResponsavel";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro, type Pedido, SITE } from "../lib/api";
+import {
+  calcularSlaAtendimento,
+  extrairMetadadosCrm,
+  obterLabelMotivoPerda,
+  paginarColecao,
+} from "../lib/crmMetadados";
 import { dataCurta, haQuanto, linkWhatsApp, reais, telefone } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
 import { ehPedidoResolve } from "../lib/resolveStorage";
 import { useBuscaPrivada } from "../lib/useBuscaPrivada";
 import { AgendarVisita } from "./AgendarVisita";
+import { ModalFechamentoNegocio, ModalHistoricoMovimentacoes, ModalMotivoPerda } from "./gestao/ModaisCrm";
 import { filtrarOperacao } from "./gestao/operacao";
 import { useRaizGestao } from "./gestao/rotas";
 import { NovoPedido } from "./NovoPedido";
@@ -63,6 +81,13 @@ export function Pedidos() {
   });
   const { termo, pesquisar, filtros } = useBuscaPrivada(params, setParams);
   const id = params.get("id");
+  // Paginação e controle de exibição de pedidos
+  const [pagina, setPagina] = useState(1);
+  const [itensPorPagina, setItensPorPagina] = useState(15);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resetar pagina quando filtros de busca ou modulo mudam
+  useEffect(() => {
+    setPagina(1);
+  }, [termo, status, abaModulo]);
   const r = useCarregar(
     () => api.imobiliaria.admin.pedidos.listar.query({ site: SITE, status: status ? [status] : undefined }),
     [status],
@@ -72,6 +97,9 @@ export function Pedidos() {
   const pedidosImobiliaria = todosFiltrados.filter((p) => !ehPedidoResolve(p));
   const pedidosResolve = todosFiltrados.filter((p) => ehPedidoResolve(p));
   const visiveis = (abaModulo === "resolve" ? pedidosResolve : pedidosImobiliaria).filter((p) => !id || p.id === id);
+  // Paginação da lista de pedidos
+  const paginacao = paginarColecao(visiveis, pagina, itensPorPagina);
+  const itensExibidos = id ? visiveis : paginacao.itens;
   return (
     <div className="painel-pagina">
       <h1>{id ? "Detalhes do pedido" : "Pedidos"}</h1>
@@ -277,21 +305,193 @@ export function Pedidos() {
           </p>
         </div>
       ) : (
-        <ul className="pedidos">
-          {visiveis.map((p) =>
-            ehPedidoResolve(p) ? (
-              <CartaoPedidoResolve key={p.id} pedido={p} aoMudar={r.recarregar} destaque={params.get("id") === p.id} />
-            ) : (
-              <CartaoPedido
-                equipe={equipe}
-                key={p.id}
-                pedido={p}
-                aoMudar={r.recarregar}
-                destaque={params.get("id") === p.id}
-              />
-            ),
+        <>
+          {/* BARRA SUPERIOR DE PAGINAÇÃO */}
+          {!id && visiveis.length > 0 && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "8px 14px",
+                background: "#f8fafc",
+                border: "1px solid #e2e8f0",
+                borderRadius: "8px",
+                marginBottom: "14px",
+                fontSize: "0.82rem",
+                color: "#475569",
+                flexWrap: "wrap",
+                gap: "10px",
+              }}
+            >
+              <div>
+                <strong>
+                  Exibindo {paginacao.de}–{paginacao.ate}
+                </strong>{" "}
+                de <strong>{paginacao.total}</strong> pedidos
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  <span>Itens por página:</span>
+                  <select
+                    value={itensPorPagina}
+                    onChange={(e) => {
+                      setItensPorPagina(Number(e.target.value));
+                      setPagina(1);
+                    }}
+                    style={{
+                      padding: "4px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      fontSize: "0.80rem",
+                    }}
+                  >
+                    <option value={10}>10</option>
+                    <option value={15}>15</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                </label>
+                <div style={{ display: "flex", gap: "4px" }}>
+                  <button
+                    type="button"
+                    disabled={paginacao.pagina <= 1}
+                    onClick={() => setPagina((p) => Math.max(1, p - 1))}
+                    style={{
+                      padding: "4px 10px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      background: paginacao.pagina <= 1 ? "#f1f5f9" : "#ffffff",
+                      cursor: paginacao.pagina <= 1 ? "not-allowed" : "pointer",
+                      fontWeight: 600,
+                    }}
+                  >
+                    ‹ Anterior
+                  </button>
+                  <span style={{ padding: "4px 8px", fontWeight: 700 }}>
+                    {paginacao.pagina} / {paginacao.totalPaginas}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={paginacao.pagina >= paginacao.totalPaginas}
+                    onClick={() => setPagina((p) => Math.min(paginacao.totalPaginas, p + 1))}
+                    style={{
+                      padding: "4px 10px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      background: paginacao.pagina >= paginacao.totalPaginas ? "#f1f5f9" : "#ffffff",
+                      cursor: paginacao.pagina >= paginacao.totalPaginas ? "not-allowed" : "pointer",
+                      fontWeight: 600,
+                    }}
+                  >
+                    Próxima ›
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
-        </ul>
+
+          <ul className="pedidos">
+            {itensExibidos.map((p) =>
+              ehPedidoResolve(p) ? (
+                <CartaoPedidoResolve
+                  key={p.id}
+                  pedido={p}
+                  aoMudar={r.recarregar}
+                  destaque={params.get("id") === p.id}
+                />
+              ) : (
+                <CartaoPedido
+                  equipe={equipe}
+                  key={p.id}
+                  pedido={p}
+                  aoMudar={r.recarregar}
+                  destaque={params.get("id") === p.id}
+                />
+              ),
+            )}
+          </ul>
+
+          {/* BARRA INFERIOR DE PAGINAÇÃO */}
+          {!id && paginacao.totalPaginas > 1 && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: "8px",
+                marginTop: "20px",
+                padding: "12px",
+              }}
+            >
+              <button
+                type="button"
+                disabled={paginacao.pagina <= 1}
+                onClick={() => setPagina(1)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  background: paginacao.pagina <= 1 ? "#f1f5f9" : "#ffffff",
+                  cursor: paginacao.pagina <= 1 ? "not-allowed" : "pointer",
+                  fontSize: "0.82rem",
+                }}
+              >
+                « Primeira
+              </button>
+              <button
+                type="button"
+                disabled={paginacao.pagina <= 1}
+                onClick={() => setPagina((p) => Math.max(1, p - 1))}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  background: paginacao.pagina <= 1 ? "#f1f5f9" : "#ffffff",
+                  cursor: paginacao.pagina <= 1 ? "not-allowed" : "pointer",
+                  fontSize: "0.82rem",
+                }}
+              >
+                ‹ Anterior
+              </button>
+              <span style={{ fontSize: "0.85rem", fontWeight: 700, margin: "0 8px" }}>
+                Página {paginacao.pagina} de {paginacao.totalPaginas}
+              </span>
+              <button
+                type="button"
+                disabled={paginacao.pagina >= paginacao.totalPaginas}
+                onClick={() => setPagina((p) => Math.min(paginacao.totalPaginas, p + 1))}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  background: paginacao.pagina >= paginacao.totalPaginas ? "#f1f5f9" : "#ffffff",
+                  cursor: paginacao.pagina >= paginacao.totalPaginas ? "not-allowed" : "pointer",
+                  fontSize: "0.82rem",
+                }}
+              >
+                Próxima ›
+              </button>
+              <button
+                type="button"
+                disabled={paginacao.pagina >= paginacao.totalPaginas}
+                onClick={() => setPagina(paginacao.totalPaginas)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  background: paginacao.pagina >= paginacao.totalPaginas ? "#f1f5f9" : "#ffffff",
+                  cursor: paginacao.pagina >= paginacao.totalPaginas ? "not-allowed" : "pointer",
+                  fontSize: "0.82rem",
+                }}
+              >
+                Última »
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -316,12 +516,19 @@ function CartaoPedido({
   const [obs, setObs] = useState(p.observacoesInternas ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [modalFechamento, setModalFechamento] = useState(false);
+  const [modalPerda, setModalPerda] = useState(false);
+  const [modalHistorico, setModalHistorico] = useState(false);
   const [aviso, setAviso] = useState("");
   const emCurso = useRef(false);
   const atualizar = async (mudanca: {
     status?: Pedido["status"];
     observacoesInternas?: string | null;
     responsavelId?: string | null;
+    imovelCodigo?: string;
+    valorFechamento?: number;
+    motivoPerda?: string;
+    detalhePerda?: string;
   }) => {
     if (emCurso.current) return;
     emCurso.current = true;
@@ -339,6 +546,24 @@ function CartaoPedido({
       setSalvando(false);
     }
   };
+
+  const handleTrocarSituacao = (novaSituacao: Pedido["status"]) => {
+    if (novaSituacao === p.status) return;
+
+    // Regra de passagem: Fechado exige imóvel e valor
+    if (novaSituacao === "ganho" && (!p.proposta?.valor || !p.imovelCodigo)) {
+      setModalFechamento(true);
+      return;
+    }
+
+    // Regra de passagem: Encerrado exige motivo de perda
+    if (novaSituacao === "perdido") {
+      setModalPerda(true);
+      return;
+    }
+
+    atualizar({ status: novaSituacao });
+  };
   const whats = linkWhatsApp(
     p.telefone,
     `Olá, ${p.nome.split(" ")[0]}! Aqui é da ${site.marca.nomeCurto}, sobre o seu pedido ${p.protocolo}${p.imovelCodigo ? ` do imóvel ${p.imovelCodigo}` : ""}.`,
@@ -346,13 +571,112 @@ function CartaoPedido({
   return (
     <li className={`pedido ${p.status === "novo" ? "pedido-novo" : ""} ${destaque ? "pedido-destaque" : ""}`}>
       <div className="pedido-cabeca">
-        <span className={`tipo tipo-${p.tipo}`}>{TIPO[p.tipo]}</span>
-        <strong>{p.nome}</strong>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          <span className={`tipo tipo-${p.tipo}`}>{TIPO[p.tipo]}</span>
+          <strong>{p.nome}</strong>
+
+          {/* SLA E PRAZOS DE ATENDIMENTO VISÍVEIS */}
+          {(() => {
+            const sla = calcularSlaAtendimento(p);
+            return (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  fontSize: "0.72rem",
+                  fontWeight: 700,
+                  padding: "2px 8px",
+                  borderRadius: "12px",
+                  background: sla.badgeCor.bg,
+                  color: sla.badgeCor.text,
+                  border: `1px solid ${sla.badgeCor.border}`,
+                }}
+                title="SLA de Atendimento"
+              >
+                <Clock size={11} />
+                {sla.badgeTexto}
+              </span>
+            );
+          })()}
+
+          {/* RESPONSÁVEL VISÍVEL NO CARTÃO */}
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+              fontSize: "0.74rem",
+              padding: "2px 8px",
+              borderRadius: "12px",
+              background: p.responsavelId ? "#eff6ff" : "#fefce8",
+              color: p.responsavelId ? "#1d4ed8" : "#854d0e",
+              border: `1px solid ${p.responsavelId ? "#bfdbfe" : "#fef08a"}`,
+              fontWeight: 600,
+            }}
+          >
+            <Users size={12} />
+            {p.responsavelId ? `Corretor: ${p.responsavelId}` : "Sem responsável atribuído"}
+          </span>
+        </div>
         <span className="nota">
           {haQuanto(p.criadoEm)} · {p.protocolo} · via {p.origem}
         </span>
       </div>
       <div className="pedido-corpo">
+        {(() => {
+          const meta = extrairMetadadosCrm(p.observacoesInternas);
+          if (p.status === "perdido" && meta.motivoPerda) {
+            return (
+              <div
+                style={{
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  borderRadius: "6px",
+                  padding: "6px 10px",
+                  marginBottom: "8px",
+                  fontSize: "0.80rem",
+                  color: "#991b1b",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <AlertCircle size={14} />
+                <span>
+                  <strong>Motivo do encerramento:</strong> {obterLabelMotivoPerda(meta.motivoPerda)}
+                  {meta.detalhePerda ? ` (${meta.detalhePerda})` : ""}
+                </span>
+              </div>
+            );
+          }
+          if (p.status === "ganho" && (meta.valorFechamento || meta.imovelCodigoFechamento)) {
+            return (
+              <div
+                style={{
+                  background: "#ecfdf5",
+                  border: "1px solid #a7f3d0",
+                  borderRadius: "6px",
+                  padding: "6px 10px",
+                  marginBottom: "8px",
+                  fontSize: "0.80rem",
+                  color: "#065f46",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <CheckCircle2 size={14} />
+                <span>
+                  <strong>Negócio Fechado:</strong> Imóvel{" "}
+                  {meta.imovelCodigoFechamento || p.imovelCodigo || "Vinculado"} · Valor:{" "}
+                  {reais(meta.valorFechamento || p.proposta?.valor || 0)}
+                </span>
+              </div>
+            );
+          }
+          return null;
+        })()}
         <p>
           <a href={`tel:${p.telefone}`}>{telefone(p.telefone)}</a>
           {p.email && (
@@ -409,7 +733,7 @@ function CartaoPedido({
           disabled={salvando}
           id={`sit-${p.id}`}
           value={p.status}
-          onChange={(e) => atualizar({ status: e.target.value as Pedido["status"] })}
+          onChange={(e) => handleTrocarSituacao(e.target.value as Pedido["status"])}
         >
           {Object.entries(SITUACAO).map(([v, t]) => (
             <option key={v} value={v}>
@@ -417,6 +741,17 @@ function CartaoPedido({
             </option>
           ))}
         </select>
+
+        {/* BOTÃO PARA VISUALIZAR HISTÓRICO DE QUEM MOVEU E QUANDO */}
+        <button
+          type="button"
+          className="botao botao-contorno botao-pequeno"
+          onClick={() => setModalHistorico(true)}
+          style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}
+          title="Histórico de movimentações de etapas"
+        >
+          <History size={13} /> Histórico
+        </button>
       </div>
       <div className="linha-acao">
         <BuscaResponsavel
@@ -477,6 +812,28 @@ function CartaoPedido({
           {erro}
         </p>
       )}
+      {/* MODAIS DE FECHAMENTO, PERDA E HISTÓRICO */}
+      {modalFechamento && (
+        <ModalFechamentoNegocio
+          pedido={p}
+          aoFechar={() => setModalFechamento(false)}
+          aoConfirmar={async (dados) => {
+            await atualizar({ status: "ganho", ...dados });
+          }}
+        />
+      )}
+
+      {modalPerda && (
+        <ModalMotivoPerda
+          pedido={p}
+          aoFechar={() => setModalPerda(false)}
+          aoConfirmar={async (dados) => {
+            await atualizar({ status: "perdido", ...dados });
+          }}
+        />
+      )}
+
+      {modalHistorico && <ModalHistoricoMovimentacoes pedido={p} aoFechar={() => setModalHistorico(false)} />}
     </li>
   );
 }

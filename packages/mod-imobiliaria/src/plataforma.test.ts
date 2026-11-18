@@ -296,7 +296,13 @@ describe("plataforma da imobiliária", () => {
     const c = await equipe.admin.pedidos.concluirAcao({ site: "casanova", id: lead.id, acaoId: b.proximaAcao!.id });
     expect(c.proximaAcao?.concluidaEm).toEqual(new Date("2026-10-21T14:00:00Z"));
     expect(c.status).toBe("novo");
-    await equipe.admin.pedidos.atualizar({ site: "casanova", id: lead.id, status: "ganho" });
+    await equipe.admin.pedidos.atualizar({
+      site: "casanova",
+      id: lead.id,
+      status: "ganho",
+      imovelCodigo: "CN-100",
+      valorFechamento: 250000,
+    });
     await expect(equipe.admin.pedidos.agendarAcao(entrada)).rejects.toThrow(/encerrado/);
   });
 

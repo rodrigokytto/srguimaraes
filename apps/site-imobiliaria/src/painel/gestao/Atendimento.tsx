@@ -1,10 +1,13 @@
 import {
+  AlertCircle,
   Bot,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Clock,
   DollarSign,
   Flame,
+  History,
   LayoutGrid,
   List,
   MessageCircle,
@@ -22,12 +25,19 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { nomeNaAgenda, useEscopoAgenda, VisaoAgenda } from "../../lib/agenda-equipe";
 import { api, mensagemErro, type Pedido, SITE } from "../../lib/api";
+import {
+  calcularSlaAtendimento,
+  extrairMetadadosCrm,
+  obterLabelMotivoPerda,
+  paginarColecao,
+} from "../../lib/crmMetadados";
 import { dataCurta, haQuanto, reais, telefone } from "../../lib/formato";
 import { useCarregar } from "../../lib/marca";
 import { useBuscaPrivada } from "../../lib/useBuscaPrivada";
 import { AgendarVisita } from "../AgendarVisita";
 import { NovoPedido } from "../NovoPedido";
 import { ErroPainel } from "../Resumo";
+import { ModalFechamentoNegocio, ModalHistoricoMovimentacoes, ModalMotivoPerda } from "./ModaisCrm";
 import {
   ETAPAS,
   filtrarOperacao,
@@ -49,6 +59,11 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const [aviso, setAviso] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState<string | null>(null);
+  // Estados de CRM: Fechamento, Perda, Histórico e Paginação de Colunas
+  const [leadParaFechamento, setLeadParaFechamento] = useState<Pedido | null>(null);
+  const [leadParaPerda, setLeadParaPerda] = useState<Pedido | null>(null);
+  const [leadHistorico, setLeadHistorico] = useState<Pedido | null>(null);
+  const [paginaPorColuna, setPaginaPorColuna] = useState<Record<string, number>>({});
 
   // Estados de Interatividade e Autonomia
   const [pilotoAutomatico, setPilotoAutomatico] = useState<boolean>(() => {
@@ -133,13 +148,30 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     }
   }, [idPessoaAtiva, modo]);
 
-  const atualizar = async (p: Pedido, status: Pedido["status"]) => {
+  const atualizar = async (
+    p: Pedido,
+    status: Pedido["status"],
+    complemento?: {
+      imovelCodigo?: string;
+      valorFechamento?: number;
+      motivoPerda?: string;
+      detalhePerda?: string;
+    },
+  ) => {
     if (salvando) return;
     setSalvando(p.id);
     setErro("");
     setAviso("");
     try {
-      await api.imobiliaria.admin.pedidos.atualizar.mutate({ site: SITE, id: p.id, status });
+      await api.imobiliaria.admin.pedidos.atualizar.mutate({
+        site: SITE,
+        id: p.id,
+        status,
+        imovelCodigo: complemento?.imovelCodigo,
+        valorFechamento: complemento?.valorFechamento,
+        motivoPerda: complemento?.motivoPerda,
+        detalhePerda: complemento?.detalhePerda,
+      });
       setAviso(`${p.protocolo} atualizado para ${ETAPAS.find((e) => e.chave === status)?.nome}.`);
       r.recarregar();
     } catch (e) {
@@ -149,10 +181,32 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     }
   };
 
-  const moverPedido = async (pedidoId: string, novoStatus: Pedido["status"]) => {
+  const moverPedido = async (
+    pedidoId: string,
+    novoStatus: Pedido["status"],
+    complemento?: {
+      imovelCodigo?: string;
+      valorFechamento?: number;
+      motivoPerda?: string;
+      detalhePerda?: string;
+    },
+  ) => {
     const p = (r.dados?.pedidos || []).find((item) => item.id === pedidoId);
     if (!p || p.status === novoStatus) return;
-    await atualizar(p, novoStatus);
+
+    // Regras de passagem de etapa: Fechado exige imóvel e valor
+    if (novoStatus === "ganho" && !complemento?.valorFechamento && (!p.proposta?.valor || !p.imovelCodigo)) {
+      setLeadParaFechamento(p);
+      return;
+    }
+
+    // Regras de passagem de etapa: Encerrado exige motivo de perda
+    if (novoStatus === "perdido" && !complemento?.motivoPerda) {
+      setLeadParaPerda(p);
+      return;
+    }
+
+    await atualizar(p, novoStatus, complemento);
   };
 
   // Disparo Autônomo do Casito para um Lead
@@ -359,6 +413,29 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
         </div>
       </header>
 
+      {/* MODAIS DE CRM: FECHAMENTO, PERDA E HISTÓRICO */}
+      {leadParaFechamento && (
+        <ModalFechamentoNegocio
+          pedido={leadParaFechamento}
+          aoFechar={() => setLeadParaFechamento(null)}
+          aoConfirmar={async (dados) => {
+            await moverPedido(leadParaFechamento.id, "ganho", dados);
+          }}
+        />
+      )}
+
+      {leadParaPerda && (
+        <ModalMotivoPerda
+          pedido={leadParaPerda}
+          aoFechar={() => setLeadParaPerda(null)}
+          aoConfirmar={async (dados) => {
+            await moverPedido(leadParaPerda.id, "perdido", dados);
+          }}
+        />
+      )}
+
+      {leadHistorico && <ModalHistoricoMovimentacoes pedido={leadHistorico} aoFechar={() => setLeadHistorico(null)} />}
+
       {/* =====================================================================
           BARRA DO PILOTO AUTOMÁTICO CASITO AI (EM MODO FUNIL OU CLIENTES)
           ===================================================================== */}
@@ -561,10 +638,15 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           {pedidos.length ? (
             <div className={visao === "quadro" ? "gestao-kanban" : "gestao-lista-etapas"}>
               {ETAPAS.map((etapa, idxEtapa) => {
-                const itens = pedidos.filter((p) => p.status === etapa.chave);
+                const todosDaEtapa = pedidos.filter((p) => p.status === etapa.chave);
                 const isDragOver = colunaAlvo === etapa.chave;
                 const etapaAnterior = idxEtapa > 0 ? ETAPAS[idxEtapa - 1] : undefined;
                 const etapaSeguinte = idxEtapa < ETAPAS.length - 1 ? ETAPAS[idxEtapa + 1] : undefined;
+
+                // Paginação por coluna (12 cartões por página para máxima performance)
+                const pagAtual = paginaPorColuna[etapa.chave] || 1;
+                const paginacaoColuna = paginarColecao(todosDaEtapa, pagAtual, 12);
+                const itens = paginacaoColuna.itens;
 
                 return (
                   <section
@@ -585,9 +667,67 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   >
                     <header>
                       <h2>{etapa.nome}</h2>
-                      <span>{itens.length}</span>
+                      <span>{todosDaEtapa.length}</span>
                     </header>
                     <p className="gestao-dica">{etapa.dica}</p>
+
+                    {/* Controles de paginação da coluna se houver mais de 12 itens */}
+                    {todosDaEtapa.length > 12 && (
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          padding: "4px 8px",
+                          marginBottom: "8px",
+                          background: "#ffffff",
+                          borderRadius: "6px",
+                          fontSize: "0.72rem",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ color: "#64748b", fontWeight: 600 }}>
+                          {paginacaoColuna.de}–{paginacaoColuna.ate} de {paginacaoColuna.total}
+                        </span>
+                        <div style={{ display: "flex", gap: "4px" }}>
+                          <button
+                            type="button"
+                            disabled={paginacaoColuna.pagina <= 1}
+                            onClick={() => setPaginaPorColuna((prev) => ({ ...prev, [etapa.chave]: pagAtual - 1 }))}
+                            style={{
+                              padding: "2px 6px",
+                              fontSize: "0.70rem",
+                              borderRadius: "4px",
+                              border: "1px solid #cbd5e1",
+                              background: paginacaoColuna.pagina <= 1 ? "#f1f5f9" : "#ffffff",
+                              cursor: paginacaoColuna.pagina <= 1 ? "not-allowed" : "pointer",
+                            }}
+                          >
+                            ‹
+                          </button>
+                          <span style={{ fontWeight: 700, padding: "2px 4px" }}>
+                            {paginacaoColuna.pagina}/{paginacaoColuna.totalPaginas}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={paginacaoColuna.pagina >= paginacaoColuna.totalPaginas}
+                            onClick={() => setPaginaPorColuna((prev) => ({ ...prev, [etapa.chave]: pagAtual + 1 }))}
+                            style={{
+                              padding: "2px 6px",
+                              fontSize: "0.70rem",
+                              borderRadius: "4px",
+                              border: "1px solid #cbd5e1",
+                              background:
+                                paginacaoColuna.pagina >= paginacaoColuna.totalPaginas ? "#f1f5f9" : "#ffffff",
+                              cursor:
+                                paginacaoColuna.pagina >= paginacaoColuna.totalPaginas ? "not-allowed" : "pointer",
+                            }}
+                          >
+                            ›
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {itens.map((p) => {
                       const isDragging = arrastandoId === p.id;
@@ -615,6 +755,54 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             <span className="gestao-tag">{TIPOS_PEDIDO[p.tipo] || p.tipo}</span>
                             {p.origem === "whatsapp" && <span className="badge-origem-whatsapp">WhatsApp Oficial</span>}
                             <small>{haQuanto(p.criadoEm)}</small>
+                          </div>
+
+                          {/* SLA E PRAZOS DE ATENDIMENTO VISÍVEIS NO CARTÃO */}
+                          {(() => {
+                            const sla = calcularSlaAtendimento(p);
+                            return (
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                  fontSize: "0.72rem",
+                                  fontWeight: 700,
+                                  padding: "2px 6px",
+                                  borderRadius: "4px",
+                                  background: sla.badgeCor.bg,
+                                  color: sla.badgeCor.text,
+                                  border: `1px solid ${sla.badgeCor.border}`,
+                                  margin: "4px 0",
+                                  width: "fit-content",
+                                }}
+                                title="SLA de Atendimento e Prazos da Operação"
+                              >
+                                <Clock size={11} />
+                                <span>{sla.badgeTexto}</span>
+                              </div>
+                            );
+                          })()}
+
+                          {/* RESPONSÁVEL VISÍVEL NO CARTÃO */}
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "5px",
+                              fontSize: "0.74rem",
+                              padding: "3px 8px",
+                              borderRadius: "6px",
+                              background: p.responsavelId ? "#eff6ff" : "#fefce8",
+                              color: p.responsavelId ? "#1d4ed8" : "#854d0e",
+                              border: `1px solid ${p.responsavelId ? "#bfdbfe" : "#fef08a"}`,
+                              margin: "4px 0 6px",
+                            }}
+                          >
+                            <Users size={12} />
+                            <span style={{ fontWeight: 600 }}>
+                              {p.responsavelId ? `Resp: ${p.responsavelId}` : "Sem responsável"}
+                            </span>
                           </div>
 
                           <h3>
@@ -734,6 +922,43 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                               </button>
                             )}
 
+                            {/* MOTIVO DE PERDA / VALOR FECHADO VISÍVEL */}
+                            {(() => {
+                              const meta = extrairMetadadosCrm(p.observacoesInternas);
+                              if (p.status === "perdido" && meta.motivoPerda) {
+                                return (
+                                  <div
+                                    style={{
+                                      width: "100%",
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: "4px",
+                                      fontSize: "0.72rem",
+                                      background: "#fef2f2",
+                                      color: "#991b1b",
+                                      border: "1px solid #fecaca",
+                                      borderRadius: "4px",
+                                      padding: "3px 6px",
+                                      marginBottom: "6px",
+                                    }}
+                                  >
+                                    <AlertCircle size={11} />
+                                    <span>Motivo: {obterLabelMotivoPerda(meta.motivoPerda)}</span>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            })()}
+
+                            <button
+                              type="button"
+                              className="gestao-btn-detalhes"
+                              style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}
+                              title="Histórico de quem moveu o cartão e quando"
+                              onClick={() => setLeadHistorico(p)}
+                            >
+                              <History size={11} /> Histórico
+                            </button>
                             <button type="button" className="gestao-btn-detalhes" onClick={() => setDrawerPedido(p)}>
                               Detalhes
                             </button>

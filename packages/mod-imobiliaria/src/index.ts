@@ -19,6 +19,7 @@ export { reprocessarEventosPedidos } from "./eventos-pedido.ts";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { correspondeOferta, type OfertaComparavel } from "./correspondencias.ts";
+import { gravarMetadadosCrm, type ItemHistoricoMovimentacao, validarPassagemEtapa } from "./crm-metadados.ts";
 import {
   entradaSimulacao,
   entradaSimulacaoMultiBancos,
@@ -1249,15 +1250,26 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
             tipo: z.array(tipoLead).optional(),
             agenda: z.boolean().default(false),
             somenteMinhas: z.boolean().default(false),
+            limite: z.number().int().min(1).max(500).optional(),
+            offset: z.number().int().min(0).optional(),
+            pagina: z.number().int().min(1).optional(),
           }),
         )
         .query(async ({ ctx, input }) => {
           const s = await siteDoTenant(input.site, ctx.tenantId);
           const equipe = podeVerAgendaEquipe(ctx.permissoes) && !input.somenteMinhas;
-          const pedidos = (
+          let pedidos = (
             await repo.listarLeads(s.tenantId, s.empresaId, { status: input.status, tipo: input.tipo })
           ).map((lead) => protegerAgenda(lead, ctx.usuarioId, equipe));
-          return input.agenda ? pedidos.filter((lead) => lead.visita !== null) : pedidos;
+          if (input.agenda) {
+            pedidos = pedidos.filter((lead) => lead.visita !== null);
+          }
+          if (input.limite || input.pagina || input.offset) {
+            const limit = input.limite ?? 50;
+            const start = input.offset ?? (input.pagina ? (input.pagina - 1) * limit : 0);
+            pedidos = pedidos.slice(start, start + limit);
+          }
+          return pedidos;
         }),
 
       atualizar: procedimentoComPermissao("imobiliaria.lead.gravar")
@@ -1267,6 +1279,11 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
             status: statusLead.optional(),
             responsavelId: z.string().max(80).nullable().optional(),
             observacoesInternas: z.string().max(4000).nullable().optional(),
+            imovelId: z.string().uuid().nullable().optional(),
+            imovelCodigo: z.string().max(40).nullable().optional(),
+            valorFechamento: z.number().min(0).optional(),
+            motivoPerda: z.string().trim().max(100).optional(),
+            detalhePerda: z.string().trim().max(500).optional(),
           }),
         )
         .mutation(async ({ ctx, input }) => {
@@ -1288,6 +1305,51 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           if (input.status !== undefined) campos.status = input.status;
           if (input.responsavelId !== undefined) campos.responsavelId = input.responsavelId;
           if (input.observacoesInternas !== undefined) campos.observacoesInternas = input.observacoesInternas;
+
+          // Validação de regra de passagem de etapa e histórico de movimentação
+          if (input.status !== undefined && input.status !== lead.status) {
+            const validacao = validarPassagemEtapa(lead, input.status, {
+              imovelId: input.imovelId,
+              imovelCodigo: input.imovelCodigo,
+              valorFechamento: input.valorFechamento,
+              motivoPerda: input.motivoPerda,
+            });
+            if (!validacao.valido) {
+              throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: validacao.mensagem || "Transição de etapa inválida.",
+              });
+            }
+
+            const momentoIso = agora().toISOString();
+            const usuarioNome = ctx.usuarioId ?? "Equipe";
+            const novoMovimento: ItemHistoricoMovimentacao = {
+              id: `mov-${Date.now()}`,
+              de: lead.status,
+              para: input.status,
+              usuario: ctx.usuarioId ?? "equipe",
+              usuarioNome,
+              data: momentoIso,
+              motivoPerda: input.motivoPerda,
+              detalhePerda: input.detalhePerda,
+              imovelCodigo: input.imovelCodigo ?? lead.imovelCodigo ?? undefined,
+              valorFechamento: input.valorFechamento ?? lead.proposta?.valor,
+            };
+
+            const obsAtual =
+              input.observacoesInternas !== undefined ? input.observacoesInternas : lead.observacoesInternas;
+            campos.observacoesInternas = gravarMetadadosCrm(
+              obsAtual,
+              {
+                motivoPerda: input.motivoPerda,
+                detalhePerda: input.detalhePerda,
+                valorFechamento: input.valorFechamento,
+                imovelCodigoFechamento: input.imovelCodigo,
+              },
+              novoMovimento,
+            );
+          }
+
           const equipe = podeVerAgendaEquipe(ctx.permissoes);
           const atualizado = await repo.atualizarLead(
             s.tenantId,
@@ -1644,5 +1706,6 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
 
 export * from "./controle-chaves.ts";
 export { correspondeOferta, type OfertaComparavel } from "./correspondencias.ts";
+export * from "./crm-metadados.ts";
 export * from "./termo-visita.ts";
 export * from "./vistoria-locacao.ts";

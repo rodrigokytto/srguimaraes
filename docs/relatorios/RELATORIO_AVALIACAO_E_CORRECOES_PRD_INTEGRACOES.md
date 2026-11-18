@@ -215,3 +215,57 @@ Atendendo à demanda de operação em `https://casanova.kytto.com.br/plataforma/
 
 ### 9.4. Bateria de Testes Automatizados
 - `src/fechamento-diario-relatorio.test.ts` (API Fastify): 3 testes validando edição com recálculo de saldo, execução de fechamento diário geral e geração de relatório com hash SHA-256.
+
+---
+
+## 10. Evolução Executiva do CRM, Funil e Pedidos da Casa Nova
+
+Para atender à operação comercial de alta performance da imobiliária e eliminar gargalos operacionais e perda de rastreabilidade, foram desenvolvidas 6 novas capacidades estruturais completas tanto no módulo de gestão de Atendimento (`Atendimento.tsx` - Funil Kanban) quanto na esteira de Pedidos (`Pedidos.tsx`), sincronizadas com o backend (`packages/mod-imobiliaria`):
+
+### 10.1. Motivo de Perda Estruturado
+- **Diagnóstico Prévio**: Ao descartar ou arquivar um lead, o sistema apenas mudava o status para "perdido" sem capturar a causa, impossibilitando inteligência comercial e feedback de produto.
+- **Implementação**:
+  * Adicionado catálogo corporativo de 8 motivos estruturados de perda: Preço fora do orçamento, Escolheu outro corretor/imobiliária, Imóvel indisponível, Desistência da compra/locação, Localização inadequada, Falta de crédito/financiamento reprovado, Sem resposta/contato e Outros motivos.
+  * Modal executivo `ModalMotivoPerda`: Abre automaticamente ao mover o lead para a etapa "Encerrado", exigindo a seleção do motivo e justificativa detalhada.
+  * Exibição visual do motivo de perda diretamente nos cartões encerrados tanto no Kanban quanto na lista de pedidos.
+
+### 10.2. Histórico de Quem Moveu o Cartão e Quando (Trilha de Auditoria)
+- **Diagnóstico Prévio**: Os cartões mudavam de coluna sem registro histórico de quem efetuou a movimentação nem timestamp, gerando atritos entre equipes de corretores e supervisores.
+- **Implementação**:
+  * Trilha de auditoria cronológica estruturada (`historicoMovimentacoes`), persistindo: identificador do movimento, etapa de origem, etapa de destino, ID do operador, nome do operador, timestamp ISO exato e metadados contextuais (valor, imóvel ou motivo de perda).
+  * Modal visual `ModalHistoricoMovimentacoes`: Abre ao clicar no botão "Histórico" no cartão do pedido, apresentando linha do tempo vertical com crachá do corretor, horário relativo/absoluto e transição de etapa.
+
+### 10.3. Regras de Passagem de Etapa (Gatekeeper de Fechamento)
+- **Diagnóstico Prévio**: O corretor conseguia mover qualquer cartão diretamente para "Negócio fechado" sem ter vinculado um imóvel ou informado o valor real da negociação, gerando distorções no relatório de VGV e comissionamento.
+- **Implementação**:
+  * Bloqueio preventivo no backend (`packages/mod-imobiliaria/src/index.ts`) e no frontend (`Atendimento.tsx` e `Pedidos.tsx`).
+  * Modal executivo `ModalFechamentoNegocio`: Intercepta a tentativa de fechamento se o lead não possuir imóvel ou proposta com valor informada, solicitando obrigatoriamente: Código do Imóvel vendido/locado, Valor Final da Negociação (R$) e Observações de Fechamento.
+  * Validação rígida com erro `BAD_REQUEST` na API caso haja tentativa de burlar a regra por chamada direta.
+
+### 10.4. Responsável Visível no Cartão
+- **Diagnóstico Prévio**: O corretor responsável ficava oculto ou dependia de abrir a ficha completa do pedido para visualização.
+- **Implementação**:
+  * Inclusão de badge com ícone corporativo (`Users`) em destaque no cabeçalho de cada cartão:
+    - Se atribuído: Badge azul suave com o nome/código do corretor responsável (`Resp: Nome`).
+    - Se não atribuído: Badge de atenção em tom âmbar (`Sem responsável atribuído`), estimulando a distribuição ágil na roleta de leads.
+
+### 10.5. Prazos de Atendimento e SLAs Visíveis
+- **Diagnóstico Prévio**: Inexistência de sinalizadores visuais de tempo de resposta aos clientes (SLAs).
+- **Implementação**:
+  * Motor de cálculo de SLA em tempo real (`calcularSlaAtendimento`):
+    - *Novo Lead*: SLA de primeiro contato em até 30 minutos (Verde: < 30m; Amarelo: 30m–1h; Vermelho Estourado: > 1h).
+    - *Em Atendimento*: SLA de acompanhamento em até 24 horas.
+    - *Visita Agendada*: Exibe contagem regressiva para a data da visita.
+    - *Em Proposta*: Alerta de validade de proposta comercial em até 48 horas.
+  * Badge visual com ícone de relógio (`Clock`) nos cartões Kanban e na lista de pedidos, permitindo aos gestores identificar instantaneamente atendimentos parados ou atrasados.
+
+### 10.6. Paginação de Alta Performance
+- **Diagnóstico Prévio**: A tela de Pedidos (`Pedidos.tsx`) carregava e renderizava todos os pedidos da empresa de uma única vez no DOM, causando lentidão progressiva conforme a base de leads crescia.
+- **Implementação**:
+  * Motor de paginação com seletor de densidade (10, 15, 25, 50 ou 100 itens por página).
+  * Controles completos de paginação: contagem analítica (*"Exibindo 1–15 de 84 pedidos"*), botões Anterior / Próxima, navegação rápida por números de página e atalhos para Primeira e Última página.
+  * Paginação interna por coluna no Kanban do Atendimento (`Atendimento.tsx`), limitando a 12 cartões por visualização com navegação rápida de página por coluna, acelerando drasticamente o tempo de renderização da tela.
+
+### 10.7. Cobertura de Testes Automatizados
+- `packages/mod-imobiliaria/src/crm-metadados.test.ts`: Validação de catálogo de perdas, bloqueio de fechamento sem imóvel/valor, exigência de perda e gravação de histórico de movimentação.
+- `apps/site-imobiliaria/src/painel/crm-melhorias.test.ts`: 6 testes automatizados validando todas as regras no frontend, cálculo de SLAs, enriquecimento de metadados e algoritmos de paginação.
