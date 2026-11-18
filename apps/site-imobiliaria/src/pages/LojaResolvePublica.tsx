@@ -1882,7 +1882,7 @@ export default function LojaResolvePublica() {
                       fontWeight: 900,
                     }}
                   >
-                    R$ {calcTotalComDescontoPix.toFixed(0)}
+                    R$ {resumoCalc.totalGeralPix.toFixed(0)}
                   </span>
                 )}
               </button>

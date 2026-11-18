@@ -884,6 +884,7 @@ with open(f"{APP2_DIR}/assets/www/index.html", "w", encoding="utf-8") as f:
       <button class="pill" onclick="mudarAba('simulador', this)">Financiamento & Locação</button>
       <button class="pill" onclick="mudarAba('ia', this)">✨ Casito IA</button>
       <button class="pill" onclick="mudarAba('leads', this)">Leads (SLA 15m)</button>
+      <button class="pill" onclick="mudarAba('vistorias', this)">📋 Vistorias de Campo</button>
     </div>
 
     <div id="tab-showroom">
@@ -919,6 +920,27 @@ with open(f"{APP2_DIR}/assets/www/index.html", "w", encoding="utf-8") as f:
     <div id="tab-leads" class="hidden">
       <div id="lista-leads"></div>
     </div>
+
+    <div id="tab-vistorias" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Vistoria de Campo Mobile · 100% Offline</div>
+          <span style="font-size:11px;color:var(--accent);font-weight:bold;">GPS: -14.6228, -57.4912 Tangará/MT</span>
+        </div>
+        <p class="meta">Imóvel: Casa Térrea no Jardim Tarumã (CS1042) · Protocolo: VIST-2026-TGA-0142 · Vistoriador: Rodrigo Gonçalves (CRECI J 6949)</p>
+        <div class="kpi-grid" style="margin-bottom:14px;">
+          <div class="kpi"><span>Energisa MT (UC 0827194-2)</span><strong>14.850 kWh</strong></div>
+          <div class="kpi"><span>SAMAE (SAM-88319-TGA)</span><strong>428 m³</strong></div>
+          <div class="kpi"><span>Claviculário</span><strong>11 Chaves/Tags</strong></div>
+          <div class="kpi"><span>Status</span><strong>Concluída (PAdES)</strong></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="alert('Câmera Mobile acionada com Watermark pericial: Data/Hora UTC-4, GPS Tangará da Serra/MT e CRECI J 6949.')">📷 Tirar Foto Pericial (Watermark)</button>
+          <button class="btn" onclick="alert('Assinatura S-Pen coletada com carimbo ICP-Brasil e hash SHA-256.')">✍️ Assinar com S-Pen Touch</button>
+          <button class="btn btn-ai" onclick="window.open('/api/locacao/vistorias/vis-1/laudo-a4', '_blank')">📄 Laudo A4 Oficial</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -942,7 +964,7 @@ with open(f"{APP2_DIR}/assets/www/index.html", "w", encoding="utf-8") as f:
     function salvar() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
     function mudarAba(aba, btn) {
-      ['showroom', 'simulador', 'ia', 'leads'].forEach(id => document.getElementById('tab-' + id).classList.add('hidden'));
+      ['showroom', 'simulador', 'ia', 'leads', 'vistorias'].forEach(id => document.getElementById('tab-' + id).classList.add('hidden'));
       document.getElementById('tab-' + aba).classList.remove('hidden');
       document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
       if (btn) btn.classList.add('active');

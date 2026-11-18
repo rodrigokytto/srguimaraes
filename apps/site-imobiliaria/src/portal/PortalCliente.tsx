@@ -21,6 +21,7 @@ import PainelDeclaracaoQuitacaoAnual from "./PainelDeclaracaoQuitacaoAnual";
 import PainelInformeRendimentosIrpf from "./PainelInformeRendimentosIrpf";
 import PainelOrdensServicoResolveCliente from "./PainelOrdensServicoResolveCliente";
 import PainelPendenciasEAcordoCliente from "./PainelPendenciasEAcordoCliente";
+import PainelVistoriasCliente from "./PainelVistoriasCliente";
 import "./portal.css";
 
 const abas = [
@@ -30,6 +31,7 @@ const abas = [
   ["declaracao", "Declaração de Quitação"],
   ["contratos", "Contratos Assinados"],
   ["ordens_servico", "Resolve 360 (O.S.)"],
+  ["vistorias", "📋 Vistorias de Locação"],
   ["irpf", "Informe IRPF"],
   ["atendimento", "Atendimento"],
   ["credito", "🏦 Financiamento Corban"],
@@ -1093,6 +1095,11 @@ export default function PortalCliente() {
             )}
             {aba === "ordens_servico" && (
               <PainelOrdensServicoResolveCliente contratoRef={painel.contratos[0]?.referencia || "CON-2026-LOC-0142"} />
+            )}
+            {aba === "vistorias" && (
+              <section className="portal-card">
+                <PainelVistoriasCliente />
+              </section>
             )}
             {aba === "irpf" && (
               <PainelInformeRendimentosIrpf

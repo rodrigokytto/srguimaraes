@@ -594,6 +594,7 @@ export interface EstadoConversaIa {
     | "pos_venda_status_obra"
     | "base_conhecimento_citacao"
     | "aprendizado_homologado_dpo"
+    | "agendamento_resolve_ativo"
     | "geral";
   documentosAnexados?: Array<{
     tipo: string;

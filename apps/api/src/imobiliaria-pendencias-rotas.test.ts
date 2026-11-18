@@ -90,6 +90,100 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(resAssinar.statusCode).toBe(200);
     const bodyAssinar = JSON.parse(resAssinar.body);
     expect(bodyAssinar.vistoria.assinaturaLocatario?.hashSha256).toContain("ICP-BRASIL-PADES");
+
+    // 4. Testar upload de fotos mobile com carimbo pericial e GPS
+    const resFotoMobile = await app.inject({
+      method: "POST",
+      url: `/api/locacao/vistorias/${bodyCriar.vistoria.id}/fotos-mobile`,
+      payload: {
+        comodoNome: "Sala de Estar",
+        url: "/storage/vistorias/mobile_sala_01.jpg",
+        legenda: "Janela Blindex com pequena avaria na trava",
+        gps: "-14.6228, -57.4912 Tangará da Serra/MT",
+        avariaDetectada: true,
+        tipoAvaria: "Fechadura/Trava Danificada",
+      },
+    });
+    expect(resFotoMobile.statusCode).toBe(200);
+    const bodyFotoMobile = JSON.parse(resFotoMobile.body);
+    expect(bodyFotoMobile.ok).toBe(true);
+    expect(bodyFotoMobile.foto.avariaDetectada).toBe(true);
+    expect(bodyFotoMobile.foto.gps).toContain("Tangará da Serra/MT");
+
+    // 5. Testar contestação do inquilino no prazo legal de 48h
+    const resContestar = await app.inject({
+      method: "POST",
+      url: `/api/locacao/vistorias/${bodyCriar.vistoria.id}/contestar`,
+      payload: {
+        comodoNome: "Sala de Estar",
+        relato: "Piso porcelanato apresenta risco de 15cm próximo à porta de entrada não apontado no laudo original.",
+        fotoUrl: "/storage/contestacoes/foto_risco_piso.jpg",
+        locatarioCpf: "000.000.002-72",
+      },
+    });
+    expect(resContestar.statusCode).toBe(200);
+    const bodyContestar = JSON.parse(resContestar.body);
+    expect(bodyContestar.ok).toBe(true);
+    expect(bodyContestar.contestacao.status).toBe("em_analise");
+
+    // 6. Julgar contestação pela imobiliária
+    const resJulgar = await app.inject({
+      method: "POST",
+      url: `/api/locacao/vistorias/${bodyCriar.vistoria.id}/contestacoes/${bodyContestar.contestacao.id}/julgar`,
+      payload: {
+        decisao: "deferida",
+        parecerImobiliaria:
+          "Acolhido pelo vistoriador Rodrigo Gonçalves (CRECI J 6949). Risco anotado como pré-existente.",
+      },
+    });
+    expect(resJulgar.statusCode).toBe(200);
+    const bodyJulgar = JSON.parse(resJulgar.body);
+    expect(bodyJulgar.contestacao.status).toBe("deferida");
+
+    // 7. Assinatura PAdES Mobile com WhatsApp OTP e carimbo de tempo
+    const resAssinarPades = await app.inject({
+      method: "POST",
+      url: `/api/locacao/vistorias/${bodyCriar.vistoria.id}/assinar-pades`,
+      payload: {
+        tipoSignatario: "locatario",
+        otpCodigo: "884129",
+        canal: "whatsapp",
+        rubricaBase64: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+      },
+    });
+    expect(resAssinarPades.statusCode).toBe(200);
+    const bodyAssinarPades = JSON.parse(resAssinarPades.body);
+    expect(bodyAssinarPades.envelopePades.padrao).toContain("ICP-Brasil PAdES-B-LT");
+    expect(bodyAssinarPades.vistoria.assinaturaLocatario.otpValidado).toBe(true);
+
+    // 8. Sincronização em Lote Offline-First
+    const resSyncOffline = await app.inject({
+      method: "POST",
+      url: "/api/locacao/vistorias/sincronizar-lote",
+      payload: {
+        vistorias: [
+          {
+            ...bodyCriar.vistoria,
+            id: "vis-offline-field-99",
+            protocolo: "VIST-2026-TGA-OFF99",
+            status: "concluida",
+          },
+        ],
+      },
+    });
+    expect(resSyncOffline.statusCode).toBe(200);
+    const bodySync = JSON.parse(resSyncOffline.body);
+    expect(bodySync.totalSincronizado).toBe(1);
+
+    // 9. Emissão de Laudo Oficial A4
+    const resLaudoA4 = await app.inject({
+      method: "GET",
+      url: `/api/locacao/vistorias/${bodyCriar.vistoria.id}/laudo-a4`,
+    });
+    expect(resLaudoA4.statusCode).toBe(200);
+    expect(resLaudoA4.headers["content-type"]).toContain("text/html");
+    expect(resLaudoA4.body).toContain("CASA NOVA IMÓVEIS & CONSTRUTORA");
+    expect(resLaudoA4.body).toContain("ICP-Brasil PAdES-B-LT");
   });
 
   it("deve gerenciar rede de parcerias e co-corretagem com split de comissão", async () => {

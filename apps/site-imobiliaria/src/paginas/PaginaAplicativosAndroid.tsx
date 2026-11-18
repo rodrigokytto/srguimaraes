@@ -4,6 +4,7 @@ import {
   Calculator,
   Camera,
   CheckCircle,
+  ClipboardCheck,
   Clock,
   DollarSign,
   Download,
@@ -14,6 +15,7 @@ import {
   PenTool,
   Phone,
   Plus,
+  Printer,
   RotateCw,
   Send,
   ShieldCheck,
@@ -211,9 +213,9 @@ export default function PaginaAplicativosAndroid() {
   const [subTabTecnico, setSubTabTecnico] = useState<"os" | "checklist" | "ia" | "spen" | "almoxarifado" | "garantia">(
     "os",
   );
-  const [subTabCorretor, setSubTabCorretor] = useState<"showroom" | "ia" | "roleta" | "simulador" | "comissoes">(
-    "showroom",
-  );
+  const [subTabCorretor, setSubTabCorretor] = useState<
+    "showroom" | "ia" | "roleta" | "simulador" | "comissoes" | "vistorias"
+  >("showroom");
 
   // Persistência Local 100% funcional sem depender de rede
   const [ordens, setOrdens] = useState<OrdemCampoMinimal[]>(() => {
@@ -1463,6 +1465,13 @@ export default function PaginaAplicativosAndroid() {
                         >
                           <DollarSign size={13} /> Comissões
                         </button>
+                        <button
+                          type="button"
+                          className={`app-subtab-btn corretor ${subTabCorretor === "vistorias" ? "active" : ""}`}
+                          onClick={() => setSubTabCorretor("vistorias")}
+                        >
+                          <ClipboardCheck size={13} /> Vistorias de Campo
+                        </button>
                       </div>
 
                       <div className="tablet-screen-body">
@@ -1909,6 +1918,222 @@ export default function PaginaAplicativosAndroid() {
                               <div style={{ fontSize: "20px", fontWeight: 700, color: "#f8fafc", marginTop: "4px" }}>
                                 14 Contratos
                               </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* SUBTAB: VISTORIAS DE CAMPO MOBILE (OFFLINE-FIRST) */}
+                        {subTabCorretor === "vistorias" && (
+                          <div style={{ padding: "16px", color: "#f8fafc" }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                marginBottom: "14px",
+                                borderBottom: "1px solid rgba(255,255,255,0.1)",
+                                paddingBottom: "10px",
+                              }}
+                            >
+                              <div>
+                                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                  <ClipboardCheck size={18} style={{ color: "#34d399" }} />
+                                  <span style={{ fontSize: "15px", fontWeight: "bold" }}>
+                                    Vistorias de Locação em Campo
+                                  </span>
+                                </div>
+                                <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                                  Modo 100% Offline-First · Carimbo GPS Tangará da Serra · S-Pen Touch
+                                </span>
+                              </div>
+                              <span
+                                style={{
+                                  fontSize: "11px",
+                                  padding: "3px 8px",
+                                  background: "rgba(52, 211, 153, 0.15)",
+                                  color: "#34d399",
+                                  borderRadius: "12px",
+                                  fontWeight: "bold",
+                                }}
+                              >
+                                GPS Ativo: -14.6228, -57.4912
+                              </span>
+                            </div>
+
+                            {/* Card do Imóvel Selecionado */}
+                            <div
+                              style={{
+                                background: "rgba(255,255,255,0.04)",
+                                border: "1px solid rgba(255,255,255,0.1)",
+                                borderRadius: "10px",
+                                padding: "14px",
+                                marginBottom: "14px",
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "flex-start",
+                                  marginBottom: "6px",
+                                }}
+                              >
+                                <div>
+                                  <span
+                                    style={{
+                                      fontSize: "10px",
+                                      fontWeight: "bold",
+                                      background: "#0284c7",
+                                      color: "#fff",
+                                      padding: "2px 6px",
+                                      borderRadius: "4px",
+                                    }}
+                                  >
+                                    VISTORIA DE ENTRADA
+                                  </span>
+                                  <div
+                                    style={{ fontSize: "14px", fontWeight: "bold", marginTop: "4px", color: "#f8fafc" }}
+                                  >
+                                    Casa Térrea no Jardim Tarumã (CS1042)
+                                  </div>
+                                  <div style={{ fontSize: "11px", color: "#94a3b8" }}>
+                                    Inquilino: Locatário Homologado · Vistoriador: Rodrigo Gonçalves (CRECI J 6949)
+                                  </div>
+                                </div>
+                                <span style={{ fontSize: "11px", color: "#38bdf8", fontWeight: "bold" }}>
+                                  Protocolo: VIST-2026-TGA-0142
+                                </span>
+                              </div>
+
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: "1fr 1fr",
+                                  gap: "8px",
+                                  marginTop: "10px",
+                                  fontSize: "11px",
+                                }}
+                              >
+                                <div style={{ background: "rgba(0,0,0,0.3)", padding: "8px", borderRadius: "6px" }}>
+                                  ⚡ <strong>Energisa MT:</strong> UC 0827194-2
+                                  <br />
+                                  <span style={{ color: "#34d399" }}>Leitura: 14.850 kWh (Foto Auditada)</span>
+                                </div>
+                                <div style={{ background: "rgba(0,0,0,0.3)", padding: "8px", borderRadius: "6px" }}>
+                                  💧 <strong>SAMAE Tangará:</strong> Hidrômetro SAM-88319-TGA
+                                  <br />
+                                  <span style={{ color: "#34d399" }}>Leitura: 428 m³ (Lacre OK)</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Checklist Rápido de Campo */}
+                            <div style={{ marginBottom: "14px" }}>
+                              <div
+                                style={{ fontSize: "12px", fontWeight: "bold", color: "#cbd5e1", marginBottom: "8px" }}
+                              >
+                                Ambientes Vistoriados (Com carimbo indelével):
+                              </div>
+                              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                                {[
+                                  {
+                                    nome: "Fachada & Garagem",
+                                    status: "Novo",
+                                    obs: "Portão motorizado testado. Textura cinza sem marcas.",
+                                  },
+                                  {
+                                    nome: "Sala de Estar & Jantar",
+                                    status: "Novo",
+                                    obs: "Porcelanato retificado polido sem riscos. Fechadura digital OK.",
+                                  },
+                                  {
+                                    nome: "Cozinha & Bancada",
+                                    status: "Novo",
+                                    obs: "Granito São Gabriel íntegro e torneira com pressão normal.",
+                                  },
+                                  {
+                                    nome: "Suíte Master & Banheiro",
+                                    status: "Bom",
+                                    obs: "Box blindex com trilho suave. Registro Docol estanque.",
+                                  },
+                                ].map((amb) => (
+                                  <div
+                                    key={amb.nome}
+                                    style={{
+                                      background: "rgba(255,255,255,0.03)",
+                                      border: "1px solid rgba(255,255,255,0.08)",
+                                      borderRadius: "6px",
+                                      padding: "8px 12px",
+                                      display: "flex",
+                                      justifyContent: "space-between",
+                                      alignItems: "center",
+                                      fontSize: "11px",
+                                    }}
+                                  >
+                                    <div>
+                                      <strong>{amb.nome}</strong> — <span style={{ color: "#94a3b8" }}>{amb.obs}</span>
+                                    </div>
+                                    <span
+                                      style={{
+                                        background: "rgba(52,211,153,0.15)",
+                                        color: "#34d399",
+                                        padding: "2px 6px",
+                                        borderRadius: "4px",
+                                        fontWeight: "bold",
+                                      }}
+                                    >
+                                      {amb.status}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Ações de Campo */}
+                            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  alert(
+                                    "Câmera Mobile acionada com carimbo automático: Timestamp + GPS Tangará da Serra + CRECI J 6949.",
+                                  )
+                                }
+                                style={{
+                                  background: "linear-gradient(135deg, #0284c7, #0369a1)",
+                                  color: "#ffffff",
+                                  border: "none",
+                                  padding: "8px 14px",
+                                  borderRadius: "6px",
+                                  fontWeight: "bold",
+                                  fontSize: "12px",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <Camera size={15} /> Capturar Foto Pericial (Watermark)
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => window.open("/api/locacao/vistorias/vis-1/laudo-a4", "_blank")}
+                                style={{
+                                  background: "rgba(255,255,255,0.1)",
+                                  color: "#ffffff",
+                                  border: "1px solid rgba(255,255,255,0.2)",
+                                  padding: "8px 14px",
+                                  borderRadius: "6px",
+                                  fontWeight: "bold",
+                                  fontSize: "12px",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <Printer size={15} /> Visualizar Laudo A4 PAdES
+                              </button>
                             </div>
                           </div>
                         )}
