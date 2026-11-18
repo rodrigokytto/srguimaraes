@@ -4531,6 +4531,13 @@ export async function registrarPortal(
       }
 
       // Se o atendimento estiver com controle humano exclusivo, não responde automaticamente
+      if (
+        /casito|resolve|agendamento|os-202|cn-\d{4}|res-[a-z0-9]|^[123]$/i.test(texto.trim()) &&
+        !pedeHumano &&
+        !pedeOptOut
+      ) {
+        convEncontrada.modoAtendimento = "ia_casito";
+      }
       if (convEncontrada.modoAtendimento === "humano") {
         return { ok: true, ignorado: true, motivo: "Atendimento sob controle humano exclusivo da equipe." };
       }
