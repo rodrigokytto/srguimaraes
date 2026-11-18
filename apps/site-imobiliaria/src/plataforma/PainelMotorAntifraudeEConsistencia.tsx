@@ -67,16 +67,16 @@ export const PainelMotorAntifraudeEConsistencia: React.FC<PainelMotorAntifraudeE
       id: "conv-renda",
       eixo: "Capacidade Financeira & Renda Líquida",
       fontesAuditadas: [
-        "Nossa Gente / UISA (Diretor Industrial)",
-        "DIRPF RFB (Recibo 78.41.90.22.18-84)",
+        "Vínculo Formal / Atividade Econômica",
+        "Receita Federal / Parâmetros do SFN",
         "Extrato Analítico FGTS Caixa (CRF Ativa)",
         "Bacen Registrato SCR (Score Bacen)",
       ],
       statusConvergencia: "CONVERGENCIA_PLENA",
       grauConfiabilidade: 99.8,
       detalhesAuditados:
-        "Renda tributável de R$ 372.000,00 declarada na RFB confere com holerite funcional na UISA (vínculo de 22 anos) e limite SCR de pontualidade 100%.",
-      protocoloCruzamento: "CRUZ-REND-UISA-2026.441.902",
+        "Capacidade de pagamento apurada em conformidade com as diretrizes do SFN e limites operacionais da esteira de crédito imobiliário.",
+      protocoloCruzamento: "CRUZ-REND-SFN-2026.441.902",
     },
     {
       id: "conv-biometria",

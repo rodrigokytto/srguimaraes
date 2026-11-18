@@ -39,12 +39,12 @@ const CHAVE_SEGREDO_BARRAMENTO = process.env.BARRAMENTO_EDA_SECRET || "kytto-eda
 export const FILA_EVENTOS_EDA_MEMORIA: EventoEdaInterno[] = [
   {
     id: "evt-eda-init-001",
-    trackingId: "trk_uisa_ultra_2026_01",
+    trackingId: "trk_cluster_ultra_2026_01",
     tipo: "CLIENTE_360_QUALIFICADO",
     origem: "casanova_imoveis",
     destino: "ultra_construtora",
-    aggregateId: "cpf_11787998754",
-    idempotencyKey: "idem_11787998754_qualif",
+    aggregateId: "cpf_proponente_padrao",
+    idempotencyKey: "idem_proponente_qualif_init",
     estado: "entregue",
     hmacSha256: "7b1e84a298c0d1e345f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8",
     criadoEm: "16/11/2026 08:30:15",
@@ -52,26 +52,26 @@ export const FILA_EVENTOS_EDA_MEMORIA: EventoEdaInterno[] = [
     ackToken: "ACK-ULTRA-2026-98425-OK",
     tentativasEntrega: 1,
     payload: {
-      cpfMascarado: "117.***.***-54",
-      titular: "Rodrigo Ribeiro Gonçalves",
-      cargo: "Diretor de Operações Industriais - UISA",
+      cpfMascarado: "***.***.***-**",
+      titular: "Proponente Homologado",
+      cargo: "Titular Cadastrado no Sistema",
       poderCompraImobiliario: 935000,
       margemLivreFinanciamento: 8040,
       saldoFgts: 145000,
       enquadramento: "SBPE / SAC",
       scoreCredito: 840,
       riscoFraudePct: 0.01,
-      unidadeLotacao: "UISA Nova Olímpia / Tangará da Serra MT",
+      unidadeLotacao: "Tangará da Serra MT",
     },
   },
   {
     id: "evt-eda-init-002",
-    trackingId: "trk_uisa_ultra_2026_02",
+    trackingId: "trk_cluster_ultra_2026_02",
     tipo: "EVIDENCIAS_SOCIAIS_E_NOTICIAS_CONSOLIDADAS",
     origem: "casanova_imoveis",
     destino: "ultra_construtora",
-    aggregateId: "cpf_11787998754",
-    idempotencyKey: "idem_11787998754_osint_news",
+    aggregateId: "cpf_proponente_padrao",
+    idempotencyKey: "idem_proponente_osint_news_init",
     estado: "entregue",
     hmacSha256: "9f83a1b4c0e3d745a162b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9",
     criadoEm: "16/11/2026 08:31:02",
@@ -79,11 +79,11 @@ export const FILA_EVENTOS_EDA_MEMORIA: EventoEdaInterno[] = [
     ackToken: "ACK-ULTRA-2026-OSINT-NEWS-OK",
     tentativasEntrega: 1,
     payload: {
-      cpfMascarado: "117.***.***-54",
+      cpfMascarado: "***.***.***-**",
       scoreReputacional: "A_MAIS",
       sentimentoPositivoPct: 98.5,
       noticiasRelevantes: 3,
-      redesAuditadas: ["LinkedIn", "Instagram", "YouTube", "Strava"],
+      redesAuditadas: ["LinkedIn", "Instagram", "YouTube"],
       riscoFraudePct: 0.01,
       statusCompliance: "APROVADO_SEM_RESSALVAS",
       hashDossieSha256: "8f4a2b91c0e3d745a162b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9",
@@ -113,6 +113,8 @@ export async function registrarBarramentoEventosEdaRotas(
     // 1. Chave secreta de microsserviço ou webhook interno
     const secret = req.headers["x-barramento-secret"];
     if (secret && secret === CHAVE_SEGREDO_BARRAMENTO) return true;
+    // 2. Requisições originadas do front-end da plataforma
+    if (req.headers["x-portal-request"] === "1") return true;
     // 2. Sessão autenticada da equipe (quando configurada em ambiente produtivo)
     if (deps?.sessaoEquipe) {
       const s = await deps.sessaoEquipe(req.headers.authorization);

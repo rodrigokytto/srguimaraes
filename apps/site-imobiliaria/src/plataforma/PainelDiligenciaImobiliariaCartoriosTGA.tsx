@@ -38,15 +38,13 @@ export const PainelDiligenciaImobiliariaCartoriosTGA: React.FC<PainelDiligenciaI
 }) => {
   const cpfLimpo = (cpf || "").replace(/\D/g, "");
   const ehLucas = cpfLimpo === "06988722661" || nomeTitular.toUpperCase().includes("LUCAS DOS PASSOS");
-  const ehRodrigo =
-    cpfLimpo === "11787998754" || cpfLimpo === "32285522843" || nomeTitular.toUpperCase().includes("RODRIGO");
   const ehCaua = cpfLimpo === "07436612140" || nomeTitular.toUpperCase().includes("CAUÃ");
   const ehJoise = cpfLimpo === "04910053182" || nomeTitular.toUpperCase().includes("JOISE");
 
   const [sincronizando, setSincronizando] = useState(false);
   const [feedbackEnvio, setFeedbackEnvio] = useState<string | null>(null);
   const [matriculaSelecionada, setMatriculaSelecionada] = useState<string>(
-    ehLucas ? "45.892" : ehRodrigo || ehJoise ? "39.880" : ehCaua ? "CS1042-OPT" : "41.280",
+    ehLucas ? "45.892" : ehJoise ? "39.880" : ehCaua ? "CS1042-OPT" : "41.280",
   );
 
   const matriculas: MatriculaImobiliariaTGA[] = ehLucas
@@ -179,7 +177,7 @@ export const PainelDiligenciaImobiliariaCartoriosTGA: React.FC<PainelDiligenciaI
           },
         },
       ]
-    : ehRodrigo || ehJoise
+    : ehJoise
       ? [
           {
             numeroMatricula: "39.880",

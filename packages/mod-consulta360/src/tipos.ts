@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { DossieBureausCredito } from "./bureaus-credito.ts";
-import type { RedeLancamentoGrafoCompleto } from "./grafo-rede-lancamento.ts";
 import type { DossieComplianceCgu } from "./integracao-cgu-ceis.ts";
 import type { DossiePrevidenciarioInss } from "./integracao-inss-dataprev.ts";
 import type { DossiePgfnRegularize } from "./integracao-pgfn-regularize.ts";
@@ -801,4 +800,68 @@ export interface RelatorioValidacaoIntegracoes {
     ambiente: string;
   };
   diagnosticos: DiagnosticoIntegracaoIndividual[];
+}
+
+export interface LoteUnidadeLancamento {
+  id: string; // Ex: "lote-q01-l05"
+  quadra: string;
+  lote: string;
+  metragemM2: number;
+  valorTabelaCentavos: number;
+  status: "DISPONIVEL" | "RESERVADO" | "PROPOSTA_EM_ANALISE" | "VENDIDO_ESCRITURADO";
+  compradorCpfParcial?: string;
+  compradorNome?: string;
+  corretorResponsavel?: string;
+  numeroMatriculaIndividual?: string;
+}
+
+export interface EmpreendimentoLancamento {
+  id: string;
+  nome: string;
+  tipo: "LOTEAMENTO_FECHADO" | "CONDOMINIO_HORIZONTAL" | "EDIFICIO_RESIDENCIAL" | "LOTEAMENTO_ABERTO";
+  municipio: string;
+  uf: string;
+  incorporadora: {
+    razaoSocial: string;
+    cnpj: string;
+  };
+  construtora: {
+    razaoSocial: string;
+    cnpj: string;
+  };
+  imobiliariaComercializadora: {
+    razaoSocial: string;
+    creciJ: string;
+    cnpj: string;
+  };
+  cartorioRegistroImoveis: string;
+  numeroRegistroIncorporacaoRi: string;
+  dataLancamento: string;
+  previsaoEntrega: string;
+  statusObraPercentual: number;
+  vgvTotalCentavos: number;
+  totalUnidades: number;
+  unidadesVendidas: number;
+  unidadesReservadas: number;
+  unidadesDisponiveis: number;
+}
+
+export interface RedeLancamentoGrafoCompleto {
+  empreendimento: EmpreendimentoLancamento;
+  nos: NoGrafo360[];
+  arestas: ArestaGrafo360[];
+  metricasComerciais: {
+    vgvTotalReais: number;
+    vgvVendidoReais: number;
+    vgvDisponivelReais: number;
+    percentualVendido: number;
+    velocidadeVendasVsoPercentual: number;
+    ticketMedioReais: number;
+    scoreMedioCreditoCompradores: number;
+    totalCorretoresAtivos: number;
+    corretorTopPerformer: string;
+    taxaAprovacaoBancariaCaixaPercentual: number;
+    redeIndicacoesFamiliaresCount: number;
+  };
+  geradoEm: string;
 }

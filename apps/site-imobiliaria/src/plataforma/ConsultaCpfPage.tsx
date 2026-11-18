@@ -7506,9 +7506,14 @@ export default function ConsultaCpfPage() {
       } | null = null;
 
       try {
+        const token = lerTokenPainel();
         const resPub = await fetch("/api/gestao-portal/consulta-cpf/real", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-portal-request": "1",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({ cpf: limpo, dataNascimento: dataNascInput }),
         });
         if (resPub.ok) {

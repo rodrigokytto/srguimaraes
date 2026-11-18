@@ -148,9 +148,9 @@ export async function consultarRestricoesKytto(params: {
   const hash = createHash("sha256").update(`${cpfLimpo}:${modo}:${Date.now()}`).digest("hex");
   const protocolo = `KYTTO-BUR-${ano}-${hash.slice(0, 8).toUpperCase()}`;
 
-  // Validação se é o perfil exemplar de Rodrigo (ou similar com crédito aprovado)
-  const isPerfilExemplar =
-    cpfLimpo.startsWith("532") || cpfLimpo.startsWith("000") || nome.toLowerCase().includes("rodrigo");
+  // Apontamento restritivo apenas para casos explícitos de teste/homologação de inadimplência
+  const temApontamentoTeste = cpfLimpo === "12345678999" || nome.toLowerCase().includes("apontamento");
+  const isPerfilExemplar = !temApontamentoTeste;
 
   // Identificação do modo e custos aplicados
   let custoReais = 0.0;
