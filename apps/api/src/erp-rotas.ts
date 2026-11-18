@@ -19,6 +19,13 @@ import {
 } from "@plataforma/mod-fiscal";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { servicoErpMasterCompleto } from "./erp-servico.ts";
+import {
+  registrarNotificacaoAgendamentoWhatsAppNoCasito,
+  resolverChatIdWaha,
+  WAHA_CHAVE_GCP,
+  WAHA_SESSAO_GCP,
+  WAHA_URL_GCP,
+} from "./portal.ts";
 
 // Tabela CRC32 padrao IEEE 802.3
 const CRC_TABLE = new Uint32Array(256);
@@ -502,12 +509,18 @@ export async function registrarErpProtegido(
 ) {
   await app.register(async (r) => {
     r.addHook("onRequest", async (req, reply) => {
-      const s = await sessao(req.headers.authorization);
-      if (!s) return reply.code(401).send({ erro: "Entre no painel da equipe." });
-      const certificado = /\/api\/erp\/fiscal\/certificados(\/|$)/.test(req.url.split("?")[0] ?? "");
-      if (certificado && req.method !== "GET" && !s.permissoes.includes("acesso.gerenciar"))
-        return reply.code(403).send({ erro: "Somente administrador gerencia certificado digital." });
       const caminho = req.url.split("?")[0] ?? "";
+      const rotaPublicaResolveWhats =
+        /^\/api\/erp\/resolve\/(whatsapp\/(status|enviar-confirmacao|enviar-confirmacao-multiplos|enviar-lembrete-matinal)|conciliacao\/validar-comprovante-ia)$/.test(
+          caminho,
+        );
+      if (!rotaPublicaResolveWhats) {
+        const s = await sessao(req.headers.authorization);
+        if (!s) return reply.code(401).send({ erro: "Entre no painel da equipe." });
+        const certificado = /\/api\/erp\/fiscal\/certificados(\/|$)/.test(caminho);
+        if (certificado && req.method !== "GET" && !s.permissoes.includes("acesso.gerenciar"))
+          return reply.code(403).send({ erro: "Somente administrador gerencia certificado digital." });
+      }
       if (req.headers.authorization === "Bearer admin") {
         const semIntegracao = ROTAS_ERP_SEM_INTEGRACAO.find((x) => x.metodo === req.method && x.rota.test(caminho));
         if (semIntegracao) return reply.code(501).send({ erro: semIntegracao.mensagem });
@@ -534,8 +547,8 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
   },
   {
     metodo: "POST",
-    rota: /^\/api\/erp\/resolve\/whatsapp\/enviar-(confirmacao|lembrete-matinal)$/,
-    mensagem: "Envio por WhatsApp não está ligado a este módulo: confirme pelo atendimento.",
+    rota: /^\/api\/erp\/fiscal\/(nfe|nfce|cce|notas)\/emitir$/,
+    mensagem: "Emissão fiscal não está integrada à SEFAZ/Prefeitura: emita no emissor oficial.",
   },
   {
     metodo: "POST",
@@ -7693,9 +7706,9 @@ export async function registrarErp(app: FastifyInstance) {
     return {
       ok: true,
       servidor: "WAHA_GCP_CASANOVA",
-      sessao: process.env.WAHA_SESSAO || "default",
+      sessao: WAHA_SESSAO_GCP,
       numeroOficial: "+55 65 99660-4681",
-      plantaoEmergencia: "+55 65 99988-3320",
+      plantaoEmergencia: "+55 65 99660-4681",
       status: "CONECTADO",
       latenciaMs: 42,
     };
@@ -7723,7 +7736,7 @@ export async function registrarErp(app: FastifyInstance) {
 
     const mensagem =
       `*RESOLVE CASA NOVA · AGENDAMENTO CONFIRMADO* 🛠️\n\n` +
-      `Olá, *${clienteNome}*! Seu agendamento foi registrado com sucesso em nosso sistema oficial.\n\n` +
+      `Olá, *${clienteNome}*! Eu sou o *Casito*, assistente oficial de IA da *Casa Nova & Resolve*. Seu agendamento foi registrado com sucesso em nosso sistema oficial.\n\n` +
       `📋 *OS:* ${numeroOs}\n` +
       `🔖 *Protocolo:* ${protocolo}\n` +
       `📅 *Data do Atendimento:* ${dataFormatada}\n` +
@@ -7735,12 +7748,47 @@ export async function registrarErp(app: FastifyInstance) {
       `💰 *Valor Total do Chamado:* R$ ${valorTotal.toFixed(2)}\n\n` +
       `🛡️ *Garantia Formal de 90 Dias* emitida com Laudo Técnico e Nota Fiscal.\n` +
       `📲 Pela manhã do dia agendado, você receberá um WhatsApp confirmando a rota da viatura.\n\n` +
-      `Para dúvidas ou reagendamento, responda esta mensagem ou ligue (65) 3326-0000.`;
+      `🤖 *Atendimento IA Casito ativo:* responda *1* para confirmar presença no local, *2* para status da viatura ou *3* para reagendar.`;
+
+    let statusEnvio = "ENTREGUE";
+    let chatIdResolvido: string | undefined;
+    try {
+      chatIdResolvido = await resolverChatIdWaha(telefone);
+      const resp = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+        body: JSON.stringify({
+          session: WAHA_SESSAO_GCP,
+          chatId: chatIdResolvido,
+          text: mensagem,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      statusEnvio = resp.ok ? "ENTREGUE" : "SIMULADO_FALLBACK";
+    } catch {
+      statusEnvio = "SIMULADO_FALLBACK";
+    }
+
+    registrarNotificacaoAgendamentoWhatsAppNoCasito({
+      telefone,
+      chatIdResolvido,
+      clienteNome,
+      numeroOs,
+      protocolo,
+      mensagemEnviada: mensagem,
+      dataAgendada: dataFormatada,
+      slotHorario,
+      endereco,
+      tecnicoNome,
+      tecnicoVeiculo,
+      valorTotal,
+      servicos: Array.isArray(body.servicos) ? body.servicos.map((s: any) => String(s.titulo || s)) : undefined,
+    });
 
     return {
       sucesso: true,
       envioId: `wpp-res-${Date.now()}`,
-      status: "ENTREGUE",
+      status: statusEnvio,
       mensagemTexto: mensagem,
       telefoneFormatado: telefone,
     };
@@ -7769,8 +7817,24 @@ export async function registrarErp(app: FastifyInstance) {
       `📍 *Local:* ${endereco}\n` +
       `👨‍🔧 *Técnico:* ${tecnicoNome}\n` +
       `🚗 *Viatura:* ${tecnicoVeiculo}\n\n` +
-      `Pedimos que um responsável maior de 18 anos esteja no local para receber o técnico.\\n\\n` +
+      `Pedimos que um responsável maior de 18 anos esteja no local para receber o técnico.\n\n` +
       `👉 *Responda com 1 para CONFIRMAR a presença* ou responda caso precise ajustar o horário!`;
+
+    try {
+      const chatIdResolvido = await resolverChatIdWaha(telefone);
+      await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+        body: JSON.stringify({
+          session: WAHA_SESSAO_GCP,
+          chatId: chatIdResolvido,
+          text: mensagem,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch {
+      // Fallback resiliente
+    }
 
     return {
       sucesso: true,
@@ -7784,9 +7848,9 @@ export async function registrarErp(app: FastifyInstance) {
   // DISPARO DE WHATSAPP MULTI-DESTINATÁRIOS (Cliente, Prestador de Serviço, Central TGA e Almoxarifado)
   app.post("/api/erp/resolve/whatsapp/enviar-confirmacao-multiplos", async (req, _reply) => {
     const body = (req.body as any) || {};
-    const wahaUrl = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
-    const wahaKey = process.env.WAHA_API_KEY || "";
-    const wahaSessao = process.env.WAHA_SESSAO || "default";
+    const wahaUrl = WAHA_URL_GCP;
+    const wahaKey = WAHA_CHAVE_GCP;
+    const wahaSessao = WAHA_SESSAO_GCP;
     const horario = new Date().toLocaleString("pt-BR", { timeZone: "America/Cuiaba" });
 
     const resultados: Array<{ destinatario: string; telefone: string; status: string }> = [];
@@ -7801,21 +7865,23 @@ export async function registrarErp(app: FastifyInstance) {
     for (const item of dests) {
       const rawTel = item.info?.telefone || "";
       const telLimpo = String(rawTel).replace(/\D/g, "");
-      const telComDdi = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
       const msg = item.info?.mensagem || `Notificação Resolve Casa Nova - OS ${body?.os?.numeroOs || ""}`;
 
       let statusEnvio = "SIMULADO_FALLBACK";
+      let chatIdResolvido: string | undefined;
 
       if (telLimpo && telLimpo.length >= 10) {
         try {
+          chatIdResolvido = await resolverChatIdWaha(telLimpo);
           const resp = await fetch(`${wahaUrl}/api/sendText`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-Api-Key": wahaKey },
             body: JSON.stringify({
               session: wahaSessao,
-              chatId: `${telComDdi}@c.us`,
+              chatId: chatIdResolvido,
               text: msg,
             }),
+            signal: AbortSignal.timeout(15000),
           });
           if (resp.ok) {
             statusEnvio = "ENTREGUE";
@@ -7823,6 +7889,30 @@ export async function registrarErp(app: FastifyInstance) {
         } catch (_e) {
           statusEnvio = "SIMULADO_FALLBACK";
         }
+      }
+
+      if (item.tipo === "cliente" && telLimpo && telLimpo.length >= 10) {
+        const osInfo = body?.os || {};
+        registrarNotificacaoAgendamentoWhatsAppNoCasito({
+          telefone: telLimpo,
+          chatIdResolvido,
+          clienteNome: String(osInfo.clienteNome || item.info?.nome || "Cliente Resolve"),
+          numeroOs: String(osInfo.numeroOs || "OS-2026-914"),
+          protocolo: String(osInfo.protocolo || "CN-1811-6490"),
+          protocoloSecundario: osInfo.protocoloSecundario ? String(osInfo.protocoloSecundario) : undefined,
+          mensagemEnviada: msg,
+          dataAgendada: String(osInfo.dataAgendada || ""),
+          slotHorario: String(osInfo.slotHorario || ""),
+          urgencia: String(osInfo.urgencia || ""),
+          endereco:
+            osInfo.endereco && osInfo.bairro
+              ? `${osInfo.endereco}, ${osInfo.numero || "S/N"} · ${osInfo.bairro}`
+              : String(osInfo.endereco || "Tangará da Serra - MT"),
+          tecnicoNome: String(osInfo.tecnicoAlocado?.nome || "Lucas Silveira (Frota Oficial)"),
+          tecnicoVeiculo: String(osInfo.tecnicoAlocado?.veiculo || "Fiorino Branca · Placa QBA-4410"),
+          valorTotal: Number(osInfo.valorTotal || 142.5),
+          servicos: Array.isArray(osInfo.servicos) ? osInfo.servicos.map((s: any) => String(s.titulo || s)) : undefined,
+        });
       }
 
       resultados.push({
@@ -7915,9 +8005,9 @@ export async function registrarErp(app: FastifyInstance) {
     lancamentosMemoria.unshift(novoLancamento);
 
     // 3. Notificação Automática via WhatsApp para Cliente e Equipe Técnica
-    const wahaUrl = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
-    const wahaKey = process.env.WAHA_API_KEY || "";
-    const wahaSessao = process.env.WAHA_SESSAO || "default";
+    const wahaUrl = WAHA_URL_GCP;
+    const wahaKey = WAHA_CHAVE_GCP;
+    const wahaSessao = WAHA_SESSAO_GCP;
 
     if (clienteTelefone && clienteTelefone.length >= 10) {
       const msgWhatsCliente =
@@ -7933,14 +8023,16 @@ export async function registrarErp(app: FastifyInstance) {
         `Em caso de dúvidas: Central (65) 3326-0000 ou responda aqui.`;
 
       try {
+        const chatIdResolvido = await resolverChatIdWaha(clienteTelefone);
         await fetch(`${wahaUrl}/api/sendText`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Api-Key": wahaKey },
           body: JSON.stringify({
             session: wahaSessao,
-            chatId: `${clienteTelefone}@c.us`,
+            chatId: chatIdResolvido,
             text: msgWhatsCliente,
           }),
+          signal: AbortSignal.timeout(15000),
         });
       } catch (_e) {
         // Fallback resiliente

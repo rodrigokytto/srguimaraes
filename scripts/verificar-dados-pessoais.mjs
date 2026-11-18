@@ -75,6 +75,7 @@ function percorrer(dir, acumuladora = []) {
 
 const REGEX_CPF_CANDIDATO = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g;
 const REGEX_DOMINIO_EXTERNO = /\b(?:@uisa\.com\.br|UISA)\b/;
+const ngramasVerificados = new Map();
 
 const violacoes = [];
 const arquivos = DIRETORIOS_ALVO.flatMap((sub) => percorrer(join(RAIZ, sub)));
@@ -113,7 +114,14 @@ for (const arq of arquivos) {
     for (let w = 0; w < palavras.length; w++) {
       for (let tam = 1; tam <= 4 && w + tam <= palavras.length; tam++) {
         const ngrama = palavras.slice(w, w + tam).join(" ");
-        if (HASHES_NGRAMAS_BLOQUEADOS.has(sha256Hex(ngrama))) {
+        let bloqueado = ngramasVerificados.get(ngrama);
+        if (bloqueado === undefined) {
+          bloqueado = HASHES_NGRAMAS_BLOQUEADOS.has(sha256Hex(ngrama));
+          if (ngramasVerificados.size < 250000) {
+            ngramasVerificados.set(ngrama, bloqueado);
+          }
+        }
+        if (bloqueado) {
           violacoes.push(`${rel}:${i + 1} -> Dado pessoal ou credencial bloqueado detectado por hash SHA-256`);
         }
       }

@@ -31,6 +31,20 @@
       "description": "Cotação autônoma, scoring e minutas contratuais",
       "url": "/plataforma/construtora/comprador-inteligente",
       "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Resolve · App do Técnico (Tablet & Mobile)",
+      "short_name": "App Técnico",
+      "description": "Ordens de serviço em campo, check-in GPS, fotos, assinatura em tablet e repasse Pix",
+      "url": "/resolve/tecnico",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Resolve · Portal do Parceiro (Login)",
+      "short_name": "Portal Parceiro",
+      "description": "Acesso do prestador parceiro, mural de OS, peças e comissões",
+      "url": "/resolve/parceiro",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
     }
   ],
   "icons": [

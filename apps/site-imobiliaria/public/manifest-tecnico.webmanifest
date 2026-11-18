@@ -1,0 +1,59 @@
+{
+  "id": "/resolve/tecnico",
+  "name": "Resolve Casa Nova · App do Técnico & Tablet de Campo",
+  "short_name": "Resolve Técnico",
+  "description": "Aplicativo PWA Mobile e Tablet de Campo para Técnicos e Parceiros da Resolve Casa Nova em Tangará da Serra - MT. Gestão de OS, GPS, Checklist ABNT, Laudo Fotográfico, Assinatura Digital e Repasse Pix.",
+  "lang": "pt-BR",
+  "start_url": "/resolve/tecnico",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "background_color": "#091e3a",
+  "theme_color": "#091e3a",
+  "orientation": "any",
+  "categories": ["business", "productivity", "utilities"],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Painel do Técnico (Tablet & Mobile)",
+      "short_name": "App Técnico",
+      "description": "Ordens de serviço em campo, check-in GPS, laudo fotográfico e assinatura digital",
+      "url": "/resolve/tecnico",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Portal do Parceiro (Login)",
+      "short_name": "Parceiro",
+      "description": "Login do prestador parceiro, mural de OS, peças e comissões Pix",
+      "url": "/resolve/parceiro",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Loja Resolve Casa Nova",
+      "short_name": "Loja Resolve",
+      "description": "Catálogo público de serviços, agendamento online e rastreamento de OS",
+      "url": "/loja-resolve",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    }
+  ],
+  "icons": [
+    {
+      "src": "/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

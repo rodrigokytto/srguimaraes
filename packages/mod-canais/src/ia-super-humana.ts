@@ -307,7 +307,7 @@ export const CONVERSAS_WHATSAPP_INICIAIS: ConversaWhatsAppOficial[] = [
     ultimaMensagem: "gostaria de alugar uma casa de 3 quartos para mimm e minha familia ate 10 mil reais mes",
     horarioUltimaMensagem: "12:41",
     naoLidas: 1,
-    modoAtendimento: "humano",
+    modoAtendimento: "ia_casito",
     corretorResponsavel: "Rodrigo Gonçalves (CRECI J 6949)",
     protocolo: "WPP-2026-9974",
     mensagens: [
