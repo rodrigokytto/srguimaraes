@@ -27,7 +27,7 @@ jobs:
       - name: Checkout do Repositorio
         uses: actions/checkout@v4
       - name: Configurar pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
       - name: Configurar Node.js 22
         uses: actions/setup-node@v4
         with:
