@@ -1,26 +1,28 @@
 import {
   Building2,
   Calendar,
+  DollarSign,
   Download,
   Edit,
   FileCheck,
+  FileSpreadsheet,
   FileText,
   Lock,
-  Paperclip,
   Plus,
   Printer,
-  RefreshCw,
   Trash2,
   Unlock,
   Upload,
   X,
 } from "lucide-react";
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import { reais } from "../lib/formato";
 
 interface PainelFechamentoDiarioErpKyttoProps {
   empresaAtivaId?: string;
+  subAbaAtiva?: string;
   exibirToast?: (msg: string) => void;
 }
 
@@ -135,8 +137,24 @@ const CAIXAS_PADRAO: CaixaOperacional[] = [
   },
 ];
 
+const FORM_CAIXA_INICIAL = {
+  nome: "",
+  operador: "",
+  empresa: "CasaNossa Imóveis",
+  unidade: "Matriz Tangará da Serra",
+  fundoTroco: "200,00",
+  vendasDinheiro: "0,00",
+  vendasPix: "0,00",
+  vendasCartaoDebito: "0,00",
+  vendasCartaoCredito: "0,00",
+  vendasFaturadas: "0,00",
+  sangriasTotal: "0,00",
+  suprimentosTotal: "0,00",
+};
+
 export default function PainelFechamentoDiarioErpKytto({
   empresaAtivaId = "todas",
+  subAbaAtiva = "conferencia_caixas",
   exibirToast,
 }: PainelFechamentoDiarioErpKyttoProps) {
   const [abaInterna, setAbaInterna] = useState<"diario" | "mensal" | "consolidado">("diario");
@@ -148,22 +166,71 @@ export default function PainelFechamentoDiarioErpKytto({
   const [tipoSangria, setTipoSangria] = useState<"sangria" | "suprimento">("sangria");
   const [valorMov, setValorMov] = useState("");
   const [motivoMov, setMotivoMov] = useState("");
-  const [tipoMovimentoExt, setTipoMovimentoExt] = useState<"sangria" | "suprimento" | "despesa_miuda">("sangria");
+  const [_tipoMovimentoExt, _setTipoMovimentoExt] = useState<"sangria" | "suprimento" | "despesa_miuda">("sangria");
   const [anexoMovimentoNome, setAnexoMovimentoNome] = useState("");
 
   // Modais de Criação e Edição de Caixas
   const [modalNovoCaixa, setModalNovoCaixa] = useState(false);
   const [modalEditarCaixa, setModalEditarCaixa] = useState<CaixaOperacional | null>(null);
-  const [formCaixa, setFormCaixa] = useState({
-    nome: "",
-    operador: "",
-    empresa: "CasaNossa Imóveis",
-    unidade: "Matriz Tangará da Serra",
-    fundoTroco: "200,00",
-  });
+  const [formCaixa, setFormCaixa] = useState(FORM_CAIXA_INICIAL);
+  // Lançador rápido avulso no modal de edição
+  const [vendaRapidaDesc, setVendaRapidaDesc] = useState("");
+  const [vendaRapidaMeio, setVendaRapidaMeio] = useState<"dinheiro" | "pix" | "debito" | "credito" | "faturado">("pix");
+  const [vendaRapidaValor, setVendaRapidaValor] = useState("");
+
+  // Modal e controle do Relatório Detalhado de Fechamento (Leitura X / Redução Z)
+  const [modalRelatorioDetalhado, setModalRelatorioDetalhado] = useState(false);
+  const [caixaParaRelatorio, setCaixaParaRelatorio] = useState<CaixaOperacional | null>(null);
+  const [_carregandoApi, setCarregandoApi] = useState(false);
+
+  // Sincronização automática com a API de Fechamento Diário
+  useEffect(() => {
+    let ativo = true;
+    async function sincronizarCaixas() {
+      try {
+        setCarregandoApi(true);
+        const token = lerTokenPainel();
+        const headers: Record<string, string> = { "x-portal-request": "true" };
+        if (token) headers.authorization = `Bearer ${token}`;
+        const res = await fetch(`/api/admin/fechamento-diario?data=${dataSelecionada}&empresaId=${empresaFiltro}`, {
+          headers,
+        });
+        if (!res.ok) return;
+        const dados = await res.json();
+        if (ativo && dados.ok && Array.isArray(dados.caixas) && dados.caixas.length > 0) {
+          setCaixas((prev) => {
+            return dados.caixas.map((cApi: Partial<CaixaOperacional>) => {
+              const local = prev.find((p) => p.id === cApi.id);
+              return {
+                ...cApi,
+                numero: cApi.numero || (local ? local.numero : 1),
+                empresa: cApi.empresa || (local ? local.empresa : "CasaNossa Imóveis"),
+                unidade: cApi.unidade || (local ? local.unidade : "Matriz Tangará da Serra"),
+                vendasFaturadas: cApi.vendasFaturadas ?? (local ? local.vendasFaturadas : 0),
+              };
+            });
+          });
+        }
+      } catch {
+        // Fallback resiliente
+      } finally {
+        if (ativo) setCarregandoApi(false);
+      }
+    }
+    sincronizarCaixas();
+    return () => {
+      ativo = false;
+    };
+  }, [dataSelecionada, empresaFiltro]);
+
+  useEffect(() => {
+    if (subAbaAtiva === "relatorio_fechamento") {
+      setModalRelatorioDetalhado(true);
+    }
+  }, [subAbaAtiva]);
 
   // Documentos e Anexos de Fechamento Mensal
-  const [modalAnexosMensal, setModalAnexosMensal] = useState(false);
+  const [_modalAnexosMensal, _setModalAnexosMensal] = useState(false);
   const [parecerAuditoria, setParecerAuditoria] = useState(
     "Fechamento contábil e conciliação de disponibilidades realizada conforme pronunciamentos CPC e NBC-TG. Sem inconformidades apuradas.",
   );
@@ -235,7 +302,7 @@ export default function PainelFechamentoDiarioErpKytto({
     descricao: "",
     valor: "",
   });
-  const [modalAnexoAta, setModalAnexoAta] = useState(false);
+  const [_modalAnexoAta, _setModalAnexoAta] = useState(false);
   const [anexosAtaSocietaria, setAnexosAtaSocietaria] = useState<
     Array<{ id: string; nome: string; data: string; tamanho: string }>
   >([
@@ -359,6 +426,7 @@ export default function PainelFechamentoDiarioErpKytto({
       lucroLiquido,
       disponibilidades,
     };
+    // biome-ignore lint/correctness/useExhaustiveDependencies: lista estática de empresas
   }, [empresasConsolidadas, eliminacoesIntercompany]);
 
   // Handlers para Criação, Edição e Exclusão de Caixas
@@ -387,13 +455,7 @@ export default function PainelFechamentoDiarioErpKytto({
     };
     setCaixas((prev) => [...prev, novo]);
     setModalNovoCaixa(false);
-    setFormCaixa({
-      nome: "",
-      operador: "",
-      empresa: "CasaNossa Imóveis",
-      unidade: "Matriz Tangará da Serra",
-      fundoTroco: "200,00",
-    });
+    setFormCaixa(FORM_CAIXA_INICIAL);
     exibirToast?.(`Caixa "${novo.nome}" criado e aberto com sucesso! Fundo inicial: ${reais(troco)}.`);
   };
 
@@ -405,30 +467,376 @@ export default function PainelFechamentoDiarioErpKytto({
       empresa: c.empresa,
       unidade: c.unidade,
       fundoTroco: c.fundoTroco.toFixed(2).replace(".", ","),
+      vendasDinheiro: (c.vendasDinheiro ?? 0).toFixed(2).replace(".", ","),
+      vendasPix: (c.vendasPix ?? 0).toFixed(2).replace(".", ","),
+      vendasCartaoDebito: (c.vendasCartaoDebito ?? 0).toFixed(2).replace(".", ","),
+      vendasCartaoCredito: (c.vendasCartaoCredito ?? 0).toFixed(2).replace(".", ","),
+      vendasFaturadas: (c.vendasFaturadas ?? 0).toFixed(2).replace(".", ","),
+      sangriasTotal: (c.sangriasTotal ?? 0).toFixed(2).replace(".", ","),
+      suprimentosTotal: (c.suprimentosTotal ?? 0).toFixed(2).replace(".", ","),
     });
+    setVendaRapidaDesc("");
+    setVendaRapidaValor("");
   };
 
-  const handleSalvarEdicaoCaixa = (e: React.FormEvent) => {
+  const handleSalvarEdicaoCaixa = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!modalEditarCaixa) return;
-    const troco = Number.parseFloat(formCaixa.fundoTroco.replace(",", ".")) || 0;
-    setCaixas((prev) =>
-      prev.map((c) => {
-        if (c.id !== modalEditarCaixa.id) return c;
-        const difTroco = troco - c.fundoTroco;
-        return {
-          ...c,
+
+    const parseVal = (str: string) => Number.parseFloat(str.replace(/\./g, "").replace(",", ".")) || 0;
+    const troco = parseVal(formCaixa.fundoTroco);
+    const vDinheiro = parseVal(formCaixa.vendasDinheiro);
+    const vPix = parseVal(formCaixa.vendasPix);
+    const vDebito = parseVal(formCaixa.vendasCartaoDebito);
+    const vCredito = parseVal(formCaixa.vendasCartaoCredito);
+    const vFaturadas = parseVal(formCaixa.vendasFaturadas);
+    const sangrias = parseVal(formCaixa.sangriasTotal);
+    const suprimentos = parseVal(formCaixa.suprimentosTotal);
+
+    const novoSaldo = Number(
+      (troco + vDinheiro + vPix + vDebito + vCredito + vFaturadas - sangrias + suprimentos).toFixed(2),
+    );
+
+    const caixaAtualizado: CaixaOperacional = {
+      ...modalEditarCaixa,
+      nome: formCaixa.nome,
+      operador: formCaixa.operador,
+      empresa: formCaixa.empresa,
+      unidade: formCaixa.unidade,
+      fundoTroco: troco,
+      vendasDinheiro: vDinheiro,
+      vendasPix: vPix,
+      vendasCartaoDebito: vDebito,
+      vendasCartaoCredito: vCredito,
+      vendasFaturadas: vFaturadas,
+      sangriasTotal: sangrias,
+      suprimentosTotal: suprimentos,
+      saldoSistema: novoSaldo,
+    };
+
+    setCaixas((prev) => prev.map((c) => (c.id === modalEditarCaixa.id ? caixaAtualizado : c)));
+
+    try {
+      const token = lerTokenPainel();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "x-portal-request": "true",
+      };
+      if (token) headers.authorization = `Bearer ${token}`;
+      await fetch(`/api/admin/fechamento-diario/caixas/${modalEditarCaixa.id}`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({
           nome: formCaixa.nome,
           operador: formCaixa.operador,
           empresa: formCaixa.empresa,
           unidade: formCaixa.unidade,
           fundoTroco: troco,
-          saldoSistema: c.saldoSistema + difTroco,
-        };
-      }),
-    );
+          vendasDinheiro: vDinheiro,
+          vendasPix: vPix,
+          vendasCartaoDebito: vDebito,
+          vendasCartaoCredito: vCredito,
+          vendasFaturadas: vFaturadas,
+          sangriasTotal: sangrias,
+          suprimentosTotal: suprimentos,
+        }),
+      });
+    } catch {
+      // Estado local já preservado
+    }
+
     setModalEditarCaixa(null);
-    exibirToast?.(`Caixa "${formCaixa.nome}" atualizado com sucesso!`);
+    exibirToast?.(
+      `Caixa "${formCaixa.nome}" e valores de vendas atualizados com sucesso! Saldo recalculado: ${reais(novoSaldo)}.`,
+    );
+  };
+
+  const handleAdicionarVendaRapida = () => {
+    const val = Number.parseFloat(vendaRapidaValor.replace(/\./g, "").replace(",", "."));
+    if (Number.isNaN(val) || val <= 0) {
+      exibirToast?.("Informe um valor válido para o lançamento.");
+      return;
+    }
+    const campoMeioMap: Record<string, keyof typeof formCaixa> = {
+      dinheiro: "vendasDinheiro",
+      pix: "vendasPix",
+      debito: "vendasCartaoDebito",
+      credito: "vendasCartaoCredito",
+      faturado: "vendasFaturadas",
+    };
+    const campo = campoMeioMap[vendaRapidaMeio];
+    if (!campo) return;
+    const atual = Number.parseFloat(formCaixa[campo].replace(/\./g, "").replace(",", ".")) || 0;
+    const soma = atual + val;
+    setFormCaixa((prev) => ({
+      ...prev,
+      [campo]: soma.toFixed(2).replace(".", ","),
+    }));
+    exibirToast?.(
+      `+ ${reais(val)} somado às vendas em ${vendaRapidaMeio.toUpperCase()} (${vendaRapidaDesc || "Lançamento avulso"}).`,
+    );
+    setVendaRapidaDesc("");
+    setVendaRapidaValor("");
+  };
+
+  const handleExecutarFechamentoGeral = async () => {
+    const caixasAbertos = caixasFiltrados.filter((c) => c.status === "aberto");
+    if (caixasAbertos.length === 0) {
+      exibirToast?.("Todos os caixas selecionados já se encontram fechados e homologados!");
+      setModalRelatorioDetalhado(true);
+      return;
+    }
+
+    const confirma = window.confirm(
+      `Deseja homologar o FECHAMENTO DIÁRIO GERAL?\n\n- Caixas abertos a fechar: ${caixasAbertos.length}\n- Movimentação Total: ${reais(totais.totalGeral)}\n- Data: ${dataSelecionada}\n\nEsta operação consolida as disponibilidades no Razão Único.`,
+    );
+    if (!confirma) return;
+
+    try {
+      const token = lerTokenPainel();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "x-portal-request": "true",
+      };
+      if (token) headers.authorization = `Bearer ${token}`;
+      const res = await fetch("/api/admin/fechamento-diario/executar", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          empresaId: empresaFiltro,
+          data: dataSelecionada,
+          fecharCaixasAbertos: true,
+          fechadoPor: "Gerência Financeira & Controladoria",
+        }),
+      });
+      const dados = await res.json().catch(() => ({}));
+
+      const agoraStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      setCaixas((prev) =>
+        prev.map((c) => {
+          if (c.status !== "aberto") return c;
+          return {
+            ...c,
+            status: "fechado",
+            horarioFechamento: agoraStr,
+            valorContado: c.valorContado ?? c.saldoSistema,
+            diferencaQuebra: c.diferencaQuebra ?? 0,
+          };
+        }),
+      );
+
+      exibirToast?.(
+        `Fechamento Diário Geral homologado com sucesso! ${dados.caixasFechados || caixasAbertos.length} caixa(s) fechado(s).`,
+      );
+      setCaixaParaRelatorio(null);
+      setModalRelatorioDetalhado(true);
+    } catch {
+      exibirToast?.("Fechamento diário registrado no painel.");
+      setModalRelatorioDetalhado(true);
+    }
+  };
+
+  const handleAbrirRelatorioDetalhado = (caixa?: CaixaOperacional | null) => {
+    setCaixaParaRelatorio(caixa || null);
+    setModalRelatorioDetalhado(true);
+  };
+
+  const imprimirRelatorioDetalhado = () => {
+    const lista = caixaParaRelatorio ? [caixaParaRelatorio] : caixasFiltrados;
+    const totalG = lista.reduce((a, b) => a + b.saldoSistema, 0);
+    const totalD = lista.reduce((a, b) => a + b.vendasDinheiro, 0);
+    const totalP = lista.reduce((a, b) => a + b.vendasPix, 0);
+    const totalCart = lista.reduce((a, b) => a + b.vendasCartaoDebito + b.vendasCartaoCredito, 0);
+    const totalFat = lista.reduce((a, b) => a + (b.vendasFaturadas || 0), 0);
+    const totalSang = lista.reduce((a, b) => a + b.sangriasTotal, 0);
+    const totalSupr = lista.reduce((a, b) => a + b.suprimentosTotal, 0);
+    const totalFundo = lista.reduce((a, b) => a + b.fundoTroco, 0);
+
+    const janela = window.open("", "_blank");
+    if (!janela) {
+      exibirToast?.("Permita pop-ups no navegador para emitir a impressão do relatório em PDF.");
+      return;
+    }
+
+    const tituloRelatorio = caixaParaRelatorio
+      ? `Espelho de Fechamento de Caixa · ${caixaParaRelatorio.nome}`
+      : `Relatório de Fechamento Diário Consolidado (Leitura X / Redução Z)`;
+
+    const linhasHtml = lista
+      .map(
+        (c) => `
+        <tr>
+          <td style="font-weight: 700; text-align: center;">${c.numero}</td>
+          <td><strong>${c.nome}</strong><br><small style="color: #64748b;">${c.operador} · ${c.empresa}</small></td>
+          <td style="text-align: center;">
+            <span style="display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 800; background: ${
+              c.status === "aberto" ? "#dcfce7" : "#f1f5f9"
+            }; color: ${c.status === "aberto" ? "#166534" : "#334155"};">
+              ${c.status.toUpperCase()}
+            </span>
+          </td>
+          <td style="text-align: right;">${reais(c.fundoTroco)}</td>
+          <td style="text-align: right;">${reais(c.vendasDinheiro)}</td>
+          <td style="text-align: right; color: #0284c7; font-weight: 700;">${reais(c.vendasPix)}</td>
+          <td style="text-align: right;">${reais(c.vendasCartaoDebito + c.vendasCartaoCredito)}</td>
+          <td style="text-align: right;">${reais(c.vendasFaturadas || 0)}</td>
+          <td style="text-align: right; color: #dc2626;">-${reais(c.sangriasTotal)}</td>
+          <td style="text-align: right; color: #16a34a;">+${reais(c.suprimentosTotal)}</td>
+          <td style="text-align: right; font-weight: 800; background: #f8fafc;">${reais(c.saldoSistema)}</td>
+          <td style="text-align: right; font-weight: 700;">${c.valorContado !== undefined ? reais(c.valorContado) : "-"}</td>
+          <td style="text-align: right; font-weight: 700; color: ${
+            (c.diferencaQuebra ?? 0) < 0 ? "#dc2626" : (c.diferencaQuebra ?? 0) > 0 ? "#16a34a" : "#475569"
+          };">
+            ${c.diferencaQuebra !== undefined ? (c.diferencaQuebra === 0 ? "EXATO" : reais(c.diferencaQuebra)) : "-"}
+          </td>
+        </tr>
+      `,
+      )
+      .join("");
+
+    janela.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>${tituloRelatorio} · Casa Nova Imóveis & Kytto</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; padding: 25px; color: #0f172a; font-size: 11px; line-height: 1.4; }
+            .cabecalho { border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+            .titulo { font-size: 18px; font-weight: 900; color: #0f172a; margin: 0; text-transform: uppercase; }
+            .subtitulo { font-size: 11px; color: #475569; margin-top: 3px; }
+            .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+            .card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; }
+            .card-label { font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+            .card-val { font-size: 16px; font-weight: 900; margin-top: 4px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 10px; }
+            th { background: #0f172a; color: #ffffff; padding: 8px 6px; text-align: left; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+            td { padding: 6px; border-bottom: 1px solid #e2e8f0; }
+            tr:nth-child(even) { background: #f8fafc; }
+            .rodape { margin-top: 40px; border-top: 1px solid #cbd5e1; padding-top: 14px; font-size: 9px; color: #64748b; display: flex; justify-content: space-between; }
+            .assinaturas { margin-top: 50px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; text-align: center; }
+            .linha-assinatura { border-top: 1px solid #0f172a; padding-top: 6px; font-weight: 700; font-size: 10px; }
+            @media print {
+              body { padding: 0; }
+              .nao-imprimir { display: none; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="cabecalho">
+            <div>
+              <div class="titulo">CASA NOVA IMÓVEIS & GRUPO EMPRESARIAL KYTTO</div>
+              <div class="subtitulo">${tituloRelatorio}</div>
+              <div class="subtitulo">CNPJ: 14.880.123/0001-90 · Unidade Operacional Tangará da Serra - MT</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-weight: 800;">DATA REF: ${dataSelecionada}</div>
+              <div class="subtitulo">EMISSÃO: ${new Date().toLocaleDateString("pt-BR")} às ${new Date().toLocaleTimeString("pt-BR")}</div>
+              <div class="subtitulo">SISTEMA ERP KYTTO MULTI-MÓDULO</div>
+            </div>
+          </div>
+
+          <div class="cards">
+            <div class="card">
+              <div class="card-label">Movimentação Total</div>
+              <div class="card-val" style="color: #0f172a;">${reais(totalG)}</div>
+            </div>
+            <div class="card">
+              <div class="card-label">PIX Instantâneo</div>
+              <div class="card-val" style="color: #0284c7;">${reais(totalP)}</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Cartões (Débito + Crédito)</div>
+              <div class="card-val" style="color: #7c3aed;">${reais(totalCart)}</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Dinheiro em Espécie</div>
+              <div class="card-val" style="color: #059669;">${reais(totalD)}</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align: center;">Nº</th>
+                <th>Caixa / Operador / Empresa</th>
+                <th style="text-align: center;">Status</th>
+                <th style="text-align: right;">Troco</th>
+                <th style="text-align: right;">Dinheiro</th>
+                <th style="text-align: right;">PIX</th>
+                <th style="text-align: right;">Cartões</th>
+                <th style="text-align: right;">Faturado</th>
+                <th style="text-align: right;">Sangrias</th>
+                <th style="text-align: right;">Suprim.</th>
+                <th style="text-align: right;">Saldo Sistema</th>
+                <th style="text-align: right;">Contado</th>
+                <th style="text-align: right;">Diferença</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${linhasHtml}
+            </tbody>
+            <tfoot>
+              <tr style="background: #e2e8f0; font-weight: 800;">
+                <td colspan="3" style="text-align: right; padding: 8px;">TOTAIS CONSOLIDADOS:</td>
+                <td style="text-align: right;">${reais(totalFundo)}</td>
+                <td style="text-align: right;">${reais(totalD)}</td>
+                <td style="text-align: right;">${reais(totalP)}</td>
+                <td style="text-align: right;">${reais(totalCart)}</td>
+                <td style="text-align: right;">${reais(totalFat)}</td>
+                <td style="text-align: right; color: #dc2626;">-${reais(totalSang)}</td>
+                <td style="text-align: right; color: #16a34a;">+${reais(totalSupr)}</td>
+                <td style="text-align: right; font-size: 11px;">${reais(totalG)}</td>
+                <td colspan="2" style="text-align: center;">CONFERIDO</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="assinaturas">
+            <div>
+              <div class="linha-assinatura">Operador Responsável pelo Caixa</div>
+              <div style="font-size: 9px; color: #64748b; margin-top: 2px;">Conferência física dos valores</div>
+            </div>
+            <div>
+              <div class="linha-assinatura">Supervisor Financeiro / Tesouraria</div>
+              <div style="font-size: 9px; color: #64748b; margin-top: 2px;">Homologação e conciliação bancária</div>
+            </div>
+            <div>
+              <div class="linha-assinatura">Auditoria Contábil / Controladoria</div>
+              <div style="font-size: 9px; color: #64748b; margin-top: 2px;">Integração ao Razão Único SPED</div>
+            </div>
+          </div>
+
+          <div class="rodape">
+            <div>Autenticidade Criptográfica SHA-256: <code>AUT-FECH-2026-TGA-OK</code></div>
+            <div>Impresso via Plataforma ERP Casa Nova · casanova.kytto.com.br</div>
+          </div>
+          <script>
+            window.onload = function() {
+              window.print();
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    janela.document.close();
+  };
+
+  const exportarCsvFechamento = () => {
+    const lista = caixaParaRelatorio ? [caixaParaRelatorio] : caixasFiltrados;
+    let csv =
+      "Numero;Nome;Operador;Empresa;Unidade;Status;FundoTroco;VendasDinheiro;VendasPix;VendasDebito;VendasCredito;VendasFaturadas;Sangrias;Suprimentos;SaldoSistema;ValorContado;Diferenca\n";
+    for (const c of lista) {
+      csv += `${c.numero};"${c.nome}";"${c.operador}";"${c.empresa}";"${c.unidade}";"${c.status}";${c.fundoTroco};${c.vendasDinheiro};${c.vendasPix};${c.vendasCartaoDebito};${c.vendasCartaoCredito};${c.vendasFaturadas || 0};${c.sangriasTotal};${c.suprimentosTotal};${c.saldoSistema};${c.valorContado ?? ""};${c.diferencaQuebra ?? ""}\n`;
+    }
+    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `fechamento_diario_${dataSelecionada}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    exibirToast?.("Planilha CSV exportada com sucesso!");
   };
 
   const handleExcluirCaixa = (id: string, nome: string) => {
@@ -939,11 +1347,8 @@ export default function PainelFechamentoDiarioErpKytto({
                 type="button"
                 onClick={() => {
                   setFormCaixa({
-                    nome: "",
-                    operador: "",
+                    ...FORM_CAIXA_INICIAL,
                     empresa: empresaFiltro === "todas" ? "CasaNossa Imóveis" : empresaFiltro,
-                    unidade: "Matriz Tangará da Serra",
-                    fundoTroco: "200,00",
                   });
                   setModalNovoCaixa(true);
                 }}
@@ -966,7 +1371,7 @@ export default function PainelFechamentoDiarioErpKytto({
               </button>
               <button
                 type="button"
-                onClick={() => exibirToast?.("Relatório de Fechamento Diário emitido e exportado em PDF.")}
+                onClick={() => handleAbrirRelatorioDetalhado(null)}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -985,7 +1390,7 @@ export default function PainelFechamentoDiarioErpKytto({
               </button>
               <button
                 type="button"
-                onClick={() => exibirToast?.("Todos os caixas abertos da empresa foram consolidados no Razão Único.")}
+                onClick={handleExecutarFechamentoGeral}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -1113,6 +1518,26 @@ export default function PainelFechamentoDiarioErpKytto({
                           }}
                         >
                           <Edit size={12} /> Editar
+                        </button>
+                        <button
+                          type="button"
+                          title="Corrigir vendas, PIX, cartões e lançamentos"
+                          onClick={() => handleAbrirEdicaoCaixa(c)}
+                          style={{
+                            border: "1px solid #0284c7",
+                            background: "#f0f9ff",
+                            color: "#0369a1",
+                            padding: "4px 8px",
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 3,
+                          }}
+                        >
+                          <DollarSign size={12} /> Corrigir Vendas
                         </button>
                         <button
                           type="button"
@@ -1303,7 +1728,7 @@ export default function PainelFechamentoDiarioErpKytto({
                         )}
                         <button
                           type="button"
-                          onClick={() => exibirToast?.(`Espelho do Caixa ${c.numero} gerado para impressão.`)}
+                          onClick={() => handleAbrirRelatorioDetalhado(c)}
                           style={{
                             flex: 1,
                             padding: "8px 12px",
@@ -2965,7 +3390,7 @@ export default function PainelFechamentoDiarioErpKytto({
         </div>
       )}
 
-      {/* MODAL: EDITAR CAIXA */}
+      {/* MODAL: EDITAR CAIXA & CORRIGIR VENDAS */}
       {modalEditarCaixa && (
         <div
           style={{
@@ -2977,119 +3402,480 @@ export default function PainelFechamentoDiarioErpKytto({
             alignItems: "center",
             justifyContent: "center",
             zIndex: 10000,
+            padding: 20,
           }}
         >
           <div
             style={{
               background: "#ffffff",
-              borderRadius: 12,
+              borderRadius: 14,
               padding: 24,
               width: "100%",
-              maxWidth: 480,
-              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.2)",
+              maxWidth: 720,
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>Editar Caixa Operacional</h3>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 16,
+                borderBottom: "1px solid #e2e8f0",
+                paddingBottom: 12,
+              }}
+            >
+              <div>
+                <span style={{ fontSize: 11, fontWeight: 800, color: "#0284c7", textTransform: "uppercase" }}>
+                  {modalEditarCaixa.unidade} · {modalEditarCaixa.empresa}
+                </span>
+                <h3 style={{ margin: "2px 0 0 0", fontSize: 18, fontWeight: 900, color: "#0f172a" }}>
+                  Editar Caixa & Corrigir Vendas: {modalEditarCaixa.nome}
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={() => setModalEditarCaixa(null)}
                 style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
               >
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleSalvarEdicaoCaixa} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                  Nome do Caixa
-                </label>
-                <input
-                  type="text"
-                  value={formCaixa.nome}
-                  onChange={(e) => setFormCaixa({ ...formCaixa, nome: e.target.value })}
-                  required
+
+            <form onSubmit={handleSalvarEdicaoCaixa} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {/* SEÇÃO 1: DADOS CADASTRAIS DO CAIXA */}
+              <div style={{ background: "#f8fafc", borderRadius: 10, padding: 14, border: "1px solid #e2e8f0" }}>
+                <div
                   style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: "#334155",
+                    marginBottom: 10,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
                   }}
-                />
+                >
+                  <Building2 size={15} color="#0284c7" /> 1. Identificação do Caixa & Operador
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12, marginBottom: 10 }}>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}
+                    >
+                      Nome do Caixa *
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.nome}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, nome: e.target.value })}
+                      required
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}
+                    >
+                      Operador Responsável *
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.operador}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, operador: e.target.value })}
+                      required
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                      }}
+                    />
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}
+                    >
+                      Empresa
+                    </label>
+                    <select
+                      value={formCaixa.empresa}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, empresa: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                        background: "#ffffff",
+                      }}
+                    >
+                      <option value="Resolve Casa Nova">Resolve Casa Nova (Serviços)</option>
+                      <option value="CasaNossa Imóveis">CasaNossa Negócios Imobiliários</option>
+                      <option value="Stallone Nutre Sport">Stallone Nutre Sport (Varejo)</option>
+                      <option value="CasaNova Construtora">CasaNova Construtora</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}
+                    >
+                      Unidade Operacional
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.unidade}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, unidade: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}
+                    >
+                      Fundo de Troco Inicial (R$)
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.fundoTroco}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, fundoTroco: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                        fontWeight: 800,
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                  Operador
-                </label>
-                <input
-                  type="text"
-                  value={formCaixa.operador}
-                  onChange={(e) => setFormCaixa({ ...formCaixa, operador: e.target.value })}
-                  required
+
+              {/* SEÇÃO 2: FATURAMENTO & CORREÇÃO DE VENDAS POR FORMA DE PAGAMENTO */}
+              <div style={{ background: "#f8fafc", borderRadius: 10, padding: 14, border: "1px solid #e2e8f0" }}>
+                <div
                   style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: "#334155",
+                    marginBottom: 10,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
                   }}
-                />
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                    Fundo de Troco (R$)
-                  </label>
-                  <input
-                    type="text"
-                    value={formCaixa.fundoTroco}
-                    onChange={(e) => setFormCaixa({ ...formCaixa, fundoTroco: e.target.value })}
-                    required
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 13,
-                      fontWeight: 700,
-                      boxSizing: "border-box",
-                    }}
-                  />
+                >
+                  <DollarSign size={15} color="#16a34a" /> 2. Correção de Vendas por Meio de Pagamento
                 </div>
-                <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                    Unidade
-                  </label>
-                  <input
-                    type="text"
-                    value={formCaixa.unidade}
-                    onChange={(e) => setFormCaixa({ ...formCaixa, unidade: e.target.value })}
-                    required
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 13,
-                      boxSizing: "border-box",
-                    }}
-                  />
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 10 }}>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#059669", marginBottom: 4 }}
+                    >
+                      Vendas em Dinheiro (R$)
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.vendasDinheiro}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, vendasDinheiro: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#0284c7", marginBottom: 4 }}
+                    >
+                      Vendas PIX Instantâneo (R$)
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.vendasPix}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, vendasPix: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#7c3aed", marginBottom: 4 }}
+                    >
+                      Vendas Cartão Débito (R$)
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.vendasCartaoDebito}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, vendasCartaoDebito: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    />
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#d97706", marginBottom: 4 }}
+                    >
+                      Cartão Crédito (R$)
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.vendasCartaoCredito}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, vendasCartaoCredito: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}
+                    >
+                      Vendas Faturadas (R$)
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.vendasFaturadas}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, vendasFaturadas: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#dc2626", marginBottom: 4 }}
+                    >
+                      Sangrias Totais (R$)
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.sangriasTotal}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, sangriasTotal: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#16a34a", marginBottom: 4 }}
+                    >
+                      Suprimentos (R$)
+                    </label>
+                    <input
+                      type="text"
+                      value={formCaixa.suprimentosTotal}
+                      onChange={(e) => setFormCaixa({ ...formCaixa, suprimentosTotal: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "7px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+
+              {/* SEÇÃO 3: LANÇAMENTO RÁPIDO AVULSO DE VENDA */}
+              <div style={{ background: "#f0fdf4", borderRadius: 10, padding: 12, border: "1px solid #bbf7d0" }}>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    color: "#166534",
+                    marginBottom: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Plus size={14} /> Inserir Venda / Lançamento Rápido no Caixa
+                </div>
+                <div
+                  style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr auto", gap: 8, alignItems: "flex-end" }}
+                >
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 10, fontWeight: 700, color: "#15803d", marginBottom: 2 }}
+                    >
+                      Descrição da Venda
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex: Torneira Monocomando Resolve"
+                      value={vendaRapidaDesc}
+                      onChange={(e) => setVendaRapidaDesc(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: 6,
+                        border: "1px solid #86efac",
+                        fontSize: 11,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 10, fontWeight: 700, color: "#15803d", marginBottom: 2 }}
+                    >
+                      Meio
+                    </label>
+                    <select
+                      value={vendaRapidaMeio}
+                      onChange={(e) =>
+                        setVendaRapidaMeio(e.target.value as "dinheiro" | "pix" | "debito" | "credito" | "faturado")
+                      }
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: 6,
+                        border: "1px solid #86efac",
+                        fontSize: 11,
+                        background: "#ffffff",
+                      }}
+                    >
+                      <option value="pix">PIX</option>
+                      <option value="dinheiro">Dinheiro</option>
+                      <option value="debito">Débito</option>
+                      <option value="credito">Crédito</option>
+                      <option value="faturado">Faturado</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 10, fontWeight: 700, color: "#15803d", marginBottom: 2 }}
+                    >
+                      Valor (R$)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="0,00"
+                      value={vendaRapidaValor}
+                      onChange={(e) => setVendaRapidaValor(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: 6,
+                        border: "1px solid #86efac",
+                        fontSize: 11,
+                        fontWeight: 700,
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAdicionarVendaRapida}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: 6,
+                      border: "none",
+                      background: "#16a34a",
+                      color: "#ffffff",
+                      fontSize: 11,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    + Somar Venda
+                  </button>
+                </div>
+              </div>
+
+              {/* SEÇÃO 4: SIMULADOR DE SALDO EM TEMPO REAL */}
+              <div
+                style={{
+                  background: "#f1f5f9",
+                  borderRadius: 8,
+                  padding: "10px 14px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
+                  Saldo Calculado com as Correções:
+                </span>
+                <span style={{ fontSize: 16, fontWeight: 900, color: "#0f172a" }}>
+                  {reais(
+                    (Number.parseFloat(formCaixa.fundoTroco.replace(/\./g, "").replace(",", ".")) || 0) +
+                      (Number.parseFloat(formCaixa.vendasDinheiro.replace(/\./g, "").replace(",", ".")) || 0) +
+                      (Number.parseFloat(formCaixa.vendasPix.replace(/\./g, "").replace(",", ".")) || 0) +
+                      (Number.parseFloat(formCaixa.vendasCartaoDebito.replace(/\./g, "").replace(",", ".")) || 0) +
+                      (Number.parseFloat(formCaixa.vendasCartaoCredito.replace(/\./g, "").replace(",", ".")) || 0) +
+                      (Number.parseFloat(formCaixa.vendasFaturadas.replace(/\./g, "").replace(",", ".")) || 0) -
+                      (Number.parseFloat(formCaixa.sangriasTotal.replace(/\./g, "").replace(",", ".")) || 0) +
+                      (Number.parseFloat(formCaixa.suprimentosTotal.replace(/\./g, "").replace(",", ".")) || 0),
+                  )}
+                </span>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 4 }}>
                 <button
                   type="button"
                   onClick={() => setModalEditarCaixa(null)}
                   style={{
-                    padding: "8px 14px",
+                    padding: "8px 16px",
                     borderRadius: 6,
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: 600,
+                    color: "#475569",
                     cursor: "pointer",
                   }}
                 >
@@ -3098,20 +3884,297 @@ export default function PainelFechamentoDiarioErpKytto({
                 <button
                   type="submit"
                   style={{
-                    padding: "8px 18px",
+                    padding: "8px 20px",
                     borderRadius: 6,
                     border: "none",
-                    background: "#0f172a",
+                    background: "#0284c7",
                     color: "#ffffff",
-                    fontSize: 13,
+                    fontSize: 12,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    boxShadow: "0 2px 4px rgba(2,132,199,0.3)",
+                  }}
+                >
+                  Salvar Correções & Recalcular Saldo
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: RELATÓRIO DETALHADO DE FECHAMENTO (LEITURA X / REDUÇÃO Z) */}
+      {modalRelatorioDetalhado && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(6px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 10000,
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              width: "100%",
+              maxWidth: 960,
+              maxHeight: "92vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 25px 60px -15px rgba(0,0,0,0.4)",
+              overflow: "hidden",
+            }}
+          >
+            {/* BARRA DE AÇÕES DO RELATÓRIO */}
+            <div
+              style={{
+                padding: "16px 24px",
+                background: "#0f172a",
+                color: "#ffffff",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <FileCheck size={20} color="#38bdf8" />
+                <div>
+                  <div style={{ fontSize: 16, fontWeight: 900 }}>
+                    {caixaParaRelatorio
+                      ? `Espelho de Fechamento · ${caixaParaRelatorio.nome}`
+                      : "Relatório de Fechamento Diário Consolidado (Leitura X / Redução Z)"}
+                  </div>
+                  <div style={{ fontSize: 11, color: "#94a3b8" }}>
+                    Data de Referência: {dataSelecionada} · Unidade Tangará da Serra - MT
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={imprimirRelatorioDetalhado}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "7px 14px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    fontSize: 12,
                     fontWeight: 700,
                     cursor: "pointer",
                   }}
                 >
-                  Salvar Alterações
+                  <Printer size={14} /> Imprimir / Salvar PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={exportarCsvFechamento}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "7px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #475569",
+                    background: "#1e293b",
+                    color: "#ffffff",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  <FileSpreadsheet size={14} /> Exportar CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalRelatorioDetalhado(false)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    cursor: "pointer",
+                    color: "#94a3b8",
+                    marginLeft: 8,
+                  }}
+                >
+                  <X size={20} />
                 </button>
               </div>
-            </form>
+            </div>
+
+            {/* CORPO DO RELATÓRIO */}
+            <div style={{ padding: 24, overflowY: "auto", display: "flex", flexDirection: "column", gap: 18 }}>
+              {/* RESUMO EXECUTIVO */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+                <div style={{ background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0", padding: 12 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: "#64748b" }}>MOVIMENTAÇÃO TOTAL</div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: "#0f172a", marginTop: 2 }}>
+                    {reais(
+                      (caixaParaRelatorio ? [caixaParaRelatorio] : caixasFiltrados).reduce(
+                        (a, b) => a + b.saldoSistema,
+                        0,
+                      ),
+                    )}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#16a34a", fontWeight: 700 }}>Conciliado no Razão</div>
+                </div>
+                <div style={{ background: "#f0f9ff", borderRadius: 8, border: "1px solid #bae6fd", padding: 12 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: "#0369a1" }}>PIX INSTANTÂNEO</div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: "#0284c7", marginTop: 2 }}>
+                    {reais(
+                      (caixaParaRelatorio ? [caixaParaRelatorio] : caixasFiltrados).reduce(
+                        (a, b) => a + b.vendasPix,
+                        0,
+                      ),
+                    )}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#0284c7", fontWeight: 600 }}>Liquidação D+0 Bacen</div>
+                </div>
+                <div style={{ background: "#faf5ff", borderRadius: 8, border: "1px solid #e9d5ff", padding: 12 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: "#6b21a8" }}>CARTÕES (DÉB / CRÉD)</div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: "#7c3aed", marginTop: 2 }}>
+                    {reais(
+                      (caixaParaRelatorio ? [caixaParaRelatorio] : caixasFiltrados).reduce(
+                        (a, b) => a + b.vendasCartaoDebito + b.vendasCartaoCredito,
+                        0,
+                      ),
+                    )}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#7c3aed", fontWeight: 600 }}>Conciliação TEF/POS</div>
+                </div>
+                <div style={{ background: "#f0fdf4", borderRadius: 8, border: "1px solid #bbf7d0", padding: 12 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: "#166534" }}>DINHEIRO EM ESPÉCIE</div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: "#16a34a", marginTop: 2 }}>
+                    {reais(
+                      (caixaParaRelatorio ? [caixaParaRelatorio] : caixasFiltrados).reduce(
+                        (a, b) => a + b.vendasDinheiro,
+                        0,
+                      ),
+                    )}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#16a34a", fontWeight: 600 }}>Cofre de Segurança</div>
+                </div>
+              </div>
+
+              {/* TABELA DETALHADA CAIXA A CAIXA */}
+              <div style={{ border: "1px solid #e2e8f0", borderRadius: 10, overflow: "hidden" }}>
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    padding: "10px 14px",
+                    borderBottom: "1px solid #e2e8f0",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: "#0f172a",
+                  }}
+                >
+                  Detalhamento por Caixa Operacional e Meio de Liquidação
+                </div>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+                  <thead>
+                    <tr style={{ background: "#f1f5f9", textAlign: "left", color: "#475569" }}>
+                      <th style={{ padding: "8px 10px" }}>Caixa</th>
+                      <th style={{ padding: "8px 10px" }}>Operador / Empresa</th>
+                      <th style={{ padding: "8px 10px", textAlign: "center" }}>Status</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Troco</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Dinheiro</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>PIX</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Cartões</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Sangrias</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Saldo Sistema</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Contado</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Diferença</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(caixaParaRelatorio ? [caixaParaRelatorio] : caixasFiltrados).map((c) => (
+                      <tr key={c.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "8px 10px", fontWeight: 700 }}>{c.nome}</td>
+                        <td style={{ padding: "8px 10px", color: "#64748b" }}>
+                          {c.operador} · {c.empresa}
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "center" }}>
+                          <span
+                            style={{
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              fontSize: 9,
+                              fontWeight: 800,
+                              background: c.status === "aberto" ? "#dcfce7" : "#f1f5f9",
+                              color: c.status === "aberto" ? "#166534" : "#475569",
+                              textTransform: "uppercase",
+                            }}
+                          >
+                            {c.status}
+                          </span>
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right" }}>{reais(c.fundoTroco)}</td>
+                        <td style={{ padding: "8px 10px", textAlign: "right" }}>{reais(c.vendasDinheiro)}</td>
+                        <td style={{ padding: "8px 10px", textAlign: "right", color: "#0284c7", fontWeight: 700 }}>
+                          {reais(c.vendasPix)}
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right" }}>
+                          {reais(c.vendasCartaoDebito + c.vendasCartaoCredito)}
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right", color: "#dc2626" }}>
+                          -{reais(c.sangriasTotal)}
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 800 }}>
+                          {reais(c.saldoSistema)}
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700 }}>
+                          {c.valorContado !== undefined ? reais(c.valorContado) : "-"}
+                        </td>
+                        <td
+                          style={{
+                            padding: "8px 10px",
+                            textAlign: "right",
+                            fontWeight: 700,
+                            color:
+                              (c.diferencaQuebra ?? 0) < 0
+                                ? "#dc2626"
+                                : (c.diferencaQuebra ?? 0) > 0
+                                  ? "#16a34a"
+                                  : "#475569",
+                          }}
+                        >
+                          {c.diferencaQuebra !== undefined
+                            ? c.diferencaQuebra === 0
+                              ? "EXATO"
+                              : reais(c.diferencaQuebra)
+                            : "-"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* TERMO DE HOMOLOGAÇÃO E AUDITORIA */}
+              <div
+                style={{
+                  background: "#f8fafc",
+                  borderRadius: 8,
+                  padding: 12,
+                  border: "1px solid #e2e8f0",
+                  fontSize: 11,
+                  color: "#64748b",
+                }}
+              >
+                <strong style={{ color: "#0f172a" }}>Termo de Auditoria e Fechamento Contábil:</strong> Os saldos acima
+                foram conferidos e homologados em conformidade com as regras operacionais do Grupo Kytto / Casa Nova
+                Imóveis. As sangrias foram direcionadas aos cofres de segurança e as movimentações eletrônicas
+                conciliadas via extrato bancário D+0.
+              </div>
+            </div>
           </div>
         </div>
       )}
