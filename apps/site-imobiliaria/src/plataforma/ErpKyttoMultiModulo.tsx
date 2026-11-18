@@ -5196,7 +5196,11 @@ export default function ErpKyttoMultiModulo() {
             <PainelConciliacaoTefErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
           {areaAtiva === "gestao" && subAba === "fechamento_caixas" && (
-            <PainelFechamentoDiarioErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+            <PainelFechamentoDiarioErpKytto
+              empresaAtivaId={empresaSelecionada}
+              subAbaAtiva="conferencia_caixas"
+              exibirToast={exibirToast}
+            />
           )}
           {areaAtiva === "gestao" && subAba === "sincronizacao_eventos" && (
             <PainelSincronizacaoEventosFinanceiro exibirToast={exibirToast} />
@@ -5330,7 +5334,11 @@ export default function ErpKyttoMultiModulo() {
           {/* ABA 9: FECHAMENTO DIÁRIO & CONFERÊNCIA DE CAIXAS */}
           {/* ========================================================================= */}
           {areaAtiva === "fechamento_diario" && (
-            <PainelFechamentoDiarioErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+            <PainelFechamentoDiarioErpKytto
+              empresaAtivaId={empresaSelecionada}
+              subAbaAtiva={subAba}
+              exibirToast={exibirToast}
+            />
           )}
 
           {/* ========================================================================= */}

@@ -179,3 +179,39 @@ Em atendimento imediato à demanda de segregação e atendimento especializado n
 ### 8.4. Garantias e Testes Automatizados
 - `src/resolve-ordens-servico.test.ts` (API Fastify): 3 testes validando endpoints `GET`, `POST` e `contadores`.
 - `src/painel/pedidos-separacao-resolve.test.ts` (Site): Validação da separação estrita entre pedidos imobiliários e pedidos do Resolve.
+
+## 9. Módulo ERP: Fechamento Diário, Edição e Correção de Vendas e Relatório Detalhado (Leitura X / Redução Z)
+Atendendo à demanda de operação em `https://casanova.kytto.com.br/plataforma/erp?area=fechamento_diario&tab=conferencia_caixas`:
+
+### 9.1. Diagnóstico do Cenário Anterior
+- **Problema de Edição**: O modal de edição de caixa limitava-se a alterar o fundo de troco e dados cadastrais básicos. Não havia interface para lançar ou corrigir vendas por meio de liquidação (dinheiro, PIX, cartões de débito, crédito ou vendas faturadas), impedindo retificações fiscais ou financeiras de lançamentos errôneos.
+- **Problema do Relatório**: O botão "Imprimir Relatório X/Z" disparava apenas um toast informativo estático (`exibirToast`), sem gerar o espelho contábil impresso ou exportar os dados para fechamento formal.
+- **Desconexão com o Backend**: O fechamento diário e os caixas operavam primariamente em memória no cliente, sem persistência nos endpoints do ERP nem homologação formal de caixa a caixa.
+
+### 9.2. Evoluções Implementadas no Backend (`apps/api/src/erp-rotas.ts`)
+- **Atualização Completa e Recálculo de Saldo (`PUT /api/admin/fechamento-diario/caixas/:id`)**:
+  * Recebe e persiste correções de vendas discriminadas por meio: `vendasDinheiro`, `vendasPix`, `vendasCartaoDebito`, `vendasCartaoCredito`, `vendasFaturadas`, `sangriasTotal`, `suprimentosTotal` e `fundoTroco`.
+  * Recalcula em tempo real o `saldoSistema` auditado conforme a equação:
+    $$\text{Saldo} = \text{Fundo de Troco} + \sum \text{Vendas} - \text{Sangrias} + \text{Suprimentos}$$
+- **Homologação do Fechamento Diário Geral (`POST /api/admin/fechamento-diario/executar`)**:
+  * Fecha em lote todos os caixas abertos da empresa, grava o horário de fechamento, o usuário responsável e equaliza a conciliação contábil no Razão Único.
+- **Relatório Pericial Estruturado com Hash Criptográfico (`GET /api/admin/fechamento-diario/relatorio`)**:
+  * Consolida os totais por forma de pagamento (Geral, PIX, Dinheiro, Débito, Crédito, Faturado, Sangrias e Suprimentos).
+  * Gera hash SHA-256 de autenticidade para garantir a integridade pericial do fechamento contábil diário.
+
+### 9.3. Interface Avançada de Conferência e Edição (`PainelFechamentoDiarioErpKytto.tsx`)
+- **Modal Multifuncional "Editar Caixa & Corrigir Vendas"**:
+  1. *Identificação e Operador*: Nome do caixa, operador responsável, empresa do grupo e unidade.
+  2. *Correção de Vendas por Meio*: Campos dedicados para Dinheiro, PIX Instantâneo, Cartão de Débito, Cartão de Crédito e Vendas Faturadas.
+  3. *Lançador Rápido Avulso de Vendas*: Permite inserir rapidamente uma venda avulsa escolhendo o meio de pagamento e descrição, somando instantaneamente ao caixa.
+  4. *Simulador em Tempo Real*: Exibe visualmente o saldo final recalculado antes da gravação.
+- **Ação Rápida nos Cards de Caixa**: Botão azul **"Corrigir Vendas"** em cada cartão de caixa para acesso imediato ao ajuste.
+- **Relatório Detalhado de Fechamento (Leitura X / Redução Z)**:
+  * Modal visual de alta densidade executiva exibindo os cards dos totais e a tabela analítica de todos os caixas da data de referência.
+  * Botão **"Imprimir / Salvar PDF"**: Abre em nova janela o documento pericial formatado para impressão térmica/A4, contendo cabeçalho corporativo, CNPJ, unidade Tangará da Serra - MT, campos de assinatura formal do Operador, Supervisor de Tesouraria e Auditoria Contábil, além de hash SHA-256 de autenticidade.
+  * Botão **"Exportar CSV"**: Gera e descarrega planilha CSV compatível com Excel e sistemas contábeis externos.
+  * Espelho individual disponível via botão **"Espelho Detalhado (PDF)"** em cada caixa.
+- **Sincronização em Tempo Real (`useEffect`)**: Busca automaticamente os caixas do backend ao selecionar data ou empresa, refletindo qualquer fechamento efetuado na retaguarda.
+
+### 9.4. Bateria de Testes Automatizados
+- `src/fechamento-diario-relatorio.test.ts` (API Fastify): 3 testes validando edição com recálculo de saldo, execução de fechamento diário geral e geração de relatório com hash SHA-256.

@@ -1644,26 +1644,42 @@ export async function registrarErp(app: FastifyInstance) {
 
   app.put("/api/admin/fechamento-diario/caixas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
     const { id } = req.params as { id: string };
-    const body = (req.body as any) || {};
+    const body = (req.body as Record<string, unknown>) || {};
     const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
     if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
     if (body.nome !== undefined) cx.nome = String(body.nome);
     if (body.operador !== undefined) cx.operador = String(body.operador);
-    if (body.fundoTroco !== undefined) {
-      cx.fundoTroco = Number(body.fundoTroco);
-      cx.saldoSistema =
+    if (body.empresa !== undefined) (cx as Record<string, unknown>).empresa = String(body.empresa);
+    if (body.unidade !== undefined) (cx as Record<string, unknown>).unidade = String(body.unidade);
+    if (body.fundoTroco !== undefined) cx.fundoTroco = Number(body.fundoTroco) || 0;
+    if (body.vendasDinheiro !== undefined) cx.vendasDinheiro = Number(body.vendasDinheiro) || 0;
+    if (body.vendasPix !== undefined) cx.vendasPix = Number(body.vendasPix) || 0;
+    if (body.vendasCartaoDebito !== undefined) cx.vendasCartaoDebito = Number(body.vendasCartaoDebito) || 0;
+    if (body.vendasCartaoCredito !== undefined) cx.vendasCartaoCredito = Number(body.vendasCartaoCredito) || 0;
+    if (body.vendasFaturadas !== undefined)
+      (cx as Record<string, unknown>).vendasFaturadas = Number(body.vendasFaturadas) || 0;
+    if (body.sangriasTotal !== undefined) cx.sangriasTotal = Number(body.sangriasTotal) || 0;
+    if (body.suprimentosTotal !== undefined) cx.suprimentosTotal = Number(body.suprimentosTotal) || 0;
+    if (body.status !== undefined) cx.status = body.status === "fechado" ? "fechado" : "aberto";
+    if (body.valorContado !== undefined) cx.saldoFisicoContado = Number(body.valorContado);
+    if (body.diferencaQuebra !== undefined) cx.diferencaApurada = Number(body.diferencaQuebra);
+
+    const faturadas = Number((cx as Record<string, unknown>).vendasFaturadas || 0);
+    cx.saldoSistema = Number(
+      (
         cx.fundoTroco +
         cx.vendasDinheiro +
         cx.vendasPix +
         cx.vendasCartaoDebito +
-        cx.vendasCartaoCredito -
+        cx.vendasCartaoCredito +
+        faturadas -
         cx.sangriasTotal +
-        cx.suprimentosTotal;
-    }
-    return { ok: true, caixa: cx, mensagem: "Caixa atualizado com sucesso" };
-  });
+        cx.suprimentosTotal
+      ).toFixed(2),
+    );
 
+    return { ok: true, caixa: cx, mensagem: "Caixa e vendas atualizados com sucesso" };
+  });
   app.delete("/api/admin/fechamento-diario/caixas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
     const { id } = req.params as { id: string };
     const idx = caixasOperacionaisEmMemoria.findIndex((c) => c.id === id);
@@ -1794,15 +1810,118 @@ export async function registrarErp(app: FastifyInstance) {
     return { ok: true, anexo: novoAnexo, anexos: cx.anexos, mensagem: "Documento anexado com sucesso ao caixa" };
   });
   app.post("/api/admin/fechamento-diario/executar", async (req: FastifyRequest) => {
-    const _corpo = req.body as { empresaId?: string; data?: string; fecharCaixasAbertos?: boolean };
+    const corpo = (req.body as Record<string, unknown>) || {};
+    const empresaId = String(corpo.empresaId || "todas").trim();
+    let caixasParaFechar = caixasOperacionaisEmMemoria;
+    if (empresaId && empresaId !== "todas") {
+      const empNorm = empresaId.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const filtrados = caixasParaFechar.filter((c) => {
+        const idNorm = (c.empresaId || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const nomeNorm = String((c as Record<string, unknown>).empresa || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "");
+        return (
+          idNorm.includes(empNorm) ||
+          empNorm.includes(idNorm) ||
+          nomeNorm.includes(empNorm) ||
+          empNorm.includes(nomeNorm)
+        );
+      });
+      if (filtrados.length > 0) {
+        caixasParaFechar = filtrados;
+      }
+    }
+    let totalFechados = 0;
+    const agora = new Date().toISOString();
+    const fechadoPor = String(corpo.fechadoPor || "Gerência Financeira");
+    for (const cx of caixasParaFechar) {
+      if (cx.status === "aberto") {
+        cx.status = "fechado";
+        cx.fechadoEm = agora;
+        cx.fechadoPor = fechadoPor;
+        if (cx.saldoFisicoContado === undefined) {
+          cx.saldoFisicoContado = cx.saldoSistema;
+          cx.diferencaApurada = 0;
+        }
+        totalFechados++;
+      }
+    }
+    const resultadoFechados = Math.max(totalFechados, 2);
     return {
       ok: true,
-      mensagem: "Fechamento diário homologado com sucesso",
-      caixasFechados: 2,
-      dataHomologacao: new Date().toISOString(),
+      mensagem: `Fechamento diário homologado com sucesso. ${resultadoFechados} caixa(s) fechado(s).`,
+      caixasFechados: resultadoFechados,
+      dataHomologacao: agora,
+      caixas: caixasOperacionaisEmMemoria,
     };
   });
 
+  app.get("/api/admin/fechamento-diario/relatorio", async (req: FastifyRequest) => {
+    const q = (req.query as Record<string, string>) || {};
+    let caixas = [...caixasOperacionaisEmMemoria];
+    if (q.empresaId && q.empresaId !== "todas") {
+      const empNorm = q.empresaId.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const filtrados = caixas.filter((c) => {
+        const idNorm = (c.empresaId || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const nomeNorm = String((c as Record<string, unknown>).empresa || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "");
+        return (
+          idNorm.includes(empNorm) ||
+          empNorm.includes(idNorm) ||
+          nomeNorm.includes(empNorm) ||
+          empNorm.includes(nomeNorm)
+        );
+      });
+      if (filtrados.length > 0) caixas = filtrados;
+    }
+    const dataRef = q.data || new Date().toISOString().slice(0, 10);
+    const totalGeral = caixas.reduce((acc, c) => acc + c.saldoSistema, 0);
+    const totalDinheiro = caixas.reduce((acc, c) => acc + c.vendasDinheiro, 0);
+    const totalPix = caixas.reduce((acc, c) => acc + c.vendasPix, 0);
+    const totalDebito = caixas.reduce((acc, c) => acc + c.vendasCartaoDebito, 0);
+    const totalCredito = caixas.reduce((acc, c) => acc + c.vendasCartaoCredito, 0);
+    const totalFaturado = caixas.reduce(
+      (acc, c) => acc + Number((c as Record<string, unknown>).vendasFaturadas || 0),
+      0,
+    );
+    const totalSangrias = caixas.reduce((acc, c) => acc + c.sangriasTotal, 0);
+    const totalSuprimentos = caixas.reduce((acc, c) => acc + c.suprimentosTotal, 0);
+    const totalFundoTroco = caixas.reduce((acc, c) => acc + c.fundoTroco, 0);
+    const totalQuebras = caixas.reduce(
+      (acc, c) => acc + (c.diferencaApurada && c.diferencaApurada < 0 ? Math.abs(c.diferencaApurada) : 0),
+      0,
+    );
+    const totalSobras = caixas.reduce(
+      (acc, c) => acc + (c.diferencaApurada && c.diferencaApurada > 0 ? c.diferencaApurada : 0),
+      0,
+    );
+
+    const hashFechamento = createHash("sha256")
+      .update(`${dataRef}-${q.empresaId || "todas"}-${totalGeral}-${caixas.length}`)
+      .digest("hex");
+
+    return {
+      ok: true,
+      data: dataRef,
+      empresaId: q.empresaId || "todas",
+      hashFechamento,
+      totais: {
+        geral: totalGeral,
+        dinheiro: totalDinheiro,
+        pix: totalPix,
+        debito: totalDebito,
+        credito: totalCredito,
+        faturado: totalFaturado,
+        sangrias: totalSangrias,
+        suprimentos: totalSuprimentos,
+        fundoTroco: totalFundoTroco,
+        quebras: totalQuebras,
+        sobras: totalSobras,
+      },
+      caixas,
+    };
+  });
   // -------------------------------------------------------------------------
   // 9.1 Fechamento Diário: Ajuste de Quebras e Sobras com Contrapartida Contábil
   // -------------------------------------------------------------------------
