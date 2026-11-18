@@ -4,7 +4,7 @@ import { type AgendamentoOsResolve, atualizarStatusWhatsappOs } from "./resolveS
 
 export interface RespostaEnvioWhatsResolve {
   sucesso: boolean;
-  status: "ENTREGUE" | "ERRO" | "NAO_ENVIADO";
+  status: "ENVIADO" | "ERRO" | "NAO_ENVIADO";
   mensagemTexto: string;
   urlWhatsAppWeb: string;
   erro?: string;
@@ -192,6 +192,7 @@ export async function dispararWhatsappConfirmacao(os: AgendamentoOsResolve): Pro
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        osId: os.id,
         telefone: numLimpo,
         clienteNome: os.clienteNome,
         numeroOs: os.numeroOs,
@@ -207,22 +208,23 @@ export async function dispararWhatsappConfirmacao(os: AgendamentoOsResolve): Pro
     });
 
     const data = await res.json().catch(() => null);
-    const dataHora = new Date().toLocaleString("pt-BR");
-    atualizarStatusWhatsappOs(os.id, "confirmacao", dataHora);
+    const sucesso = Boolean(res.ok && data?.sucesso && typeof data.envioId === "string" && data.envioId.trim());
+    if (sucesso) atualizarStatusWhatsappOs(os.id, "confirmacao", new Date().toLocaleString("pt-BR"), data.envioId);
 
     return {
-      sucesso: !!(res.ok && data?.sucesso),
-      status: res.ok && data?.sucesso ? "ENTREGUE" : "NAO_ENVIADO",
+      sucesso,
+      status: sucesso ? "ENVIADO" : "NAO_ENVIADO",
+      ...(!sucesso
+        ? { erro: data?.erro || "O canal WhatsApp não confirmou o envio. Abra o atendimento para verificar." }
+        : {}),
       mensagemTexto: mensagem,
       urlWhatsAppWeb,
     };
   } catch (_e) {
-    const dataHora = new Date().toLocaleString("pt-BR");
-    atualizarStatusWhatsappOs(os.id, "confirmacao", dataHora);
-
     return {
       sucesso: false,
       status: "NAO_ENVIADO",
+      erro: "Não foi possível confirmar o envio. Verifique o histórico no atendimento antes de tentar novamente.",
       mensagemTexto: mensagem,
       urlWhatsAppWeb,
     };
@@ -337,9 +339,12 @@ export async function dispararWhatsappLembreteMatinal(os: AgendamentoOsResolve):
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        osId: os.id,
         telefone: numLimpo,
         clienteNome: os.clienteNome,
         numeroOs: os.numeroOs,
+        protocolo: os.protocolo,
+        dataAgendada: os.dataAgendada,
         slotHorario: os.slotHorario,
         tecnicoNome: os.tecnicoAlocado?.nome,
         tecnicoVeiculo: os.tecnicoAlocado?.veiculo,
@@ -348,22 +353,23 @@ export async function dispararWhatsappLembreteMatinal(os: AgendamentoOsResolve):
     });
 
     const data = await res.json().catch(() => null);
-    const dataHora = new Date().toLocaleString("pt-BR");
-    atualizarStatusWhatsappOs(os.id, "lembrete_matinal", dataHora);
+    const sucesso = Boolean(res.ok && data?.sucesso && typeof data.envioId === "string" && data.envioId.trim());
+    if (sucesso) atualizarStatusWhatsappOs(os.id, "lembrete_matinal", new Date().toLocaleString("pt-BR"), data.envioId);
 
     return {
-      sucesso: !!(res.ok && data?.sucesso),
-      status: res.ok && data?.sucesso ? "ENTREGUE" : "NAO_ENVIADO",
+      sucesso,
+      status: sucesso ? "ENVIADO" : "NAO_ENVIADO",
+      ...(!sucesso
+        ? { erro: data?.erro || "O canal WhatsApp não confirmou o envio. Abra o atendimento para verificar." }
+        : {}),
       mensagemTexto: mensagem,
       urlWhatsAppWeb,
     };
   } catch (_e) {
-    const dataHora = new Date().toLocaleString("pt-BR");
-    atualizarStatusWhatsappOs(os.id, "lembrete_matinal", dataHora);
-
     return {
       sucesso: false,
       status: "NAO_ENVIADO",
+      erro: "Não foi possível confirmar o envio. Verifique o histórico no atendimento antes de tentar novamente.",
       mensagemTexto: mensagem,
       urlWhatsAppWeb,
     };

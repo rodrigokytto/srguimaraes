@@ -139,8 +139,10 @@ export interface AgendamentoOsResolve {
   atualizadoEm: string;
   whatsappConfirmacaoEnviado?: boolean;
   whatsappConfirmacaoDataHora?: string;
+  whatsappConfirmacaoEnvioId?: string;
   lembreteMatinalEnviado?: boolean;
   lembreteMatinalDataHora?: string;
+  lembreteMatinalEnvioId?: string;
   origemAgendamento?: "online_cliente" | "atendente_balcao";
   atendenteNome?: string;
 }
@@ -612,7 +614,25 @@ export async function sincronizarOrdensServicoComBackend(): Promise<AgendamentoO
         mapa.set(loc.id, loc);
       }
       for (const rem of data.ordens) {
-        mapa.set(rem.id, rem);
+        const local = mapa.get(rem.id);
+        // O backend legado não devolve recibos; nunca perder a prova de um envio confirmado.
+        mapa.set(rem.id, {
+          ...rem,
+          ...(local?.whatsappConfirmacaoEnvioId && !rem.whatsappConfirmacaoEnvioId
+            ? {
+                whatsappConfirmacaoEnviado: true,
+                whatsappConfirmacaoEnvioId: local.whatsappConfirmacaoEnvioId,
+                whatsappConfirmacaoDataHora: local.whatsappConfirmacaoDataHora,
+              }
+            : {}),
+          ...(local?.lembreteMatinalEnvioId && !rem.lembreteMatinalEnvioId
+            ? {
+                lembreteMatinalEnviado: true,
+                lembreteMatinalEnvioId: local.lembreteMatinalEnvioId,
+                lembreteMatinalDataHora: local.lembreteMatinalDataHora,
+              }
+            : {}),
+        });
       }
       const unificadas = Array.from(mapa.values());
       salvarOrdensServico(unificadas);
@@ -831,6 +851,7 @@ export function atualizarStatusWhatsappOs(
   osId: string,
   tipo: "confirmacao" | "lembrete_matinal",
   dataHora: string,
+  envioId?: string,
 ): AgendamentoOsResolve | null {
   const ordens = carregarOrdensServico();
   const index = ordens.findIndex((o) => o.id === osId || o.numeroOs === osId || o.protocolo === osId);
@@ -839,9 +860,11 @@ export function atualizarStatusWhatsappOs(
   if (tipo === "confirmacao") {
     os.whatsappConfirmacaoEnviado = true;
     os.whatsappConfirmacaoDataHora = dataHora;
+    if (envioId) os.whatsappConfirmacaoEnvioId = envioId;
   } else {
     os.lembreteMatinalEnviado = true;
     os.lembreteMatinalDataHora = dataHora;
+    if (envioId) os.lembreteMatinalEnvioId = envioId;
   }
   os.atualizadoEm = new Date().toISOString();
   ordens[index] = os as AgendamentoOsResolve;

@@ -18,7 +18,8 @@ import {
   carregarOrdensServico,
   sincronizarOrdensServicoComBackend,
 } from "../lib/resolveStorage";
-import { dispararWhatsappLembreteMatinal, gerarLinkWhatsApp, normalizarTelefoneWhats } from "../lib/whatsappResolve";
+import { gerarRotaAtendimentoResolve } from "../lib/whatsappFila";
+import { dispararWhatsappLembreteMatinal } from "../lib/whatsappResolve";
 
 interface PainelAgendamentosBackofficeErpKyttoProps {
   exibirToast?: (msg: string) => void;
@@ -76,9 +77,13 @@ export default function PainelAgendamentosBackofficeErpKytto({
       if (resp.sucesso) {
         if (exibirToast) exibirToast(`Lembrete matinal enviado para ${os.clienteNome}!`);
         recarregar();
+      } else if (exibirToast) {
+        exibirToast(
+          `Falha ao enviar o lembrete de ${os.clienteNome}. ${resp.erro || "Verifique o atendimento antes de tentar novamente."}`,
+        );
       }
     } catch {
-      if (exibirToast) exibirToast(`Falha ao disparar para ${os.clienteNome}`);
+      if (exibirToast) exibirToast(`Falha ao enviar o lembrete de ${os.clienteNome}. Tente novamente.`);
     }
   };
 
@@ -89,17 +94,29 @@ export default function PainelAgendamentosBackofficeErpKytto({
     }
     setEnviandoLote(true);
     let enviados = 0;
+    let falhas = 0;
+    let motivoFalha: string | undefined;
     for (const os of ordensHoje) {
       try {
-        await dispararWhatsappLembreteMatinal(os);
-        enviados++;
+        const resp = await dispararWhatsappLembreteMatinal(os);
+        if (resp.sucesso) enviados++;
+        else {
+          falhas++;
+          motivoFalha ??= resp.erro;
+        }
       } catch {
-        // ignora individual
+        falhas++;
       }
     }
     setEnviandoLote(false);
-    if (exibirToast) exibirToast(`${enviados} lembretes matinais disparados com sucesso!`);
-    recarregar();
+    if (exibirToast) {
+      exibirToast(
+        falhas > 0
+          ? `${enviados} lembrete(s) enviado(s); ${falhas} falha(s).${motivoFalha ? ` ${motivoFalha}` : ""}`
+          : `${enviados} lembretes matinais disparados com sucesso!`,
+      );
+    }
+    if (enviados > 0) recarregar();
   };
 
   const totalFaturamentoHoje = ordensHoje.reduce((acc, o) => acc + o.valorTotal, 0);
@@ -306,11 +323,6 @@ export default function PainelAgendamentosBackofficeErpKytto({
             const dataFmt = os.dataAgendada.includes("-")
               ? os.dataAgendada.split("-").reverse().join("/")
               : os.dataAgendada;
-            const telLimpo = normalizarTelefoneWhats(os.clienteTelefone);
-            const linkWhats = gerarLinkWhatsApp(
-              telLimpo,
-              `Olá, ${os.clienteNome}! Informamos sobre o seu agendamento ${os.numeroOs} com a equipe Resolve Casa Nova em Tangará da Serra.`,
-            );
 
             return (
               <div
@@ -394,7 +406,7 @@ export default function PainelAgendamentosBackofficeErpKytto({
                 {/* DIREITA: STATUS & AÇÕES */}
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "8px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                    {os.whatsappConfirmacaoEnviado && (
+                    {os.whatsappConfirmacaoEnviado && os.whatsappConfirmacaoEnvioId && (
                       <span
                         style={{
                           fontSize: "11px",
@@ -411,7 +423,7 @@ export default function PainelAgendamentosBackofficeErpKytto({
                         <CheckCircle2 size={12} /> WhatsApp Confirmado
                       </span>
                     )}
-                    {os.lembreteMatinalEnviado && (
+                    {os.lembreteMatinalEnviado && os.lembreteMatinalEnvioId && (
                       <span
                         style={{
                           fontSize: "11px",
@@ -453,9 +465,8 @@ export default function PainelAgendamentosBackofficeErpKytto({
                     </button>
 
                     <a
-                      href={linkWhats}
-                      target="_blank"
-                      rel="noreferrer"
+                      href={gerarRotaAtendimentoResolve(os.id)}
+                      aria-label={`Abrir atendimento interno de ${os.clienteNome}`}
                       style={{
                         background: "#16a34a",
                         color: "#ffffff",
@@ -470,7 +481,7 @@ export default function PainelAgendamentosBackofficeErpKytto({
                       }}
                     >
                       <MessageCircle size={13} />
-                      WhatsApp
+                      Atendimento Resolve
                     </a>
 
                     <button

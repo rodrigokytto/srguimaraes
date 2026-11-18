@@ -57,3 +57,15 @@
 - [x] Grafo corrige unidade publicada para entidade `imovel` e projeta preço de venda.
 - [x] Recomendação imobiliária explicável por sinais estruturados, com teste de ausência de dados privados.
 - [ ] Ainda pendentes: credenciais, App Review, homologação fiscal/financeira, fornecedores/caixa/laboratórios, OCR/BIM, pgvector/pg-boss, mapas/provedor, observabilidade e SBOM de produção.
+
+## Correção Resolve — lembrete e atendimento WhatsApp (18/11/2026)
+
+- [ ] O botão Lembrete Matinal deve enviar a mensagem ao cliente pelo canal WhatsApp configurado, registrar no histórico e mostrar falha real quando o provedor não confirmar o envio; não marcar como enviado em falhas.
+- [ ] O botão WhatsApp da Central de Agendamentos deve abrir o atendimento interno da Resolve, não o aplicativo/site externo, reutilizando a fila com histórico, filtros e ações de atendimento, como na referência da Barbearia Dino.
+- [x] Preservar o isolamento por empresa, autenticação e permissões, sem disparos reais durante testes; validar tipos, testes e build antes de disponibilizar a correção para revisão.
+
+O código remove o sucesso fictício do envio unitário e exige recibo real. As regressões cobrem a primeira notificação sem entrada fabricada do cliente, falha/resultado incerto, idempotência, cofre por empresa e isolamento. O botão abre a fila interna com contexto opaco da OS; a fila Resolve usa APIs persistentes para histórico de saída e atendimento manual, sem alterar as filas legadas de outras empresas. Os testes de navegador são isolados, com respostas simuladas e sem disparos reais.
+
+Homologação permanece pendente: confirmar com o responsável se a Resolve compartilha o número Casa Nova ou tem número próprio e cadastrar o vínculo explícito, sem selecionar outro canal automaticamente. A configuração consultada em produção mostrava somente Casa Nova Imóveis. Também falta ligar o recebimento autenticado WAHA do portal legado ao histórico persistente da Resolve; respostas do cliente e devolução automática à IA não foram homologadas nesse caminho. Não houve migração, alteração de configuração ou publicação em produção. Manter a revisão em rascunho enquanto essas pendências estiverem abertas.
+
+Verificação final do código, após integrar o main remoto `cdf29bb`: `pnpm verificar` passou com 44 tarefas, arquitetura sem violações, licenças conferidas e verificação de dados pessoais sem ocorrências. API: 595 testes passaram e 23 ficaram ignorados. As regressões focadas finais passaram (69 testes); E2E isolado com build do site/API passou nos seis cenários desktop/celular. Biome dos 22 arquivos de código alterados/novos não apontou erros. Isso não comprova envio/recebimento real em produção.

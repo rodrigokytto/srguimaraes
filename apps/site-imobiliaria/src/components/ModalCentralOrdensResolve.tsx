@@ -20,11 +20,8 @@ import {
 import { useMemo, useState } from "react";
 import { reais } from "../lib/formato";
 import { type AgendamentoOsResolve, carregarOrdensServico } from "../lib/resolveStorage";
-import {
-  dispararWhatsappConfirmacao,
-  dispararWhatsappLembreteMatinal,
-  gerarLinkWhatsApp,
-} from "../lib/whatsappResolve";
+import { gerarRotaAtendimentoResolve } from "../lib/whatsappFila";
+import { dispararWhatsappConfirmacao, dispararWhatsappLembreteMatinal } from "../lib/whatsappResolve";
 import CertificadoGarantiaA4Modal from "./CertificadoGarantiaA4Modal";
 import ModalCheckoutPagamentos from "./ModalCheckoutPagamentos";
 
@@ -97,18 +94,22 @@ export default function ModalCentralOrdensResolve({
   }, [ordens, dataFiltro]);
 
   const ordensDeHojeSemLembrete = useMemo(() => {
-    return ordensDeHoje.filter((os) => !os.lembreteMatinalEnviado);
+    return ordensDeHoje.filter((os) => !(os.lembreteMatinalEnviado && os.lembreteMatinalEnvioId));
   }, [ordensDeHoje]);
 
   // Disparo individual de confirmação de agendamento via WhatsApp
   const handleEnviarConfirmacao = async (os: AgendamentoOsResolve) => {
     setEnviandoWhatsId(`conf-${os.id}`);
     try {
-      const _resp = await dispararWhatsappConfirmacao(os);
-      recarregar();
-      exibirToast(`✅ WhatsApp de confirmação enviado para ${os.clienteNome} (${os.clienteTelefone})!`);
+      const resp = await dispararWhatsappConfirmacao(os);
+      if (resp.sucesso) {
+        recarregar();
+        exibirToast(`✅ WhatsApp de confirmação enviado para ${os.clienteNome}!`);
+      } else {
+        exibirToast(`⚠️ ${resp.erro || "Não foi possível confirmar o envio. Verifique o atendimento."}`);
+      }
     } catch (_e) {
-      exibirToast(`⚠️ Notificação gerada com fallback para ${os.clienteTelefone}!`);
+      exibirToast("⚠️ Não foi possível confirmar o envio. Verifique o atendimento antes de tentar novamente.");
     } finally {
       setEnviandoWhatsId(null);
     }
@@ -118,11 +119,17 @@ export default function ModalCentralOrdensResolve({
   const handleEnviarLembreteMatinal = async (os: AgendamentoOsResolve) => {
     setEnviandoWhatsId(`mat-${os.id}`);
     try {
-      const _resp = await dispararWhatsappLembreteMatinal(os);
-      recarregar();
-      exibirToast(`☀️ Lembrete matinal enviado com sucesso para ${os.clienteNome}!`);
+      const resp = await dispararWhatsappLembreteMatinal(os);
+      if (resp.sucesso) {
+        recarregar();
+        exibirToast(`☀️ Lembrete matinal enviado com sucesso para ${os.clienteNome}!`);
+      } else {
+        exibirToast(
+          `⚠️ Falha ao enviar o lembrete de ${os.clienteNome}. ${resp.erro || "Verifique o atendimento antes de tentar novamente."}`,
+        );
+      }
     } catch (_e) {
-      exibirToast(`⚠️ Lembrete matinal registrado com link direto para WhatsApp!`);
+      exibirToast(`⚠️ Falha ao enviar o lembrete de ${os.clienteNome}. Tente novamente.`);
     } finally {
       setEnviandoWhatsId(null);
     }
@@ -136,17 +143,27 @@ export default function ModalCentralOrdensResolve({
     }
     setDisparandoLote(true);
     let enviados = 0;
+    let falhas = 0;
+    let motivoFalha: string | undefined;
     for (const os of ordensDeHoje) {
       try {
-        await dispararWhatsappLembreteMatinal(os);
-        enviados++;
+        const resp = await dispararWhatsappLembreteMatinal(os);
+        if (resp.sucesso) enviados++;
+        else {
+          falhas++;
+          motivoFalha ??= resp.erro;
+        }
       } catch (_e) {
-        // continua lote
+        falhas++;
       }
     }
-    recarregar();
+    if (enviados > 0) recarregar();
     setDisparandoLote(false);
-    exibirToast(`☀️ Sucesso! ${enviados} lembrete(s) matinais enviados para os clientes de hoje.`);
+    exibirToast(
+      falhas > 0
+        ? `⚠️ ${enviados} lembrete(s) enviado(s); ${falhas} falha(s).${motivoFalha ? ` ${motivoFalha}` : ""}`
+        : `☀️ Sucesso! ${enviados} lembrete(s) matinais enviados para os clientes de hoje.`,
+    );
   };
 
   if (!aberto) return null;
@@ -640,12 +657,7 @@ export default function ModalCentralOrdensResolve({
                           </div>
                           <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3 }}>
                             <Phone size={13} color="#16a34a" />
-                            <a
-                              href={`tel:${os.clienteTelefone.replace(/\D/g, "")}`}
-                              style={{ color: "#16a34a", textDecoration: "none", fontWeight: 700 }}
-                            >
-                              {os.clienteTelefone}
-                            </a>
+                            <span style={{ color: "#16a34a", fontWeight: 700 }}>{os.clienteTelefone}</span>
                           </div>
                         </div>
 
@@ -716,7 +728,7 @@ export default function ModalCentralOrdensResolve({
                         {/* Status dos envios de WhatsApp */}
                         <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                           {/* Confirmação */}
-                          {os.whatsappConfirmacaoEnviado ? (
+                          {os.whatsappConfirmacaoEnviado && os.whatsappConfirmacaoEnvioId ? (
                             <span
                               style={{
                                 background: "#dcfce7",
@@ -758,7 +770,7 @@ export default function ModalCentralOrdensResolve({
                           )}
 
                           {/* Lembrete Matinal */}
-                          {os.lembreteMatinalEnviado ? (
+                          {os.lembreteMatinalEnviado && os.lembreteMatinalEnvioId ? (
                             <span
                               style={{
                                 background: "#fef08a",
@@ -802,14 +814,10 @@ export default function ModalCentralOrdensResolve({
 
                         {/* Botões de Ação na OS */}
                         <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                          {/* Abrir WhatsApp Direto */}
+                          {/* Abrir atendimento Resolve interno */}
                           <a
-                            href={gerarLinkWhatsApp(
-                              os.clienteTelefone,
-                              `Olá, ${os.clienteNome}! Entramos em contato da Resolve Casa Nova sobre sua Ordem de Serviço ${os.numeroOs} (Protocolo: ${os.protocolo}).`,
-                            )}
-                            target="_blank"
-                            rel="noreferrer"
+                            href={gerarRotaAtendimentoResolve(os.id)}
+                            aria-label={`Abrir atendimento interno de ${os.clienteNome}`}
                             style={{
                               background: "#16a34a",
                               color: "#ffffff",
@@ -823,7 +831,7 @@ export default function ModalCentralOrdensResolve({
                               gap: "4px",
                             }}
                           >
-                            <MessageCircle size={13} /> Conversar
+                            <MessageCircle size={13} /> Atendimento Resolve
                           </a>
 
                           {/* Pagar Online / Checkout */}

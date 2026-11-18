@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, randomUUID } from "node:crypto";
 import type { Duplex } from "node:stream";
 import type { RepositorioRegistros } from "@plataforma/db";
+import { WahaCliente } from "@plataforma/mod-canais";
 import {
   type AcaoWaha,
   type AlertaEquipeRegistrado,
@@ -248,6 +249,41 @@ export function criarServicoAvisos(c: {
       if (doServidor && (!reg.waha || reg.waha.url === doServidor.url)) config.waha = { ...doServidor };
     }
     return { config, origem: "plataforma", reg, regras: normalizarRegras(reg.regrasAlertas) };
+  }
+
+  /**
+   * Envia texto para um cliente usando o WAHA configurado pela empresa.
+   * O cofre é resolvido aqui; nenhum endpoint recebe sessão, chave ou número oficial.
+   */
+  async function enviarWhatsAppCliente(
+    tenant: string,
+    empresa: string,
+    destinatario: string,
+    texto: string,
+  ): Promise<{ ok: true; wamid: string } | { ok: false; erro: string; incerto?: boolean }> {
+    const { config } = await configEfetiva(tenant, empresa);
+    // `ligado` controla os avisos automáticos à equipe, não o atendimento manual ao cliente.
+    // A autorização do envio ao cliente vem do canal ativo e da permissão de atendimento.
+    if (!config.waha) throw Error("Configure o WAHA da empresa antes de enviar mensagens.");
+    const numero = String(destinatario || "").replace(/\D/g, "");
+    if (!/^55\d{10,11}$/.test(numero)) throw Error("Telefone do cliente inválido para WhatsApp.");
+    if (!String(texto || "").trim()) throw Error("Mensagem vazia não pode ser enviada.");
+
+    const cliente = new WahaCliente(
+      {
+        baseUrl: config.waha.url,
+        apiKey: config.waha.chave,
+        sessaoPadrao: config.waha.sessao,
+      },
+      requisitar,
+    );
+    const resposta = await cliente.enviarTexto(numero, texto, config.waha.sessao);
+    if (resposta.ok && resposta.wamid) return { ok: true, wamid: resposta.wamid };
+    return {
+      ok: false,
+      incerto: resposta.incerto,
+      erro: resposta.erro || "O WAHA recusou o envio.",
+    };
   }
 
   async function visao(tenant: string, empresa: string): Promise<VisaoAvisos> {
@@ -1035,6 +1071,6 @@ export function criarServicoAvisos(c: {
     listarPedidosLgpd,
     registrarPedidoLgpd,
   };
-  return { servico, notificador, emailTransacional, alertas };
+  return { servico, notificador, emailTransacional, alertas, enviarWhatsAppCliente };
 }
 export type ServicoAvisosEquipe = ReturnType<typeof criarServicoAvisos>;

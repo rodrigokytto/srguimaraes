@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import zlib from "node:zlib";
+
 /**
  * Rotas HTTP Fastify para o ERP Integrado Master e ERP Financeiro Razão Único.
  */
 
+import type { Canal, Conversa } from "@plataforma/mod-canais";
 import {
   calcularDRE,
   calcularFluxoCaixa,
@@ -21,6 +23,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { casitoBrain } from "../../../packages/mod-canais/src/casito-brain-orchestrator.ts";
 import { orquestradorServidores } from "../../../packages/mod-canais/src/orquestrador-servidores-whats.ts";
 import { servicoCuponsErpKytto } from "./erp-cupons-servico.ts";
+import { type ResolveAtendimentoDependencias, registrarResolveAtendimento } from "./erp-resolve-atendimento.ts";
 import { servicoErpMasterCompleto } from "./erp-servico.ts";
 
 // Tabela CRC32 padrao IEEE 802.3
@@ -501,12 +504,14 @@ const malotesTesourariaMemoria = [
  */
 export async function registrarErpProtegido(
   app: FastifyInstance,
-  sessao: (autorizacao: string | undefined) => Promise<{ permissoes: string[] } | null>,
+  sessao: (autorizacao: string | undefined) => Promise<ErpSessao | null>,
+  dependencias: DependenciasErp = {},
 ) {
   await app.register(async (r) => {
     r.addHook("onRequest", async (req, reply) => {
       const s = await sessao(req.headers.authorization);
       if (!s) return reply.code(401).send({ erro: "Entre no painel da equipe." });
+      (req as ErpRequest).erpSessao = s;
       const certificado = /\/api\/erp\/fiscal\/certificados(\/|$)/.test(req.url.split("?")[0] ?? "");
       if (certificado && req.method !== "GET" && !s.permissoes.includes("acesso.gerenciar"))
         return reply.code(403).send({ erro: "Somente administrador gerencia certificado digital." });
@@ -515,9 +520,136 @@ export async function registrarErpProtegido(
         const semIntegracao = ROTAS_ERP_SEM_INTEGRACAO.find((x) => x.metodo === req.method && x.rota.test(caminho));
         if (semIntegracao) return reply.code(501).send({ erro: semIntegracao.mensagem });
       }
+      if (/^\/api\/erp\/resolve\/whatsapp\/enviar-(confirmacao|lembrete-matinal)$/.test(caminho))
+        if (!s.permissoes.includes("canais.atender") && !s.permissoes.includes("*"))
+          return reply.code(403).send({ erro: "A permissão canais.atender é necessária para enviar ao cliente." });
     });
-    await registrarErp(r);
+    await registrarErp(r, dependencias);
   });
+}
+
+type ErpSessao = { tenantId?: string; usuarioId?: string; permissoes: string[] };
+type ErpRequest = FastifyRequest & { erpSessao?: ErpSessao };
+type DependenciasErp = ResolveAtendimentoDependencias;
+
+class ErroEnvioResolve extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ErroEnvioResolve";
+  }
+}
+
+function textoResolve(body: Record<string, unknown>, campo: string, obrigatorio = true, limite = 240): string {
+  const valor = String(body[campo] ?? "")
+    .trim()
+    .replace(/\p{Cc}/gu, " ");
+  if (obrigatorio && !valor) throw new ErroEnvioResolve(400, `Informe ${campo}.`);
+  if (valor.length > limite) throw new ErroEnvioResolve(400, `${campo} excede o tamanho permitido.`);
+  return valor;
+}
+
+function telefoneResolve(valor: unknown): string {
+  let numero = String(valor ?? "").replace(/\D/g, "");
+  if (numero.startsWith("0")) numero = numero.slice(1);
+  if (numero.length === 10 || numero.length === 11) numero = `55${numero}`;
+  if (!/^55\d{10,11}$/.test(numero))
+    throw new ErroEnvioResolve(400, "Número de telefone WhatsApp com DDD e DDI válido é obrigatório.");
+  return numero;
+}
+
+function dataResolve(valor: unknown): string {
+  const data = String(valor ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data))
+    throw new ErroEnvioResolve(400, "Informe a dataAgendada no formato AAAA-MM-DD.");
+  const [ano, mes, dia] = data.split("-").map(Number);
+  const calendario = new Date(Date.UTC(ano!, mes! - 1, dia!));
+  if (calendario.getUTCFullYear() !== ano || calendario.getUTCMonth() !== mes! - 1 || calendario.getUTCDate() !== dia)
+    throw new ErroEnvioResolve(400, "A dataAgendada não é válida.");
+  return data;
+}
+
+function protocoloResolve(valor: unknown): string {
+  const protocolo = textoResolve({ protocolo: valor }, "protocolo", true, 80);
+  if (!/^[\p{L}\p{N}][\p{L}\p{N}._/-]{2,79}$/u.test(protocolo))
+    throw new ErroEnvioResolve(400, "O protocolo contém caracteres inválidos.");
+  return protocolo;
+}
+
+function canalResolve(canal: Canal): boolean {
+  return canal.ativo && /resolve/i.test(`${canal.empresaNome} ${canal.nome} ${canal.siteChave ?? ""}`);
+}
+
+async function resolverConversaResolve(
+  dependencias: DependenciasErp,
+  tenant: string,
+  body: Record<string, unknown>,
+  telefone: string,
+  autor: string,
+): Promise<{ conversa: Conversa; empresaId: string }> {
+  if (!dependencias.canais) throw new ErroEnvioResolve(503, "Atendimento WhatsApp oficial indisponível.");
+  let canais: Canal[];
+  try {
+    canais = await dependencias.canais.servico.listarCanais(tenant);
+  } catch {
+    throw new ErroEnvioResolve(503, "Não foi possível consultar os canais oficiais da empresa.");
+  }
+  const canaisResolve = canais.filter(canalResolve);
+  if (!canaisResolve.length) throw new ErroEnvioResolve(503, "Canal WhatsApp oficial da Resolve não configurado.");
+  const canalInformado = String(body.canalId ?? "").trim();
+  const canaisSelecionaveis = canalInformado
+    ? canaisResolve.filter((canal) => canal.id === canalInformado)
+    : canaisResolve;
+  if (canalInformado && !canaisSelecionaveis.length)
+    throw new ErroEnvioResolve(403, "O canal informado não pertence ao escopo Resolve deste tenant.");
+  const empresasResolve = new Set(canaisSelecionaveis.map((canal) => canal.empresaId));
+  const empresaInformada = String(body.empresaId ?? "").trim();
+  if (empresaInformada && !empresasResolve.has(empresaInformada))
+    throw new ErroEnvioResolve(403, "A empresa informada não pertence ao escopo Resolve deste tenant.");
+
+  const conversaId = String(body.conversaId ?? "").trim();
+  let conversa: Conversa | null = null;
+  if (conversaId) {
+    conversa = await dependencias.canais.servico.conversa(tenant, conversaId);
+    if (
+      !conversa ||
+      !empresasResolve.has(conversa.empresaId) ||
+      !canaisSelecionaveis.some((c) => c.id === conversa?.canalId)
+    )
+      throw new ErroEnvioResolve(404, "Conversa Resolve não encontrada neste tenant.");
+    if (telefoneResolve(conversa.telefone) !== telefone)
+      throw new ErroEnvioResolve(409, "O telefone não corresponde à conversa Resolve informada.");
+  } else {
+    const conversas = await dependencias.canais.servico.listarConversas(tenant, { estado: "abertas" }, null);
+    const candidatas = conversas.filter(
+      (item) =>
+        empresasResolve.has(item.empresaId) &&
+        canaisSelecionaveis.some((canal) => canal.id === item.canalId) &&
+        (!empresaInformada || item.empresaId === empresaInformada) &&
+        telefoneResolve(item.telefone) === telefone,
+    );
+    if (candidatas.length > 1) throw new ErroEnvioResolve(409, "Mais de uma conversa Resolve corresponde ao telefone.");
+    conversa = candidatas[0] ?? null;
+    if (!conversa) {
+      const canaisDaEmpresa = canaisSelecionaveis.filter(
+        (canal) => !empresaInformada || canal.empresaId === empresaInformada,
+      );
+      if (canaisDaEmpresa.length !== 1)
+        throw new ErroEnvioResolve(409, "Configure ou informe exatamente um canal Resolve para iniciar este contato.");
+      const canal = canaisDaEmpresa[0]!;
+      const criado = await dependencias.canais.servico.criarContato(tenant, canal, {
+        telefone,
+        nomePerfil: String(body.clienteNome ?? "").trim() || null,
+        estadoInicial: "em_atendimento",
+        autor,
+        responsavelId: autor,
+      });
+      conversa = criado.conversa;
+    }
+  }
+  return { conversa, empresaId: conversa.empresaId };
 }
 
 /**
@@ -534,11 +666,6 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
     metodo: "POST",
     rota: /^\/api\/admin\/erp\/mde\/manifestar$/,
     mensagem: "Manifestação do destinatário não está integrada à SEFAZ.",
-  },
-  {
-    metodo: "POST",
-    rota: /^\/api\/erp\/resolve\/whatsapp\/enviar-(confirmacao|lembrete-matinal)$/,
-    mensagem: "Envio por WhatsApp não está ligado a este módulo: confirme pelo atendimento.",
   },
   {
     metodo: "POST",
@@ -623,7 +750,8 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
   },
 ];
 
-export async function registrarErp(app: FastifyInstance) {
+export async function registrarErp(app: FastifyInstance, dependencias: DependenciasErp = {}) {
+  await registrarResolveAtendimento(app, dependencias);
   // -------------------------------------------------------------------------
   // Módulos Agro, Holding e Canhotos
   // -------------------------------------------------------------------------
@@ -7902,85 +8030,128 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  app.post("/api/erp/resolve/whatsapp/enviar-confirmacao", async (req, reply) => {
-    const body = (req.body as any) || {};
-    const telefone = String(body.telefone || "").replace(/\D/g, "");
-    if (!telefone || telefone.length < 10) {
-      reply.status(400);
-      return { sucesso: false, erro: "Número de telefone WhatsApp com DDD é obrigatório." };
+  const enviarNotificacaoResolve = async (
+    req: FastifyRequest,
+    reply: FastifyReply,
+    tipo: "confirmacao" | "lembrete_matinal",
+  ) => {
+    const body = ((req.body as Record<string, unknown> | null) ?? {}) as Record<string, unknown>;
+    const sessao = (req as ErpRequest).erpSessao;
+    try {
+      if (!sessao?.tenantId || !sessao.usuarioId)
+        throw new ErroEnvioResolve(403, "Sessão sem tenant operacional para o atendimento.");
+      const tenantId = sessao.tenantId;
+      const usuarioId = sessao.usuarioId;
+      if (!dependencias.canais || !dependencias.avisosEquipe)
+        throw new ErroEnvioResolve(503, "Integração oficial de atendimento não está disponível.");
+      const telefone = telefoneResolve(body.telefone);
+      const clienteNome = textoResolve(body, "clienteNome");
+      const numeroOs = textoResolve(body, "numeroOs", true, 80);
+      const protocolo = protocoloResolve(body.protocolo);
+      const dataAgendada = dataResolve(body.dataAgendada);
+      const slotHorario = textoResolve(body, "slotHorario");
+      const tecnicoNome = textoResolve(body, "tecnicoNome", false) || "equipe técnica Resolve";
+      const tecnicoVeiculo = textoResolve(body, "tecnicoVeiculo", false) || "veículo da equipe Resolve";
+      const endereco = textoResolve(body, "endereco");
+      const dataFormatada = dataAgendada.split("-").reverse().join("/");
+      const servicos = Array.isArray(body.servicos)
+        ? body.servicos
+            .map((servico) => {
+              const item = typeof servico === "object" && servico !== null ? (servico as Record<string, unknown>) : {};
+              const titulo = String(item.titulo ?? servico ?? "")
+                .trim()
+                .replace(/\p{Cc}/gu, " ");
+              return titulo ? `• ${titulo.slice(0, 160)}` : "";
+            })
+            .filter(Boolean)
+            .join("\n")
+        : "";
+      const valorTotal = Number(body.valorTotal ?? 0);
+      if (!Number.isFinite(valorTotal) || valorTotal < 0) throw new ErroEnvioResolve(400, "valorTotal inválido.");
+      const { conversa, empresaId } = await resolverConversaResolve(dependencias, tenantId, body, telefone, usuarioId);
+
+      const mensagem =
+        tipo === "confirmacao"
+          ? `*RESOLVE CASA NOVA · AGENDAMENTO CONFIRMADO* 🛠️\n\n` +
+            `Olá, *${clienteNome}*! Seu agendamento foi registrado no sistema oficial.\n\n` +
+            `📋 *OS:* ${numeroOs}\n` +
+            `🔖 *Protocolo:* ${protocolo}\n` +
+            `📅 *Data do Atendimento:* ${dataFormatada}\n` +
+            `⏰ *Horário:* ${slotHorario}\n` +
+            `📍 *Endereço:* ${endereco}\n\n` +
+            (servicos ? `🔧 *Serviços Solicitados:*\n${servicos}\n\n` : "") +
+            `👨‍🔧 *Técnico Especialista:* ${tecnicoNome}\n` +
+            `🚗 *Viatura:* ${tecnicoVeiculo}\n` +
+            `💰 *Valor Total do Chamado:* R$ ${valorTotal.toFixed(2)}\n\n` +
+            `Para dúvidas ou reagendamento, responda esta mensagem.`
+          : `*BOM DIA! LEMBRETE DE ATENDIMENTO* ☀️🛠️\n\n` +
+            `Olá, *${clienteNome}*! A equipe da *Resolve Casa Nova* confirma seu atendimento para *${dataFormatada}*:\n\n` +
+            `📋 *OS:* ${numeroOs}\n` +
+            `🔖 *Protocolo:* ${protocolo}\n` +
+            `⏰ *Previsão de Chegada:* ${slotHorario}\n` +
+            `📍 *Local:* ${endereco}\n` +
+            `👨‍🔧 *Técnico:* ${tecnicoNome}\n` +
+            `🚗 *Viatura:* ${tecnicoVeiculo}\n\n` +
+            `Pedimos que um responsável maior de 18 anos esteja no local para receber o técnico.\n\n` +
+            `👉 *Responda com 1 para CONFIRMAR a presença* ou avise caso precise ajustar o horário.`;
+
+      const osId = textoResolve(body, "osId", false, 160);
+      const chave = `resolve:${tipo}:${osId || numeroOs}:${dataAgendada}:${protocolo}:${conversa.id}`;
+      const envio = await dependencias.canais.servico.enviarTextoPersistido(
+        tenantId,
+        {
+          conversaId: conversa.id,
+          chave,
+          texto: mensagem,
+          autor: usuarioId,
+          permitirForaJanela: true,
+        },
+        ({ telefone: destino, texto }) =>
+          dependencias.avisosEquipe!.enviarWhatsAppCliente(tenantId, empresaId, destino, texto),
+      );
+
+      const envioId = envio.wamid;
+      if (!["enviado", "entregue", "lido"].includes(envio.estado) || typeof envioId !== "string" || !envioId.trim()) {
+        reply.code(502);
+        return {
+          sucesso: false,
+          status: "NAO_ENVIADO",
+          erro: envio.resultadoIncerto
+            ? "O provedor não confirmou o envio; não reenvie sem conciliar o histórico."
+            : envio.ultimoErro || "O provedor não confirmou o envio.",
+          registroEnvioId: envio.id,
+          conversaId: conversa.id,
+          mensagemTexto: mensagem,
+        };
+      }
+      return {
+        sucesso: true,
+        status: "ENVIADO",
+        statusProvedor: envio.estado === "lido" ? "read" : envio.estado === "entregue" ? "delivered" : "accepted",
+        envioId,
+        registroEnvioId: envio.id,
+        conversaId: conversa.id,
+        mensagemTexto: mensagem,
+      };
+    } catch (erro) {
+      const status = erro instanceof ErroEnvioResolve ? erro.status : 503;
+      reply.code(status);
+      return {
+        sucesso: false,
+        status: "NAO_ENVIADO",
+        erro:
+          erro instanceof ErroEnvioResolve ? erro.message : "Não foi possível enviar a mensagem pelo canal oficial.",
+      };
     }
+  };
 
-    const clienteNome = String(body.clienteNome || "Cliente").trim();
-    const numeroOs = String(body.numeroOs || "OS-2026-000");
-    const protocolo = String(body.protocolo || "RES-2026-000");
-    const dataAgendada = String(body.dataAgendada || "");
-    const slotHorario = String(body.slotHorario || "");
-    const tecnicoNome = String(body.tecnicoNome || "Técnico Especialista");
-    const tecnicoVeiculo = String(body.tecnicoVeiculo || "Viatura Oficial");
-    const endereco = String(body.endereco || "Tangará da Serra - MT");
-    const valorTotal = Number(body.valorTotal || 0);
-    const servicos = Array.isArray(body.servicos) ? body.servicos.map((s: any) => `• ${s.titulo || s}`).join("\n") : "";
-    const dataFormatada = dataAgendada.includes("-") ? dataAgendada.split("-").reverse().join("/") : dataAgendada;
+  app.post("/api/erp/resolve/whatsapp/enviar-confirmacao", async (req, reply) =>
+    enviarNotificacaoResolve(req, reply, "confirmacao"),
+  );
 
-    const mensagem =
-      `*RESOLVE CASA NOVA · AGENDAMENTO CONFIRMADO* 🛠️\n\n` +
-      `Olá, *${clienteNome}*! Seu agendamento foi registrado com sucesso em nosso sistema oficial.\n\n` +
-      `📋 *OS:* ${numeroOs}\n` +
-      `🔖 *Protocolo:* ${protocolo}\n` +
-      `📅 *Data do Atendimento:* ${dataFormatada}\n` +
-      `⏰ *Horário:* ${slotHorario}\n` +
-      `📍 *Endereço:* ${endereco}\n\n` +
-      (servicos ? `🔧 *Serviços Solicitados:*\n${servicos}\n\n` : "") +
-      `👨‍🔧 *Técnico Especialista:* ${tecnicoNome}\n` +
-      `🚗 *Viatura:* ${tecnicoVeiculo}\n` +
-      `💰 *Valor Total do Chamado:* R$ ${valorTotal.toFixed(2)}\n\n` +
-      `🛡️ *Garantia Formal de 90 Dias* emitida com Laudo Técnico e Nota Fiscal.\n` +
-      `📲 Pela manhã do dia agendado, você receberá um WhatsApp confirmando a rota da viatura.\n\n` +
-      `Para dúvidas ou reagendamento, responda esta mensagem ou ligue (65) 3326-0000.`;
-
-    return {
-      sucesso: true,
-      envioId: `wpp-res-${Date.now()}`,
-      status: "ENTREGUE",
-      mensagemTexto: mensagem,
-      telefoneFormatado: telefone,
-    };
-  });
-
-  app.post("/api/erp/resolve/whatsapp/enviar-lembrete-matinal", async (req, reply) => {
-    const body = (req.body as any) || {};
-    const telefone = String(body.telefone || "").replace(/\D/g, "");
-    if (!telefone || telefone.length < 10) {
-      reply.status(400);
-      return { sucesso: false, erro: "Número de telefone WhatsApp com DDD é obrigatório." };
-    }
-
-    const clienteNome = String(body.clienteNome || "Cliente").trim();
-    const numeroOs = String(body.numeroOs || "OS-2026-000");
-    const slotHorario = String(body.slotHorario || "horário comercial");
-    const tecnicoNome = String(body.tecnicoNome || "Técnico Especialista");
-    const tecnicoVeiculo = String(body.tecnicoVeiculo || "Viatura Oficial");
-    const endereco = String(body.endereco || "seu endereço");
-
-    const mensagem =
-      `*BOM DIA! LEMBRETE DE ATENDIMENTO HOJE* ☀️🛠️\n\n` +
-      `Olá, *${clienteNome}*! A equipe da *Resolve Casa Nova* confirma que seu atendimento está programado para *HOJE*:\n\n` +
-      `📋 *OS:* ${numeroOs}\n` +
-      `⏰ *Previsão de Chegada:* ${slotHorario}\n` +
-      `📍 *Local:* ${endereco}\n` +
-      `👨‍🔧 *Técnico:* ${tecnicoNome}\n` +
-      `🚗 *Viatura:* ${tecnicoVeiculo}\n\n` +
-      `Pedimos que um responsável maior de 18 anos esteja no local para receber o técnico.\\n\\n` +
-      `👉 *Responda com 1 para CONFIRMAR a presença* ou responda caso precise ajustar o horário!`;
-
-    return {
-      sucesso: true,
-      envioId: `wpp-matinal-${Date.now()}`,
-      status: "ENTREGUE",
-      mensagemTexto: mensagem,
-      telefoneFormatado: telefone,
-    };
-  });
+  app.post("/api/erp/resolve/whatsapp/enviar-lembrete-matinal", async (req, reply) =>
+    enviarNotificacaoResolve(req, reply, "lembrete_matinal"),
+  );
 
   // DISPARO DE WHATSAPP MULTI-DESTINATÁRIOS (Cliente, Prestador de Serviço, Central TGA e Almoxarifado)
   app.post("/api/erp/resolve/whatsapp/enviar-confirmacao-multiplos", async (req, _reply) => {

@@ -236,6 +236,64 @@ export class ServicoCanais {
     });
   }
 
+  /**
+   * Abre um contato iniciado pela equipe sem fabricar recebimento do cliente.
+   * A chave conversa_aberta é a única fonte de verdade para não abrir duas conversas
+   * do mesmo telefone no mesmo canal; a primeira mensagem, se houver, é gravada pelo
+   * fluxo de saída depois desta transação.
+   */
+  async criarContato(
+    t: string,
+    canal: Canal,
+    entrada: {
+      telefone: string;
+      nomePerfil?: string | null;
+      pessoaId?: string | null;
+      estadoInicial?: EstadoConversa;
+      autor?: string;
+      responsavelId?: string | null;
+    },
+  ): Promise<{ conversa: Conversa; nova: boolean }> {
+    const waId = entrada.telefone.replace(/\D/g, "");
+    if (!waId) throw new ErroCanais("BAD_REQUEST", "Telefone do contato é obrigatório.");
+    return this.repo.transacao(t, async (tx) => {
+      const chave = `${canal.id}|${waId}`;
+      const aberta = await tx.obter<{ conversaId: string | null }>(T.aberta, chave);
+      if (aberta?.conversaId) {
+        const existente = await tx.obter<Conversa>(T.conversa, aberta.conversaId);
+        if (existente && existente.estado !== "encerrada") return { conversa: existente, nova: false };
+      }
+
+      const agora = this.iso();
+      const autor = entrada.autor ?? "equipe";
+      const conversa: Conversa = {
+        id: randomUUID(),
+        protocolo: await this.proximoProtocolo(tx),
+        canalId: canal.id,
+        empresaId: canal.empresaId,
+        telefone: paraE164(waId),
+        waId,
+        nomePerfil: entrada.nomePerfil ?? null,
+        pessoaId: entrada.pessoaId ?? null,
+        estado: entrada.estadoInicial ?? "em_atendimento",
+        responsavelId: entrada.responsavelId ?? null,
+        motivoFila: null,
+        abertaEm: agora,
+        primeiraRespostaEm: null,
+        ultimaEntradaEm: null,
+        ultimaMensagemEm: agora,
+        encerradaEm: null,
+        totalMensagens: 0,
+        naoLidas: 0,
+        historico: [{ em: agora, acao: "aberta", autor }],
+        ...(canal.exemplo ? { exemplo: true } : {}),
+      };
+      await tx.salvar(T.aberta, chave, canal.empresaId, { conversaId: conversa.id });
+      await this.gravar(tx, conversa);
+      return { conversa, nova: true };
+    });
+  }
+
   /** Completa a mensagem com a transcrição do áudio (feita fora da transação). */
   async anotarTranscricao(t: string, conversaId: string, mensagemId: string, texto: string, sensivel: "saude" | null) {
     await this.repo.transacao(t, async (tx) => {
@@ -471,7 +529,15 @@ export class ServicoCanais {
    */
   async enfileirar(
     t: string,
-    e: { conversaId: string; chave: string; conteudo: ConteudoEnvio; autor: string; ativo: boolean },
+    e: {
+      conversaId: string;
+      chave: string;
+      conteudo: ConteudoEnvio;
+      autor: string;
+      ativo: boolean;
+      /** WAHA oficial aceita lembretes de atendimento fora da janela da Meta. */
+      permitirTextoForaJanela?: boolean;
+    },
   ): Promise<{ envio: Envio; novo: boolean }> {
     return this.repo.transacao(t, async (tx) => {
       const existente = await tx.obter<{ envioId: string }>(T.envioChave, e.chave);
@@ -503,7 +569,7 @@ export class ServicoCanais {
       let texto: string;
       let template: Envio["template"] = null;
       if (e.conteudo.tipo === "texto") {
-        if (!janelaAberta(c.ultimaEntradaEm, this.agora()))
+        if (!e.permitirTextoForaJanela && !janelaAberta(c.ultimaEntradaEm, this.agora()))
           throw new ErroCanais(
             "PRECONDITION_FAILED",
             "Fora da janela de 24 h desde a última mensagem do cliente: só é possível enviar template aprovado.",
@@ -577,6 +643,75 @@ export class ServicoCanais {
       await tx.salvar(T.envioChave, e.chave, null, { envioId: id });
       return { envio, novo: true };
     });
+  }
+
+  /**
+   * Registra, despacha e conclui um texto pelo provedor oficial do canal.
+   * A mensagem entra no histórico antes da rede; resultado incerto nunca vira sucesso.
+   */
+  async enviarTextoPersistido(
+    t: string,
+    e: {
+      conversaId: string;
+      chave: string;
+      texto: string;
+      autor: string;
+      permitirForaJanela?: boolean;
+    },
+    despachar: (entrada: {
+      telefone: string;
+      texto: string;
+    }) => Promise<{ ok: true; wamid: string } | { ok: false; erro: string; incerto?: boolean }>,
+  ): Promise<Envio> {
+    const criado = await this.enfileirar(t, {
+      conversaId: e.conversaId,
+      chave: e.chave,
+      conteudo: { tipo: "texto", texto: e.texto },
+      autor: e.autor,
+      ativo: false,
+      permitirTextoForaJanela: e.permitirForaJanela,
+    });
+    const mensagemGravada = await this.repo.transacao(t, (tx) =>
+      tx.obter<Mensagem>(T.msg(criado.envio.conversaId), criado.envio.mensagemId),
+    );
+    if (criado.envio.conversaId !== e.conversaId || !mensagemGravada || mensagemGravada.texto !== e.texto)
+      throw new ErroCanais("CONFLICT", "A chave de envio já pertence a outra conversa ou conteúdo.");
+    const [reservado] = await this.reservar(t, 1, criado.envio.id);
+    if (!reservado) {
+      const existente = (await this.listarEnvios(t)).find((x) => x.id === criado.envio.id);
+      if (existente) return existente;
+      throw new ErroCanais("CONFLICT", "Envio não está disponível para despacho.");
+    }
+
+    await this.marcarIncerto(t, reservado.envio.id);
+    let resultado: { ok: true; wamid: string } | { ok: false; retentavel: boolean; erro: string; incerto?: boolean };
+    try {
+      const resposta = await despachar({
+        telefone: reservado.conversa.telefone,
+        texto: reservado.mensagem.texto ?? "",
+      });
+      const wamid = "wamid" in resposta && typeof resposta.wamid === "string" ? resposta.wamid.trim() : "";
+      if (resposta.ok && wamid) resultado = { ok: true, wamid };
+      else
+        resultado = {
+          ok: false,
+          retentavel: false,
+          // Um provider que diz ok sem identificador não confirmou o envio:
+          // conservar a mensagem e exigir conciliação antes de qualquer reenvio.
+          incerto: resposta.ok ? true : resposta.incerto === true,
+          erro: resposta.ok
+            ? "O provedor não devolveu identificador do envio."
+            : resposta.erro || "O provedor recusou o envio.",
+        };
+    } catch {
+      resultado = {
+        ok: false,
+        retentavel: false,
+        incerto: true,
+        erro: "Resultado do envio incerto: concilie com o provedor antes de reenviar.",
+      };
+    }
+    return this.concluir(t, reservado.envio.id, resultado);
   }
 
   /** Reserva pendentes. Processamento interrompido exige conciliação: não reenviar às cegas. */

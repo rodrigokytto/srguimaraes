@@ -44,6 +44,7 @@ export interface EnvioRespostaWaha {
   wamid?: string;
   chatId: string;
   erro?: string;
+  incerto?: boolean;
 }
 
 const PADRAO_SESSAO = /^[A-Za-z0-9][A-Za-z0-9_-]{1,119}$/;
@@ -51,8 +52,10 @@ const _MAX_MEDIA_BYTES = 15 * 1024 * 1024;
 
 export class WahaCliente {
   private config: ConfigWaha;
+  private requisitar: typeof fetch;
 
-  constructor(config?: Partial<ConfigWaha>) {
+  constructor(config?: Partial<ConfigWaha>, requisitar: typeof fetch = fetch) {
+    this.requisitar = requisitar;
     this.config = {
       baseUrl: (
         config?.baseUrl ||
@@ -104,7 +107,7 @@ export class WahaCliente {
       ...((opcoes.headers as Record<string, string>) || {}),
     };
 
-    return fetch(url, {
+    return this.requisitar(url, {
       ...opcoes,
       headers,
       signal: opcoes.signal || AbortSignal.timeout(15_000),
@@ -276,13 +279,36 @@ export class WahaCliente {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ session: s, chatId, text: msg }),
       });
-      const data = (await res.json()) as { id?: string; error?: string; message?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        id?: unknown;
+        _serialized?: unknown;
+        key?: { id?: unknown };
+        error?: string;
+        message?: string;
+      };
       if (res.ok) {
-        return { ok: true, wamid: data.id || `waha_${Date.now()}`, chatId };
+        const idObjeto =
+          data.id && typeof data.id === "object" ? (data.id as { id?: unknown; _serialized?: unknown }) : undefined;
+        const wamid = [data.id, idObjeto?._serialized, idObjeto?.id, data._serialized, data.key?.id]
+          .find((id): id is string => typeof id === "string" && id.trim().length > 0)
+          ?.trim();
+        if (!wamid)
+          return {
+            ok: false,
+            chatId,
+            incerto: true,
+            erro: "O WAHA aceitou o envio, mas não devolveu o identificador da mensagem para conciliação.",
+          };
+        return { ok: true, wamid, chatId };
       }
       return { ok: false, chatId, erro: data.error || data.message || `Erro HTTP ${res.status}` };
     } catch (e) {
-      return { ok: false, chatId, erro: e instanceof Error ? e.message : "Erro ao enviar texto." };
+      return {
+        ok: false,
+        chatId,
+        incerto: true,
+        erro: e instanceof Error ? e.message : "Erro ao enviar texto.",
+      };
     }
   }
 

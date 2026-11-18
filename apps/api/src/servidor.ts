@@ -647,7 +647,7 @@ await registrarImoveisMidia(app, {
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
 });
-await registrarErpProtegido(app, sessaoVigente);
+await registrarErpProtegido(app, sessaoVigente, { canais, avisosEquipe: avisosEquipe });
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);

@@ -1,13 +1,23 @@
 import { Bell, BellOff, Plus, RefreshCw, Send, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
+import { carregarOrdensServico } from "../lib/resolveStorage";
+import { normalizarTelefoneWhats } from "../lib/whatsappResolve";
 import "./whatsapp-fila.css";
 
 interface ConversaApi {
   id: string;
+  osId?: string;
+  empresa?: string;
   clienteNome?: string;
+  nome?: string;
   telefone?: string;
   modoAtendimento?: string;
+  status?: "humano" | "ia" | "encerrado";
+  responsavel?: string | null;
+  responsavelId?: string | null;
+  isMine?: boolean;
+  empresaId?: string;
   naoLidas?: number;
   horarioUltimaMensagem?: string;
   ultimaMensagem?: string;
@@ -17,6 +27,8 @@ interface ConversaApi {
     texto: string;
     horario: string;
     dataHoraIso?: string;
+    statusEnvio?: string;
+    resultadoIncerto?: boolean;
   }>;
 }
 
@@ -42,7 +54,43 @@ export interface ItemFilaTrex {
     remetente: "cliente" | "trex" | "equipe";
     texto: string;
     horario: string;
+    statusEnvio?: string;
+    resultadoIncerto?: boolean;
   }>;
+}
+
+function obterConversaInicial(): string | null {
+  if (typeof window === "undefined") return null;
+  const parametros = new URLSearchParams(window.location.search);
+  return parametros.get("conversa") || parametros.get("conversaId");
+}
+
+function obterOsInicial(): string | null {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get("osId");
+}
+
+function cabecalhosResolve(): Record<string, string> {
+  const token = lerTokenPainel();
+  return {
+    ...(token ? { authorization: `Bearer ${token}` } : {}),
+    "Content-Type": "application/json",
+  };
+}
+
+function mensagensResolve(mensagens: ConversaApi["mensagens"] | undefined): ItemFilaTrex["mensagens"] {
+  return mensagens?.map((m) => ({
+    id: m.id,
+    remetente: m.remetente === "cliente" ? "cliente" : m.remetente === "equipe" ? "equipe" : "trex",
+    texto: m.texto,
+    horario: m.horario,
+    statusEnvio: m.statusEnvio,
+    resultadoIncerto: m.resultadoIncerto,
+  }));
+}
+
+function empresaValida(valor: string | undefined): valor is ItemFilaTrex["empresa"] {
+  return valor === "casanova" || valor === "construtora" || valor === "resolve";
 }
 
 function obterEmpresaInicial(): "casanova" | "construtora" | "resolve" {
@@ -64,13 +112,21 @@ export function WhatsappFilaTrex() {
   const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "construtora" | "resolve">(
     obterEmpresaInicial,
   );
+  const [conversaAbertaId, setConversaAbertaId] = useState<string | null>(null);
+  const conversaInicialRef = useRef<string | null>(obterConversaInicial());
+  const osInicialRef = useRef<string | null>(obterOsInicial());
 
   const trocarEmpresa = (nova: "casanova" | "construtora" | "resolve") => {
     setEmpresaSelecionada(nova);
+    setConversaAbertaId(null);
+    conversaInicialRef.current = null;
     if (typeof window !== "undefined") {
       localStorage.setItem("wa_fila_empresa", nova);
       const url = new URL(window.location.href);
       url.searchParams.set("empresa", nova);
+      url.searchParams.delete("conversa");
+      url.searchParams.delete("conversaId");
+      url.searchParams.delete("osId");
       window.history.replaceState({}, "", url.toString());
     }
   };
@@ -81,9 +137,12 @@ export function WhatsappFilaTrex() {
   const [carregando, setCarregando] = useState(false);
   const [abaDrawer, setAbaDrawer] = useState<"chat" | "cadastro" | "operacao">("chat");
   const [cadastroCliente, setCadastroCliente] = useState<any>(null);
-  const [conversaAbertaId, setConversaAbertaId] = useState<string | null>(null);
   const [textoResposta, setTextoResposta] = useState("");
   const [enviandoResposta, setEnviandoResposta] = useState(false);
+  const [erroAtendimento, setErroAtendimento] = useState("");
+  const [iniciandoConversa, setIniciandoConversa] = useState(false);
+  const rascunhoEnvioRef = useRef<{ conversaId: string; texto: string; chave: string } | null>(null);
+  const rascunhoNovoRef = useRef<{ telefone: string; texto: string; chave: string } | null>(null);
   const [modalNovaConversa, setModalNovaConversa] = useState(false);
   const [novoContatoNome, setNovoContatoNome] = useState("");
   const [novoContatoTelefone, setNovoContatoTelefone] = useState("");
@@ -91,6 +150,13 @@ export function WhatsappFilaTrex() {
   const [modalMinutaContrato, setModalMinutaContrato] = useState(false);
   const [modalLaudoForenseAberto, setModalLaudoForenseAberto] = useState(false);
   const [copiadoMinuta, setCopiadoMinuta] = useState(false);
+
+  useEffect(() => {
+    if (empresaSelecionada !== "resolve" || conversaAbertaId === rascunhoEnvioRef.current?.conversaId) return;
+    setTextoResposta("");
+    setAbaDrawer("chat");
+    rascunhoEnvioRef.current = null;
+  }, [empresaSelecionada, conversaAbertaId]);
 
   const [itens, setItens] = useState<ItemFilaTrex[]>(() => {
     return [];
@@ -129,60 +195,114 @@ export function WhatsappFilaTrex() {
       authHeaders.authorization = `Bearer ${token}`;
     }
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/whatsapp/conversas", {
+      if (empresaSelecionada === "resolve") {
+        const parametrosResolve = new URLSearchParams({
+          status:
+            filtroStatus === "em_andamento" ? "em_andamento" : filtroStatus === "encerrado" ? "encerrado" : "todas",
+        });
+        const resResolve = await fetch(`/api/erp/resolve/atendimento/conversas?${parametrosResolve.toString()}`, {
+          headers: cabecalhosResolve(),
+        });
+        const jsonResolve = await resResolve.json().catch(() => null);
+        if (!resResolve.ok) throw new Error(jsonResolve?.erro || "Não foi possível carregar a fila Resolve.");
+        const itensResolve: ItemFilaTrex[] = (Array.isArray(jsonResolve?.conversas) ? jsonResolve.conversas : []).map(
+          (c: ConversaApi) => {
+            const mensagens = mensagensResolve(c.mensagens);
+            const status = c.status ?? (c.modoAtendimento === "humano" ? "humano" : "ia");
+            const ultima = c.mensagens?.at(-1);
+            return {
+              id: c.id,
+              nome: c.clienteNome || c.nome || "Cliente Resolve",
+              telefone: typeof c.telefone === "string" ? c.telefone : "",
+              telefoneExibicao: typeof c.telefone === "string" ? c.telefone : "",
+              status,
+              assigned: Boolean(c.responsavelId ?? c.responsavel),
+              isMine: Boolean(c.isMine),
+              precisaAtendente: status !== "encerrado" && (!c.isMine || Number(c.naoLidas || 0) > 0),
+              handoffLabel:
+                status === "encerrado"
+                  ? "encerrado"
+                  : c.isMine
+                    ? "atendente assumiu"
+                    : status === "ia"
+                      ? "com o bot Resolve"
+                      : "atendente assumiu",
+              handoffRequestedAt: c.horarioUltimaMensagem,
+              ultimaInteracaoEm: ultima?.dataHoraIso || c.horarioUltimaMensagem || new Date().toISOString(),
+              ultimaMensagemCliente: c.mensagens?.filter((m) => m.remetente === "cliente").at(-1)?.texto || "",
+              ultimaRespostaIa:
+                c.mensagens?.filter((m) => m.remetente !== "cliente").at(-1)?.texto || c.ultimaMensagem || "",
+              empresa: "resolve",
+              mensagens,
+            };
+          },
+        );
+        setItens(itensResolve);
+        setErroAtendimento("");
+        return;
+      }
+      const parametros = new URLSearchParams({ empresa: empresaSelecionada });
+      const res = await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas?${parametros.toString()}`, {
         headers: authHeaders,
       });
       if (res.ok) {
         const json = await res.json();
         if (json.ok && Array.isArray(json.conversas)) {
-          const itensCasaNova: ItemFilaTrex[] = (json.conversas as ConversaApi[]).map((c) => ({
-            id: c.id,
-            nome: c.clienteNome || "Cliente Casa Nova",
-            telefone: typeof c.telefone === "string" ? c.telefone : "",
-            telefoneExibicao: typeof c.telefone === "string" ? c.telefone : "",
-            status: c.modoAtendimento === "humano" ? "humano" : "ia",
-            assigned: c.modoAtendimento === "humano",
-            isMine: c.modoAtendimento === "humano",
-            precisaAtendente: c.modoAtendimento === "humano" || Number(c.naoLidas || 0) > 0,
-            handoffLabel: c.modoAtendimento === "humano" ? "atendente assumiu" : "em conversa com casito",
-            handoffRequestedAt: c.horarioUltimaMensagem,
-            ultimaInteracaoEm:
-              (c.mensagens && c.mensagens.length > 0 && c.mensagens[c.mensagens.length - 1]?.dataHoraIso) ||
-              new Date().toISOString(),
-            ultimaMensagemCliente:
-              (c.mensagens as Array<{ remetente?: string; texto?: string }>)
-                ?.filter((m) => m.remetente === "cliente")
-                ?.slice(-1)[0]?.texto ||
-              c.ultimaMensagem ||
-              "",
-            ultimaRespostaIa:
-              (c.mensagens as Array<{ remetente?: string; texto?: string }>)
-                ?.filter((m) => m.remetente !== "cliente")
-                ?.slice(-1)[0]?.texto || "",
-            empresa: /resolve|vazamento|conserto|reparo|encanador|eletricista|chuveiro|ar.?condicionado|pintor/i.test(
-              c.ultimaMensagem || "",
-            )
-              ? "resolve"
-              : /construir|construtora|obra|projeto|planta|terreno \+ construcao/i.test(c.ultimaMensagem || "")
-                ? "construtora"
-                : "casanova",
-            mensagens: c.mensagens?.map((m) => ({
-              id: m.id,
-              remetente: m.remetente === "cliente" ? "cliente" : m.remetente === "corretor" ? "equipe" : "trex",
-              texto: m.texto,
-              horario: m.horario,
-            })),
-          }));
+          const itensCasaNova: ItemFilaTrex[] = (json.conversas as ConversaApi[]).map((c) => {
+            const empresaInferida =
+              /resolve|vazamento|conserto|reparo|encanador|eletricista|chuveiro|ar.?condicionado|pintor/i.test(
+                c.ultimaMensagem || "",
+              )
+                ? "resolve"
+                : /construir|construtora|obra|projeto|planta|terreno \+ construcao/i.test(c.ultimaMensagem || "")
+                  ? "construtora"
+                  : "casanova";
+
+            return {
+              id: c.id,
+              nome: c.clienteNome || "Cliente Casa Nova",
+              telefone: typeof c.telefone === "string" ? c.telefone : "",
+              telefoneExibicao: typeof c.telefone === "string" ? c.telefone : "",
+              status: c.modoAtendimento === "humano" ? "humano" : "ia",
+              assigned: c.modoAtendimento === "humano",
+              isMine: c.modoAtendimento === "humano",
+              precisaAtendente: c.modoAtendimento === "humano" || Number(c.naoLidas || 0) > 0,
+              handoffLabel: c.modoAtendimento === "humano" ? "atendente assumiu" : "em conversa com casito",
+              handoffRequestedAt: c.horarioUltimaMensagem,
+              ultimaInteracaoEm:
+                (c.mensagens && c.mensagens.length > 0 && c.mensagens[c.mensagens.length - 1]?.dataHoraIso) ||
+                new Date().toISOString(),
+              ultimaMensagemCliente:
+                (c.mensagens as Array<{ remetente?: string; texto?: string }>)
+                  ?.filter((m) => m.remetente === "cliente")
+                  ?.slice(-1)[0]?.texto ||
+                c.ultimaMensagem ||
+                "",
+              ultimaRespostaIa:
+                (c.mensagens as Array<{ remetente?: string; texto?: string }>)
+                  ?.filter((m) => m.remetente !== "cliente")
+                  ?.slice(-1)[0]?.texto || "",
+              empresa: empresaValida(c.empresa) ? c.empresa : empresaInferida,
+              mensagens: c.mensagens?.map((m) => ({
+                id: m.id,
+                remetente: m.remetente === "cliente" ? "cliente" : m.remetente === "corretor" ? "equipe" : "trex",
+                texto: m.texto,
+                horario: m.horario,
+              })),
+            };
+          });
 
           setItens(() => itensCasaNova);
         }
       }
     } catch (e) {
-      console.warn("Falha ao sincronizar fila com API:", e);
+      if (empresaSelecionada === "resolve")
+        setErroAtendimento(e instanceof Error ? e.message : "Não foi possível consultar a fila Resolve.");
+      else console.warn("Falha ao sincronizar fila com API:", e);
     } finally {
       setCarregando(false);
     }
-  }, []);
+  }, [empresaSelecionada, filtroStatus]);
 
   useEffect(() => {
     carregarFila();
@@ -193,7 +313,64 @@ export function WhatsappFilaTrex() {
   }, [carregarFila]);
 
   useEffect(() => {
+    const identificador = conversaInicialRef.current;
+    if (!identificador || conversaAbertaId || itens.length === 0) return;
+    if (itens.some((item) => item.id === identificador)) {
+      setConversaAbertaId(identificador);
+      conversaInicialRef.current = null;
+    }
+  }, [itens, conversaAbertaId]);
+
+  useEffect(() => {
+    const osId = osInicialRef.current;
+    if (empresaSelecionada !== "resolve" || !osId || conversaAbertaId || carregando) return;
+    const os = carregarOrdensServico().find((item) => item.id === osId);
+    if (!os) {
+      osInicialRef.current = null;
+      setErroAtendimento("Esta OS não está disponível neste navegador. Localize o cliente na busca do atendimento.");
+      return;
+    }
+    const telefoneOs = normalizarTelefoneWhats(os.clienteTelefone);
+    const daFila = itens.find((item) => normalizarTelefoneWhats(item.telefone) === telefoneOs);
+    if (daFila) {
+      setConversaAbertaId(daFila.id);
+      osInicialRef.current = null;
+      return;
+    }
+    let cancelado = false;
+    fetch("/api/erp/resolve/atendimento/resolver", {
+      method: "POST",
+      headers: cabecalhosResolve(),
+      body: JSON.stringify({ telefone: telefoneOs }),
+    })
+      .then(async (r) => ({ status: r.status, json: await r.json().catch(() => null) }))
+      .then(({ status, json }) => {
+        if (cancelado) return;
+        if (status === 404) {
+          osInicialRef.current = null;
+          setNovoContatoNome(os.clienteNome);
+          setNovoContatoTelefone(telefoneOs);
+          setNovoContatoMensagem("");
+          setModalNovaConversa(true);
+        } else if (status === 200 && json?.ok && typeof json.conversaId === "string") {
+          setConversaAbertaId(json.conversaId);
+          osInicialRef.current = null;
+        } else setErroAtendimento(json?.erro || "Não foi possível localizar o atendimento desta OS.");
+      })
+      .catch(() => {
+        if (!cancelado) setErroAtendimento("Não foi possível consultar o atendimento desta OS.");
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [empresaSelecionada, itens, conversaAbertaId, carregando]);
+
+  useEffect(() => {
     if (!conversaAbertaId) {
+      setCadastroCliente(null);
+      return;
+    }
+    if (empresaSelecionada === "resolve") {
       setCadastroCliente(null);
       return;
     }
@@ -210,11 +387,54 @@ export function WhatsappFilaTrex() {
         }
       })
       .catch(() => {});
-  }, [conversaAbertaId]);
+  }, [conversaAbertaId, empresaSelecionada]);
 
   useEffect(() => {
     if (!conversaAbertaId) return;
     let cancelado = false;
+    if (empresaSelecionada === "resolve") {
+      fetch(`/api/erp/resolve/atendimento/conversas/${encodeURIComponent(conversaAbertaId)}`, {
+        headers: cabecalhosResolve(),
+      })
+        .then(async (r) => {
+          const json = await r.json().catch(() => null);
+          if (!r.ok || !json?.ok) throw new Error(json?.erro || "Não foi possível abrir esta conversa Resolve.");
+          return json;
+        })
+        .then((json) => {
+          if (!cancelado && json.ok && json.conversa) {
+            const c = json.conversa as ConversaApi;
+            const mensagens = mensagensResolve(json.mensagens || c.mensagens);
+            const detalhes: ItemFilaTrex = {
+              id: c.id,
+              nome: c.clienteNome || c.nome || "Cliente Resolve",
+              telefone: c.telefone || "",
+              telefoneExibicao: c.telefone || "",
+              status: c.status || "humano",
+              assigned: Boolean(c.responsavelId ?? c.responsavel),
+              isMine: Boolean(c.isMine),
+              precisaAtendente: c.status !== "encerrado" && !c.isMine,
+              handoffLabel: c.status === "encerrado" ? "encerrado" : c.isMine ? "com você" : "aguardando atendimento",
+              mensagens,
+              ultimaInteracaoEm: c.horarioUltimaMensagem || "",
+              ultimaMensagemCliente: c.mensagens?.filter((m) => m.remetente === "cliente").at(-1)?.texto || "",
+              ultimaRespostaIa: c.mensagens?.filter((m) => m.remetente !== "cliente").at(-1)?.texto || "",
+              empresa: "resolve",
+            };
+            setItens((ant) =>
+              ant.some((i) => i.id === c.id)
+                ? ant.map((i) => (i.id === c.id ? { ...i, ...detalhes } : i))
+                : [...ant, detalhes],
+            );
+          }
+        })
+        .catch((e) => {
+          if (!cancelado) setErroAtendimento(e instanceof Error ? e.message : "Não foi possível abrir o histórico.");
+        });
+      return () => {
+        cancelado = true;
+      };
+    }
     fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${encodeURIComponent(conversaAbertaId)}`, {
       headers: {
         "x-portal-request": "1",
@@ -237,9 +457,24 @@ export function WhatsappFilaTrex() {
     return () => {
       cancelado = true;
     };
-  }, [conversaAbertaId]);
+  }, [conversaAbertaId, empresaSelecionada]);
 
   const assumirConversa = async (item: ItemFilaTrex) => {
+    if (empresaSelecionada === "resolve") {
+      try {
+        const res = await fetch(`/api/erp/resolve/atendimento/conversas/${encodeURIComponent(item.id)}/assumir`, {
+          method: "POST",
+          headers: cabecalhosResolve(),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.ok) throw new Error(json?.erro || "Não foi possível assumir a conversa Resolve.");
+        await carregarFila();
+        tocarSomAlerta();
+      } catch (e) {
+        setErroAtendimento(e instanceof Error ? e.message : "Não foi possível assumir o atendimento.");
+      }
+      return;
+    }
     try {
       setItens((ant) =>
         ant.map((i) =>
@@ -271,6 +506,20 @@ export function WhatsappFilaTrex() {
   };
 
   const devolverAoCasito = async (item: ItemFilaTrex) => {
+    if (empresaSelecionada === "resolve") {
+      try {
+        const res = await fetch(`/api/erp/resolve/atendimento/conversas/${encodeURIComponent(item.id)}/devolver`, {
+          method: "POST",
+          headers: cabecalhosResolve(),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.ok) throw new Error(json?.erro || "Não foi possível devolver a conversa ao bot Resolve.");
+        await carregarFila();
+      } catch (e) {
+        setErroAtendimento(e instanceof Error ? e.message : "Não foi possível devolver o atendimento.");
+      }
+      return;
+    }
     try {
       setItens((ant) =>
         ant.map((i) =>
@@ -300,7 +549,21 @@ export function WhatsappFilaTrex() {
     }
   };
 
-  const encerrarConversa = (item: ItemFilaTrex) => {
+  const encerrarConversa = async (item: ItemFilaTrex) => {
+    if (empresaSelecionada === "resolve") {
+      try {
+        const res = await fetch(`/api/erp/resolve/atendimento/conversas/${encodeURIComponent(item.id)}/encerrar`, {
+          method: "POST",
+          headers: cabecalhosResolve(),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.ok) throw new Error(json?.erro || "Não foi possível encerrar a conversa Resolve.");
+        await carregarFila();
+      } catch (e) {
+        setErroAtendimento(e instanceof Error ? e.message : "Não foi possível encerrar o atendimento.");
+      }
+      return;
+    }
     setItens((ant) => ant.map((i) => (i.id === item.id ? { ...i, status: "encerrado" } : i)));
   };
 
@@ -308,6 +571,39 @@ export function WhatsappFilaTrex() {
     if (!conversaAberta || !textoResposta.trim()) return;
     setEnviandoResposta(true);
     const txt = textoResposta.trim();
+
+    if (empresaSelecionada === "resolve") {
+      try {
+        if (rascunhoEnvioRef.current?.conversaId !== conversaAberta.id || rascunhoEnvioRef.current?.texto !== txt)
+          rascunhoEnvioRef.current = { conversaId: conversaAberta.id, texto: txt, chave: crypto.randomUUID() };
+        const res = await fetch(
+          `/api/erp/resolve/atendimento/conversas/${encodeURIComponent(conversaAberta.id)}/enviar`,
+          {
+            method: "POST",
+            headers: cabecalhosResolve(),
+            body: JSON.stringify({
+              texto: txt,
+              chave: rascunhoEnvioRef.current.chave,
+            }),
+          },
+        );
+        const json = await res.json().catch(() => null);
+        if (!res.ok || json?.sucesso !== true || typeof json.envioId !== "string" || !json.envioId.trim())
+          throw new Error(
+            json?.erro || "O provedor não confirmou o envio Resolve. Confira o histórico antes de reenviar.",
+          );
+        rascunhoEnvioRef.current = null;
+        setTextoResposta("");
+        await carregarFila();
+      } catch (e) {
+        // O texto permanece no composer para conciliação/reenvio consciente.
+        setErroAtendimento(e instanceof Error ? e.message : "Não foi possível confirmar o envio.");
+      } finally {
+        setEnviandoResposta(false);
+      }
+      return;
+    }
+
     setTextoResposta("");
 
     const novaMensagem = {
@@ -410,6 +706,11 @@ export function WhatsappFilaTrex() {
 
   return (
     <div className="wa-fila-pagina">
+      {empresaSelecionada === "resolve" && erroAtendimento && !modalNovaConversa && (
+        <p role="alert" style={{ padding: "12px 16px", background: "#fff1f2", color: "#9f1239", borderRadius: "8px" }}>
+          {erroAtendimento}
+        </p>
+      )}
       {/* Topo Executivo com Seletor de Empresa */}
       {/* Topo Executivo com Seletor de Empresa e Logo Oficial do Casito */}
       <header className="wa-fila-topo">
@@ -442,7 +743,7 @@ export function WhatsappFilaTrex() {
                 ? "Fila Humana com Takeover Atômico & Inteligência Casito (Casa Nova Imóveis) · WhatsApp Oficial +55 (65) 99660-4681"
                 : empresaSelecionada === "construtora"
                   ? "Fila Humana com Takeover Atômico & Inteligência Casito · Obras, Plantas & Terreno + Construção Caixa"
-                  : "Fila Humana com Takeover Atômico & Inteligência Casito · Reformas, Manutenção Predial & Assistência"}
+                  : "Atendimento interno com histórico real de mensagens · Reformas, manutenção e assistência"}
             </p>
           </div>
         </div>
@@ -485,10 +786,9 @@ export function WhatsappFilaTrex() {
                   : "Conversas do Casito na Resolve Casa Nova"}
             </h2>
             <p className="wa-human-queue__intro">
-              Todas as conversas em andamento com o Casito no WhatsApp Oficial (+55 65 99660-4681). Em vermelho, as que
-              ele não conseguiu resolver: o corretor/atendente deve assumir; a conversa abre com todo o histórico e ele
-              responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza
-              sozinha a cada 30 segundos.
+              {empresaSelecionada === "resolve"
+                ? "Atenda o cliente por aqui e consulte lembretes e mensagens no mesmo histórico. O envio só é confirmado com o recibo do provedor. Conversas encerradas ficam no filtro de histórico. A lista atualiza a cada 30 segundos."
+                : "Todas as conversas em andamento com o Casito no WhatsApp Oficial (+55 65 99660-4681). Em vermelho, as que ele não conseguiu resolver: o corretor/atendente deve assumir e responder por aqui. Conversas encerradas ficam no histórico. A tela atualiza a cada 30 segundos."}
             </p>
           </div>
         </div>
@@ -921,6 +1221,7 @@ export function WhatsappFilaTrex() {
               </button>
               <button
                 type="button"
+                hidden={empresaSelecionada === "resolve"}
                 onClick={() => setAbaDrawer("cadastro")}
                 style={{
                   flex: 1,
@@ -932,7 +1233,7 @@ export function WhatsappFilaTrex() {
                   color: abaDrawer === "cadastro" ? "#16a34a" : "#64748b",
                   borderBottom: abaDrawer === "cadastro" ? "2px solid #16a34a" : "none",
                   cursor: "pointer",
-                  display: "flex",
+                  display: empresaSelecionada === "resolve" ? "none" : "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "4px",
@@ -954,6 +1255,7 @@ export function WhatsappFilaTrex() {
               </button>
               <button
                 type="button"
+                hidden={empresaSelecionada === "resolve"}
                 onClick={() => setAbaDrawer("operacao")}
                 style={{
                   flex: 1,
@@ -969,7 +1271,7 @@ export function WhatsappFilaTrex() {
                       ? `2px solid ${empresaSelecionada === "resolve" ? "#d97706" : "#7c3aed"}`
                       : "none",
                   cursor: "pointer",
-                  display: "flex",
+                  display: empresaSelecionada === "resolve" ? "none" : "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "4px",
@@ -1411,6 +1713,27 @@ export function WhatsappFilaTrex() {
                       <div style={{ fontSize: "10px", color: "#9ca3af", textAlign: "right", marginTop: "4px" }}>
                         {msg.horario}
                       </div>
+                      {empresaSelecionada === "resolve" && !ehCliente && (
+                        <div
+                          style={{
+                            fontSize: "11px",
+                            marginTop: "4px",
+                            color: msg.resultadoIncerto || msg.statusEnvio === "falhou" ? "#9f1239" : "#475569",
+                          }}
+                        >
+                          {msg.resultadoIncerto
+                            ? "Resultado incerto · confira no provedor"
+                            : msg.statusEnvio === "falhou"
+                              ? "Falha no envio"
+                              : msg.statusEnvio === "lido"
+                                ? "Lido"
+                                : msg.statusEnvio === "entregue"
+                                  ? "Entregue"
+                                  : msg.statusEnvio === "enviado"
+                                    ? "Enviado ao WhatsApp"
+                                    : "Envio não confirmado"}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -1929,6 +2252,11 @@ export function WhatsappFilaTrex() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {empresaSelecionada === "resolve" && erroAtendimento && (
+                <p role="alert" style={{ color: "#9f1239" }}>
+                  {erroAtendimento}
+                </p>
+              )}
               <div>
                 <label style={{ fontSize: "12px", fontWeight: 700, color: "#374151" }} htmlFor="wa-novo-nome">
                   Nome do Contato:
@@ -1977,7 +2305,11 @@ export function WhatsappFilaTrex() {
                   id="wa-nova-msg"
                   value={novoContatoMensagem}
                   onChange={(e) => setNovoContatoMensagem(e.target.value)}
-                  placeholder="Olá! Sou da equipe Casa Nova Imóveis..."
+                  placeholder={
+                    empresaSelecionada === "resolve"
+                      ? "Digite a mensagem da equipe Resolve..."
+                      : "Olá! Sou da equipe Casa Nova Imóveis..."
+                  }
                   style={{
                     width: "100%",
                     height: "80px",
@@ -1997,7 +2329,70 @@ export function WhatsappFilaTrex() {
                 <button
                   type="button"
                   className="c360-btn primary wa-btn-nova"
-                  onClick={() => {
+                  disabled={
+                    empresaSelecionada === "resolve" &&
+                    (iniciandoConversa ||
+                      !novoContatoNome.trim() ||
+                      !novoContatoTelefone.trim() ||
+                      !novoContatoMensagem.trim())
+                  }
+                  onClick={async () => {
+                    if (empresaSelecionada === "resolve") {
+                      if (
+                        iniciandoConversa ||
+                        !novoContatoNome.trim() ||
+                        !novoContatoTelefone.trim() ||
+                        !novoContatoMensagem.trim()
+                      )
+                        return;
+                      setIniciandoConversa(true);
+                      try {
+                        const telefoneNovo = normalizarTelefoneWhats(novoContatoTelefone);
+                        const textoNovo = novoContatoMensagem.trim();
+                        if (
+                          rascunhoNovoRef.current?.telefone !== telefoneNovo ||
+                          rascunhoNovoRef.current?.texto !== textoNovo
+                        )
+                          rascunhoNovoRef.current = {
+                            telefone: telefoneNovo,
+                            texto: textoNovo,
+                            chave: crypto.randomUUID(),
+                          };
+                        const res = await fetch("/api/erp/resolve/atendimento/iniciar", {
+                          method: "POST",
+                          headers: cabecalhosResolve(),
+                          body: JSON.stringify({
+                            nome: novoContatoNome.trim(),
+                            telefone: telefoneNovo,
+                            texto: textoNovo,
+                            chave: rascunhoNovoRef.current.chave,
+                          }),
+                        });
+                        const json = await res.json().catch(() => null);
+                        if (
+                          !res.ok ||
+                          json?.sucesso !== true ||
+                          typeof json.envioId !== "string" ||
+                          !json.envioId.trim() ||
+                          !json.conversa?.id
+                        )
+                          throw new Error(json?.erro || "O provedor não confirmou o novo atendimento Resolve.");
+                        rascunhoNovoRef.current = null;
+                        setModalNovaConversa(false);
+                        setNovoContatoNome("");
+                        setNovoContatoTelefone("");
+                        setNovoContatoMensagem("");
+                        await carregarFila();
+                        setConversaAbertaId(json.conversa.id);
+                      } catch (e) {
+                        setErroAtendimento(
+                          e instanceof Error ? e.message : "Não foi possível confirmar o novo atendimento.",
+                        );
+                      } finally {
+                        setIniciandoConversa(false);
+                      }
+                      return;
+                    }
                     if (novoContatoNome && novoContatoTelefone) {
                       const novaSessao: ItemFilaTrex = {
                         id: `sess-novo-${Date.now()}`,
