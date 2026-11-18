@@ -2,6 +2,8 @@ import { fetchAutenticado } from "./api";
 import { reais } from "./formato";
 import { type AgendamentoOsResolve, atualizarStatusWhatsappOs } from "./resolveStorage";
 
+export const WHATSAPP_OFICIAL_CASITO = "5565996604681";
+
 export interface RespostaEnvioWhatsResolve {
   sucesso: boolean;
   status: "ENTREGUE" | "ERRO" | "NAO_ENVIADO";
@@ -80,7 +82,11 @@ export function formatarMensagemConfirmacaoWhats(os: AgendamentoOsResolve): stri
     (isEmergencial
       ? `⚡ *Técnico a caminho em deslocamento prioritário.*\n\n`
       : `☀️ *Aviso Matinal:* No dia do atendimento, pela manhã, enviaremos um WhatsApp confirmando a rota e saída da viatura!\n\n`) +
-    `Para falar com nossa central: ligue (65) 3326-0000 ou responda esta mensagem oficial.`
+    `🤖 *Atendimento IA Casito ativo neste WhatsApp (+55 65 99660-4681):*\n` +
+    `Responda diretamente aqui:\n` +
+    `• *1* — Confirmar quem irá receber o técnico no local\n` +
+    `• *2* — Acompanhar o deslocamento do técnico em tempo real\n` +
+    `• *3* — Enviar foto/orientações ou reagendar o atendimento`
   );
 }
 
@@ -247,7 +253,7 @@ export async function dispararWhatsappMultiplosDestinatarios(
   const msgPrestador = formatarMensagemPrestadorWhats(os);
   const linkPrestador = gerarLinkWhatsApp(telPrestador, msgPrestador);
 
-  const telCentral = "5565999883320";
+  const telCentral = WHATSAPP_OFICIAL_CASITO;
   const msgCentral = formatarMensagemCentralWhats(os);
   const linkCentral = gerarLinkWhatsApp(telCentral, msgCentral);
 
@@ -275,7 +281,7 @@ export async function dispararWhatsappMultiplosDestinatarios(
     {
       destinatario: "central",
       nome: "Central & Plantão Tangará",
-      telefone: "(65) 99988-3320",
+      telefone: "(65) 99660-4681",
       status: "SIMULADO_FALLBACK",
       mensagem: msgCentral,
       urlWhatsAppWeb: linkCentral,

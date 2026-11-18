@@ -626,4 +626,25 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp3.respostaTexto).toContain("12 meses para impermeabilizações estruturais");
     expect(resProp3.citacaoDocumental?.versao).toBe("v1.5-DPO");
   });
+
+  it("deve atender ativamente agendamentos da Loja Resolve Casa Nova pelo WhatsApp (CN-1811-6490 / OS-2026-914)", async () => {
+    const resStatus = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "211570307129588@lid",
+      mensagem: "Olá, Casito! Fiz o agendamento na Resolve Casa Nova — Protocolo CN-1811-6490 (OS OS-2026-914).",
+      nomeCliente: "Rodrigo",
+    });
+    expect(resStatus.acaoDeterminada).toBe("resolve_agendamento_atendimento_ativo");
+    expect(resStatus.respostaTexto).toContain("CN-1811-6490");
+    expect(resStatus.respostaTexto).toContain("OS-2026-914");
+    expect(resStatus.respostaTexto).toContain("Lucas Silveira");
+
+    const resConfirma = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "211570307129588@lid",
+      mensagem: "1",
+      nomeCliente: "Rodrigo",
+    });
+    expect(resConfirma.acaoDeterminada).toBe("resolve_agendamento_presenca_confirmada");
+    expect(resConfirma.respostaTexto).toContain("Presença confirmada");
+    expect(resConfirma.posVenda?.statusSolicitacao).toBe("presenca_confirmada_cliente");
+  });
 });

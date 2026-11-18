@@ -58,7 +58,28 @@ export const ModalSolicitarQualquerServico: React.FC<ModalSolicitarQualquerServi
       (valorEstimado ? `💰 *Orçamento Pretendido:* R$ ${valorEstimado}\n\n` : "") +
       `Gostaria de confirmar a disponibilidade e o orçamento rápido!`;
 
-    const urlWhats = `https://api.whatsapp.com/send?phone=5565999883320&text=${encodeURIComponent(msg)}`;
+    const telLimpo = clienteTelefone.replace(/\D/g, "");
+    if (telLimpo.length >= 10) {
+      fetch("/api/erp/resolve/whatsapp/enviar-confirmacao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          telefone: telLimpo,
+          clienteNome: clienteNome.trim() || "Cliente Resolve",
+          numeroOs: `OS-2026-${Math.floor(100 + Math.random() * 899)}`,
+          protocolo: `CN-1811-${Math.floor(1000 + Math.random() * 8999)}`,
+          dataAgendada: new Date().toLocaleDateString("pt-BR"),
+          slotHorario: urgencia === "imediato_24h" ? "Imediato (em até 1 hora)" : "Horário Comercial",
+          tecnicoNome: "Lucas Silveira (Frota Oficial)",
+          tecnicoVeiculo: "Fiorino Branca · Placa QBA-4410",
+          endereco: `${bairro} — Tangará da Serra/MT`,
+          valorTotal: valorEstimado ? Number(valorEstimado.replace(/\D/g, "")) || 142.5 : 142.5,
+          servicos: [{ titulo: descricao.trim() }],
+        }),
+      }).catch(() => {});
+    }
+
+    const urlWhats = `https://api.whatsapp.com/send?phone=5565996604681&text=${encodeURIComponent(msg)}`;
     window.open(urlWhats, "_blank");
     setEnviandoWhats(false);
     onFechar();

@@ -67,13 +67,7 @@ import {
   obterSlotsDisponiveis,
   type StatusOs,
 } from "../lib/resolveStorage";
-import {
-  dispararWhatsappMultiplosDestinatarios,
-  formatarMensagemConfirmacaoWhats,
-  gerarLinkWhatsApp,
-  normalizarTelefoneWhats,
-  type RespostaEnvioMultiploWhats,
-} from "../lib/whatsappResolve";
+import { dispararWhatsappMultiplosDestinatarios, type RespostaEnvioMultiploWhats } from "../lib/whatsappResolve";
 
 export type { CategoriaResolve };
 
@@ -393,7 +387,7 @@ const _RASTREIOS_EXEMPLO: Record<string, RastreioChamado> = {
     veiculo: "Moto Honda NXR 160 Bros · Placa QBA-4J82 (Oficial Resolve)",
     previsaoChegada: "Chegou às 08:42",
     previsaoTermino: "11:45 (Aproximadamente 40 min restantes)",
-    telefoneTecnico: "(65) 99988-3320",
+    telefoneTecnico: "(65) 99660-4681",
     checkinGps: "Check-in GPS validado: -14.6225, -57.4912 (Av. Brasil)",
   },
   "RES-2026-104": {
@@ -410,7 +404,7 @@ const _RASTREIOS_EXEMPLO: Record<string, RastreioChamado> = {
     veiculo: "Pickup Fiat Strada Endurance · Placa RRT-2E19 (Oficial Resolve)",
     previsaoChegada: "12 minutos (Deslocando pela Av. Tancredo Neves)",
     previsaoTermino: "Previsão de conclusão às 13:30",
-    telefoneTecnico: "(65) 99988-3320",
+    telefoneTecnico: "(65) 99660-4681",
     checkinGps: "GPS Ativo em tempo real no app do técnico",
   },
   "RES-2026-106": {
@@ -427,7 +421,7 @@ const _RASTREIOS_EXEMPLO: Record<string, RastreioChamado> = {
     veiculo: "Moto Honda CG 160 Cargo · Placa NJW-7104 (Oficial Resolve)",
     previsaoChegada: "Atendimento agendado para 14:00",
     previsaoTermino: "15:30",
-    telefoneTecnico: "(65) 99988-3320",
+    telefoneTecnico: "(65) 99660-4681",
     checkinGps: "Aguardando horário de partida da base Av. Brasil",
   },
 };
@@ -988,15 +982,22 @@ export default function LojaResolvePublica() {
           (detalhesProblema ? `Detalhes: ${detalhesProblema}` : ""),
       });
 
+      const protocoloOficial = protocolo || novaOs.protocolo;
+      const osComProtocoloOficial: AgendamentoOsResolve = {
+        ...novaOs,
+        protocolo: protocoloOficial,
+      };
+      setOsCriada(osComProtocoloOficial);
+
       // Disparo automático e imediato de confirmação via WhatsApp para Cliente, Prestador e Central
       try {
-        const respWhats = await dispararWhatsappMultiplosDestinatarios(novaOs);
+        const respWhats = await dispararWhatsappMultiplosDestinatarios(osComProtocoloOficial);
         setEnvioWhatsResult(respWhats);
       } catch (eWhats) {
         console.warn("Disparo automático do WhatsApp offline/em fallback:", eWhats);
       }
 
-      setPedidoEnviado({ protocolo: protocolo || novaOs.protocolo });
+      setPedidoEnviado({ protocolo: protocoloOficial });
       setPassoAgendamento(5);
     } catch (falha) {
       setErroPedido((falha as Error).message || "Não foi possível enviar agora. Tente pelo WhatsApp.");
@@ -1402,12 +1403,12 @@ export default function LojaResolvePublica() {
               📞 (65) 3326-0000
             </a>
             <a
-              href="https://wa.me/5565999883320"
+              href="https://wa.me/5565996604681"
               target="_blank"
               rel="noreferrer"
               style={{ color: "#38bdf8", textDecoration: "none", fontWeight: 700 }}
             >
-              💬 Plantão: (65) 99988-3320
+              💬 Plantão IA Casito: (65) 99660-4681
             </a>
             <Link
               to="/plataforma/erp?area=visao_geral"
@@ -1460,7 +1461,7 @@ export default function LojaResolvePublica() {
           <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
             <span style={{ color: "#fecaca" }}>⏱️ Chegada em até 25 minutos em Tangará</span>
             <a
-              href={`https://wa.me/5565999883320?text=${encodeURIComponent(`URGÊNCIA 24H TANGARÁ: Preciso de técnico emergencial agora no bairro ${bairroSelecionado.nome}!`)}`}
+              href={`https://wa.me/5565996604681?text=${encodeURIComponent(`URGÊNCIA 24H TANGARÁ: Preciso de técnico emergencial agora no bairro ${bairroSelecionado.nome}!`)}`}
               target="_blank"
               rel="noreferrer"
               style={{
@@ -1784,7 +1785,7 @@ export default function LojaResolvePublica() {
             </button>
 
             <a
-              href="https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
+              href="https://wa.me/5565996604681?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
               target="_blank"
               rel="noreferrer"
               style={{
@@ -1802,7 +1803,7 @@ export default function LojaResolvePublica() {
               }}
             >
               <MessageCircle size={14} />
-              <span>Plantão: (65) 99988-3320</span>
+              <span>Plantão IA: (65) 99660-4681</span>
             </a>
           </div>
         </div>
@@ -3234,7 +3235,7 @@ export default function LojaResolvePublica() {
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
             <a
-              href="https://wa.me/5565999883320?text=Ol%C3%A1!%20Quero%20acompanhar%20meu%20pedido%20Resolve.%20Protocolo%3A%20"
+              href="https://wa.me/5565996604681?text=Ol%C3%A1!%20Quero%20acompanhar%20meu%20pedido%20Resolve.%20Protocolo%3A%20"
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -3999,7 +4000,7 @@ export default function LojaResolvePublica() {
                 <span>Agendar Serviços Online (Autônomo & Rápido)</span>
               </button>
               <a
-                href={`https://wa.me/5565999883320?text=${encodeURIComponent(
+                href={`https://wa.me/5565996604681?text=${encodeURIComponent(
                   `Olá! Montei um orçamento na Loja Resolve Casa Nova em Tangará da Serra:
 
 ` +
@@ -4094,7 +4095,7 @@ export default function LojaResolvePublica() {
             </p>
             <p style={{ fontSize: "13px", color: "#475569", margin: "0 0 6px" }}>📞 Fone: (65) 3326-0000</p>
             <p style={{ fontSize: "13px", color: "#475569", margin: "0 0 6px" }}>
-              💬 WhatsApp Plantão: (65) 99988-3320
+              💬 WhatsApp Plantão & IA Casito: (65) 99660-4681
             </p>
             <p style={{ fontSize: "13px", color: "#475569", margin: 0 }}>
               ⏰ Segunda a Sábado: 07h às 19h (Emergências 24h)
@@ -5725,14 +5726,9 @@ export default function LojaResolvePublica() {
                 {/* Botões de Ação */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <a
-                    href={
-                      osCriada
-                        ? gerarLinkWhatsApp(
-                            normalizarTelefoneWhats(telefoneCliente),
-                            formatarMensagemConfirmacaoWhats(osCriada),
-                          )
-                        : `https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Fiz o agendamento de serviço na Resolve Casa Nova (Protocolo ${pedidoEnviado.protocolo}).`)}`
-                    }
+                    href={`https://wa.me/5565996604681?text=${encodeURIComponent(
+                      `Olá, Casito! Fiz o agendamento de serviço na Resolve Casa Nova — Protocolo ${pedidoEnviado.protocolo} (OS ${osCriada?.numeroOs || "OS-2026-OFICIAL"}). Quero confirmar e acompanhar meu atendimento!`,
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{
