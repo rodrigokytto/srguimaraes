@@ -54,6 +54,7 @@ import {
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
+import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
@@ -653,6 +654,11 @@ await registrarImoveisMidia(app, {
 });
 await registrarErpProtegido(app, sessaoVigente);
 await registrarErpCatalogo(app, {
+  repositorio: registros("construtora"),
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
+await registrarErpLojaOperacao(app, {
   repositorio: registros("construtora"),
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),

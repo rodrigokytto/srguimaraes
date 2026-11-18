@@ -32,7 +32,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
 import { api, SITE } from "../lib/api";
@@ -59,7 +59,8 @@ import {
   obterCepPadraoBairro,
 } from "../lib/cepsTangara";
 import type { ResultadoConsultaCep } from "../lib/consultaCep";
-import { type CupomPromocional, servicoCuponsFrontend as servicoCuponsErpKytto } from "../lib/cuponsResolve";
+import { type ResultadoValidacaoCupom, simularCupomResolve } from "../lib/cuponsResolve";
+import { type CotacaoFreteResolve, cotarFreteResolve } from "../lib/fretesResolve";
 import {
   type AgendamentoOsResolve,
   alocarTecnicoAutonomo,
@@ -531,63 +532,81 @@ export default function LojaResolvePublica() {
   const [servicosCatalogoDinamico, setServicosCatalogoDinamico] = useState<ServicoResolve[]>(carregarServicosCatalogo);
   // Estados de Cupom Promocional & Vantagens E-commerce
   const [cupomCodigoDigitado, setCupomCodigoDigitado] = useState<string>("");
-  const [cupomAplicado, setCupomAplicado] = useState<CupomPromocional | null>(null);
+  const [consultaCupom, setConsultaCupom] = useState<{ chave: string; resultado: ResultadoValidacaoCupom } | null>(
+    null,
+  );
+  const [consultandoCupom, setConsultandoCupom] = useState(false);
+  const sequenciaCupom = useRef(0);
+  const abortCupom = useRef<AbortController | null>(null);
+  const chaveCupomAtual = useRef("");
   const [avisoCupom, setAvisoCupom] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
-  // Auto-aplicar cupom se presente na URL (?cupom=RESOLVE10)
+  // Um link só preenche o código; vigência e regras dependem da cesta atual e do servidor.
   useEffect(() => {
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      const codUrl = urlParams.get("cupom");
-      if (codUrl) {
-        const c = servicoCuponsErpKytto.obterPorIdOuCodigo(codUrl);
-        if (c && c.status === "ativo") {
-          setCupomAplicado(c);
-          setCupomCodigoDigitado(c.codigo);
-          setAvisoCupom({
-            tipo: "sucesso",
-            texto: `Cupom ${c.codigo} ativado: ${
-              c.tipoDesconto === "porcentagem"
-                ? `${c.valorDesconto}% OFF`
-                : c.tipoDesconto === "valor_fixo"
-                  ? `R$ ${(c.valorDesconto / 100).toFixed(0)} OFF`
-                  : "Frete Grátis"
-            }! Aproveite em Tangará da Serra.`,
-          });
-        }
-      }
-    } catch {
-      // url search param fail safe
-    }
+    const codigo = new URLSearchParams(window.location.search).get("cupom");
+    if (codigo) setCupomCodigoDigitado(codigo.trim().toUpperCase());
+    return () => {
+      sequenciaCupom.current += 1;
+      abortCupom.current?.abort();
+    };
   }, []);
 
-  const aplicarCupomNaSacola = (codigoParaChecar?: string) => {
+  const aplicarCupomNaSacola = async (codigoParaChecar?: string) => {
     const cod = (codigoParaChecar || cupomCodigoDigitado).trim().toUpperCase();
     if (!cod) {
       setAvisoCupom({ tipo: "erro", texto: "Informe o código do cupom." });
       return;
     }
-    const subtotalCentavos = Math.round((totaisAgendamento.subtotal || 100) * 100);
-    const validacao = servicoCuponsErpKytto.validarCupom(cod, {
-      valorPedidoCentavos: subtotalCentavos,
-      bairro: bairroSelecionado?.nome,
-    });
-    if (validacao.valido && validacao.cupom) {
-      setCupomAplicado(validacao.cupom);
-      setAvisoCupom({
-        tipo: "sucesso",
-        texto: `Cupom ${validacao.cupom.codigo} aplicado com sucesso!`,
-      });
-    } else {
-      setAvisoCupom({
-        tipo: "erro",
-        texto: validacao.motivoRecusa || "Cupom inválido para as regras do pedido.",
-      });
+    abortCupom.current?.abort();
+    const abort = new AbortController();
+    abortCupom.current = abort;
+    const seq = ++sequenciaCupom.current;
+    const chave = chaveCupomAtual.current;
+    setConsultandoCupom(true);
+    setConsultaCupom(null);
+    try {
+      const resultado = await simularCupomResolve(
+        SITE,
+        cod,
+        {
+          valorPedidoCentavos: subtotalServicosCentavos,
+          freteCentavos: cotacaoFrete?.disponivel ? (cotacaoFrete.valorFreteCentavos ?? 0) : 0,
+          bairro: bairroCobertura,
+          categorias: servicosAgendando.map((s) => s.categoria),
+        },
+        abort.signal,
+      );
+      if (seq !== sequenciaCupom.current || chave !== chaveCupomAtual.current) return;
+      if (resultado.valido && resultado.cupom) {
+        if (resultado.tipoDesconto === "frete_gratis" && !cotacaoFrete?.disponivel) {
+          setAvisoCupom({
+            tipo: "erro",
+            texto: "Configure e confira uma tarifa de frete antes de simular sua isenção.",
+          });
+          return;
+        }
+        setConsultaCupom({ chave, resultado });
+        setAvisoCupom({
+          tipo: "sucesso",
+          texto: `Cupom ${resultado.cupom.codigo} válido nesta simulação. Não consome usos nem confirma desconto em pedido.`,
+        });
+      } else setAvisoCupom({ tipo: "erro", texto: resultado.motivoRecusa || "Cupom inválido para esta cesta." });
+    } catch (erro) {
+      if (seq === sequenciaCupom.current && !abort.signal.aborted)
+        setAvisoCupom({
+          tipo: "erro",
+          texto: erro instanceof Error ? erro.message : "Não foi possível consultar o cupom.",
+        });
+    } finally {
+      if (seq === sequenciaCupom.current) setConsultandoCupom(false);
     }
   };
 
   const removerCupomDaSacola = () => {
-    setCupomAplicado(null);
+    sequenciaCupom.current += 1;
+    abortCupom.current?.abort();
+    setConsultandoCupom(false);
+    setConsultaCupom(null);
     setCupomCodigoDigitado("");
     setAvisoCupom(null);
   };
@@ -755,6 +774,40 @@ export default function LojaResolvePublica() {
   const [numeroImovel, setNumeroImovel] = useState<string>("");
   const [permitirRemotoForaTga, setPermitirRemotoForaTga] = useState<boolean>(false);
   const bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
+  const bairroCobertura = bairroSelecionado.id === "centro" ? "Centro" : bairroSelecionado.nome;
+  const subtotalServicosCentavos = Math.round(
+    servicosAgendando.reduce((total, s) => total + s.precoUnitario * s.quantidade, 0) * 100,
+  );
+  const chaveFrete = JSON.stringify([SITE, bairroCobertura, cepImovel, subtotalServicosCentavos]);
+  const [consultaFrete, setConsultaFrete] = useState<{ chave: string; resultado: CotacaoFreteResolve } | null>(null);
+  const [erroFrete, setErroFrete] = useState<string | null>(null);
+  const cotacaoFrete = consultaFrete?.chave === chaveFrete ? consultaFrete.resultado : null;
+  const valorFreteCentavos = cotacaoFrete?.disponivel ? cotacaoFrete.valorFreteCentavos : null;
+  const chaveCupom = JSON.stringify([chaveFrete, valorFreteCentavos, servicosAgendando.map((s) => s.categoria)]);
+  chaveCupomAtual.current = chaveCupom;
+  const simulacaoCupom = consultaCupom?.chave === chaveCupom ? consultaCupom.resultado : null;
+  const cupomAplicado = simulacaoCupom?.cupom ?? null;
+  useEffect(() => {
+    const abort = new AbortController();
+    setConsultaFrete(null);
+    setErroFrete(null);
+    void cotarFreteResolve(SITE, bairroCobertura, cepImovel, subtotalServicosCentavos, abort.signal)
+      .then((resultado) => {
+        if (!abort.signal.aborted) setConsultaFrete({ chave: chaveFrete, resultado });
+      })
+      .catch((erro) => {
+        if (!abort.signal.aborted) setErroFrete(erro instanceof Error ? erro.message : "Frete sob consulta.");
+      });
+    return () => abort.abort();
+  }, [chaveFrete, bairroCobertura, cepImovel, subtotalServicosCentavos]);
+  useEffect(() => {
+    chaveCupomAtual.current = chaveCupom;
+    sequenciaCupom.current += 1;
+    abortCupom.current?.abort();
+    setConsultaCupom(null);
+    setConsultandoCupom(false);
+    setAvisoCupom(null);
+  }, [chaveCupom]);
 
   // Busca reativa dos metadados do CEP de Tangará
   const itemCepAtivo = useMemo(() => {
@@ -879,33 +932,20 @@ export default function LojaResolvePublica() {
   // Totais do agendamento autônomo com suporte a Cupons, Urgência Emergencial (+100%) & Desconto Pix
   const totaisAgendamento = useMemo(() => {
     const subtotal = servicosAgendando.reduce((acc, s) => acc + s.precoUnitario * s.quantidade, 0);
-    const taxa = bairroSelecionado.taxaDeslocamento;
+    const taxa = (valorFreteCentavos ?? 0) / 100;
     let taxaUrgencia = 0;
     if (urgenciaAgendamento === "imediato_24h") {
       taxaUrgencia = Number((subtotal * 1.0).toFixed(2)); // +100% Cobrança Emergencial (Atendimento em até 1 hora)
     } else if (urgenciaAgendamento === "urgente") {
       taxaUrgencia = Number((subtotal * 0.3).toFixed(2));
     }
-    let descontoCupom = 0;
-
-    if (cupomAplicado) {
-      if (cupomAplicado.tipoDesconto === "porcentagem") {
-        descontoCupom = (subtotal * cupomAplicado.valorDesconto) / 100;
-        if (cupomAplicado.regras.valorMaximoDescontoCentavos) {
-          const teto = cupomAplicado.regras.valorMaximoDescontoCentavos / 100;
-          if (descontoCupom > teto) descontoCupom = teto;
-        }
-      } else if (cupomAplicado.tipoDesconto === "valor_fixo") {
-        descontoCupom = Math.min(subtotal, cupomAplicado.valorDesconto / 100);
-      } else if (cupomAplicado.tipoDesconto === "frete_gratis") {
-        descontoCupom = taxa;
-      }
-    }
-    descontoCupom = Number(descontoCupom.toFixed(2));
-    const baseAposCupom = Math.max(0, subtotal - descontoCupom) + taxaUrgencia;
+    const descontoProdutos = (simulacaoCupom?.valorDescontoCentavos ?? 0) / 100;
+    const descontoFrete = (simulacaoCupom?.descontoFreteCentavos ?? 0) / 100;
+    const descontoCupom = descontoProdutos + descontoFrete;
+    const baseAposCupom = Math.max(0, subtotal - descontoProdutos) + taxaUrgencia;
 
     let descontoPix = 0;
-    let total = baseAposCupom + taxa;
+    let total = baseAposCupom + Math.max(0, taxa - descontoFrete);
     if (modalidadePagamento === "pix_integral") {
       descontoPix = Number((total * 0.05).toFixed(2));
       total = Number((total - descontoPix).toFixed(2));
@@ -919,7 +959,7 @@ export default function LojaResolvePublica() {
       desconto: descontoCupom + descontoPix,
       total: Math.max(0, total),
     };
-  }, [servicosAgendando, modalidadePagamento, bairroSelecionado.taxaDeslocamento, cupomAplicado, urgenciaAgendamento]);
+  }, [servicosAgendando, modalidadePagamento, valorFreteCentavos, simulacaoCupom, urgenciaAgendamento]);
 
   const iniciarAgendamentoServico = (srv: ServicoResolve) => {
     setServicoSelecionado(srv);
@@ -960,6 +1000,12 @@ export default function LojaResolvePublica() {
 
   const confirmarAgendamentoAutonomoFinal = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (valorFreteCentavos === null || cupomAplicado) {
+      setErroPedido(
+        "A tabela de fretes e os cupons oferecem somente simulação. Confirme cobertura, frete e desconto com a equipe antes de contratar; nenhum uso foi consumido.",
+      );
+      return;
+    }
     if (!nomeCliente || !telefoneCliente || !enderecoImovel) {
       setErroPedido("Preencha nome, WhatsApp e endereço.");
       return;
@@ -997,7 +1043,7 @@ export default function LojaResolvePublica() {
         turno: turnoDetectado,
         urgencia: urgenciaAgendamento,
         modalidadePagamento,
-        taxaDeslocamento: bairroSelecionado.taxaDeslocamento,
+        taxaDeslocamento: valorFreteCentavos / 100,
       });
       setOsCriada(novaOs);
 
@@ -1186,7 +1232,7 @@ export default function LojaResolvePublica() {
       };
     });
 
-    const taxaDeslocamento = bairroSelecionado.taxaDeslocamento;
+    const taxaDeslocamento = 0; // subtotal estimado sem frete; tarifa precisa ser consultada no ERP.
     const descontoPix = Math.round(subtotal * 0.05); // 5% de desconto no Pix à vista
     const totalGeralPix = Math.max(0, subtotal - descontoPix + taxaDeslocamento);
     const totalGeralPadrao = subtotal + taxaDeslocamento;
@@ -1200,7 +1246,7 @@ export default function LojaResolvePublica() {
       minutosTotal,
       itensDetalhados,
     };
-  }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento]);
+  }, [calcItens, SERVICOS_RESOLVE]);
 
   // Modal Pix Checkout
   const abrirCheckoutPix = (srv: ServicoResolve) => {
@@ -2118,7 +2164,7 @@ export default function LojaResolvePublica() {
                 Selecione seu Bairro em Tangará da Serra para estimativa precisa:
               </div>
               <div style={{ fontSize: "12px", color: "#475569" }}>
-                Atendimento com taxa zero de deslocamento na área urbana e tempo estimado em tempo real.
+                Frete e deslocamento sujeitos à tabela cadastrada no ERP e à conferência de cobertura pela equipe.
               </div>
             </div>
           </div>
@@ -2140,8 +2186,7 @@ export default function LojaResolvePublica() {
           >
             {BAIRROS_TANGARA.map((b) => (
               <option key={b.id} value={b.id}>
-                📍 {b.nome} ({b.zona}) · {b.tempoMedioMin} min{" "}
-                {b.taxaDeslocamento === 0 ? "· Deslocamento Grátis" : `· Taxa R$ ${b.taxaDeslocamento}`}
+                📍 {b.nome} ({b.zona}) · {b.tempoMedioMin} min · Frete pela tabela ERP
               </option>
             ))}
           </select>
@@ -4061,7 +4106,7 @@ export default function LojaResolvePublica() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
                 <span>Deslocamento ({bairroSelecionado.nome}):</span>
-                <span>{resumoCalc.taxaDeslocamento === 0 ? "GRÁTIS" : `R$ ${resumoCalc.taxaDeslocamento}`}</span>
+                <span>Sob consulta (não incluído)</span>
               </div>
               <div
                 style={{
@@ -4716,8 +4761,7 @@ export default function LojaResolvePublica() {
                       <optgroup label="📍 Tangará da Serra (Atendimento Presencial Homologado)">
                         {CEPS_TANGARA.map((c) => (
                           <option key={c.cep} value={c.cep}>
-                            {c.cep} · {c.bairro} ({c.zona}){" "}
-                            {c.taxaDeslocamento === 0 ? "· Grátis" : `· +R$ ${c.taxaDeslocamento}`}
+                            {c.cep} · {c.bairro} ({c.zona}) · Frete sob consulta
                           </option>
                         ))}
                       </optgroup>
@@ -4783,12 +4827,7 @@ export default function LojaResolvePublica() {
                           flexWrap: "wrap",
                         }}
                       >
-                        <span>
-                          Taxa de Deslocamento:{" "}
-                          {infoCepBrasil.taxaDeslocamento === 0
-                            ? "Deslocamento Grátis"
-                            : `+R$ ${infoCepBrasil.taxaDeslocamento}`}
-                        </span>
+                        <span>Taxa de Deslocamento: Frete pela tabela ERP, sujeito à conferência</span>
                         <span>· Tempo estimado de chegada: ~{infoCepBrasil.tempoMedioMin} min</span>
                         <span>· 4 Técnicos Ativos na Região</span>
                       </div>
@@ -4905,11 +4944,7 @@ export default function LojaResolvePublica() {
                         </span>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
-                        <span>
-                          {itemCepAtivo.taxaDeslocamento === 0
-                            ? "Deslocamento Grátis"
-                            : `Taxa: +R$ ${itemCepAtivo.taxaDeslocamento}`}
-                        </span>
+                        <span>Frete pela tabela ERP, sujeito à conferência</span>
                         <span>· Tempo estimado: ~{itemCepAtivo.tempoMedioMin} min</span>
                       </div>
                     </div>
@@ -4959,11 +4994,7 @@ export default function LojaResolvePublica() {
                     >
                       {BAIRROS_TANGARA.map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.nome}{" "}
-                          {b.taxaDeslocamento === 0
-                            ? "· Deslocamento Grátis"
-                            : `· Deslocamento +R$ ${b.taxaDeslocamento}`}{" "}
-                          (~{b.tempoMedioMin} min)
+                          {b.nome} · Frete pela tabela ERP (~{b.tempoMedioMin} min)
                         </option>
                       ))}
                     </select>
@@ -5501,9 +5532,11 @@ export default function LojaResolvePublica() {
                   <div style={{ display: "flex", gap: 8 }}>
                     <input
                       type="text"
-                      placeholder="Ex: RESOLVE10 ou BOSQUE15"
+                      aria-label="Código do cupom"
+                      placeholder="Código cadastrado no ERP"
                       value={cupomCodigoDigitado}
-                      onChange={(e) => setCupomCodigoDigitado(e.target.value.toUpperCase().replace(/\s+/g, ""))}
+                      disabled={consultandoCupom || Boolean(cupomAplicado)}
+                      onChange={(e) => setCupomCodigoDigitado(e.target.value.toUpperCase())}
                       style={{
                         flex: 1,
                         padding: "8px 12px",
@@ -5535,7 +5568,10 @@ export default function LojaResolvePublica() {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => aplicarCupomNaSacola()}
+                        disabled={consultandoCupom}
+                        onClick={() => {
+                          void aplicarCupomNaSacola();
+                        }}
                         style={{
                           background: "#091e3a",
                           color: "#ffffff",
@@ -5547,7 +5583,7 @@ export default function LojaResolvePublica() {
                           cursor: "pointer",
                         }}
                       >
-                        Aplicar
+                        {consultandoCupom ? "Consultando..." : "Simular cupom"}
                       </button>
                     )}
                   </div>
@@ -5605,11 +5641,19 @@ export default function LojaResolvePublica() {
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, color: "#334155" }}>
                     <span>Deslocamento ({bairroSelecionado.nome}):</span>
                     <span>
-                      {totaisAgendamento.taxa === 0
-                        ? "GRÁTIS"
-                        : `R$ ${totaisAgendamento.taxa.toFixed(2).replace(".", ",")}`}
+                      {valorFreteCentavos === null
+                        ? "Sob consulta"
+                        : totaisAgendamento.taxa === 0
+                          ? "GRÁTIS (tarifa cadastrada)"
+                          : `R$ ${totaisAgendamento.taxa.toFixed(2).replace(".", ",")}`}
                     </span>
                   </div>
+                  <p style={{ fontSize: 12, color: "#475569" }}>
+                    Simulação pela tabela ERP.{" "}
+                    {valorFreteCentavos === null
+                      ? `${erroFrete || cotacaoFrete?.motivo || "Consultando cobertura."} Total abaixo não inclui frete pendente.`
+                      : "Não cobra nem contrata entrega. Distância, peso e restrições podem exigir orçamento da equipe."}
+                  </p>
                   {totaisAgendamento.descontoCupom > 0 && cupomAplicado && (
                     <div
                       style={{

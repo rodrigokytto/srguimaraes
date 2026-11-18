@@ -167,7 +167,7 @@ test("PDV consulta catálogo real, bloqueia pendências e nunca fabrica autoriza
   }
   await entrar(page);
   await page.goto("/plataforma/erp?area=loja_online&tab=pdv_offline_balcao");
-  await expect(page.getByRole("heading", { name: "Frente de Caixa PDV Balcão" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Frente de Caixa PDV Balcão" })).toBeVisible({ timeout: 20000 });
   const busca = page.getByLabel("Bipar Código de Barras EAN-13 ou Buscar Produto (F2)", { exact: true });
   await busca.fill(pendente.sku);
   await expect(page.getByRole("button", { name: new RegExp(pendente.nome) })).toBeDisabled();

@@ -38,6 +38,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import CertificadoGarantiaA4Modal from "../components/CertificadoGarantiaA4Modal";
 import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
+import { SITE } from "../lib/api";
 import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { consultarCepBrasil, formatarCep } from "../lib/cepsBrasil";
 import { reais } from "../lib/formato";
@@ -71,6 +72,7 @@ import PainelDreGerencialAvancadaErpKytto from "./PainelDreGerencialAvancadaErpK
 import PainelFechamentoCaixaResolveErpKytto from "./PainelFechamentoCaixaResolveErpKytto";
 import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
+import PainelFretesRegioesErp from "./PainelFretesRegioesErp";
 import PainelFrotasOficinaErpKytto from "./PainelFrotasOficinaErpKytto";
 import PainelIaAdvisorForecastErpKytto from "./PainelIaAdvisorForecastErpKytto";
 import PainelMateriaisReparoErpKytto from "./PainelMateriaisReparoErpKytto";
@@ -993,6 +995,8 @@ export default function ErpKyttoMultiModulo() {
   };
 
   const [empresaSelecionada, setEmpresaSelecionada] = useState<string>("todas");
+  const operacaoLojaDaSessao =
+    areaAtiva === "loja_online" && (subAba === "promocoes_cupons" || subAba === "entregas_fulfillment");
 
   const selecionarMenu = (area: AreaErp, tab?: string) => {
     const t =
@@ -1741,97 +1745,104 @@ export default function ErpKyttoMultiModulo() {
           </div>
 
           {/* Seletor Multi-Empresa Tenant com Badges Fiscais (IM / IE) */}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <Building2 size={16} color="#0284c7" />
-              <select
-                value={empresaSelecionada}
-                onChange={(e) => setEmpresaSelecionada(e.target.value)}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: "#0f172a",
-                  background: "#ffffff",
-                  cursor: "pointer",
-                  boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-                }}
-              >
-                <option value="todas">🏢 Holding Grupo CasaNossa (Consolidado)</option>
-                <option value="estralo">🏋️ Stallone Nutre Sport (E. P. DE SOUZA / Estralo - IM: 33102)</option>
-                <option value="imobiliaria">🏠 CasaNossa Negócios Imobiliários (IM: 12450)</option>
-                <option value="construtora">🏗️ CasaNova Construtora & Engenharia (IM: 18920 / IE MT)</option>
-                <option value="resolve">🔧 Resolve Casa Nova 360 (IM: 24510)</option>
-                <option value="concreto">🚛 Central de Dosagem & Usina Concreto TGA (IM: 31089)</option>
-                <option value="agro">🌾 Agropecuária Vale do Parecis (IE: 13.204.551-9)</option>
-                <option value="transparecis">🚚 TransParecis Frotas & Locação (IM: 29841)</option>
-              </select>
-            </div>
-
-            {(() => {
-              const info = DADOS_EMPRESAS_FISCAL[empresaSelecionada] || DADOS_EMPRESAS_FISCAL.todas;
-              if (!info) return null;
-              return (
-                <div
+          {operacaoLojaDaSessao ? (
+            <p style={{ color: "#475569", fontSize: 12, margin: 0 }}>
+              Cadastro na empresa autenticada deste site. O nome e o identificador são conferidos pelo servidor no
+              painel.
+            </p>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <Building2 size={16} color="#0284c7" />
+                <select
+                  value={empresaSelecionada}
+                  onChange={(e) => setEmpresaSelecionada(e.target.value)}
                   style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
-                    padding: "4px 10px",
+                    padding: "6px 12px",
                     borderRadius: 8,
-                    fontSize: 11,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#0f172a",
+                    background: "#ffffff",
+                    cursor: "pointer",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
                   }}
                 >
-                  <span style={{ fontWeight: 700, color: "#475569" }}>
-                    CNPJ: <strong style={{ color: "#0f172a", fontFamily: "monospace" }}>{info.cnpj}</strong>
-                  </span>
-                  <span style={{ color: "#cbd5e1" }}>|</span>
-                  <span
+                  <option value="todas">🏢 Holding Grupo CasaNossa (Consolidado)</option>
+                  <option value="estralo">🏋️ Stallone Nutre Sport (E. P. DE SOUZA / Estralo - IM: 33102)</option>
+                  <option value="imobiliaria">🏠 CasaNossa Negócios Imobiliários (IM: 12450)</option>
+                  <option value="construtora">🏗️ CasaNova Construtora & Engenharia (IM: 18920 / IE MT)</option>
+                  <option value="resolve">🔧 Resolve Casa Nova 360 (IM: 24510)</option>
+                  <option value="concreto">🚛 Central de Dosagem & Usina Concreto TGA (IM: 31089)</option>
+                  <option value="agro">🌾 Agropecuária Vale do Parecis (IE: 13.204.551-9)</option>
+                  <option value="transparecis">🚚 TransParecis Frotas & Locação (IM: 29841)</option>
+                </select>
+              </div>
+
+              {(() => {
+                const info = DADOS_EMPRESAS_FISCAL[empresaSelecionada] || DADOS_EMPRESAS_FISCAL.todas;
+                if (!info) return null;
+                return (
+                  <div
                     style={{
-                      fontWeight: 800,
-                      color: "#059669",
-                      background: "#ecfdf5",
-                      padding: "1px 6px",
-                      borderRadius: 4,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      padding: "4px 10px",
+                      borderRadius: 8,
+                      fontSize: 11,
                     }}
                   >
-                    IM: {info.im} (Pref. TGA)
-                  </span>
-                  <span style={{ color: "#cbd5e1" }}>|</span>
-                  <span
-                    style={{
-                      fontWeight: 800,
-                      color: "#2563eb",
-                      background: "#eff6ff",
-                      padding: "1px 6px",
-                      borderRadius: 4,
-                    }}
-                  >
-                    IE: {info.ie} (SEFAZ-MT)
-                  </span>
-                  {info.notificacao && (
+                    <span style={{ fontWeight: 700, color: "#475569" }}>
+                      CNPJ: <strong style={{ color: "#0f172a", fontFamily: "monospace" }}>{info.cnpj}</strong>
+                    </span>
+                    <span style={{ color: "#cbd5e1" }}>|</span>
                     <span
                       style={{
-                        background: "#fef3c7",
-                        color: "#92400e",
                         fontWeight: 800,
+                        color: "#059669",
+                        background: "#ecfdf5",
                         padding: "1px 6px",
                         borderRadius: 4,
-                        fontSize: 10,
                       }}
-                      title="Notificação Oficial da Prefeitura de Tangará da Serra"
                     >
-                      Notif. PMT #{info.notificacao}
+                      IM: {info.im} (Pref. TGA)
                     </span>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
+                    <span style={{ color: "#cbd5e1" }}>|</span>
+                    <span
+                      style={{
+                        fontWeight: 800,
+                        color: "#2563eb",
+                        background: "#eff6ff",
+                        padding: "1px 6px",
+                        borderRadius: 4,
+                      }}
+                    >
+                      IE: {info.ie} (SEFAZ-MT)
+                    </span>
+                    {info.notificacao && (
+                      <span
+                        style={{
+                          background: "#fef3c7",
+                          color: "#92400e",
+                          fontWeight: 800,
+                          padding: "1px 6px",
+                          borderRadius: 4,
+                          fontSize: 10,
+                        }}
+                        title="Notificação Oficial da Prefeitura de Tangará da Serra"
+                      >
+                        Notif. PMT #{info.notificacao}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
         </div>
 
         {/* BARRA DE NAVEGAÇÃO CONTEXTUAL SUPERIOR DO MÓDULO */}
@@ -4917,7 +4928,7 @@ export default function ErpKyttoMultiModulo() {
 
               {/* Sub-Aba: Cupons & Promoções Completo */}
               {subAba === "promocoes_cupons" && (
-                <PainelCuponsPromocoesErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+                <PainelCuponsPromocoesErpKytto empresaAtivaId={SITE} exibirToast={exibirToast} />
               )}
               {/* Sub-Aba: PDV Balcão Offline NFC-e */}
               {subAba === "pdv_offline_balcao" && (
@@ -5023,55 +5034,7 @@ export default function ErpKyttoMultiModulo() {
 
               {/* Sub-Aba: Entregas & Deslocamento (Fulfillment) */}
               {subAba === "entregas_fulfillment" && (
-                <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}>
-                  <h3 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 6px", color: "#0f172a" }}>
-                    Logística de Entregas, Deslocamento Técnico & Roteirização Urbana · Tangará da Serra
-                  </h3>
-                  <p style={{ margin: "0 0 16px", fontSize: 13, color: "#64748b" }}>
-                    Matriz de frete expresso de materiais de construção e deslocamento de viaturas por anel viário.
-                  </p>
-                  <div
-                    style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14 }}
-                  >
-                    {[
-                      {
-                        zona: "Zona Urbana Central (Até 5 km)",
-                        bairros: "Centro, Jardim Europa, Jardim Acapulco, Vila Alta",
-                        prazo: "Entrega Expressa em até 60 min",
-                        taxa: "Isento no Clube / R$ 19,90 avulso",
-                      },
-                      {
-                        zona: "Anel Expansão Norte & Leste (5 a 12 km)",
-                        bairros: "Jardim Tarumã, Buritis, Parque das Mansões, Shangri-lá",
-                        prazo: "Entrega Programada em até 2h",
-                        taxa: "R$ 34,90 (Fiorino / Strada)",
-                      },
-                      {
-                        zona: "Polos Rurais & Condomínios de Chácaras",
-                        bairros: "Vale do Sepotuba, Assentamentos, Rodovia MT-358",
-                        prazo: "Rota Diária com Caminhão / Viatura 4x4",
-                        taxa: "R$ 4,20 por km rodado (Telemetria GPS)",
-                      },
-                    ].map((z) => (
-                      <div
-                        key={z.zona}
-                        style={{
-                          border: "1px solid #cbd5e1",
-                          borderRadius: 10,
-                          padding: "16px",
-                          background: "#f8fafc",
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, fontSize: 14, color: "#091e3a", marginBottom: 6 }}>{z.zona}</div>
-                        <div style={{ fontSize: 12, color: "#475569", marginBottom: 6 }}>
-                          <strong>Cobertura:</strong> {z.bairros}
-                        </div>
-                        <div style={{ fontSize: 12, color: "#0284c7", fontWeight: 700 }}>{z.prazo}</div>
-                        <div style={{ fontSize: 12, color: "#15803d", fontWeight: 700, marginTop: 4 }}>{z.taxa}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <PainelFretesRegioesErp empresaAtivaId={SITE} exibirToast={exibirToast} />
               )}
 
               {/* Sub-Aba: Pagamentos & Gateways */}

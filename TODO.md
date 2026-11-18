@@ -66,3 +66,9 @@
 - [x] Excluir com confirmação deve remover o item do catálogo operacional por exclusão lógica, preservando referências e histórico; permitir inativar. Estoque e documentos anteriores não devem ser apagados.
 - [x] Dados fiscais específicos NF-e/NFC-e e NFS-e, unidades tributáveis e conversão, NCM/CEST/origem/CFOP/CST/CSOSN, ICMS/ST/IPI/PIS/Cofins, LC116/município/ISS/retenções e IBS/CBS/classificação tributária; distinguir pendências de cadastro e revisão contábil da autorização real do emissor, sem presumir alíquotas.
 - [x] Integração do catálogo persistente com ERP e consumidores de loja/PDV sem dados tributários privados em API pública; não emitir notas, mensagens ou movimentações reais nos testes.
+
+## Cupons e fretes — solicitação de 18/11/2026, PR #252
+
+- [x] Cupons: incluir, consultar, editar/modificar, salvar, cancelar, duplicar, ativar/pausar e excluir com confirmação; cadastro completo de código, desconto, validade e regras, persistência por empresa/tenant, controle de versão e auditoria sem mocks.
+- [x] Entregas: mapear Tangará da Serra–MT por regiões/bairros, tabela completa de frete com cobertura, tarifas, modalidade, distância/peso, prazo/janelas, veículo, vigência e fonte, CRUD, duplicação e exclusão confirmada; regiões editáveis, tarifas null até configuração, sem presumir CEP/rota.
+- [ ] Validar backend, interfaces e consumidores com testes locais; adicionar ao PR #252, sem self-merge/deploy, CI e aprovação humana pendentes.
