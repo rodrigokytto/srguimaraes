@@ -288,7 +288,7 @@ const ORDENS_INICIAIS: AgendamentoOsResolve[] = [
     id: "os-914",
     protocolo: "CN-1811-6490",
     numeroOs: "OS-2026-914",
-    clienteNome: "Rodrigo Ribeiro Gonçalves",
+    clienteNome: "Cliente Agendamento Resolve",
     clienteTelefone: "(14) 99746-****",
     tipoImovel: "Casa",
     cep: "78300-060",
