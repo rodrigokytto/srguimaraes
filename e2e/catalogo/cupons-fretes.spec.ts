@@ -254,3 +254,22 @@ test("simulação pública consulta cupom cadastrado, não presume identidade ne
   });
   expect(removida.ok()).toBeTruthy();
 });
+
+test("solicitação sob medida preserva descrição e não inventa preço de catálogo", async ({ page }) => {
+  const erros: string[] = [];
+  page.on("pageerror", (erro) => erros.push(erro.message));
+  await page.goto("/loja-resolve");
+  await page.getByRole("button", { name: "Pedir Qualquer Serviço", exact: true }).click();
+  const descricao = "Solicitação fictícia de reparo fora do catálogo";
+  await page.getByPlaceholder(/Ex: Bomba do poço/).fill(descricao);
+  await page
+    .getByRole("button", { name: "Continuar Agendamento e Pagamento de 50% na Plataforma", exact: true })
+    .click();
+  await expect(page.getByRole("heading", { name: "1. Serviços Selecionados & Imóvel", exact: true })).toBeVisible();
+  await expect(page.getByText(`1x ${descricao}`, { exact: true })).toBeVisible();
+  await expect(page.getByText("Sob consulta", { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByPlaceholder("Ex: Barulho estranho no compressor do ar; vazamento começou ontem..."),
+  ).toHaveValue(descricao);
+  expect(erros).toEqual([]);
+});

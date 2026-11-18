@@ -157,6 +157,16 @@ describe("configuração do menu", () => {
 });
 
 describe("rotas", () => {
+  it.each(["/plataforma/resolve/parceiro", "/plataforma/portal-parceiro"])(
+    "portal do parceiro %s ativa a seção de prestadores sem mudar permissão",
+    (rota) => {
+      const secao = secaoDaRota(rota);
+      expect(secao?.label).toBe("Prestadores & Parceiros MT");
+      expect(secao?.permissao).toBe("portal.gerenciar");
+      expect(moduloDaRota(rota)).toBe("Resolve");
+    },
+  );
+
   it("toda rota da plataforma em App.tsx acende exatamente uma seção mapeada", () => {
     const rotas = rotasDaPlataforma();
     expect(rotas.length).toBeGreaterThanOrEqual(42);

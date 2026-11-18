@@ -30,6 +30,8 @@ A loja recebe somente dados comerciais das faixas ativas e consulta a simulaçã
 
 Na loja, um código em link só preenche o campo: não aplica desconto sem consultar a cesta atual. Mudanças de itens, categorias, endereço ou cotação invalidam a consulta anterior. Valor de frete ainda desconhecido é exibido como **sob consulta**, não grátis; o subtotal estimado não inclui frete pendente. A confirmação legada de agendamento não usa cupom simulado como desconto contratado; orienta conferir com a equipe quando há cupom ou frete não cotado. A alteração não realiza cobrança, despacho, emissão fiscal, autenticação de cliente ou baixa de limite de cupom.
 
+A solicitação sob medida, fora do catálogo, preserva descrição, contato, urgência e bairro para revisão no agendamento. O orçamento pretendido pelo cliente não é uma cotação. Serviços sem preço/prazo conferidos ficam **sob consulta** e não podem ser contratados pelo fluxo de confirmação legado antes da conferência com a equipe.
+
 As rotas de cadastro exigem sessão e permissão. As duas telas usam a empresa operacional do site autenticado, exibindo nome e identificador retornados pelo servidor; não prometem um consolidado das empresas listadas em outras telas legadas. Todas as gravações enviam esse identificador na URL, e a API recusa empresa fora da sessão. Payloads estritos rejeitam campos de identidade, versões indevidas e métricas editáveis. A auditoria e a gravação ficam na mesma transação do repositório existente; exclusão é lógica e atualizações concorrentes retornam conflito. Consultas públicas não expõem tenant, empresa privada, auditoria, fiscal ou custo.
 
 ## Contrato operacional das APIs

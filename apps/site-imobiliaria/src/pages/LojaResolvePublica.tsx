@@ -654,6 +654,7 @@ export default function LojaResolvePublica() {
       tempoEstimadoMinutos: number;
     }>
   >([]);
+  const possuiServicoSobConsulta = servicosAgendando.some((servico) => servico.categoria === "sob_consulta");
   const [dataAgendada, setDataAgendada] = useState<string>(() => {
     const amanha = new Date();
     amanha.setDate(amanha.getDate() + 1);
@@ -1047,6 +1048,12 @@ export default function LojaResolvePublica() {
 
   const confirmarAgendamentoAutonomoFinal = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (possuiServicoSobConsulta) {
+      setErroPedido(
+        "O serviço sob medida ainda não foi cotado. Confirme preço e prazo com a equipe antes de contratar.",
+      );
+      return;
+    }
     if (valorFreteCentavos === null || cupomAplicado) {
       setErroPedido(
         "A tabela de fretes e os cupons oferecem somente simulação. Confirme cobertura, frete e desconto com a equipe antes de contratar; nenhum uso foi consumido.",
@@ -1984,7 +1991,7 @@ export default function LojaResolvePublica() {
                       fontWeight: 900,
                     }}
                   >
-                    R$ {calcTotalComDescontoPix.toFixed(0)}
+                    R$ {resumoCalc.totalGeralPix.toFixed(0)} · sem frete
                   </span>
                 )}
               </button>
@@ -5047,7 +5054,7 @@ export default function LojaResolvePublica() {
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <div style={{ fontSize: "13px", fontWeight: 800, color: "#16a34a" }}>
-                          R$ {s.precoUnitario * s.quantidade}
+                          {s.categoria === "sob_consulta" ? "Sob consulta" : `R$ ${s.precoUnitario * s.quantidade}`}
                         </div>
                         {servicosAgendando.length > 1 && (
                           <button
@@ -6255,7 +6262,11 @@ export default function LojaResolvePublica() {
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, color: "#334155" }}>
                     <span>Subtotal de Serviços:</span>
-                    <span>R$ {totaisAgendamento.subtotal.toFixed(2).replace(".", ",")}</span>
+                    <span>
+                      {possuiServicoSobConsulta
+                        ? "Sob consulta"
+                        : `R$ ${totaisAgendamento.subtotal.toFixed(2).replace(".", ",")}`}
+                    </span>
                   </div>
                   {totaisAgendamento.taxaUrgencia > 0 && (
                     <div
@@ -6331,7 +6342,11 @@ export default function LojaResolvePublica() {
                     }}
                   >
                     <span>Total a Pagar:</span>
-                    <span style={{ color: "#16a34a" }}>R$ {totaisAgendamento.total.toFixed(2).replace(".", ",")}</span>
+                    <span style={{ color: "#16a34a" }}>
+                      {possuiServicoSobConsulta
+                        ? "Sob consulta"
+                        : `R$ ${totaisAgendamento.total.toFixed(2).replace(".", ",")}`}
+                    </span>
                   </div>
                 </div>
 
@@ -6492,7 +6507,9 @@ export default function LojaResolvePublica() {
                   >
                     <span style={{ fontWeight: 800, color: "#0f172a" }}>Valor Total com Garantia:</span>
                     <strong style={{ fontSize: "15px", color: "#16a34a" }}>
-                      R$ {totaisAgendamento.total.toFixed(2).replace(".", ",")}
+                      {possuiServicoSobConsulta
+                        ? "Sob consulta"
+                        : `R$ ${totaisAgendamento.total.toFixed(2).replace(".", ",")}`}
                     </strong>
                   </div>
                 </div>
@@ -6948,19 +6965,34 @@ export default function LojaResolvePublica() {
       <ModalSolicitarQualquerServico
         aberto={modalQualquerServicoAberto}
         onFechar={() => setModalQualquerServicoAberto(false)}
-        onContinuarPlataforma={(itemCustom) => {
+        onContinuarPlataforma={(dados) => {
           setModalQualquerServicoAberto(false);
+          setNomeCliente(dados.clienteNome);
+          setTelefoneCliente(dados.clienteTelefone);
+          setUrgenciaAgendamento(dados.urgencia);
+          setDetalhesProblema(
+            dados.descricao +
+              (dados.valorEstimado === undefined
+                ? ""
+                : `\nOrçamento pretendido pelo cliente: R$ ${dados.valorEstimado.toFixed(2)} (não é cotação).`),
+          );
+          const bairro = BAIRROS_TANGARA.find((opcao) => opcao.nome === dados.bairro);
+          if (bairro) setBairroSelecionadoId(bairro.id);
+          setInfoCepBrasil(null);
+          setCepImovel("");
           setServicosAgendando([
             {
-              id: itemCustom.id,
-              titulo: itemCustom.titulo,
-              categoria: itemCustom.categoria,
-              precoUnitario: itemCustom.precoBase,
+              id: "solicitacao-sob-medida",
+              titulo: dados.descricao,
+              categoria: "sob_consulta",
+              // Sentinelas internas do fluxo legado numérico, nunca preço/prazo contratado.
+              precoUnitario: 0,
               quantidade: 1,
-              tempoEstimadoMinutos: itemCustom.tempoEstimadoMin,
+              tempoEstimadoMinutos: 0,
             },
           ]);
-          setPassoAgendamento(2);
+          setPassoAgendamento(1);
+          setOsCriada(null);
           setModalAgendamento(true);
         }}
       />

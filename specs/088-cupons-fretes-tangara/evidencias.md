@@ -48,3 +48,34 @@ Simulação não contrata frete, cobra, despacha, consome uso de cupom ou compro
 ## Entrega e integração da base
 
 Catálogo anterior: commit `229b2d812c5f4097f8989b647865f2355720a315`. A base `cdf29bb` já estava integrada por merge local `4a0d4b1`. Durante os testes, main avançou para `a2d537a`; a integração final e os resultados após essa integração serão registrados abaixo antes da atualização do PR. CI remoto e aprovação humana permanecem necessários; sem self-merge ou deploy.
+
+## Integração final de main e regressões corrigidas
+
+Base integrada: `a2d537affce155bff8795bababb448b635627463`; merge local `2a316bc981de2ba8cc160b9a29bd7c7923c8a8ff`. Implementação de cupons/fretes: `005ccc5c8d836b5671d359e50a5a0f010330103d`. Conservadas as funcionalidades recentes de WhatsApp, Portal do Parceiro, agendamento por atendente e App Técnico/PWA. Não foi realizado novo ciclo de atualização de main após essa base confirmada.
+
+A primeira verificação integrada identificou um literal de assunto usado mas ausente da união em `mod-canais`; foi adicionado `agendamento_resolve_ativo`, sem retirar o comportamento recente. O E2E integrado aprovou 12 dos 16 cenários e reproduziu quatro falhas públicas causadas pelo botão do carrinho novo, que referenciava `calcTotalComDescontoPix` inexistente. Ele passou a utilizar `resumoCalc.totalGeralPix`, identificado como valor sem frete. Reteste dos quatro cenários públicos: **4 aprovados em 34,6 segundos**.
+
+O teste geral de navegação identificou `/plataforma/portal-parceiro` sem seção. As duas rotas do parceiro (`/plataforma/resolve/parceiro` e `/plataforma/portal-parceiro`) foram vinculadas à seção existente `Prestadores & Parceiros MT`, mantendo `portal.gerenciar` e módulo Resolve. Antes da correção, as duas regressões novas e a cobertura geral falharam; depois, **17 testes de navegação aprovados**, sem remover rota ou enfraquecer a assertion.
+
+A checagem de tipos do site revelou que o callback da solicitação sob medida esperava campos de catálogo ausentes do payload real. A adaptação preserva descrição, contato, urgência e bairro, permite a revisão no agendamento e distingue orçamento pretendido de cotação. Esse serviço é apresentado como **sob consulta**; os zeros internos exigidos pelo formato numérico legado não são preços/prazos contratados. A confirmação é bloqueada até cotação pela equipe. Não foi substituído o modal por uma função vazia nem removida a funcionalidade.
+
+Reteste público final após essas correções: **6 aprovados em 45,2 segundos**, vitrine, simulação pública e solicitação sob medida em Chrome desktop e Pixel 7. O caso adicional comprova a preservação da descrição no formulário, apresentação sob consulta e ausência de erros de página, sem acionar WhatsApp/pagamento. Os 16 cenários originais ficam cobertos pela execução integrada (12 aprovados) e pelos retestes públicos; há mais dois casos da solicitação. Não se afirma uma única execução de 18/18.
+
+Build API após merge aprovado. Build final do site, com todas as correções de execução, aprovado em **41,22 segundos**. Mantido o aviso de chunks maiores que 500 kB.
+
+## Verificação global após todas as correções
+
+`pnpm verificar` iniciado às 22:23 UTC de 18/11/2026 terminou com exit code 0. Saída real:
+
+```text
+API: 107 arquivos aprovados | 1 pulado; 607 testes aprovados | 23 pulados
+Site: 34 arquivos / 187 testes aprovados
+Tasks: 44 successful, 44 total
+Cached: 41 cached, 44 total
+Time: 3m24.643s
+✔ no dependency violations found (1619 modules, 5352 dependencies cruised)
+✓ Licenças conferidas em 22 workspaces.
+[LGPD / Dados Pessoais] Verificados 1567 arquivos: 0 dados pessoais reais ou marcas externas.
+```
+
+`git diff --check` aprovado. Biome final dos cinco arquivos de código de integração: sem erros, dois avisos de `any` já existentes no estado de conversa trazido pela base. Os hooks de commit continuam habilitados. Esses resultados são locais; CI remoto e aprovação humana não são substituídos por eles.

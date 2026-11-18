@@ -587,6 +587,7 @@ export interface EstadoConversaIa {
     | "compra_financiamento"
     | "construir_vs_pronto"
     | "loja_resolve"
+    | "agendamento_resolve_ativo"
     | "visita_agendada"
     | "pos_venda_boleto"
     | "pos_venda_resolve"
