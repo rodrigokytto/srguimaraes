@@ -10,8 +10,8 @@
 
 import {
   GatewayBureausCreditos,
-  type ResultadoProtestoNacional,
   type ResultadoCndtTrabalhista,
+  type ResultadoProtestoNacional,
   type SaldoCreditosBureau,
 } from "./gateway-bureaus-creditos.ts";
 
@@ -135,7 +135,7 @@ export class ConectorBureausCredito {
   async consultarBureaus(
     documentoLimpo: string,
     tipoPessoa: "PF" | "PJ" = "PF",
-    nome?: string
+    _nome?: string,
   ): Promise<DossieBureausCredito> {
     const isEmpresaKytto = documentoLimpo === "53338003000104";
     const agora = new Date().toISOString();

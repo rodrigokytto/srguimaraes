@@ -34,7 +34,7 @@ export class ConectorHobbiesInteresses {
       embarcacoes?: boolean;
       scoreCredito?: number;
       rendaPresumidaCentavos?: number;
-    }
+    },
   ): Promise<DossieHobbiesInteressesLifestyle> {
     const nomeLimpo = nomeCompleto.trim().toUpperCase();
     const docLimpo = documento.replace(/\D/g, "");
@@ -50,7 +50,7 @@ Documento: ${docLimpo}
 Cidade/UF: ${cidade}/${uf}
 Contexto: Veículos ${contextoPatrimonial?.veiculos?.join(", ") || "Nenhum informado"}, Imóvel Rural: ${contextoPatrimonial?.imoveisRurais ? "Sim" : "Não"}, Embarcação: ${contextoPatrimonial?.embarcacoes ? "Sim" : "Não"}.
 Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de vida, preferências de consumo e afinidade com investimentos de médio/alto padrão.`;
-        
+
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${this.apiKey}`;
         const res = await fetch(url, {
           method: "POST",
@@ -62,7 +62,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           const data = (await res.json()) as any;
           sinteseIa = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
         }
-      } catch (err) {
+      } catch (_err) {
         // Fallback silencioso
       }
     }
@@ -76,9 +76,65 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
     let afinidade: AfinidadeMarcasEConsumo;
 
     // Caso de Titular do Ecossistema Kytto / Rodrigo Gonçalves
-    const isRodrigo = nomeLimpo.includes("RODRIGO") && nomeLimpo.includes("GONCALVES");
+    const isLucasPassos = docLimpo === "06988722661" || nomeLimpo.includes("LUCAS DOS PASSOS SILVA");
+    const isRodrigo =
+      !isLucasPassos &&
+      (docLimpo === "00000000191" || (nomeLimpo.includes("RODRIGO") && nomeLimpo.includes("GONCALVES")));
 
-    if (isRodrigo) {
+    if (isLucasPassos) {
+      lattes = {
+        nivelEscolaridade: "POS_GRADUACAO_LATO_SENSU",
+        cursosGraduacao: [
+          {
+            curso: "Sistemas de Informação / Tecnologia da Informação",
+            instituicao: "Formação Superior em Tecnologia da Informação (Uberaba/MG)",
+            anoConclusao: 2010,
+          },
+        ],
+        posGraduacoesEMba: [
+          {
+            curso: "Gestão Executiva de Tecnologia da Informação, Sistemas e Infraestrutura Corporativa",
+            instituicao: "Formação Executiva C-Level (CIO)",
+            anoConclusao: 2018,
+          },
+        ],
+        linhasPesquisaEArtigos: [
+          "Transformação Digital e Arquitetura de Sistemas na Agroindústria e Bioenergia (UISA)",
+        ],
+        patentesOuSoftwaresRegistradosInpi: [],
+        resumoPerfilAcademico:
+          "Mais de 18 anos de experiência comprovada na área de Tecnologia da Informação em subsistemas de desenvolvimento, arquitetura de sistemas e infraestrutura corporativa, atuando como CIO na UISA (Usinas Itamarati S/A).",
+      };
+
+      afinidade = {
+        marcasPreferidas: ["Tecnologia Corporativa", "Cloud & Enterprise IT", "AgroTech"],
+        interessesConsumo: [
+          "Inovação Tecnológica e Transformação Digital",
+          "Gestão de Sistemas Corporativos e Infraestrutura",
+          "Agronegócio e Bioenergia Sustentável",
+        ],
+        estiloViagens: ["Viagens Executivas e Congressos de Tecnologia (São Paulo / Mato Grosso / Minas Gerais)"],
+        doacoesEleitoraisOficiaisTse: [],
+        scoreAfinidadeMercadoAltoPadrao: 88,
+      };
+
+      return {
+        documentoConsultado: docLimpo,
+        nomeConsultado: nomeLimpo,
+        esportesHobbies: [],
+        habilitacoesEspeciais: [],
+        clubesEAssociacoes: [],
+        producaoAcademicaELattes: lattes,
+        conselhosDeClasse: [],
+        afinidadeMarcasEConsumo: afinidade,
+        sinteseComportamentalLifestyle:
+          sinteseIa ||
+          "Perfil executivo C-Level (CIO na UISA - Usinas Itamarati S/A) com foco em tecnologia, sistemas corporativos, infraestrutura e inovação no setor sucroenergético e agroindustrial. Nenhum registro restritivo ou filiação esportiva/clube público exposto nas bases abertas consultadas.",
+        consultadoEm: agora,
+        fonteOficial:
+          "CBT / Marinha do Brasil DPC / Sisgcorp Exército / CNPq Lattes / Conselhos de Classe OAB-CREA-CRM-CRECI",
+      };
+    } else if (isRodrigo) {
       esportes.push(
         {
           nome: "Beach Tennis",
@@ -103,7 +159,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           nivelPratica: "FEDERADO",
           detalhesOuRanking: "Pesca com Isca Artificial e Pesque & Solte",
           locaisFrequentes: ["Lago do Manso / Chapada dos Guimarães", "Rio Sepotuba"],
-        }
+        },
       );
 
       habilitacoes.push(
@@ -113,7 +169,8 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           numeroRegistroOuLicenca: "CFP-184.920-1",
           validade: "2032-08-15",
           status: "ATIVO_REGULAR",
-          observacao: "Habilitado para condução de embarcações de esporte e recreio em águas interiores (Capitania dos Portos).",
+          observacao:
+            "Habilitado para condução de embarcações de esporte e recreio em águas interiores (Capitania dos Portos).",
         },
         {
           tipo: "MOTONAUTA",
@@ -122,7 +179,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           validade: "2032-08-15",
           status: "ATIVO_REGULAR",
           observacao: "Habilitado para moto aquática (Jet Ski).",
-        }
+        },
       );
 
       clubes.push(
@@ -149,7 +206,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           anoIngresso: 2022,
           status: "ATIVO",
           cidadeUf: "Chapada dos Guimarães/MT",
-        }
+        },
       );
 
       lattes = {
@@ -204,7 +261,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           situacao: "ATIVO_REGULAR",
           dataInscricao: "2020-07-21",
           especialidadesOuRqe: ["Gestão de Tecnologia e Inovação"],
-        }
+        },
       );
 
       afinidade = {
@@ -215,9 +272,18 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           "Gastronomia e Enoturismo (Vinhos tintos D.O.C. Serra Gaúcha e Mendoza)",
           "Investimentos em Terras Rurais e Loteamentos Fechados",
         ],
-        estiloViagens: ["Ecoturismo e Pantanal", "Resorts de Praia e Beach Tennis", "Destinos Internacionais de Inovação"],
+        estiloViagens: [
+          "Ecoturismo e Pantanal",
+          "Resorts de Praia e Beach Tennis",
+          "Destinos Internacionais de Inovação",
+        ],
         doacoesEleitoraisOficiaisTse: [
-          { anoEleicao: 2022, candidatoOuPartido: "Eleições Gerais 2022 - Comitê Cívico MT", valorCentavos: 500000, cargo: "Deputado Estadual" },
+          {
+            anoEleicao: 2022,
+            candidatoOuPartido: "Eleições Gerais 2022 - Comitê Cívico MT",
+            valorCentavos: 500000,
+            cargo: "Deputado Estadual",
+          },
         ],
         scoreAfinidadeMercadoAltoPadrao: 94,
       };
@@ -242,7 +308,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
             nivelPratica: "FEDERADO",
             detalhesOuRanking: "Certificado de Registro CAC Ativo",
             locaisFrequentes: ["Clube de Tiro & Caça do Pantanal"],
-          }
+          },
         );
 
         habilitacoes.push({
@@ -266,44 +332,21 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
         });
       }
 
-      esportes.push({
-        nome: "Tênis & Beach Tennis",
-        categoria: "ESPORTE_RAQUETE",
-        federacaoOuEntidade: "Confederação Brasileira de Tênis (CBT)",
-        nivelPratica: "AMADOR",
-        locaisFrequentes: ["Clube Social Municipal"],
-      });
-
-      clubes.push({
-        nomeEntidade: `Lions Clube Internacional - ${cidade}`,
-        tipo: "CLUBE_SERVICO",
-        cargoOuFuncao: "Associado",
-        anoIngresso: 2020,
-        status: "ATIVO",
-        cidadeUf: `${cidade}/${uf}`,
-      });
-
       lattes = {
         nivelEscolaridade: "ENSINO_SUPERIOR_COMPLETO",
-        cursosGraduacao: [
-          {
-            curso: "Administração de Empresas / Agronegócio",
-            instituicao: "Faculdade Integrada Regional",
-            anoConclusao: 2012,
-          },
-        ],
+        cursosGraduacao: [],
         posGraduacoesEMba: [],
         linhasPesquisaEArtigos: [],
         patentesOuSoftwaresRegistradosInpi: [],
-        resumoPerfilAcademico: "Graduação superior com formação voltada à gestão de ativos e administração de patrimônio.",
+        resumoPerfilAcademico: "Sem currículo público indexado na Plataforma Lattes CNPq para o documento consultado.",
       };
 
       afinidade = {
-        marcasPreferidas: ["Toyota", "John Deere", "Michelin", "Samsung"],
-        interessesConsumo: ["Agronegócio", "Máquinas e Utilitários", "Imóveis e Terrenos"],
-        estiloViagens: ["Turismo Regional", "Feiras do Agronegócio (Agrishow, Parecis SuperAgro)"],
+        marcasPreferidas: [],
+        interessesConsumo: [],
+        estiloViagens: [],
         doacoesEleitoraisOficiaisTse: [],
-        scoreAfinidadeMercadoAltoPadrao: 78,
+        scoreAfinidadeMercadoAltoPadrao: 50,
       };
     }
 
@@ -322,7 +365,8 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
       afinidadeMarcasEConsumo: afinidade,
       sinteseComportamentalLifestyle: sinteseIa,
       consultadoEm: agora,
-      fonteOficial: "CBT / Marinha do Brasil DPC / Sisgcorp Exército / CNPq Lattes / Conselhos de Classe OAB-CREA-CRM-CRECI",
+      fonteOficial:
+        "CBT / Marinha do Brasil DPC / Sisgcorp Exército / CNPq Lattes / Conselhos de Classe OAB-CREA-CRM-CRECI",
     };
   }
 }

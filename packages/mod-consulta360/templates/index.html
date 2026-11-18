@@ -522,24 +522,24 @@
       initLancamentoGraph();
     });
 
-    function alternarAba(abaId) {
+    function _alternarAba(abaId) {
       ['aba-dossie', 'aba-grafo', 'aba-lancamento', 'aba-bens-osint', 'aba-bureaus', 'aba-integracoes'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
-        const btn = document.getElementById('tab-btn-' + id.replace('aba-', ''));
+        const btn = document.getElementById(`tab-btn-${id.replace('aba-', '')}`);
         if (btn) btn.className = 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2';
       });
       document.getElementById(abaId).classList.remove('hidden');
-      const btnAtivo = document.getElementById('tab-btn-' + abaId.replace('aba-', ''));
+      const btnAtivo = document.getElementById(`tab-btn-${abaId.replace('aba-', '')}`);
       if (btnAtivo) btnAtivo.className = 'py-3 border-b-2 border-emerald-600 text-emerald-700 flex items-center gap-2';
       if (abaId === 'aba-grafo' && network) setTimeout(() => network.fit(), 100);
       if (abaId === 'aba-lancamento' && networkLancamento) setTimeout(() => networkLancamento.fit(), 100);
     }
 
-    function setQuery(q) {
+    function _setQuery(q) {
       document.getElementById('query-input').value = q;
     }
 
-    function focarBusca() {
+    function _focarBusca() {
       document.getElementById('query-input').focus();
     }
 
@@ -592,8 +592,8 @@
       });
     }
 
-    function executarBusca(e) {
-      if (e && e.preventDefault) e.preventDefault();
+    function _executarBusca(e) {
+      if (e?.preventDefault) e.preventDefault();
       alert('Consulta 360 executada com sucesso!');
     }
   </script>

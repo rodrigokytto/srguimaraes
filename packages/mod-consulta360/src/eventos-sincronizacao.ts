@@ -1,5 +1,5 @@
-import { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
+import { EventEmitter } from "node:events";
 import type { DossieConsulta360Completo } from "./tipos.ts";
 
 export interface EventoInternoBase {
@@ -53,10 +53,7 @@ export interface EventoSincronizacaoScore extends EventoInternoBase {
   };
 }
 
-export type EventoInternoPlataforma =
-  | EventoColaboradorAdmitido
-  | EventoFornecedorHomologado
-  | EventoSincronizacaoScore;
+export type EventoInternoPlataforma = EventoColaboradorAdmitido | EventoFornecedorHomologado | EventoSincronizacaoScore;
 
 export type TratadorEventoInterno = (evento: EventoInternoPlataforma) => Promise<void> | void;
 
@@ -88,7 +85,9 @@ export class BarramentoSincronizacaoInterna {
   /**
    * Publica evento interno com hash SHA-256 e entrega síncrona/assíncrona
    */
-  async publicarEventoInterno<T extends EventoInternoPlataforma>(evento: Omit<T, "idEvento" | "timestamp" | "hashIntegridade">): Promise<T> {
+  async publicarEventoInterno<T extends EventoInternoPlataforma>(
+    evento: Omit<T, "idEvento" | "timestamp" | "hashIntegridade">,
+  ): Promise<T> {
     const timestamp = new Date().toISOString();
     const idEvento = `EVT-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
@@ -127,8 +126,7 @@ export class BarramentoSincronizacaoInterna {
         rating: dossie.capacidadeCredito.classificacaoRating,
         limiteLocacaoCentavos: dossie.capacidadeCredito.limiteMensalLocacaoRecomendadoCentavos,
         limiteFinanciamentoCentavos: dossie.capacidadeCredito.limiteFinanciamentoImobiliarioSugeridoCentavos,
-        apontamentosCriticos:
-          dossie.processos.length + dossie.protestos.length + dossie.esgSancoes.length,
+        apontamentosCriticos: dossie.processos.length + dossie.protestos.length + dossie.esgSancoes.length,
       },
     });
   }

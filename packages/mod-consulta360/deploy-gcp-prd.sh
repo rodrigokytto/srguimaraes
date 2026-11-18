@@ -48,7 +48,7 @@ gcloud config set project "${PROJECT_ID}"
 echo "✅ Projeto ativo definido: ${PROJECT_ID}"
 
 # 3. Habilitar APIs necessárias
-echo "▶ [3/6] Habilitando APIs essenciais (Cloud Run, Cloud Build, Artifact Registry, Storage, IAM)..."
+echo "▶ [3/6] Habilitando APIs essenciais (Cloud Run, Cloud Build, Artifact Registry, Storage, IAM, Vertex AI)..."
 gcloud services enable \
   run.googleapis.com \
   cloudbuild.googleapis.com \
@@ -56,7 +56,8 @@ gcloud services enable \
   secretmanager.googleapis.com \
   storage.googleapis.com \
   iam.googleapis.com \
-  compute.googleapis.com
+  compute.googleapis.com \
+  aiplatform.googleapis.com
 
 # 4. Conceder permissões IAM à Service Account de Build (corrige Erro 403 storage.objects.get)
 echo "▶ [4/6] Configurando permissões IAM para a Service Account do Cloud Build..."
@@ -64,7 +65,7 @@ PROJECT_NUMBER=$(gcloud projects describe "${PROJECT_ID}" --format="value(projec
 COMPUTE_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
 CLOUDBUILD_SA="${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com"
 
-for ROLE in roles/storage.admin roles/artifactregistry.admin roles/run.admin roles/logging.logWriter roles/iam.serviceAccountUser roles/cloudbuild.builds.builder; do
+for ROLE in roles/storage.admin roles/artifactregistry.admin roles/run.admin roles/logging.logWriter roles/iam.serviceAccountUser roles/cloudbuild.builds.builder roles/aiplatform.user; do
   gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
     --member="serviceAccount:${COMPUTE_SA}" \
     --role="${ROLE}" \

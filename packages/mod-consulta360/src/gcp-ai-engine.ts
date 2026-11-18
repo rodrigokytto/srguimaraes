@@ -1,4 +1,4 @@
-import type { DossieConsulta360Completo, SinteseIaGcp } from "./tipos.ts";
+import type { SinteseIaGcp } from "./tipos.ts";
 
 export interface ContextoAnaliseGcp {
   titularNome: string;
@@ -28,7 +28,7 @@ export class MotorIaGcpConsulta360 {
   private readonly modelo = "gemini-2.5-flash";
 
   constructor(apiKey?: string) {
-    this.apiKey = apiKey !== undefined ? apiKey : (process.env.GEMINI_API_KEY || "");
+    this.apiKey = apiKey !== undefined ? apiKey : process.env.GEMINI_API_KEY || "";
   }
 
   /**
@@ -45,7 +45,10 @@ export class MotorIaGcpConsulta360 {
           return resultadoIa;
         }
       } catch (erro) {
-        console.warn("[GCP AI Engine] Falha na chamada da API Gemini, aplicando síntese determinística pericial:", erro);
+        console.warn(
+          "[GCP AI Engine] Falha na chamada da API Gemini, aplicando síntese determinística pericial:",
+          erro,
+        );
       }
     }
 
@@ -96,11 +99,12 @@ Gere um JSON estrito com o seguinte formato:
       generationConfig: {
         responseMimeType: "application/json",
         temperature: 0.2,
+        thinkingConfig: { thinkingBudget: 0 },
       },
     };
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000); // 15s timeout seguro
+    const timer = setTimeout(() => controller.abort(), 2500); // 2.5s timeout rápido
 
     const resp = await fetch(url, {
       method: "POST",
@@ -159,7 +163,9 @@ Gere um JSON estrito com o seguinte formato:
       scoreAgro = ctx.uf === "MT" ? 85 : 55;
       scorePrimeiraMoradia = 30;
       recomendacoes.push("Aprovação prioritária na esteira de crédito imobiliário da Ultra Construtora.");
-      recomendacoes.push("Apresentar lançamentos de condomínio fechado e áreas de expansão urbana em Tangará da Serra.");
+      recomendacoes.push(
+        "Apresentar lançamentos de condomínio fechado e áreas de expansão urbana em Tangará da Serra.",
+      );
     } else if (ctx.scoreKytto >= 500) {
       resumo = `Proponente ${ctx.titularNome} apresenta situação cadastral ${ctx.situacaoCadastral} com risco moderado (Rating ${ctx.rating}, Score ${ctx.scoreKytto}/1000). Renda estimada em R$ ${rendaReais.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}. Constatados pontos de atenção que demandam acompanhamento documental, mantendo viabilidade sob garantias contratuais adequadas.`;
       perfilSocio =
@@ -184,7 +190,9 @@ Gere um JSON estrito com o seguinte formato:
     }
 
     if (ctx.processosTotal > 0) {
-      alertas.push(`Localizados ${ctx.processosTotal} processo(s) judiciais vinculados ao documento pesquisado no DataJud.`);
+      alertas.push(
+        `Localizados ${ctx.processosTotal} processo(s) judiciais vinculados ao documento pesquisado no DataJud.`,
+      );
     }
     if (ctx.protestosTotal > 0) {
       alertas.push(`Constam ${ctx.protestosTotal} protesto(s) formalmente averbados em cartórios de títulos.`);
@@ -252,9 +260,14 @@ Gere um JSON estrito com o seguinte formato:
       nomeMae: string;
       dataNascimento: string;
       municipioUf: string;
-    }>
+    }>,
   ) {
-    const normalizar = (s: string) => s.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    const normalizar = (s: string) =>
+      s
+        .toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
     const nomeRef = normalizar(nomePesquisado);
 
     const avaliados = candidatos.map((c) => {
@@ -345,14 +358,21 @@ Gere um JSON estrito com o seguinte formato:
     dividaAtivaInscricoes: number;
   }) {
     const fatoresRisco: string[] = [];
-    if (dados.pepIdentificado) fatoresRisco.push("Titular ou sócio vinculado classificado como Pessoa Politicamente Exposta (PEP)");
-    if (dados.processosTotal > 3) fatoresRisco.push(`Volume elevado de ações judiciais ativas (${dados.processosTotal} processos)`);
-    if (dados.protestosTotal > 0) fatoresRisco.push(`Apontamentos cartorários ativos no IEPTB (${dados.protestosTotal} protestos)`);
+    if (dados.pepIdentificado)
+      fatoresRisco.push("Titular ou sócio vinculado classificado como Pessoa Politicamente Exposta (PEP)");
+    if (dados.processosTotal > 3)
+      fatoresRisco.push(`Volume elevado de ações judiciais ativas (${dados.processosTotal} processos)`);
+    if (dados.protestosTotal > 0)
+      fatoresRisco.push(`Apontamentos cartorários ativos no IEPTB (${dados.protestosTotal} protestos)`);
     if (dados.esgSancoesTotal > 0) fatoresRisco.push("Apontamentos socioambientais (IBAMA / SEMA)");
     if (dados.dividaAtivaInscricoes > 0) fatoresRisco.push("Inscrições ativas em Dívida Ativa da União (PGFN)");
 
     const nivelRiscoCompliance =
-      fatoresRisco.length === 0 ? "BAIXO_RISCO" : fatoresRisco.length <= 2 ? "MEDIO_RISCO_MONITORADO" : "ALTO_RISCO_RESTRITIVO";
+      fatoresRisco.length === 0
+        ? "BAIXO_RISCO"
+        : fatoresRisco.length <= 2
+          ? "MEDIO_RISCO_MONITORADO"
+          : "ALTO_RISCO_RESTRITIVO";
 
     return {
       nivelRiscoCompliance,

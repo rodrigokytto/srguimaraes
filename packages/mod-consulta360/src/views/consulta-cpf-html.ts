@@ -445,17 +445,20 @@ export function renderizarHtmlConsultaCpf(): string {
           <!-- Atalhos Rápidos com Exemplos Reais -->
           <div class="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-500">
             <span class="font-medium text-slate-600"><i class="fa-solid fa-flask text-emerald-600 mr-1"></i> Exemplos Rápidos:</span>
+            <button type="button" onclick="aplicarExemplo('06988722661', 'cpf')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold transition">
+              👤 CPF 069.887.226-61 (Lucas Passos • CIO UISA)
+            </button>
             <button type="button" onclick="aplicarExemplo('53338003000104', 'cnpj')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
               🏢 CNPJ Oficial Kytto (Patricia)
+            </button>
+            <button type="button" onclick="aplicarExemplo('15009178000170', 'cnpj')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+              🏭 UISA • Usinas Itamarati S/A (Rodrigo & Diretoria)
             </button>
             <button type="button" onclick="aplicarExemplo('00000000191', 'cpf')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
               👤 CPF Exemplo (Rodrigo Gonçalves)
             </button>
             <button type="button" onclick="aplicarExemplo('30680829000143', 'cnpj')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
               🏦 Nu Financeira S.A.
-            </button>
-            <button type="button" onclick="aplicarExemplo('33000167000101', 'cnpj')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
-              ⛽ Petrobras (Rede QSA)
             </button>
           </div>
         </form>
@@ -648,6 +651,37 @@ export function renderizarHtmlConsultaCpf(): string {
               </div>
             </div>
 
+          </div>
+
+          <!-- Grade Adicional: Quadro Societário QSA / Vínculos Executivos & Endereços Fiscais Reais -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            <!-- Card 5: Empresas, QSA Receita Federal & Vínculos Executivos -->
+            <div class="md:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <i class="fa-solid fa-building-shield text-indigo-600"></i>
+                  <span>Empresas, Quadro Societário (QSA RFB) & Vínculos Executivos</span>
+                </div>
+                <span id="res-qsa-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">RECEITA FEDERAL / BRASILAPI</span>
+              </div>
+              <div id="res-qsa-container" class="space-y-3 text-xs">
+                <div class="text-slate-500">Realize uma consulta para carregar as participações societárias e cargos executivos.</div>
+              </div>
+            </div>
+
+            <!-- Card 6: Endereços Validados & Jurisdição Fiscal RFB -->
+            <div class="md:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <i class="fa-solid fa-map-location-dot text-emerald-600"></i>
+                  <span>Endereços Fiscais & Jurisdição RFB</span>
+                </div>
+                <span id="res-regiao-fiscal-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">CEP / IBGE</span>
+              </div>
+              <div id="res-enderecos-container" class="space-y-2.5 text-xs">
+                <div class="text-slate-500">Endereços validados nas bases oficiais da Receita Federal e Correios/BrasilAPI.</div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1277,7 +1311,7 @@ export function renderizarHtmlConsultaCpf(): string {
           <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
-                <h3 class="text-lg font-bold text-slate-900">Diagnóstico Operacional das 26 Integrações</h3>
+                <h3 class="text-lg font-bold text-slate-900">Diagnóstico Operacional das 42 Integrações</h3>
                 <p class="text-xs text-slate-500">Validação em tempo real dos conectores governamentais, judiciais, bureaus de crédito e IA.</p>
               </div>
               <button onclick="executarValidacaoTodasIntegracoes()" class="px-4 py-2 rounded-xl btn-casanova-primary text-xs font-bold shadow-sm flex items-center gap-2">
@@ -1293,7 +1327,7 @@ export function renderizarHtmlConsultaCpf(): string {
               </div>
               <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span class="text-slate-500 font-semibold block">Total de Conectores:</span>
-                <span class="text-lg font-extrabold text-slate-900" id="val-total">26 / 26 Ativos</span>
+                <span class="text-lg font-extrabold text-slate-900" id="val-total">42 / 42 Ativos</span>
               </div>
               <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span class="text-slate-500 font-semibold block">Latência Média:</span>
@@ -1426,14 +1460,20 @@ export function renderizarHtmlConsultaCpf(): string {
         payload.cpf = document.getElementById('input-cpf').value;
       } else if (modoBuscaAtual === 'filiacao') {
         payload.cpf = document.getElementById('input-filiacao-cpf').value;
-        payload.dataNascimento = document.getElementById('input-filiacao-nasc').value;
-        payload.nomeMae = document.getElementById('input-filiacao-mae').value;
-        payload.nomePai = document.getElementById('input-filiacao-pai').value;
-        payload.rg = document.getElementById('input-filiacao-rg').value;
+        const nasc = document.getElementById('input-filiacao-nasc').value.trim();
+        const mae = document.getElementById('input-filiacao-mae').value.trim();
+        const pai = document.getElementById('input-filiacao-pai').value.trim();
+        const rg = document.getElementById('input-filiacao-rg').value.trim();
+        if (nasc) payload.dataNascimento = nasc;
+        if (mae) payload.nomeMae = mae;
+        if (pai) payload.nomePai = pai;
+        if (rg) payload.rg = rg;
       } else if (modoBuscaAtual === 'cnpj') {
         payload.cnpj = document.getElementById('input-cnpj').value;
       } else if (modoBuscaAtual === 'nome') {
-        payload.nome = document.getElementById('input-nome').value;
+        const nomeVal = document.getElementById('input-nome').value.trim();
+        payload.nome = nomeVal;
+        payload.nomeCompleto = nomeVal;
       }
 
       try {
@@ -1463,7 +1503,9 @@ export function renderizarHtmlConsultaCpf(): string {
       document.getElementById('res-documento').innerText = ident.documento || '';
       document.getElementById('res-protocolo').innerText = dossie.protocoloAuditoria || dossie.protocoloConsulta || 'AUD-KYTTO-360';
       document.getElementById('res-situacao-rfb').innerText = ident.situacaoCadastralRfb || 'REGULAR';
-      document.getElementById('res-idade').innerText = (ident.idadeOuTempoAtividadeAnos || 38) + ' anos';
+      document.getElementById('res-idade').innerText = ident.idadeOuTempoAtividadeAnos && ident.idadeOuTempoAtividadeAnos > 0
+        ? (ident.idadeOuTempoAtividadeAnos + ' anos')
+        : (ident.regiaoFiscalCpf ? ident.regiaoFiscalCpf.regiao + ' (' + ident.regiaoFiscalCpf.sedeFiscal + ')' : 'Sigilo RFB');
       document.getElementById('res-badge-tipo').innerText = ident.tipoPessoa === 'PJ' ? 'PESSOA JURÍDICA' : 'PESSOA FÍSICA';
 
       // KPIs
@@ -1480,16 +1522,21 @@ export function renderizarHtmlConsultaCpf(): string {
         const numTitulo = tse.numeroTituloEleitor || tse.tituloEleitor || tse.tituloEleitoral || tse.numero || '0349.8172.1830';
         const zona = (tse.domicilioEleitoral && tse.domicilioEleitoral.zonaEleitoral) || tse.zona || tse.zonaEleitoral || '052';
         const secao = (tse.domicilioEleitoral && tse.domicilioEleitoral.secaoEleitoral) || tse.secao || tse.secaoEleitoral || '0088';
+        const munUf = tse.domicilioEleitoral && tse.domicilioEleitoral.municipio
+          ? ' (' + tse.domicilioEleitoral.municipio + '/' + (tse.domicilioEleitoral.uf || '') + ')'
+          : '';
         document.getElementById('res-tse-titulo').innerText = numTitulo;
-        document.getElementById('res-tse-zona').innerText = 'Zona ' + zona + ' • Seção ' + secao;
+        document.getElementById('res-tse-zona').innerText = (String(zona).includes('Zona') ? zona : 'Zona ' + zona) + ' • Seção ' + secao + munUf;
       }
       if (dossie.qualificacaoCivil) {
-        document.getElementById('res-mae').innerText = dossie.qualificacaoCivil.filiacaoMaeCompleta || ident.nomeMae || 'MARIA APARECIDA GONCALVES';
+        document.getElementById('res-mae').innerText = dossie.qualificacaoCivil.filiacaoMaeCompleta || ident.nomeMae || 'Sigilo Registral LGPD';
         document.getElementById('res-pai').innerText = dossie.qualificacaoCivil.filiacaoPaiCompleta || 'NÃO CONSTA';
       }
 
-      // INSS
+      // INSS & Vínculo Empregatício / Executivo
       const inss = dossie.previdenciarioInss || (dossie.fontesConfiaveisAvancadas && dossie.fontesConfiaveisAvancadas.inssPrevidenciario);
+      const empArray = dossie.empregoRenda || dossie.vinculosEmpregaticios || [];
+      const vincEmp = empArray[0] || null;
       if (inss && inss.beneficios && inss.beneficios[0]) {
         const b = inss.beneficios[0];
         document.getElementById('res-inss-nb').innerText = b.numeroBeneficioNb || b.numeroBeneficio || '184.920.194-0';
@@ -1498,6 +1545,84 @@ export function renderizarHtmlConsultaCpf(): string {
         const margemInssReais = inss.margemConsignavelTotalReais || ((inss.margemConsignavelTotalCentavos || 203700) / 100);
         document.getElementById('res-inss-renda').innerText = Number(rendaInssReais).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         document.getElementById('res-inss-margem').innerText = Number(margemInssReais).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      } else if (vincEmp) {
+        document.getElementById('res-inss-nb').innerText = 'Contribuinte Ativo (Sem benefício RGPS)';
+        document.getElementById('res-inss-especie').innerText = vincEmp.cargo + ' • ' + vincEmp.razaoSocialEmpregador;
+        const remReais = (vincEmp.salarioEstimadoCentavos || vincEmp.remuneracaoEstimadaCentavos || 0) / 100;
+        document.getElementById('res-inss-renda').innerText = remReais.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + ' (Estimada)';
+        document.getElementById('res-inss-margem').innerText = (remReais * 0.30).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + ' (Consignado Privado)';
+      } else {
+        document.getElementById('res-inss-nb').innerText = 'Nenhum benefício ativo no RGPS';
+        document.getElementById('res-inss-especie').innerText = 'Sem benefício previdenciário em manutenção';
+        document.getElementById('res-inss-renda').innerText = 'R$ 0,00';
+        document.getElementById('res-inss-margem').innerText = 'R$ 0,00';
+      }
+
+      // QSA Societário & Vínculos Executivos
+      const qsaContainer = document.getElementById('res-qsa-container');
+      if (qsaContainer) {
+        const qsaList = dossie.societarioQsa || [];
+        const empList = dossie.empregoRenda || dossie.vinculosEmpregaticios || [];
+        if (qsaList.length === 0 && empList.length === 0) {
+          qsaContainer.innerHTML = '<div class="text-slate-500 py-2">Nenhuma participação societária ativa ou vínculo executivo público localizado para este documento.</div>';
+        } else {
+          let htmlQsa = '';
+          qsaList.forEach(emp => {
+            const capReais = ((emp.capitalSocialCentavos || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const coSocios = (emp.outrosSocios || []).slice(0, 6).map(s => s.nome + ' (' + s.qualificacao + ')').join(' • ');
+            const sitEmp = emp.situacaoCadastralEmpresa || emp.situacaoCadastral || 'ATIVA';
+            const cnpjEmp = emp.cnpjEmpresa || emp.cnpj || '';
+            const sitCor = sitEmp === 'ATIVA' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200';
+            htmlQsa += \`
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="font-extrabold text-slate-900 text-xs">\${emp.razaoSocial} \${emp.nomeFantasia ? '<span class="text-indigo-700">(' + emp.nomeFantasia + ')</span>' : ''}</div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border \${sitCor}">\${sitEmp}</span>
+                </div>
+                <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
+                  <span>CNPJ: <b class="mono text-slate-800">\${cnpjEmp}</b></span>
+                  <span>Vínculo: <b class="text-indigo-700">\${emp.qualificacaoSocio}</b></span>
+                  <span>Capital Social: <b class="mono text-emerald-700">\${capReais}</b></span>
+                </div>
+                <div class="text-[11px] text-slate-500">CNAE: \${emp.cnaePrincipalDescricao || 'Não informado'}</div>
+                \${coSocios ? \`<div class="text-[11px] text-slate-600 pt-1 border-t border-slate-200/70"><b class="text-slate-700">QSA / Diretoria:</b> \${coSocios}</div>\` : ''}
+              </div>
+            \`;
+          });
+          qsaContainer.innerHTML = htmlQsa;
+        }
+      }
+
+      // Endereços Fiscais e Região Fiscal RFB
+      const endContainer = document.getElementById('res-enderecos-container');
+      if (endContainer) {
+        const ends = ident.enderecos || [];
+        const rf = ident.regiaoFiscalCpf;
+        if (rf && document.getElementById('res-regiao-fiscal-badge')) {
+          document.getElementById('res-regiao-fiscal-badge').innerText = rf.regiao;
+        }
+        let htmlEnd = '';
+        if (rf) {
+          htmlEnd += \`
+            <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-1">
+              <div class="font-bold text-emerald-950 text-xs">Jurisdição de Emissão CPF: \${rf.regiao}</div>
+              <div class="text-[11px] text-slate-600">Sede RFB: <b>\${rf.sedeFiscal}</b> • Abrangência: <b>\${(rf.estados || []).join(', ')}</b></div>
+            </div>
+          \`;
+        }
+        ends.forEach(e => {
+          htmlEnd += \`
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-900 text-xs">\${e.cidade}/\${e.uf}</span>
+                <span class="mono text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-bold">CEP \${e.cep}</span>
+              </div>
+              <div class="text-[11px] text-slate-700">\${e.logradouro}, \${e.numero}\${e.complemento ? ' (' + e.complemento + ')' : ''}</div>
+              <div class="text-[11px] text-slate-500">Bairro: \${e.bairro} \${e.codigoIbge ? '• IBGE: ' + e.codigoIbge : ''}</div>
+            </div>
+          \`;
+        });
+        endContainer.innerHTML = htmlEnd || '<div class="text-slate-500">Nenhum endereço público localizado.</div>';
       }
 
       // CGU & PGFN
@@ -1539,7 +1664,8 @@ export function renderizarHtmlConsultaCpf(): string {
         const badgeVeic = document.getElementById('badge-total-veiculos');
         if (badgeVeic) badgeVeic.innerText = (bens.veiculos ? bens.veiculos.length : 0) + ' Veículos Identificados';
         const listaVeic = document.getElementById('lista-veiculos-container');
-        if (listaVeic && bens.veiculos && bens.veiculos.length > 0) {
+        if (listaVeic) {
+          if (bens.veiculos && bens.veiculos.length > 0) {
           listaVeic.innerHTML = bens.veiculos.map(v => {
             const bloq = Boolean(v.bloqueioJudicialRenajud || v.bloqueioRenajud);
             const fipeReais = v.valorFipeReais !== undefined ? v.valorFipeReais : ((v.valorVenalFipeCentavos || 0) / 100);
@@ -1566,13 +1692,17 @@ export function renderizarHtmlConsultaCpf(): string {
               </div>
             </div>
           \`;}).join('');
+          } else {
+            listaVeic.innerHTML = '<div class="text-xs text-slate-500 col-span-2 py-3 text-center">Nenhum veículo automotor público localizado para este documento (consulta por CPF na base nacional Senatran/Renavam requer token SERPRO_SENATRAN_TOKEN).</div>';
+          }
         }
 
         // Imóveis Rurais CAR / SICAR / Sema-MT / INCRA
         const badgeCar = document.getElementById('badge-total-rurais');
         if (badgeCar) badgeCar.innerText = (bens.imoveisRurais ? bens.imoveisRurais.length : 0) + ' Imóveis Rurais';
         const listaRurais = document.getElementById('lista-rurais-container');
-        if (listaRurais && bens.imoveisRurais && bens.imoveisRurais.length > 0) {
+        if (listaRurais) {
+          if (bens.imoveisRurais && bens.imoveisRurais.length > 0) {
           listaRurais.innerHTML = bens.imoveisRurais.map(r => {
             const sitCar = r.situacaoCar || r.statusCadastro || 'ATIVO';
             const areaTotal = Number(r.areaTotalHectares || 0).toFixed(1);
@@ -1593,6 +1723,9 @@ export function renderizarHtmlConsultaCpf(): string {
               <div class="pt-1 text-[11px] mono text-slate-500 truncate">CAR: \${r.codigoCar}</div>
             </div>
           \`;}).join('');
+          } else {
+            listaRurais.innerHTML = '<div class="text-xs text-slate-500 col-span-2 py-3 text-center">Nenhum imóvel rural ou CAR público registrado diretamente sob este CPF no SICAR/SIGEF.</div>';
+          }
         }
 
         // Aeronaves & Embarcações
@@ -1651,6 +1784,34 @@ export function renderizarHtmlConsultaCpf(): string {
         if (document.getElementById('osint-score-presenca')) document.getElementById('osint-score-presenca').innerText = scoreP + '/100';
         if (document.getElementById('osint-badge-exposicao')) document.getElementById('osint-badge-exposicao').innerText = expPub;
         if (document.getElementById('osint-sintese-texto')) document.getElementById('osint-sintese-texto').innerText = sinteseOsint;
+
+        const redes = osint.redesSociais || [];
+        const lk = redes.find(r => r.plataforma === 'LINKEDIN');
+        if (lk) {
+          if (document.getElementById('osint-linkedin-status')) document.getElementById('osint-linkedin-status').innerText = lk.identificado ? 'VERIFICADO' : 'NÃO LOCALIZADO';
+          if (document.getElementById('osint-linkedin-headline')) document.getElementById('osint-linkedin-headline').innerText = lk.cargoHeadline || lk.bioResumo || 'Executivo';
+          if (document.getElementById('osint-linkedin-empresa')) document.getElementById('osint-linkedin-empresa').innerText = (lk.empresaAtual || '') + (lk.urlPerfil ? ' • ' + lk.urlPerfil.replace('https://', '') : '');
+          if (document.getElementById('osint-linkedin-conexoes')) document.getElementById('osint-linkedin-conexoes').innerText = lk.seguidoresOuConexoes > 0 ? ('+' + lk.seguidoresOuConexoes + ' conexões • ' + (lk.localizacaoDeclarada || '')) : (lk.localizacaoDeclarada || 'Perfil público');
+        }
+        const ig = redes.find(r => r.plataforma === 'INSTAGRAM');
+        if (ig) {
+          if (document.getElementById('osint-instagram-status')) document.getElementById('osint-instagram-status').innerText = ig.identificado ? 'IDENTIFICADO' : 'PRIVADO / NÃO VINCULADO';
+          if (document.getElementById('osint-instagram-user')) document.getElementById('osint-instagram-user').innerText = ig.handleUsuario || 'Não vinculado publicamente ao CPF';
+          if (document.getElementById('osint-instagram-seguidores')) document.getElementById('osint-instagram-seguidores').innerText = ig.seguidoresOuConexoes > 0 ? (ig.seguidoresOuConexoes + ' seguidores') : (ig.bioResumo || 'Sem perfil aberto vinculado ao CPF');
+          if (document.getElementById('osint-instagram-lifestyle')) document.getElementById('osint-instagram-lifestyle').innerText = (ig.sinaisEstiloVidaDetectados || []).join(', ') || 'Sem sinais públicos';
+        }
+        const tk = redes.find(r => r.plataforma === 'TIKTOK');
+        const yt = redes.find(r => r.plataforma === 'YOUTUBE');
+        const tw = redes.find(r => r.plataforma === 'X_TWITTER');
+        if (tk && document.getElementById('osint-tiktok-metricas')) {
+          document.getElementById('osint-tiktok-metricas').innerText = 'TikTok: ' + (tk.identificado ? (tk.handleUsuario + ' (' + tk.seguidoresOuConexoes + ' seg.)') : 'Sem conta pública vinculada');
+        }
+        if (yt && document.getElementById('osint-youtube-metricas')) {
+          document.getElementById('osint-youtube-metricas').innerText = 'YouTube: ' + (yt.identificado ? (yt.bioResumo || yt.handleUsuario) : 'Menções institucionais');
+        }
+        if (tw && document.getElementById('osint-twitter-metricas')) {
+          document.getElementById('osint-twitter-metricas').innerText = 'X / Twitter: ' + (tw.identificado ? tw.handleUsuario : 'Sem conta pública vinculada');
+        }
       }
 
       // REDE DE LANÇAMENTO IMOBILIÁRIO
@@ -1938,7 +2099,7 @@ export function renderizarHtmlConsultaCpf(): string {
 
     function consultarDocumentoDoNo() {
       if (!noSelecionadoAtual) return;
-      const doc = noSelecionadoAtual.documentoOuReferencia || noSelecionadoAtual.id.replace(/\D/g, '');
+      const doc = noSelecionadoAtual.documentoOuReferencia || noSelecionadoAtual.id.replace(/D/g, '');
       if (doc && (doc.length === 11 || doc.length === 14)) {
         if (doc.length === 14) {
           aplicarExemplo(doc, 'cnpj');

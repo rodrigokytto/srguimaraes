@@ -13,7 +13,7 @@ export async function gerarPlanilhaExcelDossie(dossie: DossieConsulta360Completo
   workbook.modified = new Date();
 
   const corPrimaria = "1E3A8A"; // Azul Marinho Corporativo Kytto
-  const corSecundaria = "0D9488"; // Verde Petróleo
+  const _corSecundaria = "0D9488"; // Verde Petróleo
   const corCabecalho = "1F2937"; // Cinza Escuro
 
   // ==========================================
@@ -42,14 +42,35 @@ export async function gerarPlanilhaExcelDossie(dossie: DossieConsulta360Completo
     ["Titular Pesquisado", dossie.identificacao.nomeCompleto],
     ["Documento Oficial", `${dossie.identificacao.documento} (${dossie.identificacao.tipoPessoa})`],
     ["Situação Cadastral RFB", `${dossie.identificacao.situacaoCadastralRfb} (Auditado Módulo 11)`],
-    ["Região Fiscal da Receita", `${dossie.identificacao.regiaoFiscalRfb.regiao} - Sede: ${dossie.identificacao.regiaoFiscalRfb.sedeFiscal}`],
-    ["Município / UF", `${dossie.identificacao.enderecos[0]?.cidade || "Tangará da Serra"}/${dossie.identificacao.enderecos[0]?.uf || "MT"}`],
+    [
+      "Região Fiscal da Receita",
+      `${dossie.identificacao.regiaoFiscalRfb.regiao} - Sede: ${dossie.identificacao.regiaoFiscalRfb.sedeFiscal}`,
+    ],
+    [
+      "Município / UF",
+      `${dossie.identificacao.enderecos[0]?.cidade || "Tangará da Serra"}/${dossie.identificacao.enderecos[0]?.uf || "MT"}`,
+    ],
     ["Escolaridade / Formação", dossie.escolaridade.cursoPrincipal || "Superior Completo"],
-    ["Score de Risco Kytto 360", `${dossie.capacidadeCredito.scoreKytto360} / 1000 (Rating ${dossie.capacidadeCredito.classificacaoRating})`],
-    ["Renda Mensal Estimada", `R$ ${(dossie.capacidadeCredito.rendaEstimadaMensalCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} (${dossie.capacidadeCredito.faixaRendaMensalDescricao})`],
-    ["Patrimônio Declarado / Estimado", `R$ ${(dossie.capacidadeCredito.patrimonioLiquidoEstimadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`],
-    ["Limite Mensal Locação Sugerido", `R$ ${(dossie.capacidadeCredito.limiteMensalLocacaoRecomendadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`],
-    ["Limite Financiamento Imobiliário", `R$ ${(dossie.capacidadeCredito.limiteFinanciamentoImobiliarioSugeridoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`],
+    [
+      "Score de Risco Kytto 360",
+      `${dossie.capacidadeCredito.scoreKytto360} / 1000 (Rating ${dossie.capacidadeCredito.classificacaoRating})`,
+    ],
+    [
+      "Renda Mensal Estimada",
+      `R$ ${(dossie.capacidadeCredito.rendaEstimadaMensalCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} (${dossie.capacidadeCredito.faixaRendaMensalDescricao})`,
+    ],
+    [
+      "Patrimônio Declarado / Estimado",
+      `R$ ${(dossie.capacidadeCredito.patrimonioLiquidoEstimadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
+    ],
+    [
+      "Limite Mensal Locação Sugerido",
+      `R$ ${(dossie.capacidadeCredito.limiteMensalLocacaoRecomendadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
+    ],
+    [
+      "Limite Financiamento Imobiliário",
+      `R$ ${(dossie.capacidadeCredito.limiteFinanciamentoImobiliarioSugeridoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
+    ],
     ["Índice de Pontualidade", `${dossie.capacidadeCredito.indicePontualidadePagamento} %`],
     ["Total de Empresas no QSA", dossie.societarioQsa.length.toString()],
     ["Total de Processos Judiciais", dossie.processos.length.toString()],

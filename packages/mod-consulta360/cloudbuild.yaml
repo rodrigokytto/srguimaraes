@@ -1,51 +1,51 @@
 steps:
   # 1. Build da Imagem Docker no Artifact Registry
-  - name: 'gcr.io/cloud-builders/docker'
+  - name: "gcr.io/cloud-builders/docker"
     args:
-      - 'build'
-      - '-f'
-      - 'Dockerfile.gcp'
-      - '-t'
-      - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:$BUILD_ID'
-      - '-t'
-      - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest'
-      - '.'
+      - "build"
+      - "-f"
+      - "Dockerfile.gcp"
+      - "-t"
+      - "southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:$BUILD_ID"
+      - "-t"
+      - "southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest"
+      - "."
 
   # 2. Push para o Artifact Registry
-  - name: 'gcr.io/cloud-builders/docker'
+  - name: "gcr.io/cloud-builders/docker"
     args:
-      - 'push'
-      - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest'
+      - "push"
+      - "southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest"
 
   # 3. Deploy no Google Cloud Run
-  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
     entrypoint: gcloud
     args:
-      - 'run'
-      - 'deploy'
-      - 'casanova-api'
-      - '--image'
-      - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest'
-      - '--region'
-      - 'southamerica-east1'
-      - '--platform'
-      - 'managed'
-      - '--allow-unauthenticated'
-      - '--port'
-      - '8080'
-      - '--memory'
-      - '1Gi'
-      - '--cpu'
-      - '1'
-      - '--min-instances'
-      - '1'
-      - '--max-instances'
-      - '10'
-      - '--set-env-vars'
-      - 'NODE_ENV=production'
+      - "run"
+      - "deploy"
+      - "casanova-api"
+      - "--image"
+      - "southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest"
+      - "--region"
+      - "southamerica-east1"
+      - "--platform"
+      - "managed"
+      - "--allow-unauthenticated"
+      - "--port"
+      - "8080"
+      - "--memory"
+      - "1Gi"
+      - "--cpu"
+      - "1"
+      - "--min-instances"
+      - "1"
+      - "--max-instances"
+      - "10"
+      - "--set-env-vars"
+      - "NODE_ENV=production,GOOGLE_CLOUD_PROJECT=$PROJECT_ID"
 
 images:
-  - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest'
+  - "southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest"
 
 options:
   logging: CLOUD_LOGGING_ONLY

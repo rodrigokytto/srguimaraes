@@ -6,15 +6,15 @@ import { criarRouterConsulta360, PERMISSOES_CONSULTA360 } from "./router.ts";
 import { ServicoConsulta360, type ServicoConsulta360Config } from "./servico.ts";
 import { StorageSeguroConsulta360 } from "./storage-seguro.ts";
 
-export * from "./capacidade-pagamento.ts";
 export * from "./bureaus-credito.ts";
+export * from "./capacidade-pagamento.ts";
 export * from "./config-kytto.ts";
-export * from "./eventos-sincronizacao.ts";
 export * from "./eventos.ts";
+export * from "./eventos-sincronizacao.ts";
 export * from "./excel-exporter.ts";
 export * from "./ferramentas.ts";
-export * from "./fontes-publicas.ts";
 export * from "./fontes-kytto-confiaveis.ts";
+export * from "./fontes-publicas.ts";
 export * from "./gcp-ai-engine.ts";
 export * from "./grafo-motor.ts";
 export * from "./pdf-exporter.ts";
@@ -23,8 +23,8 @@ export * from "./router.ts";
 export * from "./servico.ts";
 export * from "./storage-seguro.ts";
 export * from "./tipos.ts";
-export * from "./validadores-estaduais-pix.ts";
 export * from "./validadores.ts";
+export * from "./validadores-estaduais-pix.ts";
 
 export interface ModuloConsulta360InstanciaConfig extends ServicoConsulta360Config {
   barramentoInterno?: BarramentoSincronizacaoInterna;

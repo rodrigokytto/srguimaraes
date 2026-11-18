@@ -1,27 +1,23 @@
 import { createHash } from "node:crypto";
+import { ConectorBureausCredito } from "./bureaus-credito.ts";
 import { calcularCapacidadePagamento } from "./capacidade-pagamento.ts";
-import { PublicadorEventosConsulta360 } from "./eventos.ts";
+import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
+import type { PublicadorEventosConsulta360 } from "./eventos.ts";
 import { gerarPlanilhaExcelDossie } from "./excel-exporter.ts";
 import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
 import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
 import { MotorGrafoRelacionamento } from "./grafo-motor.ts";
-import { gerarDossiePdf } from "./pdf-exporter.ts";
-import {
-  type DossieConsulta360Completo,
-  type EntradaConsulta360,
-  EntradaConsulta360Schema,
-} from "./tipos.ts";
-import { formatarCpf, formatarCnpj, validarDataNascimento, validarNomeFiliacao } from "./validadores.ts";
-import { ConectorBureausCredito } from "./bureaus-credito.ts";
+import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
-import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
-import { CONFIG_OFICIAL_KYTTO, gerarCarimboDpoKytto } from "./config-kytto.ts";
-import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
 import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
-import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
-import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
+import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
+import { gerarDossiePdf } from "./pdf-exporter.ts";
+import { type DossieConsulta360Completo, type EntradaConsulta360, EntradaConsulta360Schema } from "./tipos.ts";
+import { validarDataNascimento, validarNomeFiliacao } from "./validadores.ts";
 
 export interface ServicoConsulta360Config {
   apiKeyGemini?: string;
@@ -48,7 +44,7 @@ export class ServicoConsulta360 {
   private publicadorEventos?: PublicadorEventosConsulta360;
   private cacheDossies = new Map<string, { dossie: DossieConsulta360Completo; expiraEm: number }>();
 
-  constructor(private config: ServicoConsulta360Config = {}) {
+  constructor(config: ServicoConsulta360Config = {}) {
     this.motorIaGcp = new MotorIaGcpConsulta360(config.apiKeyGemini);
     this.publicadorEventos = config.publicadorEventos;
   }
@@ -66,6 +62,7 @@ export class ServicoConsulta360 {
       entrada.cnpj ||
       entrada.documentoOuNome ||
       entrada.nomeCompleto ||
+      entrada.nome ||
       ""
     ).trim();
 
@@ -74,7 +71,7 @@ export class ServicoConsulta360 {
     // 1. Identifica se a entrada é CPF, CNPJ ou Nome
     let tipoPessoa: "PF" | "PJ" = "PF";
     let documentoTratado = docLimpo;
-    const nomeExplicito = entrada.nomeCompleto || (entradaBruta as any)?.nome;
+    const nomeExplicito = entrada.nomeCompleto || entrada.nome || (entradaBruta as any)?.nome;
     let nomeTratado = nomeExplicito ? String(nomeExplicito).trim() : "";
 
     if (docLimpo.length === 14) {
@@ -183,11 +180,27 @@ export class ServicoConsulta360 {
       hobbiesInteressesLifestyle,
     ] = await Promise.all([
       this.conectorCgu.consultarSancoesCgu(documentoTratado),
-      tipoPessoa === "PF" ? this.conectorTse.consultarQuitacaoEleitoral(documentoTratado, fontes.identificacao.nomeCompleto) : Promise.resolve(undefined),
+      tipoPessoa === "PF"
+        ? this.conectorTse.consultarQuitacaoEleitoral(
+            documentoTratado,
+            fontes.identificacao.nomeCompleto,
+            entrada.dataNascimento,
+            fontes.identificacao.enderecos[0]?.cidade,
+            fontes.identificacao.enderecos[0]?.uf,
+          )
+        : Promise.resolve(undefined),
       tipoPessoa === "PF" ? this.conectorInss.consultarBeneficiosInss(documentoTratado) : Promise.resolve(undefined),
       this.conectorPgfn.consultarDividaAtivaUniao(documentoTratado),
-      this.conectorVeiculosBens.consultarBensPatrimoniais(documentoTratado, tipoPessoa, fontes.identificacao.nomeCompleto),
-      this.conectorRedesSociais.consultarMidiasSociais(fontes.identificacao.nomeCompleto, documentoTratado, fontes.identificacao.enderecos[0]?.cidade),
+      this.conectorVeiculosBens.consultarBensPatrimoniais(
+        documentoTratado,
+        tipoPessoa,
+        fontes.identificacao.nomeCompleto,
+      ),
+      this.conectorRedesSociais.consultarMidiasSociais(
+        fontes.identificacao.nomeCompleto,
+        documentoTratado,
+        fontes.identificacao.enderecos[0]?.cidade,
+      ),
       this.motorGrafoLancamento.construirGrafoLancamento({
         titularDocumento: documentoTratado,
         titularNome: fontes.identificacao.nomeCompleto,
@@ -199,7 +212,7 @@ export class ServicoConsulta360 {
         fontes.identificacao.nomeCompleto,
         documentoTratado,
         entrada.cidade || fontes.identificacao.enderecos[0]?.cidade || "Tangará da Serra",
-        entrada.uf || fontes.identificacao.enderecos[0]?.uf || "MT"
+        entrada.uf || fontes.identificacao.enderecos[0]?.uf || "MT",
       ),
     ]);
 
@@ -221,6 +234,19 @@ export class ServicoConsulta360 {
     });
 
     // 4. Mapeamento e Topologia do Grafo em Cascata (1º, 2º e 3º Graus)
+    const maeParaGrafo =
+      nomeMaeValidado ||
+      (fontes.qualificacaoCivil?.filiacaoMaeCompleta &&
+      !fontes.qualificacaoCivil.filiacaoMaeCompleta.toLowerCase().includes("sigilo")
+        ? fontes.qualificacaoCivil.filiacaoMaeCompleta
+        : undefined);
+    const paiParaGrafo =
+      nomePaiValidado ||
+      (fontes.qualificacaoCivil?.filiacaoPaiCompleta &&
+      !fontes.qualificacaoCivil.filiacaoPaiCompleta.toLowerCase().includes("sigilo")
+        ? fontes.qualificacaoCivil.filiacaoPaiCompleta
+        : undefined);
+
     const grafo = this.motorGrafo.construirGrafo(
       {
         titularId: fontes.identificacao.documentoLimpo,
@@ -228,8 +254,8 @@ export class ServicoConsulta360 {
         titularTipo: tipoPessoa,
         documentoFormatado: fontes.identificacao.documento,
         filiacao: {
-          nomeMae: nomeMaeValidado || fontes.qualificacaoCivil?.filiacaoMaeCompleta,
-          nomePai: nomePaiValidado || fontes.qualificacaoCivil?.filiacaoPaiCompleta,
+          nomeMae: maeParaGrafo,
+          nomePai: paiParaGrafo,
           dataNascimento: entrada.dataNascimento || fontes.identificacao.dataNascimentoOuFundacao,
           naturalidade: fontes.qualificacaoCivil?.naturalidade || fontes.identificacao.enderecos[0]?.cidade,
         },
@@ -269,7 +295,10 @@ export class ServicoConsulta360 {
           tipo: s.cadastro,
           orgao: s.orgaoSancionador,
           motivo: s.textoPublicacao || s.tipoPenalidade,
-          gravidade: (s.cadastro === "CNEP" || s.cadastro === "CEIS" ? "CRITICA" : "ALTA") as "CRITICA" | "ALTA" | "MEDIA",
+          gravidade: (s.cadastro === "CNEP" || s.cadastro === "CEIS" ? "CRITICA" : "ALTA") as
+            | "CRITICA"
+            | "ALTA"
+            | "MEDIA",
           numeroProcesso: s.numeroProcesso,
         })),
         pgfnDividaAtiva: fiscalPgfnDau?.inscricoes?.map((d) => ({
@@ -302,15 +331,16 @@ export class ServicoConsulta360 {
           valorCentavos: pr.valorProtestadoCentavos,
           dataProtesto: pr.dataProtesto,
         })),
-        enderecos: (fontes.identificacao.enderecos && fontes.identificacao.enderecos.length > 0)
-          ? fontes.identificacao.enderecos.map((end) => ({
-              logradouro: end.logradouro || "Logradouro Declarado",
-              bairro: end.bairro || "Centro",
-              municipio: end.cidade || "São Paulo",
-              uf: end.uf || "SP",
-              cep: end.cep || "01001-000",
-            }))
-          : [],
+        enderecos:
+          fontes.identificacao.enderecos && fontes.identificacao.enderecos.length > 0
+            ? fontes.identificacao.enderecos.map((end) => ({
+                logradouro: end.logradouro || "Logradouro Declarado",
+                bairro: end.bairro || "Centro",
+                municipio: end.cidade || "São Paulo",
+                uf: end.uf || "SP",
+                cep: end.cep || "01001-000",
+              }))
+            : [],
         chavesPix: [{ tipo: "CPF", chave: fontes.identificacao.documento }],
         veiculosDetalhados: patrimonioVeiculosBens.veiculos.map((v) => ({
           placa: v.placa,
@@ -445,41 +475,45 @@ export class ServicoConsulta360 {
       marcasPatentes: fontes.marcasPatentes,
       capacidadeCredito: capacidade,
       grafo,
-  sinteseIaGcp: sinteseIa,
-  entidadeEmissoraKytto: fontes.entidadeEmissoraKytto || {
-    razaoSocial: CONFIG_OFICIAL_KYTTO.empresa.razaoSocial,
-    cnpj: CONFIG_OFICIAL_KYTTO.empresa.cnpj,
-    inscricaoMunicipal: CONFIG_OFICIAL_KYTTO.empresa.inscricaoMunicipal,
-    municipioUf: `${CONFIG_OFICIAL_KYTTO.empresa.endereco.municipio}/${CONFIG_OFICIAL_KYTTO.empresa.endereco.uf}`,
-    cnaePrincipal: `${CONFIG_OFICIAL_KYTTO.empresa.cnaePrincipal.codigo} - ${CONFIG_OFICIAL_KYTTO.empresa.cnaePrincipal.descricao}`,
-    dpoResponsavel: CONFIG_OFICIAL_KYTTO.empresa.dpoResponsavel.nome,
-    canalValidacao: `${CONFIG_OFICIAL_KYTTO.empresa.contatos.portalPlataforma}?protocolo=${encodeURIComponent(protocolo)}`,
-  },
-  qualificacaoCivil: fontes.qualificacaoCivil,
-  dadosEleitoraisTSE: fontes.dadosEleitoraisTSE,
-  registroCivilSIRC: fontes.registroCivilSIRC,
-  cnhDigitalSenatran: fontes.cnhDigitalSenatran,
-  comprovantesConcessionarias: fontes.comprovantesConcessionarias,
-  declaracaoIrpfRfb: fontes.declaracaoIrpfRfb,
-  extratoFgtsCaixa: fontes.extratoFgtsCaixa,
-  fontesConfiaveisAvancadas: fontes.fontesConfiaveisAvancadas,
-  telemetriaClusterMled: fontes.telemetriaClusterMled,
-  cotacoesMoedasBacen: fontes.cotacoesMoedasBacen,
-  pixValidadorAuditado: fontes.pixValidadorAuditado,
-  desambiguacaoHomonimosIa: fontes.desambiguacaoHomonimosIa,
-  bureausCredito,
-  patrimonioVeiculosBens,
-  osintMidiasSociais,
-  redeLancamentoGrafo,
-  hobbiesInteressesLifestyle,
-  parametrosBuscaAvancada: {
-    cpfInformado: entrada.cpf ? entrada.cpf.replace(/\D/g, "") : (tipoPessoa === "PF" && docLimpo.length === 11 ? docLimpo : undefined),
-    dataNascimentoInformada: entrada.dataNascimento,
-    nomeMaeInformado: entrada.nomeMae,
-    nomePaiInformado: entrada.nomePai,
-    rgInformado: entrada.rg,
-  },
-};
+      sinteseIaGcp: sinteseIa,
+      entidadeEmissoraKytto: fontes.entidadeEmissoraKytto || {
+        razaoSocial: CONFIG_OFICIAL_KYTTO.empresa.razaoSocial,
+        cnpj: CONFIG_OFICIAL_KYTTO.empresa.cnpj,
+        inscricaoMunicipal: CONFIG_OFICIAL_KYTTO.empresa.inscricaoMunicipal,
+        municipioUf: `${CONFIG_OFICIAL_KYTTO.empresa.endereco.municipio}/${CONFIG_OFICIAL_KYTTO.empresa.endereco.uf}`,
+        cnaePrincipal: `${CONFIG_OFICIAL_KYTTO.empresa.cnaePrincipal.codigo} - ${CONFIG_OFICIAL_KYTTO.empresa.cnaePrincipal.descricao}`,
+        dpoResponsavel: CONFIG_OFICIAL_KYTTO.empresa.dpoResponsavel.nome,
+        canalValidacao: `${CONFIG_OFICIAL_KYTTO.empresa.contatos.portalPlataforma}?protocolo=${encodeURIComponent(protocolo)}`,
+      },
+      qualificacaoCivil: fontes.qualificacaoCivil,
+      dadosEleitoraisTSE: fontes.dadosEleitoraisTSE,
+      registroCivilSIRC: fontes.registroCivilSIRC,
+      cnhDigitalSenatran: fontes.cnhDigitalSenatran,
+      comprovantesConcessionarias: fontes.comprovantesConcessionarias,
+      declaracaoIrpfRfb: fontes.declaracaoIrpfRfb,
+      extratoFgtsCaixa: fontes.extratoFgtsCaixa,
+      fontesConfiaveisAvancadas: fontes.fontesConfiaveisAvancadas,
+      telemetriaClusterMled: fontes.telemetriaClusterMled,
+      cotacoesMoedasBacen: fontes.cotacoesMoedasBacen,
+      pixValidadorAuditado: fontes.pixValidadorAuditado,
+      desambiguacaoHomonimosIa: fontes.desambiguacaoHomonimosIa,
+      bureausCredito,
+      patrimonioVeiculosBens,
+      osintMidiasSociais,
+      redeLancamentoGrafo,
+      hobbiesInteressesLifestyle,
+      parametrosBuscaAvancada: {
+        cpfInformado: entrada.cpf
+          ? entrada.cpf.replace(/\D/g, "")
+          : tipoPessoa === "PF" && docLimpo.length === 11
+            ? docLimpo
+            : undefined,
+        dataNascimentoInformada: entrada.dataNascimento,
+        nomeMaeInformado: entrada.nomeMae,
+        nomePaiInformado: entrada.nomePai,
+        rgInformado: entrada.rg,
+      },
+    };
 
     // Cache por 1 hora
     this.cacheDossies.set(chaveCache, { dossie, expiraEm: Date.now() + 3600000 });

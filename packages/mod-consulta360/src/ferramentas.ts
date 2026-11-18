@@ -1,5 +1,5 @@
-import type { FerramentaAgente } from "./plataforma-compat.ts";
 import { z } from "zod";
+import type { FerramentaAgente } from "./plataforma-compat.ts";
 import type { ServicoConsulta360 } from "./servico.ts";
 
 export function criarFerramentasConsulta360(servico: ServicoConsulta360): FerramentaAgente[] {
@@ -17,7 +17,7 @@ export function criarFerramentasConsulta360(servico: ServicoConsulta360): Ferram
     entrada: schemaBuscar,
     permissao: "consulta360.consultar",
     efeitoColateral: false,
-    async executar(ctx, bruto) {
+    async executar(_ctx, bruto) {
       const entrada = schemaBuscar.parse(bruto);
       const dossie = await servico.consultar({
         documentoOuNome: entrada.documentoOuNome,
@@ -67,7 +67,7 @@ export function criarFerramentasConsulta360(servico: ServicoConsulta360): Ferram
     entrada: schemaGrafo,
     permissao: "consulta360.ler",
     efeitoColateral: false,
-    async executar(ctx, bruto) {
+    async executar(_ctx, bruto) {
       const entrada = schemaGrafo.parse(bruto);
       const dossie = await servico.consultar({
         documentoOuNome: entrada.documentoOuNome,
@@ -107,11 +107,12 @@ export function criarFerramentasConsulta360(servico: ServicoConsulta360): Ferram
 
   const ferramentaExportar: FerramentaAgente = {
     nome: "consulta360_exportar_dossie",
-    descricao: "Exporta o dossiê completo em Excel de 6 abas (.xlsx) ou PDF pericial com selo SHA-256 e conformidade LGPD.",
+    descricao:
+      "Exporta o dossiê completo em Excel de 6 abas (.xlsx) ou PDF pericial com selo SHA-256 e conformidade LGPD.",
     entrada: schemaExportar,
     permissao: "consulta360.exportar",
     efeitoColateral: false,
-    async executar(ctx, bruto) {
+    async executar(_ctx, bruto) {
       const entrada = schemaExportar.parse(bruto);
       const dossie = await servico.consultar({
         documentoOuNome: entrada.documentoOuNome,

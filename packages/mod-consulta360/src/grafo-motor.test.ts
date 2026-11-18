@@ -32,15 +32,9 @@ describe("Motor de Grafos de Relacionamento Multinível (1º, 2º e 3º Graus)",
           { nome: "FERNANDA LIMA GONCALVES", parentesco: "Cônjuge", grau: "Cônjuge" },
           { nome: "MARIA APARECIDA GONCALVES", parentesco: "Mãe", grau: "1º Grau" },
         ],
-        empregadores: [
-          { cnpj: "30.680.829/0001-43", nome: "ULTRA ENGENHARIA LTDA", cargo: "Diretor" },
-        ],
-        patrimonio: [
-          { identificador: "Matrícula 48912", descricao: "Casa Manacás", tipo: "IMOVEL_URBANO" },
-        ],
-        processos: [
-          { numero: "1002491-88.2023.8.11.0055", tribunal: "TJMT", polo: "AUTOR", classe: "Cível" },
-        ],
+        empregadores: [{ cnpj: "30.680.829/0001-43", nome: "ULTRA ENGENHARIA LTDA", cargo: "Diretor" }],
+        patrimonio: [{ identificador: "Matrícula 48912", descricao: "Casa Manacás", tipo: "IMOVEL_URBANO" }],
+        processos: [{ numero: "1002491-88.2023.8.11.0055", tribunal: "TJMT", polo: "AUTOR", classe: "Cível" }],
       },
       2, // Profundidade 2
     );
@@ -95,15 +89,16 @@ describe("Motor de Grafos de Relacionamento Multinível (1º, 2º e 3º Graus)",
         ],
         familiares: [],
         empregadores: [],
-        patrimonio: [
-          { identificador: "CAR-SP-2023", descricao: "Sede Operacional Kytto", tipo: "IMOVEL_COMERCIAL" },
-        ],
+        patrimonio: [{ identificador: "CAR-SP-2023", descricao: "Sede Operacional Kytto", tipo: "IMOVEL_COMERCIAL" }],
         processos: [],
-        cguSancoes: [
-          { tipo: "CEIS", orgao: "CGU Federal", motivo: "Suspensão temporária", gravidade: "CRITICA" },
-        ],
+        cguSancoes: [{ tipo: "CEIS", orgao: "CGU Federal", motivo: "Suspensão temporária", gravidade: "CRITICA" }],
         pgfnDividaAtiva: [
-          { numeroInscricao: "80.1.24.000123-90", valorTotalCentavos: 1500000, situacao: "ATIVA", receita: "Tributária" },
+          {
+            numeroInscricao: "80.1.24.000123-90",
+            valorTotalCentavos: 1500000,
+            situacao: "ATIVA",
+            receita: "Tributária",
+          },
         ],
         tseEleitoral: {
           tituloEleitor: "098765432100",
@@ -119,14 +114,23 @@ describe("Motor de Grafos de Relacionamento Multinível (1º, 2º e 3º Graus)",
           margemConsignavelCentavos: 227500,
         },
         protestos: [
-          { cartorio: "1º Tabelionato de Protestos", comarca: "Mirante do Paranapanema", uf: "SP", valorCentavos: 45000 },
+          {
+            cartorio: "1º Tabelionato de Protestos",
+            comarca: "Mirante do Paranapanema",
+            uf: "SP",
+            valorCentavos: 45000,
+          },
         ],
         enderecos: [
-          { logradouro: "Rua das Acácias", bairro: "Centro", municipio: "Mirante do Paranapanema", uf: "SP", cep: "19260-000" },
+          {
+            logradouro: "Rua das Acácias",
+            bairro: "Centro",
+            municipio: "Mirante do Paranapanema",
+            uf: "SP",
+            cep: "19260-000",
+          },
         ],
-        chavesPix: [
-          { tipo: "CNPJ", chave: "53.338.003/0001-04" },
-        ],
+        chavesPix: [{ tipo: "CNPJ", chave: "53.338.003/0001-04" }],
       },
       3, // Profundidade 3
     );
