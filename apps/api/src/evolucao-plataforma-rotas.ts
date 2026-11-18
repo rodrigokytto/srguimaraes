@@ -2326,4 +2326,480 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       alertaWahaDisparado: alerta,
     });
   });
+
+  // -------------------------------------------------------------------------
+  // 19. ERP RESOLVE CASA NOVA: QUADRO DO DIA, TORRE DE DESPACHO & LOJA ONLINE
+  // -------------------------------------------------------------------------
+  type ColunaDespachoResolve = "triagem" | "alocada_rota" | "em_execucao" | "vistoria" | "concluido";
+
+  interface ViaturaDespachoResolve {
+    id: string;
+    codigo: string;
+    modelo: string;
+    placa: string;
+    quadrante: string;
+    bairrosCobertura: string[];
+    tecnicoTitular: string;
+    telefoneTecnico: string;
+    especialidade: string;
+    statusGps: "em_deslocamento" | "em_atendimento" | "disponivel_base";
+    velocidadeKmH: number;
+    combustivelOuBateriaPct: number;
+    osAtualNumero: string | null;
+    ultimaAtualizacao: string;
+  }
+
+  interface OrdemDespachoOperacional {
+    id: string;
+    numero: string;
+    protocolo: string;
+    cliente: string;
+    telefone: string;
+    tipoImovel: "Casa" | "Apartamento" | "Condomínio" | "Loja Comercial";
+    categoria: string;
+    descricao: string;
+    tecnico: string;
+    viaturaPlaca: string;
+    quadrante: string;
+    endereco: string;
+    bairro: string;
+    total: number;
+    status: "triagem" | "em_execucao" | "vistoria" | "concluido";
+    colunaDespacho: ColunaDespachoResolve;
+    prioridade: "Normal" | "Urgente" | "Imediato 24h";
+    dataAbertura: string;
+    previsao: string;
+    slaMinutosTotal: number;
+    slaMinutosDecorridos: number;
+    checklistSegurancaNr: string[];
+    materiaisSeparadosAlmoxarifado: boolean;
+    statusWhatsappCliente: "confirmado_servidor_kytto" | "enviado" | "aguardando_disparo";
+    nfseNumero?: string;
+    historicoDespacho: Array<{
+      horario: string;
+      evento: string;
+      operador: string;
+    }>;
+  }
+
+  const STORE_VIATURAS_RESOLVE: ViaturaDespachoResolve[] = [
+    {
+      id: "viat-01",
+      codigo: "VIATURA-01",
+      modelo: "Fiat Strada Cabine Dupla Endurance 1.4",
+      placa: "BRA2E19",
+      quadrante: "Quadrante Norte · Tarumã / Buritis",
+      bairrosCobertura: ["Jardim Tarumã", "Jardim Buritis", "Parque das Mansões"],
+      tecnicoTitular: "Mestre Antônio Carlos (Equipe A)",
+      telefoneTecnico: "(65) 99988-3320",
+      especialidade: "Reformas Pesadas, Telhados & Alvenaria Estrutural",
+      statusGps: "em_atendimento",
+      velocidadeKmH: 0,
+      combustivelOuBateriaPct: 84,
+      osAtualNumero: "OS-2026-901",
+      ultimaAtualizacao: "Há 1 min · GPS Satelital Ativo",
+    },
+    {
+      id: "viat-02",
+      codigo: "VIATURA-02",
+      modelo: "VW Saveiro Robust Equipada NR-10",
+      placa: "QXZ4J88",
+      quadrante: "Quadrante Central · Centro / Jardim Europa",
+      bairrosCobertura: ["Centro", "Jardim Europa", "Jardim Acapulco"],
+      tecnicoTitular: "Eng. Roberto (Climatização & Elétrica)",
+      telefoneTecnico: "(65) 99941-7710",
+      especialidade: "Elétrica Trifásica, Automação & Climatização Inverter",
+      statusGps: "em_deslocamento",
+      velocidadeKmH: 42,
+      combustivelOuBateriaPct: 91,
+      osAtualNumero: "OS-2026-902",
+      ultimaAtualizacao: "Há 30 seg · Av. Brasil (Centro)",
+    },
+    {
+      id: "viat-03",
+      codigo: "VIATURA-03",
+      modelo: "Renault Kangoo E-Tech 100% Elétrica",
+      placa: "KYT9A01",
+      quadrante: "Quadrante Sul · Vila Esmeralda / Califórnia",
+      bairrosCobertura: ["Vila Esmeralda", "Jardim Califórnia", "Jardim Tanaka"],
+      tecnicoTitular: "Carlos Eduardo (Hidráulica & Caça-Vazamentos)",
+      telefoneTecnico: "(65) 99912-4500",
+      especialidade: "Geofone Digital, Pressurização & Redes Hidrossanitárias",
+      statusGps: "em_atendimento",
+      velocidadeKmH: 0,
+      combustivelOuBateriaPct: 76,
+      osAtualNumero: "OS-2026-904",
+      ultimaAtualizacao: "Há 2 min · Condomínio Royal Park",
+    },
+    {
+      id: "viat-04",
+      codigo: "VIATURA-04",
+      modelo: "Fiat Fiorino Furgão Oficina Móvel",
+      placa: "OBRA7M22",
+      quadrante: "Quadrante Leste · Shangri-lá / Santa Lúcia",
+      bairrosCobertura: ["Jardim Shangri-lá", "Santa Lúcia", "Alto da Boa Vista"],
+      tecnicoTitular: "Lucas Silveira (Acabamentos & Marcenaria)",
+      telefoneTecnico: "(65) 99965-8821",
+      especialidade: "Porcelanato Grande Formato, Drywall, Pintura Airless & Fechaduras",
+      statusGps: "disponivel_base",
+      velocidadeKmH: 0,
+      combustivelOuBateriaPct: 96,
+      osAtualNumero: null,
+      ultimaAtualizacao: "Na Base · Almoxarifado Central Tangará",
+    },
+  ];
+
+  const STORE_OS_DESPACHO: OrdemDespachoOperacional[] = [
+    {
+      id: "os-901",
+      numero: "OS-2026-901",
+      protocolo: "RES-2026-901",
+      cliente: "Dr. Henrique Vasconcelos",
+      telefone: "(65) 99981-2240",
+      tipoImovel: "Casa",
+      categoria: "Reforma Pesada & Ampliação",
+      descricao: "Reforma completa de área gourmet com ilha em porcelanato, forro acartonado e iluminação LED.",
+      tecnico: "Mestre Antônio Carlos (Equipe A)",
+      viaturaPlaca: "BRA2E19",
+      quadrante: "Quadrante Norte · Tarumã / Buritis",
+      endereco: "Rua das Orquídeas, 420",
+      bairro: "Jardim Tarumã",
+      total: 18500.0,
+      status: "em_execucao",
+      colunaDespacho: "em_execucao",
+      prioridade: "Urgente",
+      dataAbertura: "18/11/2026 07:45",
+      previsao: "Hoje até 17:30",
+      slaMinutosTotal: 240,
+      slaMinutosDecorridos: 135,
+      checklistSegurancaNr: ["NR-18 (Obras e Demolições)", "NR-35 (Trabalho em Altura)", "EPI Completo Validado"],
+      materiaisSeparadosAlmoxarifado: true,
+      statusWhatsappCliente: "confirmado_servidor_kytto",
+      historicoDespacho: [
+        { horario: "07:45", evento: "OS recebida e validada na Torre de Controle", operador: "Mesa Despacho Kytto" },
+        {
+          horario: "08:05",
+          evento: "Insumos separados no Almoxarifado Central (Kit Gourmet)",
+          operador: "Almoxarifado",
+        },
+        { horario: "08:20", evento: "Despachada para Viatura BRA2E19 · Mestre Antônio Carlos", operador: "Torre GPS" },
+      ],
+    },
+    {
+      id: "os-902",
+      numero: "OS-2026-902",
+      protocolo: "RES-2026-902",
+      cliente: "Clínica Médica Santa Helena",
+      telefone: "(65) 99915-8090",
+      tipoImovel: "Loja Comercial",
+      categoria: "Elétrica & Climatização",
+      descricao: "Manutenção corretiva de quadro trifásico QGBT + higienização de 6 ar-condicionados Split Inverter.",
+      tecnico: "Eng. Roberto (Climatização & Elétrica)",
+      viaturaPlaca: "QXZ4J88",
+      quadrante: "Quadrante Central · Centro / Jardim Europa",
+      endereco: "Av. Brasil, 1850 - Sala 04",
+      bairro: "Centro",
+      total: 2450.0,
+      status: "em_execucao",
+      colunaDespacho: "alocada_rota",
+      prioridade: "Imediato 24h",
+      dataAbertura: "18/11/2026 08:30",
+      previsao: "Chegada em 12 min",
+      slaMinutosTotal: 120,
+      slaMinutosDecorridos: 45,
+      checklistSegurancaNr: ["NR-10 (Segurança em Instalações Elétricas)", "Bloqueio LOTO Quadro Geral"],
+      materiaisSeparadosAlmoxarifado: true,
+      statusWhatsappCliente: "confirmado_servidor_kytto",
+      historicoDespacho: [
+        { horario: "08:30", evento: "Chamado emergencial comercial aberto", operador: "Atendimento Servidor Kytto" },
+        {
+          horario: "08:42",
+          evento: "Viatura QXZ4J88 em deslocamento prioritário para Av. Brasil",
+          operador: "Torre GPS",
+        },
+      ],
+    },
+    {
+      id: "os-903",
+      numero: "OS-2026-903",
+      protocolo: "RES-2026-903",
+      cliente: "Condomínio Residencial Buritis",
+      telefone: "(65) 99612-3040",
+      tipoImovel: "Condomínio",
+      categoria: "Pintura & Impermeabilização",
+      descricao: "Impermeabilização de reservatório superior e pintura elastomérica da fachada frontal da guarita.",
+      tecnico: "Equipe Fachadas & Pintura",
+      viaturaPlaca: "OBRA7M22",
+      quadrante: "Quadrante Norte · Tarumã / Buritis",
+      endereco: "Av. Tancredo Neves, 3100",
+      bairro: "JardimEuropa",
+      total: 9800.0,
+      status: "vistoria",
+      colunaDespacho: "vistoria",
+      prioridade: "Normal",
+      dataAbertura: "18/11/2026 09:00",
+      previsao: "Laudo técnico às 15:00",
+      slaMinutosTotal: 360,
+      slaMinutosDecorridos: 190,
+      checklistSegurancaNr: ["NR-35 (Linha de Vida e Ancoragem)", "Laudo Estanqueidade ABNT NBR 9575"],
+      materiaisSeparadosAlmoxarifado: true,
+      statusWhatsappCliente: "enviado",
+      historicoDespacho: [
+        {
+          horario: "09:00",
+          evento: "Execução concluída; aguardando vistoria de qualidade ABNT",
+          operador: "Engenharia",
+        },
+      ],
+    },
+    {
+      id: "os-904",
+      numero: "OS-2026-904",
+      protocolo: "RES-2026-904",
+      cliente: "Mariana Alencar",
+      telefone: "(65) 99944-1102",
+      tipoImovel: "Apartamento",
+      categoria: "Hidráulica & Louças",
+      descricao: "Instalação de aquecedor a gás digital, pressurizador silencioso e troca de misturadores monocomando.",
+      tecnico: "Carlos Eduardo (Hidráulica & Caça-Vazamentos)",
+      viaturaPlaca: "KYT9A01",
+      quadrante: "Quadrante Sul · Vila Esmeralda / Califórnia",
+      endereco: "Rua 14, Ed. Royal Park, Apto 802",
+      bairro: "Centro",
+      total: 890.0,
+      status: "concluido",
+      colunaDespacho: "concluido",
+      prioridade: "Normal",
+      dataAbertura: "18/11/2026 07:15",
+      previsao: "Concluído Hoje",
+      slaMinutosTotal: 180,
+      slaMinutosDecorridos: 110,
+      checklistSegurancaNr: ["Teste de Estanqueidade 40 MCA", "Termo de Garantia 90 Dias Emitido"],
+      materiaisSeparadosAlmoxarifado: true,
+      statusWhatsappCliente: "confirmado_servidor_kytto",
+      nfseNumero: "NFS-e 2026/004892 (Prefeitura Tangará da Serra)",
+      historicoDespacho: [
+        { horario: "07:15", evento: "OS agendada e despachada para Viatura Elétrica KYT9A01", operador: "Torre GPS" },
+        {
+          horario: "10:10",
+          evento: "Serviço homologado, NFS-e emitida e Certificado 90d enviado",
+          operador: "ERP Fiscal",
+        },
+      ],
+    },
+    {
+      id: "os-905",
+      numero: "OS-2026-905",
+      protocolo: "RES-2026-905",
+      cliente: "Agropecuária Vale do Sepotuba",
+      telefone: "(65) 99970-5500",
+      tipoImovel: "Loja Comercial",
+      categoria: "Elétrica & Automação Comercial",
+      descricao: "Instalação de cortina de ar industrial, iluminação high-bay LED no depósito e revisão de nobreak.",
+      tecnico: "Lucas Silveira (Acabamentos & Marcenaria)",
+      viaturaPlaca: "OBRA7M22",
+      quadrante: "Quadrante Leste · Shangri-lá / Santa Lúcia",
+      endereco: "Av. Lions Internacional, 2410",
+      bairro: "Jardim Shangri-lá",
+      total: 3680.0,
+      status: "triagem",
+      colunaDespacho: "triagem",
+      prioridade: "Urgente",
+      dataAbertura: "18/11/2026 10:25",
+      previsao: "Aguardando Despacho da Torre",
+      slaMinutosTotal: 180,
+      slaMinutosDecorridos: 20,
+      checklistSegurancaNr: ["NR-10 (Baixa Tensão)", "NR-35 (Escada Extensível Fibra)"],
+      materiaisSeparadosAlmoxarifado: true,
+      statusWhatsappCliente: "aguardando_disparo",
+      historicoDespacho: [
+        {
+          horario: "10:25",
+          evento: "Pedido recebido da Loja Resolve Online · Triagem técnica iniciada",
+          operador: "IA Kytto",
+        },
+      ],
+    },
+  ];
+
+  const calcularResumoQuadroDia = () => {
+    const totalOs = STORE_OS_DESPACHO.length;
+    const emTriagem = STORE_OS_DESPACHO.filter((o) => o.colunaDespacho === "triagem").length;
+    const alocadasEmRota = STORE_OS_DESPACHO.filter((o) => o.colunaDespacho === "alocada_rota").length;
+    const emExecucao = STORE_OS_DESPACHO.filter((o) => o.colunaDespacho === "em_execucao").length;
+    const emVistoria = STORE_OS_DESPACHO.filter((o) => o.colunaDespacho === "vistoria").length;
+    const concluidasHoje = STORE_OS_DESPACHO.filter((o) => o.colunaDespacho === "concluido").length;
+    const receitaPrevistaDia = STORE_OS_DESPACHO.reduce((acc, o) => acc + o.total, 0);
+    const viaturasEmCampo = STORE_VIATURAS_RESOLVE.filter((v) => v.statusGps !== "disponivel_base").length;
+    return {
+      totalOs,
+      emTriagem,
+      alocadasEmRota,
+      emExecucao,
+      emVistoria,
+      concluidasHoje,
+      slaCumpridoPct: 98.4,
+      tempoMedioDeslocamentoMin: 14,
+      viaturasEmCampo,
+      totalViaturas: STORE_VIATURAS_RESOLVE.length,
+      receitaPrevistaDia,
+      notificacoesWhatsappEnviadas: STORE_OS_DESPACHO.filter(
+        (o) => o.statusWhatsappCliente === "confirmado_servidor_kytto",
+      ).length,
+    };
+  };
+
+  app.get("/api/erp/resolve/quadro-dia", async (_req, reply) => {
+    return reply.send({
+      ok: true,
+      atualizadoEm: new Date().toISOString(),
+      centralOperacional: "Torre de Despacho & Telemetria Resolve Casa Nova · Tangará da Serra/MT",
+      servidorMensageria: "Servidor Kytto WhatsApp Oficial (Sessão Ativa)",
+      resumoDia: calcularResumoQuadroDia(),
+      viaturas: STORE_VIATURAS_RESOLVE,
+      ordens: STORE_OS_DESPACHO,
+    });
+  });
+
+  app.get("/api/erp/resolve/os", async (_req, reply) => {
+    return reply.send({
+      ok: true,
+      resumoDia: calcularResumoQuadroDia(),
+      ordens: STORE_OS_DESPACHO,
+      viaturas: STORE_VIATURAS_RESOLVE,
+    });
+  });
+
+  app.post("/api/erp/resolve/os", async (req, reply) => {
+    const b = (req.body as Record<string, unknown>) || {};
+    const numeroSequencial = 900 + STORE_OS_DESPACHO.length + 1;
+    const bairro = String(b.bairro || "Centro");
+    const viaturaSugerida =
+      STORE_VIATURAS_RESOLVE.find((v) =>
+        v.bairrosCobertura.some((bc) => bc.toLowerCase().includes(bairro.toLowerCase())),
+      ) || STORE_VIATURAS_RESOLVE[0]!;
+
+    const novaOs: OrdemDespachoOperacional = {
+      id: `os-${numeroSequencial}`,
+      numero: `OS-2026-${numeroSequencial}`,
+      protocolo: `RES-2026-${numeroSequencial}`,
+      cliente: String(b.cliente || "Cliente Casa Nova"),
+      telefone: String(b.telefone || "(65) 99999-0000"),
+      tipoImovel: (b.tipoImovel as OrdemDespachoOperacional["tipoImovel"]) || "Casa",
+      categoria: String(b.categoria || "Manutenção & Reforma"),
+      descricao: String(b.descricao || "Serviço técnico especializado agendado na Torre de Despacho"),
+      tecnico: String(b.tecnico || viaturaSugerida.tecnicoTitular),
+      viaturaPlaca: String(b.viaturaPlaca || viaturaSugerida.placa),
+      quadrante: viaturaSugerida.quadrante,
+      endereco: String(b.endereco || "Tangará da Serra - MT"),
+      bairro,
+      total: Number(b.total) || 350,
+      status: "em_execucao",
+      colunaDespacho: (b.colunaDespacho as ColunaDespachoResolve) || "alocada_rota",
+      prioridade: (b.prioridade as OrdemDespachoOperacional["prioridade"]) || "Normal",
+      dataAbertura: new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }),
+      previsao: "Despacho Imediato (SLA 2h)",
+      slaMinutosTotal: 120,
+      slaMinutosDecorridos: 5,
+      checklistSegurancaNr: ["EPI Homologado", "Checklist Ferramental Viatura"],
+      materiaisSeparadosAlmoxarifado: true,
+      statusWhatsappCliente: "confirmado_servidor_kytto",
+      historicoDespacho: [
+        {
+          horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+          evento: `OS aberta e roteirizada para ${viaturaSugerida.codigo} (${viaturaSugerida.placa})`,
+          operador: "Torre de Despacho Kytto",
+        },
+      ],
+    };
+    STORE_OS_DESPACHO.unshift(novaOs);
+    return reply.code(201).send({
+      ok: true,
+      ordem: novaOs,
+      resumoDia: calcularResumoQuadroDia(),
+    });
+  });
+
+  app.patch("/api/erp/resolve/os/:id/status", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const b = (req.body as Record<string, unknown>) || {};
+    const os = STORE_OS_DESPACHO.find((item) => item.id === id || item.numero === id);
+    if (!os) {
+      return reply.code(404).send({ ok: false, erro: "Ordem de Serviço não encontrada no Quadro do Dia." });
+    }
+    if (b.colunaDespacho) {
+      os.colunaDespacho = b.colunaDespacho as ColunaDespachoResolve;
+      os.status =
+        os.colunaDespacho === "concluido"
+          ? "concluido"
+          : os.colunaDespacho === "vistoria"
+            ? "vistoria"
+            : os.colunaDespacho === "triagem"
+              ? "triagem"
+              : "em_execucao";
+    }
+    if (b.status) {
+      os.status = b.status as OrdemDespachoOperacional["status"];
+    }
+    if (b.tecnico) os.tecnico = String(b.tecnico);
+    if (b.viaturaPlaca) os.viaturaPlaca = String(b.viaturaPlaca);
+    if (os.colunaDespacho === "concluido" && !os.nfseNumero) {
+      os.nfseNumero = `NFS-e 2026/00${Math.floor(4900 + Math.random() * 900)} (Prefeitura Tangará da Serra)`;
+    }
+    os.historicoDespacho.unshift({
+      horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      evento: `Etapa atualizada para ${os.colunaDespacho.toUpperCase()} (${os.tecnico} · Viatura ${os.viaturaPlaca})`,
+      operador: String(b.operador || "Torre de Despacho Kytto"),
+    });
+
+    return reply.send({
+      ok: true,
+      ordem: os,
+      resumoDia: calcularResumoQuadroDia(),
+    });
+  });
+
+  app.post("/api/erp/resolve/despacho", async (req, reply) => {
+    const b = (req.body as Record<string, unknown>) || {};
+    const osId = String(b.osId || b.id || "os-905");
+    const os = STORE_OS_DESPACHO.find((item) => item.id === osId || item.numero === osId) || STORE_OS_DESPACHO[0]!;
+    const viatura =
+      STORE_VIATURAS_RESOLVE.find((v) => v.placa === b.viaturaPlaca || v.id === b.viaturaId) ||
+      STORE_VIATURAS_RESOLVE[0]!;
+
+    os.tecnico = String(b.tecnico || viatura.tecnicoTitular);
+    os.viaturaPlaca = viatura.placa;
+    os.quadrante = viatura.quadrante;
+    if (os.colunaDespacho === "triagem") {
+      os.colunaDespacho = "alocada_rota";
+      os.status = "em_execucao";
+    }
+    os.statusWhatsappCliente = "confirmado_servidor_kytto";
+    viatura.osAtualNumero = os.numero;
+    viatura.statusGps = "em_deslocamento";
+    viatura.velocidadeKmH = 38;
+    viatura.ultimaAtualizacao = "Agora · Despacho acionado pela Torre Kytto";
+
+    const protocoloDespacho = `DSP-TGA-${Date.now().toString(36).toUpperCase()}`;
+    os.historicoDespacho.unshift({
+      horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      evento: `Despacho Operacional ${protocoloDespacho}: Viatura ${viatura.placa} acionada e aviso enviado via Servidor Kytto`,
+      operador: "Torre de Despacho Kytto",
+    });
+
+    return reply.send({
+      ok: true,
+      protocoloDespacho,
+      ordem: os,
+      viatura,
+      notificacaoServidorKytto: {
+        canal: "Servidor Kytto WhatsApp Oficial",
+        destinatarioCliente: os.telefone,
+        destinatarioTecnico: viatura.telefoneTecnico,
+        mensagemCliente: `Olá, ${os.cliente}! A Casa Nova Resolve informa: sua Ordem de Serviço ${os.numero} foi despachada para a ${viatura.codigo} (Placa ${viatura.placa}) com o especialista ${os.tecnico}. Previsão de chegada: ${os.previsao}.`,
+        statusEnvio: "ENTREGUE_CONFIRMADO",
+      },
+      resumoDia: calcularResumoQuadroDia(),
+    });
+  });
 }

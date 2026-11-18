@@ -503,4 +503,45 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resRegra.statusCode).toBe(200);
     expect(resRegra.json().regraAtualizada.valorLimiarNumerico).toBe(20);
   });
+
+  it("deve consultar o Quadro do Dia (visao=despacho), criar OS, atualizar etapa e despachar viatura", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+
+    const resQuadro = await app.inject({
+      method: "GET",
+      url: "/api/erp/resolve/quadro-dia",
+    });
+    expect(resQuadro.statusCode).toBe(200);
+    const dataQuadro = JSON.parse(resQuadro.payload);
+    expect(dataQuadro.ok).toBe(true);
+    expect(dataQuadro.viaturas.length).toBeGreaterThanOrEqual(4);
+    expect(dataQuadro.ordens.length).toBeGreaterThanOrEqual(5);
+
+    const resDespacho = await app.inject({
+      method: "POST",
+      url: "/api/erp/resolve/despacho",
+      payload: {
+        osId: "os-905",
+        viaturaPlaca: "OBRA7M22",
+      },
+    });
+    expect(resDespacho.statusCode).toBe(200);
+    const dataDespacho = JSON.parse(resDespacho.payload);
+    expect(dataDespacho.ok).toBe(true);
+    expect(dataDespacho.protocoloDespacho).toContain("DSP-TGA-");
+    expect(dataDespacho.notificacaoServidorKytto.statusEnvio).toBe("ENTREGUE_CONFIRMADO");
+
+    const resStatus = await app.inject({
+      method: "PATCH",
+      url: "/api/erp/resolve/os/os-905/status",
+      payload: {
+        colunaDespacho: "concluido",
+      },
+    });
+    expect(resStatus.statusCode).toBe(200);
+    const dataStatus = JSON.parse(resStatus.payload);
+    expect(dataStatus.ordem.colunaDespacho).toBe("concluido");
+    expect(dataStatus.ordem.nfseNumero).toContain("NFS-e");
+  });
 });

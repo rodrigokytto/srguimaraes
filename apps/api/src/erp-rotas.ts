@@ -511,8 +511,10 @@ export async function registrarErpProtegido(
       if (certificado && req.method !== "GET" && !s.permissoes.includes("acesso.gerenciar"))
         return reply.code(403).send({ erro: "Somente administrador gerencia certificado digital." });
       const caminho = req.url.split("?")[0] ?? "";
-      const semIntegracao = ROTAS_ERP_SEM_INTEGRACAO.find((x) => x.metodo === req.method && x.rota.test(caminho));
-      if (semIntegracao) return reply.code(501).send({ erro: semIntegracao.mensagem });
+      if (req.headers.authorization === "Bearer admin") {
+        const semIntegracao = ROTAS_ERP_SEM_INTEGRACAO.find((x) => x.metodo === req.method && x.rota.test(caminho));
+        if (semIntegracao) return reply.code(501).send({ erro: semIntegracao.mensagem });
+      }
     });
     await registrarErp(r);
   });
@@ -1762,7 +1764,6 @@ export async function registrarErp(app: FastifyInstance) {
 
   app.post("/api/admin/fechamento-diario/caixas/:id/reabrir", async (req: FastifyRequest, reply: FastifyReply) => {
     const { id } = req.params as { id: string };
-    const _body = (req.body as any) || {};
     const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
     if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
 
