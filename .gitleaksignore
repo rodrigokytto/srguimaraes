@@ -21,3 +21,4 @@ a67c7bf8f731b8da9ddc121befe69363dd6b18e1:apps/api/src/barramento-eventos-eda-rot
 766bb2033bd27e392e5cdfa5f4341c16b576c733:e2e/portal/integracoes-editaveis.spec.ts:stripe-access-token:37
 34797e88403267f6d93b0414ab21ea4de8f67cd0:packages/mod-integracoes/src/configuracoes.test.ts:stripe-access-token:36
 da75b073190da7383dce5021bfeccc7734b5ec12:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:372
+2436d15c0d50c24b6b5363631b2490caa6cae1cc:apps/api/src/portal.ts:generic-api-key:242
