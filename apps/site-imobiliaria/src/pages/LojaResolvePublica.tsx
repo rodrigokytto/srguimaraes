@@ -944,6 +944,17 @@ export default function LojaResolvePublica() {
       });
       setOsCriada(novaOs);
 
+      // Persistência direta no Módulo Resolve do backend
+      try {
+        await fetch("/api/erp/resolve/ordens-servico", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(novaOs),
+        });
+      } catch (eServidor) {
+        console.warn("Falha ao sincronizar OS com o backend Resolve:", eServidor);
+      }
+
       const servicos = servicosAgendando
         .map((s) => `- ${s.titulo} (x${s.quantidade}) · R$ ${(s.precoUnitario * s.quantidade).toFixed(2)}`)
         .join("\n");

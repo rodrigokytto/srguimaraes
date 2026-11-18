@@ -140,3 +140,42 @@ Em complemento aos avanços anteriores e atendendo pontualmente às diretrizes d
 - **Verificador Irreversível (`scripts/verificar-dados-pessoais.mjs`)**: Varredura em 1.538 arquivos de código e documentação utilizando exclusivamente digests SHA-256 para checagem de CPFs e identificadores pessoais reais, sem armazenar dados pessoais em texto claro.
 - **Integração no CI e `package.json`**: Incorporado ao comando `pnpm verificar` e ao pipeline de CI (`.github/workflows/ci.yml`), impedindo merge de qualquer commit com dados pessoais não autorizados.
 - **Teste de Regressão e Não-Vazamento (`consulta-360-suspensa.test.ts`)**: Teste contínuo que assegura a integridade do verificador LGPD e confirma que nenhuma resposta da Consulta 360 expõe dados de terceiros ou parentes colaterais.
+
+
+---
+
+## 8. Integração e Roteamento Especializado de Pedidos: Imobiliária vs Módulo Resolve
+
+Em atendimento imediato à demanda de segregação e atendimento especializado no backoffice:
+
+### 8.1. Diagnóstico do Cenário Anterior
+- **Problema Observado**: Pedidos de manutenção e reparos originados da Loja Resolve Casa Nova (`LojaResolvePublica.tsx`) eram gravados como leads genéricos de CRM (`tipo: "contato"`), caindo indiscriminadamente na tela `/plataforma/pedidos` sob o módulo Imobiliária.
+- **Impacto Operacional**: Corretores da imobiliária visualizavam chamados técnicos de encanamento, elétrica e marcenaria no meio das propostas de compra e locação de imóveis, enquanto a equipe técnica e de atendimento do Módulo Resolve não recebia as ordens de serviço de forma estruturada para despacho, alocação de técnicos e fechamento de OS.
+
+### 8.2. Separação Estrita na Tela de Pedidos (`Pedidos.tsx`)
+- **Identificação Pericial (`ehPedidoResolve`)**: Implementada função de auditoria que identifica com precisão chamados da Loja Resolve, protocolos `RES-` e termos de serviços de manutenção/reparos.
+- **Seletor de Módulos Superior**: Abas no topo de `/plataforma/pedidos`:
+  1. **`Imobiliária (Imóveis)`**: Exibe exclusivamente leads, visitas e propostas imobiliárias. Nenhum chamado de marido de aluguel ou reparo polui esta visualização.
+  2. **`Resolve Casa Nova (Serviços & Manutenção)`**: Exibe os chamados de serviços com cartões enriquecidos (`CartaoPedidoResolve`).
+- **Banner de Roteamento Inteligente**: Na aba Imobiliária, quando há ordens da Resolve pendentes, um card verde de destaque informa a quantidade e fornece atalhos imediatos para visualizar ali mesmo ou abrir no Módulo Resolve (OS 360).
+- **Contador do Menu Lateral (`Plataforma.tsx`)**: O selo de pedidos da Imobiliária conta estritamente os pedidos imobiliários, eliminando falsos positivos na contagem de leads.
+
+### 8.3. Recepção Completa e Despacho no Módulo Resolve
+- **Endpoints de Backoffice do Resolve (`apps/api/src/erp-rotas.ts`)**:
+  * `GET /api/erp/resolve/ordens-servico`: Lista todas as ordens de serviço (persistidas no servidor), com busca por texto e filtro por status.
+  * `POST /api/erp/resolve/ordens-servico`: Recebe e consolida novas ordens da Loja Resolve com dados completos (cliente, WhatsApp, itens de serviço, endereço com geolocalização e ponto de referência, urgência e modalidade de pagamento).
+  * `PUT /api/erp/resolve/ordens-servico/:id`: Permite atualização de status (`tecnico_alocado`, `a_caminho`, `em_execucao`, `concluido`) e histórico de auditoria.
+  * `GET /api/erp/resolve/contadores`: Contadores em tempo real para os selos operacionais do Resolve.
+- **Sincronização Bidirecional (`resolveStorage.ts`, `ErpKyttoMultiModulo.tsx` e `PainelAgendamentosBackofficeErpKytto.tsx`)**:
+  * `sincronizarOrdensServicoComBackend()`: Conecta em tempo real o backoffice do ERP Resolve (`Ordens de Serviço - OS 360` e `Central de Agendamentos Online`) à API do servidor, garantindo que qualquer atendente ou operador veja os chamados em qualquer dispositivo.
+- **Cartão de Atendimento Enriquecido (`CartaoPedidoResolve`)**:
+  * Protocolo `RES-` e número oficial de OS.
+  * Selo visual de Urgência (Emergencial em 1h, Urgente mesmo dia ou Padrão).
+  * Botão **"Atender no Módulo Resolve (OS 360) →"** direcionando para a tela de operação da OS.
+  * Botão **"Agendamentos Backoffice →"** direcionando para a agenda.
+  * Botão **"WhatsApp"** com mensagem institucional oficial do Resolve já pré-preenchida.
+  * Seletor de status para atualização imediata de atendimento.
+
+### 8.4. Garantias e Testes Automatizados
+- `src/resolve-ordens-servico.test.ts` (API Fastify): 3 testes validando endpoints `GET`, `POST` e `contadores`.
+- `src/painel/pedidos-separacao-resolve.test.ts` (Site): Validação da separação estrita entre pedidos imobiliários e pedidos do Resolve.

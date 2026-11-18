@@ -13,7 +13,11 @@ import { useEffect, useState } from "react";
 import CertificadoGarantiaA4Modal from "../components/CertificadoGarantiaA4Modal";
 import ModalAgendamentoAtendente from "../components/ModalAgendamentoAtendente";
 import { reais } from "../lib/formato";
-import { type AgendamentoOsResolve, carregarOrdensServico } from "../lib/resolveStorage";
+import {
+  type AgendamentoOsResolve,
+  carregarOrdensServico,
+  sincronizarOrdensServicoComBackend,
+} from "../lib/resolveStorage";
 import { dispararWhatsappLembreteMatinal, gerarLinkWhatsApp, normalizarTelefoneWhats } from "../lib/whatsappResolve";
 
 interface PainelAgendamentosBackofficeErpKyttoProps {
@@ -36,6 +40,9 @@ export default function PainelAgendamentosBackofficeErpKytto({
 
   const recarregar = () => {
     setOrdens(carregarOrdensServico());
+    sincronizarOrdensServicoComBackend().then((lista) => {
+      if (lista && lista.length > 0) setOrdens(lista);
+    });
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial

@@ -599,6 +599,31 @@ export function salvarOrdensServico(ordens: AgendamentoOsResolve[]): void {
   }
 }
 
+/** Sincroniza ordens de serviço com o backend da Resolve */
+export async function sincronizarOrdensServicoComBackend(): Promise<AgendamentoOsResolve[]> {
+  try {
+    const resp = await fetch("/api/erp/resolve/ordens-servico");
+    if (!resp.ok) return carregarOrdensServico();
+    const data = await resp.json();
+    if (data.sucesso && Array.isArray(data.ordens) && data.ordens.length > 0) {
+      const locais = carregarOrdensServico();
+      const mapa = new Map<string, AgendamentoOsResolve>();
+      for (const loc of locais) {
+        mapa.set(loc.id, loc);
+      }
+      for (const rem of data.ordens) {
+        mapa.set(rem.id, rem);
+      }
+      const unificadas = Array.from(mapa.values());
+      salvarOrdensServico(unificadas);
+      return unificadas;
+    }
+  } catch (_e) {
+    // Modo offline / fallback
+  }
+  return carregarOrdensServico();
+}
+
 /**
  * Algoritmo Autônomo de Despacho e Alocação Inteligente de Técnico
  * Escolhe o técnico ideal com base na categoria dos serviços e proximidade da rota
@@ -620,6 +645,21 @@ export function alocarTecnicoAutonomo(servicos: { categoria: string }[], _bairro
   }
   // 4. Marido de aluguel multitarefa, montagem, segurança, hidráulica básica -> Lucas Silveira
   return TECNICOS_TANGARA[0]!;
+}
+
+/** Identifica se um pedido recebido pertence ao Módulo Resolve Casa Nova */
+export function ehPedidoResolve(pedido: { mensagem?: string | null; tipo?: string }): boolean {
+  if (!pedido.mensagem) return false;
+  const m = pedido.mensagem.toUpperCase();
+  return (
+    m.includes("RESOLVE") ||
+    m.includes("[RESOLVE CASA NOVA") ||
+    m.includes("RESOLVE CASA NOVA") ||
+    m.includes("RES-2026-") ||
+    m.includes("MARIDO DE ALUGUEL") ||
+    m.includes("ORDEM DE SERVIÇO") ||
+    m.includes("TAXA EMERGENCIAL")
+  );
 }
 
 /**

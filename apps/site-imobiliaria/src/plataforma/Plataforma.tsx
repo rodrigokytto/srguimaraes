@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
 import { useSite } from "../lib/marca";
+import { ehPedidoResolve } from "../lib/resolveStorage";
 import { useSeo } from "../lib/seo";
 import { useSessaoPainel } from "../lib/useSessaoPainel";
 import { Entrar } from "../painel/Painel";
@@ -260,7 +261,11 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
       api.imobiliaria.admin.plataforma.sugestoes.listar.query({ site: SITE, status: ["pendente"] }),
       api.imobiliaria.admin.pedidos.listar.query({ site: SITE, status: ["novo"] }),
     ])
-      .then(([s, p]) => vivo && setContagem({ pendentes: s.length, pedidos: p.length }))
+      .then(([s, p]) => {
+        if (!vivo) return;
+        const pedidosImobiliaria = p.filter((item) => !ehPedidoResolve(item));
+        setContagem({ pendentes: s.length, pedidos: pedidosImobiliaria.length });
+      })
       .catch(() => vivo && setContagem(null));
     return () => {
       vivo = false;

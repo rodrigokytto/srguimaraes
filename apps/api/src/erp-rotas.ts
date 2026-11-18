@@ -1777,7 +1777,7 @@ export async function registrarErp(app: FastifyInstance) {
 
   app.post("/api/admin/fechamento-diario/caixas/:id/anexos", async (req: FastifyRequest, reply: FastifyReply) => {
     const { id } = req.params as { id: string };
-    const body = (req.body as any) || {};
+    const body = (req.body as Record<string, unknown>) || {};
     const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
     if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
 
@@ -8466,6 +8466,254 @@ export async function registrarErp(app: FastifyInstance) {
         ok: false,
         erro: err instanceof Error ? err.message : "Erro ao reservar peça.",
       });
+    }
+  });
+  // =========================================================================
+  // GESTÃO INTEGRADA DE ORDENS DE SERVIÇO RESOLVE CASA NOVA (LOJA & BACKOFFICE)
+  // =========================================================================
+  const STORE_ORDENS_SERVICO_RESOLVE: any[] = [
+    {
+      id: "os-resolve-2026-914",
+      protocolo: "RES-2026-376350",
+      numeroOs: "OS-2026-914",
+      clienteNome: "Marcos Vinicius Santos",
+      clienteTelefone: "(65) 99746-2929",
+      tipoImovel: "Casa",
+      cep: "78304-900",
+      bairro: "Centro Comercial (Av. Brasil / Av. Tancredo Neves)",
+      endereco: "Avenida dos Manacás",
+      numero: "1937",
+      complemento: "Centro Comercial",
+      pontoReferencia: "W",
+      servicos: [
+        {
+          id: "torneira-monocomando",
+          titulo: "Instalação e Troca de Torneira Monocomando, Gourmet ou Convencional",
+          categoria: "hidraulica",
+          precoUnitario: 75.0,
+          quantidade: 1,
+          tempoEstimadoMinutos: 45,
+        },
+      ],
+      descricaoDetalhada: "Troca e vedação de torneira monocomando na pia gourmet",
+      dataAgendada: "2026-11-18",
+      slotHorario: "Imediato (em até 1 hora)",
+      turno: "tarde",
+      urgencia: "imediato_24h",
+      status: "agendado_online",
+      historico: [
+        {
+          status: "agendado_online",
+          dataHora: new Date().toISOString(),
+          descricao: "Pedido recebido pela Loja Resolve Online via Pix Integral",
+          responsavel: "Sistema de Autoatendimento Resolve",
+        },
+      ],
+      tecnicoAlocado: {
+        id: "tec-1",
+        matricula: "MAT-0101",
+        nome: "Carlos Eduardo Santos",
+        especialidade: "Hidráulica & Elétrica",
+        telefone: "(65) 99981-1122",
+        veiculo: "Fiorino Resolve 01",
+        placa: "RRA-4E20",
+      },
+      modalidadePagamento: "pix_integral",
+      valorServicos: 75.0,
+      taxaUrgencia: 75.0,
+      taxaDeslocamento: 0.0,
+      descontoPix: 7.5,
+      valorTotal: 142.5,
+      valorSinalPago: 142.5,
+      valorSaldoPendente: 0,
+      pixStatus: "pago",
+      origemAgendamento: "online_cliente",
+      criadoEm: new Date().toISOString(),
+      atualizadoEm: new Date().toISOString(),
+    },
+  ];
+
+  app.get("/api/erp/resolve/ordens-servico", async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const { status, busca } = (req.query as any) || {};
+      let lista = [...STORE_ORDENS_SERVICO_RESOLVE];
+      if (status && status !== "todos") {
+        lista = lista.filter((o) => o.status === status);
+      }
+      if (busca && typeof busca === "string" && busca.trim()) {
+        const termo = busca.toLowerCase().trim();
+        lista = lista.filter(
+          (o) =>
+            o.clienteNome?.toLowerCase().includes(termo) ||
+            o.numeroOs?.toLowerCase().includes(termo) ||
+            o.protocolo?.toLowerCase().includes(termo) ||
+            o.clienteTelefone?.includes(termo) ||
+            o.bairro?.toLowerCase().includes(termo),
+        );
+      }
+      return reply.send({
+        sucesso: true,
+        total: lista.length,
+        ordens: lista,
+      });
+    } catch (err: unknown) {
+      reply.status(500);
+      return reply.send({
+        sucesso: false,
+        erro: err instanceof Error ? err.message : "Erro ao listar ordens de serviço.",
+      });
+    }
+  });
+
+  app.post("/api/erp/resolve/ordens-servico", async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const b = (req.body as any) || {};
+      const id = b.id || `os-resolve-${Date.now()}`;
+      const numeroOs = b.numeroOs || `OS-2026-${Math.floor(Math.random() * 899 + 100)}`;
+      const protocolo = b.protocolo || `RES-2026-${Math.floor(Math.random() * 899999 + 100000)}`;
+
+      const novaOs = {
+        id,
+        protocolo,
+        numeroOs,
+        clienteNome: String(b.clienteNome || "Cliente Resolve"),
+        clienteTelefone: String(b.clienteTelefone || ""),
+        clienteEmail: b.clienteEmail || "",
+        tipoImovel: b.tipoImovel || "Casa",
+        cep: b.cep || "78300-060",
+        bairro: b.bairro || "Centro",
+        endereco: b.endereco || "Rua 15",
+        numero: b.numero || "S/N",
+        complemento: b.complemento || "",
+        pontoReferencia: b.pontoReferencia || "",
+        servicos: Array.isArray(b.servicos) ? b.servicos : [],
+        descricaoDetalhada: b.descricaoDetalhada || "",
+        dataAgendada: b.dataAgendada || new Date().toISOString().slice(0, 10),
+        slotHorario: b.slotHorario || "08:00 - 10:00",
+        turno: b.turno || "manha",
+        urgencia: b.urgencia || "normal",
+        status: b.status || "agendado_online",
+        historico: b.historico || [
+          {
+            status: b.status || "agendado_online",
+            dataHora: new Date().toISOString(),
+            descricao: "OS registrada na Central de Serviços Resolve",
+            responsavel: "Recepção / Online",
+          },
+        ],
+        tecnicoAlocado: b.tecnicoAlocado || {
+          id: "tec-1",
+          nome: "Carlos Eduardo Santos",
+          especialidade: "Hidráulica & Elétrica",
+          telefone: "(65) 99981-1122",
+        },
+        modalidadePagamento: b.modalidadePagamento || "pix_integral",
+        valorServicos: Number(b.valorServicos || 0),
+        taxaUrgencia: Number(b.taxaUrgencia || 0),
+        taxaDeslocamento: Number(b.taxaDeslocamento || 0),
+        descontoPix: Number(b.descontoPix || 0),
+        valorTotal: Number(b.valorTotal || 0),
+        valorSinalPago: Number(b.valorSinalPago || 0),
+        valorSaldoPendente: Number(b.valorSaldoPendente || 0),
+        pixStatus: b.pixStatus || "pago",
+        origemAgendamento: b.origemAgendamento || "online_cliente",
+        criadoEm: b.criadoEm || new Date().toISOString(),
+        atualizadoEm: new Date().toISOString(),
+      };
+
+      const idx = STORE_ORDENS_SERVICO_RESOLVE.findIndex((o) => o.id === id || o.numeroOs === numeroOs);
+      if (idx >= 0) {
+        STORE_ORDENS_SERVICO_RESOLVE[idx] = { ...STORE_ORDENS_SERVICO_RESOLVE[idx], ...novaOs };
+      } else {
+        STORE_ORDENS_SERVICO_RESOLVE.unshift(novaOs);
+      }
+
+      return reply.status(201).send({
+        sucesso: true,
+        mensagem: `Ordem de Serviço ${numeroOs} (${protocolo}) recebida com sucesso no Módulo Resolve.`,
+        os: novaOs,
+      });
+    } catch (err: unknown) {
+      reply.status(500);
+      return reply.send({
+        sucesso: false,
+        erro: err instanceof Error ? err.message : "Erro ao receber ordem de serviço no Resolve.",
+      });
+    }
+  });
+
+  app.put("/api/erp/resolve/ordens-servico/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const { id } = req.params as { id: string };
+      const b = (req.body as any) || {};
+      const idx = STORE_ORDENS_SERVICO_RESOLVE.findIndex((o) => o.id === id || o.numeroOs === id);
+      if (idx < 0) {
+        reply.status(404);
+        return reply.send({ sucesso: false, erro: "Ordem de serviço não encontrada no Resolve." });
+      }
+
+      const osAtual = STORE_ORDENS_SERVICO_RESOLVE[idx];
+      const statusNovo = b.status || osAtual.status;
+      const descricaoMudanca = b.descricaoMudanca || `Status alterado para ${statusNovo}`;
+
+      const historicoAtualizado = [
+        ...(osAtual.historico || []),
+        {
+          status: statusNovo,
+          dataHora: new Date().toISOString(),
+          descricao: descricaoMudanca,
+          responsavel: b.responsavel || "Atendente Módulo Resolve",
+        },
+      ];
+
+      STORE_ORDENS_SERVICO_RESOLVE[idx] = {
+        ...osAtual,
+        ...b,
+        status: statusNovo,
+        historico: historicoAtualizado,
+        atualizadoEm: new Date().toISOString(),
+      };
+
+      return reply.send({
+        sucesso: true,
+        mensagem: `OS ${osAtual.numeroOs} atualizada com sucesso.`,
+        os: STORE_ORDENS_SERVICO_RESOLVE[idx],
+      });
+    } catch (err: unknown) {
+      reply.status(500);
+      return reply.send({
+        sucesso: false,
+        erro: err instanceof Error ? err.message : "Erro ao atualizar ordem de serviço no Resolve.",
+      });
+    }
+  });
+
+  app.get("/api/erp/resolve/contadores", async (_req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const novas = STORE_ORDENS_SERVICO_RESOLVE.filter(
+        (o) =>
+          o.status === "agendado_online" ||
+          o.status === "aguardando_sinal_50" ||
+          o.status === "sinal_validado_despacho_autorizado",
+      ).length;
+      const emAtendimento = STORE_ORDENS_SERVICO_RESOLVE.filter(
+        (o) =>
+          o.status === "tecnico_alocado" ||
+          o.status === "tecnico_a_caminho" ||
+          o.status === "no_local" ||
+          o.status === "em_execucao",
+      ).length;
+      const concluidas = STORE_ORDENS_SERVICO_RESOLVE.filter((o) => o.status === "concluido").length;
+      return reply.send({
+        sucesso: true,
+        novas,
+        emAtendimento,
+        concluidas,
+        total: STORE_ORDENS_SERVICO_RESOLVE.length,
+      });
+    } catch (_err: unknown) {
+      reply.status(500);
+      return reply.send({ sucesso: false, erro: "Erro ao consultar contadores Resolve." });
     }
   });
 }

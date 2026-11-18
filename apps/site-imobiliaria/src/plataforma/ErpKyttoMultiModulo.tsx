@@ -48,6 +48,7 @@ import {
   carregarAssinaturasClub,
   carregarOrdensServico,
   finalizarOsComLaudo,
+  sincronizarOrdensServicoComBackend,
 } from "../lib/resolveStorage";
 import AppTecnicoMobilidade from "../pages/AppTecnicoMobilidade";
 import FinanceiroRazao from "./financeiro/FinanceiroRazao";
@@ -257,6 +258,7 @@ export default function ErpKyttoMultiModulo() {
     const sincronizarDoStorage = () => {
       setAssinaturasClub(carregarAssinaturasClub());
       const salvas = carregarOrdensServico();
+      sincronizarOrdensServicoComBackend();
       if (salvas && salvas.length > 0) {
         setOrdens((atuais) => {
           const mapaSalvas = new Map(salvas.map((s) => [s.id, s]));
@@ -5303,7 +5305,7 @@ export default function ErpKyttoMultiModulo() {
           clienteNome={osPagamentoSelecionada.cliente}
           clienteTelefone={osPagamentoSelecionada.telefone}
           descricaoServico={osPagamentoSelecionada.descricao}
-          aoConcluirPagamento={({ forma, valorPago, nsu }) => {
+          aoConcluirPagamento={({ forma, valorPago: _valorPago, nsu }) => {
             liquidarOs(osPagamentoSelecionada.id);
             if (osDetalhe?.id === osPagamentoSelecionada.id) {
               setOsDetalhe({ ...osDetalhe, status: "concluido" });
