@@ -543,6 +543,8 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     const dataStatus = JSON.parse(resStatus.payload);
     expect(dataStatus.ordem.colunaDespacho).toBe("concluido");
     expect(dataStatus.ordem.nfseNumero).toContain("NFS-e");
+  });
+
   it("19. ERP Kytto Agro-Open: Classificação Fiscal Siscomex, Reforma LC 214/2025, Razão 3 Bases e MCP JSON-RPC 2.0", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);

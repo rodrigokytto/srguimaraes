@@ -2800,6 +2800,9 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         statusEnvio: "ENTREGUE_CONFIRMADO",
       },
       resumoDia: calcularResumoQuadroDia(),
+    });
+  });
+
   // ==========================================================================
   // 19. ERP KYTTO AVANÇADO (AGRO-OPEN PORT): CLASSIFICAÇÃO FISCAL SISCOMEX,
   //     REFORMA LC 214/2025 IMOBILIÁRIA, RAZÃO 3 BASES, MDR & MCP JSON-RPC 2.0
