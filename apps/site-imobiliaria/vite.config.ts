@@ -56,6 +56,7 @@ export default defineConfig(({ mode }) => ({
       "/api/cliente": api,
       "/api/gestao-portal": api,
       "/api/erp": api,
+      "/api/loja-resolve": api,
       "/painel/entrar": api,
       "/painel/mercadolivre": api,
       "/painel/meta": api,

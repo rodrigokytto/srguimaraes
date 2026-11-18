@@ -57,3 +57,12 @@
 - [x] Grafo corrige unidade publicada para entidade `imovel` e projeta preço de venda.
 - [x] Recomendação imobiliária explicável por sinais estruturados, com teste de ausência de dados privados.
 - [ ] Ainda pendentes: credenciais, App Review, homologação fiscal/financeira, fornecedores/caixa/laboratórios, OCR/BIM, pgvector/pg-boss, mapas/provedor, observabilidade e SBOM de produção.
+
+## Catálogo ERP — solicitação de 18/11/2026
+
+- [x] Novo Item deve abrir cadastro de produto, material ou serviço, permitir cancelar, salvar, consultar e editar dados completos: identificação/SKU, marca, fabricante, modelo, características, preço/custo, unidades, logística, fornecedor e serviço. Somente confirmar sucesso após persistência no servidor.
+- [x] Cadastro por tenant e empresa operacional, autenticação e permissão, validação no servidor, unicidade de SKU, controle de concorrência e trilha de auditoria. Nenhum mock ou localStorage como fonte de verdade.
+- [x] Duplicar deve abrir novo cadastro editável antes de salvar, permitindo trocar marca e características; gerar nova identidade, exigir SKU único e não copiar saldos de estoque, histórico, aprovação fiscal nem publicação automática.
+- [x] Excluir com confirmação deve remover o item do catálogo operacional por exclusão lógica, preservando referências e histórico; permitir inativar. Estoque e documentos anteriores não devem ser apagados.
+- [x] Dados fiscais específicos NF-e/NFC-e e NFS-e, unidades tributáveis e conversão, NCM/CEST/origem/CFOP/CST/CSOSN, ICMS/ST/IPI/PIS/Cofins, LC116/município/ISS/retenções e IBS/CBS/classificação tributária; distinguir pendências de cadastro e revisão contábil da autorização real do emissor, sem presumir alíquotas.
+- [x] Integração do catálogo persistente com ERP e consumidores de loja/PDV sem dados tributários privados em API pública; não emitir notas, mensagens ou movimentações reais nos testes.

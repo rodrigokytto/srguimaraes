@@ -58,6 +58,7 @@ import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
 import PainelAgendamentosBackofficeErpKytto from "./PainelAgendamentosBackofficeErpKytto";
 import PainelBarramentoEventosErpKytto from "./PainelBarramentoEventosErpKytto";
 import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
+import PainelCatalogoItensErp from "./PainelCatalogoItensErp";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
 import PainelComissoesRepassesErpKytto from "./PainelComissoesRepassesErpKytto";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
@@ -4911,94 +4912,7 @@ export default function ErpKyttoMultiModulo() {
 
               {/* Sub-Aba: Catálogo */}
               {subAba === "catalogo_produtos" && (
-                <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}>
-                  <div
-                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}
-                  >
-                    <div>
-                      <h3 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 4px", color: "#0f172a" }}>
-                        Catálogo de Produtos & Serviços de Reforma
-                      </h3>
-                      <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-                        Preços de mão de obra e insumos de construção sincronizados com a loja online e o faturamento
-                        fiscal.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => exibirToast("Item adicionado com sucesso ao catálogo!")}
-                      style={{
-                        background: "#091e3a",
-                        color: "#ffffff",
-                        border: "none",
-                        borderRadius: 6,
-                        padding: "8px 16px",
-                        fontSize: 13,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                      }}
-                    >
-                      <Plus size={16} /> Novo Item
-                    </button>
-                  </div>
-
-                  <div style={{ overflowX: "auto" }}>
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                      <thead>
-                        <tr style={{ borderBottom: "2px solid #f1f5f9", textAlign: "left", color: "#64748b" }}>
-                          <th style={{ padding: "10px 12px" }}>SKU</th>
-                          <th style={{ padding: "10px 12px" }}>Nome do Serviço / Produto</th>
-                          <th style={{ padding: "10px 12px" }}>Categoria</th>
-                          <th style={{ padding: "10px 12px" }}>Tipo</th>
-                          <th style={{ padding: "10px 12px" }}>Preço</th>
-                          <th style={{ padding: "10px 12px" }}>Estoque</th>
-                          <th style={{ padding: "10px 12px" }}>Vendas Mês</th>
-                          <th style={{ padding: "10px 12px" }}>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {catalogo.map((cat) => (
-                          <tr key={cat.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                            <td style={{ padding: "12px", fontFamily: "monospace", color: "#64748b" }}>{cat.sku}</td>
-                            <td style={{ padding: "12px", fontWeight: 700, color: "#0f172a" }}>{cat.nome}</td>
-                            <td style={{ padding: "12px", color: "#0284c7", fontWeight: 600 }}>{cat.categoria}</td>
-                            <td style={{ padding: "12px" }}>
-                              <span
-                                style={{
-                                  fontSize: 11,
-                                  fontWeight: 700,
-                                  padding: "2px 6px",
-                                  borderRadius: 4,
-                                  background: cat.tipo === "servico" ? "#e0f2fe" : "#f1f5f9",
-                                  color: cat.tipo === "servico" ? "#0369a1" : "#475569",
-                                }}
-                              >
-                                {cat.tipo === "servico" ? "Serviço" : "Produto"}
-                              </span>
-                            </td>
-                            <td style={{ padding: "12px", fontWeight: 800, color: "#0f172a" }}>{reais(cat.preco)}</td>
-                            <td
-                              style={{
-                                padding: "12px",
-                                color: cat.estoque > 50 ? "#15803d" : "#b45309",
-                                fontWeight: 600,
-                              }}
-                            >
-                              {cat.estoque === 999 ? "Disponível (Mão de Obra)" : `${cat.estoque} ${cat.unidade}`}
-                            </td>
-                            <td style={{ padding: "12px", fontWeight: 600 }}>{cat.vendasMes} un</td>
-                            <td style={{ padding: "12px" }}>
-                              <span style={{ fontSize: 11, fontWeight: 700, color: "#16a34a" }}>● Ativo</span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                <PainelCatalogoItensErp empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
               )}
 
               {/* Sub-Aba: Cupons & Promoções Completo */}

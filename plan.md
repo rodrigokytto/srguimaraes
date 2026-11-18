@@ -46,3 +46,9 @@ Escolha: **continuidade editorial do painel atual**, porque integra a nova opera
 - O grafo passou a projetar unidade publicada como `imovel` e a carregar `precoVenda` em `valorCentavos`, mantendo proveniência e sem misturar receita oftalmológica.
 - O detalhe imobiliário passou a expor `recomendacoes`, ranking determinístico e explicável por tipo, bairro, finalidade, preço, área, quartos e características; não usa dados pessoais nem SDK de embedding.
 - Foram adicionados testes de outbox, replay/deduplicação, isolamento entre empresas, eventos únicos e ranking explicável. POCs externas continuam pendentes e não são tratadas como conectores ativos.
+
+## Catálogo persistente de itens — 18/11/2026
+
+Substituir apenas a subaba de catálogo demonstrativo por `PainelCatalogoItensErp`, mantendo o tema e os demais módulos. O contrato compartilhado sem dependências de servidor fica em `apps/api/src/erp-catalogo-modelo.ts`; rotas e serviço dedicados usam as transações e RLS do repositório `construtora.registro`, com empresa operacional resolvida pela sessão e pelo site. O formulário distingue material/produto e serviço, conserva alíquotas ausentes como não configuradas e apresenta pendências de revisão fiscal. As operações usam autenticação, permissão, versão otimista, unicidade de SKU, exclusão lógica e auditoria transacional.
+
+A duplicação abre uma proposta de novo cadastro antes de persistir, sem copiar identidade, saldo, GTIN, revisão fiscal ou publicação. APIs separadas projetam somente dados comerciais públicos para a loja e itens de mercadorias disponíveis para o PDV; informação fiscal completa permanece interna. Cadastro não equivale a documento autorizado e nenhuma emissão ou transmissão fiscal será feita nesta tarefa. A implantação existente é externa ao Webdev Manus, via GitHub/Cloud Run, com publicação manual desativada no automático; alterações serão verificadas e preservadas sem acionar emissão ou manipular dados de produção.

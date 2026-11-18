@@ -36,6 +36,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
 import { api, SITE } from "../lib/api";
+import {
+  buscarCatalogoErpPublico,
+  converterItemCatalogoErpParaServico,
+  type ServicoResolveCatalogoErp,
+} from "../lib/catalogoErpPublico";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
 import {
   type CategoriaResolve,
@@ -470,6 +475,9 @@ export { BAIRROS_TANGARA };
 
 export const SERVICOS_RESOLVE: ServicoResolve[] = SERVICOS_RESOLVE_PADRAO;
 
+type ServicoResolveExibicao = ServicoResolve &
+  Partial<Pick<ServicoResolveCatalogoErp, "origemLabel" | "imagemUrl" | "sku" | "garantiaMeses">>;
+
 export const CATEGORIAS = [
   { id: "todas", label: "Todos os Serviços & Materiais (TGA)", icone: Wrench },
   { id: "decks_madeira", label: "🪵 Decks de Madeira & Piscinas", icone: Hammer },
@@ -598,8 +606,6 @@ export default function LojaResolvePublica() {
     };
   }, []);
 
-  const SERVICOS_RESOLVE = servicosCatalogoDinamico;
-
   // Estados de navegação avançada, planos, diagnósticos e rastreamento
   const [comodoAtivo, setComodoAtivo] = useState<string>("cozinha");
   const [protocoloBusca, _setProtocoloBusca] = useState<string>("RES-2026-101");
@@ -635,6 +641,11 @@ export default function LojaResolvePublica() {
   const [slotSelecionado, setSlotSelecionado] = useState<string>("08:00 às 10:00");
   const [catalogoGeral, setCatalogoGeral] = useState<ItemCatalogoFiscal[]>([]);
   const [_carregandoCatalogo, setCarregandoCatalogo] = useState<boolean>(false);
+  const [catalogoErpPublico, setCatalogoErpPublico] = useState<Awaited<ReturnType<typeof buscarCatalogoErpPublico>>>(
+    [],
+  );
+  const [carregandoCatalogoErp, setCarregandoCatalogoErp] = useState(false);
+  const [erroCatalogoErp, setErroCatalogoErp] = useState<string | null>(null);
   const [abaFiltroBusca, setAbaFiltroBusca] = useState<
     "todos" | "decks_marcenaria" | "resolve" | "engenharia" | "materiais" | "outros"
   >("todos");
@@ -657,6 +668,52 @@ export default function LojaResolvePublica() {
         setCarregandoCatalogo(false);
       });
   }, []);
+
+  useEffect(() => {
+    let controladorAtual: AbortController | null = null;
+    let desmontado = false;
+
+    const carregarCatalogoErp = () => {
+      controladorAtual?.abort();
+      const controlador = new AbortController();
+      controladorAtual = controlador;
+      setCarregandoCatalogoErp(true);
+      setErroCatalogoErp(null);
+
+      buscarCatalogoErpPublico(SITE, controlador.signal)
+        .then((itens) => {
+          if (desmontado || controlador.signal.aborted) return;
+          setCatalogoErpPublico(itens);
+        })
+        .catch((erro: unknown) => {
+          if (desmontado || controlador.signal.aborted) return;
+          setCatalogoErpPublico([]);
+          setErroCatalogoErp(erro instanceof Error ? erro.message : "Não foi possível carregar o catálogo ERP.");
+        })
+        .finally(() => {
+          if (!desmontado && !controlador.signal.aborted) setCarregandoCatalogoErp(false);
+        });
+    };
+
+    carregarCatalogoErp();
+    window.addEventListener("focus", carregarCatalogoErp);
+    window.addEventListener("catalogo-erp-atualizado", carregarCatalogoErp);
+    return () => {
+      desmontado = true;
+      controladorAtual?.abort();
+      window.removeEventListener("focus", carregarCatalogoErp);
+      window.removeEventListener("catalogo-erp-atualizado", carregarCatalogoErp);
+    };
+  }, []);
+
+  const servicosCatalogoErp = useMemo<ServicoResolveCatalogoErp[]>(
+    () => catalogoErpPublico.map(converterItemCatalogoErpParaServico),
+    [catalogoErpPublico],
+  );
+  const SERVICOS_RESOLVE = useMemo<ServicoResolveExibicao[]>(() => {
+    const idsExistentes = new Set(servicosCatalogoDinamico.map((servico) => servico.id));
+    return [...servicosCatalogoDinamico, ...servicosCatalogoErp.filter((servico) => !idsExistentes.has(servico.id))];
+  }, [servicosCatalogoDinamico, servicosCatalogoErp]);
   const [tipoImovelAgendamento, setTipoImovelAgendamento] = useState<
     "Casa" | "Apartamento" | "Comércio" | "Condomínio" | "Rural"
   >("Casa");
@@ -2121,9 +2178,39 @@ export default function LojaResolvePublica() {
           </div>
 
           <div style={{ fontSize: "13px", color: "#334155" }}>
-            Exibindo <strong>{servicosFiltrados.length}</strong> serviços homologados para{" "}
+            Exibindo <strong>{servicosFiltrados.length}</strong> serviços cadastrados para{" "}
             <strong>{bairroSelecionado.nome}</strong>
           </div>
+        </div>
+
+        <div
+          style={{
+            marginBottom: 24,
+            padding: "12px 16px",
+            borderRadius: 10,
+            border: erroCatalogoErp ? "1px solid #fecaca" : "1px solid #bae6fd",
+            background: erroCatalogoErp ? "#fff1f2" : "#f0f9ff",
+            color: erroCatalogoErp ? "#9f1239" : "#075985",
+            fontSize: 13,
+          }}
+        >
+          {carregandoCatalogoErp ? (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <Loader2 size={15} className="resolve-spin" /> Carregando itens publicados pelo Catálogo ERP…
+            </span>
+          ) : erroCatalogoErp ? (
+            <span>
+              Catálogo ERP indisponível no momento: {erroCatalogoErp} A loja atual continua disponível com os serviços
+              cadastrados localmente.
+            </span>
+          ) : catalogoErpPublico.length === 0 ? (
+            <span>Nenhum item público do Catálogo ERP foi publicado para esta loja.</span>
+          ) : (
+            <span>
+              {catalogoErpPublico.length} item(ns) do <strong>Catálogo ERP</strong> publicado(s). Dados fiscais desses
+              itens não são exibidos nem inferidos nesta vitrine.
+            </span>
+          )}
         </div>
 
         {/* Banner Destaque: Decks & Marcenaria Especializada */}
@@ -2274,8 +2361,9 @@ export default function LojaResolvePublica() {
                 🔎 Resultado da Busca Inteligente para "{busca}"
               </div>
               <div style={{ fontSize: "12px", color: "#0284c7" }}>
-                Exibindo <strong>{servicosFiltrados.length}</strong> itens homologados com NCM, tributação LC 116 e
-                dados fiscais completos (base de 7.500+ itens oficiais SINAPI-MT / Resolve Casa Nova).
+                Exibindo <strong>{servicosFiltrados.length}</strong> itens do catálogo. A base de 7.500+ itens SINAPI-MT
+                / Resolve Casa Nova permanece como referência separada; os itens ERP não recebem dados fiscais por
+                inferência.
               </div>
             </div>
 
@@ -2349,6 +2437,7 @@ export default function LojaResolvePublica() {
           {servicosFiltrados.map((srv) => {
             const precoPix = Math.round(srv.preco * 0.95);
             const selecionadoNaCalc = calcItens.some((it) => it.id === srv.id);
+            const ehCatalogoErp = srv.origemLabel === "Catálogo ERP";
             return (
               <div
                 key={srv.id}
@@ -2365,6 +2454,14 @@ export default function LojaResolvePublica() {
                 }}
               >
                 <div>
+                  {ehCatalogoErp && srv.imagemUrl && (
+                    <img
+                      src={srv.imagemUrl}
+                      alt={srv.titulo}
+                      loading="lazy"
+                      style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 10, marginBottom: 14 }}
+                    />
+                  )}
                   <div
                     style={{
                       display: "flex",
@@ -2437,39 +2534,59 @@ export default function LojaResolvePublica() {
                     {srv.descricao}
                   </p>
 
-                  {/* Linha Fiscal & Contábil Oficial */}
-                  <div
-                    style={{
-                      background: "#f1f5f9",
-                      border: "1px solid #cbd5e1",
-                      borderRadius: "8px",
-                      padding: "9px 12px",
-                      marginBottom: "14px",
-                      fontSize: "11px",
-                      color: "#0f172a",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 3,
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span>
-                        <strong style={{ color: "#0369a1" }}>NCM:</strong> {srv.ncm || "9999.99.99"}
-                      </span>
-                      <span>
-                        <strong style={{ color: "#0369a1" }}>LC 116:</strong> {srv.lc116 || "07.02"}
-                      </span>
+                  {ehCatalogoErp ? (
+                    <div
+                      style={{
+                        background: "#eff6ff",
+                        border: "1px solid #bfdbfe",
+                        borderRadius: "8px",
+                        padding: "9px 12px",
+                        marginBottom: "14px",
+                        fontSize: "11px",
+                        color: "#1e3a8a",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 3,
+                      }}
+                    >
+                      <strong>Origem: Catálogo ERP</strong>
+                      <span>Dados fiscais não informados para esta vitrine.</span>
                     </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span>
-                        <strong style={{ color: "#0369a1" }}>CNAE:</strong> {srv.cnae || "4330-4/99"}
-                      </span>
-                      <span>
-                        <strong style={{ color: "#047857" }}>ISSQN Tangará:</strong> {srv.issqn ?? 2}% · CFOP{" "}
-                        {srv.cfop || "5.933"}
-                      </span>
+                  ) : (
+                    /* Linha Fiscal & Contábil Oficial dos catálogos que já possuem este contrato. */
+                    <div
+                      style={{
+                        background: "#f1f5f9",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: "8px",
+                        padding: "9px 12px",
+                        marginBottom: "14px",
+                        fontSize: "11px",
+                        color: "#0f172a",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 3,
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span>
+                          <strong style={{ color: "#0369a1" }}>NCM:</strong> {srv.ncm || "9999.99.99"}
+                        </span>
+                        <span>
+                          <strong style={{ color: "#0369a1" }}>LC 116:</strong> {srv.lc116 || "07.02"}
+                        </span>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span>
+                          <strong style={{ color: "#0369a1" }}>CNAE:</strong> {srv.cnae || "4330-4/99"}
+                        </span>
+                        <span>
+                          <strong style={{ color: "#047857" }}>ISSQN Tangará:</strong> {srv.issqn ?? 2}% · CFOP{" "}
+                          {srv.cfop || "5.933"}
+                        </span>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <div style={{ marginBottom: 16 }}>
                     <div

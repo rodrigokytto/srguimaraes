@@ -65,6 +65,8 @@ export interface ServicoResolve {
   unidade?: string;
   codigoFiscal?: string;
   origemTipo?: "resolve" | "sinapi_servico" | "sinapi_material" | "outros";
+  origemLabel?: "Catálogo ERP";
+  imagemUrl?: string;
   tags?: string[];
   garantiaDias?: number;
   status?: "ATIVO" | "PAUSADO" | "EM_PROMOCAO";
