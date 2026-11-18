@@ -1,0 +1,733 @@
+.resolve-minimalista {
+  --resolve-offwhite: #f7f7f4;
+  --resolve-paper: #ffffff;
+  --resolve-graphite: #263238;
+  --resolve-muted: #68747a;
+  --resolve-line: #dfe4e1;
+  --resolve-blue: #3d6174;
+  --resolve-green: #1f5a43;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: var(--resolve-offwhite);
+  color: var(--resolve-graphite);
+  font-family: "Inter", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+
+.resolve-minimalista,
+.resolve-minimalista * {
+  box-sizing: border-box;
+}
+
+.resolve-minimalista a {
+  color: inherit;
+}
+
+.resolve-minimalista__header {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 76px;
+  padding: 14px clamp(20px, 5vw, 72px);
+  background: var(--resolve-paper);
+  border-bottom: 1px solid var(--resolve-line);
+}
+
+.resolve-minimalista__marca {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.resolve-minimalista__marca img {
+  display: block;
+  width: auto;
+  max-width: min(188px, 46vw);
+  height: 42px;
+  object-fit: contain;
+}
+
+.resolve-minimalista__nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-left: auto;
+  color: var(--resolve-muted);
+  font-size: 14px;
+}
+
+.resolve-minimalista__nav a {
+  text-decoration: none;
+}
+
+.resolve-minimalista__nav a:hover,
+.resolve-minimalista__nav a:focus-visible {
+  color: var(--resolve-green);
+}
+
+.resolve-minimalista__header-cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  color: var(--resolve-green);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  background: transparent;
+  border: 1px solid var(--resolve-green);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.resolve-minimalista__count {
+  display: inline-grid;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  place-items: center;
+  color: var(--resolve-paper);
+  font-size: 11px;
+  background: var(--resolve-green);
+  border-radius: 50%;
+}
+
+.resolve-minimalista__hero,
+.resolve-minimalista__catalogo,
+.resolve-minimalista__contact {
+  width: min(1120px, calc(100% - 40px));
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.resolve-minimalista__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.65fr);
+  gap: clamp(32px, 8vw, 120px);
+  align-items: end;
+  padding: clamp(52px, 7vw, 88px) 0 clamp(48px, 6vw, 72px);
+}
+
+.resolve-minimalista__hero-copy {
+  max-width: 680px;
+}
+
+.resolve-minimalista__eyebrow {
+  margin: 0 0 14px;
+  color: var(--resolve-blue);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.resolve-minimalista h1,
+.resolve-minimalista h2,
+.resolve-minimalista h3,
+.resolve-minimalista p {
+  margin-top: 0;
+}
+
+.resolve-minimalista h1 {
+  max-width: 620px;
+  margin-bottom: 20px;
+  color: var(--resolve-graphite);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(42px, 5.4vw, 68px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.resolve-minimalista__intro {
+  max-width: 520px;
+  margin-bottom: 28px;
+  color: var(--resolve-muted);
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.resolve-minimalista__hero-link,
+.resolve-minimalista__contact a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--resolve-green);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.resolve-minimalista__hero-link:hover,
+.resolve-minimalista__hero-link:focus-visible,
+.resolve-minimalista__contact a:hover,
+.resolve-minimalista__contact a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.resolve-minimalista__hero-note {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 270px;
+  padding: 22px 0 2px 22px;
+  border-left: 1px solid var(--resolve-blue);
+}
+
+.resolve-minimalista__hero-note span,
+.resolve-minimalista__hero-note small {
+  color: var(--resolve-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.resolve-minimalista__hero-note strong {
+  color: var(--resolve-graphite);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.resolve-minimalista__catalogo {
+  padding: 38px 0 90px;
+  border-top: 1px solid var(--resolve-line);
+}
+
+.resolve-minimalista__catalogo-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 30px;
+}
+
+.resolve-minimalista h2 {
+  margin-bottom: 0;
+  color: var(--resolve-graphite);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.resolve-minimalista__catalogo-caption {
+  max-width: 230px;
+  margin-bottom: 2px;
+  color: var(--resolve-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.resolve-minimalista__controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 14px;
+  margin-bottom: 30px;
+}
+
+.resolve-minimalista__search,
+.resolve-minimalista__category {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--resolve-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.resolve-minimalista__search-field,
+.resolve-minimalista__select-wrap {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--resolve-paper);
+  border: 1px solid var(--resolve-line);
+  border-radius: 4px;
+}
+
+.resolve-minimalista__search-field:focus-within,
+.resolve-minimalista__select-wrap:focus-within {
+  border-color: var(--resolve-blue);
+  outline: 2px solid rgba(61, 97, 116, 0.14);
+  outline-offset: 1px;
+}
+
+.resolve-minimalista__search-field svg {
+  flex: 0 0 auto;
+  color: var(--resolve-blue);
+}
+
+.resolve-minimalista__search input,
+.resolve-minimalista__category select {
+  width: 100%;
+  min-width: 0;
+  color: var(--resolve-graphite);
+  font: inherit;
+  font-size: 14px;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+
+.resolve-minimalista__search input::placeholder {
+  color: #9aa5a8;
+}
+
+.resolve-minimalista__select-wrap {
+  position: relative;
+}
+
+.resolve-minimalista__category select {
+  appearance: none;
+  padding-right: 20px;
+  cursor: pointer;
+}
+
+.resolve-minimalista__select-wrap svg {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+  color: var(--resolve-muted);
+}
+
+.resolve-minimalista__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.resolve-minimalista__card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 20px;
+  background: var(--resolve-paper);
+  border: 1px solid var(--resolve-line);
+  border-radius: 5px;
+}
+
+.resolve-minimalista__card-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 18px;
+  color: var(--resolve-blue);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.resolve-minimalista__card-topline span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resolve-minimalista__card-topline small {
+  flex: 0 0 auto;
+  color: var(--resolve-muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.resolve-minimalista__card h3 {
+  min-height: 48px;
+  margin: 14px 0 9px;
+  color: var(--resolve-graphite);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.resolve-minimalista__card > p {
+  min-height: 64px;
+  margin-bottom: 20px;
+  color: var(--resolve-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.resolve-minimalista__card-footer {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--resolve-line);
+}
+
+.resolve-minimalista__card-footer > div {
+  min-width: 0;
+}
+
+.resolve-minimalista__price-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--resolve-muted);
+  font-size: 10px;
+}
+
+.resolve-minimalista__card-footer strong {
+  display: block;
+  color: var(--resolve-graphite);
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.resolve-minimalista__button {
+  max-width: 170px;
+  padding: 9px 11px;
+  color: var(--resolve-paper);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  background: var(--resolve-green);
+  border: 1px solid var(--resolve-green);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.resolve-minimalista__button:hover,
+.resolve-minimalista__button:focus-visible {
+  background: #174936;
+}
+
+.resolve-minimalista__button--selected {
+  color: var(--resolve-green);
+  background: transparent;
+}
+
+.resolve-minimalista__unavailable {
+  max-width: 130px;
+  color: var(--resolve-muted);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: right;
+}
+
+.resolve-minimalista__details {
+  margin-top: 14px;
+  color: var(--resolve-muted);
+  border-top: 1px solid var(--resolve-line);
+}
+
+.resolve-minimalista__details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  color: var(--resolve-blue);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.resolve-minimalista__details summary::-webkit-details-marker {
+  display: none;
+}
+
+.resolve-minimalista__details summary::after {
+  content: "+";
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.resolve-minimalista__details[open] summary::after {
+  content: "−";
+}
+
+.resolve-minimalista__details ul {
+  margin: 10px 0 0;
+  padding-left: 17px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.resolve-minimalista__details li + li {
+  margin-top: 5px;
+}
+
+.resolve-minimalista__details p {
+  margin: 12px 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.resolve-minimalista__more {
+  margin-top: 28px;
+  text-align: center;
+}
+
+.resolve-minimalista__more p {
+  color: var(--resolve-muted);
+  font-size: 12px;
+}
+
+.resolve-minimalista__more button {
+  padding: 10px 18px;
+  color: var(--resolve-green);
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+  border: 1px solid var(--resolve-line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.resolve-minimalista__catalogo-status {
+  margin: 0 0 20px;
+  color: var(--resolve-muted);
+  font-size: 13px;
+}
+
+.resolve-minimalista__catalogo-status p {
+  margin-bottom: 8px;
+}
+
+.resolve-minimalista__catalogo-status button {
+  padding: 8px 12px;
+  color: var(--resolve-green);
+  font: inherit;
+  background: transparent;
+  border: 1px solid var(--resolve-line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.resolve-minimalista__empty {
+  padding: 36px 20px;
+  color: var(--resolve-muted);
+  text-align: center;
+  border: 1px dashed var(--resolve-line);
+}
+
+.resolve-minimalista__empty p {
+  margin-bottom: 12px;
+}
+
+.resolve-minimalista__empty button {
+  color: var(--resolve-green);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.resolve-minimalista__contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 34px 0 90px;
+  border-top: 1px solid var(--resolve-line);
+}
+
+.resolve-minimalista__contact h2 {
+  font-size: clamp(24px, 3vw, 34px);
+}
+
+.resolve-minimalista__contact a {
+  flex: 0 0 auto;
+  padding: 12px 15px;
+  border: 1px solid var(--resolve-green);
+  border-radius: 4px;
+}
+
+.resolve-minimalista__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 20px 0 28px;
+  color: var(--resolve-muted);
+  font-size: 12px;
+  border-top: 1px solid var(--resolve-line);
+}
+
+.resolve-minimalista__footer a {
+  color: var(--resolve-blue);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.resolve-minimalista__footer a:hover,
+.resolve-minimalista__footer a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.resolve-minimalista__budget-bar {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  left: 20px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: min(520px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 13px 15px;
+  color: var(--resolve-paper);
+  background: var(--resolve-graphite);
+  border: 1px solid #47555a;
+  border-radius: 5px;
+  box-shadow: 0 8px 24px rgba(38, 50, 56, 0.18);
+}
+
+.resolve-minimalista__budget-bar div {
+  min-width: 0;
+}
+
+.resolve-minimalista__budget-bar strong,
+.resolve-minimalista__budget-bar span {
+  display: block;
+}
+
+.resolve-minimalista__budget-bar strong {
+  font-size: 13px;
+}
+
+.resolve-minimalista__budget-bar span {
+  margin-top: 3px;
+  overflow: hidden;
+  color: #c5ced0;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resolve-minimalista__budget-bar button {
+  flex: 0 0 auto;
+  padding: 10px 13px;
+  color: var(--resolve-graphite);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--resolve-paper);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+@media (max-width: 820px) {
+  .resolve-minimalista__hero {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+
+  .resolve-minimalista__hero-note {
+    max-width: 420px;
+  }
+
+  .resolve-minimalista__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .resolve-minimalista__header {
+    gap: 14px;
+    padding: 12px 20px;
+  }
+
+  .resolve-minimalista__marca img {
+    height: 34px;
+  }
+
+  .resolve-minimalista__nav {
+    gap: 12px;
+    font-size: 12px;
+  }
+
+  .resolve-minimalista__header-cart {
+    padding: 8px;
+  }
+
+  .resolve-minimalista__header-cart span:not(.resolve-minimalista__count) {
+    display: none;
+  }
+
+  .resolve-minimalista__hero,
+  .resolve-minimalista__catalogo,
+  .resolve-minimalista__contact {
+    width: min(100% - 32px, 1120px);
+  }
+
+  .resolve-minimalista__hero {
+    padding-top: 48px;
+    padding-bottom: 40px;
+  }
+
+  .resolve-minimalista__hero-note {
+    display: none;
+  }
+
+  .resolve-minimalista h1 {
+    font-size: clamp(40px, 12vw, 52px);
+  }
+
+  .resolve-minimalista__intro {
+    font-size: 15px;
+  }
+
+  .resolve-minimalista__catalogo-heading,
+  .resolve-minimalista__contact {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .resolve-minimalista__catalogo-caption {
+    max-width: none;
+    margin: -12px 0 0;
+    text-align: left;
+  }
+
+  .resolve-minimalista__controls,
+  .resolve-minimalista__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .resolve-minimalista__card h3,
+  .resolve-minimalista__card > p {
+    min-height: auto;
+  }
+
+  .resolve-minimalista__contact a {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .resolve-minimalista__footer {
+    align-items: flex-start;
+    flex-direction: column;
+    width: min(100% - 32px, 1120px);
+  }
+
+  .resolve-minimalista__budget-bar {
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    width: calc(100% - 32px);
+  }
+}

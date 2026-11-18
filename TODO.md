@@ -57,3 +57,12 @@
 - [x] Grafo corrige unidade publicada para entidade `imovel` e projeta preço de venda.
 - [x] Recomendação imobiliária explicável por sinais estruturados, com teste de ausência de dados privados.
 - [ ] Ainda pendentes: credenciais, App Review, homologação fiscal/financeira, fornecedores/caixa/laboratórios, OCR/BIM, pgvector/pg-boss, mapas/provedor, observabilidade e SBOM de produção.
+
+## Loja Resolve — versão alternativa minimalista (18/11/2026)
+
+- [x] Criar a réplica pública em `/loja-resolve1`, mais minimalista e menos chamativa, preservando `/loja-resolve` sem substituir seus links ou sua apresentação.
+- [x] Reduzir a poluição visual com um cabeçalho compacto, fundo claro, tipografia sóbria, espaços generosos e poucas chamadas, sem banners de urgência, gradientes ou mascote dominante na alternativa.
+- [x] Reaproveitar catálogo, busca, categorias, seleção de serviços e orçamento existentes, mantendo preços e regras compartilhados; apresentar detalhes apenas quando necessários e adaptar ao celular.
+- [x] Manter metadados e manifesto da nova rota coerentes, validar código e regressões antes de revisão humana; não incluir a correção WhatsApp pendente nem publicar automaticamente.
+
+Revisão humana, merge e publicação da alternativa continuam pendentes.
