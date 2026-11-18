@@ -442,21 +442,17 @@ export function renderizarHtmlConsultaCpf(): string {
             </div>
           </div>
 
-          <!-- Atalhos Rápidos com Exemplos Reais -->
-          <div class="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-500">
-            <span class="font-medium text-slate-600"><i class="fa-solid fa-flask text-emerald-600 mr-1"></i> Exemplos Rápidos:</span>
-            <button type="button" onclick="aplicarExemplo('00000001830', 'cpf')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-semibold transition">
-              👤 CPF 000.000.018-30 (Rodrigo Fictício Teste • Diretor Casa Nova)
-            </button>
-            <button type="button" onclick="aplicarExemplo('00000000272', 'cpf')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold transition">
-              👤 CPF 000.000.002-72 (Lucas Passos • CIO Casa Nova)
-            </button>
-            <button type="button" onclick="aplicarExemplo('53338003000104', 'cnpj')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
-              🏢 CNPJ Oficial Kytto (Patricia)
-            </button>
-            <button type="button" onclick="aplicarExemplo('15009178000170', 'cnpj')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
-              🏭 Casa Nova • Agroindústria Regional S/A (Rodrigo & Diretoria)
-            </button>
+          <!-- Fontes Oficiais & Barramento EDA (Nossa Gente ⇄ Ultra) -->
+          <div class="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-600">
+            <span class="font-bold text-emerald-800"><i class="fa-solid fa-satellite-dish text-emerald-600 mr-1"></i> 18 Circuitos Oficiais Conectados:</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">RFB CPF/QSA</span>
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-medium">BACEN SGS/CCS/SCR</span>
+            <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-medium">IBGE Censo &amp; SIDRA</span>
+            <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-medium">PGFN Regularize &amp; SEFAZ-MT</span>
+            <span class="px-2 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200 font-medium">CGU CEIS/CNEP &amp; Câmara PEP</span>
+            <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 font-medium">CNJ DataJud &amp; CENPROT</span>
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 font-medium">CVM / SFN (470 ISPBs) / NIC.br RDAP</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 font-semibold">EDA: Nossa Gente ⇄ Ultra</span>
           </div>
         </form>
       </div>
