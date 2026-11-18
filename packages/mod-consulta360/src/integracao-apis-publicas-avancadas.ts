@@ -558,4 +558,10 @@ export class ConectorApisPublicasAvancadas {
       camaraDeputadosPep,
     };
   }
+
+  async consultarTodas(nomeCompleto: string, _dominios?: string[]): Promise<DossieApisPublicasAvancadas> {
+    return this.coletarDossieApisPublicas("", nomeCompleto);
+  }
 }
+
+export { ConectorApisPublicasAvancadas as IntegradorApisPublicasAvancadas };
