@@ -280,6 +280,18 @@ export function App() {
       <Route path="/tecnico" element={<Navigate to="/resolve/tecnico" replace />} />
       <Route path="/app-tecnico" element={<Navigate to="/resolve/tecnico" replace />} />
       <Route
+        path="/open-finance-conciliacao"
+        element={<Navigate to="/plataforma/open-finance-conciliacao" replace />}
+      />
+      <Route path="/fotografo-ia-acervo" element={<Navigate to="/plataforma/fotografo-ia-acervo" replace />} />
+      <Route path="/portais-push-corretor" element={<Navigate to="/plataforma/portais-push-corretor" replace />} />
+      <Route path="/mcp-dados-ia" element={<Navigate to="/plataforma/mcp-dados-ia" replace />} />
+      <Route path="/ia-governanca-lgpd" element={<Navigate to="/plataforma/ia-governanca-lgpd" replace />} />
+      <Route path="/busca-embeddings" element={<Navigate to="/plataforma/busca-embeddings" replace />} />
+      <Route path="/sketchup-video-obras" element={<Navigate to="/plataforma/sketchup-video-obras" replace />} />
+      <Route path="/otica-receita-estoque" element={<Navigate to="/plataforma/otica-receita-estoque" replace />} />
+      <Route path="/cofre-a1-auditoria" element={<Navigate to="/plataforma/cofre-a1-auditoria" replace />} />
+      <Route
         path="/plataforma"
         element={
           <Suspense fallback={espera}>
@@ -1138,6 +1150,7 @@ export function App() {
           }
         />
       </Route>
+      <Route path="/plataforma/*" element={<Navigate to="/plataforma" replace />} />
       <Route element={<SitePublico />}>
         <Route index element={<Inicio />} />
         <Route

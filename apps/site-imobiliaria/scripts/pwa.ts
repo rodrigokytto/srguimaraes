@@ -64,7 +64,7 @@ export function pwaCaptacao(): Plugin {
           .slice(0, 16);
         const codigo = `const CACHE='casanova-estatico-${versao}',ARQUIVOS=${JSON.stringify(arquivos)},INICIAIS=${JSON.stringify([...iniciais])},KIT_LEITURA=${JSON.stringify(recursosLeitura)};
 const podeGuardarEstatico=${podeGuardarEstatico.toString()};
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(INICIAIS))));
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(INICIAIS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('casanova-estatico-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
 self.addEventListener('message',e=>{const porta=e.ports[0];if(!porta||!['consultar-kit-leitura','preparar-kit-leitura'].includes(e.data))return;
 e.waitUntil((async()=>{try{const cache=await caches.open(CACHE);
