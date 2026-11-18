@@ -18,6 +18,7 @@ import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { AcoesDoGrupo } from "./AcoesDoGrupo";
+import { PainelAtalhosExecutivo360 } from "./BarraNavegacaoRapidaModulos360";
 import { ConciliacaoAcervo } from "./ConciliacaoAcervo";
 import {
   AvisoTeste,
@@ -131,6 +132,9 @@ export function Hoje() {
 
       {/* DECISÕES PRIORITÁRIAS PARA HOJE */}
       <HojePendencias />
+
+      {/* SUÍTE EXECUTIVA DE MÓDULOS AVANÇADOS 360 */}
+      <PainelAtalhosExecutivo360 />
 
       {/* CENTRO DE COMANDO & MÓDULOS ESTRATÉGICOS */}
       <section

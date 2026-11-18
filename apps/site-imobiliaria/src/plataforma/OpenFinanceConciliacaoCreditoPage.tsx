@@ -1,6 +1,7 @@
 import { Building2, CheckCircle2, CreditCard, Landmark, ShieldCheck, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface BancoProducao {
   banco: string;
@@ -132,6 +133,7 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1360px", margin: "0 auto", color: "#0f172a" }}>
+      <BarraNavegacaoRapidaModulos360 tituloModulo="Open Finance, SERPRO & Conciliação Multi-Banco" />
       <div
         style={{
           background: "linear-gradient(135deg, #0f172a 0%, #065f46 100%)",

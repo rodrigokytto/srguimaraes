@@ -1,6 +1,7 @@
 import { AlertTriangle, Camera, Glasses, Package, Sparkles, TrendingDown } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 export function OticaReceitaEstoqueIa() {
   const [aba, setAba] = useState<"receita_foto" | "especialista_estoque">("receita_foto");
@@ -63,6 +64,7 @@ export function OticaReceitaEstoqueIa() {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
+      <BarraNavegacaoRapidaModulos360 tituloModulo="Ótica: Receita por Foto (OCR) & Dra. Íris Estoque" />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1

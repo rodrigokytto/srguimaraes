@@ -1,6 +1,7 @@
 import { Code2, Cpu, Database, MessageSquare, Play, Terminal } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface ToolMcp {
   name: string;
@@ -76,6 +77,7 @@ export const McpPerguntarDadosIaPage: React.FC = () => {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1360px", margin: "0 auto", color: "#0f172a" }}>
+      <BarraNavegacaoRapidaModulos360 tituloModulo="Servidor MCP & Pergunte aos Dados com IA" />
       <div
         style={{
           background: "linear-gradient(135deg, #0f172a 0%, #312e81 100%)",

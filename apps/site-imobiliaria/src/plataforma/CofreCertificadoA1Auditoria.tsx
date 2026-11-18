@@ -1,5 +1,6 @@
 import { CheckCircle2, FileCheck, Key, Lock, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface CertificadoA1 {
   temCertificadoInstalado: boolean;
@@ -75,6 +76,7 @@ export function CofreCertificadoA1Auditoria() {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
+      <BarraNavegacaoRapidaModulos360 tituloModulo="Cofre Certificado Digital A1 & Trilha ERP" />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1

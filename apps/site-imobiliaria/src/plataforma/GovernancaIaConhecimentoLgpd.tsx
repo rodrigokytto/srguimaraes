@@ -1,6 +1,7 @@
 import { BookOpen, Cpu, Lock, Search, Server, Shield, ShieldCheck, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface ModeloAberto {
   id: string;
@@ -189,6 +190,7 @@ export function GovernancaIaConhecimentoLgpd() {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
+      <BarraNavegacaoRapidaModulos360 tituloModulo="Governança de IA, RAG Canônico & LGPD" />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1

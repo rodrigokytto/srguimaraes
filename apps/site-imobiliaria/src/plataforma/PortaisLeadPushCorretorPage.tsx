@@ -1,6 +1,7 @@
 import { Bell, CheckCircle2, Globe, Radio, Send, Smartphone, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface PortalConectado {
   portal: string;
@@ -108,6 +109,17 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
       const d = await r.json();
       if (d.ok && d.push) {
         setPushes((prev) => [d.push, ...prev]);
+        if (typeof window !== "undefined" && "Notification" in window) {
+          if (Notification.permission === "granted") {
+            new Notification(tituloPush, { body: corpoPush, icon: "/pwa-192.png" });
+          } else if (Notification.permission !== "denied") {
+            Notification.requestPermission().then((perm) => {
+              if (perm === "granted") {
+                new Notification(tituloPush, { body: corpoPush, icon: "/pwa-192.png" });
+              }
+            });
+          }
+        }
       }
     } finally {
       setEnviandoPush(false);
@@ -116,6 +128,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
 
   return (
     <div style={{ padding: "24px", maxWidth: "1360px", margin: "0 auto", color: "#0f172a" }}>
+      <BarraNavegacaoRapidaModulos360 tituloModulo="Hub VRSync & Web Push VAPID" />
       <div
         style={{
           background: "linear-gradient(135deg, #0f172a 0%, #1e40af 100%)",
