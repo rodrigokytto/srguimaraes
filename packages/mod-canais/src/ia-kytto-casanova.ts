@@ -589,6 +589,7 @@ export interface EstadoConversaIa {
     | "loja_resolve"
     | "agendamento_resolve_ativo"
     | "visita_agendada"
+    | "agendamento_resolve_ativo"
     | "pos_venda_boleto"
     | "pos_venda_resolve"
     | "pos_venda_status_obra"

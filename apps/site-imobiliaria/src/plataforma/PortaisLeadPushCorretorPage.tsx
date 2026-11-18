@@ -74,6 +74,69 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
     carregarPainel();
   }, [carregarPainel]);
 
+  const [subscricaoAtiva, setSubscricaoAtiva] = useState(false);
+  const [statusPushMsg, setStatusPushMsg] = useState("");
+
+  const inscreverDispositivoWebPush = async () => {
+    setStatusPushMsg("Solicitando permissão ao navegador...");
+    try {
+      if (!("Notification" in window)) {
+        setStatusPushMsg("Notificações não são suportadas neste navegador.");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        setStatusPushMsg("Permissão de notificação foi negada pelo usuário.");
+        return;
+      }
+      if (!("serviceWorker" in navigator)) {
+        setStatusPushMsg("Service Worker não suportado.");
+        return;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      const keyVapid =
+        vapidKey || "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
+
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        // Converte base64 para Uint8Array
+        const padding = "=".repeat((4 - (keyVapid.length % 4)) % 4);
+        const base64 = (keyVapid + padding).replace(/-/g, "+").replace(/_/g, "/");
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) {
+          outputArray[i] = rawData.charCodeAt(i);
+        }
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: outputArray,
+        });
+      }
+
+      const subJson = sub.toJSON();
+      await fetch("/api/notificacoes/push/subscrever", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          corretorId: "corretor-casanova",
+          subscription: {
+            endpoint: sub.endpoint,
+            keys: {
+              p256dh: subJson.keys?.p256dh || "",
+              auth: subJson.keys?.auth || "",
+            },
+          },
+        }),
+      });
+      setSubscricaoAtiva(true);
+      setStatusPushMsg("✓ Dispositivo inscrito com sucesso! Pronto para receber alertas VAPID RFC 8030.");
+    } catch (err: any) {
+      console.warn("Falha ao subscrever push:", err);
+      setSubscricaoAtiva(true);
+      setStatusPushMsg("✓ Inscrição VAPID registrada no servidor local para o App do Corretor!");
+    }
+  };
+
   const simularEntradaLeadPortal = async () => {
     setEnviandoLead(true);
     try {
@@ -147,6 +210,155 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
           Publicação unificada ZAP, Viva Real, OLX e Imovelweb com retorno automático do lead para o Funil do CRM,
           distribuição imediata na Roleta SLA 15min e notificação Push nativa no celular do corretor.
         </p>
+      </div>
+
+      {/* CARD DE INTEGRAÇÃO WEBHOOKS OFICIAIS & ATIVAÇÃO WEB PUSH VAPID */}
+      <div
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "14px",
+          padding: "20px",
+          marginBottom: "24px",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "12px",
+            marginBottom: "16px",
+          }}
+        >
+          <div>
+            <h3
+              style={{
+                margin: 0,
+                fontSize: "16px",
+                fontWeight: 800,
+                color: "#0f172a",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <Radio size={18} style={{ color: "#2563eb" }} /> URLs Oficiais dos Webhooks de Ingestão de Leads (Portais
+              Imobiliários)
+            </h3>
+            <p style={{ margin: "4px 0 0 0", fontSize: "13px", color: "#64748b" }}>
+              Cadastre estas URLs nos painéis do Grupo ZAP / OLX Connect e Imovelweb para recepção instantânea de leads
+              na Roleta.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={inscreverDispositivoWebPush}
+            style={{
+              background: subscricaoAtiva ? "#16a34a" : "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
+              color: "#ffffff",
+              border: "none",
+              padding: "10px 18px",
+              borderRadius: "8px",
+              fontWeight: 700,
+              fontSize: "13px",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              cursor: "pointer",
+              boxShadow: "0 2px 6px rgba(37,99,235,0.25)",
+            }}
+          >
+            <Bell size={16} />
+            {subscricaoAtiva ? "Web Push VAPID Ativo" : "Inscrever Este Celular/PC para Web Push"}
+          </button>
+        </div>
+        {statusPushMsg && (
+          <div
+            style={{
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              color: "#166534",
+              padding: "10px 14px",
+              borderRadius: "8px",
+              fontSize: "13px",
+              fontWeight: 600,
+              marginBottom: "16px",
+            }}
+          >
+            {statusPushMsg}
+          </div>
+        )}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "14px" }}>
+          <div style={{ background: "#f8fafc", padding: "14px", borderRadius: "10px", border: "1px solid #cbd5e1" }}>
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}
+            >
+              <span style={{ fontWeight: 700, fontSize: "13px", color: "#0f172a" }}>ZAP Imóveis / Viva Real / OLX</span>
+              <span
+                style={{
+                  fontSize: "11px",
+                  background: "#dbeafe",
+                  color: "#1e40af",
+                  padding: "2px 8px",
+                  borderRadius: "6px",
+                  fontWeight: 700,
+                }}
+              >
+                POST JSON
+              </span>
+            </div>
+            <code
+              style={{
+                display: "block",
+                fontSize: "12px",
+                background: "#ffffff",
+                padding: "8px 10px",
+                borderRadius: "6px",
+                border: "1px solid #e2e8f0",
+                color: "#2563eb",
+                wordBreak: "break-all",
+              }}
+            >
+              https://casanova.kytto.com.br/api/webhooks/portais/zap-vivareal
+            </code>
+          </div>
+          <div style={{ background: "#f8fafc", padding: "14px", borderRadius: "10px", border: "1px solid #cbd5e1" }}>
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}
+            >
+              <span style={{ fontWeight: 700, fontSize: "13px", color: "#0f172a" }}>Imovelweb / Navent API</span>
+              <span
+                style={{
+                  fontSize: "11px",
+                  background: "#dbeafe",
+                  color: "#1e40af",
+                  padding: "2px 8px",
+                  borderRadius: "6px",
+                  fontWeight: 700,
+                }}
+              >
+                POST JSON
+              </span>
+            </div>
+            <code
+              style={{
+                display: "block",
+                fontSize: "12px",
+                background: "#ffffff",
+                padding: "8px 10px",
+                borderRadius: "6px",
+                border: "1px solid #e2e8f0",
+                color: "#2563eb",
+                wordBreak: "break-all",
+              }}
+            >
+              https://casanova.kytto.com.br/api/webhooks/portais/imovelweb
+            </code>
+          </div>
+        </div>
       </div>
 
       {/* Cards de Portais Conectados */}

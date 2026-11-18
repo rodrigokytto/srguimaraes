@@ -32,6 +32,19 @@ export const FotografoIaAcervoPage: React.FC = () => {
   >("auto_hdr");
   const [definirComoCapa, setDefinirComoCapa] = useState(true);
   const [processando, setProcessando] = useState(false);
+  const [fotoUploadBase64, setFotoUploadBase64] = useState<string | null>(null);
+  const [fotoUploadNome, setFotoUploadNome] = useState<string>("");
+
+  const handleUploadFoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFotoUploadNome(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setFotoUploadBase64(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
   const [modoComparacaoId, setModoComparacaoId] = useState<Record<string, "antes" | "depois">>({});
 
   const carregarAcervo = useCallback(async () => {
@@ -57,7 +70,14 @@ export const FotografoIaAcervoPage: React.FC = () => {
       const r = await fetch("/api/imoveis/fotografo-ia/melhorar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imovelCodigo, ambiente, pipeline, definirComoCapa }),
+        body: JSON.stringify({
+          imovelCodigo,
+          ambiente,
+          pipeline,
+          definirComoCapa,
+          fotoBase64: fotoUploadBase64,
+          fotoNome: fotoUploadNome,
+        }),
       });
       const d = await r.json();
       if (d.ok && d.fotoProcessada) {
@@ -182,6 +202,32 @@ export const FotografoIaAcervoPage: React.FC = () => {
             alignItems: "end",
           }}
         >
+          <div
+            style={{
+              gridColumn: "1 / -1",
+              background: "#f8fafc",
+              padding: "14px",
+              borderRadius: "8px",
+              border: "1px dashed #cbd5e1",
+            }}
+          >
+            <label
+              style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#1e293b", marginBottom: "6px" }}
+            >
+              📷 Upload de Fotografia Real (Computador ou Câmera do Celular)
+            </label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleUploadFoto}
+              style={{ fontSize: "13px", color: "#475569" }}
+            />
+            {fotoUploadNome && (
+              <span style={{ marginLeft: "10px", fontSize: "12px", color: "#166534", fontWeight: 600 }}>
+                ✓ {fotoUploadNome} carregada para auditoria do Agente Fotógrafo
+              </span>
+            )}
+          </div>
           <div>
             <label
               htmlFor="campo-imovel-foto"

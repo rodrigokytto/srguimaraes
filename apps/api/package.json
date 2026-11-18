@@ -33,8 +33,10 @@
     "@plataforma/modulo-sdk": "workspace:*",
     "@simplewebauthn/server": "14.1.0",
     "@trpc/server": "^11.4.0",
+    "@types/web-push": "^3.6.4",
     "fastify": "^5.4.0",
     "google-auth-library": "11.3.2",
+    "web-push": "^4.0.0",
     "zod": "^4.1.0"
   },
   "exports": {

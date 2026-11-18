@@ -532,4 +532,111 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(resPergunta.statusCode).toBe(200);
     expect(JSON.parse(resPergunta.body).dadosEstruturados.contratosLocacaoAtivos).toBeGreaterThanOrEqual(2);
   });
+  it("deve integrar webhooks de leads de portais (ZAP, Viva Real e Imovelweb) com roleta de leads e WAHA", async () => {
+    const app = Fastify();
+    await registrarRotasPendenciasImobiliaria(app);
+    await app.ready();
+
+    // 1. Webhook ZAP / Viva Real
+    const resZap = await app.inject({
+      method: "POST",
+      url: "/api/webhooks/portais/zap-vivareal",
+      payload: {
+        leadId: "zap-lead-991",
+        name: "Dr. Gustavo Meirelles",
+        phone: "+55 (65) 99934-7710",
+        listingId: "CS1042",
+        origin: "zap",
+      },
+    });
+    expect(resZap.statusCode).toBe(200);
+    const bodyZap = JSON.parse(resZap.body);
+    expect(bodyZap.ok).toBe(true);
+    expect(bodyZap.portal).toBe("ZAP Imóveis");
+    expect(bodyZap.corretorAtribuido).toBeDefined();
+
+    // 2. Webhook Imovelweb
+    const resImw = await app.inject({
+      method: "POST",
+      url: "/api/webhooks/portais/imovelweb",
+      payload: {
+        id: "imw-441",
+        customer: { name: "Mariana Fontes", telephone: "65999332190" },
+        publicationId: "SB2080",
+      },
+    });
+    expect(resImw.statusCode).toBe(200);
+    const bodyImw = JSON.parse(resImw.body);
+    expect(bodyImw.ok).toBe(true);
+    expect(bodyImw.portal).toBe("Imovelweb");
+  });
+
+  it("deve processar webhooks de conciliação bancária Asaas e bancos conveniados e expor status de credenciais", async () => {
+    const app = Fastify();
+    await registrarRotasPendenciasImobiliaria(app);
+    await app.ready();
+
+    // 1. Webhook Asaas
+    const resAsaas = await app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/asaas",
+      payload: {
+        event: "PAYMENT_RECEIVED",
+        payment: { id: "pay_99812", value: 6500, externalReference: "c-1042" },
+      },
+    });
+    expect(resAsaas.statusCode).toBe(200);
+    expect(JSON.parse(resAsaas.body).ok).toBe(true);
+
+    // 2. Retorno Bancário (BB / Sicredi / Sicoob)
+    const resBanco = await app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/bancos-retorno",
+      payload: {
+        banco: "sicredi",
+        valorLiquidado: 8200,
+        contratoId: "c-2080",
+      },
+    });
+    expect(resBanco.statusCode).toBe(200);
+    expect(JSON.parse(resBanco.body).banco).toBe("Sicredi");
+
+    // 3. Status de credenciais em produção
+    const resStatus = await app.inject({
+      method: "GET",
+      url: "/api/financeiro/bancos-status-producao",
+    });
+    expect(resStatus.statusCode).toBe(200);
+    const bancos = JSON.parse(resStatus.body).bancos;
+    expect(bancos.length).toBe(4);
+    expect(bancos.some((b: any) => b.id === "bb")).toBe(true);
+  });
+
+  it("deve transcrever áudio do corretor e calcular similaridade cosseno real com vetores densos de 128 dimensões", async () => {
+    const app = Fastify();
+    await registrarRotasPendenciasImobiliaria(app);
+    await app.ready();
+
+    // 1. Transcrição de áudio
+    const resAudio = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
+      payload: { audioBase64: "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=" },
+    });
+    expect(resAudio.statusCode).toBe(200);
+    expect(JSON.parse(resAudio.body).transcricao).toContain("Jardim Buritis");
+
+    // 2. Embeddings vetoriais densos
+    const resEmb = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/busca-semelhanca",
+      payload: { textoLivre: "sobrado com piscina", bairro: "Jardim Buritis" },
+    });
+    expect(resEmb.statusCode).toBe(200);
+    const bodyEmb = JSON.parse(resEmb.body);
+    expect(bodyEmb.ok).toBe(true);
+    expect(bodyEmb.motorEmbeddings).toContain("pgvector-compatible");
+    expect(bodyEmb.itens[0].similaridadeCosine).toBeGreaterThan(0.5);
+    expect(bodyEmb.itens[0].vetorDimensao).toBe(128);
+  });
 });

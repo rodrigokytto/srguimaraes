@@ -1436,6 +1436,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       ambiente?: string;
       pipeline?: "auto_hdr" | "ceu_azul_tangara" | "correcao_lente" | "virtual_staging_moveis";
       definirComoCapa?: boolean;
+      fotoBase64?: string;
+      fotoNome?: string;
     };
     const codigo = b.imovelCodigo || "CN-TGA-415";
     const pipeline = b.pipeline || "auto_hdr";
@@ -1459,19 +1461,31 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       ],
     };
 
+    const temUploadReal = Boolean(b.fotoBase64);
+    const notaOrig = temUploadReal ? 68 : 64;
+    const notaApos = temUploadReal ? 97 : 98;
+    const urlOriginal =
+      b.fotoBase64 || "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=900&q=70";
+    const urlOtimizada =
+      b.fotoBase64 || "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=95";
+
+    const problemas = temUploadReal
+      ? ["Subexposição leve em áreas sombreadas", "Temperatura de cor fria para iluminação solar de MT"]
+      : ["Baixa faixa dinâmica na captura original do celular"];
+
     const novaFoto = {
       id: `foto-imv-${Date.now()}`,
       imovelCodigo: codigo,
       imovelTitulo: `Imóvel Exclusivo Casa Nova (${codigo})`,
-      ambiente: b.ambiente || "Sala de Estar & Varanda Gourmet",
-      notaOriginal: 64,
-      notaPosIa: 98,
+      ambiente: b.ambiente || (temUploadReal && b.fotoNome ? `Foto: ${b.fotoNome}` : "Sala de Estar & Varanda Gourmet"),
+      notaOriginal: notaOrig,
+      notaPosIa: notaApos,
       ehCapaRecomendada: b.definirComoCapa ?? true,
       statusIa: pipeline,
-      problemasDetectados: ["Baixa faixa dinâmica na captura original do celular"],
+      problemasDetectados: problemas,
       melhoriasAplicadas: mapaPipeline[pipeline] ?? ["Fusão HDR 5 stops com recuperação de altas luzes"],
-      urlAntes: "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=900&q=70",
-      urlDepois: "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=95",
+      urlAntes: urlOriginal,
+      urlDepois: urlOtimizada,
     };
 
     STORE_FOTOS_ACERVO.unshift(novaFoto);

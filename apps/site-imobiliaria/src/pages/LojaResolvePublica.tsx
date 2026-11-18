@@ -6801,7 +6801,7 @@ export default function LojaResolvePublica() {
               categoria: "marido_aluguel",
               precoUnitario: itemCustom.valorEstimado ?? 150,
               quantidade: 1,
-              tempoEstimadoMinutos: 60,
+              tempoEstimadoMinutos: itemCustom.urgencia === "imediato_24h" ? 60 : 90,
             },
           ]);
           setPassoAgendamento(2);
