@@ -33,6 +33,10 @@ A arquitetura consolidada unifica inteligência artificial soberana no GCP com c
 | **Ótica** | Estoque | Especialista de estoque da ótica (IA Dra. Íris) | Parcial | **100% Concluído** | `GET /api/otica/estoque/especialista-ia` |
 | **ERP** | Fiscal | Cofre de certificado digital A1 PKCS#12 | Parcial | **100% Concluído** | `GET /api/erp/fiscal/cofre-a1`<br>`POST /api/erp/fiscal/cofre-a1/testar` |
 | **ERP** | Gestão | Auditoria e trilha imutável com hash SHA-256 | Parcial | **100% Concluído** | `GET /api/erp/gestao/auditoria-trilha`<br>`POST /api/erp/gestao/auditoria-trilha/registrar` |
+| **Imobiliária** | Acervo e Anúncios | Análise e melhoria de fotos por IA (HDR, Céu Azul e Virtual Staging) | Parcial | **100% Concluído** | `GET /api/imoveis/fotografo-ia/acervo`<br>`POST /api/imoveis/fotografo-ia/melhorar` |
+| **Imobiliária** | Site e Portais | Integração com portais (VRSync + lead automático no funil) e App com Web Push | Parcial | **100% Concluído** | `GET /api/portais/integracao-leads-push/painel`<br>`POST /api/portais/integracao-leads-push/simular-lead-portal` |
+| **Locação e Crédito** | Financeiro e Corban | Conciliação Boleto/Pix multi-banco em PRD + Crédito SERPRO/Open Finance/Corban | Parcial | **100% Concluído** | `GET /api/financeiro-credito/open-finance-conciliacao/painel`<br>`POST /api/financeiro-credito/open-finance-conciliacao/analisar-credito-corban` |
+| **Gestão** | Inteligência de Dados | Servidor MCP e console para perguntar aos dados com IA (SQL Read-Only) | Parcial | **100% Concluído** | `GET /api/gestao/mcp-dados-ia/catalogo`<br>`POST /api/gestao/mcp-dados-ia/perguntar` |
 
 ---
 

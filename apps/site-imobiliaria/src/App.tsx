@@ -132,6 +132,10 @@ const BuscaSemelhancaEmbeddings = lazy(() => import("./plataforma/BuscaSemelhanc
 const SketchupVideoConstrutora = lazy(() => import("./plataforma/SketchupVideoConstrutora"));
 const OticaReceitaEstoqueIa = lazy(() => import("./plataforma/OticaReceitaEstoqueIa"));
 const CofreCertificadoA1Auditoria = lazy(() => import("./plataforma/CofreCertificadoA1Auditoria"));
+const FotografoIaAcervoPage = lazy(() => import("./plataforma/FotografoIaAcervoPage"));
+const PortaisLeadPushCorretorPage = lazy(() => import("./plataforma/PortaisLeadPushCorretorPage"));
+const OpenFinanceConciliacaoCreditoPage = lazy(() => import("./plataforma/OpenFinanceConciliacaoCreditoPage"));
+const McpPerguntarDadosIaPage = lazy(() => import("./plataforma/McpPerguntarDadosIaPage"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -558,6 +562,38 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <CofreCertificadoA1Auditoria />
+            </Suspense>
+          }
+        />
+        <Route
+          path="fotografo-ia-acervo"
+          element={
+            <Suspense fallback={espera}>
+              <FotografoIaAcervoPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="portais-push-corretor"
+          element={
+            <Suspense fallback={espera}>
+              <PortaisLeadPushCorretorPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="open-finance-conciliacao"
+          element={
+            <Suspense fallback={espera}>
+              <OpenFinanceConciliacaoCreditoPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="mcp-dados-ia"
+          element={
+            <Suspense fallback={espera}>
+              <McpPerguntarDadosIaPage />
             </Suspense>
           }
         />

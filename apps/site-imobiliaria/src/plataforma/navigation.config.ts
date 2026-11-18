@@ -143,14 +143,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Video,
     path: "/estudio-videos",
     permissao: "imobiliaria.ler",
-    outrosCaminhos: [
-      "/estudio",
-      "/marketing/estudio",
-      "/marketing",
-      "/videos",
-      "/sketchup-video-obras",
-      "/plataforma/sketchup-video-obras",
-    ],
+    outrosCaminhos: ["/estudio", "/marketing/estudio", "/marketing", "/videos"],
   },
   {
     label: "Minutas & Contratos (IA)",
@@ -810,7 +803,6 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Glasses,
     path: "/otica",
     permissao: "otica.ler",
-    outrosCaminhos: ["/otica-receita-estoque", "/plataforma/otica-receita-estoque"],
   },
   {
     label: "4 Lojas & NFC-e SEFAZ",
@@ -843,14 +835,12 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Network,
     path: "/dados",
     permissao: "dados.ler",
-    outrosCaminhos: ["/busca-embeddings", "/plataforma/busca-embeddings"],
   },
   {
     label: "Documentos",
     icon: FolderLock,
     path: "/documentos",
     permissao: "documentos.ler",
-    outrosCaminhos: ["/cofre-a1-auditoria", "/plataforma/cofre-a1-auditoria"],
   },
   // Administração e TI › IA e automação
   {
@@ -858,10 +848,72 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Brain,
     path: "/cerebro",
     permissao: "ia.ler",
-    outrosCaminhos: ["/ia-governanca-lgpd", "/plataforma/ia-governanca-lgpd"],
   },
   { label: "Base de documentos", icon: Library, path: "/conhecimento", permissao: "ia.documentos.ler" },
   { label: "Automações e execuções", icon: Workflow, path: "/automacoes", permissao: "automacao.ler" },
+  {
+    label: "Vídeo 3D SketchUp & Índices",
+    icon: HardHat,
+    path: "/sketchup-video-obras",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/plataforma/sketchup-video-obras"],
+  },
+  {
+    label: "Receita OCR & Estoque IA",
+    icon: Glasses,
+    path: "/otica-receita-estoque",
+    permissao: "otica.ler",
+    outrosCaminhos: ["/plataforma/otica-receita-estoque"],
+  },
+  {
+    label: "Open Finance, SERPRO & Bancos",
+    icon: Landmark,
+    path: "/open-finance-conciliacao",
+    permissao: "credito.ler",
+    outrosCaminhos: ["/plataforma/open-finance-conciliacao"],
+  },
+  {
+    label: "Cofre A1 & Trilha ERP",
+    icon: ShieldCheck,
+    path: "/cofre-a1-auditoria",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/cofre-a1-auditoria"],
+  },
+  {
+    label: "Busca Semântica (Embeddings)",
+    icon: Network,
+    path: "/busca-embeddings",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/busca-embeddings"],
+  },
+  {
+    label: "Portais VRSync & Web Push",
+    icon: Plug,
+    path: "/portais-push-corretor",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/portais-push-corretor"],
+  },
+  {
+    label: "Agente Fotógrafo IA (HDR)",
+    icon: Sparkles,
+    path: "/fotografo-ia-acervo",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/fotografo-ia-acervo"],
+  },
+  {
+    label: "Governança IA, RAG & LGPD",
+    icon: Brain,
+    path: "/ia-governanca-lgpd",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/ia-governanca-lgpd"],
+  },
+  {
+    label: "Servidor MCP & Dados com IA",
+    icon: Library,
+    path: "/mcp-dados-ia",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/mcp-dados-ia"],
+  },
 ];
 
 /** Itens que atravessam os módulos e ficam no bloco Início, acima do seletor. */
@@ -935,6 +987,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Esteira Corban (Habitacional)",
       "Boletos & Cobranças Febraban",
       "Análise de crédito",
+      "Open Finance, SERPRO & Bancos",
     ],
   },
   {
@@ -1094,7 +1147,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Kytto Advisor (Copilot IA)",
     ],
   },
-  { label: "Obras", icon: HardHat, sections: ["Obras", "Cronograma & SINAPI-MT"] },
+  { label: "Obras", icon: HardHat, sections: ["Obras", "Cronograma & SINAPI-MT", "Vídeo 3D SketchUp & Índices"] },
   {
     label: "Mercado e suprimentos",
     icon: Truck,
@@ -1106,17 +1159,34 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Central de Aprovações",
     ],
   },
-  { label: "Ótica", icon: Glasses, sections: ["Ótica", "4 Lojas & NFC-e SEFAZ"] },
+  { label: "Ótica", icon: Glasses, sections: ["Ótica", "4 Lojas & NFC-e SEFAZ", "Receita OCR & Estoque IA"] },
   {
     label: "Acesso e conformidade",
     icon: ShieldCheck,
-    sections: ["Cadastros Base", "Usuários e permissões", "Privacidade e PLD"],
+    sections: ["Cadastros Base", "Usuários e permissões", "Privacidade e PLD", "Cofre A1 & Trilha ERP"],
   },
-  { label: "Dados e integrações", icon: Plug, sections: ["Integrações", "Dados e grafo", "Documentos"] },
+  {
+    label: "Dados e integrações",
+    icon: Plug,
+    sections: [
+      "Integrações",
+      "Dados e grafo",
+      "Documentos",
+      "Busca Semântica (Embeddings)",
+      "Portais VRSync & Web Push",
+      "Agente Fotógrafo IA (HDR)",
+    ],
+  },
   {
     label: "IA e automação",
     icon: Brain,
-    sections: ["Cérebro e IA", "Base de documentos", "Automações e execuções"],
+    sections: [
+      "Cérebro e IA",
+      "Base de documentos",
+      "Automações e execuções",
+      "Governança IA, RAG & LGPD",
+      "Servidor MCP & Dados com IA",
+    ],
   },
 ];
 

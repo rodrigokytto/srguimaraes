@@ -265,4 +265,109 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     const dataList = JSON.parse(resList.payload);
     expect(dataList.logs.length).toBeGreaterThanOrEqual(3);
   });
+
+  it("deve auditar e melhorar fotos de imóveis por IA (Agente Fotógrafo HDR e Virtual Staging)", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+
+    const resGet = await app.inject({
+      method: "GET",
+      url: "/api/imoveis/fotografo-ia/acervo",
+    });
+    expect(resGet.statusCode).toBe(200);
+    const dataGet = JSON.parse(resGet.payload);
+    expect(dataGet.fotos.length).toBeGreaterThanOrEqual(3);
+
+    const resPost = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/fotografo-ia/melhorar",
+      payload: {
+        imovelCodigo: "CN-TGA-500",
+        ambiente: "Área Gourmet & Piscina",
+        pipeline: "auto_hdr",
+        definirComoCapa: true,
+      },
+    });
+    expect(resPost.statusCode).toBe(200);
+    const dataPost = JSON.parse(resPost.payload);
+    expect(dataPost.fotoProcessada.notaPosIa).toBeGreaterThanOrEqual(95);
+    expect(dataPost.fotoProcessada.ehCapaRecomendada).toBe(true);
+  });
+
+  it("deve integrar portais com entrada automática do lead no funil e notificação Web Push VAPID", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+
+    const resLead = await app.inject({
+      method: "POST",
+      url: "/api/portais/integracao-leads-push/simular-lead-portal",
+      payload: {
+        portalOrigem: "ZAP Imóveis",
+        clienteNome: "Eduardo Siqueira",
+        clienteTelefone: "+55 (65) 99944-1122",
+        imovelCodigo: "CN-TGA-101",
+      },
+    });
+    expect(resLead.statusCode).toBe(200);
+    const dataLead = JSON.parse(resLead.payload);
+    expect(dataLead.leadCriadoNoFunil.etapaFunilCriada).toContain("Funil CRM");
+    expect(dataLead.pushDisparado.statusEntrega).toBe("ENTREGUE_RFC8030");
+  });
+
+  it("deve conciliar boletos/Pix multi-banco e aprovar crédito SERPRO/Open Finance na esteira Corban", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+
+    const resConc = await app.inject({
+      method: "POST",
+      url: "/api/financeiro-credito/open-finance-conciliacao/conciliar-lote",
+      payload: {
+        banco: "Sicredi Ouro Verde MT (0810)",
+        inquilino: "Fazenda Santa Fé Ltda",
+        valorAluguelPago: 8000,
+      },
+    });
+    expect(resConc.statusCode).toBe(200);
+    const dataConc = JSON.parse(resConc.payload);
+    expect(dataConc.loteConciliado.repasseLiquidoProprietario).toBe(7200);
+
+    const resCred = await app.inject({
+      method: "POST",
+      url: "/api/financeiro-credito/open-finance-conciliacao/analisar-credito-corban",
+      payload: {
+        nome: "Rodrigo Ribeiro Gonçalves",
+        cpf: "049.382.711-09",
+        rendaBrutaMensal: 22000,
+        valorImovel: 650000,
+        modalidade: "sbpe_balcao",
+      },
+    });
+    expect(resCred.statusCode).toBe(200);
+    const dataCred = JSON.parse(resCred.payload);
+    expect(dataCred.analise.scoreCalculado).toBeGreaterThan(850);
+    expect(dataCred.analise.simulacaoCaixa.statusDeliberacao).toContain("PRÉ-APROVADO");
+  });
+
+  it("deve expor catálogo MCP e responder perguntas sobre dados com IA e SQL Read-Only", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+
+    const resCat = await app.inject({
+      method: "GET",
+      url: "/api/gestao/mcp-dados-ia/catalogo",
+    });
+    expect(resCat.statusCode).toBe(200);
+    const dataCat = JSON.parse(resCat.payload);
+    expect(dataCat.tools.length).toBeGreaterThanOrEqual(5);
+
+    const resPerg = await app.inject({
+      method: "POST",
+      url: "/api/gestao/mcp-dados-ia/perguntar",
+      payload: { pergunta: "Qual a taxa de inadimplência da locação?" },
+    });
+    expect(resPerg.statusCode).toBe(200);
+    const dataPerg = JSON.parse(resPerg.payload);
+    expect(dataPerg.toolMcpAcionada).toBe("consultar_inadimplencia_locacao");
+    expect(dataPerg.sqlAuditadoReadOnly).toContain("SELECT");
+  });
 });
