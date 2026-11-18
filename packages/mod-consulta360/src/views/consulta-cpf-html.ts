@@ -445,6 +445,9 @@ export function renderizarHtmlConsultaCpf(): string {
           <!-- Atalhos Rápidos com Exemplos Reais -->
           <div class="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-500">
             <span class="font-medium text-slate-600"><i class="fa-solid fa-flask text-emerald-600 mr-1"></i> Exemplos Rápidos:</span>
+            <button type="button" onclick="aplicarExemplo('30587162813', 'cpf')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-semibold transition">
+              👤 CPF 305.871.628-13 (Rodrigo Ribeiro Gonçalves • Diretor UISA)
+            </button>
             <button type="button" onclick="aplicarExemplo('06988722661', 'cpf')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold transition">
               👤 CPF 069.887.226-61 (Lucas Passos • CIO UISA)
             </button>
@@ -453,12 +456,6 @@ export function renderizarHtmlConsultaCpf(): string {
             </button>
             <button type="button" onclick="aplicarExemplo('15009178000170', 'cnpj')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
               🏭 UISA • Usinas Itamarati S/A (Rodrigo & Diretoria)
-            </button>
-            <button type="button" onclick="aplicarExemplo('00000000191', 'cpf')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
-              👤 CPF Exemplo (Rodrigo Gonçalves)
-            </button>
-            <button type="button" onclick="aplicarExemplo('30680829000143', 'cnpj')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
-              🏦 Nu Financeira S.A.
             </button>
           </div>
         </form>
@@ -1870,21 +1867,21 @@ export function renderizarHtmlConsultaCpf(): string {
         // Habilitações
         const listaHab = document.getElementById('lista-habilitacoes-container');
         if (listaHab && h.habilitacoesEspeciais) {
-          listaHab.innerHTML = h.habilitacoesEspeciais.map(hab => \`
+          listaHab.innerHTML = h.habilitacoesEspeciais.length > 0 ? h.habilitacoesEspeciais.map(hab => \`
             <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50/30 flex items-center justify-between">
               <div>
                 <div class="font-bold text-indigo-950 text-xs">\${hab.tipo.replace(/_/g, ' ')}</div>
-                <div class="text-[11px] text-slate-500">\${hab.orgaoExpedidor} • Reg: <span class="mono font-semibold">\${hab.numeroRegistro}</span></div>
+                <div class="text-[11px] text-slate-500">\${hab.orgaoEmissor || hab.orgaoExpedidor || 'Órgão Oficial'} • Reg: <span class="mono font-semibold">\${hab.numeroRegistroOuLicenca || hab.numeroRegistro || 'Validado'}</span></div>
               </div>
               <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-indigo-100 text-indigo-800">\${hab.status}</span>
             </div>
-          \`).join('');
+          \`).join('') : '<div class="text-xs text-slate-500 py-2">Nenhuma habilitação especial (ANAC/Marinha/Sisgcorp) exposta publicamente para este CPF.</div>';
         }
 
         // Clubes
         const listaClub = document.getElementById('lista-clubes-container');
         if (listaClub && h.clubesEAssociacoes) {
-          listaClub.innerHTML = h.clubesEAssociacoes.map(c => \`
+          listaClub.innerHTML = h.clubesEAssociacoes.length > 0 ? h.clubesEAssociacoes.map(c => \`
             <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/30 flex items-center justify-between">
               <div>
                 <div class="font-bold text-blue-950 text-xs">\${c.nomeEntidade}</div>
@@ -1892,7 +1889,7 @@ export function renderizarHtmlConsultaCpf(): string {
               </div>
               <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-800">\${c.status}</span>
             </div>
-          \`).join('');
+          \`).join('') : '<div class="text-xs text-slate-500 py-2">Nenhuma associação ou clube público listado para este titular.</div>';
         }
 
         // Lattes
@@ -1903,16 +1900,18 @@ export function renderizarHtmlConsultaCpf(): string {
           if (contCursos && l.cursosGraduacao) {
             contCursos.innerHTML = \`
               <div class="font-semibold text-purple-900">\${String(l.nivelEscolaridade || '').replace(/_/g, ' ')}</div>
-              \${l.cursosGraduacao.map(cg => \`<div>• <span class="font-semibold">\${cg.curso}</span> (\${cg.instituicao}, \${cg.anoConclusao})</div>\`).join('')}
+              \${l.cursosGraduacao.map(cg => \`<div>• <span class="font-semibold">\${cg.curso}</span> (\${cg.instituicao}\${cg.anoConclusao ? ', ' + cg.anoConclusao : ''})</div>\`).join('')}
               \${posList.map(pg => \`<div>• <span class="font-semibold">\${pg.tipo || pg.nivel || 'Pós/MBA'}: \${pg.titulo || pg.curso}</span> (\${pg.instituicao})</div>\`).join('')}
             \`;
           }
           const contInov = document.getElementById('lattes-inovacao-container');
           if (contInov) {
             const patList = l.patentesOuSoftwaresRegistradosInpi || [];
+            const artList = l.linhasPesquisaEArtigos || [];
             contInov.innerHTML = \`
               <div>Patentes / Softwares INPI: <b>\${patList.length}</b></div>
-              \${patList.map(p => \`<div>• <span class="font-semibold">\${p.titulo}</span> (\${p.anoDeposito || p.anoRegistro || 'INPI'})</div>\`).join('')}
+              \${patList.map(p => \`<div>• <span class="font-semibold">\${typeof p === 'string' ? p : (p.titulo || '')}</span></div>\`).join('')}
+              \${artList.map(a => \`<div class="text-indigo-800">★ <span class="font-medium">\${a}</span></div>\`).join('')}
               <div class="pt-1 text-[11px] text-slate-500">ID Lattes: <span class="mono">\${l.idLattes || l.idLattesCnpq || 'CNPq Homologado'}</span></div>
             \`;
           }
@@ -1921,16 +1920,16 @@ export function renderizarHtmlConsultaCpf(): string {
         // Conselhos
         const listaCons = document.getElementById('lista-conselhos-container');
         if (listaCons && h.conselhosDeClasse) {
-          listaCons.innerHTML = h.conselhosDeClasse.map(con => \`
+          listaCons.innerHTML = h.conselhosDeClasse.length > 0 ? h.conselhosDeClasse.map(con => \`
             <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/30 flex items-center justify-between">
               <div>
                 <div class="font-bold text-slate-900 text-xs">\${con.siglaConselho} • \${con.nomeConselho}</div>
-                <div class="text-[11px] text-slate-600">Registro: <span class="mono font-bold text-emerald-800">\${con.numeroInscricao}</span> (\${con.ufRegistro})</div>
-                <div class="text-[10px] text-slate-500">\${con.categoriaProfissional}</div>
+                <div class="text-[11px] text-slate-600">Registro: <span class="mono font-bold text-emerald-800">\${con.numeroInscricao}</span> (\${con.seccionalUf || con.ufRegistro || 'BR'})</div>
+                <div class="text-[10px] text-slate-500">\${(con.especialidadesOuRqe || []).join(' • ') || con.categoriaProfissional || 'Registro Ativo'}</div>
               </div>
               <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">\${con.situacao}</span>
             </div>
-          \`).join('');
+          \`).join('') : '<div class="text-xs text-slate-500 col-span-2 py-2">Nenhum registro ativo localizado em conselhos profissionais abertos (OAB/CFM/CREA/CRECI) para este CPF.</div>';
         }
       }
 

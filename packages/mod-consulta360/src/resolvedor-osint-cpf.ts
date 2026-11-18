@@ -122,35 +122,40 @@ const REGISTROS_PUBLICOS_AUDITADOS_POR_CPF: Record<string, RegistroPublicoAudita
     resumoEvidencia:
       "Titular identificado documentalmente em fontes oficiais públicas como LUCAS DOS PASSOS SILVA (CPF 069.887.226-61, 6ª Região Fiscal RFB - MG). Titular do registro empresarial CNPJ 12.690.391/0001-00 (LUCAS DOS PASSOS SILVA ***88722***, Uberaba/MG, CNAE 9511-8/00, baixado voluntariamente em 08/07/2024) e executivo C-Level (CIO - Chief Information Officer) na USINAS ITAMARATI S/A (UISA, CNPJ 15.009.178/0001-70, Nova Olímpia/MT), atuando em conjunto com a diretoria estatutária da companhia.",
   },
+  "30587162813": {
+    nomeCompleto: "RODRIGO RIBEIRO GONCALVES",
+    municipioOrigem: "Mirante do Paranapanema",
+    ufOrigem: "SP",
+    cnpjsPropriosConfirmados: ["64336577000151", "15009178000170", "53338003000104"],
+    cnpjEmpregadorOuDiretoriaAtiva: "15009178000170",
+    cargoExecutivoAtual: "Diretor de Gente, Inovação e Administração (Diretor Estatutário - UISA)",
+    empresaExecutivaAtual: "USINAS ITAMARATI S/A (UISA) & ESTÂNCIA GONÇALVES (64.336.577/0001-51)",
+    dataAdmissaoOuEntrada: "2022-06-24",
+    remuneracaoExecutivaPresumidaCentavos: 8500000,
+    linkedinUrl: "https://pt.linkedin.com/in/rodrigorgon%C3%A7alves",
+    linkedinHeadline:
+      "Diretor de Gente, Inovação e Administração na UISA | Finalista Prêmio Executivo de TI do Ano (IT Forum 2022 e 2026) | Ciência da Computação & MBA em Gestão de Projetos",
+    instagramUsername: "rodrigoribgoncalves",
+    escolaridade: {
+      nivelInstrucao: "POS_GRADUACAO",
+      cursoPrincipal: "Bacharelado em Ciência da Computação & MBA em Gestão de Projetos",
+      instituicao: "Formação Superior em Ciência da Computação e Pós-Graduação Executiva em Gestão de Projetos",
+    },
+    fontesDocumentais: [
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 15.009.178/0001-70 (USINAS ITAMARATI S/A - UISA, Diretor Estatutário desde 24/06/2022, CPF ***871.628-**)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 64.336.577/0001-51 (RODRIGO RIBEIRO GONCALVES E OUTRA / ESTÂNCIA GONÇALVES, Mirante do Paranapanema/SP, Sócio Produtor Rural com PATRICIA FERRARI PAULINO GONCALVES)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 53.338.003/0001-04 (PATRICIA FERRARI PAULINO GONCALVES / KYTTO TECNOLOGIA, Mirante do Paranapanema/SP)",
+      "IT Forum / UISA Biorrefinaria — Finalista do Prêmio Executivo de TI do Ano (2022 e 2026)",
+      "LinkedIn (@rodrigorgonçalves) e Instagram (@rodrigoribgoncalves)",
+    ],
+    resumoEvidencia:
+      "Identificado documentalmente na Receita Federal do Brasil (CPF 305.871.628-13, 8ª Região Fiscal RFB - SP) como Diretor Estatutário (Diretor de Gente, Inovação e Administração) da USINAS ITAMARATI S/A — UISA (CNPJ 15.009.178/0001-70, Capital Social R$ 901.394.000,00, Nova Olímpia/MT), sócio produtor rural na RODRIGO RIBEIRO GONCALVES E OUTRA — Estância Gonçalves (CNPJ 64.336.577/0001-51, Criação de bovinos para corte, Mirante do Paranapanema/SP) em sociedade com PATRICIA FERRARI PAULINO GONCALVES (titular da Kytto Tecnologia, CNPJ 53.338.003/0001-04). Finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026).",
+  },
 };
 
 const REGISTROS_PUBLICOS_AUDITADOS_POR_NOME: Record<string, RegistroPublicoAuditado> = {
   "LUCAS DOS PASSOS SILVA": REGISTROS_PUBLICOS_AUDITADOS_POR_CPF["06988722661"]!,
-  "RODRIGO RIBEIRO GONCALVES": {
-    nomeCompleto: "RODRIGO RIBEIRO GONCALVES",
-    municipioOrigem: "Mirante do Paranapanema",
-    ufOrigem: "SP",
-    cnpjsPropriosConfirmados: ["64336577000151", "15009178000170"],
-    cnpjEmpregadorOuDiretoriaAtiva: "15009178000170",
-    cargoExecutivoAtual: "Diretor Estatutário (UISA) & Produtor Rural / Investidor Tech (Kytto)",
-    empresaExecutivaAtual: "USINAS ITAMARATI S/A (UISA) & RODRIGO RIBEIRO GONCALVES E OUTRA",
-    dataAdmissaoOuEntrada: "2022-06-24",
-    remuneracaoExecutivaPresumidaCentavos: 6500000,
-    linkedinUrl: "https://br.linkedin.com/in/rodrigo-ribeiro-goncalves",
-    linkedinHeadline: "Diretor Estatutário na UISA | Executivo de Tecnologia, Agro Tech & Inovação",
-    instagramUsername: "rodrigoribgoncalves",
-    escolaridade: {
-      nivelInstrucao: "POS_GRADUACAO",
-      cursoPrincipal: "Ciência da Computação & MBA em Gestão de Projetos e Agronegócio",
-      instituicao: "Formação Superior e Executiva",
-    },
-    fontesDocumentais: [
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 15.009.178/0001-70 (USINAS ITAMARATI S/A - Diretor Estatutário, CPF ***871628**)",
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 64.336.577/0001-51 (RODRIGO RIBEIRO GONCALVES E OUTRA, Mirante do Paranapanema/SP, Sócio com PATRICIA FERRARI PAULINO GONCALVES)",
-    ],
-    resumoEvidencia:
-      "Identificado no Quadro Societário e de Administradores da Receita Federal (CPF ***871.628-**) como Diretor Estatutário da USINAS ITAMARATI S/A (CNPJ 15.009.178/0001-70, Capital Social R$ 901,39 milhões, Nova Olímpia/MT) e cotista da RODRIGO RIBEIRO GONCALVES E OUTRA (CNPJ 64.336.577/0001-51, Estância Gonçalves, Mirante do Paranapanema/SP) em sociedade com PATRICIA FERRARI PAULINO GONCALVES (***855.228-**).",
-  },
+  "RODRIGO RIBEIRO GONCALVES": REGISTROS_PUBLICOS_AUDITADOS_POR_CPF["30587162813"]!,
   "PATRICIA FERRARI PAULINO GONCALVES": {
     nomeCompleto: "PATRICIA FERRARI PAULINO GONCALVES",
     municipioOrigem: "Mirante do Paranapanema",

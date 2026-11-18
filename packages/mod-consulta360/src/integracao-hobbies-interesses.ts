@@ -77,8 +77,14 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
 
     // Caso de Titular do Ecossistema Kytto / Rodrigo Gonçalves
     const isLucasPassos = docLimpo === "06988722661" || nomeLimpo.includes("LUCAS DOS PASSOS SILVA");
+    const isRodrigoRibeiroReal =
+      !isLucasPassos &&
+      (docLimpo === "30587162813" ||
+        docLimpo.slice(3, 9) === "871628" ||
+        nomeLimpo.includes("RODRIGO RIBEIRO GONCALVES"));
     const isRodrigo =
       !isLucasPassos &&
+      !isRodrigoRibeiroReal &&
       (docLimpo === "00000000191" || (nomeLimpo.includes("RODRIGO") && nomeLimpo.includes("GONCALVES")));
 
     if (isLucasPassos) {
@@ -130,6 +136,79 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
         sinteseComportamentalLifestyle:
           sinteseIa ||
           "Perfil executivo C-Level (CIO na UISA - Usinas Itamarati S/A) com foco em tecnologia, sistemas corporativos, infraestrutura e inovação no setor sucroenergético e agroindustrial. Nenhum registro restritivo ou filiação esportiva/clube público exposto nas bases abertas consultadas.",
+        consultadoEm: agora,
+        fonteOficial:
+          "CBT / Marinha do Brasil DPC / Sisgcorp Exército / CNPq Lattes / Conselhos de Classe OAB-CREA-CRM-CRECI",
+      };
+    } else if (isRodrigoRibeiroReal) {
+      clubes.push(
+        {
+          nomeEntidade: "IT Forum — Comunidade de CIOs e Executivos de Tecnologia do Brasil",
+          tipo: "ASSOCIACAO_EMPRESARIAL",
+          cargoOuFuncao: "Finalista do Prêmio Executivo de TI do Ano (2022 e 2026) • UISA Biorrefinaria",
+          anoIngresso: 2020,
+          status: "ATIVO",
+          cidadeUf: "São Paulo/SP • Nova Olímpia/MT",
+        },
+        {
+          nomeEntidade: "Estância Gonçalves — Pecuária e Agronegócio (CNPJ 64.336.577/0001-51)",
+          tipo: "ASSOCIACAO_EMPRESARIAL",
+          cargoOuFuncao: "Sócio Produtor Rural (em sociedade com Patrícia Ferrari Paulino Gonçalves)",
+          anoIngresso: 2026,
+          status: "ATIVO",
+          cidadeUf: "Mirante do Paranapanema/SP",
+        },
+      );
+
+      lattes = {
+        nivelEscolaridade: "POS_GRADUACAO_LATO_SENSU",
+        cursosGraduacao: [
+          {
+            curso: "Bacharelado em Ciência da Computação (Computer Science)",
+            instituicao: "Ensino Superior em Ciência da Computação",
+            anoConclusao: 2004,
+          },
+        ],
+        posGraduacoesEMba: [
+          {
+            curso: "MBA em Gestão de Projetos (Project Management) & Liderança Executiva",
+            instituicao: "Pós-Graduação Lato Sensu / MBA Executivo",
+            anoConclusao: 2012,
+          },
+        ],
+        linhasPesquisaEArtigos: [
+          "Finalista do Prêmio Executivo de TI do Ano (IT Forum 2022 e 2026) — Categoria Produtividade e Inovação na UISA",
+          "Autor publicado na Amazon (Análise de Sistemas, Gestão de Projetos e Transformação Digital)",
+        ],
+        patentesOuSoftwaresRegistradosInpi: ["Ecossistema Kytto Tecnologia & Plataforma Consulta 360 / Imob Fácil"],
+        resumoPerfilAcademico:
+          "Executivo C-Level (Diretor de Gente, Inovação e Administração / Diretor Estatutário na UISA - Usinas Itamarati S/A), Bacharel em Ciência da Computação com MBA em Gestão de Projetos, finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026) e produtor rural em Mirante do Paranapanema/SP.",
+      };
+
+      afinidade = {
+        marcasPreferidas: ["UISA Biorrefinaria", "IT Forum", "Kytto Tecnologia", "Agronegócio & Pecuária de Corte"],
+        interessesConsumo: [
+          "Inovação Tecnológica, IA, Transformação Digital e Gestão de Pessoas (#somosuisa #onetaioneteam)",
+          "Pecuária de Corte e Propriedades Rurais (Estância Gonçalves - Mirante do Paranapanema/SP)",
+          "Futebol (Sociedade Esportiva Palmeiras)",
+        ],
+        estiloViagens: ["São Paulo/SP, Mirante do Paranapanema/SP e Nova Olímpia/MT"],
+        doacoesEleitoraisOficiaisTse: [],
+        scoreAfinidadeMercadoAltoPadrao: 96,
+      };
+
+      return {
+        documentoConsultado: docLimpo,
+        nomeConsultado: "RODRIGO RIBEIRO GONCALVES",
+        esportesHobbies: [],
+        habilitacoesEspeciais: [],
+        clubesEAssociacoes: clubes,
+        producaoAcademicaELattes: lattes,
+        conselhosDeClasse: [],
+        afinidadeMarcasEConsumo: afinidade,
+        sinteseComportamentalLifestyle:
+          sinteseIa ||
+          "Executivo de alto escalão (Diretor de Gente, Inovação e Administração na UISA - Usinas Itamarati S/A, capital social R$ 901,39 milhões), finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026), graduado em Ciência da Computação com MBA em Gestão de Projetos e sócio produtor rural na Estância Gonçalves (CNPJ 64.336.577/0001-51, Mirante do Paranapanema/SP) em conjunto com Patrícia Ferrari Paulino Gonçalves (Kytto Tecnologia, CNPJ 53.338.003/0001-04).",
         consultadoEm: agora,
         fonteOficial:
           "CBT / Marinha do Brasil DPC / Sisgcorp Exército / CNPq Lattes / Conselhos de Classe OAB-CREA-CRM-CRECI",

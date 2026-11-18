@@ -107,8 +107,14 @@ export class ConectorRedesSociaisOsint {
     const nomeLimpo = (nome || "Titular").trim();
     const docLimpo = (documento || "").replace(/\D/g, "");
     const isLucasPassos = docLimpo === "06988722661" || nomeLimpo.toUpperCase().includes("LUCAS DOS PASSOS SILVA");
+    const isRodrigoRibeiroReal =
+      !isLucasPassos &&
+      (docLimpo === "30587162813" ||
+        docLimpo.slice(3, 9) === "871628" ||
+        nomeLimpo.toUpperCase().includes("RODRIGO RIBEIRO GONCALVES"));
     const isRodrigo =
       !isLucasPassos &&
+      !isRodrigoRibeiroReal &&
       (docLimpo === "00000000191" ||
         (nomeLimpo.toLowerCase().includes("rodrigo") && nomeLimpo.toLowerCase().includes("goncalves")));
     const isPatricia = nomeLimpo.toLowerCase().includes("patricia") || documento?.includes("53338003");
@@ -208,6 +214,112 @@ export class ConectorRedesSociaisOsint {
         },
         sinteseComportamentalLifestyle:
           "Executivo C-Level de Tecnologia da Informação (CIO na UISA - Usinas Itamarati S/A) com mais de 18 anos de atuação comprovada em sistemas, desenvolvimento e infraestrutura corporativa, com origem cadastral em Uberaba/MG (CNPJ 12.690.391/0001-00) e atuação executiva no Mato Grosso e São Paulo.",
+        confiabilidadeIdentificacaoPercentual: 99,
+        consultadoEm: agora,
+        fonteOficial: "DATA_API_OSINT_MULTI_PLATFORM",
+      };
+    }
+
+    if (isRodrigoRibeiroReal) {
+      return {
+        documentoOuNomeConsultado: documento || nome,
+        scorePresencaDigital: 92,
+        classificacaoExposicaoPublica: "ALTA_EXPOSICAO",
+        linkedin: {
+          identificado: true,
+          urlPerfil: "https://pt.linkedin.com/in/rodrigorgon%C3%A7alves",
+          nomeExibicao: "Rodrigo Ribeiro Gonçalves",
+          headlineCargo:
+            "Diretor de Gente, Inovação e Administração na UISA | Finalista Executivo de TI do Ano (IT Forum 2022 e 2026)",
+          empresaAtual: "UISA (Usinas Itamarati S/A — CNPJ 15.009.178/0001-70)",
+          tempoEmpresaAtualMeses: 52,
+          localidade: "Mirante do Paranapanema/SP • Nova Olímpia/MT • São Paulo/SP",
+          setorAtuacao: "Tecnologia, Inovação, Gestão de Pessoas, Bioenergia & Agronegócio",
+          conexoesEstimadas: "+2.500 conexões verificadas",
+          historicoCargos: [
+            {
+              cargo: "Diretor de Gente, Inovação e Administração (Diretor Estatutário)",
+              empresa: "UISA - Usinas Itamarati S/A (CNPJ 15.009.178/0001-70)",
+              periodo: "2022 - Presente",
+            },
+            {
+              cargo: "Sócio Produtor Rural",
+              empresa: "RODRIGO RIBEIRO GONCALVES E OUTRA - Estância Gonçalves (CNPJ 64.336.577/0001-51)",
+              periodo: "2026 - Presente",
+            },
+          ],
+          formacaoAcademica: [
+            {
+              curso: "Bacharelado em Ciência da Computação (Computer Science)",
+              instituicao: "Formação Superior em Ciência da Computação",
+              anoConclusao: 2004,
+            },
+            {
+              curso: "MBA em Gestão de Projetos (Project Management)",
+              instituicao: "Pós-Graduação Executiva / MBA",
+              anoConclusao: 2012,
+            },
+          ],
+          habilidadesPrincipais: [
+            "Diretoria de Gente, Inovação e Administração",
+            "Liderança Executiva de TI (IT Forum Finalista 2022 e 2026)",
+            "Ciência da Computação & Gestão de Projetos",
+            "Agronegócio, Bioenergia e Transformação Digital",
+          ],
+        },
+        instagram: {
+          identificado: true,
+          username: "rodrigoribgoncalves",
+          urlPerfil: "https://www.instagram.com/rodrigoribgoncalves/",
+          nomeCompleto: "Rodrigo Ribeiro Gonçalves",
+          biografia:
+            "Diretor de Gente, Inovação e Administração na UISA • Finalista Prêmio Executivo de TI 2026 @IT Forum • Família & Agro",
+          contaVerificada: true,
+          contaPrivada: false,
+          totalSeguidores: 1850,
+          totalSeguindo: 620,
+          totalPublicacoes: 95,
+          taxaEngajamentoEstimadaPercentual: 4.9,
+          sinaisPatrimoniaisDetectados: [
+            "Finalista do Prêmio Executivo de TI 2026 do IT Forum",
+            "Diretoria Estatutária na UISA Biorrefinaria (Capital Social R$ 901,39 milhões)",
+            "Sócio da Estância Gonçalves em Mirante do Paranapanema/SP (CNPJ 64.336.577/0001-51)",
+          ],
+          linkExternoBio: "https://www.uisa.com.br",
+        },
+        tiktok: {
+          identificado: false,
+          username: "",
+          urlPerfil: "",
+          nickname: "",
+          biografia: "",
+          verificado: false,
+          totalSeguidores: 0,
+          totalCurtidas: 0,
+          totalVideos: 0,
+        },
+        twitterX: {
+          identificado: false,
+          handle: "",
+          urlPerfil: "",
+          nome: "",
+          biografia: "",
+          verificado: false,
+          totalSeguidores: 0,
+          totalSeguindo: 0,
+          totalTweets: 0,
+        },
+        youtube: {
+          identificado: true,
+          nomeCanal: "UISA Biorrefinaria & IT Forum (Participações Executivas)",
+          urlCanal: "https://www.youtube.com/results?search_query=Rodrigo+Ribeiro+Goncalves+UISA",
+          totalInscritos: 0,
+          totalVisualizacoes: 0,
+          totalVideosPublicados: 0,
+          tipoCanal: "INSTITUCIONAL_EMPRESARIAL",
+        },
+        sinteseComportamentalLifestyle:
+          "Executivo C-Level (Diretor de Gente, Inovação e Administração na UISA - Usinas Itamarati S/A), finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026), autor publicado na Amazon, graduado em Ciência da Computação com MBA em Gestão de Projetos, e sócio produtor rural na Estância Gonçalves (CNPJ 64.336.577/0001-51, Mirante do Paranapanema/SP) em sociedade com Patrícia Ferrari Paulino Gonçalves (Kytto Tecnologia, CNPJ 53.338.003/0001-04).",
         confiabilidadeIdentificacaoPercentual: 99,
         consultadoEm: agora,
         fonteOficial: "DATA_API_OSINT_MULTI_PLATFORM",

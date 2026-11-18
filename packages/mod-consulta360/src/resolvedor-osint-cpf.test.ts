@@ -38,16 +38,31 @@ describe("Resolvedor Real OSINT & Validação Criptográfica RFB / BrasilAPI / D
     expect(rotulosGrafo).toContain("RODRIGO RIBEIRO GONCALVES");
   }, 25000);
 
-  it("deve resolver busca por nome de RODRIGO RIBEIRO GONCALVES com vínculos reais na UISA e Estância Gonçalves", async () => {
+  it("deve resolver o CPF 30587162813 como RODRIGO RIBEIRO GONCALVES (Diretor Estatutário UISA & Sócio Estância Gonçalves) sem dados fictícios", async () => {
     const dossie = await servico.consultar({
-      nome: "RODRIGO RIBEIRO GONCALVES",
+      cpf: "30587162813",
       forcarAtualizacao: true,
     });
 
     expect(dossie.identificacao.nomeCompleto).toBe("RODRIGO RIBEIRO GONCALVES");
+    expect(dossie.identificacao.regiaoFiscalRfb?.regiao).toBe("8ª Região Fiscal");
+    expect(dossie.identificacao.enderecos[0]?.cidade).toBe("Mirante do Paranapanema");
+    expect(dossie.identificacao.enderecos[0]?.uf).toBe("SP");
+
     const cnpjs = dossie.societarioQsa.map((s) => s.cnpjEmpresa);
     expect(cnpjs).toContain("64.336.577/0001-51");
     expect(cnpjs).toContain("15.009.178/0001-70");
+    expect(cnpjs).toContain("53.338.003/0001-04");
+
+    // Patrimônio rural real (Estância Gonçalves) e zero veículos/aviões fictícios
+    expect(dossie.patrimonioVeiculosBens?.veiculos.length).toBe(0);
+    expect(dossie.patrimonioVeiculosBens?.imoveisRurais.length).toBe(1);
+    expect(dossie.patrimonioVeiculosBens?.imoveisRurais[0]?.denominacaoImovel).toContain("ESTÂNCIA GONÇALVES");
+
+    const rotulosGrafo = dossie.grafo.nos.map((n) => n.rotulo);
+    expect(rotulosGrafo).toContain("RODRIGO RIBEIRO GONCALVES");
+    expect(rotulosGrafo).toContain("PATRICIA FERRARI PAULINO GONCALVES");
+    expect(rotulosGrafo).toContain("USINAS ITAMARATI S/A");
   }, 25000);
 
   it("deve resolver o CNPJ 53338003000104 (Kytto - Patrícia Ferrari Paulino Gonçalves) sem sócios fictícios", async () => {
