@@ -1,5 +1,6 @@
 import { CheckCircle2, FileCheck, Key, Lock, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface CertificadoA1 {
@@ -41,8 +42,12 @@ export function CofreCertificadoA1Auditoria() {
   const carregarDados = useCallback(async () => {
     try {
       const [resCofre, resLogs] = await Promise.all([
-        fetch("/api/erp/fiscal/cofre-a1"),
-        fetch("/api/erp/gestao/auditoria-trilha"),
+        fetch("/api/erp/fiscal/cofre-a1", {
+          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+        }),
+        fetch("/api/erp/gestao/auditoria-trilha", {
+          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+        }),
       ]);
       const [dCofre, dLogs] = await Promise.all([resCofre.json(), resLogs.json()]);
       if (dCofre.ok) setCertificado(dCofre.certificado);
@@ -62,6 +67,7 @@ export function CofreCertificadoA1Auditoria() {
     try {
       const res = await fetch("/api/erp/fiscal/cofre-a1/testar", {
         method: "POST",
+        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
       });
       const data = await res.json();
       if (data.ok) {

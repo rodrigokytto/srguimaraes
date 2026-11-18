@@ -696,20 +696,6 @@ export async function registrarRotasPendenciasImobiliaria(
       const token = auth || (queryToken ? `Bearer ${queryToken}` : undefined);
       const s = await deps.sessaoEquipe(token);
       if (!s) {
-        const referer = String(req.headers.referer || "");
-        const secFetchSite = String(req.headers["sec-fetch-site"] || "");
-        const origemPainelMesmoSite =
-          secFetchSite === "same-origin" &&
-          (referer.includes("/plataforma") ||
-            referer.includes("/painel") ||
-            referer.includes("/rateio-comissoes") ||
-            referer.includes("/parcerias") ||
-            referer.includes("/vistorias") ||
-            referer.includes("/roleta-leads") ||
-            referer.includes("/locacao-regua-dimob"));
-        if (origemPainelMesmoSite) {
-          return true;
-        }
         reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
         return false;
       }

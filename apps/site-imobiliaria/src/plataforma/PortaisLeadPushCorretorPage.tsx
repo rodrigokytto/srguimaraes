@@ -1,6 +1,7 @@
 import { Bell, CheckCircle2, Globe, Radio, Send, Smartphone, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface PortalConectado {
@@ -58,7 +59,9 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
 
   const carregarPainel = useCallback(async () => {
     try {
-      const r = await fetch("/api/portais/integracao-leads-push/painel");
+      const r = await fetch("/api/portais/integracao-leads-push/painel", {
+        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+      });
       const d = await r.json();
       if (d.ok) {
         setPortais(d.portaisConectados || []);
@@ -80,7 +83,10 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
     try {
       const r = await fetch("/api/portais/integracao-leads-push/simular-lead-portal", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ portalOrigem, clienteNome, clienteTelefone, imovelCodigo }),
       });
       const d = await r.json();
@@ -98,7 +104,10 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
     try {
       const r = await fetch("/api/portais/integracao-leads-push/disparar-push", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({
           corretorDestino: corretorPush,
           titulo: tituloPush,

@@ -1,6 +1,7 @@
 import { Code2, Cpu, Database, MessageSquare, Play, Terminal } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface ToolMcp {
@@ -36,7 +37,9 @@ export const McpPerguntarDadosIaPage: React.FC = () => {
 
   const carregarCatalogo = useCallback(async () => {
     try {
-      const r = await fetch("/api/gestao/mcp-dados-ia/catalogo");
+      const r = await fetch("/api/gestao/mcp-dados-ia/catalogo", {
+        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+      });
       const d = await r.json();
       if (d.ok) {
         setTools(d.tools || []);
@@ -52,7 +55,10 @@ export const McpPerguntarDadosIaPage: React.FC = () => {
     try {
       const r = await fetch("/api/gestao/mcp-dados-ia/perguntar", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ pergunta: textoPergunta }),
       });
       const d = await r.json();

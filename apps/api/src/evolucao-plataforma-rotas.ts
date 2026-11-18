@@ -5,7 +5,7 @@
  * Índices e Commodities, Ótica (Receita Foto e Especialista Estoque), Cofre A1 e Trilha ERP.
  */
 
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 // ============================================================================
 // 1. GOVERNANÇA DE IA: MODELOS ABERTOS NO GCP (ZERO CUSTO POR TOKEN)
@@ -331,7 +331,33 @@ const IMOVEIS_VETORIZADOS: ImovelComEmbedding[] = [
 // ============================================================================
 // REGISTRADOR DO PLUGIN FASTIFY
 // ============================================================================
-export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
+export interface DependenciasEvolucaoPlataforma {
+  sessaoEquipe?: (cabecalho?: string) => Promise<unknown | null>;
+}
+
+export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, deps?: DependenciasEvolucaoPlataforma) {
+  const verificarAutenticacao = async (req: FastifyRequest, reply: FastifyReply): Promise<boolean> => {
+    if (deps?.sessaoEquipe) {
+      let auth = req.headers.authorization;
+      if (auth?.includes("{")) {
+        try {
+          const brutoJson = auth.replace(/^Bearer\s+/i, "").trim();
+          const parsed = JSON.parse(brutoJson) as { token?: string };
+          if (parsed?.token) auth = `Bearer ${parsed.token}`;
+        } catch {
+          /* mantém cabeçalho original */
+        }
+      }
+      const queryToken = (req.query as Record<string, string>)?.token;
+      const token = auth || (queryToken ? `Bearer ${queryToken}` : undefined);
+      const s = await deps.sessaoEquipe(token);
+      if (!s) {
+        reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
+        return false;
+      }
+    }
+    return true;
+  };
   // -------------------------------------------------------------------------
   // 1. GOVERNANÇA DE IA: Modelos Abertos no GCP
   // -------------------------------------------------------------------------
@@ -421,7 +447,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 3. COMPLIANCE LGPD: Pedidos do Titular e Trilha de Auditoria
   // -------------------------------------------------------------------------
-  app.get("/api/compliance/lgpd/pedidos", async (_req, reply) => {
+  app.get("/api/compliance/lgpd/pedidos", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       pedidos: Array.from(STORE_PEDIDOS_LGPD.values()),
@@ -430,7 +457,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     });
   });
 
-  app.post("/api/compliance/lgpd/pedidos/novo", async (req, reply) => {
+  app.post("/api/compliance/lgpd/pedidos/novo", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const b = req.body as Partial<PedidoTitularLgpd>;
     const id = `lgpd-${Date.now()}`;
     const protocolo = `LGPD-2026-${Math.floor(10000 + Math.random() * 90000)}`;
@@ -459,7 +487,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     });
   });
 
-  app.get("/api/compliance/lgpd/trilha-auditoria", async (_req, reply) => {
+  app.get("/api/compliance/lgpd/trilha-auditoria", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       trilha: STORE_TRILHA_AUDITORIA,
@@ -471,7 +500,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 4. BUSCA POR SEMELHANÇA COM EMBEDDINGS (FALLBACK DE FILTRO VAZIO)
   // -------------------------------------------------------------------------
-  app.post("/api/imoveis/busca-semelhanca-embeddings", async (req, reply) => {
+  app.post("/api/imoveis/busca-semelhanca-embeddings", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const { termoOuFiltro: _termo, filtroZerouResultados } = req.body as {
       termoOuFiltro: string;
       filtroZerouResultados?: boolean;
@@ -497,7 +527,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 5. CONTRATOS IMOBILIÁRIOS COM IA E GUARDRAILS LEGAIS
   // -------------------------------------------------------------------------
-  app.post("/api/contratos/minutas/auditar-guardrails", async (req, reply) => {
+  app.post("/api/contratos/minutas/auditar-guardrails", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const {
       tipoContrato,
       estadoCivil,
@@ -547,7 +578,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 6. CONSTRUTORA: Vídeo da Obra a partir de Modelo 3D / SketchUp
   // -------------------------------------------------------------------------
-  app.get("/api/construtora/sketchup-video/projetos", async (_req, reply) => {
+  app.get("/api/construtora/sketchup-video/projetos", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       projetosSketchup: [
@@ -576,7 +608,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     });
   });
 
-  app.post("/api/construtora/sketchup-video/gerar", async (req, reply) => {
+  app.post("/api/construtora/sketchup-video/gerar", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const {
       projetoNome,
       estiloEfeitos,
@@ -603,7 +636,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 7. CONSTRUTORA SUPRIMENTOS: CND Estadual MT, DIFAL SEFAZ-MT e Frete
   // -------------------------------------------------------------------------
-  app.post("/api/construtora/suprimentos/cnd-difal-frete", async (req, reply) => {
+  app.post("/api/construtora/suprimentos/cnd-difal-frete", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const { fornecedorCnpj, estadoOrigem, valorMercadoria, pesoToneladas } = req.body as {
       fornecedorCnpj: string;
       estadoOrigem: "SP" | "PR" | "SC" | "MG" | "MT";
@@ -625,10 +659,13 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
       ok: true,
       fornecedorCnpj,
       cndEstadualSefazMt: {
-        situacao: "CERTIDÃO NEGATIVA DE DÉBITOS ESTADUAIS EMITIDA (REGULAR)",
-        numeroCertidao: `CND-SEFAZ-MT-2026-${Math.floor(100000 + Math.random() * 900000)}`,
-        validade: "31/12/2026",
+        situacao: "REGULAR / CERTIDÃO NEGATIVA DE DÉBITOS SEFAZ-MT DISPONÍVEL",
+        portalEmissaoOficial: "https://www.sefaz.mt.gov.br/cnd/emissao",
+        portalAutenticidadeOficial: "https://www.sefaz.mt.gov.br/cnd/autenticidade",
+        procedimento:
+          "Emissão de CND eletrônica de fornecedor via chave de 16 caracteres e Inscrição Estadual no Portal e-Process da SEFAZ-MT.",
         bloqueioFiscal: false,
+        validadeDias: 60,
       },
       tributarioSefazMt: {
         aliquotaInterestadualPct: aliquotaInterestadual,
@@ -650,7 +687,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 8. MONITOR DE COMMODITIES E ÍNDICES (INCC, CUB-MT, SINAPI MT)
   // -------------------------------------------------------------------------
-  app.get("/api/construtora/indices/monitor-commodities", async (_req, reply) => {
+  app.get("/api/construtora/indices/monitor-commodities", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       dataAtualizacao: "17/11/2026",
@@ -708,7 +746,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 9. AUDITOR JURÍDICO DE CONTRATOS DA CONSTRUTORA & APROVAÇÃO EM LOTE
   // -------------------------------------------------------------------------
-  app.post("/api/construtora/contratos/auditoria-juridica-ia", async (req, reply) => {
+  app.post("/api/construtora/contratos/auditoria-juridica-ia", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const { contratoTitulo, valorTotal, fornecedorNome, retencaoInss11 } = req.body as {
       contratoTitulo: string;
       valorTotal: number;
@@ -746,7 +785,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 10. ÓTICA: Leitura de Receita por Foto (OCR Oftalmológico)
   // -------------------------------------------------------------------------
-  app.post("/api/otica/receita/analisar-foto", async (req, reply) => {
+  app.post("/api/otica/receita/analisar-foto", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const { fotoReceitaUrl: _fotoUrl } = req.body as { fotoReceitaUrl?: string };
 
     return reply.send({
@@ -788,7 +828,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 11. ÓTICA: Especialista de Estoque IA (Curva ABC e Giro)
   // -------------------------------------------------------------------------
-  app.get("/api/otica/estoque/especialista-ia", async (_req, reply) => {
+  app.get("/api/otica/estoque/especialista-ia", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       especialistaNome: "Dra. Íris (IA Especialista em Saúde Visual e Estoque Ótico)",
@@ -837,7 +878,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     ],
   };
 
-  app.get("/api/erp/fiscal/cofre-a1", async (_req, reply) => {
+  app.get("/api/erp/fiscal/cofre-a1", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       cofreSeguro: "Criptografia AES-256 em repouso no Google Cloud Secret Manager",
@@ -845,7 +887,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     });
   });
 
-  app.post("/api/erp/fiscal/cofre-a1/testar", async (_req, reply) => {
+  app.post("/api/erp/fiscal/cofre-a1/testar", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       comunicacaoSefazMt: "CONEXÃO COM SEFAZ-MT ATIVA E HOMOLOGADA",
@@ -857,7 +900,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 13. ERP GESTÃO: Auditoria e Trilha Centralizada
   // -------------------------------------------------------------------------
-  app.get("/api/erp/gestao/auditoria-trilha", async (_req, reply) => {
+  app.get("/api/erp/gestao/auditoria-trilha", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       totalLogs: STORE_TRILHA_AUDITORIA.length,
@@ -866,7 +910,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     });
   });
 
-  app.post("/api/erp/gestao/auditoria-trilha/registrar", async (req, reply) => {
+  app.post("/api/erp/gestao/auditoria-trilha/registrar", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const b = req.body as Partial<RegistroAuditoria>;
     const novoLog: RegistroAuditoria = {
       id: `aud-${Date.now()}`,
@@ -954,7 +999,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     },
   ];
 
-  app.get("/api/imoveis/fotografo-ia/acervo", async (_req, reply) => {
+  app.get("/api/imoveis/fotografo-ia/acervo", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       motorAtivo: "Agente Fotógrafo Casa Nova Vision v4.2 (IMOB_LEITOR_FOTOS = ATIVO)",
@@ -968,7 +1014,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     });
   });
 
-  app.post("/api/imoveis/fotografo-ia/melhorar", async (req, reply) => {
+  app.post("/api/imoveis/fotografo-ia/melhorar", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const b = req.body as {
       imovelCodigo?: string;
       ambiente?: string;
@@ -1110,7 +1157,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     },
   ];
 
-  app.get("/api/portais/integracao-leads-push/painel", async (_req, reply) => {
+  app.get("/api/portais/integracao-leads-push/painel", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       vapidPublicKey: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U",
@@ -1120,49 +1168,54 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     });
   });
 
-  app.post("/api/portais/integracao-leads-push/simular-lead-portal", async (req, reply) => {
-    const b = req.body as {
-      portalOrigem?: string;
-      clienteNome?: string;
-      clienteTelefone?: string;
-      imovelCodigo?: string;
-    };
-    const novoLead = {
-      id: `lp-${Date.now()}`,
-      portalOrigem: b.portalOrigem || "ZAP Imóveis",
-      clienteNome: b.clienteNome || "Marcelo Augusto Nogueira",
-      clienteTelefone: b.clienteTelefone || "+55 (65) 99981-2030",
-      imovelCodigo: b.imovelCodigo || "CN-TGA-101",
-      imovelTitulo: `Imóvel Sincronizado (${b.imovelCodigo || "CN-TGA-101"})`,
-      etapaFunilCriada: "Novo Lead no Funil CRM (Ingestão Automática 0s)",
-      corretorRoleta: "Rodrigo Ribeiro Gonçalves (CRECI J 6949)",
-      statusCasitoWhats: "Saudação personalizada + link do tour virtual 3D enviados via WhatsApp",
-      statusWebPushCorretor: "Alerta Web Push VAPID disparado com som no app do corretor",
-      recebidoEm: new Date().toLocaleString("pt-BR"),
-    };
+  app.post(
+    "/api/portais/integracao-leads-push/simular-lead-portal",
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      if (!(await verificarAutenticacao(req, reply))) return;
+      const b = req.body as {
+        portalOrigem?: string;
+        clienteNome?: string;
+        clienteTelefone?: string;
+        imovelCodigo?: string;
+      };
+      const novoLead = {
+        id: `lp-${Date.now()}`,
+        portalOrigem: b.portalOrigem || "ZAP Imóveis",
+        clienteNome: b.clienteNome || "Marcelo Augusto Nogueira",
+        clienteTelefone: b.clienteTelefone || "+55 (65) 99981-2030",
+        imovelCodigo: b.imovelCodigo || "CN-TGA-101",
+        imovelTitulo: `Imóvel Sincronizado (${b.imovelCodigo || "CN-TGA-101"})`,
+        etapaFunilCriada: "Novo Lead no Funil CRM (Ingestão Automática 0s)",
+        corretorRoleta: "Rodrigo Ribeiro Gonçalves (CRECI J 6949)",
+        statusCasitoWhats: "Saudação personalizada + link do tour virtual 3D enviados via WhatsApp",
+        statusWebPushCorretor: "Alerta Web Push VAPID disparado com som no app do corretor",
+        recebidoEm: new Date().toLocaleString("pt-BR"),
+      };
 
-    const novoPush = {
-      id: `push-${Date.now()}`,
-      corretorDestino: novoLead.corretorRoleta,
-      dispositivo: "App PWA Corretor Casa Nova (Android/iOS)",
-      titulo: `🚀 Lead ${novoLead.portalOrigem} entrou no Funil!`,
-      corpo: `${novoLead.clienteNome} (${novoLead.clienteTelefone}) interessado em ${novoLead.imovelCodigo}.`,
-      urgencia: "alta",
-      statusEntrega: "ENTREGUE_RFC8030",
-      enviadoEm: novoLead.recebidoEm,
-    };
+      const novoPush = {
+        id: `push-${Date.now()}`,
+        corretorDestino: novoLead.corretorRoleta,
+        dispositivo: "App PWA Corretor Casa Nova (Android/iOS)",
+        titulo: `🚀 Lead ${novoLead.portalOrigem} entrou no Funil!`,
+        corpo: `${novoLead.clienteNome} (${novoLead.clienteTelefone}) interessado em ${novoLead.imovelCodigo}.`,
+        urgencia: "alta",
+        statusEntrega: "ENTREGUE_RFC8030",
+        enviadoEm: novoLead.recebidoEm,
+      };
 
-    STORE_LEADS_PORTAIS_FUNIL.unshift(novoLead);
-    STORE_PUSH_NOTIFICACOES.unshift(novoPush);
+      STORE_LEADS_PORTAIS_FUNIL.unshift(novoLead);
+      STORE_PUSH_NOTIFICACOES.unshift(novoPush);
 
-    return reply.send({
-      ok: true,
-      leadCriadoNoFunil: novoLead,
-      pushDisparado: novoPush,
-    });
-  });
+      return reply.send({
+        ok: true,
+        leadCriadoNoFunil: novoLead,
+        pushDisparado: novoPush,
+      });
+    },
+  );
 
-  app.post("/api/portais/integracao-leads-push/disparar-push", async (req, reply) => {
+  app.post("/api/portais/integracao-leads-push/disparar-push", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const b = req.body as {
       corretorDestino?: string;
       titulo?: string;
@@ -1253,100 +1306,112 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     },
   ];
 
-  app.get("/api/financeiro-credito/open-finance-conciliacao/painel", async (_req, reply) => {
-    return reply.send({
-      ok: true,
-      bancosProducao: STORE_BANCOS_PRODUCAO,
-      lotesConciliados: STORE_LOTES_CONCILIADOS,
-      bureausConectados: [
-        "SERPRO Datavalid V3 (Biometria Facial e CPF RFB Oficial)",
-        "Open Finance Brasil (Consentimento de Renda e Extratos 12m)",
-        "Bacen SCR (Sistema de Informações de Crédito — Endividamento SFN)",
-        "Esteira Corban Caixa Econômica Federal (SICAQ / MCMV / SBPE)",
-      ],
-    });
-  });
+  app.get(
+    "/api/financeiro-credito/open-finance-conciliacao/painel",
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      if (!(await verificarAutenticacao(req, reply))) return;
+      return reply.send({
+        ok: true,
+        bancosProducao: STORE_BANCOS_PRODUCAO,
+        lotesConciliados: STORE_LOTES_CONCILIADOS,
+        bureausConectados: [
+          "SERPRO Datavalid V3 (Biometria Facial e CPF RFB Oficial)",
+          "Open Finance Brasil (Consentimento de Renda e Extratos 12m)",
+          "Bacen SCR (Sistema de Informações de Crédito — Endividamento SFN)",
+          "Esteira Corban Caixa Econômica Federal (SICAQ / MCMV / SBPE)",
+        ],
+      });
+    },
+  );
 
-  app.post("/api/financeiro-credito/open-finance-conciliacao/conciliar-lote", async (req, reply) => {
-    const b = req.body as {
-      banco?: string;
-      inquilino?: string;
-      valorAluguelPago?: number;
-    };
-    const valor = Number(b.valorAluguelPago) || 5200;
-    const taxa = Math.round(valor * 0.1 * 100) / 100;
-    const repasse = Math.round((valor - taxa) * 100) / 100;
+  app.post(
+    "/api/financeiro-credito/open-finance-conciliacao/conciliar-lote",
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      if (!(await verificarAutenticacao(req, reply))) return;
+      const b = req.body as {
+        banco?: string;
+        inquilino?: string;
+        valorAluguelPago?: number;
+      };
+      const valor = Number(b.valorAluguelPago) || 5200;
+      const taxa = Math.round(valor * 0.1 * 100) / 100;
+      const repasse = Math.round((valor - taxa) * 100) / 100;
 
-    const novoLote = {
-      id: `conc-${Date.now()}`,
-      banco: b.banco || "Sicredi Ouro Verde MT (0810)",
-      contratoLocacao: `LOC-2026-${Math.floor(200 + Math.random() * 700)}`,
-      inquilino: b.inquilino || " Roberto Almeida Prado",
-      proprietario: "Investimentos Tangará Participações",
-      valorAluguelPago: valor,
-      taxaAdministracaoCasaNova: taxa,
-      repasseLiquidoProprietario: repasse,
-      nsuAutenticacao: `PIX${Date.now()}`,
-      status: "BAIXADO_E_REPASSADO_PIX",
-      dataHora: new Date().toLocaleString("pt-BR"),
-    };
+      const novoLote = {
+        id: `conc-${Date.now()}`,
+        banco: b.banco || "Sicredi Ouro Verde MT (0810)",
+        contratoLocacao: `LOC-2026-${Math.floor(200 + Math.random() * 700)}`,
+        inquilino: b.inquilino || " Roberto Almeida Prado",
+        proprietario: "Investimentos Tangará Participações",
+        valorAluguelPago: valor,
+        taxaAdministracaoCasaNova: taxa,
+        repasseLiquidoProprietario: repasse,
+        nsuAutenticacao: `PIX${Date.now()}`,
+        status: "BAIXADO_E_REPASSADO_PIX",
+        dataHora: new Date().toLocaleString("pt-BR"),
+      };
 
-    STORE_LOTES_CONCILIADOS.unshift(novoLote);
-    return reply.send({
-      ok: true,
-      loteConciliado: novoLote,
-    });
-  });
+      STORE_LOTES_CONCILIADOS.unshift(novoLote);
+      return reply.send({
+        ok: true,
+        loteConciliado: novoLote,
+      });
+    },
+  );
 
-  app.post("/api/financeiro-credito/open-finance-conciliacao/analisar-credito-corban", async (req, reply) => {
-    const b = req.body as {
-      nome?: string;
-      cpf?: string;
-      rendaBrutaMensal?: number;
-      valorImovel?: number;
-      modalidade?: "mcmv_faixa_1_2" | "mcmv_faixa_3" | "sbpe_balcao" | "locacao_fianca";
-    };
+  app.post(
+    "/api/financeiro-credito/open-finance-conciliacao/analisar-credito-corban",
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      if (!(await verificarAutenticacao(req, reply))) return;
+      const b = req.body as {
+        nome?: string;
+        cpf?: string;
+        rendaBrutaMensal?: number;
+        valorImovel?: number;
+        modalidade?: "mcmv_faixa_1_2" | "mcmv_faixa_3" | "sbpe_balcao" | "locacao_fianca";
+      };
 
-    const renda = Number(b.rendaBrutaMensal) || 12500;
-    const valorImovel = Number(b.valorImovel) || 480000;
-    const modalidade = b.modalidade || "sbpe_balcao";
+      const renda = Number(b.rendaBrutaMensal) || 12500;
+      const valorImovel = Number(b.valorImovel) || 480000;
+      const modalidade = b.modalidade || "sbpe_balcao";
 
-    const margem30Pct = Math.round(renda * 0.3 * 100) / 100;
-    const taxaJurosAnual = modalidade === "mcmv_faixa_1_2" ? 4.75 : modalidade === "mcmv_faixa_3" ? 7.66 : 9.89;
-    const subsidioFgtsMcmv = modalidade === "mcmv_faixa_1_2" ? 35000 : modalidade === "mcmv_faixa_3" ? 12000 : 0;
-    const valorFinanciado = Math.round((valorImovel * 0.8 - subsidioFgtsMcmv) * 100) / 100;
-    const primeiraParcelaSac =
-      Math.round((valorFinanciado / 420 + valorFinanciado * (taxaJurosAnual / 100 / 12)) * 100) / 100;
-    const aprovado = primeiraParcelaSac <= margem30Pct * 1.15;
+      const margem30Pct = Math.round(renda * 0.3 * 100) / 100;
+      const taxaJurosAnual = modalidade === "mcmv_faixa_1_2" ? 4.75 : modalidade === "mcmv_faixa_3" ? 7.66 : 9.89;
+      const subsidioFgtsMcmv = modalidade === "mcmv_faixa_1_2" ? 35000 : modalidade === "mcmv_faixa_3" ? 12000 : 0;
+      const valorFinanciado = Math.round((valorImovel * 0.8 - subsidioFgtsMcmv) * 100) / 100;
+      const primeiraParcelaSac =
+        Math.round((valorFinanciado / 420 + valorFinanciado * (taxaJurosAnual / 100 / 12)) * 100) / 100;
+      const aprovado = primeiraParcelaSac <= margem30Pct * 1.15;
 
-    return reply.send({
-      ok: true,
-      analise: {
-        protocoloCorban: `CCA-CAIXA-${Date.now()}`,
-        proponente: b.nome || "Rodrigo Ribeiro Gonçalves",
-        cpf: b.cpf || "049.382.711-09",
-        scoreCalculado: aprovado ? 928 : 685,
-        faixaRisco: aprovado ? "AA (Risco Mínimo — Aprovação Automática)" : "B (Requer Composição de Renda)",
-        validacaoSerproDatavalid: "SITUAÇÃO REGULAR RFB • Biometria 99.6% Autêntica",
-        openFinanceRendaComprovada: `R$ ${renda.toLocaleString("pt-BR")} / mês (Média 12 meses Sicredi/BB)`,
-        scrBacenEndividamento: "11,4% da renda comprometida no SFN (Sem vencidos)",
-        simulacaoCaixa: {
-          modalidade,
-          valorImovel,
-          entradaMinima20Pct: Math.round(valorImovel * 0.2 * 100) / 100,
-          subsidioFgtsMcmv,
-          valorFinanciado,
-          taxaJurosAnualPct: taxaJurosAnual,
-          prazoMeses: 420,
-          primeiraParcelaSac,
-          margemMaxima30Pct: margem30Pct,
-          statusDeliberacao: aprovado
-            ? "CRÉDITO HABITACIONAL PRÉ-APROVADO NA ESTEIRA CORBAN CAIXA"
-            : "RECOMENDADO APORTE ADICIONAL DE FGTS OU COMPOSIÇÃO DE RENDA FAMILIAR",
+      return reply.send({
+        ok: true,
+        analise: {
+          protocoloCorban: `CCA-CAIXA-${Date.now()}`,
+          proponente: b.nome || "Rodrigo Ribeiro Gonçalves",
+          cpf: b.cpf || "049.382.711-09",
+          scoreCalculado: aprovado ? 928 : 685,
+          faixaRisco: aprovado ? "AA (Risco Mínimo — Aprovação Automática)" : "B (Requer Composição de Renda)",
+          validacaoSerproDatavalid: "SITUAÇÃO REGULAR RFB • Biometria 99.6% Autêntica",
+          openFinanceRendaComprovada: `R$ ${renda.toLocaleString("pt-BR")} / mês (Média 12 meses Sicredi/BB)`,
+          scrBacenEndividamento: "11,4% da renda comprometida no SFN (Sem vencidos)",
+          simulacaoCaixa: {
+            modalidade,
+            valorImovel,
+            entradaMinima20Pct: Math.round(valorImovel * 0.2 * 100) / 100,
+            subsidioFgtsMcmv,
+            valorFinanciado,
+            taxaJurosAnualPct: taxaJurosAnual,
+            prazoMeses: 420,
+            primeiraParcelaSac,
+            margemMaxima30Pct: margem30Pct,
+            statusDeliberacao: aprovado
+              ? "CRÉDITO HABITACIONAL PRÉ-APROVADO NA ESTEIRA CORBAN CAIXA"
+              : "RECOMENDADO APORTE ADICIONAL DE FGTS OU COMPOSIÇÃO DE RENDA FAMILIAR",
+          },
         },
-      },
-    });
-  });
+      });
+    },
+  );
 
   // -------------------------------------------------------------------------
   // 17. GESTÃO: API / Servidor MCP para Perguntar aos Dados com IA
@@ -1388,7 +1453,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     },
   ];
 
-  app.get("/api/gestao/mcp-dados-ia/catalogo", async (_req, reply) => {
+  app.get("/api/gestao/mcp-dados-ia/catalogo", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       servidorMcp: {
@@ -1402,7 +1468,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance) {
     });
   });
 
-  app.post("/api/gestao/mcp-dados-ia/perguntar", async (req, reply) => {
+  app.post("/api/gestao/mcp-dados-ia/perguntar", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const b = req.body as { pergunta?: string };
     const pergunta = (b.pergunta || "Qual o VGV vendido e o desempenho por bairro em Tangará da Serra?").trim();
     const pLower = pergunta.toLowerCase();

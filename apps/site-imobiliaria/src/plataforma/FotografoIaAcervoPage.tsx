@@ -1,6 +1,7 @@
 import { Camera, CheckCircle2, Image, Sparkles, Star, Wand2 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface FotoAcervo {
@@ -37,7 +38,9 @@ export const FotografoIaAcervoPage: React.FC = () => {
 
   const carregarAcervo = useCallback(async () => {
     try {
-      const r = await fetch("/api/imoveis/fotografo-ia/acervo");
+      const r = await fetch("/api/imoveis/fotografo-ia/acervo", {
+        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+      });
       const d = await r.json();
       if (d.ok) {
         setFotos(d.fotos || []);
@@ -57,7 +60,10 @@ export const FotografoIaAcervoPage: React.FC = () => {
     try {
       const r = await fetch("/api/imoveis/fotografo-ia/melhorar", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ imovelCodigo, ambiente, pipeline, definirComoCapa }),
       });
       const d = await r.json();

@@ -1,6 +1,7 @@
 import { BookOpen, Cpu, Lock, Search, Server, Shield, ShieldCheck, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface ModeloAberto {
@@ -92,10 +93,18 @@ export function GovernancaIaConhecimentoLgpd() {
   const carregarDados = useCallback(async () => {
     try {
       const [resMod, resDoc, resLgpd, resTrilha] = await Promise.all([
-        fetch("/api/ia/governanca/modelos-abertos"),
-        fetch("/api/ia/conhecimento/base-documentos"),
-        fetch("/api/compliance/lgpd/pedidos"),
-        fetch("/api/compliance/lgpd/trilha-auditoria"),
+        fetch("/api/ia/governanca/modelos-abertos", {
+          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+        }),
+        fetch("/api/ia/conhecimento/base-documentos", {
+          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+        }),
+        fetch("/api/compliance/lgpd/pedidos", {
+          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+        }),
+        fetch("/api/compliance/lgpd/trilha-auditoria", {
+          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+        }),
       ]);
 
       const [dMod, dDoc, dLgpd, dTrilha] = await Promise.all([
@@ -125,7 +134,10 @@ export function GovernancaIaConhecimentoLgpd() {
     try {
       const res = await fetch("/api/ia/governanca/inferencia", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ modeloId: modeloSelecionado, prompt: promptTeste }),
       });
       const data = await res.json();
@@ -148,7 +160,10 @@ export function GovernancaIaConhecimentoLgpd() {
     try {
       const res = await fetch("/api/ia/conhecimento/consultar-com-citacao", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ pergunta: perguntaConhecimento }),
       });
       const data = await res.json();
@@ -167,7 +182,10 @@ export function GovernancaIaConhecimentoLgpd() {
     try {
       const res = await fetch("/api/compliance/lgpd/pedidos/novo", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({
           titularNome,
           titularCpf,

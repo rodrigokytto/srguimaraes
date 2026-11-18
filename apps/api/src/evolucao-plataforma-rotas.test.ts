@@ -370,4 +370,32 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(dataPerg.toolMcpAcionada).toBe("consultar_inadimplencia_locacao");
     expect(dataPerg.sqlAuditadoReadOnly).toContain("SELECT");
   });
+
+  it("deve bloquear acesso sem sessão quando configurada sessaoEquipe e liberar com token válido", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app, {
+      sessaoEquipe: async (token) => (token === "Bearer token-valido" ? { usuario: "rodrigo" } : null),
+    });
+
+    // 1. Sem token -> 401
+    const resSemToken = await app.inject({
+      method: "GET",
+      url: "/api/imoveis/fotografo-ia/acervo",
+    });
+    expect(resSemToken.statusCode).toBe(401);
+
+    const resLgpdSemToken = await app.inject({
+      method: "GET",
+      url: "/api/compliance/lgpd/pedidos",
+    });
+    expect(resLgpdSemToken.statusCode).toBe(401);
+
+    // 2. Com token válido -> 200
+    const resComToken = await app.inject({
+      method: "GET",
+      url: "/api/imoveis/fotografo-ia/acervo",
+      headers: { authorization: "Bearer token-valido" },
+    });
+    expect(resComToken.statusCode).toBe(200);
+  });
 });

@@ -798,7 +798,7 @@ await registrarRotasPendenciasImobiliaria(app, {
     },
   ],
 });
-await registrarEvolucaoPlataformaRotas(app);
+await registrarEvolucaoPlataformaRotas(app, { sessaoEquipe: sessaoVigente });
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {

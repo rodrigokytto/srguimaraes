@@ -1,6 +1,7 @@
 import { Building2, CheckCircle2, CreditCard, Landmark, ShieldCheck, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
 
 interface BancoProducao {
@@ -71,7 +72,9 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
 
   const carregarPainel = useCallback(async () => {
     try {
-      const r = await fetch("/api/financeiro-credito/open-finance-conciliacao/painel");
+      const r = await fetch("/api/financeiro-credito/open-finance-conciliacao/painel", {
+        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+      });
       const d = await r.json();
       if (d.ok) {
         setBancos(d.bancosProducao || []);
@@ -92,7 +95,10 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
     try {
       const r = await fetch("/api/financeiro-credito/open-finance-conciliacao/conciliar-lote", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({
           banco: bancoSel,
           inquilino: inquilinoNome,
@@ -113,7 +119,10 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
     try {
       const r = await fetch("/api/financeiro-credito/open-finance-conciliacao/analisar-credito-corban", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({
           nome: propNome,
           cpf: propCpf,
