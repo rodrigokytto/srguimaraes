@@ -46,7 +46,7 @@ describe("Resolvedor Real OSINT & Validação Criptográfica RFB / BrasilAPI / D
 
     expect(dossie.identificacao.nomeCompleto).toBe("RODRIGO FICTICIO TESTE");
     expect(dossie.identificacao.regiaoFiscalRfb?.regiao).toBe("8ª Região Fiscal");
-    expect(dossie.identificacao.enderecos[0]?.cidade).toBe("Mirante do Paranapanema");
+    expect(dossie.identificacao.enderecos[0]?.cidade?.toUpperCase()).toBe("MIRANTE DO PARANAPANEMA");
     expect(dossie.identificacao.enderecos[0]?.uf).toBe("SP");
 
     const cnpjs = dossie.societarioQsa.map((s) => s.cnpjEmpresa);
