@@ -47,7 +47,7 @@ Simulação não contrata frete, cobra, despacha, consome uso de cupom ou compro
 
 ## Entrega e integração da base
 
-Catálogo anterior: commit `229b2d812c5f4097f8989b647865f2355720a315`. A base `cdf29bb` já estava integrada por merge local `4a0d4b1`. Durante os testes, main avançou para `a2d537a`; a integração final e os resultados após essa integração serão registrados abaixo antes da atualização do PR. CI remoto e aprovação humana permanecem necessários; sem self-merge ou deploy.
+Catálogo anterior: commit `229b2d812c5f4097f8989b647865f2355720a315`. A base `cdf29bb` já estava integrada por merge local `4a0d4b1`. Durante os testes, main avançou para `a2d537a`; a integração final e os resultados após essa integração estão registrados abaixo. CI remoto e aprovação humana permanecem necessários; sem self-merge ou deploy.
 
 ## Integração final de main e regressões corrigidas
 
@@ -79,3 +79,9 @@ Time: 3m24.643s
 ```
 
 `git diff --check` aprovado. Biome final dos cinco arquivos de código de integração: sem erros, dois avisos de `any` já existentes no estado de conversa trazido pela base. Os hooks de commit continuam habilitados. Esses resultados são locais; CI remoto e aprovação humana não são substituídos por eles.
+
+## Entrega remota confirmada
+
+Commit de correções/evidências `49c7cd087dba7b58827c8706ee99100c4bee8a4b` enviado normalmente à branch `feat/catalogo-itens-fiscal-20261118`, incluindo a implementação `005ccc5` e o merge da base. O [PR #252](https://github.com/rrodrigogon-byte/Imob_facil/pull/252) foi confirmado **aberto e não mesclado**, com título atualizado para `feat(erp): catálogo, cupons e fretes regionais completos` e descrição contendo ambos os escopos, fontes, limitações e saída final de validação. O acompanhamento de entrega é atualizado em commit exclusivamente documental.
+
+CI remoto e revisão/aprovação humana ainda são necessários. Não houve self-merge, aprovação do próprio PR, deploy, execução de workflow de publicação, alteração de infraestrutura/ambiente ou gravação em produção.
