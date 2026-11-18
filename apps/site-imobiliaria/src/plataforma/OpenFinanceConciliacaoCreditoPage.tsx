@@ -156,7 +156,7 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
             CREDENCIAIS BANCÁRIAS PRD ATIVAS • SERPRO DATAVALID • OPEN FINANCE BRASIL • CORBAN CAIXA
           </span>
         </div>
-        <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0 }}>
+        <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0, color: "#ffffff" }}>
           Conciliação Multi-Banco (Sicredi/BB/Sicoob/Asaas) & Crédito SERPRO / Open Finance / Corban
         </h1>
         <p style={{ color: "#d1fae5", marginTop: "6px", marginBottom: 0, fontSize: "14px" }}>

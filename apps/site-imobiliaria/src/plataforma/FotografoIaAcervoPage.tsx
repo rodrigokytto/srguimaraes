@@ -100,7 +100,7 @@ export const FotografoIaAcervoPage: React.FC = () => {
               IMOB_LEITOR_FOTOS = ATIVO • VISION HDR & VIRTUAL STAGING 3D
             </span>
           </div>
-          <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0 }}>
+          <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0, color: "#ffffff" }}>
             Agente Fotógrafo IA — Análise e Melhoria de Fotos do Acervo
           </h1>
           <p style={{ color: "#cbd5e1", marginTop: "6px", marginBottom: 0, fontSize: "14px" }}>

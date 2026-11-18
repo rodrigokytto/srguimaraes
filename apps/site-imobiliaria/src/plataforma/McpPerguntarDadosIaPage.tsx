@@ -100,7 +100,7 @@ export const McpPerguntarDadosIaPage: React.FC = () => {
             SERVIDOR MCP PÚBLICO/AUTENTICADO • JSON-RPC 2.0 • TEXT-TO-SQL READ-ONLY
           </span>
         </div>
-        <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0 }}>
+        <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0, color: "#ffffff" }}>
           API / Servidor MCP & Console “Pergunte aos Dados com IA”
         </h1>
         <p style={{ color: "#e0e7ff", marginTop: "6px", marginBottom: 0, fontSize: "14px" }}>

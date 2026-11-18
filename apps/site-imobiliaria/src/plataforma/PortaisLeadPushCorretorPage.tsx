@@ -140,7 +140,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
             VRSYNC BIDIRECIONAL • INGESTÃO AUTOMÁTICA NO FUNIL • WEB PUSH VAPID RFC 8030
           </span>
         </div>
-        <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0 }}>
+        <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0, color: "#ffffff" }}>
           Hub de Portais (Lead Automático no Funil) & App do Corretor com Web Push
         </h1>
         <p style={{ color: "#cbd5e1", marginTop: "6px", marginBottom: 0, fontSize: "14px" }}>
