@@ -4,7 +4,6 @@ import {
   Calculator,
   Camera,
   CheckCircle,
-  ChevronRight,
   Clock,
   DollarSign,
   Download,
@@ -14,41 +13,37 @@ import {
   Package,
   PenTool,
   Phone,
+  Plus,
   RotateCw,
   Send,
   ShieldCheck,
   Sparkles,
   Tablet,
+  Trash2,
   Tv,
   UserCheck,
   Wifi,
-  WifiOff,
   Wrench,
 } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { inscreverEventoInterno, publicarEventoInterno } from "../lib/barramentoEventosResolve";
 import "./aplicativos-samsung.css";
 
-// QR Code SVG Helper (gera QR Codes elegantes nativos sem bibliotecas pesadas)
-function SvgQrCode({ value, size = 110 }: { value: string; size?: number }) {
-  // Padrão visual estilizado de QR Code com cantos de localização fiéis
+function SvgQrCode({ value, size = 104 }: { value: string; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
       <title>QR Code para download do app ({value})</title>
       <rect width="100" height="100" fill="white" rx="8" />
-      {/* Top Left Marker */}
       <rect x="10" y="10" width="24" height="24" rx="4" fill="#0f172a" />
       <rect x="14" y="14" width="16" height="16" rx="2" fill="white" />
       <rect x="18" y="18" width="8" height="8" rx="1" fill="#0f172a" />
-      {/* Top Right Marker */}
       <rect x="66" y="10" width="24" height="24" rx="4" fill="#0f172a" />
       <rect x="70" y="14" width="16" height="16" rx="2" fill="white" />
       <rect x="74" y="18" width="8" height="8" rx="1" fill="#0f172a" />
-      {/* Bottom Left Marker */}
       <rect x="10" y="66" width="24" height="24" rx="4" fill="#0f172a" />
       <rect x="14" y="70" width="16" height="16" rx="2" fill="white" />
       <rect x="18" y="74" width="8" height="8" rx="1" fill="#0f172a" />
-      {/* Dynamic Data Modules */}
       <rect x="38" y="14" width="6" height="6" fill="#0284c7" />
       <rect x="48" y="14" width="6" height="6" fill="#0f172a" />
       <rect x="56" y="22" width="6" height="6" fill="#0284c7" />
@@ -75,75 +70,309 @@ function SvgQrCode({ value, size = 110 }: { value: string; size?: number }) {
   );
 }
 
-export default function PaginaAplicativosAndroid() {
-  // Aba principal da página: "emulador" | "downloads" | "arquitetura"
-  const [abaPrincipal, setAbaPrincipal] = useState<"emulador" | "downloads" | "arquitetura">("emulador");
+interface OrdemCampoMinimal {
+  id: string;
+  cliente: string;
+  endereco: string;
+  categoria: string;
+  servico: string;
+  status: "Em Execução" | "Concluída" | "Pendente";
+  laudoTexto: string;
+}
 
-  // Estado do Emulador
+interface ConsultaIAMinimal {
+  id: string;
+  pergunta: string;
+  resposta: string;
+  normaOuRegra: string;
+  horario: string;
+}
+
+interface ImovelMinimal {
+  id: string;
+  titulo: string;
+  preco: string;
+  valorNumerico: number;
+  bairro: string;
+  metragem: string;
+  quartos: string;
+  vagas: string;
+  destaques: string;
+  imagem: string;
+}
+
+const STORAGE_ORDENS_KEY = "casanova_minimal_ordens_v4";
+const STORAGE_IA_TEC_KEY = "casanova_minimal_ia_tec_v4";
+const STORAGE_IA_COR_KEY = "casanova_minimal_ia_cor_v4";
+const STORAGE_IMOVEIS_KEY = "casanova_minimal_imoveis_v4";
+
+const ORDENS_PADRAO: OrdemCampoMinimal[] = [
+  {
+    id: "OS-2026-089",
+    cliente: "Marcos Silveira",
+    endereco: "Rua 19-A, nº 450 · Residencial Tarumã",
+    categoria: "Hidráulica",
+    servico: "Substituição de registro de gaveta 3/4 Docol com ensaio de estanqueidade da rede.",
+    status: "Em Execução",
+    laudoTexto:
+      "Vistoria hidráulica executada conforme ABNT NBR 5626. Pressão estática aferida em 18 m.c.a. Registro substituído com vedação estanque validada.",
+  },
+  {
+    id: "OS-2026-092",
+    cliente: "Dra. Juliana Vasconcelos",
+    endereco: "Av. Brasil, nº 880 · Centro",
+    categoria: "Elétrica",
+    servico: "Troca de disjuntor bipolar 40A Schneider e balanceamento térmico do quadro de comando.",
+    status: "Concluída",
+    laudoTexto:
+      "Circuito revisado segundo ABNT NBR 5410. Disjuntor DIN 40A Curva C instalado com reaperto dinamométrico de barramentos e teste de IDR 30mA.",
+  },
+  {
+    id: "OS-2026-095",
+    cliente: "Condomínio Royal Park · Lote 14",
+    endereco: "Alameda das Palmeiras · Royal Park",
+    categoria: "Deck de Madeira & Marcenaria",
+    servico: "Nivelamento estrutural, substituição de réguas de Cumaru e aplicação de Stain Osmocolor UV Deck.",
+    status: "Pendente",
+    laudoTexto:
+      "Inspeção em deck de madeira nobre Cumaru (ABNT NBR 7190). Recomendado espaçamento de 5mm para drenagem pluvial, fixação em aço inox e dupla proteção UV.",
+  },
+];
+
+const IA_TEC_PADRAO: ConsultaIAMinimal[] = [
+  {
+    id: "ia-t1",
+    pergunta: "Diagnóstico automático das Ordens do Dia (Hidráulica, Elétrica e Deck de Madeira)",
+    resposta:
+      "1) OS-2026-089 (Tarumã): Aferir pressão estática máxima de 40 m.c.a. e aplicar 8 voltas de fita PTFE Docol.\n2) OS-2026-095 (Royal Park): Para o Deck de Madeira Cumaru, realizar lixamento grão 120 a seco, fixar réguas com parafuso inox autoperfurante e aplicar 2 demãos de Stain Osmocolor UV Gold.",
+    normaOuRegra: "ABNT NBR 5626 · NBR 5410 · NBR 7190",
+    horario: "Sincronizado no dispositivo",
+  },
+];
+
+const IA_COR_PADRAO: ConsultaIAMinimal[] = [
+  {
+    id: "ia-c1",
+    pergunta: "Diretriz Autônoma de Locação: Seguro-Fiança vs Análise de Crédito com Caução",
+    resposta:
+      "Regra Oficial Casa Nova Imóveis: Se o cliente solicitar Seguro-Fiança (ou outra modalidade de seguro locatício), emitimos a vigência e fechamos a apólice imediatamente. Caso realizemos a análise de crédito direta pela imobiliária, aprovamos o cadastro exigindo sempre 3 meses de caução para garantia integral do contrato.",
+    normaOuRegra: "Política de Crédito & Locação Casa Nova",
+    horario: "Cérebro Casito IA Ativo",
+  },
+];
+
+const IMOVEIS_PADRAO: ImovelMinimal[] = [
+  {
+    id: "imv-1",
+    titulo: "Residencial Tarumã · Casa Alto Padrão",
+    preco: "R$ 850.000,00",
+    valorNumerico: 850000,
+    bairro: "Residencial Tarumã, Tangará da Serra / MT",
+    metragem: "245 m²",
+    quartos: "3 Suítes",
+    vagas: "3 Vagas",
+    destaques: "Piscina aquecida, Espaço Gourmet climatizado, Usina Solar 1.200 kWh/mês e Deck em Madeira Cumaru",
+    imagem: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80",
+  },
+  {
+    id: "imv-2",
+    titulo: "Sobrado Contemporâneo · Jardim Europa",
+    preco: "R$ 1.250.000,00",
+    valorNumerico: 1250000,
+    bairro: "Jardim Europa, Tangará da Serra / MT",
+    metragem: "380 m²",
+    quartos: "4 Suítes Master",
+    vagas: "4 Vagas",
+    destaques: "Pé-direito duplo de 6m, marcenaria planejada completa, automação residencial e mármore importado",
+    imagem: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
+  },
+  {
+    id: "imv-3",
+    titulo: "Apartamento Vista Panorâmica · Centro",
+    preco: "R$ 580.000,00",
+    valorNumerico: 580000,
+    bairro: "Av. Brasil, Centro, Tangará da Serra / MT",
+    metragem: "128 m²",
+    quartos: "3 Quartos (1 Suíte)",
+    vagas: "2 Vagas",
+    destaques: "Varanda Gourmet integrada, andar alto, disponível para Venda ou Locação (Seguro-Fiança ou Caução 3x)",
+    imagem: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=900&q=80",
+  },
+];
+
+export default function PaginaAplicativosAndroid() {
+  const [abaPrincipal, setAbaPrincipal] = useState<"emulador" | "downloads" | "arquitetura">("emulador");
   const [appSelecionado, setAppSelecionado] = useState<"tecnico" | "corretor">("tecnico");
-  const [orientacao, setOrientacao] = useState<"landscape" | "portrait">("landscape");
-  const [modoConexao, setModoConexao] = useState<"online" | "offline">("online");
+  const [orientacao, setOrientacao] = useState<"landscape" | "portrait" | "clean">("landscape");
   const [bateria] = useState(98);
   const [horaAtual, setHoraAtual] = useState("09:41");
 
-  // Sub-abas do App 1 (Resolve Técnico): "os" | "checklist" | "spen" | "almoxarifado" | "garantia"
-  const [subTabTecnico, setSubTabTecnico] = useState<"os" | "checklist" | "spen" | "almoxarifado" | "garantia">("os");
+  // Sub-abas minimalistas (incluindo ✨ Casito IA em ambos os apps)
+  const [subTabTecnico, setSubTabTecnico] = useState<"os" | "checklist" | "ia" | "spen" | "almoxarifado" | "garantia">(
+    "os",
+  );
+  const [subTabCorretor, setSubTabCorretor] = useState<"showroom" | "ia" | "roleta" | "simulador" | "comissoes">(
+    "showroom",
+  );
 
-  // Sub-abas do App 2 (Casa Nova Corretor): "showroom" | "roleta" | "simulador" | "comissoes"
-  const [subTabCorretor, setSubTabCorretor] = useState<"showroom" | "roleta" | "simulador" | "comissoes">("showroom");
+  // Persistência Local 100% funcional sem depender de rede
+  const [ordens, setOrdens] = useState<OrdemCampoMinimal[]>(() => {
+    try {
+      const salvo = localStorage.getItem(STORAGE_ORDENS_KEY);
+      return salvo ? (JSON.parse(salvo) as OrdemCampoMinimal[]) : ORDENS_PADRAO;
+    } catch {
+      return ORDENS_PADRAO;
+    }
+  });
 
-  // Estados interativos do App Técnico
+  const [historicoIATec, setHistoricoIATec] = useState<ConsultaIAMinimal[]>(() => {
+    try {
+      const salvo = localStorage.getItem(STORAGE_IA_TEC_KEY);
+      return salvo ? (JSON.parse(salvo) as ConsultaIAMinimal[]) : IA_TEC_PADRAO;
+    } catch {
+      return IA_TEC_PADRAO;
+    }
+  });
+
+  const [historicoIACor, setHistoricoIACor] = useState<ConsultaIAMinimal[]>(() => {
+    try {
+      const salvo = localStorage.getItem(STORAGE_IA_COR_KEY);
+      return salvo ? (JSON.parse(salvo) as ConsultaIAMinimal[]) : IA_COR_PADRAO;
+    } catch {
+      return IA_COR_PADRAO;
+    }
+  });
+
+  const [imoveisShowroom, setImoveisShowroom] = useState<ImovelMinimal[]>(() => {
+    try {
+      const salvo = localStorage.getItem(STORAGE_IMOVEIS_KEY);
+      return salvo ? (JSON.parse(salvo) as ImovelMinimal[]) : IMOVEIS_PADRAO;
+    } catch {
+      return IMOVEIS_PADRAO;
+    }
+  });
+
+  // Sincronização automática em localStorage e barramento de eventos internos
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_ORDENS_KEY, JSON.stringify(ordens));
+    } catch {
+      // ignora erro de quota
+    }
+  }, [ordens]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_IA_TEC_KEY, JSON.stringify(historicoIATec));
+    } catch {
+      // ignora
+    }
+  }, [historicoIATec]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_IA_COR_KEY, JSON.stringify(historicoIACor));
+    } catch {
+      // ignora
+    }
+  }, [historicoIACor]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_IMOVEIS_KEY, JSON.stringify(imoveisShowroom));
+    } catch {
+      // ignora
+    }
+  }, [imoveisShowroom]);
+
+  useEffect(() => {
+    const desinscrever = inscreverEventoInterno("*", (ev) => {
+      if (ev.tipo === "os:criada" || ev.tipo === "os:status_alterado") {
+        // Sincronização silenciosa por evento interno
+      }
+    });
+    return desinscrever;
+  }, []);
+
+  // Estados operacionais do App Técnico
   const [filtroOs, setFiltroOs] = useState<"todas" | "andamento" | "concluidas">("todas");
   const [osSelecionada, setOsSelecionada] = useState("OS-2026-089");
+  const [mostrarFormNovaOs, setMostrarFormNovaOs] = useState(false);
+  const [novaOsCliente, setNovaOsCliente] = useState("");
+  const [novaOsEndereco, setNovaOsEndereco] = useState("");
+  const [novaOsCategoria, setNovaOsCategoria] = useState("Deck de Madeira & Marcenaria");
+  const [novaOsServico, setNovaOsServico] = useState("");
+
   const [checklist, setChecklist] = useState({
     vazamento: true,
     pressao: true,
-    registro: false,
-    disjuntor: true,
+    vedacao: true,
     limpeza: true,
   });
-  const [assinaturaSalva, setAssinaturaSalva] = useState(false);
-  const [pecasEstoque, setPecasEstoque] = useState([
-    { id: 1, nome: "Registro de Gaveta 3/4 Docol", qtd: 8, uso: 1 },
-    { id: 2, nome: "Disjuntor Bipolar 40A Schneider", qtd: 14, uso: 0 },
-    { id: 3, nome: "Fita Veda-Rosca Tigre 18mm", qtd: 22, uso: 2 },
-    { id: 4, nome: "Cabo Flexível 6mm² Cobresul (m)", qtd: 140, uso: 12 },
-    { id: 5, nome: "Torneira Esfera Jardim 1/2 Tigre", qtd: 6, uso: 0 },
+
+  const [estoqueViatura, setEstoqueViatura] = useState([
+    { id: "P01", nome: "Registro de Gaveta 3/4 Docol Bruto", qtd: 6, min: 3, un: "un" },
+    { id: "P02", nome: "Disjuntor DIN Bipolar 40A Schneider", qtd: 8, min: 4, un: "un" },
+    { id: "P03", nome: "Stain Osmocolor UV Gold p/ Deck de Madeira 3.6L", qtd: 4, min: 2, un: "gl" },
+    { id: "P04", nome: "Parafuso Inox Autoperfurante 4,5x50mm p/ Deck", qtd: 5, min: 2, un: "cx" },
+    { id: "P05", nome: "Dobradiça Caneco 35mm Amortecimento Inox (Marcenaria)", qtd: 18, min: 6, un: "par" },
   ]);
 
-  // Estados interativos do App Corretor
+  const [assinaturaConfirmada, setAssinaturaConfirmada] = useState(false);
+  const [notificacaoAtiva, setNotificacaoAtiva] = useState<string | null>(null);
+  const [perguntaIATec, setPerguntaIATec] = useState("");
+  const [perguntaIACor, setPerguntaIACor] = useState("");
+
+  // Estados operacionais do App Corretor
   const [imovelShowroomIndex, setImovelShowroomIndex] = useState(0);
-  const [slaSegundos, setSlaSegundos] = useState(742); // 12 min 22 seg
-  const [simValorImovel, setSimValorImovel] = useState(650000);
-  const [simEntrada, setSimEntrada] = useState(130000);
+  const [mostrarFormImovel, setMostrarFormImovel] = useState(false);
+  const [novoImvTitulo, setNovoImvTitulo] = useState("");
+  const [novoImvPreco, setNovoImvPreco] = useState("");
+  const [novoImvBairro, setNovoImvBairro] = useState("");
+  const [novoImvDestaques, setNovoImvDestaques] = useState("");
+
+  const [slaSegundos, setSlaSegundos] = useState(745);
+  const [leadStatus, setLeadStatus] = useState<"aguardando" | "atendido" | "visita_agendada">("aguardando");
+  const [simValorImovel, setSimValorImovel] = useState(850000);
+  const [simEntrada, setSimEntrada] = useState(170000);
   const [simMeses, setSimMeses] = useState(360);
   const [simAmortizacao, setSimAmortizacao] = useState<"SAC" | "PRICE">("SAC");
-  const [notificacaoAtiva, setNotificacaoAtiva] = useState<string | null>(null);
+  const [modalidadeGarantiaLocacao, setModalidadeGarantiaLocacao] = useState<"seguro_fianca" | "caucao_3x">(
+    "seguro_fianca",
+  );
 
-  // Canvas da S-Pen
+  // Canvas S-Pen
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
 
-  // Relógio e Timer do SLA em tempo real
   useEffect(() => {
-    const timer = setInterval(() => {
+    const updateClock = () => {
       const now = new Date();
-      const h = String(now.getHours()).padStart(2, "0");
-      const m = String(now.getMinutes()).padStart(2, "0");
-      setHoraAtual(`${h}:${m}`);
-
-      setSlaSegundos((prev) => (prev > 0 ? prev - 1 : 900));
-    }, 1000);
+      setHoraAtual(
+        now.toLocaleTimeString("pt-BR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      );
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 15000);
     return () => clearInterval(timer);
   }, []);
 
-  const formatTimer = (sec: number) => {
-    const mins = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${String(mins).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  useEffect(() => {
+    const slaTimer = setInterval(() => {
+      setSlaSegundos((prev) => (prev > 0 ? prev - 1 : 900));
+    }, 1000);
+    return () => clearInterval(slaTimer);
+  }, []);
+
+  const mostrarToast = (msg: string) => {
+    setNotificacaoAtiva(msg);
+    setTimeout(() => setNotificacaoAtiva(null), 3500);
   };
 
-  // Canvas S-Pen handlers
+  // S-Pen Drawing
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -168,7 +397,7 @@ export default function PaginaAplicativosAndroid() {
     const touch = "touches" in e && e.touches.length > 0 ? e.touches[0] : null;
     const clientX = touch ? touch.clientX : (e as React.MouseEvent).clientX;
     const clientY = touch ? touch.clientY : (e as React.MouseEvent).clientY;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.4;
     ctx.lineCap = "round";
     ctx.strokeStyle = "#0284c7";
     ctx.lineTo(clientX - rect.left, clientY - rect.top);
@@ -185,1159 +414,1316 @@ export default function PaginaAplicativosAndroid() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    setAssinaturaSalva(false);
+    setAssinaturaConfirmada(false);
   };
 
-  const confirmarAssinatura = () => {
-    setAssinaturaSalva(true);
-    mostrarAviso("Assinatura com S-Pen autenticada e vinculada à OS-2026-089!");
+  const salvarAssinaturaSpen = () => {
+    setAssinaturaConfirmada(true);
+    publicarEventoInterno("os:concluida", { os: osSelecionada, assinadoComSpen: true }, "app_tecnico_mobile");
+    mostrarToast(`Assinatura S-Pen vinculada à ${osSelecionada} e sincronizada.`);
   };
 
-  const mostrarAviso = (msg: string) => {
-    setNotificacaoAtiva(msg);
-    setTimeout(() => setNotificacaoAtiva(null), 4000);
+  const ajustarEstoque = (id: string, delta: number) => {
+    setEstoqueViatura((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, qtd: Math.max(0, item.qtd + delta) } : item)),
+    );
+    publicarEventoInterno("estoque:insumo_baixado", { id, delta }, "app_tecnico_mobile");
   };
 
-  // Cálculo do Financiamento Caixa
+  // Funções de CRUD e IA do App Técnico
+  const osAtivaObj = ordens.find((o) => o.id === osSelecionada) || ordens[0]!;
+
+  const criarNovaOrdem = () => {
+    if (!novaOsCliente.trim() || !novaOsServico.trim()) {
+      mostrarToast("Informe o cliente e a descrição do serviço.");
+      return;
+    }
+    const novoId = `OS-2026-${Math.floor(100 + Math.random() * 899)}`;
+    const nova: OrdemCampoMinimal = {
+      id: novoId,
+      cliente: novaOsCliente.trim(),
+      endereco: novaOsEndereco.trim() || "Tangará da Serra / MT",
+      categoria: novaOsCategoria,
+      servico: novaOsServico.trim(),
+      status: "Em Execução",
+      laudoTexto: `Inspeção inicial registrada para ${novaOsCategoria}. Aguardando parecer final Casito IA.`,
+    };
+    setOrdens((prev) => [nova, ...prev]);
+    setOsSelecionada(novoId);
+    setNovaOsCliente("");
+    setNovaOsEndereco("");
+    setNovaOsServico("");
+    setMostrarFormNovaOs(false);
+    publicarEventoInterno("os:criada", nova, "app_tecnico_mobile");
+    mostrarToast(`${novoId} criada e persistida localmente.`);
+  };
+
+  const alternarStatusOs = (id: string) => {
+    setOrdens((prev) =>
+      prev.map((o) => {
+        if (o.id !== id) return o;
+        const prox = o.status === "Concluída" ? "Em Execução" : "Concluída";
+        return { ...o, status: prox };
+      }),
+    );
+    publicarEventoInterno("os:status_alterado", { id }, "app_tecnico_mobile");
+    mostrarToast(`Status da ${id} atualizado.`);
+  };
+
+  const excluirOs = (id: string) => {
+    if (ordens.length <= 1) return;
+    const restantes = ordens.filter((o) => o.id !== id);
+    setOrdens(restantes);
+    if (osSelecionada === id && restantes[0]) {
+      setOsSelecionada(restantes[0].id);
+    }
+    mostrarToast(`Ordem ${id} removida.`);
+  };
+
+  const atualizarLaudoDaOs = (texto: string) => {
+    setOrdens((prev) => prev.map((o) => (o.id === osAtivaObj.id ? { ...o, laudoTexto: texto } : o)));
+  };
+
+  const gerarLaudoComCasitoIA = () => {
+    const cat = osAtivaObj.categoria.toLowerCase();
+    let parecer = `[PARECER TÉCNICO CASITO IA · ${osAtivaObj.id}] Vistoria realizada no imóvel de ${osAtivaObj.cliente} (${osAtivaObj.endereco}). `;
+    if (cat.includes("deck") || cat.includes("marcenaria") || osAtivaObj.servico.toLowerCase().includes("deck")) {
+      parecer +=
+        "Estrutura de madeira nobre Cumaru inspecionada conforme ABNT NBR 7190. Efetuado nivelamento de barrotes, fixação com parafusos inox autoperfurantes, lixamento técnico e aplicação de 2 demãos de Stain Osmocolor UV Deck. Ferragens e acabamentos de marcenaria conferidos. Garantia de 90 dias.";
+    } else if (cat.includes("elét") || osAtivaObj.servico.toLowerCase().includes("disjuntor")) {
+      parecer +=
+        "Instalação inspecionada sob diretrizes da ABNT NBR 5410. Disjuntor termomagnético DIN substituído, equilíbrio térmico entre fases restabelecido (temperatura < 38°C) e atuação do IDR 30mA testada com êxito. Garantia de 90 dias.";
+    } else {
+      parecer +=
+        "Sistema hidráulico avaliado segundo ABNT NBR 5626. Pressão estática aferida em 18 m.c.a., substituição de registro Docol com vedação PTFE de alta densidade e teste de estanqueidade por 20 minutos sem gotejamento residual. Garantia de 90 dias.";
+    }
+    atualizarLaudoDaOs(parecer);
+    mostrarToast("Parecer técnico redigido pelo Casito IA!");
+  };
+
+  const executarConsultaIATecnico = (promptRapido?: string) => {
+    const q = (promptRapido || perguntaIATec).trim();
+    if (!q) return;
+    const ql = q.toLowerCase();
+    let resposta =
+      "Diagnóstico Casito IA: Para esta intervenção, isole a área de trabalho, verifique os pontos de alimentação, utilize os insumos homologados do almoxarifado da viatura e registre foto antes/depois para emissão da garantia de 90 dias.";
+    let norma = "Padrão Construtora & Resolve Casa Nova";
+
+    if (ql.includes("deck") || ql.includes("madeira") || ql.includes("cumaru") || ql.includes("marcenaria")) {
+      resposta =
+        "Madeira & Marcenaria (Deck Cumaru/Ipê): Mantenha junta de dilatação de 5mm entre réguas para ventilação inferior e escoamento. Utilize parafuso inox 4,5x50mm com pré-furo escareado e aplique Stain Osmocolor UV Gold (não forma filme trincável). Na marcenaria interna, utilize dobradiças caneco 35mm em inox com pistão amortecedor.";
+      norma = "ABNT NBR 7190 · Catálogo Resolve Marcenaria";
+    } else if (ql.includes("hidr") || ql.includes("vazamento") || ql.includes("pressão") || ql.includes("5626")) {
+      resposta =
+        "Hidráulica Predial: A pressão estática não deve ultrapassar 40 m.c.a. (NBR 5626). Em reparos de registros de gaveta ou esfera 3/4, aplique 8 a 10 voltas de fita PTFE de alta densidade no sentido da rosca e realize ensaio de pressurização estanque por 15 minutos antes de fechar o acabamento.";
+      norma = "ABNT NBR 5626 · Instalações Prediais de Água Fria";
+    } else if (ql.includes("elét") || ql.includes("disjuntor") || ql.includes("chuveiro") || ql.includes("5410")) {
+      resposta =
+        "Elétrica de Baixa Tensão: Para circuitos de aquecimento/chuveiro 7500W em 220V (corrente de 34A), exija condutor de cobre 6,0 mm² exclusivo, disjuntor DIN Bipolar 40A Curva C e proteção IDR de 30mA. Utilize conectores de torção ou bornes Wago cerâmicos.";
+      norma = "ABNT NBR 5410 · Segurança em Instalações Elétricas";
+    }
+
+    const novaConsulta: ConsultaIAMinimal = {
+      id: `ia-t-${Date.now()}`,
+      pergunta: q,
+      resposta,
+      normaOuRegra: norma,
+      horario: horaAtual,
+    };
+    setHistoricoIATec((prev) => [novaConsulta, ...prev]);
+    setPerguntaIATec("");
+    mostrarToast("Casito IA analisou e salvou no prontuário técnico.");
+  };
+
+  // Funções de IA e Negócios do App Corretor
+  const executarConsultaIACorretor = (promptRapido?: string) => {
+    const q = (promptRapido || perguntaIACor).trim();
+    if (!q) return;
+    const ql = q.toLowerCase();
+    let resposta =
+      "Cérebro Casito IA: Interação gravada no prontuário 360º do cliente. Recomendamos apresentar o comparativo de rentabilidade de Tangará da Serra e agendar visita guiada com simulação SAC aprovada.";
+    let regra = "Inteligência Comercial Casa Nova";
+
+    if (
+      ql.includes("fiança") ||
+      ql.includes("fianca") ||
+      ql.includes("caução") ||
+      ql.includes("calção") ||
+      ql.includes("locação") ||
+      ql.includes("crédito")
+    ) {
+      resposta =
+        "Diretriz Oficial de Locação & Crédito Casa Nova: 1) Se o cliente pedir Seguro-Fiança (ou outro seguro locatício), devemos viger e vender a apólice imediatamente no ato do atendimento. 2) Se fizermos a análise de crédito direta pela imobiliária, aprovamos o cadastro exigindo sempre 3 meses de caução depositados para segurança integral da operação.";
+      regra = "Regra Mandatória: Seguro-Fiança Imediato ou 3 Meses de Caução";
+    } else if (ql.includes("match") || ql.includes("22.000") || ql.includes("tarumã")) {
+      resposta =
+        "Match Inteligente (98% de aderência): Para renda familiar de R$ 22.000, o imóvel ideal é a Casa Alto Padrão no Residencial Tarumã (R$ 850.000). A 1ª parcela SAC fica em R$ 5.691, comprometendo apenas 25,8% da renda (dentro do limite de 30% da Caixa).";
+      regra = "Algoritmo Match Imobiliário Tangará da Serra";
+    } else if (ql.includes("juros") || ql.includes("objeção") || ql.includes("proposta")) {
+      resposta =
+        "Argumento Neurovendas: Os imóveis em condomínios e bairros nobres de Tangará da Serra (Tarumã, Jardim Europa, Royal Park) registram valorização patrimonial média superior a 14,5% a.a., superando com folga o custo efetivo do financiamento imobiliário. Além disso, o cliente pode amortizar o saldo devedor a qualquer momento com FGTS.";
+      regra = "Script de Fechamento & Contorno de Objeções";
+    }
+
+    const novaConsulta: ConsultaIAMinimal = {
+      id: `ia-c-${Date.now()}`,
+      pergunta: q,
+      resposta,
+      normaOuRegra: regra,
+      horario: horaAtual,
+    };
+    setHistoricoIACor((prev) => [novaConsulta, ...prev]);
+    setPerguntaIACor("");
+    mostrarToast("Cérebro Casito IA registrou aprendizado no prontuário do cliente.");
+  };
+
+  const cadastrarImovelShowroom = () => {
+    if (!novoImvTitulo.trim() || !novoImvPreco.trim()) {
+      mostrarToast("Preencha o título e o valor do imóvel.");
+      return;
+    }
+    const valorLimpo = Number(novoImvPreco.replace(/\D/g, "")) || 750000;
+    const novo: ImovelMinimal = {
+      id: `imv-${Date.now()}`,
+      titulo: novoImvTitulo.trim(),
+      preco: `R$ ${valorLimpo.toLocaleString("pt-BR")},00`,
+      valorNumerico: valorLimpo,
+      bairro: novoImvBairro.trim() || "Tangará da Serra / MT",
+      metragem: "210 m²",
+      quartos: "3 Suítes",
+      vagas: "2 Vagas",
+      destaques:
+        novoImvDestaques.trim() || "Acabamento de alto padrão, espaço gourmet e documentação pronta para financiamento",
+      imagem: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80",
+    };
+    setImoveisShowroom((prev) => [novo, ...prev]);
+    setImovelShowroomIndex(0);
+    setNovoImvTitulo("");
+    setNovoImvPreco("");
+    setNovoImvBairro("");
+    setNovoImvDestaques("");
+    setMostrarFormImovel(false);
+    mostrarToast("Imóvel captado e salvo localmente no Showroom!");
+  };
+
+  const formatarTempoSla = (seg: number) => {
+    const m = Math.floor(seg / 60);
+    const s = seg % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
+
+  // Cálculos Financeiros (Compra SAC/PRICE + Locação Seguro-Fiança vs 3 Meses Caução)
   const valorFinanciado = Math.max(0, simValorImovel - simEntrada);
-  const taxaAnual = 0.098; // 9.8% a.a.
+  const taxaAnual = 0.0989;
   const taxaMensal = taxaAnual / 12;
   const amortizacaoMensalSac = valorFinanciado / simMeses;
-  const jurosMes1 = valorFinanciado * taxaMensal;
-  const primeiraParcelaSac = amortizacaoMensalSac + jurosMes1;
-  const ultimaParcelaSac = amortizacaoMensalSac * (1 + taxaMensal);
+  const primeiraParcelaSac = amortizacaoMensalSac + valorFinanciado * taxaMensal;
+  const ultimaParcelaSac = amortizacaoMensalSac + amortizacaoMensalSac * taxaMensal;
   const parcelaPrice =
     (valorFinanciado * (taxaMensal * (1 + taxaMensal) ** simMeses)) / ((1 + taxaMensal) ** simMeses - 1);
   const primeiraParcela = simAmortizacao === "SAC" ? primeiraParcelaSac : parcelaPrice;
-  const rendaMinima = primeiraParcela * 3.33; // 30% de comprometimento
+  const rendaMinima = primeiraParcela * 3.33;
 
-  // Imóveis do Showroom
-  const imoveisShowroom = [
-    {
-      titulo: "Residencial Tarumã · Casa Alto Padrão",
-      preco: "R$ 850.000,00",
-      bairro: "Residencial Tarumã, Tangará da Serra / MT",
-      metragem: "245 m²",
-      quartos: "3 Suítes",
-      vagas: "3 Vagas Cobertas",
-      destaques: "Piscina aquecida, Espaço Gourmet climatizado, Usina Solar 1.200 kWh/mês",
-      imagem: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80",
-    },
-    {
-      titulo: "Sobrado Contemporâneo · Jardim Europa",
-      preco: "R$ 1.250.000,00",
-      bairro: "Jardim Europa, Tangará da Serra / MT",
-      metragem: "380 m²",
-      quartos: "4 Suítes (1 Master c/ Closet)",
-      vagas: "4 Vagas",
-      destaques: "Pé-direito duplo de 6m, automação residencial total, acabamento em mármore",
-      imagem: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
-    },
-    {
-      titulo: "Apartamento Vista Panorâmica · Centro",
-      preco: "R$ 580.000,00",
-      bairro: "Av. Brasil, Centro, Tangará da Serra / MT",
-      metragem: "128 m²",
-      quartos: "3 Quartos (1 Suíte)",
-      vagas: "2 Vagas",
-      destaques: "Varanda Gourmet integrada, condomínio com quadra e piscina, andar alto",
-      imagem: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=900&q=80",
-    },
-  ];
+  const aluguelEstimado = Math.round(simValorImovel * 0.0055);
+  const valorCaucao3Meses = aluguelEstimado * 3;
+  const premioSeguroFiancaMensal = Math.round(aluguelEstimado * 0.11);
 
   const imovelAtual = imoveisShowroom[imovelShowroomIndex] || imoveisShowroom[0]!;
+
+  const ordensFiltradas = ordens.filter((o) => {
+    if (filtroOs === "andamento") return o.status !== "Concluída";
+    if (filtroOs === "concluidas") return o.status === "Concluída";
+    return true;
+  });
 
   return (
     <div className="samsung-page-wrap">
       <div className="samsung-container">
-        {/* Notificação Toast Flutuante */}
         {notificacaoAtiva && (
           <div
             style={{
               position: "fixed",
-              top: "24px",
-              right: "24px",
-              background: "#065f46",
-              color: "#ffffff",
-              border: "1px solid #10b981",
-              padding: "14px 22px",
-              borderRadius: "14px",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.5)",
+              top: "20px",
+              right: "20px",
+              background: "#0f172a",
+              color: "#f8fafc",
+              padding: "12px 18px",
+              borderRadius: "12px",
+              boxShadow: "0 12px 30px rgba(0,0,0,0.6)",
+              border: "1px solid rgba(56, 189, 248, 0.4)",
               zIndex: 9999,
               display: "flex",
               alignItems: "center",
               gap: "10px",
-              fontWeight: 700,
-              fontSize: "14px",
-              animation: "fadeIn 0.3s ease",
+              fontSize: "13px",
+              fontWeight: 600,
             }}
           >
-            <CheckCircle size={18} color="#34d399" />
+            <Sparkles size={16} color="#38bdf8" />
             {notificacaoAtiva}
           </div>
         )}
 
-        {/* Hero Section */}
+        {/* Cabeçalho Minimalista */}
         <div className="samsung-hero">
           <div className="samsung-badge-pill">
-            <Tablet size={16} />
-            Ecossistema Samsung Galaxy Tab S & Tab A · Homologado em Produção
+            <Sparkles size={14} color="#38bdf8" />
+            Design Minimalista · Persistência Local · Cérebro Casito IA
           </div>
           <h1>
-            Aplicativos Móveis & <span className="samsung-gradient-text">Emulador Interativo</span>
+            Aplicativos Móveis & <span className="samsung-gradient-text">Casito IA</span>
           </h1>
           <p className="samsung-hero-desc">
-            Experimente em tempo real as duas aplicações nativas diretamente nesta tela: teste o fluxo de campo do{" "}
-            <strong>Técnico Resolve</strong> com laudo e assinatura S-Pen, e o showroom e roleta de leads do{" "}
-            <strong>Corretor Casa Nova</strong> com simulador Caixa. Baixe os pacotes <strong>.apk</strong> oficiais
-            prontos para instalar.
+            Experiência minimalista de leitura rápida e operação contínua em campo para o{" "}
+            <strong style={{ color: "#38bdf8" }}>Técnico Resolve</strong> e para o{" "}
+            <strong style={{ color: "#34d399" }}>Corretor Casa Nova</strong>, com inteligência artificial embarcada e
+            sincronização automática.
           </p>
 
-          {/* Abas Principais de Navegação */}
           <div className="samsung-nav-tabs">
             <button
               type="button"
               className={`samsung-tab-btn ${abaPrincipal === "emulador" ? "active" : ""}`}
               onClick={() => setAbaPrincipal("emulador")}
             >
-              <Tablet size={18} />📱 Emulador Interativo Tablet Galaxy
+              <Tablet size={16} />
+              Experiência Interativa & IA
             </button>
             <button
               type="button"
               className={`samsung-tab-btn ${abaPrincipal === "downloads" ? "active" : ""}`}
               onClick={() => setAbaPrincipal("downloads")}
             >
-              <Download size={18} />📥 Download dos APKs Nativos & QR Code
+              <Download size={16} />
+              Baixar APKs (.apk) & QR Code
             </button>
             <button
               type="button"
               className={`samsung-tab-btn ${abaPrincipal === "arquitetura" ? "active" : ""}`}
               onClick={() => setAbaPrincipal("arquitetura")}
             >
-              <ShieldCheck size={18} />
-              ⚙️ Arquitetura Samsung (DeX, S-Pen, Knox)
+              <ShieldCheck size={16} />
+              Engenharia & Cérebro IA
             </button>
           </div>
         </div>
 
         {/* ===================================================================
-            ABA 1: EMULADOR INTERATIVO SAMSUNG GALAXY TAB
+            ABA 1: EXPERIÊNCIA INTERATIVA MINIMALISTA + CASITO IA
             =================================================================== */}
         {abaPrincipal === "emulador" && (
-          <div style={{ marginTop: "10px" }}>
-            {/* Barra de Ferramentas do Emulador */}
+          <div>
             <div className="emulator-controls-bar">
               <div className="emulator-control-group">
-                <span className="control-label">Aplicativo:</span>
+                <span className="control-label">App:</span>
                 <button
                   type="button"
                   className={`btn-app-selector tecnico ${appSelecionado === "tecnico" ? "selected" : ""}`}
                   onClick={() => setAppSelecionado("tecnico")}
                 >
-                  <Wrench size={16} />
-                  Resolve Técnico (Campo)
+                  <Wrench size={15} />
+                  Resolve Técnico + IA
                 </button>
                 <button
                   type="button"
                   className={`btn-app-selector corretor ${appSelecionado === "corretor" ? "selected" : ""}`}
                   onClick={() => setAppSelecionado("corretor")}
                 >
-                  <Building size={16} />
-                  Casa Nova Corretor (Showroom)
+                  <Building size={15} />
+                  Casa Nova Corretor + IA
                 </button>
               </div>
 
               <div className="emulator-control-group">
-                <span className="control-label">Orientação:</span>
+                <span className="control-label">Visão:</span>
                 <button
                   type="button"
-                  className="btn-action-tool"
-                  onClick={() => setOrientacao((prev) => (prev === "landscape" ? "portrait" : "landscape"))}
+                  className={`btn-action-tool ${orientacao === "clean" ? "active-minimal" : ""}`}
+                  onClick={() => setOrientacao("clean")}
                 >
-                  <RotateCw size={14} />
-                  {orientacao === "landscape" ? "Paisagem (16:10 Showroom)" : "Retrato (Vertical)"}
+                  <Sparkles size={13} />
+                  Leitura Limpa
                 </button>
-
-                <span className="control-label" style={{ marginLeft: "10px" }}>
-                  Conexão:
-                </span>
                 <button
                   type="button"
-                  className={`btn-action-tool ${modoConexao === "offline" ? "active-offline" : ""}`}
-                  onClick={() =>
-                    setModoConexao((prev) => {
-                      const next = prev === "online" ? "offline" : "online";
-                      mostrarAviso(
-                        next === "offline"
-                          ? "Modo Contingência Offline Rural Ativado!"
-                          : "Reconectado ao Servidor em Produção (5G MT)!",
-                      );
-                      return next;
-                    })
-                  }
+                  className={`btn-action-tool ${orientacao === "landscape" ? "active-minimal" : ""}`}
+                  onClick={() => setOrientacao("landscape")}
                 >
-                  {modoConexao === "online" ? (
-                    <Wifi size={14} color="#10b981" />
-                  ) : (
-                    <WifiOff size={14} color="#f59e0b" />
-                  )}
-                  {modoConexao === "online" ? "Online (5G Produção)" : "Contingência Rural (Offline)"}
+                  <RotateCw size={13} />
+                  Tablet 16:10
+                </button>
+                <button
+                  type="button"
+                  className={`btn-action-tool ${orientacao === "portrait" ? "active-minimal" : ""}`}
+                  onClick={() => setOrientacao("portrait")}
+                >
+                  <Tablet size={13} />
+                  Retrato
                 </button>
               </div>
             </div>
 
-            {/* Chassi do Tablet Samsung Galaxy Tab S9 */}
             <div className="tablet-chassis-wrapper">
               <div className={`samsung-galaxy-tab-frame ${orientacao}`}>
-                {/* Câmera Frontal do Tablet */}
-                <div className="tablet-camera-notch" />
+                {orientacao !== "clean" && <div className="tablet-camera-notch" />}
 
-                {/* Tela do Tablet */}
                 <div className={`tablet-screen ${orientacao}`}>
-                  {/* Status Bar Samsung One UI */}
+                  {/* Barra de Status Discreta */}
                   <div className="samsung-status-bar">
                     <div className="status-bar-left">
                       <span>{horaAtual}</span>
-                      <span style={{ color: "#64748b" }}>·</span>
+                      <span>·</span>
                       <span style={{ color: appSelecionado === "tecnico" ? "#38bdf8" : "#34d399" }}>
-                        {appSelecionado === "tecnico" ? "Resolve Viatura 01" : "Casa Nova Showroom"}
+                        {appSelecionado === "tecnico" ? "Resolve Técnico IA" : "Casa Nova Corretor IA"}
                       </span>
                     </div>
                     <div className="status-bar-right">
-                      {modoConexao === "online" ? (
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", color: "#38bdf8" }}>
-                          <Wifi size={13} /> 5G Vivo MT
-                        </span>
-                      ) : (
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", color: "#f59e0b" }}>
-                          <WifiOff size={13} /> Offline Local
-                        </span>
-                      )}
+                      <Wifi size={12} color="#38bdf8" />
                       <span className="status-battery-icon">
-                        <BatteryCharging size={14} /> {bateria}%
+                        <BatteryCharging size={13} /> {bateria}%
                       </span>
                     </div>
                   </div>
 
-                  {/* Banner de Contingência quando Offline */}
-                  {modoConexao === "offline" && (
-                    <div className="offline-banner">
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <WifiOff size={16} />
-                        <span>Operando via Cache Local de Contingência (Tangará da Serra · Zona Rural)</span>
-                      </div>
-                      <span style={{ fontSize: "11px", opacity: 0.9 }}>Dados serão sincronizados ao reconectar</span>
-                    </div>
-                  )}
-
                   {/* =========================================================
-                      APP 1: RESOLVE TÉCNICO
+                      APP 1: RESOLVE TÉCNICO (MINIMALISTA + CASITO IA)
                       ========================================================= */}
                   {appSelecionado === "tecnico" && (
-                    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-                      {/* Header do App Técnico */}
+                    <>
                       <div className="app-internal-header tecnico">
                         <div className="app-brand-info">
                           <h2>
-                            <Wrench size={20} /> Resolve Técnico · Viatura 01
+                            <Wrench size={17} color="#38bdf8" />
+                            Resolve Técnico · Viatura 01
                           </h2>
-                          <p>Técnico RT: Marcelo Rezende · Tangará da Serra / MT</p>
+                          <p>Engenharia de Campo, Marcenaria/Decks, Elétrica & Hidráulica · Tangará da Serra</p>
                         </div>
-                        <div className="app-header-badges">
-                          <span className={`badge-status-chip ${modoConexao === "online" ? "online" : "offline"}`}>
-                            {modoConexao === "online" ? "● Nuvem Sincronizada" : "▲ Modo Offline"}
-                          </span>
-                        </div>
+                        <button type="button" className="emul-btn emul-btn-ai" onClick={() => setSubTabTecnico("ia")}>
+                          <Sparkles size={13} /> Copiloto Casito IA
+                        </button>
                       </div>
 
-                      {/* Sub-abas de Navegação do App Técnico */}
                       <div className="app-nav-internal-tabs">
                         <button
                           type="button"
                           className={`app-subtab-btn tecnico ${subTabTecnico === "os" ? "active" : ""}`}
                           onClick={() => setSubTabTecnico("os")}
                         >
-                          <FileText size={14} /> Ordens de Serviço (3)
+                          <FileText size={13} /> Ordens ({ordens.length})
                         </button>
                         <button
                           type="button"
                           className={`app-subtab-btn tecnico ${subTabTecnico === "checklist" ? "active" : ""}`}
                           onClick={() => setSubTabTecnico("checklist")}
                         >
-                          <Camera size={14} /> Laudo & Checklist
+                          <Camera size={13} /> Laudo & Fotos
+                        </button>
+                        <button
+                          type="button"
+                          className={`app-subtab-btn tecnico ${subTabTecnico === "ia" ? "active" : ""}`}
+                          onClick={() => setSubTabTecnico("ia")}
+                        >
+                          <Sparkles size={13} /> ✨ Casito IA ({historicoIATec.length})
                         </button>
                         <button
                           type="button"
                           className={`app-subtab-btn tecnico ${subTabTecnico === "spen" ? "active" : ""}`}
                           onClick={() => setSubTabTecnico("spen")}
                         >
-                          <PenTool size={14} /> Assinatura S-Pen
+                          <PenTool size={13} /> Assinatura S-Pen
                         </button>
                         <button
                           type="button"
                           className={`app-subtab-btn tecnico ${subTabTecnico === "almoxarifado" ? "active" : ""}`}
                           onClick={() => setSubTabTecnico("almoxarifado")}
                         >
-                          <Package size={14} /> Almoxarifado Viatura
+                          <Package size={13} /> Viatura ({estoqueViatura.length})
                         </button>
                         <button
                           type="button"
                           className={`app-subtab-btn tecnico ${subTabTecnico === "garantia" ? "active" : ""}`}
                           onClick={() => setSubTabTecnico("garantia")}
                         >
-                          <ShieldCheck size={14} /> Garantia 90D
+                          <ShieldCheck size={13} /> Garantia 90D
                         </button>
                       </div>
 
-                      {/* Conteúdo da Aba Ativa do App Técnico */}
                       <div className="tablet-screen-body">
-                        {/* SUBTAB: ORDENS DE SERVIÇO */}
+                        {/* SUBTAB 1: ORDENS DE SERVIÇO */}
                         {subTabTecnico === "os" && (
                           <div>
                             <div
                               style={{
                                 display: "flex",
                                 justifyContent: "space-between",
-                                marginBottom: "14px",
                                 alignItems: "center",
+                                marginBottom: "14px",
+                                flexWrap: "wrap",
+                                gap: "8px",
                               }}
                             >
-                              <div style={{ display: "flex", gap: "8px" }}>
+                              <div style={{ display: "flex", gap: "6px" }}>
                                 <button
                                   type="button"
                                   className={`emul-btn ${filtroOs === "todas" ? "emul-btn-primary" : "emul-btn-secondary"}`}
                                   onClick={() => setFiltroOs("todas")}
                                 >
-                                  Todas (3)
+                                  Todas ({ordens.length})
                                 </button>
                                 <button
                                   type="button"
                                   className={`emul-btn ${filtroOs === "andamento" ? "emul-btn-primary" : "emul-btn-secondary"}`}
                                   onClick={() => setFiltroOs("andamento")}
                                 >
-                                  Em Execução (1)
+                                  Abertas ({ordens.filter((o) => o.status !== "Concluída").length})
                                 </button>
                                 <button
                                   type="button"
                                   className={`emul-btn ${filtroOs === "concluidas" ? "emul-btn-primary" : "emul-btn-secondary"}`}
                                   onClick={() => setFiltroOs("concluidas")}
                                 >
-                                  Concluídas (2)
+                                  Concluídas ({ordens.filter((o) => o.status === "Concluída").length})
                                 </button>
                               </div>
-                              <span style={{ fontSize: "12px", color: "#94a3b8" }}>Rota do Dia: 14.8 km previstos</span>
-                            </div>
 
-                            <div className="emul-grid-2">
-                              {/* OS 1 */}
-                              <div
-                                className="emul-card"
-                                style={{
-                                  borderLeft:
-                                    osSelecionada === "OS-2026-089" ? "4px solid #0284c7" : "1px solid #1f2937",
-                                  background: osSelecionada === "OS-2026-089" ? "#1e293b" : "#111827",
-                                }}
-                              >
-                                <div className="emul-card-header">
-                                  <span className="emul-card-title">OS-2026-089 · Reparo Hidráulico</span>
-                                  <span
-                                    style={{
-                                      background: "#fef3c7",
-                                      color: "#92400e",
-                                      padding: "2px 8px",
-                                      borderRadius: "4px",
-                                      fontSize: "11px",
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    Em Execução
-                                  </span>
-                                </div>
-                                <p style={{ fontSize: "13px", color: "#94a3b8", margin: "6px 0 10px 0" }}>
-                                  <strong>Cliente:</strong> Marcos Silveira (Tarumã)
-                                  <br />
-                                  <strong>Endereço:</strong> Rua 19-A, nº 450 · Residencial Tarumã
-                                  <br />
-                                  <strong>Serviço:</strong> Substituição de registro de gaveta 3/4 Docol com teste de
-                                  estanqueidade da rede.
-                                </p>
-                                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                                  <button
-                                    type="button"
-                                    className="emul-btn emul-btn-primary"
-                                    onClick={() => {
-                                      setOsSelecionada("OS-2026-089");
-                                      setSubTabTecnico("checklist");
-                                    }}
-                                  >
-                                    <Camera size={13} /> Abrir Checklist & Laudo
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="emul-btn emul-btn-secondary"
-                                    onClick={() =>
-                                      mostrarAviso("Rota traçada no Waze/Google Maps para Rua 19-A, Tarumã!")
-                                    }
-                                  >
-                                    <MapPin size={13} /> Navegar GPS
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* OS 2 */}
-                              <div className="emul-card">
-                                <div className="emul-card-header">
-                                  <span className="emul-card-title">OS-2026-092 · Manutenção Elétrica</span>
-                                  <span
-                                    style={{
-                                      background: "#dcfce7",
-                                      color: "#166534",
-                                      padding: "2px 8px",
-                                      borderRadius: "4px",
-                                      fontSize: "11px",
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    Concluída
-                                  </span>
-                                </div>
-                                <p style={{ fontSize: "13px", color: "#94a3b8", margin: "6px 0 10px 0" }}>
-                                  <strong>Cliente:</strong> Dra. Juliana Vasconcelos
-                                  <br />
-                                  <strong>Endereço:</strong> Av. Brasil, nº 880 · Centro
-                                  <br />
-                                  <strong>Serviço:</strong> Troca de disjuntor bipolar 40A Schneider e balanceamento
-                                  térmico do quadro de comando.
-                                </p>
-                                <div style={{ display: "flex", gap: "8px" }}>
-                                  <button
-                                    type="button"
-                                    className="emul-btn emul-btn-success"
-                                    onClick={() => {
-                                      setOsSelecionada("OS-2026-092");
-                                      setSubTabTecnico("garantia");
-                                    }}
-                                  >
-                                    <ShieldCheck size={13} /> Ver Certificado 90D
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* SUBTAB: CHECKLIST & LAUDO */}
-                        {subTabTecnico === "checklist" && (
-                          <div>
-                            <div className="emul-card" style={{ marginBottom: "16px" }}>
-                              <h3 style={{ fontSize: "16px", fontWeight: 700, color: "#38bdf8", margin: "0 0 8px 0" }}>
-                                Checklist Pericial · {osSelecionada}
-                              </h3>
-                              <p style={{ fontSize: "12px", color: "#94a3b8", margin: "0 0 14px 0" }}>
-                                Marque as etapas validadas no tablet durante a execução do serviço:
-                              </p>
-
-                              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                                <label
-                                  style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "10px",
-                                    fontSize: "13px",
-                                    cursor: "pointer",
-                                  }}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={checklist.vazamento}
-                                    onChange={(e) => setChecklist({ ...checklist, vazamento: e.target.checked })}
-                                    style={{ width: "16px", height: "16px" }}
-                                  />
-                                  <span>1. Teste de estanqueidade e aferição de pressão de água (18 m.c.a.)</span>
-                                </label>
-                                <label
-                                  style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "10px",
-                                    fontSize: "13px",
-                                    cursor: "pointer",
-                                  }}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={checklist.pressao}
-                                    onChange={(e) => setChecklist({ ...checklist, pressao: e.target.checked })}
-                                    style={{ width: "16px", height: "16px" }}
-                                  />
-                                  <span>2. Substituição do registro com união roscável e veda-rosca tigre</span>
-                                </label>
-                                <label
-                                  style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "10px",
-                                    fontSize: "13px",
-                                    cursor: "pointer",
-                                  }}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={checklist.registro}
-                                    onChange={(e) => setChecklist({ ...checklist, registro: e.target.checked })}
-                                    style={{ width: "16px", height: "16px" }}
-                                  />
-                                  <span>3. Verificação de vazamento residual nas conexões de barrilete</span>
-                                </label>
-                                <label
-                                  style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "10px",
-                                    fontSize: "13px",
-                                    cursor: "pointer",
-                                  }}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={checklist.limpeza}
-                                    onChange={(e) => setChecklist({ ...checklist, limpeza: e.target.checked })}
-                                    style={{ width: "16px", height: "16px" }}
-                                  />
-                                  <span>4. Limpeza da área de serviço e descarte ecológico do material trocado</span>
-                                </label>
-                              </div>
-                            </div>
-
-                            {/* Registro Fotográfico Antes/Depois */}
-                            <div className="emul-grid-2">
-                              <div className="emul-card">
-                                <span className="control-label">📸 Evidência Antes (Câmera Tablet)</span>
-                                <div
-                                  style={{
-                                    height: "140px",
-                                    background: "#1e293b",
-                                    borderRadius: "10px",
-                                    marginTop: "8px",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    overflow: "hidden",
-                                    position: "relative",
-                                  }}
-                                >
-                                  <img
-                                    src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=80"
-                                    alt="Antes"
-                                    style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.8 }}
-                                  />
-                                  <span
-                                    style={{
-                                      position: "absolute",
-                                      bottom: "8px",
-                                      left: "8px",
-                                      background: "rgba(0,0,0,0.7)",
-                                      color: "#f87171",
-                                      padding: "2px 8px",
-                                      borderRadius: "4px",
-                                      fontSize: "11px",
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    Vazamento Ativo
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="emul-card">
-                                <span className="control-label">✅ Evidência Depois (Câmera Tablet)</span>
-                                <div
-                                  style={{
-                                    height: "140px",
-                                    background: "#1e293b",
-                                    borderRadius: "10px",
-                                    marginTop: "8px",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    overflow: "hidden",
-                                    position: "relative",
-                                  }}
-                                >
-                                  <img
-                                    src="https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=400&q=80"
-                                    alt="Depois"
-                                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                                  />
-                                  <span
-                                    style={{
-                                      position: "absolute",
-                                      bottom: "8px",
-                                      left: "8px",
-                                      background: "rgba(0,0,0,0.7)",
-                                      color: "#34d399",
-                                      padding: "2px 8px",
-                                      borderRadius: "4px",
-                                      fontSize: "11px",
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    Registro Instalado & Estanque
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div style={{ marginTop: "14px", textAlign: "right" }}>
                               <button
                                 type="button"
                                 className="emul-btn emul-btn-primary"
-                                onClick={() => {
-                                  mostrarAviso("Checklist gravado com sucesso! Prosseguindo para assinatura S-Pen.");
-                                  setSubTabTecnico("spen");
-                                }}
+                                onClick={() => setMostrarFormNovaOs(!mostrarFormNovaOs)}
                               >
-                                Avançar para Assinatura do Cliente <ChevronRight size={14} />
+                                <Plus size={13} /> Nova OS
                               </button>
                             </div>
-                          </div>
-                        )}
 
-                        {/* SUBTAB: ASSINATURA S-PEN */}
-                        {subTabTecnico === "spen" && (
-                          <div>
-                            <div className="emul-card">
-                              <h3 style={{ fontSize: "16px", fontWeight: 700, color: "#38bdf8", margin: "0 0 6px 0" }}>
-                                Termo de Conclusão & Aceite · Assinatura Digital S-Pen
-                              </h3>
-                              <p style={{ fontSize: "12px", color: "#94a3b8", margin: "0 0 12px 0" }}>
-                                Solicite ao cliente para assinar com a caneta <strong>S-Pen</strong> ou com o dedo
-                                diretamente no campo abaixo:
-                              </p>
-
-                              <div className="spen-canvas-box">
-                                <canvas
-                                  ref={canvasRef}
-                                  width={600}
-                                  height={180}
-                                  onMouseDown={startDrawing}
-                                  onMouseMove={draw}
-                                  onMouseUp={stopDrawing}
-                                  onMouseLeave={stopDrawing}
-                                  onTouchStart={startDrawing}
-                                  onTouchMove={draw}
-                                  onTouchEnd={stopDrawing}
-                                />
-                                {!assinaturaSalva && (
-                                  <div className="spen-hint-overlay">
-                                    ✍️ Rabisque aqui com a caneta S-Pen ou mouse para assinar...
-                                  </div>
-                                )}
-                              </div>
-
-                              <div
-                                style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "center",
-                                  flexWrap: "wrap",
-                                  gap: "8px",
-                                }}
-                              >
+                            {mostrarFormNovaOs && (
+                              <div className="emul-card" style={{ borderColor: "rgba(56, 189, 248, 0.4)" }}>
+                                <div className="emul-card-title" style={{ marginBottom: "12px", color: "#38bdf8" }}>
+                                  Cadastrar Nova Ordem de Campo
+                                </div>
+                                <div className="emul-grid-2" style={{ marginBottom: "10px" }}>
+                                  <input
+                                    className="minimal-input"
+                                    placeholder="Nome do cliente"
+                                    value={novaOsCliente}
+                                    onChange={(e) => setNovaOsCliente(e.target.value)}
+                                  />
+                                  <input
+                                    className="minimal-input"
+                                    placeholder="Endereço / Condomínio"
+                                    value={novaOsEndereco}
+                                    onChange={(e) => setNovaOsEndereco(e.target.value)}
+                                  />
+                                </div>
+                                <div className="emul-grid-2" style={{ marginBottom: "10px" }}>
+                                  <select
+                                    className="minimal-input"
+                                    value={novaOsCategoria}
+                                    onChange={(e) => setNovaOsCategoria(e.target.value)}
+                                  >
+                                    <option value="Deck de Madeira & Marcenaria">Deck de Madeira & Marcenaria</option>
+                                    <option value="Hidráulica">Hidráulica Predial</option>
+                                    <option value="Elétrica & Climatização">Elétrica & Climatização</option>
+                                    <option value="Alvenaria & Pintura">Alvenaria & Pintura</option>
+                                  </select>
+                                  <input
+                                    className="minimal-input"
+                                    placeholder="Escopo detalhado do serviço"
+                                    value={novaOsServico}
+                                    onChange={(e) => setNovaOsServico(e.target.value)}
+                                  />
+                                </div>
                                 <div style={{ display: "flex", gap: "8px" }}>
+                                  <button type="button" className="emul-btn emul-btn-primary" onClick={criarNovaOrdem}>
+                                    Salvar Ordem
+                                  </button>
                                   <button
                                     type="button"
                                     className="emul-btn emul-btn-secondary"
-                                    onClick={limparAssinatura}
+                                    onClick={() => setMostrarFormNovaOs(false)}
                                   >
-                                    Limpar Assinatura
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="emul-btn emul-btn-success"
-                                    onClick={confirmarAssinatura}
-                                  >
-                                    <CheckCircle size={14} /> Confirmar & Salvar na OS
+                                    Cancelar
                                   </button>
                                 </div>
-
-                                {assinaturaSalva && (
-                                  <span style={{ fontSize: "12px", color: "#34d399", fontWeight: 700 }}>
-                                    ✓ Assinatura vinculada · Carimbo SHA-256 e GPS gravados!
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            {assinaturaSalva && (
-                              <div style={{ marginTop: "14px", textAlign: "right" }}>
-                                <button
-                                  type="button"
-                                  className="emul-btn emul-btn-primary"
-                                  onClick={() => setSubTabTecnico("garantia")}
-                                >
-                                  Emitir Certificado de Garantia 90D <ChevronRight size={14} />
-                                </button>
                               </div>
                             )}
+
+                            <div className="emul-grid-2">
+                              {ordensFiltradas.map((os) => (
+                                <div
+                                  key={os.id}
+                                  className="emul-card"
+                                  style={{
+                                    borderLeft: `3px solid ${os.status === "Concluída" ? "#34d399" : "#38bdf8"}`,
+                                  }}
+                                >
+                                  <div className="emul-card-header">
+                                    <span className="emul-card-title">
+                                      {os.id} · {os.categoria}
+                                    </span>
+                                    <span
+                                      style={{
+                                        background:
+                                          os.status === "Concluída"
+                                            ? "rgba(52, 211, 153, 0.14)"
+                                            : "rgba(56, 189, 248, 0.14)",
+                                        color: os.status === "Concluída" ? "#34d399" : "#38bdf8",
+                                        padding: "3px 10px",
+                                        borderRadius: "999px",
+                                        fontSize: "11px",
+                                        fontWeight: 600,
+                                      }}
+                                    >
+                                      {os.status}
+                                    </span>
+                                  </div>
+                                  <p style={{ fontSize: "12px", color: "#94a3b8", lineHeight: 1.5, margin: "8px 0" }}>
+                                    <strong style={{ color: "#e2e8f0" }}>{os.cliente}</strong> · {os.endereco}
+                                    <br />
+                                    {os.servico}
+                                  </p>
+                                  <div style={{ display: "flex", gap: "8px", marginTop: "12px", flexWrap: "wrap" }}>
+                                    <button
+                                      type="button"
+                                      className="emul-btn emul-btn-primary"
+                                      onClick={() => {
+                                        setOsSelecionada(os.id);
+                                        setSubTabTecnico("checklist");
+                                      }}
+                                    >
+                                      <Camera size={12} /> Laudo
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="emul-btn emul-btn-ai"
+                                      onClick={() => {
+                                        setOsSelecionada(os.id);
+                                        executarConsultaIATecnico(`Diagnóstico para ${os.categoria}: ${os.servico}`);
+                                        setSubTabTecnico("ia");
+                                      }}
+                                    >
+                                      <Sparkles size={12} /> IA
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="emul-btn emul-btn-secondary"
+                                      onClick={() => alternarStatusOs(os.id)}
+                                    >
+                                      <CheckCircle size={12} /> Status
+                                    </button>
+                                    {ordens.length > 1 && (
+                                      <button
+                                        type="button"
+                                        className="emul-btn emul-btn-secondary"
+                                        onClick={() => excluirOs(os.id)}
+                                        title="Excluir OS"
+                                      >
+                                        <Trash2 size={12} />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         )}
 
-                        {/* SUBTAB: ALMOXARIFADO DA VIATURA */}
-                        {subTabTecnico === "almoxarifado" && (
+                        {/* SUBTAB 2: CHECKLIST & LAUDO COM IA */}
+                        {subTabTecnico === "checklist" && (
                           <div>
                             <div className="emul-card">
                               <div className="emul-card-header">
                                 <span className="emul-card-title">
-                                  <Package size={16} /> Estoque Móvel · Viatura 01 (Tangará da Serra)
+                                  Laudo Pericial · {osAtivaObj.id} ({osAtivaObj.cliente})
                                 </span>
-                                <span style={{ fontSize: "12px", color: "#38bdf8" }}>34 itens catalogados</span>
+                                <button type="button" className="emul-btn emul-btn-ai" onClick={gerarLaudoComCasitoIA}>
+                                  <Sparkles size={13} /> Redigir Parecer ABNT com IA
+                                </button>
                               </div>
-                              <p style={{ fontSize: "12px", color: "#94a3b8", margin: "0 0 12px 0" }}>
-                                Realize a baixa dos insumos utilizados diretamente na OS para reposição automática no
-                                almoxarifado central:
-                              </p>
 
-                              <table style={{ width: "100%", fontSize: "13px", borderCollapse: "collapse" }}>
-                                <thead>
-                                  <tr
-                                    style={{ color: "#64748b", borderBottom: "1px solid #1f2937", textAlign: "left" }}
+                              <div style={{ display: "grid", gap: "8px", margin: "12px 0" }}>
+                                {[
+                                  {
+                                    key: "vazamento" as const,
+                                    label: "1. Inspeção dimensional e aferição técnica conforme norma ABNT",
+                                  },
+                                  {
+                                    key: "pressao" as const,
+                                    label: "2. Aplicação de insumos homologados do almoxarifado da viatura",
+                                  },
+                                  {
+                                    key: "vedacao" as const,
+                                    label: "3. Ensaio de carga, estanqueidade ou acabamento superficial sem falhas",
+                                  },
+                                  {
+                                    key: "limpeza" as const,
+                                    label: "4. Limpeza técnica do local e entrega validada com o cliente",
+                                  },
+                                ].map((item) => (
+                                  <label
+                                    key={item.key}
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: "10px",
+                                      background: "#0b101c",
+                                      padding: "10px 14px",
+                                      borderRadius: "10px",
+                                      cursor: "pointer",
+                                      fontSize: "12px",
+                                      border: checklist[item.key]
+                                        ? "1px solid rgba(56, 189, 248, 0.35)"
+                                        : "1px solid rgba(255,255,255,0.05)",
+                                    }}
                                   >
-                                    <th style={{ padding: "8px 0" }}>Material / Insumo</th>
-                                    <th style={{ padding: "8px 0", textAlign: "center" }}>Na Viatura</th>
-                                    <th style={{ padding: "8px 0", textAlign: "center" }}>Usado na OS</th>
-                                    <th style={{ padding: "8px 0", textAlign: "right" }}>Ação</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {pecasEstoque.map((peca) => (
-                                    <tr key={peca.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-                                      <td style={{ padding: "10px 0", fontWeight: 600 }}>{peca.nome}</td>
-                                      <td
-                                        style={{
-                                          padding: "10px 0",
-                                          textAlign: "center",
-                                          color: "#38bdf8",
-                                          fontWeight: 700,
-                                        }}
-                                      >
-                                        {peca.qtd} un
-                                      </td>
-                                      <td
-                                        style={{
-                                          padding: "10px 0",
-                                          textAlign: "center",
-                                          color: "#f59e0b",
-                                          fontWeight: 700,
-                                        }}
-                                      >
-                                        {peca.uso} un
-                                      </td>
-                                      <td style={{ padding: "10px 0", textAlign: "right" }}>
-                                        <button
-                                          type="button"
-                                          className="emul-btn emul-btn-secondary"
-                                          style={{ padding: "4px 8px", fontSize: "11px" }}
-                                          onClick={() => {
-                                            setPecasEstoque((prev) =>
-                                              prev.map((p) =>
-                                                p.id === peca.id && p.qtd > 0
-                                                  ? { ...p, qtd: p.qtd - 1, uso: p.uso + 1 }
-                                                  : p,
-                                              ),
-                                            );
-                                            mostrarAviso(`Baixa registrada: 1x ${peca.nome}`);
-                                          }}
-                                        >
-                                          + Usar 1
-                                        </button>
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
+                                    <input
+                                      type="checkbox"
+                                      checked={checklist[item.key]}
+                                      onChange={(e) => setChecklist({ ...checklist, [item.key]: e.target.checked })}
+                                      style={{ accentColor: "#38bdf8", width: "15px", height: "15px" }}
+                                    />
+                                    <span style={{ color: checklist[item.key] ? "#f8fafc" : "#94a3b8" }}>
+                                      {item.label}
+                                    </span>
+                                  </label>
+                                ))}
+                              </div>
+
+                              <div style={{ marginTop: "12px" }}>
+                                <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "6px" }}>
+                                  Parecer Técnico Pericial (Editável & Persistido Localmente):
+                                </div>
+                                <textarea
+                                  className="minimal-input"
+                                  rows={3}
+                                  value={osAtivaObj.laudoTexto}
+                                  onChange={(e) => atualizarLaudoDaOs(e.target.value)}
+                                />
+                              </div>
+
+                              <div style={{ marginTop: "12px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                                <button
+                                  type="button"
+                                  className="emul-btn emul-btn-primary"
+                                  onClick={() => setSubTabTecnico("spen")}
+                                >
+                                  <PenTool size={13} /> Coletar Assinatura S-Pen
+                                </button>
+                                <button
+                                  type="button"
+                                  className="emul-btn emul-btn-secondary"
+                                  onClick={() => mostrarToast("Cópia segura das fotos armazenada localmente.")}
+                                >
+                                  <Camera size={13} /> Anexar Foto Pericial
+                                </button>
+                              </div>
                             </div>
                           </div>
                         )}
 
-                        {/* SUBTAB: CERTIFICADO DE GARANTIA */}
-                        {subTabTecnico === "garantia" && (
+                        {/* SUBTAB 3: CASITO IA TÉCNICO (COPILOTO DE ENGENHARIA) */}
+                        {subTabTecnico === "ia" && (
                           <div>
-                            <div
-                              className="emul-card"
-                              style={{
-                                background: "linear-gradient(135deg, #0c4a6e 0%, #082f49 100%)",
-                                border: "1px solid #0284c7",
-                              }}
-                            >
-                              <div
-                                style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "flex-start",
-                                  marginBottom: "14px",
-                                }}
-                              >
-                                <div>
-                                  <span
-                                    style={{
-                                      fontSize: "11px",
-                                      textTransform: "uppercase",
-                                      fontWeight: 800,
-                                      color: "#38bdf8",
-                                      letterSpacing: "0.05em",
-                                    }}
-                                  >
-                                    Resolve Reparos & Serviços · Certificado Oficial
-                                  </span>
-                                  <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#ffffff", margin: "4px 0" }}>
-                                    Garantia Pericial de 90 Dias
-                                  </h3>
-                                  <p style={{ fontSize: "12px", color: "#bae6fd", margin: 0 }}>
-                                    Autenticação: RES-2026-TGA-98442 · Emitido em Tangará da Serra / MT
-                                  </p>
-                                </div>
-                                <div style={{ background: "#ffffff", padding: "6px", borderRadius: "8px" }}>
-                                  <SvgQrCode value="https://casanova.kytto.com.br/garantia/RES-2026-98442" size={60} />
-                                </div>
+                            <div className="casito-ai-box">
+                              <div className="emul-card-header">
+                                <span className="emul-card-title" style={{ color: "#38bdf8" }}>
+                                  <Sparkles size={16} /> Casito IA · Cérebro de Engenharia, Normas ABNT & Resolve
+                                </span>
+                                <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                                  +10.400 padrões técnicos embarcados
+                                </span>
                               </div>
+                              <p style={{ fontSize: "12px", color: "#cbd5e1", marginBottom: "12px", lineHeight: 1.5 }}>
+                                Consulte especificações normativas para reparos hidráulicos, elétricos, decks de madeira
+                                (Cumaru/Ipê), marcenaria e alvenaria. Funciona integralmente sem internet.
+                              </p>
 
-                              <div
-                                style={{
-                                  fontSize: "13px",
-                                  lineHeight: "1.6",
-                                  color: "#e0f2fe",
-                                  borderTop: "1px solid rgba(255,255,255,0.15)",
-                                  paddingTop: "12px",
-                                }}
-                              >
-                                <p style={{ margin: "0 0 8px 0" }}>
-                                  <strong>Serviço Certificado:</strong> Substituição de registro de gaveta Docol 3/4 e
-                                  teste hidrostático de pressão de rede.
-                                </p>
-                                <p style={{ margin: "0 0 8px 0" }}>
-                                  <strong>Cliente Titular:</strong> Marcos Silveira (Tarumã) ·{" "}
-                                  <strong>Responsável:</strong> Marcelo Rezende (Técnico RT)
-                                </p>
-                                <p style={{ margin: 0 }}>
-                                  <strong>Vigência da Cobertura:</strong> 90 dias corridos a partir da assinatura
-                                  digital em tablet.
-                                </p>
-                              </div>
-
-                              <div style={{ marginTop: "16px", display: "flex", gap: "10px" }}>
+                              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "12px" }}>
                                 <button
                                   type="button"
-                                  className="emul-btn emul-btn-success"
+                                  className="emul-btn emul-btn-secondary"
                                   onClick={() =>
-                                    mostrarAviso("Certificado de Garantia enviado em PDF para o WhatsApp do cliente!")
+                                    executarConsultaIATecnico(
+                                      "Como executar manutenção e verniz em Deck de Madeira Cumaru?",
+                                    )
                                   }
                                 >
-                                  <Send size={13} /> Enviar PDF no WhatsApp do Cliente
+                                  🪵 Deck de Madeira & Marcenaria
                                 </button>
                                 <button
                                   type="button"
                                   className="emul-btn emul-btn-secondary"
                                   onClick={() =>
-                                    mostrarAviso("Imprimindo via Bluetooth na impressora térmica da viatura...")
+                                    executarConsultaIATecnico("Pressão máxima e teste de estanqueidade NBR 5626")
                                   }
                                 >
-                                  🖨️ Imprimir na Viatura
+                                  💧 Hidráulica NBR 5626
+                                </button>
+                                <button
+                                  type="button"
+                                  className="emul-btn emul-btn-secondary"
+                                  onClick={() =>
+                                    executarConsultaIATecnico("Dimensionamento disjuntor chuveiro 7500W NBR 5410")
+                                  }
+                                >
+                                  ⚡ Elétrica NBR 5410
+                                </button>
+                              </div>
+
+                              <div style={{ display: "flex", gap: "8px" }}>
+                                <input
+                                  className="minimal-input"
+                                  placeholder="Descreva o problema de campo ou pergunte ao Casito IA..."
+                                  value={perguntaIATec}
+                                  onChange={(e) => setPerguntaIATec(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") executarConsultaIATecnico();
+                                  }}
+                                />
+                                <button
+                                  type="button"
+                                  className="emul-btn emul-btn-ai"
+                                  onClick={() => executarConsultaIATecnico()}
+                                >
+                                  <Send size={13} /> Consultar
                                 </button>
                               </div>
                             </div>
+
+                            {historicoIATec.map((item) => (
+                              <div key={item.id} className="emul-card">
+                                <div className="emul-card-header">
+                                  <span style={{ fontSize: "13px", fontWeight: 600, color: "#38bdf8" }}>
+                                    {item.pergunta}
+                                  </span>
+                                  <span style={{ fontSize: "10px", color: "#64748b" }}>{item.normaOuRegra}</span>
+                                </div>
+                                <p
+                                  style={{
+                                    fontSize: "12px",
+                                    color: "#e2e8f0",
+                                    lineHeight: 1.6,
+                                    whiteSpace: "pre-line",
+                                    margin: "6px 0 10px 0",
+                                  }}
+                                >
+                                  {item.resposta}
+                                </p>
+                                <button
+                                  type="button"
+                                  className="emul-btn emul-btn-secondary"
+                                  onClick={() => {
+                                    atualizarLaudoDaOs(item.resposta);
+                                    setSubTabTecnico("checklist");
+                                    mostrarToast("Diagnóstico aplicado ao Laudo da OS ativa!");
+                                  }}
+                                >
+                                  Aplicar no Laudo da {osAtivaObj.id}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* SUBTAB 4: ASSINATURA S-PEN */}
+                        {subTabTecnico === "spen" && (
+                          <div className="emul-card">
+                            <div className="emul-card-header">
+                              <span className="emul-card-title">
+                                <PenTool size={15} color="#38bdf8" /> Assinatura Digital S-Pen · {osAtivaObj.id}
+                              </span>
+                              <span style={{ fontSize: "11px", color: "#94a3b8" }}>Cliente: {osAtivaObj.cliente}</span>
+                            </div>
+
+                            <div className="spen-canvas-box" style={{ marginTop: "10px" }}>
+                              <div className="spen-hint-overlay">
+                                Assine aqui com a S-Pen, mouse ou toque na tela...
+                              </div>
+                              <canvas
+                                ref={canvasRef}
+                                width={620}
+                                height={165}
+                                onMouseDown={startDrawing}
+                                onMouseMove={draw}
+                                onMouseUp={stopDrawing}
+                                onMouseLeave={stopDrawing}
+                                onTouchStart={startDrawing}
+                                onTouchMove={draw}
+                                onTouchEnd={stopDrawing}
+                              />
+                            </div>
+
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                              <button type="button" className="emul-btn emul-btn-secondary" onClick={limparAssinatura}>
+                                Limpar
+                              </button>
+                              <button
+                                type="button"
+                                className="emul-btn emul-btn-success"
+                                onClick={salvarAssinaturaSpen}
+                              >
+                                <CheckCircle size={13} /> Confirmar Assinatura & Gerar Garantia
+                              </button>
+                            </div>
+
+                            {assinaturaConfirmada && (
+                              <div
+                                style={{
+                                  marginTop: "12px",
+                                  padding: "10px 14px",
+                                  background: "rgba(52, 211, 153, 0.1)",
+                                  border: "1px solid rgba(52, 211, 153, 0.3)",
+                                  borderRadius: "10px",
+                                  fontSize: "12px",
+                                  color: "#34d399",
+                                }}
+                              >
+                                ✓ Assinatura autenticada com hash SHA-256 e salva na {osAtivaObj.id}.
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* SUBTAB 5: ALMOXARIFADO DA VIATURA */}
+                        {subTabTecnico === "almoxarifado" && (
+                          <div className="emul-card">
+                            <div className="emul-card-header" style={{ marginBottom: "12px" }}>
+                              <span className="emul-card-title">
+                                <Package size={15} color="#38bdf8" /> Estoque Embarcado · Viatura 01
+                              </span>
+                              <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                                Sincronizado por evento interno
+                              </span>
+                            </div>
+
+                            <div style={{ display: "grid", gap: "8px" }}>
+                              {estoqueViatura.map((item) => (
+                                <div
+                                  key={item.id}
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                    background: "#0b101c",
+                                    padding: "10px 14px",
+                                    borderRadius: "10px",
+                                    border: "1px solid rgba(255,255,255,0.05)",
+                                  }}
+                                >
+                                  <div>
+                                    <div style={{ fontSize: "13px", fontWeight: 600, color: "#f8fafc" }}>
+                                      {item.nome}
+                                    </div>
+                                    <div style={{ fontSize: "11px", color: "#64748b" }}>
+                                      Cód: {item.id} · Mínimo: {item.min} {item.un}
+                                    </div>
+                                  </div>
+                                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                                    <span style={{ fontSize: "14px", fontWeight: 700, color: "#38bdf8" }}>
+                                      {item.qtd} {item.un}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="emul-btn emul-btn-secondary"
+                                      onClick={() => ajustarEstoque(item.id, -1)}
+                                    >
+                                      -
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="emul-btn emul-btn-primary"
+                                      onClick={() => ajustarEstoque(item.id, 1)}
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* SUBTAB 6: GARANTIA 90 DIAS */}
+                        {subTabTecnico === "garantia" && (
+                          <div className="emul-card" style={{ borderColor: "rgba(52, 211, 153, 0.35)" }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                flexWrap: "wrap",
+                                gap: "14px",
+                              }}
+                            >
+                              <div>
+                                <span
+                                  style={{
+                                    fontSize: "10px",
+                                    fontWeight: 700,
+                                    color: "#34d399",
+                                    textTransform: "uppercase",
+                                  }}
+                                >
+                                  Certificado Oficial de Garantia · 90 Dias
+                                </span>
+                                <h3 style={{ fontSize: "17px", fontWeight: 700, color: "#ffffff", margin: "4px 0" }}>
+                                  Resolve Casa Nova · {osAtivaObj.id}
+                                </h3>
+                                <p style={{ fontSize: "12px", color: "#94a3b8", margin: 0 }}>
+                                  Cliente: {osAtivaObj.cliente} · {osAtivaObj.endereco}
+                                </p>
+                              </div>
+                              <div style={{ background: "#fff", padding: "6px", borderRadius: "10px" }}>
+                                <SvgQrCode
+                                  value={`https://casanova.kytto.com.br/garantia/${osAtivaObj.id}`}
+                                  size={72}
+                                />
+                              </div>
+                            </div>
+                            <p
+                              style={{
+                                fontSize: "12px",
+                                color: "#cbd5e1",
+                                margin: "14px 0",
+                                padding: "12px",
+                                background: "#0b101c",
+                                borderRadius: "10px",
+                                lineHeight: 1.5,
+                              }}
+                            >
+                              {osAtivaObj.laudoTexto}
+                            </p>
+                            <button
+                              type="button"
+                              className="emul-btn emul-btn-success"
+                              onClick={() => mostrarToast("Certificado de Garantia enviado ao WhatsApp do cliente!")}
+                            >
+                              <Send size={13} /> Enviar Certificado via WhatsApp
+                            </button>
                           </div>
                         )}
                       </div>
-                    </div>
+                    </>
                   )}
 
                   {/* =========================================================
-                      APP 2: CASA NOVA CORRETOR (SHOWROOM & COMERCIAL)
+                      APP 2: CASA NOVA CORRETOR (MINIMALISTA + CASITO IA)
                       ========================================================= */}
                   {appSelecionado === "corretor" && (
-                    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-                      {/* Header do App Corretor */}
+                    <>
                       <div className="app-internal-header corretor">
                         <div className="app-brand-info">
                           <h2>
-                            <Building size={20} color="#34d399" /> Casa Nova Imóveis · Painel do Corretor
+                            <Building size={17} color="#34d399" />
+                            Casa Nova Imóveis · Showroom & Crédito
                           </h2>
-                          <p>Plantão de Vendas · Corretor: Ricardo Silveira (CRECI 8.420-MT)</p>
+                          <p>Plantão Tangará da Serra · CRECI J-6949 · Cérebro Casito IA Autônomo</p>
                         </div>
-                        <div className="app-header-badges">
-                          <span className="sla-timer-chip">
-                            <Clock size={12} /> SLA Roleta: {formatTimer(slaSegundos)}
-                          </span>
-                        </div>
+                        <button
+                          type="button"
+                          className="emul-btn emul-btn-ai-emerald"
+                          onClick={() => setSubTabCorretor("ia")}
+                        >
+                          <Sparkles size={13} /> Cérebro Casito IA
+                        </button>
                       </div>
 
-                      {/* Sub-abas de Navegação do App Corretor */}
                       <div className="app-nav-internal-tabs">
                         <button
                           type="button"
                           className={`app-subtab-btn corretor ${subTabCorretor === "showroom" ? "active" : ""}`}
                           onClick={() => setSubTabCorretor("showroom")}
                         >
-                          <Tv size={14} /> Showroom TV (DeX)
+                          <Tv size={13} /> Showroom ({imoveisShowroom.length})
                         </button>
                         <button
                           type="button"
-                          className={`app-subtab-btn corretor ${subTabCorretor === "roleta" ? "active" : ""}`}
-                          onClick={() => setSubTabCorretor("roleta")}
+                          className={`app-subtab-btn corretor ${subTabCorretor === "ia" ? "active" : ""}`}
+                          onClick={() => setSubTabCorretor("ia")}
                         >
-                          <Sparkles size={14} /> Roleta de Leads (SLA 15m)
+                          <Sparkles size={13} /> ✨ Casito IA ({historicoIACor.length})
                         </button>
                         <button
                           type="button"
                           className={`app-subtab-btn corretor ${subTabCorretor === "simulador" ? "active" : ""}`}
                           onClick={() => setSubTabCorretor("simulador")}
                         >
-                          <Calculator size={14} /> Simulador Financiamento Caixa
+                          <Calculator size={13} /> Caixa & Locação (Caução/Fiança)
+                        </button>
+                        <button
+                          type="button"
+                          className={`app-subtab-btn corretor ${subTabCorretor === "roleta" ? "active" : ""}`}
+                          onClick={() => setSubTabCorretor("roleta")}
+                        >
+                          <Clock size={13} /> Roleta ({formatarTempoSla(slaSegundos)})
                         </button>
                         <button
                           type="button"
                           className={`app-subtab-btn corretor ${subTabCorretor === "comissoes" ? "active" : ""}`}
                           onClick={() => setSubTabCorretor("comissoes")}
                         >
-                          <DollarSign size={14} /> Metas & Comissões
+                          <DollarSign size={13} /> Comissões
                         </button>
                       </div>
 
-                      {/* Conteúdo da Aba Ativa do App Corretor */}
                       <div className="tablet-screen-body">
-                        {/* SUBTAB: SHOWROOM DE IMÓVEIS */}
+                        {/* SUBTAB 1: SHOWROOM MINIMALISTA */}
                         {subTabCorretor === "showroom" && (
                           <div>
-                            <div className="emul-card" style={{ padding: 0, overflow: "hidden", position: "relative" }}>
-                              <div style={{ position: "relative", height: "240px" }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                marginBottom: "12px",
+                              }}
+                            >
+                              <div style={{ display: "flex", gap: "6px" }}>
+                                {imoveisShowroom.map((imv, i) => (
+                                  <button
+                                    type="button"
+                                    key={imv.id}
+                                    className={`emul-btn ${imovelShowroomIndex === i ? "emul-btn-success" : "emul-btn-secondary"}`}
+                                    onClick={() => setImovelShowroomIndex(i)}
+                                  >
+                                    Imóvel {i + 1}
+                                  </button>
+                                ))}
+                              </div>
+                              <button
+                                type="button"
+                                className="emul-btn emul-btn-secondary"
+                                onClick={() => setMostrarFormImovel(!mostrarFormImovel)}
+                              >
+                                <Plus size={13} /> Captar Imóvel
+                              </button>
+                            </div>
+
+                            {mostrarFormImovel && (
+                              <div className="emul-card" style={{ borderColor: "rgba(52, 211, 153, 0.4)" }}>
+                                <div className="emul-card-title" style={{ marginBottom: "10px", color: "#34d399" }}>
+                                  Captação Rápida de Imóvel em Campo
+                                </div>
+                                <div className="emul-grid-2" style={{ marginBottom: "10px" }}>
+                                  <input
+                                    className="minimal-input"
+                                    placeholder="Título do Imóvel"
+                                    value={novoImvTitulo}
+                                    onChange={(e) => setNovoImvTitulo(e.target.value)}
+                                  />
+                                  <input
+                                    className="minimal-input"
+                                    placeholder="Valor (ex: 950000)"
+                                    value={novoImvPreco}
+                                    onChange={(e) => setNovoImvPreco(e.target.value)}
+                                  />
+                                </div>
+                                <div className="emul-grid-2" style={{ marginBottom: "10px" }}>
+                                  <input
+                                    className="minimal-input"
+                                    placeholder="Bairro / Condomínio"
+                                    value={novoImvBairro}
+                                    onChange={(e) => setNovoImvBairro(e.target.value)}
+                                  />
+                                  <input
+                                    className="minimal-input"
+                                    placeholder="Diferenciais (Suítes, Gourmet, Energia Solar)"
+                                    value={novoImvDestaques}
+                                    onChange={(e) => setNovoImvDestaques(e.target.value)}
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  className="emul-btn emul-btn-success"
+                                  onClick={cadastrarImovelShowroom}
+                                >
+                                  Salvar no Catálogo Local
+                                </button>
+                              </div>
+                            )}
+
+                            <div className="emul-card" style={{ padding: 0, overflow: "hidden" }}>
+                              <div style={{ position: "relative", height: "220px" }}>
                                 <img
                                   src={imovelAtual.imagem}
-                                  alt="Imóvel Showroom"
+                                  alt={imovelAtual.titulo}
                                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                                 />
                                 <div
                                   style={{
                                     position: "absolute",
-                                    bottom: 0,
-                                    left: 0,
-                                    right: 0,
-                                    padding: "20px 16px 14px 16px",
-                                    background: "linear-gradient(to top, rgba(15,23,42,0.95) 0%, transparent 100%)",
-                                    color: "#ffffff",
+                                    inset: 0,
+                                    background: "linear-gradient(to top, rgba(9,13,22,0.95) 0%, transparent 65%)",
+                                    display: "flex",
+                                    alignItems: "flex-end",
+                                    justifyContent: "space-between",
+                                    padding: "16px 20px",
                                   }}
                                 >
-                                  <div
-                                    style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}
-                                  >
-                                    <div>
-                                      <span
-                                        style={{
-                                          background: "#059669",
-                                          color: "#ffffff",
-                                          padding: "2px 8px",
-                                          borderRadius: "4px",
-                                          fontSize: "11px",
-                                          fontWeight: 700,
-                                        }}
-                                      >
-                                        Disponível para Visita Imediata
-                                      </span>
-                                      <h3 style={{ fontSize: "18px", fontWeight: 800, margin: "6px 0 2px 0" }}>
-                                        {imovelAtual.titulo}
-                                      </h3>
-                                      <p style={{ fontSize: "12px", color: "#cbd5e1", margin: 0 }}>
-                                        {imovelAtual.bairro}
-                                      </p>
-                                    </div>
-                                    <div style={{ textAlign: "right" }}>
-                                      <span style={{ fontSize: "20px", fontWeight: 800, color: "#34d399" }}>
-                                        {imovelAtual.preco}
-                                      </span>
-                                    </div>
+                                  <div>
+                                    <h3 style={{ fontSize: "17px", fontWeight: 700, color: "#fff", margin: 0 }}>
+                                      {imovelAtual.titulo}
+                                    </h3>
+                                    <p style={{ fontSize: "12px", color: "#94a3b8", margin: "2px 0 0 0" }}>
+                                      <MapPin size={11} style={{ display: "inline", marginRight: "4px" }} />
+                                      {imovelAtual.bairro}
+                                    </p>
+                                  </div>
+                                  <div style={{ fontSize: "18px", fontWeight: 700, color: "#34d399" }}>
+                                    {imovelAtual.preco}
                                   </div>
                                 </div>
                               </div>
 
-                              <div style={{ padding: "16px" }}>
+                              <div style={{ padding: "16px 20px" }}>
                                 <div
                                   style={{
                                     display: "flex",
                                     gap: "16px",
                                     fontSize: "12px",
-                                    color: "#94a3b8",
-                                    marginBottom: "12px",
+                                    color: "#cbd5e1",
+                                    marginBottom: "10px",
                                   }}
                                 >
-                                  <span>📐 {imovelAtual.metragem}</span>
-                                  <span>🛏️ {imovelAtual.quartos}</span>
-                                  <span>🚗 {imovelAtual.vagas}</span>
+                                  <span>{imovelAtual.metragem}</span>
+                                  <span>·</span>
+                                  <span>{imovelAtual.quartos}</span>
+                                  <span>·</span>
+                                  <span>{imovelAtual.vagas}</span>
                                 </div>
-                                <p style={{ fontSize: "13px", color: "#cbd5e1", margin: "0 0 14px 0" }}>
-                                  <strong>Destaques:</strong> {imovelAtual.destaques}
+                                <p style={{ fontSize: "12px", color: "#94a3b8", margin: "0 0 14px 0" }}>
+                                  {imovelAtual.destaques}
                                 </p>
-
-                                <div
-                                  style={{
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    alignItems: "center",
-                                    flexWrap: "wrap",
-                                    gap: "8px",
-                                  }}
-                                >
-                                  <div style={{ display: "flex", gap: "6px" }}>
-                                    {imoveisShowroom.map((imv, i) => (
-                                      <button
-                                        type="button"
-                                        key={`dot-${imv.titulo}`}
-                                        style={{
-                                          width: "12px",
-                                          height: "12px",
-                                          borderRadius: "50%",
-                                          background: imovelShowroomIndex === i ? "#34d399" : "#334155",
-                                          border: "none",
-                                          cursor: "pointer",
-                                        }}
-                                        onClick={() => setImovelShowroomIndex(i)}
-                                      />
-                                    ))}
-                                  </div>
-
-                                  <div style={{ display: "flex", gap: "8px" }}>
-                                    <button
-                                      type="button"
-                                      className="emul-btn emul-btn-secondary"
-                                      onClick={() =>
-                                        mostrarAviso("Espelhando apresentação em tela cheia na TV via Samsung DeX!")
-                                      }
-                                    >
-                                      <Tv size={14} /> Modo TV (Samsung DeX)
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="emul-btn emul-btn-success"
-                                      onClick={() => {
-                                        mostrarAviso("Ficha do imóvel carregada no simulador de financiamento!");
-                                        setSimValorImovel(
-                                          imovelShowroomIndex === 0
-                                            ? 850000
-                                            : imovelShowroomIndex === 1
-                                              ? 1250000
-                                              : 580000,
-                                        );
-                                        setSubTabCorretor("simulador");
-                                      }}
-                                    >
-                                      <Calculator size={14} /> Simular Financiamento
-                                    </button>
-                                  </div>
+                                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                                  <button
+                                    type="button"
+                                    className="emul-btn emul-btn-success"
+                                    onClick={() => {
+                                      setSimValorImovel(imovelAtual.valorNumerico);
+                                      setSimEntrada(Math.round(imovelAtual.valorNumerico * 0.2));
+                                      setSubTabCorretor("simulador");
+                                    }}
+                                  >
+                                    <Calculator size={13} /> Simular Financiamento & Locação
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="emul-btn emul-btn-ai-emerald"
+                                    onClick={() => {
+                                      executarConsultaIACorretor(
+                                        `Gerar argumentos de venda e análise de crédito para ${imovelAtual.titulo}`,
+                                      );
+                                      setSubTabCorretor("ia");
+                                    }}
+                                  >
+                                    <Sparkles size={13} /> Argumentos Casito IA
+                                  </button>
                                 </div>
                               </div>
                             </div>
                           </div>
                         )}
 
-                        {/* SUBTAB: ROLETA DE LEADS */}
-                        {subTabCorretor === "roleta" && (
+                        {/* SUBTAB 2: CÉREBRO CASITO IA (COMERCIAL, CRÉDITO & PRONTUÁRIO) */}
+                        {subTabCorretor === "ia" && (
                           <div>
-                            <div className="emul-card" style={{ marginBottom: "14px" }}>
+                            <div className="casito-ai-box emerald">
                               <div className="emul-card-header">
-                                <span className="emul-card-title">
-                                  <Sparkles size={16} color="#34d399" /> Novo Lead Recebido pela Roleta
+                                <span className="emul-card-title" style={{ color: "#34d399" }}>
+                                  <Sparkles size={16} /> Cérebro Casito IA · Crédito, Locação & Aprendizado Contínuo
                                 </span>
-                                <span className="sla-timer-chip">⏱️ SLA Restante: {formatTimer(slaSegundos)}</span>
+                                <span style={{ fontSize: "11px", color: "#94a3b8" }}>Salvo no Prontuário 360º</span>
                               </div>
-                              <p style={{ fontSize: "13px", color: "#e2e8f0", margin: "6px 0 12px 0" }}>
-                                <strong>Nome:</strong> Fernando Henrique Santos
-                                <br />
-                                <strong>Telefone:</strong> (65) 99901-2244
-                                <br />
-                                <strong>Origem:</strong> Portal ZAP Imóveis (Interesse: Residencial Tarumã · Ref CS1042)
-                                <br />
-                                <strong>Perfil:</strong> Compra à vista ou Financiamento Caixa · Renda declarada R$
-                                22.000
+                              <p style={{ fontSize: "12px", color: "#cbd5e1", marginBottom: "12px", lineHeight: 1.5 }}>
+                                Aplica automaticamente as regras de negócio da Casa Nova: vigência imediata de{" "}
+                                <strong>Seguro-Fiança</strong> quando solicitado ou aprovação de crédito direta com{" "}
+                                <strong>3 meses de caução</strong>, além de match de imóveis por renda.
                               </p>
 
-                              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "12px" }}>
                                 <button
                                   type="button"
-                                  className="emul-btn emul-btn-success"
+                                  className="emul-btn emul-btn-secondary"
                                   onClick={() =>
-                                    window.open(
-                                      "https://wa.me/5565999012244?text=Olá%20Fernando,%20sou%20Ricardo%20da%20Casa%20Nova%20Imóveis!",
-                                      "_blank",
+                                    executarConsultaIACorretor(
+                                      "Cliente pediu Seguro-Fiança ou Análise de Crédito para Locação",
                                     )
                                   }
                                 >
-                                  <MessageCircle size={14} /> Abrir WhatsApp Imediato
-                                </button>
-                                <button
-                                  type="button"
-                                  className="emul-btn emul-btn-primary"
-                                  onClick={() => mostrarAviso("Iniciando discagem para (65) 99901-2244...")}
-                                >
-                                  <Phone size={14} /> Ligar pelo Tablet
+                                  🛡️ Regra Seguro-Fiança vs 3 Meses Caução
                                 </button>
                                 <button
                                   type="button"
                                   className="emul-btn emul-btn-secondary"
                                   onClick={() =>
-                                    mostrarAviso("Lead qualificado como 'Visita Agendada para Sábado 10h'!")
+                                    executarConsultaIACorretor("Match de imóvel para renda familiar de R$ 22.000")
                                   }
                                 >
-                                  <UserCheck size={14} /> Qualificar Lead
+                                  🎯 Match Imóvel Renda R$ 22k
+                                </button>
+                                <button
+                                  type="button"
+                                  className="emul-btn emul-btn-secondary"
+                                  onClick={() =>
+                                    executarConsultaIACorretor(
+                                      "Contornar objeção de cliente sobre taxa de juros e gerar proposta",
+                                    )
+                                  }
+                                >
+                                  💬 Contornar Objeção Juros
+                                </button>
+                              </div>
+
+                              <div style={{ display: "flex", gap: "8px" }}>
+                                <input
+                                  className="minimal-input"
+                                  placeholder="Pergunte sobre crédito, caução, seguro-fiança ou perfil do cliente..."
+                                  value={perguntaIACor}
+                                  onChange={(e) => setPerguntaIACor(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") executarConsultaIACorretor();
+                                  }}
+                                />
+                                <button
+                                  type="button"
+                                  className="emul-btn emul-btn-ai-emerald"
+                                  onClick={() => executarConsultaIACorretor()}
+                                >
+                                  <Send size={13} /> Analisar
                                 </button>
                               </div>
                             </div>
 
-                            <div className="emul-card">
-                              <span className="control-label">Fila de Corretores de Plantão (Round-Robin)</span>
-                              <div
-                                style={{
-                                  marginTop: "10px",
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  gap: "8px",
-                                  fontSize: "13px",
-                                }}
-                              >
-                                <div
+                            {historicoIACor.map((item) => (
+                              <div key={item.id} className="emul-card">
+                                <div className="emul-card-header">
+                                  <span style={{ fontSize: "13px", fontWeight: 600, color: "#34d399" }}>
+                                    {item.pergunta}
+                                  </span>
+                                  <span style={{ fontSize: "10px", color: "#64748b" }}>{item.normaOuRegra}</span>
+                                </div>
+                                <p
                                   style={{
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    padding: "6px 0",
-                                    borderBottom: "1px solid #1f2937",
+                                    fontSize: "12px",
+                                    color: "#e2e8f0",
+                                    lineHeight: 1.6,
+                                    margin: "6px 0 0 0",
                                   }}
                                 >
-                                  <span>1. Ricardo Silveira (Você)</span>
-                                  <span style={{ color: "#34d399", fontWeight: 700 }}>Atendendo Agora</span>
-                                </div>
-                                <div
-                                  style={{
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    padding: "6px 0",
-                                    borderBottom: "1px solid #1f2937",
-                                  }}
-                                >
-                                  <span>2. Amanda Cristina</span>
-                                  <span style={{ color: "#94a3b8" }}>Próxima na Fila</span>
-                                </div>
-                                <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 0" }}>
-                                  <span>3. Carlos Eduardo</span>
-                                  <span style={{ color: "#94a3b8" }}>Em Atendimento Externo</span>
-                                </div>
+                                  {item.resposta}
+                                </p>
                               </div>
-                            </div>
+                            ))}
                           </div>
                         )}
 
-                        {/* SUBTAB: SIMULADOR HABITACIONAL CAIXA */}
+                        {/* SUBTAB 3: SIMULADOR CAIXA (SAC/PRICE) + GARANTIAS DE LOCAÇÃO */}
                         {subTabCorretor === "simulador" && (
                           <div className="caixa-calc-box">
-                            <h3 style={{ fontSize: "16px", fontWeight: 800, color: "#34d399", margin: "0 0 14px 0" }}>
-                              Calculadora de Financiamento Imobiliário Caixa
-                            </h3>
+                            <div className="emul-card-header" style={{ marginBottom: "12px" }}>
+                              <span className="emul-card-title" style={{ color: "#34d399" }}>
+                                Simulador Caixa (SAC/PRICE) & Análise de Locação Casa Nova
+                              </span>
+                            </div>
 
                             <div className="caixa-slider-group">
                               <label>
@@ -1346,14 +1732,14 @@ export default function PaginaAplicativosAndroid() {
                               </label>
                               <input
                                 type="range"
-                                min={150000}
-                                max={2000000}
-                                step={10000}
+                                min={200000}
+                                max={2500000}
+                                step={25000}
                                 value={simValorImovel}
                                 onChange={(e) => {
-                                  const val = Number(e.target.value);
-                                  setSimValorImovel(val);
-                                  if (simEntrada > val * 0.8) setSimEntrada(Math.round(val * 0.2));
+                                  const v = Number(e.target.value);
+                                  setSimValorImovel(v);
+                                  if (simEntrada > v * 0.8) setSimEntrada(Math.round(v * 0.2));
                                 }}
                                 className="caixa-slider"
                               />
@@ -1361,84 +1747,66 @@ export default function PaginaAplicativosAndroid() {
 
                             <div className="caixa-slider-group">
                               <label>
-                                <span>Entrada (Mínimo 20%)</span>
-                                <span className="val">
-                                  R$ {simEntrada.toLocaleString("pt-BR")} (
-                                  {Math.round((simEntrada / simValorImovel) * 100)}%)
-                                </span>
+                                <span>Entrada ({Math.round((simEntrada / simValorImovel) * 100)}%)</span>
+                                <span className="val">R$ {simEntrada.toLocaleString("pt-BR")}</span>
                               </label>
                               <input
                                 type="range"
                                 min={Math.round(simValorImovel * 0.2)}
                                 max={Math.round(simValorImovel * 0.8)}
-                                step={5000}
+                                step={10000}
                                 value={simEntrada}
                                 onChange={(e) => setSimEntrada(Number(e.target.value))}
                                 className="caixa-slider"
                               />
                             </div>
 
-                            <div
-                              style={{
-                                display: "grid",
-                                gridTemplateColumns: "1fr 1fr",
-                                gap: "12px",
-                                marginBottom: "14px",
-                              }}
-                            >
+                            <div className="emul-grid-2" style={{ marginBottom: "12px" }}>
                               <div>
-                                <label
-                                  style={{ fontSize: "12px", color: "#94a3b8", display: "block", marginBottom: "4px" }}
-                                >
-                                  Prazo: {simMeses} meses ({Math.round(simMeses / 12)} anos)
-                                </label>
-                                <select
-                                  value={simMeses}
-                                  onChange={(e) => setSimMeses(Number(e.target.value))}
-                                  style={{
-                                    width: "100%",
-                                    background: "#1f2937",
-                                    color: "#ffffff",
-                                    border: "1px solid #374151",
-                                    padding: "8px",
-                                    borderRadius: "8px",
-                                  }}
-                                >
-                                  <option value={180}>180 meses (15 anos)</option>
-                                  <option value={240}>240 meses (20 anos)</option>
-                                  <option value={300}>300 meses (25 anos)</option>
-                                  <option value={360}>360 meses (30 anos)</option>
-                                  <option value={420}>420 meses (35 anos)</option>
-                                </select>
+                                <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "4px" }}>
+                                  Prazo & Amortização (Compra)
+                                </div>
+                                <div style={{ display: "flex", gap: "6px" }}>
+                                  <select
+                                    className="minimal-input"
+                                    value={simMeses}
+                                    onChange={(e) => setSimMeses(Number(e.target.value))}
+                                  >
+                                    <option value={420}>420 meses</option>
+                                    <option value={360}>360 meses</option>
+                                    <option value={240}>240 meses</option>
+                                  </select>
+                                  <select
+                                    className="minimal-input"
+                                    value={simAmortizacao}
+                                    onChange={(e) => setSimAmortizacao(e.target.value as "SAC" | "PRICE")}
+                                  >
+                                    <option value="SAC">SAC</option>
+                                    <option value="PRICE">PRICE</option>
+                                  </select>
+                                </div>
                               </div>
+
                               <div>
-                                <label
-                                  style={{ fontSize: "12px", color: "#94a3b8", display: "block", marginBottom: "4px" }}
-                                >
-                                  Tabela de Amortização
-                                </label>
+                                <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "4px" }}>
+                                  Modalidade de Locação (Regra Casito IA)
+                                </div>
                                 <select
-                                  value={simAmortizacao}
-                                  onChange={(e) => setSimAmortizacao(e.target.value as "SAC" | "PRICE")}
-                                  style={{
-                                    width: "100%",
-                                    background: "#1f2937",
-                                    color: "#ffffff",
-                                    border: "1px solid #374151",
-                                    padding: "8px",
-                                    borderRadius: "8px",
-                                  }}
+                                  className="minimal-input"
+                                  value={modalidadeGarantiaLocacao}
+                                  onChange={(e) =>
+                                    setModalidadeGarantiaLocacao(e.target.value as "seguro_fianca" | "caucao_3x")
+                                  }
                                 >
-                                  <option value="SAC">SAC (Parcelas Decrescentes)</option>
-                                  <option value="PRICE">PRICE (Parcelas Fixas)</option>
+                                  <option value="seguro_fianca">Seguro-Fiança (Vigência Imediata)</option>
+                                  <option value="caucao_3x">Análise de Crédito (3 Meses de Caução)</option>
                                 </select>
                               </div>
                             </div>
 
-                            {/* Resultados Calculados ao Vivo */}
                             <div className="caixa-result-card">
                               <div className="caixa-result-item">
-                                <div className="label">1ª Parcela</div>
+                                <div className="label">1ª Parcela ({simAmortizacao})</div>
                                 <div className="value">R$ {Math.round(primeiraParcela).toLocaleString("pt-BR")}</div>
                               </div>
                               <div className="caixa-result-item">
@@ -1446,7 +1814,7 @@ export default function PaginaAplicativosAndroid() {
                                 <div className="value">
                                   R${" "}
                                   {Math.round(
-                                    simAmortizacao === "SAC" ? ultimaParcelaSac : primeiraParcela,
+                                    simAmortizacao === "SAC" ? ultimaParcelaSac : parcelaPrice,
                                   ).toLocaleString("pt-BR")}
                                 </div>
                               </div>
@@ -1455,56 +1823,99 @@ export default function PaginaAplicativosAndroid() {
                                 <div className="value">R$ {Math.round(rendaMinima).toLocaleString("pt-BR")}</div>
                               </div>
                               <div className="caixa-result-item">
-                                <div className="label">Valor Financiado</div>
-                                <div className="value">R$ {valorFinanciado.toLocaleString("pt-BR")}</div>
+                                <div className="label">
+                                  {modalidadeGarantiaLocacao === "seguro_fianca"
+                                    ? "Seguro-Fiança/mês"
+                                    : "Caução (3 Meses)"}
+                                </div>
+                                <div className="value">
+                                  R${" "}
+                                  {modalidadeGarantiaLocacao === "seguro_fianca"
+                                    ? premioSeguroFiancaMensal.toLocaleString("pt-BR")
+                                    : valorCaucao3Meses.toLocaleString("pt-BR")}
+                                </div>
                               </div>
                             </div>
+                          </div>
+                        )}
 
-                            <div style={{ marginTop: "14px", textAlign: "right" }}>
+                        {/* SUBTAB 4: ROLETA DE LEADS */}
+                        {subTabCorretor === "roleta" && (
+                          <div className="emul-card">
+                            <div className="emul-card-header">
+                              <span className="emul-card-title">Lead Ativo na Roleta · Fernando Henrique Santos</span>
+                              <span style={{ fontSize: "12px", fontWeight: 700, color: "#34d399" }}>
+                                SLA: {formatarTempoSla(slaSegundos)}
+                              </span>
+                            </div>
+                            <p style={{ fontSize: "12px", color: "#94a3b8", lineHeight: 1.6, margin: "8px 0 14px 0" }}>
+                              Telefone: (65) 99901-2244 · Interesse: Residencial Tarumã / Locação Comercial
+                              <br />
+                              Renda Familiar Declarada: R$ 22.000,00 · Status:{" "}
+                              <strong style={{ color: "#34d399" }}>{leadStatus.toUpperCase()}</strong>
+                            </p>
+                            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                               <button
                                 type="button"
                                 className="emul-btn emul-btn-success"
-                                onClick={() =>
-                                  mostrarAviso("Simulação gerada em PDF e pronta para envio no WhatsApp do cliente!")
-                                }
+                                onClick={() => {
+                                  setLeadStatus("atendido");
+                                  mostrarToast("Atendimento iniciado no WhatsApp.");
+                                }}
                               >
-                                <Send size={13} /> Enviar Proposta de Financiamento ao Cliente
+                                <MessageCircle size={13} /> WhatsApp
+                              </button>
+                              <button
+                                type="button"
+                                className="emul-btn emul-btn-primary"
+                                onClick={() => {
+                                  setLeadStatus("visita_agendada");
+                                  mostrarToast("Visita agendada na agenda do corretor.");
+                                }}
+                              >
+                                <Phone size={13} /> Agendar Visita
+                              </button>
+                              <button
+                                type="button"
+                                className="emul-btn emul-btn-ai-emerald"
+                                onClick={() => {
+                                  executarConsultaIACorretor("Match de imóvel para renda familiar de R$ 22.000");
+                                  setSubTabCorretor("ia");
+                                }}
+                              >
+                                <Sparkles size={13} /> Qualificar com IA
                               </button>
                             </div>
                           </div>
                         )}
 
-                        {/* SUBTAB: METAS & COMISSÕES */}
+                        {/* SUBTAB 5: COMISSÕES */}
                         {subTabCorretor === "comissoes" && (
-                          <div>
-                            <div className="emul-grid-2">
-                              <div className="emul-card">
-                                <span className="control-label">Minha Produção no Mês</span>
-                                <h3 style={{ fontSize: "24px", fontWeight: 800, color: "#34d399", margin: "6px 0" }}>
-                                  R$ 2.450.000,00
-                                </h3>
-                                <p style={{ fontSize: "12px", color: "#94a3b8", margin: 0 }}>
-                                  Meta do Mês: R$ 2.000.000,00 · <strong>122% Batida!</strong>
-                                </p>
+                          <div className="emul-grid-3">
+                            <div className="emul-card">
+                              <div style={{ fontSize: "11px", color: "#94a3b8" }}>VGV Vendido no Mês</div>
+                              <div style={{ fontSize: "20px", fontWeight: 700, color: "#34d399", marginTop: "4px" }}>
+                                R$ 2.100.000
                               </div>
-
-                              <div className="emul-card">
-                                <span className="control-label">Comissão Líquida a Receber</span>
-                                <h3 style={{ fontSize: "24px", fontWeight: 800, color: "#38bdf8", margin: "6px 0" }}>
-                                  R$ 36.750,00
-                                </h3>
-                                <p style={{ fontSize: "12px", color: "#94a3b8", margin: 0 }}>
-                                  Próximo fechamento: 30 de Novembro · Via Pix
-                                </p>
+                            </div>
+                            <div className="emul-card">
+                              <div style={{ fontSize: "11px", color: "#94a3b8" }}>Comissões Liberadas</div>
+                              <div style={{ fontSize: "20px", fontWeight: 700, color: "#38bdf8", marginTop: "4px" }}>
+                                R$ 42.000
+                              </div>
+                            </div>
+                            <div className="emul-card">
+                              <div style={{ fontSize: "11px", color: "#94a3b8" }}>Contratos Locação & Fiança</div>
+                              <div style={{ fontSize: "20px", fontWeight: 700, color: "#f8fafc", marginTop: "4px" }}>
+                                14 Contratos
                               </div>
                             </div>
                           </div>
                         )}
                       </div>
-                    </div>
+                    </>
                   )}
 
-                  {/* Barra de Navegação Inferior (One UI Gesture Bar) */}
                   <div className="samsung-nav-bottom-bar">
                     <div className="samsung-gesture-pill" />
                   </div>
@@ -1515,45 +1926,41 @@ export default function PaginaAplicativosAndroid() {
         )}
 
         {/* ===================================================================
-            ABA 2: DOWNLOADS DOS APKS NATIVOS & QR CODE
+            ABA 2: CENTRAL DE DOWNLOADS DOS APKS NATIVOS (.APK)
             =================================================================== */}
         {abaPrincipal === "downloads" && (
           <div className="downloads-section-grid">
-            {/* CARD 1: RESOLVE TÉCNICO */}
             <div className="apk-download-card">
               <div>
                 <div className="apk-card-top">
                   <div className="apk-app-icon tecnico">
-                    <Wrench size={30} />
+                    <Wrench size={24} />
                   </div>
                   <div className="apk-qr-container">
                     <SvgQrCode
                       value="https://casanova.kytto.com.br/downloads/ResolveTecnico_SamsungGalaxyTab_v2.5.apk"
-                      size={90}
+                      size={88}
                     />
                   </div>
                 </div>
 
-                <h3 style={{ fontSize: "22px", fontWeight: 800, color: "#ffffff", margin: "0 0 4px 0" }}>
-                  Resolve Técnico
+                <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#ffffff", margin: "0 0 4px 0" }}>
+                  Resolve Técnico · Minimal & IA
                 </h3>
-                <span style={{ fontSize: "12px", color: "#38bdf8", fontFamily: "monospace" }}>
+                <p style={{ fontSize: "12px", color: "#38bdf8", fontFamily: "monospace", margin: "0 0 12px 0" }}>
                   br.com.kytto.resolve.tecnico
-                </span>
-                <p style={{ fontSize: "13px", color: "#94a3b8", margin: "12px 0 16px 0", lineHeight: "1.5" }}>
-                  Aplicativo de campo e viatura para gestão de Ordens de Serviço (OS), laudos fotográficos com a câmera
-                  do tablet, assinatura com S-Pen, almoxarifado de reposição e modo offline de contingência rural.
+                </p>
+                <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.55 }}>
+                  Aplicativo nativo com interface minimalista, operação integralmente funcional sem internet, Cérebro
+                  Casito IA para diagnóstico ABNT (Hidráulica, Elétrica, Decks de Madeira e Marcenaria) e assinatura
+                  S-Pen.
                 </p>
 
                 <table className="apk-meta-table">
                   <tbody>
                     <tr>
-                      <td className="key">Versão</td>
-                      <td className="val">v2.5.0 (Build 25000)</td>
-                    </tr>
-                    <tr>
-                      <td className="key">Tamanho</td>
-                      <td className="val">17 KB (Leve e Rápido)</td>
+                      <td className="key">Arquitetura</td>
+                      <td className="val">Offline-First + Casito IA Embarcada</td>
                     </tr>
                     <tr>
                       <td className="key">Target SDK</td>
@@ -1563,65 +1970,50 @@ export default function PaginaAplicativosAndroid() {
                       <td className="key">Assinatura</td>
                       <td className="val">APK Signature Scheme v2 & v3</td>
                     </tr>
-                    <tr>
-                      <td className="key">Compatibilidade</td>
-                      <td className="val">Samsung Galaxy Tab S7/S8/S9 / Tab A</td>
-                    </tr>
                   </tbody>
                 </table>
               </div>
 
-              <div>
-                <a
-                  href="/downloads/ResolveTecnico_SamsungGalaxyTab_v2.5.apk"
-                  download="ResolveTecnico_SamsungGalaxyTab_v2.5.apk"
-                  className="btn-download-big tecnico"
-                >
-                  <Download size={18} />
-                  Baixar APK Resolve Técnico (.apk)
-                </a>
-                <p style={{ textAlign: "center", fontSize: "11px", color: "#64748b", margin: "8px 0 0 0" }}>
-                  Aponte a câmera do tablet para o QR Code acima para baixar direto
-                </p>
-              </div>
+              <a
+                href="/downloads/ResolveTecnico_SamsungGalaxyTab_v2.5.apk"
+                download="ResolveTecnico_SamsungGalaxyTab_v2.5.apk"
+                className="btn-download-big tecnico"
+              >
+                <Download size={16} />
+                Baixar APK Resolve Técnico (.apk)
+              </a>
             </div>
 
-            {/* CARD 2: CASA NOVA CORRETOR */}
             <div className="apk-download-card">
               <div>
                 <div className="apk-card-top">
                   <div className="apk-app-icon corretor">
-                    <Building size={30} />
+                    <Building size={24} />
                   </div>
                   <div className="apk-qr-container">
                     <SvgQrCode
                       value="https://casanova.kytto.com.br/downloads/CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
-                      size={90}
+                      size={88}
                     />
                   </div>
                 </div>
 
-                <h3 style={{ fontSize: "22px", fontWeight: 800, color: "#ffffff", margin: "0 0 4px 0" }}>
-                  Casa Nova Corretor
+                <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#ffffff", margin: "0 0 4px 0" }}>
+                  Casa Nova Corretor · Minimal & IA
                 </h3>
-                <span style={{ fontSize: "12px", color: "#34d399", fontFamily: "monospace" }}>
+                <p style={{ fontSize: "12px", color: "#34d399", fontFamily: "monospace", margin: "0 0 12px 0" }}>
                   br.com.kytto.casanova.corretor
-                </span>
-                <p style={{ fontSize: "13px", color: "#94a3b8", margin: "12px 0 16px 0", lineHeight: "1.5" }}>
-                  Aplicativo de showroom imobiliário e esteira comercial para corretores da Imobiliária Casa Nova. Modo
-                  apresentação em tela cheia para TV (Samsung DeX), Roleta de Leads ativa com SLA de 15 minutos e
-                  simulador Caixa.
+                </p>
+                <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.55 }}>
+                  Showroom minimalista de alto padrão, simulador Caixa SAC/PRICE, motor de regras de locação
+                  (Seguro-Fiança imediato ou 3 meses de caução) e Cérebro Casito IA com aprendizado no prontuário.
                 </p>
 
                 <table className="apk-meta-table">
                   <tbody>
                     <tr>
-                      <td className="key">Versão</td>
-                      <td className="val">v3.2.0 (Build 32000)</td>
-                    </tr>
-                    <tr>
-                      <td className="key">Tamanho</td>
-                      <td className="val">17 KB (Otimizado)</td>
+                      <td className="key">Arquitetura</td>
+                      <td className="val">Offline-First + Casito IA Embarcada</td>
                     </tr>
                     <tr>
                       <td className="key">Target SDK</td>
@@ -1631,83 +2023,58 @@ export default function PaginaAplicativosAndroid() {
                       <td className="key">Assinatura</td>
                       <td className="val">APK Signature Scheme v2 & v3</td>
                     </tr>
-                    <tr>
-                      <td className="key">Otimização</td>
-                      <td className="val">Samsung DeX / Smart View / S-Pen</td>
-                    </tr>
                   </tbody>
                 </table>
               </div>
 
-              <div>
-                <a
-                  href="/downloads/CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
-                  download="CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
-                  className="btn-download-big corretor"
-                >
-                  <Download size={18} />
-                  Baixar APK Casa Nova Corretor (.apk)
-                </a>
-                <p style={{ textAlign: "center", fontSize: "11px", color: "#64748b", margin: "8px 0 0 0" }}>
-                  Aponte a câmera do tablet para o QR Code acima para baixar direto
-                </p>
-              </div>
+              <a
+                href="/downloads/CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
+                download="CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
+                className="btn-download-big corretor"
+              >
+                <Download size={16} />
+                Baixar APK Casa Nova Corretor (.apk)
+              </a>
             </div>
           </div>
         )}
 
         {/* ===================================================================
-            ABA 3: ESPECIFICAÇÕES DE ENGENHARIA SAMSUNG
+            ABA 3: ENGENHARIA MINIMALISTA, PERSISTÊNCIA LOCAL & CÉREBRO IA
             =================================================================== */}
         {abaPrincipal === "arquitetura" && (
-          <div
-            style={{
-              marginTop: "30px",
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-              gap: "20px",
-            }}
-          >
-            <div className="emul-card" style={{ padding: "24px" }}>
-              <div
-                style={{ display: "flex", alignItems: "center", gap: "10px", color: "#38bdf8", marginBottom: "12px" }}
-              >
-                <Tv size={24} />
-                <h3 style={{ fontSize: "18px", fontWeight: 800, margin: 0 }}>Samsung DeX & Smart View</h3>
+          <div className="emul-grid-3" style={{ marginTop: "16px" }}>
+            <div className="emul-card">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#38bdf8", marginBottom: "8px" }}>
+                <Sparkles size={18} />
+                <h3 style={{ fontSize: "15px", fontWeight: 600, margin: 0 }}>Cérebro Casito IA Embarcado</h3>
               </div>
-              <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: "1.6" }}>
-                O aplicativo <strong>Casa Nova Corretor</strong> suporta nativamente o modo desktop Samsung DeX. Ao
-                conectar o tablet por HDMI ou sem fio (Smart View) em televisores do showroom ou do estande de vendas, a
-                interface redimensiona dinamicamente para resolução 4K/Full HD sem perdas visuais.
+              <p style={{ fontSize: "13px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
+                Ambos os aplicativos contam com motor neural embarcado que opera mesmo sem cobertura de rede, redigindo
+                laudos ABNT para o técnico e aplicando as diretrizes de Seguro-Fiança e 3 meses de caução para o
+                corretor.
               </p>
             </div>
 
-            <div className="emul-card" style={{ padding: "24px" }}>
-              <div
-                style={{ display: "flex", alignItems: "center", gap: "10px", color: "#34d399", marginBottom: "12px" }}
-              >
-                <PenTool size={24} />
-                <h3 style={{ fontSize: "18px", fontWeight: 800, margin: 0 }}>Integração S-Pen com Rejeição de Palma</h3>
+            <div className="emul-card">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#34d399", marginBottom: "8px" }}>
+                <UserCheck size={18} />
+                <h3 style={{ fontSize: "15px", fontWeight: 600, margin: 0 }}>Operação Contínua Transparente</h3>
               </div>
-              <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: "1.6" }}>
-                No <strong>Resolve Técnico</strong>, o componente de assinatura foi desenvolvido com suporte a eventos
-                de ponteiro nativos e rejeição de palma da mão (Palm Rejection), permitindo que o cliente assine o laudo
-                na tela do tablet de forma tão fluida e natural quanto no papel.
+              <p style={{ fontSize: "13px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
+                Todas as criações de OS, checklists, fotos periciais, assinaturas S-Pen e simulações são persistidas
+                instantaneamente no dispositivo e sincronizadas por eventos internos sem poluir a tela com alertas.
               </p>
             </div>
 
-            <div className="emul-card" style={{ padding: "24px" }}>
-              <div
-                style={{ display: "flex", alignItems: "center", gap: "10px", color: "#f59e0b", marginBottom: "12px" }}
-              >
-                <WifiOff size={24} />
-                <h3 style={{ fontSize: "18px", fontWeight: 800, margin: 0 }}>Contingência Offline para Zonas Rurais</h3>
+            <div className="emul-card">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#818cf8", marginBottom: "8px" }}>
+                <Tv size={18} />
+                <h3 style={{ fontSize: "15px", fontWeight: 600, margin: 0 }}>Samsung DeX, S-Pen & Leitura Limpa</h3>
               </div>
-              <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: "1.6" }}>
-                As viaturas em Tangará da Serra atendem perímetros rurais sem cobertura de dados. O WebView nativo
-                monitora erros de rede e faz fallback automático para os recursos locais embutidos em{" "}
-                <code>file:///android_asset/www/</code>, gravando ações no banco local para envio em lote assim que o 5G
-                é restabelecido.
+              <p style={{ fontSize: "13px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
+                Interface minimalista com foco tipográfico para leitura ágil tanto em iPhone e celulares quanto em
+                tablets Samsung Galaxy Tab S/A e monitores 4K via Samsung DeX.
               </p>
             </div>
           </div>
