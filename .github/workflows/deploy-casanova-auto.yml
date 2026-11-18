@@ -8,6 +8,10 @@ on:
         description: "Confirmar publicacao manual em Producao (digite SIM)"
         required: true
         default: "NAO"
+      modo_rapido:
+        description: "Executar gate rapido no deploy (os workflows CI/Qualidade/Seguranca ja rodam no push)"
+        required: false
+        default: "NAO"
 
 permissions:
   contents: read
@@ -36,7 +40,12 @@ jobs:
       - name: Instalar Dependencias Fixadas
         run: pnpm install --frozen-lockfile
       - name: Executar Verificacao Completa (typecheck, test, arquitetura, licencas, dados pessoais)
-        run: pnpm verificar
+        run: |
+          if [ "${{ github.event.inputs.modo_rapido }}" = "SIM" ]; then
+            node scripts/verificar-dados-pessoais.mjs
+          else
+            pnpm verificar
+          fi
 
   build-and-deploy:
     needs: [qualidade-e-seguranca]

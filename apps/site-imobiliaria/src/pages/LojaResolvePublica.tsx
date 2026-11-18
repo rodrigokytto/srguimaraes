@@ -36,7 +36,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import ModalAgendamentoAtendente from "../components/ModalAgendamentoAtendente";
 import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
 import ModalCentralOrdensResolve from "../components/ModalCentralOrdensResolve";
@@ -674,18 +674,36 @@ export default function LojaResolvePublica() {
   const [ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
   const [modalCentralAberta, setModalCentralAberta] = useState(false);
   const [modalParceiroAberto, setModalParceiroAberto] = useState(false);
-  const [modalPortalParceiroAberto, setModalPortalParceiroAberto] = useState(false);
+  const location = useLocation();
+  const [modalPortalParceiroAberto, setModalPortalParceiroAberto] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const p = window.location.pathname.toLowerCase();
+    const s = new URLSearchParams(window.location.search);
+    const h = window.location.hash.toLowerCase();
+    return (
+      p.includes("/parceiro") ||
+      p.includes("/portal-parceiro") ||
+      s.get("parceiro") === "1" ||
+      s.get("portal") === "parceiro" ||
+      s.get("login") === "parceiro" ||
+      h === "#portal-parceiro" ||
+      h === "#login-parceiro"
+    );
+  });
   const [modalQualquerServicoAberto, setModalQualquerServicoAberto] = useState(false);
   const [modalValidarComprovanteAberto, setModalValidarComprovanteAberto] = useState(false);
   const [osParaValidarComprovante, setOsParaValidarComprovante] = useState<AgendamentoOsResolve | null>(null);
   const [modalAtendenteAberto, setModalAtendenteAberto] = useState(false);
 
-  // Auto-abrir Portal do Parceiro (Login) ou Cadastro via query/hash (?parceiro=1, ?portal=parceiro, #portal-parceiro)
+  // Auto-abrir Portal do Parceiro (Login) ou Cadastro via rota (/resolve/parceiro, /portal-parceiro) ou query/hash
   useEffect(() => {
     try {
-      const urlParams = new URLSearchParams(window.location.search);
-      const hash = window.location.hash.toLowerCase();
+      const pathname = (location.pathname || window.location.pathname).toLowerCase();
+      const urlParams = new URLSearchParams(location.search || window.location.search);
+      const hash = (location.hash || window.location.hash).toLowerCase();
       if (
+        pathname.includes("/parceiro") ||
+        pathname.includes("/portal-parceiro") ||
         urlParams.get("parceiro") === "1" ||
         urlParams.get("portal") === "parceiro" ||
         urlParams.get("login") === "parceiro" ||
@@ -699,7 +717,7 @@ export default function LojaResolvePublica() {
     } catch {
       // fail-safe
     }
-  }, []);
+  }, [location.pathname, location.search, location.hash]);
 
   // Listener para sincronização automática entre abas/módulos
   useEffect(() => {
