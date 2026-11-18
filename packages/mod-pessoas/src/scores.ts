@@ -447,6 +447,177 @@ export function proximasAcoes(
   return acoes.sort((a, b) => Number(b.permitida) - Number(a.permitida) || b.pontos - a.pontos);
 }
 
+// ---------------------------------------------------------------- governança de prospecção e cadência
+
+export interface GovernancaProspeccao {
+  empresaAlvoId: string;
+  empresaAlvoTipo: TipoEmpresa;
+  empresaAlvoNome: string;
+  /** true quando a pessoa não possui cadastro ativo na empresa que fará a prospecção (oferta cruzada no grupo). */
+  ofertaCruzada: boolean;
+  finalidadeExigida: "marketing_proprio" | "compartilhamento_grupo";
+  temTelefoneAtivo: boolean;
+  consentimento: {
+    permitido: boolean;
+    motivo: string;
+    atendimentoRecusado: boolean;
+  };
+  limiteContato: {
+    permitido: boolean;
+    motivo: string;
+    contatosUltimos30d: number;
+    contatosUltimas48h: number;
+    maximoNoPeriodo: number;
+    periodoDias: number;
+    intervaloMinimoHoras: number;
+    ultimoContatoAtivoEm: string | null;
+    liberadoEm: string | null;
+  };
+  permitida: boolean;
+  motivoPrincipalBloqueio: "elegivel" | "sem_consentimento" | "limite_contato" | "sem_telefone";
+  bloqueios: string[];
+}
+
+const EMPRESA_PADRAO_POR_TIPO: Record<TipoEmpresa, EmpresaConhecida> = {
+  imobiliaria: {
+    empresaId: "00000000-0000-4000-8360-000000000001",
+    empresaTipo: "imobiliaria",
+    empresaNome: "Casa Nova Imóveis",
+  },
+  otica: {
+    empresaId: "00000000-0000-4000-8360-000000000002",
+    empresaTipo: "otica",
+    empresaNome: "Óticas do Grupo",
+  },
+  construtora: {
+    empresaId: "00000000-0000-4000-8360-000000000003",
+    empresaTipo: "construtora",
+    empresaNome: "Construtora Casa Nova",
+  },
+  outra: {
+    empresaId: "00000000-0000-4000-8360-000000000004",
+    empresaTipo: "outra",
+    empresaNome: "Empresa do Grupo",
+  },
+};
+
+/**
+ * Avalia se uma pessoa pode receber prospecção ativa (cadência Casito ou abordagem comercial)
+ * por uma empresa do grupo (padrão: imobiliária), validando:
+ * 1) Consentimento específico (`marketing_proprio` se cliente da própria empresa, ou `compartilhamento_grupo` se oferta cruzada);
+ * 2) Ausência de recusa/revogação de `atendimento`;
+ * 3) Limite de contatos ativos do grupo (`respeitaLimiteContato`: intervalo mínimo de 48h e máximo de 4 contatos em 30 dias);
+ * 4) Presença de telefone válido não descartável.
+ */
+export function avaliarGovernancaProspeccao(
+  d: DadosPessoa,
+  empresas: EmpresaConhecida[],
+  agora: Date,
+  opcoes?: {
+    empresaTipo?: TipoEmpresa;
+    empresaId?: string;
+    temTelefone?: boolean;
+    politica?: PoliticaContato;
+  },
+): GovernancaProspeccao {
+  const politica = opcoes?.politica ?? POLITICA_PADRAO;
+  const tipoAlvo: TipoEmpresa = opcoes?.empresaTipo ?? "imobiliaria";
+  const ativos = [...d.registros]
+    .filter((r) => !r.anonimizadoEm)
+    .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+
+  const regProprio = ativos.find((r) =>
+    opcoes?.empresaId ? r.empresaId === opcoes.empresaId : r.empresaTipo === tipoAlvo,
+  );
+  const empresaAlvo: EmpresaConhecida = regProprio
+    ? { empresaId: regProprio.empresaId, empresaTipo: regProprio.empresaTipo, empresaNome: regProprio.empresaNome }
+    : (empresas.find((e) => (opcoes?.empresaId ? e.empresaId === opcoes.empresaId : e.empresaTipo === tipoAlvo)) ??
+      EMPRESA_PADRAO_POR_TIPO[tipoAlvo]);
+
+  const ofertaCruzada = !ativos.some((r) => r.empresaId === empresaAlvo.empresaId);
+  const finalidadeExigida = ofertaCruzada ? "compartilhamento_grupo" : "marketing_proprio";
+  const uso = permissaoUso(d, empresaAlvo.empresaId, finalidadeExigida);
+  const efetivos = efetivosPorEmpresa(d);
+  const atendimentoRecusado = efetivos.some(
+    (e) =>
+      e.finalidade === "atendimento" &&
+      (e.situacao === "negado" || e.situacao === "revogado") &&
+      (ofertaCruzada || e.empresaId === empresaAlvo.empresaId),
+  );
+  const consentimentoPermitido = uso.permitido && !atendimentoRecusado;
+  const motivoConsentimento = atendimentoRecusado
+    ? "O titular recusou ou revogou o consentimento de atendimento"
+    : uso.motivo;
+
+  const eventosContatoAtivo = d.eventos
+    .filter((e) => e.tipo === "contato_ativo" && new Date(e.ocorridoEm) <= agora)
+    .sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm));
+
+  const inicioPeriodo = new Date(agora.getTime() - politica.periodoDias * DIA);
+  const inicioIntervalo = new Date(agora.getTime() - politica.intervaloMinimoHoras * 3_600_000);
+  const contatosUltimos30d = eventosContatoAtivo.filter((e) => new Date(e.ocorridoEm) > inicioPeriodo).length;
+  const contatosUltimas48h = eventosContatoAtivo.filter((e) => new Date(e.ocorridoEm) > inicioIntervalo).length;
+  const ultimoContatoAtivoEm = eventosContatoAtivo[0]?.ocorridoEm ?? null;
+
+  const limite = respeitaLimiteContato(
+    eventosContatoAtivo.map((e) => ({
+      pessoaId: d.pessoaId,
+      empresaId: e.empresaId,
+      ocorridaEm: new Date(e.ocorridoEm),
+    })),
+    d.pessoaId,
+    agora,
+    politica,
+  );
+
+  const temTelefoneAtivo =
+    opcoes?.temTelefone ?? ativos.some((r) => Array.isArray(r.telefones) && r.telefones.length > 0);
+
+  const bloqueios: string[] = [];
+  if (!consentimentoPermitido) bloqueios.push(motivoConsentimento);
+  if (!limite.permitido) bloqueios.push(limite.motivo ?? "Limite de contatos ativos do grupo atingido");
+  if (!temTelefoneAtivo) bloqueios.push("Sem telefone válido cadastrado para abordagem");
+
+  const permitida = bloqueios.length === 0;
+  const motivoPrincipalBloqueio: GovernancaProspeccao["motivoPrincipalBloqueio"] = permitida
+    ? "elegivel"
+    : !consentimentoPermitido
+      ? "sem_consentimento"
+      : !limite.permitido
+        ? "limite_contato"
+        : "sem_telefone";
+
+  return {
+    empresaAlvoId: empresaAlvo.empresaId,
+    empresaAlvoTipo: empresaAlvo.empresaTipo,
+    empresaAlvoNome: empresaAlvo.empresaNome,
+    ofertaCruzada,
+    finalidadeExigida,
+    temTelefoneAtivo,
+    consentimento: {
+      permitido: consentimentoPermitido,
+      motivo: motivoConsentimento,
+      atendimentoRecusado,
+    },
+    limiteContato: {
+      permitido: limite.permitido,
+      motivo: limite.permitido
+        ? `Dentro do limite do grupo (${contatosUltimos30d}/${politica.maximoNoPeriodo} em ${politica.periodoDias}d)`
+        : (limite.motivo ?? "Limite de contatos atingido"),
+      contatosUltimos30d,
+      contatosUltimas48h,
+      maximoNoPeriodo: politica.maximoNoPeriodo,
+      periodoDias: politica.periodoDias,
+      intervaloMinimoHoras: politica.intervaloMinimoHoras,
+      ultimoContatoAtivoEm,
+      liberadoEm: limite.permitido ? null : (limite.liberadoEm?.toISOString() ?? null),
+    },
+    permitida,
+    motivoPrincipalBloqueio,
+    bloqueios,
+  };
+}
+
 // ---------------------------------------------------------------- contexto dos segmentos
 
 /** Campos que os segmentos (JsonLogic) podem usar; a tela monta o editor visual a partir desta lista. */

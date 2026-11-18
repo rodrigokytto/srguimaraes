@@ -31,7 +31,7 @@ import { ferramentaBuscarCliente, pessoasRouterLegado } from "./legado.ts";
 import { ErroDadoSaude } from "./lgpd.ts";
 import { type AcervoParaPessoas, criteriosBusca, paraAderencia } from "./perfil-busca.ts";
 import { CAMPOS_SEGMENTO } from "./scores.ts";
-import { FINALIDADES, NOME_SERVICO_VINCULOS, type ServicoVinculos } from "./tipos.ts";
+import { FINALIDADES, NOME_SERVICO_VINCULOS, type ServicoVinculos, TIPOS_EMPRESA } from "./tipos.ts";
 
 export const PERMISSOES_PESSOAS = [
   "pessoas.ler",
@@ -435,6 +435,68 @@ export function criarModuloPessoas(config: ConfigPessoas) {
       recalcular: procedimentoComPermissao("pessoas.gravar")
         .input(z.object({ pessoaId: id.optional() }).default({}))
         .mutation(({ ctx, input }) => regra(() => servico.recalcular(ctx.tenantId, input.pessoaId))),
+    }),
+    prospeccao: router({
+      diagnostico: ler
+        .input(
+          z
+            .object({
+              empresaTipo: z.enum(TIPOS_EMPRESA).default("imobiliaria"),
+              termo: z.string().max(120).optional(),
+              filtroGovernanca: z
+                .enum(["todos", "elegiveis", "ouro", "sem_consentimento", "limite_contato"])
+                .default("todos"),
+              limite: z.number().int().min(1).max(200).default(100),
+            })
+            .default({ empresaTipo: "imobiliaria", filtroGovernanca: "todos", limite: 100 }),
+        )
+        .query(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          return regra(() => servico.diagnosticoProspeccao(ctx.tenantId, input));
+        }),
+      registrarAbordagem: procedimentoComPermissao("pessoas.gravar")
+        .input(
+          z.object({
+            pessoaId: id,
+            empresaTipo: z.enum(TIPOS_EMPRESA).default("imobiliaria"),
+            canal: z.string().trim().min(2).max(60).default("whatsapp_casito"),
+            resumo: z.string().trim().max(240).optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          return regra(() => servico.registrarAbordagemProspeccao(ctx.tenantId, input, autor(ctx)));
+        }),
+      executarCadencia: procedimentoComPermissao("pessoas.gravar")
+        .input(
+          z
+            .object({
+              escopo: z.enum(["ouro", "todos_elegiveis"]).default("ouro"),
+              tamanhoLote: z.number().int().min(1).max(25).default(25),
+              empresaTipo: z.enum(TIPOS_EMPRESA).default("imobiliaria"),
+              canal: z.string().trim().min(2).max(60).default("cadencia_casito"),
+            })
+            .default({ escopo: "ouro", tamanhoLote: 25, empresaTipo: "imobiliaria", canal: "cadencia_casito" }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          return regra(() => servico.executarLoteCadencia(ctx.tenantId, input, autor(ctx)));
+        }),
+      definirConsentimento: procedimentoComPermissao("pessoas.consentimento")
+        .input(
+          z.object({
+            pessoaId: id,
+            empresaId: id.optional(),
+            finalidade: z.enum(FINALIDADES),
+            situacao: z.enum(["concedido", "negado", "revogado"]),
+            baseLegal: z.string().trim().min(2).max(60).default("consentimento"),
+            canal: z.string().trim().min(2).max(60).default("painel_gestao"),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          return regra(() => servico.definirConsentimentoPessoa(ctx.tenantId, input.pessoaId, input, autor(ctx)));
+        }),
     }),
     lgpd: router({
       exportar: procedimentoComPermissao("pessoas.lgpd")

@@ -4,6 +4,7 @@
  * separa e desfaz com histórico, calcula scores, segmentos e próximas ações, e atende a LGPD.
  */
 import { randomUUID } from "node:crypto";
+import { POLITICA_PADRAO } from "@plataforma/mod-crm";
 import { z } from "zod";
 import {
   agrupar,
@@ -47,6 +48,7 @@ import {
 import { completude, validarCriterios } from "./perfil-busca.ts";
 import { decidirPar, LIMIARES } from "./pontuacao.ts";
 import {
+  avaliarGovernancaProspeccao,
   calcularScores,
   contextoSegmento,
   type DadosPessoa,
@@ -62,6 +64,7 @@ import {
   type Evento360,
   type EventoUnificacao,
   FINALIDADES,
+  type Finalidade360,
   type Identidade,
   type Julgamento,
   PAPEIS_360,
@@ -70,8 +73,10 @@ import {
   type RegistroFonte,
   type Score360,
   type Segmento,
+  type SituacaoConsentimento,
   TIPOS_EMPRESA,
   TIPOS_EVENTO,
+  type TipoEmpresa,
   type Vinculo360,
 } from "./tipos.ts";
 
@@ -1427,13 +1432,8 @@ export class ServicoCliente360 {
       const ids = d.registros.map((r) => r.id);
       const regPorId = new Map(d.registros.map((r) => [r.id, r]));
       const identidades = ids.length ? await tx.listar<Identidade>("identidade", { registroId: ids }) : [];
-      const calc = this.calcular(
-        tenantId,
-        pessoa,
-        d,
-        await this.segmentosAtivos(tx),
-        await this.empresasConhecidas(tx),
-      );
+      const empresasConhecidas = await this.empresasConhecidas(tx);
+      const calc = this.calcular(tenantId, pessoa, d, await this.segmentosAtivos(tx), empresasConhecidas);
       const efetivos = [...efetivosPorPar(await tx.julgamentosDe(ids)).values()];
       const pendentes = efetivos.filter(
         (j) => j.decisao === "incerto" && ids.includes(j.registroA) !== ids.includes(j.registroB),
@@ -1534,6 +1534,10 @@ export class ServicoCliente360 {
         historicoConsentimentos: [...d.consentimentos].sort((a, b) => b.em.localeCompare(a.em)),
         scores: calc.scores,
         proximasAcoes: calc.acoes,
+        prospeccao: avaliarGovernancaProspeccao(d, empresasConhecidas, this.agora(), {
+          empresaTipo: "imobiliaria",
+          temTelefone: identidades.some((i) => i.tipo === "telefone" && !i.descartavel),
+        }),
         segmentos: calc.segmentos.map((s) => ({ id: s.id, nome: s.nome })),
         familia,
         conflitos: conflitos.map(({ j, meu, outro }) => ({
@@ -2173,6 +2177,423 @@ export class ServicoCliente360 {
       const id = await this.canonica(tx, pessoaId);
       const pessoa = (await tx.listar<Pessoa360>("pessoa", { id }))[0]!;
       return this.calcular(tenantId, pessoa, await this.dados(tx, id), [], await this.empresasConhecidas(tx)).acoes;
+    });
+  }
+
+  // ------------------------------------------------------------ prospecção ativa e cadência governada (LGPD + limite de contatos)
+
+  /**
+   * Diagnóstico em tempo real para o Modo Clientes e Central de Prospecção:
+   * calcula direto do banco o total de pessoas ativas, total de Perfis Ouro (qualidade >= 80),
+   * novos em 30 dias, demanda habitacional e a governança de prospecção (elegíveis com consentimento
+   * e dentro do limite de 48h/30d, retidos por falta de consentimento e retidos pelo limite de contatos).
+   */
+  async diagnosticoProspeccao(
+    tenantId: string,
+    opcoes?: {
+      empresaTipo?: TipoEmpresa;
+      termo?: string;
+      filtroGovernanca?: "todos" | "elegiveis" | "ouro" | "sem_consentimento" | "limite_contato";
+      limite?: number;
+    },
+  ) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const agora = this.agora();
+      const empresaTipo: TipoEmpresa = opcoes?.empresaTipo ?? "imobiliaria";
+      const indicadores = await tx.indicadores(new Date(agora.getTime() - 30 * 86_400_000).toISOString());
+      const ouroRecorte = await tx.pesquisarPessoas({
+        qualidadeMin: 80,
+        ordem: "qualidade",
+        desc: true,
+        deslocamento: 0,
+        limite: 1,
+      });
+      const demandaHabitacionalRecorte = await tx.pesquisarPessoas({
+        empresas: ["imobiliaria", "construtora"],
+        ordem: "recentes",
+        desc: true,
+        deslocamento: 0,
+        limite: 1,
+      });
+
+      const t = (opcoes?.termo ?? "").trim();
+      const doc = t ? normalizarDocumento(t) : null;
+      const tel = t && !doc && somenteDigitos(t).length >= 10 ? normalizarTelefone(t) : null;
+      const email = t.includes("@") ? analisarEmail(t) : null;
+      const chave = doc?.documento ?? tel?.e164 ?? email?.email;
+      const nomeNormalizado = t && !chave ? limparTexto(t) : undefined;
+
+      let candidatos: Pessoa360[];
+      if (t && !chave && !nomeNormalizado) {
+        candidatos = [];
+      } else if (chave) {
+        const regIds = (await tx.listar<Identidade>("identidade", { valor: chave })).map((i) => i.registroId);
+        const regs = regIds.length ? await tx.listar<RegistroFonte>("registro_fonte", { id: regIds }) : [];
+        const pIds = unicos(regs.map((r) => r.pessoaId).filter((p): p is string => !!p));
+        candidatos = pIds.length
+          ? (await tx.listar<Pessoa360>("pessoa", { id: pIds })).filter((p) => p.status === "ativa")
+          : [];
+      } else {
+        const r = await tx.pesquisarPessoas({
+          termo: nomeNormalizado,
+          ordem: "qualidade",
+          desc: true,
+          deslocamento: 0,
+          limite: 300,
+        });
+        candidatos = r.pessoas.filter((p) => p.status === "ativa");
+      }
+
+      const dadosMapa = await this.dadosLote(
+        tx,
+        candidatos.map((p) => p.id),
+      );
+      const empresasConhecidas = await this.empresasConhecidas(tx);
+
+      let totalAvaliados = 0;
+      let ouroAvaliados = 0;
+      let elegiveisAgora = 0;
+      let elegiveisOuroAgora = 0;
+      let elegiveisMarketingProprio = 0;
+      let elegiveisOfertaCruzada = 0;
+      let retidosSemConsentimento = 0;
+      let ouroRetidosSemConsentimento = 0;
+      let retidosLimiteContato = 0;
+      let ouroRetidosLimiteContato = 0;
+      let retidosSemTelefone = 0;
+      let contatosAtivos48h = 0;
+      let contatosAtivos30d = 0;
+
+      const avaliados = candidatos.flatMap((p) => {
+        const d = dadosMapa.get(p.id);
+        if (!d?.registros.length) return [];
+        totalAvaliados++;
+        const isOuro = p.qualidade >= 80;
+        if (isOuro) ouroAvaliados++;
+
+        const gov = avaliarGovernancaProspeccao(d, empresasConhecidas, agora, { empresaTipo });
+        contatosAtivos48h += gov.limiteContato.contatosUltimas48h;
+        contatosAtivos30d += gov.limiteContato.contatosUltimos30d;
+
+        if (gov.permitida) {
+          elegiveisAgora++;
+          if (isOuro) elegiveisOuroAgora++;
+          if (gov.ofertaCruzada) elegiveisOfertaCruzada++;
+          else elegiveisMarketingProprio++;
+        } else if (!gov.consentimento.permitido) {
+          retidosSemConsentimento++;
+          if (isOuro) ouroRetidosSemConsentimento++;
+        } else if (!gov.limiteContato.permitido) {
+          retidosLimiteContato++;
+          if (isOuro) ouroRetidosLimiteContato++;
+        } else {
+          retidosSemTelefone++;
+        }
+
+        return [
+          {
+            id: p.id,
+            nome: p.nome,
+            tipo: p.tipo,
+            status: p.status,
+            qualidade: p.qualidade,
+            cidade: p.campos.cidade?.valor ?? null,
+            empresas: unicos(d.registros.map((r) => r.empresaTipo)).sort(),
+            cadastros: d.registros.length,
+            atualizadoEm: p.atualizadoEm,
+            prospeccao: gov,
+          },
+        ];
+      });
+
+      const filtro = opcoes?.filtroGovernanca ?? "todos";
+      const filtrados = avaliados.filter((item) => {
+        if (filtro === "elegiveis") return item.prospeccao.permitida;
+        if (filtro === "ouro") return item.qualidade >= 80;
+        if (filtro === "sem_consentimento") return !item.prospeccao.consentimento.permitido;
+        if (filtro === "limite_contato")
+          return item.prospeccao.consentimento.permitido && !item.prospeccao.limiteContato.permitido;
+        return true;
+      });
+
+      return {
+        calculadoEm: agora.toISOString(),
+        politica: POLITICA_PADRAO,
+        totaisBase: {
+          pessoasAtivas: indicadores.pessoas,
+          cadastros: indicadores.cadastros,
+          empresas: indicadores.empresas,
+          qualidadeMedia: indicadores.qualidadeMedia,
+          novas30d: indicadores.novas,
+          perfisOuro: ouroRecorte.total,
+          demandaHabitacional: demandaHabitacionalRecorte.total,
+          porEmpresa: indicadores.porEmpresa,
+        },
+        governanca: {
+          avaliados: totalAvaliados,
+          ouroAvaliados,
+          elegiveisAgora,
+          elegiveisOuroAgora,
+          elegiveisMarketingProprio,
+          elegiveisOfertaCruzada,
+          retidosSemConsentimento,
+          ouroRetidosSemConsentimento,
+          retidosLimiteContato,
+          ouroRetidosLimiteContato,
+          retidosSemTelefone,
+          contatosAtivos48h,
+          contatosAtivos30d,
+        },
+        itens: filtrados.slice(0, opcoes?.limite ?? 100),
+      };
+    });
+  }
+
+  /**
+   * Registra uma abordagem individual de prospecção ativa (WhatsApp Casito ou corretor),
+   * bloqueando no servidor caso falte consentimento (`marketing_proprio` ou `compartilhamento_grupo`)
+   * ou caso o titular esteja no intervalo mínimo de 48h ou limite de 4 contatos em 30 dias.
+   */
+  async registrarAbordagemProspeccao(
+    tenantId: string,
+    entrada: {
+      pessoaId: string;
+      empresaTipo?: TipoEmpresa;
+      canal?: string;
+      resumo?: string;
+    },
+    autor: string,
+  ) {
+    if (entrada.resumo) garantirSemSaude({ resumo: entrada.resumo }, "evento");
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, entrada.pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0];
+      if (pessoa?.status !== "ativa") throw new ErroCliente360("Pessoa indisponível para prospecção.");
+      const d = await this.dados(tx, pessoaId);
+      const ativos = [...d.registros]
+        .filter((r) => !r.anonimizadoEm)
+        .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+      if (!ativos.length) throw new ErroCliente360("Pessoa sem cadastro ativo.");
+
+      const empresas = await this.empresasConhecidas(tx);
+      const agora = this.agora();
+      const empresaTipo: TipoEmpresa = entrada.empresaTipo ?? "imobiliaria";
+      const gov = avaliarGovernancaProspeccao(d, empresas, agora, { empresaTipo });
+
+      if (!gov.consentimento.permitido)
+        throw new ErroCliente360(`Prospecção bloqueada por LGPD: ${gov.consentimento.motivo}.`);
+      if (!gov.limiteContato.permitido)
+        throw new ErroCliente360(`Prospecção bloqueada pelo limite de contatos do grupo: ${gov.limiteContato.motivo}`);
+      if (!gov.temTelefoneAtivo)
+        throw new ErroCliente360("Prospecção bloqueada: pessoa sem telefone válido cadastrado.");
+
+      const registroAlvo = ativos.find((r) => r.empresaId === gov.empresaAlvoId) ?? ativos[0]!;
+      const eventoId = await this.inserirEvento(tx, tenantId, registroAlvo, {
+        tipo: "contato_ativo",
+        ocorridoEm: agora.toISOString(),
+        canal: entrada.canal ?? "whatsapp_casito",
+        referencia: `prospeccao:${gov.empresaAlvoTipo}:${gov.finalidadeExigida}`,
+        resumo:
+          entrada.resumo?.trim() ||
+          `Abordagem ativa Casito (${gov.empresaAlvoNome}) — base: ${gov.finalidadeExigida} (${gov.ofertaCruzada ? "oferta cruzada no grupo" : "relacionamento próprio"})`,
+      });
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "ferramenta_agente", false);
+      const atualizado = avaliarGovernancaProspeccao(await this.dados(tx, pessoaId), empresas, agora, { empresaTipo });
+      return {
+        eventoId,
+        pessoaId,
+        ocorridoEm: agora.toISOString(),
+        prospeccao: atualizado,
+      };
+    });
+  }
+
+  /**
+   * Executa um lote real de cadência autônoma (até 25 contatos por lote), filtrando estritamente
+   * quem possui consentimento válido (`marketing_proprio` ou `compartilhamento_grupo`) e respeita
+   * o limite de contatos do grupo (`respeitaLimiteContato`: 48h e 4 em 30 dias).
+   * Grava um evento `contato_ativo` auditável para cada contato processado.
+   */
+  async executarLoteCadencia(
+    tenantId: string,
+    entrada: {
+      escopo?: "ouro" | "todos_elegiveis";
+      tamanhoLote?: number;
+      empresaTipo?: TipoEmpresa;
+      canal?: string;
+    },
+    autor: string,
+  ) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const agora = this.agora();
+      const escopo = entrada.escopo ?? "ouro";
+      const tamanhoLote = Math.min(25, Math.max(1, entrada.tamanhoLote ?? 25));
+      const empresaTipo: TipoEmpresa = entrada.empresaTipo ?? "imobiliaria";
+
+      const recorte = await tx.pesquisarPessoas({
+        qualidadeMin: escopo === "ouro" ? 80 : undefined,
+        ordem: "qualidade",
+        desc: true,
+        deslocamento: 0,
+        limite: 300,
+      });
+      const candidatos = recorte.pessoas.filter((p) => p.status === "ativa");
+      const dadosMapa = await this.dadosLote(
+        tx,
+        candidatos.map((p) => p.id),
+      );
+      const empresas = await this.empresasConhecidas(tx);
+
+      const elegiveis: { pessoa: Pessoa360; d: DadosPessoa; gov: ReturnType<typeof avaliarGovernancaProspeccao> }[] =
+        [];
+      const bloqueadosSemConsentimento: {
+        pessoa: Pessoa360;
+        gov: ReturnType<typeof avaliarGovernancaProspeccao>;
+      }[] = [];
+      const bloqueadosLimiteContato: {
+        pessoa: Pessoa360;
+        gov: ReturnType<typeof avaliarGovernancaProspeccao>;
+      }[] = [];
+      const bloqueadosSemTelefone: {
+        pessoa: Pessoa360;
+        gov: ReturnType<typeof avaliarGovernancaProspeccao>;
+      }[] = [];
+
+      for (const pessoa of candidatos) {
+        const d = dadosMapa.get(pessoa.id);
+        if (!d?.registros.length) continue;
+        const gov = avaliarGovernancaProspeccao(d, empresas, agora, { empresaTipo });
+        if (gov.permitida) elegiveis.push({ pessoa, d, gov });
+        else if (!gov.consentimento.permitido) bloqueadosSemConsentimento.push({ pessoa, gov });
+        else if (!gov.limiteContato.permitido) bloqueadosLimiteContato.push({ pessoa, gov });
+        else bloqueadosSemTelefone.push({ pessoa, gov });
+      }
+
+      const loteId = this.novoId();
+      const selecionados = elegiveis.slice(0, tamanhoLote);
+      const disparados: {
+        pessoaId: string;
+        nome: string;
+        qualidade: number;
+        ofertaCruzada: boolean;
+        finalidadeExigida: "marketing_proprio" | "compartilhamento_grupo";
+        eventoId: string;
+        liberadoProximoContatoEm: string;
+      }[] = [];
+
+      const proximoLiberado = new Date(
+        agora.getTime() + POLITICA_PADRAO.intervaloMinimoHoras * 3_600_000,
+      ).toISOString();
+
+      for (const { pessoa, d, gov } of selecionados) {
+        const ativos = [...d.registros]
+          .filter((r) => !r.anonimizadoEm)
+          .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+        const registroAlvo = ativos.find((r) => r.empresaId === gov.empresaAlvoId) ?? ativos[0]!;
+        const eventoId = await this.inserirEvento(tx, tenantId, registroAlvo, {
+          tipo: "contato_ativo",
+          ocorridoEm: agora.toISOString(),
+          canal: entrada.canal ?? "cadencia_casito",
+          referencia: `cadencia:${loteId}`,
+          resumo: `Cadência autônoma Casito (${gov.empresaAlvoNome}) — ${gov.ofertaCruzada ? "oferta cruzada com compartilhamento_grupo" : "marketing_proprio"} · lote ${loteId.slice(0, 8)}`,
+        });
+        await this.registrarAcesso(tx, tenantId, pessoa.id, autor, "ferramenta_agente", false);
+        disparados.push({
+          pessoaId: pessoa.id,
+          nome: pessoa.nome,
+          qualidade: pessoa.qualidade,
+          ofertaCruzada: gov.ofertaCruzada,
+          finalidadeExigida: gov.finalidadeExigida,
+          eventoId,
+          liberadoProximoContatoEm: proximoLiberado,
+        });
+      }
+
+      return {
+        loteId,
+        escopo,
+        executadoEm: agora.toISOString(),
+        autor,
+        tamanhoLoteSolicitado: tamanhoLote,
+        totalCandidatosEscopo: recorte.total,
+        totalAvaliados: candidatos.length,
+        disparadosCount: disparados.length,
+        restantesElegiveis: Math.max(0, elegiveis.length - disparados.length),
+        ignoradosSemConsentimento: bloqueadosSemConsentimento.length,
+        ignoradosLimiteContato: bloqueadosLimiteContato.length,
+        ignoradosSemTelefone: bloqueadosSemTelefone.length,
+        disparados,
+        amostraBloqueados: [
+          ...bloqueadosSemConsentimento.slice(0, 5).map((x) => ({
+            pessoaId: x.pessoa.id,
+            nome: x.pessoa.nome,
+            qualidade: x.pessoa.qualidade,
+            motivo: x.gov.consentimento.motivo,
+            liberadoEm: null as string | null,
+            tipoBloqueio: "sem_consentimento" as const,
+          })),
+          ...bloqueadosLimiteContato.slice(0, 5).map((x) => ({
+            pessoaId: x.pessoa.id,
+            nome: x.pessoa.nome,
+            qualidade: x.pessoa.qualidade,
+            motivo: x.gov.limiteContato.motivo,
+            liberadoEm: x.gov.limiteContato.liberadoEm,
+            tipoBloqueio: "limite_contato" as const,
+          })),
+        ],
+      };
+    });
+  }
+
+  /**
+   * Registra decisão auditada de consentimento (`concedido`, `negado` ou `revogado`) diretamente para a pessoa,
+   * aplicando nos cadastros ativos da empresa informada (ou em todos os cadastros ativos quando for
+   * `compartilhamento_grupo` sem empresa específica).
+   */
+  async definirConsentimentoPessoa(
+    tenantId: string,
+    pessoaIdPedido: string,
+    entrada: {
+      empresaId?: string;
+      finalidade: Finalidade360;
+      situacao: SituacaoConsentimento;
+      baseLegal?: string;
+      canal?: string;
+    },
+    autor: string,
+  ) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const regs = (await tx.listar<RegistroFonte>("registro_fonte", { pessoaId })).filter((r) => !r.anonimizadoEm);
+      if (!regs.length) throw new ErroCliente360("Pessoa sem cadastro ativo.");
+      const alvos = entrada.empresaId
+        ? regs.filter((r) => r.empresaId === entrada.empresaId!.toLowerCase())
+        : entrada.finalidade === "compartilhamento_grupo"
+          ? regs
+          : regs.filter((r) => r.empresaTipo === "imobiliaria");
+      const selecionados = alvos.length ? alvos : [regs[0]!];
+      const em = this.agora().toISOString();
+      for (const r of selecionados) {
+        await tx.inserir<Consentimento360>("consentimento", {
+          id: this.novoId(),
+          tenantId,
+          registroId: r.id,
+          empresaId: r.empresaId,
+          finalidade: entrada.finalidade,
+          situacao: entrada.situacao,
+          baseLegal: entrada.baseLegal?.trim() || "consentimento",
+          canal: entrada.canal?.trim() || "painel_gestao",
+          autor,
+          em,
+        });
+      }
+      return {
+        pessoaId,
+        atualizados: selecionados.length,
+        finalidade: entrada.finalidade,
+        situacao: entrada.situacao,
+        em,
+      };
     });
   }
 

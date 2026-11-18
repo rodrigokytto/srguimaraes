@@ -186,4 +186,139 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
     expect(eventos.historico.map((e) => e.tipo)).toContain("pessoas.pessoa.unificada");
     expect(await ler.clientes.conflitos()).toHaveLength(0);
   });
+
+  it("prospecção e cadência autônoma respeitam contagens reais, consentimento por empresa/grupo e limite de 48h/30d", async () => {
+    const { chamar } = montar(false);
+    const admin = chamar(["pessoas.ler", "pessoas.gravar", "pessoas.consentimento", "pessoas.ver_dados_completos"]);
+
+    // 1. Cliente da Ótica SEM compartilhamento_grupo (oferta cruzada para Imobiliária deve ser bloqueada)
+    const cliOticaSemGrupo = await admin.clientes.identificar({
+      ...EMPRESAS_EXEMPLO.otica,
+      sistema: "pdv",
+      idExterno: "ot-sem-grupo",
+      nome: "Cliente Otica Restrito",
+      documento: cpfFicticio("511222333"),
+      nascimento: "1985-03-10",
+      telefones: ["(65) 99911-1010"],
+      emails: ["restrito@exemplo.com.br"],
+      endereco: { logradouro: "Av. Brasil", numero: "100", bairro: "Centro", cidade: "Tangará da Serra", uf: "MT" },
+      consentimentos: [
+        { finalidade: "marketing_proprio", situacao: "concedido", baseLegal: "consentimento", canal: "pdv" },
+      ],
+    });
+
+    // 2. Cliente da Ótica COM compartilhamento_grupo (oferta cruzada para Imobiliária permitida)
+    const cliOticaComGrupo = await admin.clientes.identificar({
+      ...EMPRESAS_EXEMPLO.otica,
+      sistema: "pdv",
+      idExterno: "ot-com-grupo",
+      nome: "Cliente Otica Elegivel Ouro",
+      documento: cpfFicticio("611222333"),
+      nascimento: "1990-07-22",
+      telefones: ["(65) 99922-2020"],
+      emails: ["elegivel@exemplo.com.br"],
+      endereco: {
+        logradouro: "Av. Brasil",
+        numero: "200",
+        bairro: "Centro",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+        cep: "78300-000",
+      },
+      consentimentos: [
+        { finalidade: "marketing_proprio", situacao: "concedido", baseLegal: "consentimento", canal: "pdv" },
+        { finalidade: "compartilhamento_grupo", situacao: "concedido", baseLegal: "consentimento", canal: "pdv" },
+      ],
+    });
+
+    // 3. Cliente da Imobiliária COM marketing_proprio concedido
+    const cliImobElegivel = await admin.clientes.identificar({
+      ...EMPRESAS_EXEMPLO.imobiliaria,
+      sistema: "imobiliaria",
+      idExterno: "im-elegivel",
+      nome: "Cliente Imobiliaria Elegivel Ouro",
+      documento: cpfFicticio("711222333"),
+      nascimento: "1982-11-05",
+      telefones: ["(65) 99933-3030"],
+      emails: ["imob@exemplo.com.br"],
+      endereco: {
+        logradouro: "Rua A",
+        numero: "50",
+        bairro: "Jardim Europa",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+        cep: "78300-100",
+      },
+      consentimentos: [
+        { finalidade: "marketing_proprio", situacao: "concedido", baseLegal: "consentimento", canal: "site" },
+      ],
+    });
+
+    // Diagnóstico traz contagens reais do banco (3 pessoas ativas, 2 elegíveis, 1 retido sem consentimento)
+    const diagInicial = await admin.clientes.prospeccao.diagnostico({
+      empresaTipo: "imobiliaria",
+      filtroGovernanca: "todos",
+      limite: 50,
+    });
+    expect(diagInicial.totaisBase.pessoasAtivas).toBe(3);
+    expect(diagInicial.governanca.elegiveisAgora).toBe(2);
+    expect(diagInicial.governanca.retidosSemConsentimento).toBe(1);
+
+    // Tentar abordar individualmente o cliente da Ótica sem compartilhamento_grupo deve falhar no servidor
+    await expect(
+      admin.clientes.prospeccao.registrarAbordagem({
+        pessoaId: cliOticaSemGrupo.pessoaId,
+        empresaTipo: "imobiliaria",
+        canal: "whatsapp_casito",
+      }),
+    ).rejects.toThrow(/LGPD|compartilhamento no grupo/i);
+
+    // Executar cadência autônoma dispara apenas para os elegíveis e grava evento contato_ativo real
+    const resultadoCadencia = await admin.clientes.prospeccao.executarCadencia({
+      escopo: "todos_elegiveis",
+      tamanhoLote: 25,
+      empresaTipo: "imobiliaria",
+      canal: "cadencia_casito",
+    });
+    expect(resultadoCadencia.disparadosCount).toBe(2);
+    expect(resultadoCadencia.ignoradosSemConsentimento).toBe(1);
+    expect(resultadoCadencia.restantesElegiveis).toBe(0);
+
+    // Agora os 2 contatos abordados entraram na quarentena de 48h (respeitaLimiteContato)
+    const diagPosCadencia = await admin.clientes.prospeccao.diagnostico({
+      empresaTipo: "imobiliaria",
+      filtroGovernanca: "todos",
+      limite: 50,
+    });
+    expect(diagPosCadencia.governanca.elegiveisAgora).toBe(0);
+    expect(diagPosCadencia.governanca.retidosLimiteContato).toBe(2);
+
+    // Tentar abordar novamente qualquer um dos 2 dentro das 48h deve ser bloqueado pelo servidor
+    await expect(
+      admin.clientes.prospeccao.registrarAbordagem({
+        pessoaId: cliImobElegivel.pessoaId,
+        empresaTipo: "imobiliaria",
+      }),
+    ).rejects.toThrow(/48h|limite de contatos/i);
+
+    // Conceder compartilhamento_grupo ao primeiro cliente da Ótica torna-o elegível imediatamente
+    await admin.clientes.prospeccao.definirConsentimento({
+      pessoaId: cliOticaSemGrupo.pessoaId,
+      finalidade: "compartilhamento_grupo",
+      situacao: "concedido",
+      baseLegal: "consentimento",
+      canal: "painel_gestao",
+    });
+    const perfilLiberado = await admin.clientes.perfil({ pessoaId: cliOticaSemGrupo.pessoaId });
+    expect(perfilLiberado.prospeccao.permitida).toBe(true);
+    expect(perfilLiberado.prospeccao.ofertaCruzada).toBe(true);
+    expect(perfilLiberado.prospeccao.finalidadeExigida).toBe("compartilhamento_grupo");
+
+    // E o perfil de quem já recebeu disparo mostra o bloqueio de 48h e a linha do tempo com contato_ativo
+    const perfilEmQuarentena = await admin.clientes.perfil({ pessoaId: cliOticaComGrupo.pessoaId });
+    expect(perfilEmQuarentena.prospeccao.permitida).toBe(false);
+    expect(perfilEmQuarentena.prospeccao.limiteContato.permitido).toBe(false);
+    expect(perfilEmQuarentena.prospeccao.limiteContato.liberadoEm).toBeTruthy();
+    expect(perfilEmQuarentena.linhaDoTempo.some((e) => e.tipo === "contato_ativo")).toBe(true);
+  });
 });

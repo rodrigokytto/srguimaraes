@@ -41,12 +41,15 @@ export default function Central() {
 
   // Carrega resumo, pedidos e acervo de imóveis para cálculo de tempo de carteira
   const r = useCarregar(async () => {
-    const [resumo, pedidos, imoveis] = await Promise.all([
+    const [resumo, pedidos, imoveis, diagnosticoPessoas] = await Promise.all([
       api.imobiliaria.admin.resumo.query({ site: SITE }),
       api.imobiliaria.admin.pedidos.listar.query({ site: SITE }),
       api.imobiliaria.admin.imoveis.listar.query({ site: SITE }),
+      api.pessoas.clientes.prospeccao.diagnostico
+        .query({ empresaTipo: "imobiliaria", filtroGovernanca: "todos", limite: 20 })
+        .catch(() => null),
     ]);
-    return { resumo, pedidos, imoveis };
+    return { resumo, pedidos, imoveis, diagnosticoPessoas };
   }, []);
 
   // Leituras de placas e pedidos de fotos
@@ -70,7 +73,12 @@ export default function Central() {
       </div>
     );
 
-  const { pedidos, imoveis } = r.dados;
+  const { pedidos, imoveis, diagnosticoPessoas } = r.dados;
+  const totalPessoasAtivas = diagnosticoPessoas?.totaisBase.pessoasAtivas ?? 0;
+  const totalDemandaHabitacional = diagnosticoPessoas?.totaisBase.demandaHabitacional ?? 0;
+  const totalPerfisOuro = diagnosticoPessoas?.totaisBase.perfisOuro ?? 0;
+  const totalElegiveisAgora = diagnosticoPessoas?.governanca.elegiveisAgora ?? 0;
+  const totalElegiveisOuro = diagnosticoPessoas?.governanca.elegiveisOuroAgora ?? 0;
   const hoje = hojeLocal();
   const _novos = pedidos
     .filter((p) => p.status === "novo")
@@ -149,8 +157,8 @@ export default function Central() {
             cor: "#dc2626",
           },
           {
-            valor: "10.691",
-            texto: "Potenciais clientes da carteira",
+            valor: totalPessoasAtivas.toLocaleString("pt-BR"),
+            texto: `Clientes na Base 360 (${totalElegiveisAgora.toLocaleString("pt-BR")} elegíveis LGPD)`,
             caminho: "/painel/clientes",
             icone: Users,
             cor: "#4f46e5",
@@ -398,19 +406,19 @@ export default function Central() {
             {
               nome: "Demanda Habitacional Regional",
               segmento: "Moradia & Terrenos",
-              qtd: "1.240 perfis",
+              qtd: `${totalDemandaHabitacional.toLocaleString("pt-BR")} perfis`,
               dica: "Interesse em casas de 2 a 3 quartos e terrenos para construção em bairros centrais e loteamentos.",
             },
             {
-              nome: "Novos Contatos - Prospecção Ativa",
-              segmento: "Prospecção Ativa",
-              qtd: "1.180 perfis",
-              dica: "Apresentar opções na planta e loteamentos com parcelamento direto e financiamento facilitado.",
+              nome: "Elegíveis para Prospecção Ativa (LGPD + 48h/30d)",
+              segmento: "Prospecção Governada",
+              qtd: `${totalElegiveisAgora.toLocaleString("pt-BR")} elegíveis`,
+              dica: "Contatos com consentimento ativo (marketing próprio ou compartilhamento no grupo) e dentro do limite de frequência.",
             },
             {
               nome: "Perfis Ouro (Qualidade >= 80)",
               segmento: "Investimento & Médio/Alto Padrão",
-              qtd: "906 perfis",
+              qtd: `${totalPerfisOuro.toLocaleString("pt-BR")} perfis (${totalElegiveisOuro.toLocaleString("pt-BR")} elegíveis)`,
               dica: "Imóveis comerciais, salas, galpões e residências de alto padrão em Tangará da Serra.",
             },
           ].map((seg, idx) => (
