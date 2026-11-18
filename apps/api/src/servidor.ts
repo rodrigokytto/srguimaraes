@@ -67,8 +67,8 @@ import { criarFilaEstudioServidor, disparadorCloudRun } from "./estudio-servidor
 import { registrarExecutorEstudio } from "./estudio-servidor-rotas.ts";
 import { googleVeo } from "./estudio-veo.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
-import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEvolucaoPlataformaRotas } from "./evolucao-plataforma-rotas.ts";
+import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
@@ -682,8 +682,12 @@ await registrarRotasPendenciasImobiliaria(app, {
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")}`;
+    const idUuid =
+      imovelIa.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(imovelIa.id)
+        ? imovelIa.id
+        : crypto.randomUUID();
     await imobiliaria.repositorio.salvarImovel({
-      id: imovelIa.id,
+      id: idUuid,
       tenantId: site.tenantId,
       empresaId: site.empresaId,
       codigo: imovelIa.codigo,
@@ -691,23 +695,23 @@ await registrarRotasPendenciasImobiliaria(app, {
       status: "publicado",
       tipo: tipoMapeado,
       finalidades,
-      titulo: imovelIa.titulo.slice(0, 120),
-      descricao: imovelIa.descricaoFormatada,
-      bairro: imovelIa.bairro,
+      titulo: (imovelIa.titulo || `Imóvel ${imovelIa.codigo}`).slice(0, 120),
+      descricao: imovelIa.descricaoFormatada || "",
+      bairro: imovelIa.bairro || "Centro",
       cidade: "Tangará da Serra",
       uf: "MT",
-      enderecoPrivado: imovelIa.endereco,
-      precoVenda: imovelIa.valorVenda,
-      precoAluguel: imovelIa.valorLocacao,
-      valorCondominio: imovelIa.condominioMensal,
-      iptuAnual: imovelIa.iptuAnual,
-      quartos: imovelIa.quartos,
-      suites: imovelIa.suites,
-      banheiros: imovelIa.banheiros,
-      vagas: imovelIa.vagas,
+      enderecoPrivado: imovelIa.endereco || undefined,
+      precoVenda: typeof imovelIa.valorVenda === "number" ? imovelIa.valorVenda : undefined,
+      precoAluguel: typeof imovelIa.valorLocacao === "number" ? imovelIa.valorLocacao : undefined,
+      valorCondominio: typeof imovelIa.condominioMensal === "number" ? imovelIa.condominioMensal : undefined,
+      iptuAnual: typeof imovelIa.iptuAnual === "number" ? imovelIa.iptuAnual : undefined,
+      quartos: Number(imovelIa.quartos || 0),
+      suites: Number(imovelIa.suites || 0),
+      banheiros: Number(imovelIa.banheiros || 0),
+      vagas: Number(imovelIa.vagas || 0),
       areaConstruida: imovelIa.areaConstruidaM2 || undefined,
       areaTerreno: imovelIa.areaTotalM2 || undefined,
-      caracteristicas: imovelIa.benfeitorias.slice(0, 60),
+      caracteristicas: Array.isArray(imovelIa.benfeitorias) ? imovelIa.benfeitorias.slice(0, 60) : [],
       fotos: [],
       destaque: true,
       aceitaFinanciamento: true,
@@ -733,8 +737,12 @@ await registrarRotasPendenciasImobiliaria(app, {
     if (!site) return;
     const agora = new Date();
     const protocolo = gerarProtocolo("CN", agora);
+    const idLeadUuid =
+      leadRoleta.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(leadRoleta.id)
+        ? leadRoleta.id
+        : crypto.randomUUID();
     await imobiliaria.repositorio.salvarLead({
-      id: leadRoleta.id,
+      id: idLeadUuid,
       protocolo,
       tenantId: site.tenantId,
       empresaId: site.empresaId,
@@ -1188,8 +1196,16 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
       await eventos.publicar(EVENTOS_IMOBILIARIA.leadRecebido, site.tenantId, {
         leadId: novoLead.id,
         protocolo: novoLead.protocolo,
-        origem: novoLead.origem,
         empresaId: site.empresaId,
+        empresaNome: site.marca.nome,
+        tipo: novoLead.tipo,
+        imovelId: novoLead.imovelId,
+        imovelCodigo: novoLead.imovelCodigo,
+        nome: novoLead.nome,
+        telefone: novoLead.telefone,
+        email: novoLead.email,
+        consentimentoGrupo: novoLead.consentimentoGrupo,
+        origem: novoLead.origem,
       });
 
       return reply.code(201).send({
