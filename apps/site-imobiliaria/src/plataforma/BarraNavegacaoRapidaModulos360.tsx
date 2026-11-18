@@ -67,6 +67,10 @@ export const BarraNavegacaoRapidaModulos360: React.FC<{ tituloModulo?: string }>
         padding: "12px 16px",
         marginBottom: "18px",
         boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
       }}
     >
       <div

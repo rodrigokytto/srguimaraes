@@ -59,8 +59,10 @@
 
 /* Menu lateral */
 .plat-menu {
-  flex: none;
+  flex: 0 0 248px;
   width: 248px;
+  min-width: 248px;
+  max-width: 248px;
   background: var(--p-menu);
   color: var(--p-menu-texto);
   padding: 20px 14px;
@@ -71,11 +73,21 @@
   top: 0;
   height: 100vh;
   overflow-y: auto;
-  transition: width 0.18s ease;
+  overflow-x: hidden;
+  z-index: 30;
+  transition:
+    width 0.18s ease,
+    min-width 0.18s ease,
+    max-width 0.18s ease,
+    flex-basis 0.18s ease;
 }
 .plat-menu.recolhido {
+  flex: 0 0 64px;
   width: 64px;
+  min-width: 64px;
+  max-width: 64px;
   padding-inline: 8px;
+  overflow-x: hidden;
 }
 .plat-menu.recolhido .rotulo:not(.plat-modulo-lista .rotulo),
 .plat-menu.recolhido .plat-secao,
@@ -592,6 +604,11 @@
   flex-direction: column;
   gap: 16px;
 }
+.plat-conteudo > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
 .plat-topo {
   display: flex;
   flex-wrap: wrap;
@@ -1071,6 +1088,11 @@ a.plat-numero:hover {
   flex-direction: column;
   gap: 16px;
 }
+.plat-conteudo > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
 .plat-detalhe h2 {
   margin: 0;
   font-size: 20px;
@@ -1271,8 +1293,12 @@ a.plat-numero:hover {
     top: 0;
     z-index: 1;
   }
+  .plat-menu,
   .plat-menu.recolhido {
+    flex: none;
     width: min(320px, calc(100vw - 48px));
+    min-width: 0;
+    max-width: none;
     padding-inline: 14px;
   }
   .plat-menu.recolhido .rotulo,

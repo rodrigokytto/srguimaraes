@@ -50,10 +50,11 @@ const CHAVE_FAVORITOS = "plataforma-favoritos";
 
 function lerMenu(): boolean {
   try {
-    return localStorage.getItem("plataforma-menu") === "recolhido";
+    localStorage.setItem("plataforma-menu", "recolhido");
   } catch {
-    return false;
+    /* sem armazenamento */
   }
+  return true;
 }
 
 export function Plataforma() {
@@ -80,6 +81,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     return window.innerWidth <= 900;
   });
   const [recolhido, setRecolhido] = useState(lerMenu);
+  const [hoverMenu, setHoverMenu] = useState(false);
   const [abertoCelular, setAbertoCelular] = useState(false);
 
   useEffect(() => {
@@ -225,7 +227,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     .flatMap((l) => visiveis.get(l) ?? [])
     .slice(0, 4);
   // No celular o menu é uma gaveta inteira: o modo recolhido só vale na tela larga.
-  const menuRecolhido = recolhido && !celular;
+  const menuRecolhido = recolhido && !hoverMenu && !celular;
   const selos: Selos = contagem ? { sugestoes: contagem.pendentes, pedidos: contagem.pedidos } : {};
 
   // Tablets de toque, inclusive iPad em paisagem, usam menu sobreposto.
@@ -233,7 +235,14 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a chave da navegação dispara o fechamento mesmo sem ser lida no efeito.
   useEffect(() => {
     setAbertoCelular(false);
-  }, [local.key]);
+    setHoverMenu(false);
+    setRecolhido(true);
+    try {
+      localStorage.setItem("plataforma-menu", "recolhido");
+    } catch {
+      /* sem armazenamento */
+    }
+  }, [local.key, local.pathname]);
   // Trocar apenas a aba preserva o foco no controle usado pelo teclado.
   // biome-ignore lint/correctness/useExhaustiveDependencies: o caminho determina a troca de página.
   useEffect(() => {
@@ -309,8 +318,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   }, [celular, abertoCelular]);
 
   const alternarMenu = () => {
-    const novo = !recolhido;
+    const estaRecolhidoAgora = recolhido && !hoverMenu;
+    const novo = !estaRecolhidoAgora;
     setRecolhido(novo);
+    setHoverMenu(false);
     try {
       localStorage.setItem("plataforma-menu", novo ? "recolhido" : "aberto");
     } catch {
@@ -335,8 +346,34 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         ref={menu}
         aria-hidden={celular && !abertoCelular ? true : undefined}
         aria-label="Menu da plataforma"
+        onMouseEnter={() => {
+          if (!celular) setHoverMenu(true);
+        }}
+        onMouseLeave={() => {
+          if (!celular) {
+            setHoverMenu(false);
+            setRecolhido(true);
+            try {
+              localStorage.setItem("plataforma-menu", "recolhido");
+            } catch {
+              /* sem armazenamento */
+            }
+          }
+        }}
+        onClick={(e) => {
+          const el = e.target as HTMLElement;
+          if (el.closest("a") && !el.closest(".plat-modulo")) {
+            setAbertoCelular(false);
+            setHoverMenu(false);
+            setRecolhido(true);
+          }
+        }}
         onKeyDown={(e) => {
-          if (e.key === "Escape") setAbertoCelular(false);
+          if (e.key === "Escape") {
+            setAbertoCelular(false);
+            setHoverMenu(false);
+            setRecolhido(true);
+          }
         }}
         className={`plat-menu ${menuRecolhido ? "recolhido" : ""} ${abertoCelular ? "aberto-celular" : ""}`}
       >
@@ -386,7 +423,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           <BotaoBusca recolhido={menuRecolhido} aoAbrir={() => setBuscaAberta(true)} />
           {listaFavoritos.length > 0 && (
             <>
-              {!recolhido && <div className="plat-bloco-titulo">Favoritos</div>}
+              {!menuRecolhido && <div className="plat-bloco-titulo">Favoritos</div>}
               {listaFavoritos.map((s) => (
                 <ItemMenu key={s.label} secao={s} recolhido={menuRecolhido} selos={selos} atual={secaoAtual?.label} />
               ))}
@@ -455,18 +492,43 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           onClick={() => setAbertoCelular(false)}
         />
       )}
-      <main className="plat-conteudo" id="conteudo-plataforma" tabIndex={-1} ref={conteudo}>
+      <main
+        className="plat-conteudo"
+        id="conteudo-plataforma"
+        tabIndex={-1}
+        ref={conteudo}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            setHoverMenu(false);
+            setRecolhido(true);
+            if (celular && abertoCelular) setAbertoCelular(false);
+          }
+        }}
+        onClick={() => {
+          if (!celular && (!recolhido || hoverMenu)) {
+            setHoverMenu(false);
+            setRecolhido(true);
+          }
+          if (celular && abertoCelular) {
+            setAbertoCelular(false);
+          }
+        }}
+      >
         <section className="plat-barra-app" aria-label="Navegação da plataforma">
           <button
             type="button"
             className="plat-botao sec peq plat-botao-menu"
             ref={botaoMenu}
-            onClick={() => (celular ? setAbertoCelular(!abertoCelular) : alternarMenu())}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (celular) setAbertoCelular(!abertoCelular);
+              else alternarMenu();
+            }}
             aria-controls="menu-plataforma"
-            aria-expanded={celular ? abertoCelular : !recolhido}
+            aria-expanded={celular ? abertoCelular : !menuRecolhido}
           >
             <Menu aria-hidden="true" size={16} />{" "}
-            {celular ? "Menu" : recolhido ? "Abrir menu lateral" : "Recolher menu lateral"}
+            {celular ? "Menu" : menuRecolhido ? "Abrir menu lateral" : "Recolher menu lateral"}
           </button>
           <div className="plat-barra-contexto">
             <span>{ativo?.label ?? "Plataforma"}</span>
