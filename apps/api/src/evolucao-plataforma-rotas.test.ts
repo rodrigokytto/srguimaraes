@@ -371,6 +371,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(dataPerg.sqlAuditadoReadOnly).toContain("SELECT");
   });
 
+<<<<<<< HEAD
   it("deve bloquear acesso sem sessão quando configurada sessaoEquipe e liberar com token válido", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app, {
@@ -397,5 +398,62 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       headers: { authorization: "Bearer token-valido" },
     });
     expect(resComToken.statusCode).toBe(200);
+=======
+  it("18. Central de Alertas Ativos via WhatsApp (Casito/WAHA): Certificado A1, Oscilação INCC/SINAPI e LGPD", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+    const resPainel = await app.inject({
+      method: "GET",
+      url: "/api/alertas-waha/painel",
+    });
+    expect(resPainel.statusCode).toBe(200);
+    const bodyPainel = resPainel.json();
+    expect(bodyPainel.ok).toBe(true);
+    expect(bodyPainel.regrasGatilho.length).toBeGreaterThanOrEqual(4);
+    expect(bodyPainel.historicoAlertas.length).toBeGreaterThanOrEqual(3);
+
+    // 18.1 Alerta de vencimento do Certificado A1 (12 dias restantes -> severidade critica)
+    const resA1 = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/cofre-a1/verificar-vencimento-waha",
+      payload: { diasRestantesSimulados: 12, telefoneGestor: "+55 (65) 99987-1239" },
+    });
+    expect(resA1.statusCode).toBe(200);
+    const bodyA1 = resA1.json();
+    expect(bodyA1.ok).toBe(true);
+    expect(bodyA1.alertaWahaDisparado.categoria).toBe("CERTIFICADO_A1_VENCIMENTO");
+    expect(bodyA1.alertaWahaDisparado.severidade).toBe("critica");
+    expect(bodyA1.alertaWahaDisparado.chatIdWaha).toBe("5565999871239@c.us");
+
+    // 18.2 Alerta de oscilação crítica do INCC / SINAPI / Commodities
+    const resOsc = await app.inject({
+      method: "POST",
+      url: "/api/construtora/indices/simular-oscilacao-waha",
+      payload: {
+        indicadorOuInsumo: "INCC-DI FGV & Aço CA-50 10mm",
+        variacaoDetectadaPct: 2.85,
+        novoPrecoOuIndice: "+0,81% mês / R$ 7,95 kg",
+      },
+    });
+    expect(resOsc.statusCode).toBe(200);
+    const bodyOsc = resOsc.json();
+    expect(bodyOsc.ok).toBe(true);
+    expect(bodyOsc.alertaWahaDisparado.categoria).toBe("OSCILACAO_INCC_SINAPI_COMMODITIES");
+    expect(bodyOsc.alertaWahaDisparado.severidade).toBe("critica");
+
+    // 18.3 Atualização de limiar de regra de alerta WAHA
+    const resRegra = await app.inject({
+      method: "POST",
+      url: "/api/alertas-waha/regras/atualizar",
+      payload: {
+        regraId: "regra-a1-fiscal",
+        valorLimiarNumerico: 20,
+        telefoneWhatsApp: "+55 (65) 99987-1239",
+        ativo: true,
+      },
+    });
+    expect(resRegra.statusCode).toBe(200);
+    expect(resRegra.json().regraAtualizada.valorLimiarNumerico).toBe(20);
+>>>>>>> ff0b703f (feat(alertas-waha): alertas ativos via whatsapp casito para certificado a1, incc/sinapi e lgpd)
   });
 });

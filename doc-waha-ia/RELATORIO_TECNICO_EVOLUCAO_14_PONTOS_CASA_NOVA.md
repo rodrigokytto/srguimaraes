@@ -87,3 +87,21 @@ A plataforma está pronta para deploy contínuo em produção no Google Cloud Ru
 **Rodrigo Ribeiro Gonçalves**  
 Diretor Executivo • CRECI J 6949  
 Casa Nova Imóveis & Construtora Ltda
+
+
+---
+
+## 5. Motor de Alertas Ativos via WhatsApp (Casito / WAHA) em Tempo Real para Gestores
+
+Implementamos o **Casito Active Alert Engine v5.0 (`CentralAlertasAtivosWahaPanel.tsx` + rotas `/api/alertas-waha/*`)** conectado diretamente à sessão `casanova` do servidor WAHA (`https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app/api/sendText`):
+
+1. **Sentinela de Vencimento & Saúde do Certificado Digital A1 (`CERTIFICADO_A1_VENCIMENTO`):**
+   - Monitora o prazo restante de validade (`<= 30, 15 e 7 dias`) do Certificado ICP-Brasil A1 (`CNPJ 31.442.890/0001-92`) e a conectividade mTLS com a SEFAZ-MT (NF-e 55, NFS-e Tangará da Serra e NFC-e 65).
+   - Rota: `POST /api/erp/fiscal/cofre-a1/verificar-vencimento-waha`.
+2. **Radar de Oscilações do INCC-DI, CUB-MT, SINAPI-MT e Commodities (`OSCILACAO_INCC_SINAPI_COMMODITIES`):**
+   - Monitora variações acima do teto orçamentário (`+0,45%` para índices ou `+1,50%` para insumos críticos como Concreto Usinado FCK 25 MPa, Aço CA-50 10mm e Cimento CP-II), calculando o impacto financeiro nas obras de Tangará da Serra e disparando alerta imediato para a Diretoria e Engenharia.
+   - Rota: `POST /api/construtora/indices/simular-oscilacao-waha`.
+3. **Notificação Instantânea de Pedidos do Titular LGPD (`PEDIDO_TITULAR_LGPD`):**
+   - Acionado automaticamente (0s) na abertura de qualquer requerimento em `POST /api/compliance/lgpd/pedidos/novo` (Acesso, Eliminação, Portabilidade, Revogação de Consentimento — Art. 18 da Lei 13.709/2018), notificando o DPO (`+55 (65) 99902-5800`) e a Diretoria (`+55 (65) 99987-1239`) com o prazo fatal de 15 dias perante a ANPD (Art. 19, II).
+4. **Alerta de Bloqueio de Guardrail Contratual (`GUARDRAIL_CONTRATO_BLOQUEIO`):**
+   - Acionado automaticamente em `POST /api/contratos/minutas/auditar-guardrails` quando uma minuta é retida por ausência de Outorga Conjugal (Art. 1.647 do Código Civil) ou multa rescisória superior a 25% (Lei do Distrato 13.786/2018).

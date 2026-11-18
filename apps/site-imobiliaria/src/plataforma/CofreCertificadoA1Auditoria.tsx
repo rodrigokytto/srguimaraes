@@ -2,6 +2,7 @@ import { CheckCircle2, FileCheck, Key, Lock, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
+import { CentralAlertasAtivosWahaPanel } from "./CentralAlertasAtivosWahaPanel";
 
 interface CertificadoA1 {
   temCertificadoInstalado: boolean;
@@ -83,6 +84,10 @@ export function CofreCertificadoA1Auditoria() {
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
       <BarraNavegacaoRapidaModulos360 tituloModulo="Cofre Certificado Digital A1 & Trilha ERP" />
+      <CentralAlertasAtivosWahaPanel
+        categoriaFoco="CERTIFICADO_A1_VENCIMENTO"
+        tituloCustom="Sentinela WhatsApp (Casito/WAHA) — Vencimento do Certificado Digital A1 & SEFAZ-MT"
+      />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1

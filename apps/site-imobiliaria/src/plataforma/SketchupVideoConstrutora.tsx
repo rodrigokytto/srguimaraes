@@ -2,6 +2,7 @@ import { Building2, Download, FileCheck, HardHat, Play, Sparkles, Truck, Video }
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
+import { CentralAlertasAtivosWahaPanel } from "./CentralAlertasAtivosWahaPanel";
 
 interface ProjetoSketchup {
   id: string;
@@ -143,6 +144,10 @@ export function SketchupVideoConstrutora() {
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
       <BarraNavegacaoRapidaModulos360 tituloModulo="SketchUp 3D, DIFAL SEFAZ-MT & Índices SINAPI" />
+      <CentralAlertasAtivosWahaPanel
+        categoriaFoco="OSCILACAO_INCC_SINAPI_COMMODITIES"
+        tituloCustom="Sentinela WhatsApp (Casito/WAHA) — Oscilações Críticas do INCC, CUB-MT, SINAPI & Insumos"
+      />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1

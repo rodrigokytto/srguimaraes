@@ -3,6 +3,7 @@ import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
+import { CentralAlertasAtivosWahaPanel } from "./CentralAlertasAtivosWahaPanel";
 
 interface ModeloAberto {
   id: string;
@@ -209,6 +210,10 @@ export function GovernancaIaConhecimentoLgpd() {
   return (
     <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
       <BarraNavegacaoRapidaModulos360 tituloModulo="Governança de IA, RAG Canônico & LGPD" />
+      <CentralAlertasAtivosWahaPanel
+        categoriaFoco="PEDIDO_TITULAR_LGPD"
+        tituloCustom="Sentinela WhatsApp (Casito/WAHA) — Notificação Instantânea de Pedidos LGPD ao DPO & Gestores"
+      />
       {/* Cabeçalho */}
       <div style={{ marginBottom: "20px" }}>
         <h1
