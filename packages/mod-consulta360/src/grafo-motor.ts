@@ -140,8 +140,6 @@ export class MotorGrafoRelacionamento {
   private arestas = new Map<string, ArestaGrafo360>();
   private adjacencias = new Map<string, Set<string>>();
 
-  constructor() {}
-
   /**
    * Adiciona ou atualiza um nó no grafo
    */
@@ -673,7 +671,7 @@ export class MotorGrafoRelacionamento {
     }
 
     // 10. Grau 1: Quitação Eleitoral TSE
-    if (dados.tseEleitoral && dados.tseEleitoral.tituloEleitor) {
+    if (dados.tseEleitoral?.tituloEleitor) {
       const tseId = `tse-${dados.tseEleitoral.tituloEleitor.replace(/\D/g, "")}`;
       this.adicionarNo({
         id: tseId,
@@ -714,7 +712,7 @@ export class MotorGrafoRelacionamento {
     }
 
     // 11. Grau 1: Benefício Previdenciário INSS
-    if (dados.inssPrevidencia && dados.inssPrevidencia.numeroBeneficio) {
+    if (dados.inssPrevidencia?.numeroBeneficio) {
       const inssId = `inss-${dados.inssPrevidencia.numeroBeneficio.replace(/\D/g, "")}`;
       this.adicionarNo({
         id: inssId,
@@ -1444,7 +1442,7 @@ export class MotorGrafoRelacionamento {
   expandirNo(
     noId: string,
     tipo: string,
-    profundidade = 1,
+    _profundidade = 1,
   ): {
     novosNos: NoGrafo360[];
     novasArestas: ArestaGrafo360[];

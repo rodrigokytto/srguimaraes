@@ -44,7 +44,7 @@ export class ServicoConsulta360 {
   private publicadorEventos?: PublicadorEventosConsulta360;
   private cacheDossies = new Map<string, { dossie: DossieConsulta360Completo; expiraEm: number }>();
 
-  constructor(private config: ServicoConsulta360Config = {}) {
+  constructor(config: ServicoConsulta360Config = {}) {
     this.motorIaGcp = new MotorIaGcpConsulta360(config.apiKeyGemini);
     this.publicadorEventos = config.publicadorEventos;
   }
@@ -62,6 +62,7 @@ export class ServicoConsulta360 {
       entrada.cnpj ||
       entrada.documentoOuNome ||
       entrada.nomeCompleto ||
+      entrada.nome ||
       ""
     ).trim();
 
@@ -70,7 +71,7 @@ export class ServicoConsulta360 {
     // 1. Identifica se a entrada é CPF, CNPJ ou Nome
     let tipoPessoa: "PF" | "PJ" = "PF";
     let documentoTratado = docLimpo;
-    const nomeExplicito = entrada.nomeCompleto || (entradaBruta as any)?.nome;
+    const nomeExplicito = entrada.nomeCompleto || entrada.nome || (entradaBruta as any)?.nome;
     let nomeTratado = nomeExplicito ? String(nomeExplicito).trim() : "";
 
     if (docLimpo.length === 14) {
@@ -180,7 +181,13 @@ export class ServicoConsulta360 {
     ] = await Promise.all([
       this.conectorCgu.consultarSancoesCgu(documentoTratado),
       tipoPessoa === "PF"
-        ? this.conectorTse.consultarQuitacaoEleitoral(documentoTratado, fontes.identificacao.nomeCompleto)
+        ? this.conectorTse.consultarQuitacaoEleitoral(
+            documentoTratado,
+            fontes.identificacao.nomeCompleto,
+            entrada.dataNascimento,
+            fontes.identificacao.enderecos[0]?.cidade,
+            fontes.identificacao.enderecos[0]?.uf,
+          )
         : Promise.resolve(undefined),
       tipoPessoa === "PF" ? this.conectorInss.consultarBeneficiosInss(documentoTratado) : Promise.resolve(undefined),
       this.conectorPgfn.consultarDividaAtivaUniao(documentoTratado),
@@ -227,6 +234,19 @@ export class ServicoConsulta360 {
     });
 
     // 4. Mapeamento e Topologia do Grafo em Cascata (1º, 2º e 3º Graus)
+    const maeParaGrafo =
+      nomeMaeValidado ||
+      (fontes.qualificacaoCivil?.filiacaoMaeCompleta &&
+      !fontes.qualificacaoCivil.filiacaoMaeCompleta.toLowerCase().includes("sigilo")
+        ? fontes.qualificacaoCivil.filiacaoMaeCompleta
+        : undefined);
+    const paiParaGrafo =
+      nomePaiValidado ||
+      (fontes.qualificacaoCivil?.filiacaoPaiCompleta &&
+      !fontes.qualificacaoCivil.filiacaoPaiCompleta.toLowerCase().includes("sigilo")
+        ? fontes.qualificacaoCivil.filiacaoPaiCompleta
+        : undefined);
+
     const grafo = this.motorGrafo.construirGrafo(
       {
         titularId: fontes.identificacao.documentoLimpo,
@@ -234,8 +254,8 @@ export class ServicoConsulta360 {
         titularTipo: tipoPessoa,
         documentoFormatado: fontes.identificacao.documento,
         filiacao: {
-          nomeMae: nomeMaeValidado || fontes.qualificacaoCivil?.filiacaoMaeCompleta,
-          nomePai: nomePaiValidado || fontes.qualificacaoCivil?.filiacaoPaiCompleta,
+          nomeMae: maeParaGrafo,
+          nomePai: paiParaGrafo,
           dataNascimento: entrada.dataNascimento || fontes.identificacao.dataNascimentoOuFundacao,
           naturalidade: fontes.qualificacaoCivil?.naturalidade || fontes.identificacao.enderecos[0]?.cidade,
         },

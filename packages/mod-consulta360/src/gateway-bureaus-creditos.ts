@@ -144,7 +144,7 @@ export class GatewayBureausCreditos {
    */
   async consultarSerasaInfoSimples(
     documento: string,
-    tipo: "CPF" | "CNPJ" = "CPF",
+    _tipo: "CPF" | "CNPJ" = "CPF",
   ): Promise<{
     sucesso: boolean;
     provedor: string;

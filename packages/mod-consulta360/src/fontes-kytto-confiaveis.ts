@@ -70,10 +70,6 @@ export interface DossieFontesConfiaveisKytto {
  * Conector de Fontes Confiáveis Oficiais Kytto
  */
 export class ConectorFontesConfiaveisKytto {
-  private timeoutMs = 3000;
-
-  constructor() {}
-
   /**
    * Coleta e valida todas as fontes oficiais conectadas ao CNPJ da Kytto
    */

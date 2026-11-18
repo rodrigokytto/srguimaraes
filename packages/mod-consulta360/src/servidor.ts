@@ -51,7 +51,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   const conectorHobbies = new ConectorHobbiesInteresses();
 
   app.register(cors, {
-    origin: (origin, cb) => {
+    origin: (_origin, cb) => {
       cb(null, true);
     },
     credentials: true,
@@ -90,7 +90,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       return true;
     }
 
-    const authHeader = req.headers["authorization"];
+    const authHeader = req.headers.authorization;
     if (authHeader) {
       if (authHeader.startsWith("Basic ")) {
         const creds = authHeader.slice(6).trim();
@@ -107,7 +107,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       }
     }
 
-    const cookieHeader = req.headers["cookie"];
+    const cookieHeader = req.headers.cookie;
     if (cookieHeader) {
       const cookies = Object.fromEntries(
         cookieHeader.split(";").map((c: string) => {
@@ -188,7 +188,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
     }
   });
 
-  app.get("/logout", async (request, reply) => {
+  app.get("/logout", async (_request, reply) => {
     reply.header("Set-Cookie", "session_token=; Path=/; Max-Age=0; HttpOnly");
     return reply.redirect("/login");
   });

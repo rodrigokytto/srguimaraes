@@ -99,11 +99,12 @@ Gere um JSON estrito com o seguinte formato:
       generationConfig: {
         responseMimeType: "application/json",
         temperature: 0.2,
+        thinkingConfig: { thinkingBudget: 0 },
       },
     };
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000); // 15s timeout seguro
+    const timer = setTimeout(() => controller.abort(), 2500); // 2.5s timeout rápido
 
     const resp = await fetch(url, {
       method: "POST",

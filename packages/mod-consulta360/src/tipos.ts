@@ -17,10 +17,11 @@ export const EntradaConsulta360Schema = z
     cpf: z.string().optional(),
     cnpj: z.string().optional(),
     nomeCompleto: z.string().min(3).max(200).optional(),
+    nome: z.string().min(3).max(200).optional(),
     tipoEntrada: z.enum(["CPF", "CNPJ", "NOME", "AUTO"]).optional().default("AUTO"),
     dataNascimento: z.string().max(15).optional(), // Suporta DD/MM/AAAA ou AAAA-MM-DD
-    nomeMae: z.string().min(3).max(150).optional(),
-    nomePai: z.string().min(3).max(150).optional(),
+    nomeMae: z.string().max(150).optional(),
+    nomePai: z.string().max(150).optional(),
     rg: z.string().max(25).optional(),
     uf: z.string().length(2).optional().default("MT"),
     cidade: z.string().max(100).optional().default("Tangará da Serra"),
@@ -36,7 +37,7 @@ export const EntradaConsulta360Schema = z
     ativarIaGcp: z.boolean().optional().default(true),
     forcarAtualizacao: z.boolean().optional().default(false),
   })
-  .refine((dados) => Boolean(dados.documentoOuNome || dados.cpf || dados.cnpj || dados.nomeCompleto), {
+  .refine((dados) => Boolean(dados.documentoOuNome || dados.cpf || dados.cnpj || dados.nomeCompleto || dados.nome), {
     message: "É obrigatório fornecer pelo menos um identificador: 'documentoOuNome', 'cpf', 'cnpj' ou 'nomeCompleto'.",
   });
 

@@ -49,7 +49,7 @@ export class ValidadorIntegracoesCompletas {
       "GOVERNAMENTAL",
       async () => {
         const res = await this.adaptadorFontes.consultarCnpjOficial("53338003000104");
-        if (!res || !res.nomeCompleto) throw new Error("CNPJ Kytto não retornou dados");
+        if (!res?.nomeCompleto) throw new Error("CNPJ Kytto não retornou dados");
         return { razaoSocial: res.nomeCompleto, situacao: res.situacaoCadastralRfb };
       },
       diagnosticos,
@@ -66,7 +66,7 @@ export class ValidadorIntegracoesCompletas {
           tipoPessoa: "PF",
           nomeInformado: "RODRIGO GONCALVES",
         });
-        if (!res || !res.identificacao.documentoLimpo) throw new Error("CPF não retornou registro");
+        if (!res?.identificacao.documentoLimpo) throw new Error("CPF não retornou registro");
         return { nome: res.identificacao.nomeCompleto, situacao: res.identificacao.situacaoCadastralRfb };
       },
       diagnosticos,

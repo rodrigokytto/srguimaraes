@@ -116,8 +116,6 @@ export interface DossiePatrimonialAvancado {
 }
 
 export class ConectorVeiculosBensPatrimoniais {
-  private timeoutMs: number = 8000;
-
   /**
    * Consulta dossiê consolidado de veículos, propriedades rurais, aeronaves e bens
    */

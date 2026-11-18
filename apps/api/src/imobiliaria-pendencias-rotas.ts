@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+
+const REGEX_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface ImovelCadastroIa {
   id: string;
@@ -302,7 +305,7 @@ export function distribuirLeadNaRoletaServidor(entrada: {
   const corretorEscolhido = online.sort((a, b) => a.leadsAtivos - b.leadsAtivos)[0] || roleta.corretores[0]!;
 
   const novoLead: LeadRoleta = {
-    id: entrada.id || `lead-${Date.now()}`,
+    id: entrada.id && REGEX_UUID.test(entrada.id) ? entrada.id : randomUUID(),
     clienteNome: entrada.clienteNome || "Cliente Interessado",
     clienteTelefone: entrada.clienteTelefone || "+55 (65) 99999-0000",
     origem: (entrada.origem as any) || "WhatsApp",
@@ -564,7 +567,7 @@ export async function registrarRotasPendenciasImobiliaria(
       valorVenda && valorLocacao ? "ambos" : valorLocacao && !valorVenda ? "locacao" : "venda";
 
     const imovelExtraido: ImovelCadastroIa = {
-      id: `ia-${Date.now()}`,
+      id: randomUUID(),
       codigo: codigoGerado,
       titulo:
         quartos > 0
@@ -616,6 +619,10 @@ export async function registrarRotasPendenciasImobiliaria(
     if (!imovel?.codigo) {
       return reply.code(400).send({ ok: false, erro: "Dados do imóvel incompletos." });
     }
+    if (!imovel.id || !REGEX_UUID.test(imovel.id)) {
+      imovel.id = randomUUID();
+    }
+    imovel.publicadoSite = true;
     // Rascunho para revisão: grava no repositório como RASCUNHO (não vai ao site). Publicar é feito em Imóveis,
     // com conferência humana do que a extração leu.
     imovel.publicadoSite = false;

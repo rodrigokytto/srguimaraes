@@ -90,7 +90,7 @@ Opções:
     ? `${dossie.identificacao.tituloEleitor.municipio}/${dossie.identificacao.tituloEleitor.uf}`
     : dossie.identificacao.regiaoFiscalRfb.estados.join(", ");
 
-  console.log("\n" + "=".repeat(75));
+  console.log(`\n${"=".repeat(75)}`);
   console.log(`               DOSSIÊ CADASTRAL 360 - PROTOCOLO: ${dossie.protocoloConsulta}`);
   console.log("=".repeat(75));
   console.log(
@@ -160,7 +160,7 @@ Opções:
     console.log(`  📊 Excel (6 abas): ${arqExcel} (${bufExcel.length} bytes)`);
     console.log(`  📄 PDF Pericial:   ${arqPdf} (${bufPdf.length} bytes)`);
   }
-  console.log("=".repeat(75) + "\n");
+  console.log(`${"=".repeat(75)}\n`);
 }
 
 main().catch((err) => {

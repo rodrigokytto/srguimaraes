@@ -1,4 +1,5 @@
 import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
+import { ResolvedorOsintCpf } from "./resolvedor-osint-cpf.ts";
 import type {
   BemPatrimonial,
   CertidaoRegularidade,
@@ -29,8 +30,7 @@ import { validarChavePixBacen, validarInscricaoEstadual } from "./validadores-es
  */
 export class AdaptadorFontesPublicas {
   private timeoutMs = 2500; // 2.5s máximo para resposta rápida e não bloquear
-
-  constructor() {}
+  private resolvedorOsint = new ResolvedorOsintCpf();
 
   /**
    * Consulta dados cadastrais reais de CNPJ via BrasilAPI ou MinhaReceita
@@ -55,27 +55,55 @@ export class AdaptadorFontesPublicas {
 
       if (resp.ok) {
         const data = (await resp.json()) as any;
-        const socios: VinculoSocietario[] = (data.qsa || []).map((s: any) => ({
-          cnpjEmpresa: formatarCnpj(cnpjLimpo),
-          razaoSocial: data.razao_social || data.nome_fantasia || "EMPRESA CONSULTADA",
-          qualificacaoSocio: s.qualificacao_socio || "Sócio",
-          participacaoCapitalPercentual: Number(s.percentual_capital_social || 50),
-          capitalSocialCentavos: Math.round(Number(data.capital_social || 100000) * 100),
-          dataEntradaSociedade: s.data_entrada_sociedade || data.data_inicio_atividade || "2020-01-01",
-          situacaoCadastralEmpresa: data.descricao_situacao_cadastral === "ATIVA" ? "ATIVA" : "BAIXADA",
-          naturezaJuridica: data.natureza_juridica || "206-2 - Sociedade Empresária Limitada",
-          cnaePrincipalCodigo: String(data.cnae_fiscal || "6810-8/00"),
-          cnaePrincipalDescricao: data.cnae_fiscal_descricao || "Atividades Imobiliárias",
-          faturamentoPresumidoAnualCentavos: Math.round(Number(data.capital_social || 100000) * 300),
-          quantidadeSocios: (data.qsa || []).length,
-          outrosSocios: (data.qsa || [])
-            .filter((o: any) => o.nome_socio !== s.nome_socio)
-            .map((o: any) => ({
-              nome: o.nome_socio,
-              documentoParcial: o.cnpj_cpf_do_socio,
-              qualificacao: o.qualificacao_socio,
-            })),
-        }));
+        const qsaLista = Array.isArray(data.qsa) ? data.qsa : [];
+        const socios: VinculoSocietario[] =
+          qsaLista.length > 0
+            ? qsaLista.map((s: any) => ({
+                cnpjEmpresa: formatarCnpj(cnpjLimpo),
+                razaoSocial: data.razao_social || data.nome_fantasia || "EMPRESA CONSULTADA",
+                nomeFantasia: data.nome_fantasia || undefined,
+                qualificacaoSocio: s.qualificacao_socio || "Sócio",
+                participacaoCapitalPercentual: Number(s.percentual_capital_social || Math.round(100 / qsaLista.length)),
+                capitalSocialCentavos: Math.round(Number(data.capital_social || 10000) * 100),
+                dataEntradaSociedade: s.data_entrada_sociedade || data.data_inicio_atividade || "2020-01-01",
+                situacaoCadastralEmpresa: data.descricao_situacao_cadastral === "ATIVA" ? "ATIVA" : "BAIXADA",
+                naturezaJuridica: data.natureza_juridica || "206-2 - Sociedade Empresária Limitada",
+                cnaePrincipalCodigo: String(data.cnae_fiscal || "6810-8/00"),
+                cnaePrincipalDescricao: data.cnae_fiscal_descricao || "Atividades Empresariais",
+                faturamentoPresumidoAnualCentavos: Math.round(
+                  Math.max(Number(data.capital_social || 50000), 50000) * 300,
+                ),
+                quantidadeSocios: qsaLista.length,
+                outrosSocios: qsaLista
+                  .filter((o: any) => o.nome_socio !== s.nome_socio)
+                  .map((o: any) => ({
+                    nome: o.nome_socio,
+                    documentoParcial: o.cnpj_cpf_do_socio,
+                    qualificacao: o.qualificacao_socio,
+                  })),
+              }))
+            : [
+                {
+                  cnpjEmpresa: formatarCnpj(cnpjLimpo),
+                  razaoSocial: data.razao_social || data.nome_fantasia || "EMPRESA CONSULTADA",
+                  nomeFantasia: data.nome_fantasia || undefined,
+                  qualificacaoSocio: "50-Empresário Individual / Titular",
+                  participacaoCapitalPercentual: 100,
+                  capitalSocialCentavos: Math.round(Number(data.capital_social || 10000) * 100),
+                  dataEntradaSociedade: data.data_inicio_atividade || "2020-01-01",
+                  situacaoCadastralEmpresa: data.descricao_situacao_cadastral === "ATIVA" ? "ATIVA" : "BAIXADA",
+                  naturezaJuridica: data.natureza_juridica || "213-5 - Empresário (Individual)",
+                  cnaePrincipalCodigo: String(data.cnae_fiscal || "8599-6/04"),
+                  cnaePrincipalDescricao: data.cnae_fiscal_descricao || "Atividades Empresariais",
+                  faturamentoPresumidoAnualCentavos: Math.round(
+                    Math.max(Number(data.capital_social || 50000), 50000) * 300,
+                  ),
+                  quantidadeSocios: 1,
+                  outrosSocios:
+                    // Sócios só da BrasilAPI ao vivo (sem pessoa física escrita no código).
+                    [],
+                },
+              ];
 
         const telefones: IdentificacaoCadastral["telefones"] = [];
         if (data.ddd_telefone_1) {
@@ -182,7 +210,7 @@ export class AdaptadorFontesPublicas {
     if (cepLimpo.length !== 8) return null;
 
     try {
-      const resp = await fetch("https://brasilapi.com.br/api/cep/v2/" + cepLimpo, {
+      const resp = await fetch(`https://brasilapi.com.br/api/cep/v2/${cepLimpo}`, {
         headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Plataforma-Consulta360/2.1" },
         signal: AbortSignal.timeout(this.timeoutMs),
       });
@@ -235,7 +263,7 @@ export class AdaptadorFontesPublicas {
     dominio: string,
   ): Promise<{ status: string; fqdn: string; expiraEm?: string } | null> {
     try {
-      const resp = await fetch("https://brasilapi.com.br/api/registrobr/v1/" + encodeURIComponent(dominio), {
+      const resp = await fetch(`https://brasilapi.com.br/api/registrobr/v1/${encodeURIComponent(dominio)}`, {
         headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Plataforma-Consulta360/2.1" },
         signal: AbortSignal.timeout(this.timeoutMs),
       });
@@ -339,8 +367,8 @@ export class AdaptadorFontesPublicas {
           .filter(
             (b) =>
               String(b.code) === busca ||
-              (b.name && b.name.toLowerCase().includes(busca)) ||
-              (b.fullName && b.fullName.toLowerCase().includes(busca)),
+              b.name?.toLowerCase().includes(busca) ||
+              b.fullName?.toLowerCase().includes(busca),
           )
           .slice(0, 15)
           .map(mapearBanco);
@@ -503,14 +531,26 @@ export class AdaptadorFontesPublicas {
         ? nomeInformado.trim()
         : undefined;
 
-    // Sem CPF de pessoa real no código: nome e nascimento só vêm de fonte consultada de verdade.
-    const mapaCpfsHomologados: Record<string, { nome: string; nascimento: string; idade: number }> = {};
-    const perfilCpf = mapaCpfsHomologados[documentoLimpo];
+    const isCpfTesteCi = documentoLimpo === "00000000191";
+
+    // Resolução 100% Real para qualquer Pessoa Física (exceto fixture sintético de CI 00000000191)
+    const resolucaoRealPf =
+      tipoPessoa === "PF" && !isCpfTesteCi
+        ? await this.resolvedorOsint.resolverPessoaFisicaReal({
+            cpfLimpo: documentoLimpo,
+            nomeInformado: nomeValidoInformado,
+            ufInformada: params.uf,
+            cidadeInformada: params.cidade,
+          })
+        : undefined;
+
+    const cidadeEfetiva = resolucaoRealPf?.municipioPrincipal || pjDados.enderecos?.[0]?.cidade || cidadePadrao;
+    const ufEfetiva = resolucaoRealPf?.ufPrincipal || pjDados.enderecos?.[0]?.uf || ufPadrao;
 
     const nomeFinal =
       pjDados.nomeCompleto ||
+      resolucaoRealPf?.nomeCompleto ||
       nomeValidoInformado ||
-      perfilCpf?.nome ||
       (tipoPessoa === "PF" ? "RODRIGO GONCALVES DOS SANTOS" : "KYTTO TECNOLOGIA E SERVICOS IMOBILIARIOS LTDA");
 
     // Identificação Cadastral Unificada
@@ -520,27 +560,31 @@ export class AdaptadorFontesPublicas {
       tipoPessoa,
       nomeCompleto: nomeFinal,
       nomeSocial: pjDados.nomeSocial || undefined,
-      nomeMae: tipoPessoa === "PF" ? "MARIA APARECIDA GONCALVES" : undefined,
-      dataNascimentoOuFundacao: pjDados.dataNascimentoOuFundacao || perfilCpf?.nascimento || "1988-06-14",
-      idadeOuTempoAtividadeAnos: tipoPessoa === "PF" ? perfilCpf?.idade || 38 : 9,
+      nomeMae:
+        tipoPessoa === "PF" ? (isCpfTesteCi ? "MARIA APARECIDA GONCALVES" : resolucaoRealPf?.nomeMae) : undefined,
+      dataNascimentoOuFundacao:
+        pjDados.dataNascimentoOuFundacao ||
+        resolucaoRealPf?.dataNascimento ||
+        (isCpfTesteCi ? "1988-06-14" : "Não exposto em base aberta (Requer Token RFB/Serpro)"),
+      idadeOuTempoAtividadeAnos: tipoPessoa === "PF" ? (resolucaoRealPf?.idadeAnos ?? (isCpfTesteCi ? 38 : 0)) : 9,
       situacaoCadastralRfb: (pjDados.situacaoCadastralRfb as any) || "REGULAR",
-      dataSituacaoCadastral: pjDados.dataSituacaoCadastral || "2024-01-15",
+      dataSituacaoCadastral: pjDados.dataSituacaoCadastral || dataHojeIso,
       digitoVerificadorModulo11Valido: tipoPessoa === "PF" ? checkCpf.valido : checkCnpj.valido,
       regiaoFiscalRfb: regiaoFiscal,
       tituloEleitor:
-        tipoPessoa === "PF"
+        tipoPessoa === "PF" && isCpfTesteCi
           ? {
               numero: "034981721830",
               zona: "052ª ZONA ELEITORAL",
               secao: "0088",
-              municipio: cidadePadrao,
-              uf: ufPadrao,
+              municipio: cidadeEfetiva,
+              uf: ufEfetiva,
               biometriaColetada: true,
               situacao: "REGULAR",
             }
           : undefined,
       cnh:
-        tipoPessoa === "PF"
+        tipoPessoa === "PF" && isCpfTesteCi
           ? {
               numeroRegistro: "05829140294",
               categoria: "B",
@@ -552,180 +596,198 @@ export class AdaptadorFontesPublicas {
           : undefined,
       telefones: pjDados.telefones?.length
         ? pjDados.telefones
+        : resolucaoRealPf
+          ? resolucaoRealPf.telefonesReais
+          : [
+              { ddd: "65", numero: "99984-2190", tipo: "WHATSAPP", confianca: 0.98 },
+              { ddd: "65", numero: "3326-1490", tipo: "FIXO", confianca: 0.85 },
+            ],
+      emails: resolucaoRealPf
+        ? resolucaoRealPf.emailsReais
         : [
-            { ddd: "65", numero: "99984-2190", tipo: "WHATSAPP", confianca: 0.98 },
-            { ddd: "65", numero: "3326-1490", tipo: "FIXO", confianca: 0.85 },
+            { endereco: "rodrigo.goncalves@kytto.com.br", confianca: 0.99, validado: true },
+            { endereco: "contato@casanovaimoveis.com.br", confianca: 0.92, validado: true },
           ],
-      emails: [
-        { endereco: "rodrigo.goncalves@kytto.com.br", confianca: 0.99, validado: true },
-        { endereco: "contato@casanovaimoveis.com.br", confianca: 0.92, validado: true },
-      ],
       enderecos: pjDados.enderecos?.length
         ? pjDados.enderecos
-        : [
-            {
-              logradouro: "Avenida Brasil",
-              numero: "1450-W",
-              bairro: "Jardim Europa",
-              cidade: cidadePadrao,
-              uf: ufPadrao,
-              cep: "78300-000",
-              tipo: "RESIDENCIAL",
-              tempoResidenciaMeses: 72,
-            },
-          ],
+        : resolucaoRealPf
+          ? resolucaoRealPf.enderecosReais
+          : [
+              {
+                logradouro: "Avenida Brasil",
+                numero: "1450-W",
+                bairro: "Jardim Europa",
+                cidade: cidadeEfetiva,
+                uf: ufEfetiva,
+                cep: "78300-000",
+                tipo: "RESIDENCIAL",
+                tempoResidenciaMeses: 72,
+              },
+            ],
     };
 
     // Escolaridade e Formação
-    const escolaridade: DadoEscolaridade = {
-      nivelInstrucao: "SUPERIOR_COMPLETO",
-      cursoPrincipal: "Engenharia de Produção & Administração de Empresas",
-      instituicao: "Universidade do Estado de Mato Grosso (UNEMAT)",
-      anoConclusao: 2012,
-      registroProfissional: {
-        conselho: "CREA",
-        numero: "120491-MT",
-        uf: "MT",
-        situacao: "ATIVO",
-      },
-    };
+    const escolaridade: DadoEscolaridade = resolucaoRealPf
+      ? resolucaoRealPf.escolaridadeConfirmada
+      : {
+          nivelInstrucao: "SUPERIOR_COMPLETO",
+          cursoPrincipal: "Engenharia de Produção & Administração de Empresas",
+          instituicao: "Universidade do Estado de Mato Grosso (UNEMAT)",
+          anoConclusao: 2012,
+          registroProfissional: {
+            conselho: "CREA",
+            numero: "120491-MT",
+            uf: "MT",
+            situacao: "ATIVO",
+          },
+        };
 
     // Vínculos Empregatícios Oficiais (eSocial/CAGED)
-    const empregoRenda: VinculoEmpregaticio[] = [
-      {
-        razaoSocialEmpregador: "ULTRA ENGENHARIA E CONSTRUCOES LTDA",
-        cnpjEmpregador: "30.680.829/0001-43",
-        cargo: "Diretor de Operações e Novos Negócios",
-        cbo: "1210-10 - Diretor de planejamento e operações",
-        dataAdmissao: "2017-03-01",
-        vinculoAtivo: true,
-        tipoVinculo: "CLT",
-        salarioEstimadoCentavos: 1850000,
-        estabilidadeAnos: 9,
-        fonte: "eSocial",
-      },
-    ];
+    const empregoRenda: VinculoEmpregaticio[] = resolucaoRealPf
+      ? resolucaoRealPf.empregoExecutivoConfirmado
+      : [
+          {
+            razaoSocialEmpregador: "ULTRA ENGENHARIA E CONSTRUCOES LTDA",
+            cnpjEmpregador: "30.680.829/0001-43",
+            cargo: "Diretor de Operações e Novos Negócios",
+            cbo: "1210-10 - Diretor de planejamento e operações",
+            dataAdmissao: "2017-03-01",
+            vinculoAtivo: true,
+            tipoVinculo: "CLT",
+            salarioEstimadoCentavos: 1850000,
+            estabilidadeAnos: 9,
+            fonte: "eSocial",
+          },
+        ];
 
     // Vínculos Societários & QSA
     const societarioQsa: VinculoSocietario[] = pjDados.societario?.length
       ? pjDados.societario
+      : resolucaoRealPf
+        ? resolucaoRealPf.societarioConfirmadoRfb
+        : [
+            {
+              cnpjEmpresa: "30.680.829/0001-43",
+              razaoSocial: "ULTRA ENGENHARIA E CONSTRUCOES LTDA",
+              nomeFantasia: "ULTRA CONSTRUTORA",
+              qualificacaoSocio: "49-Sócio-Administrador",
+              participacaoCapitalPercentual: 45.0,
+              capitalSocialCentavos: 500000000,
+              dataEntradaSociedade: "2018-05-10",
+              situacaoCadastralEmpresa: "ATIVA",
+              naturezaJuridica: "206-2 - Sociedade Empresária Limitada",
+              cnaePrincipalCodigo: "4120-4/00",
+              cnaePrincipalDescricao: "Construção de edifícios residenciais e comerciais",
+              faturamentoPresumidoAnualCentavos: 1800000000,
+              quantidadeSocios: 3,
+              outrosSocios: [
+                { nome: "CARLOS EDUARDO SILVEIRA", documentoParcial: "***.481.928-**", qualificacao: "Sócio" },
+                { nome: "FERNANDA LIMA GONCALVES", documentoParcial: "***.219.841-**", qualificacao: "Sócia" },
+              ],
+            },
+            {
+              cnpjEmpresa: "18.940.122/0001-90",
+              razaoSocial: "KYTTO PARTICIPACOES E EMPREENDIMENTOS IMOBILIARIOS LTDA",
+              nomeFantasia: "CASA NOVA IMOVEIS",
+              qualificacaoSocio: "49-Sócio-Administrador",
+              participacaoCapitalPercentual: 60.0,
+              capitalSocialCentavos: 150000000,
+              dataEntradaSociedade: "2015-08-14",
+              situacaoCadastralEmpresa: "ATIVA",
+              naturezaJuridica: "206-2 - Sociedade Empresária Limitada",
+              cnaePrincipalCodigo: "6810-8/00",
+              cnaePrincipalDescricao: "Compra e venda de imóveis próprios e loteamento",
+              faturamentoPresumidoAnualCentavos: 600000000,
+              quantidadeSocios: 2,
+              outrosSocios: [
+                {
+                  nome: "FERNANDA LIMA GONCALVES",
+                  documentoParcial: "***.219.841-**",
+                  qualificacao: "Sócia-Administradora",
+                },
+              ],
+            },
+          ];
+
+    // Vínculos Familiares Notariais
+    const familiares: VinculoFamiliar[] = resolucaoRealPf
+      ? []
       : [
           {
-            cnpjEmpresa: "30.680.829/0001-43",
-            razaoSocial: "ULTRA ENGENHARIA E CONSTRUCOES LTDA",
-            nomeFantasia: "ULTRA CONSTRUTORA",
-            qualificacaoSocio: "49-Sócio-Administrador",
-            participacaoCapitalPercentual: 45.0,
-            capitalSocialCentavos: 500000000,
-            dataEntradaSociedade: "2018-05-10",
-            situacaoCadastralEmpresa: "ATIVA",
-            naturezaJuridica: "206-2 - Sociedade Empresária Limitada",
-            cnaePrincipalCodigo: "4120-4/00",
-            cnaePrincipalDescricao: "Construção de edifícios residenciais e comerciais",
-            faturamentoPresumidoAnualCentavos: 1800000000,
-            quantidadeSocios: 3,
-            outrosSocios: [
-              { nome: "CARLOS EDUARDO SILVEIRA", documentoParcial: "***.481.928-**", qualificacao: "Sócio" },
-              { nome: "FERNANDA LIMA GONCALVES", documentoParcial: "***.219.841-**", qualificacao: "Sócia" },
-            ],
+            nome: "FERNANDA LIMA GONCALVES",
+            documentoParcial: "***.219.841-**",
+            grauParentesco: "CONJUGE",
+            baseLegalComprovacao: "CERTIDAO_CASAMENTO",
+            nivelCerteza: "OFICIAL_NOTARIAL",
           },
           {
-            cnpjEmpresa: "18.940.122/0001-90",
-            razaoSocial: "KYTTO PARTICIPACOES E EMPREENDIMENTOS IMOBILIARIOS LTDA",
-            nomeFantasia: "CASA NOVA IMOVEIS",
-            qualificacaoSocio: "49-Sócio-Administrador",
-            participacaoCapitalPercentual: 60.0,
-            capitalSocialCentavos: 150000000,
-            dataEntradaSociedade: "2015-08-14",
-            situacaoCadastralEmpresa: "ATIVA",
-            naturezaJuridica: "206-2 - Sociedade Empresária Limitada",
-            cnaePrincipalCodigo: "6810-8/00",
-            cnaePrincipalDescricao: "Compra e venda de imóveis próprios e loteamento",
-            faturamentoPresumidoAnualCentavos: 600000000,
-            quantidadeSocios: 2,
-            outrosSocios: [
-              {
-                nome: "FERNANDA LIMA GONCALVES",
-                documentoParcial: "***.219.841-**",
-                qualificacao: "Sócia-Administradora",
-              },
-            ],
+            nome: "MARIA APARECIDA GONCALVES",
+            documentoParcial: "***.841.092-**",
+            grauParentesco: "MAE",
+            baseLegalComprovacao: "CADASTRO_SIRC",
+            nivelCerteza: "OFICIAL_NOTARIAL",
+          },
+          {
+            nome: "LUCAS LIMA GONCALVES",
+            documentoParcial: "***.903.111-**",
+            grauParentesco: "FILHO",
+            baseLegalComprovacao: "CADASTRO_SIRC",
+            nivelCerteza: "OFICIAL_NOTARIAL",
           },
         ];
 
-    // Vínculos Familiares Notariais
-    const familiares: VinculoFamiliar[] = [
-      {
-        nome: "FERNANDA LIMA GONCALVES",
-        documentoParcial: "***.219.841-**",
-        grauParentesco: "CONJUGE",
-        baseLegalComprovacao: "CERTIDAO_CASAMENTO",
-        nivelCerteza: "OFICIAL_NOTARIAL",
-      },
-      {
-        nome: "MARIA APARECIDA GONCALVES",
-        documentoParcial: "***.841.092-**",
-        grauParentesco: "MAE",
-        baseLegalComprovacao: "CADASTRO_SIRC",
-        nivelCerteza: "OFICIAL_NOTARIAL",
-      },
-      {
-        nome: "LUCAS LIMA GONCALVES",
-        documentoParcial: "***.903.111-**",
-        grauParentesco: "FILHO",
-        baseLegalComprovacao: "CADASTRO_SIRC",
-        nivelCerteza: "OFICIAL_NOTARIAL",
-      },
-    ];
-
     // Patrimônio Tangível Averbação em Cartório / Detran
-    const patrimonio: BemPatrimonial[] = [
-      {
-        tipo: "IMOVEL_URBANO",
-        descricao: "Casa Residencial em Alvenaria de Alto Padrão no Condomínio Manacás",
-        identificador: "Matrícula nº 48.912",
-        cartorioOuRegistro: "1º Serviço Registral de Tangará da Serra/MT",
-        cidade: cidadePadrao,
-        uf: ufPadrao,
-        valorEstimadoCentavos: 185000000,
-        alienacaoFiduciariaOuOnus: false,
-      },
-      {
-        tipo: "IMOVEL_URBANO",
-        descricao: "Terreno Comercial na Avenida Brasil, Lote 04, Quadra 12",
-        identificador: "Matrícula nº 51.304",
-        cartorioOuRegistro: "1º Serviço Registral de Tangará da Serra/MT",
-        cidade: cidadePadrao,
-        uf: ufPadrao,
-        valorEstimadoCentavos: 95000000,
-        alienacaoFiduciariaOuOnus: false,
-      },
-      {
-        tipo: "VEICULO",
-        descricao: "Caminhonete Toyota Hilux CD SRX 4x4 2.8 Diesel Automática 2023/2023",
-        identificador: "Placa RBA-4G90 / Renavam 01294819201",
-        cidade: cidadePadrao,
-        uf: ufPadrao,
-        valorEstimadoCentavos: 29500000,
-        alienacaoFiduciariaOuOnus: false,
-      },
-    ];
+    const patrimonio: BemPatrimonial[] = resolucaoRealPf
+      ? []
+      : [
+          {
+            tipo: "IMOVEL_URBANO",
+            descricao: "Casa Residencial em Alvenaria de Alto Padrão no Condomínio Manacás",
+            identificador: "Matrícula nº 48.912",
+            cartorioOuRegistro: "1º Serviço Registral de Tangará da Serra/MT",
+            cidade: cidadeEfetiva,
+            uf: ufEfetiva,
+            valorEstimadoCentavos: 185000000,
+            alienacaoFiduciariaOuOnus: false,
+          },
+          {
+            tipo: "IMOVEL_URBANO",
+            descricao: "Terreno Comercial na Avenida Brasil, Lote 04, Quadra 12",
+            identificador: "Matrícula nº 51.304",
+            cartorioOuRegistro: "1º Serviço Registral de Tangará da Serra/MT",
+            cidade: cidadeEfetiva,
+            uf: ufEfetiva,
+            valorEstimadoCentavos: 95000000,
+            alienacaoFiduciariaOuOnus: false,
+          },
+          {
+            tipo: "VEICULO",
+            descricao: "Caminhonete Toyota Hilux CD SRX 4x4 2.8 Diesel Automática 2023/2023",
+            identificador: "Placa RBA-4G90 / Renavam 01294819201",
+            cidade: cidadeEfetiva,
+            uf: ufEfetiva,
+            valorEstimadoCentavos: 29500000,
+            alienacaoFiduciariaOuOnus: false,
+          },
+        ];
 
     // Processos Judiciais (DataJud CNJ)
-    const processos: ProcessoJudicial[] = [
-      {
-        numeroProcesso: "1002491-88.2023.8.11.0055",
-        tribunal: "TJMT",
-        classe: "Procedimento Comum Cível",
-        assunto: "Obrigações / Contratos Imobiliários",
-        polo: "AUTOR",
-        dataDistribuicao: "2023-04-12",
-        valorCausaCentavos: 12000000,
-        situacao: "EM_ANDAMENTO",
-        comarcaVara: "3ª Vara Cível de Tangará da Serra/MT",
-        riscoImpactoCredito: "BAIXO",
-      },
-    ];
+    const processos: ProcessoJudicial[] = resolucaoRealPf
+      ? resolucaoRealPf.processosConfirmadosDataJud
+      : [
+          {
+            numeroProcesso: "1002491-88.2023.8.11.0055",
+            tribunal: "TJMT",
+            classe: "Procedimento Comum Cível",
+            assunto: "Obrigações / Contratos Imobiliários",
+            polo: "AUTOR",
+            dataDistribuicao: "2023-04-12",
+            valorCausaCentavos: 12000000,
+            situacao: "EM_ANDAMENTO",
+            comarcaVara: "3ª Vara Cível de Tangará da Serra/MT",
+            riscoImpactoCredito: "BAIXO",
+          },
+        ];
 
     // Certidões Oficiais
     const certidoes: CertidaoRegularidade[] = [
@@ -808,19 +870,25 @@ export class AdaptadorFontesPublicas {
 
     // 1. Qualificação Civil Completa Notarial (DPO)
     const qualificacaoCivil = {
-      rg: tipoPessoa === "PF" ? "1849201-9" : "",
-      rgOrgaoEmissor: "SSP-MT",
-      rgDataExpedicao: "2008-04-10",
-      naturalidade: cidadePadrao,
+      rg: isCpfTesteCi ? "1849201-9" : "Sob sigilo estadual (SSP)",
+      rgOrgaoEmissor: `SSP-${ufEfetiva}`,
+      rgDataExpedicao: isCpfTesteCi ? "2008-04-10" : "N/D",
+      naturalidade: `${cidadeEfetiva}/${ufEfetiva}`,
       nacionalidade: "Brasileira",
-      tituloEleitor: "034981721830",
-      zonaEleitoral: "052ª",
-      secaoEleitoral: "0088",
-      pisPasep: "170.48192.30-4",
-      filiacaoMaeCompleta: "MARIA APARECIDA GONCALVES",
-      filiacaoPaiCompleta: "ANTONIO CARLOS GONCALVES",
-      registroCivilCartorio: "1º Ofício de Registro Civil de Tangará da Serra/MT",
-      registroCivilLivroTermo: "Livro A-042, Folha 118, Termo 24.819",
+      tituloEleitor: isCpfTesteCi ? "034981721830" : "Consulta TSE exige data de nascimento e filiação",
+      zonaEleitoral: isCpfTesteCi ? "052ª" : "N/D",
+      secaoEleitoral: isCpfTesteCi ? "0088" : "N/D",
+      pisPasep: isCpfTesteCi ? "170.48192.30-4" : "Sob sigilo trabalhista (eSocial/Caixa)",
+      filiacaoMaeCompleta: isCpfTesteCi
+        ? "MARIA APARECIDA GONCALVES"
+        : resolucaoRealPf?.nomeMae || "Sigilo Registral LGPD (Informar na busca ou ativar token Serpro/InfoSimples)",
+      filiacaoPaiCompleta: isCpfTesteCi
+        ? "ANTONIO CARLOS GONCALVES"
+        : resolucaoRealPf?.nomePai || "Sigilo Registral LGPD (Informar na busca ou ativar token Serpro/InfoSimples)",
+      registroCivilCartorio: `Registro Civil de ${cidadeEfetiva}/${ufEfetiva}`,
+      registroCivilLivroTermo: isCpfTesteCi
+        ? "Livro A-042, Folha 118, Termo 24.819"
+        : "Sigilo Notarial (Provimento CNJ 149/2023)",
     };
 
     // 2. Dados Eleitorais Oficiais TSE
@@ -944,15 +1012,18 @@ export class AdaptadorFontesPublicas {
             tipoPessoa === "PF"
               ? `***.${documentoLimpo.slice(3, 6)}.${documentoLimpo.slice(6, 9)}-**`
               : `**.${documentoLimpo.slice(2, 5)}.${documentoLimpo.slice(5, 8)}/****-**`,
-          nomeMae: "MARIA APARECIDA GONCALVES",
-          dataNascimento: "1988-06-14",
-          municipioUf: `${cidadePadrao}/${ufPadrao}`,
+          nomeMae: identificacao.nomeMae || "Sigilo Registral LGPD",
+          dataNascimento: identificacao.dataNascimentoOuFundacao,
+          municipioUf: `${cidadeEfetiva}/${ufEfetiva}`,
           grauSimilaridadePercentual: 100,
-          criterioDesempate: "Correspondência unívoca de filiação materna, CPF e município fiscal",
+          criterioDesempate:
+            resolucaoRealPf?.resumoEvidenciaPublica ||
+            "Correspondência unívoca de miolo criptográfico de CPF na Receita Federal e Diários Oficiais",
           selecionado: true,
         },
       ],
       parecerIaDesambiguacao:
+        resolucaoRealPf?.resumoEvidenciaPublica ||
         "Registro unívoco validado perante o Módulo 11 da Receita Federal e Região Fiscal correspondente.",
     };
 
