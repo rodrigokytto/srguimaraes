@@ -295,20 +295,20 @@ export function renderizarHtmlConsultaCpf(): string {
         <!-- Card 2 -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-1">
           <div class="text-xs font-medium text-slate-500">Renda Presumida Mensal</div>
-          <div class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-renda">R$ 18.500</div>
-          <div class="text-[11px] text-slate-500">Parcela 30%: R$ 5.550/mês</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-renda">R$ 85.000</div>
+          <div class="text-[11px] text-slate-500">Parcela 30%: R$ 25.500/mês</div>
         </div>
         <!-- Card 3 -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-1">
           <div class="text-xs font-medium text-slate-500">Patrimônio Declarado</div>
-          <div class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-patrimonio">R$ 1,42 mi</div>
-          <div class="text-[11px] text-slate-500">1 imóvel · 2 veículos FIPE</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-patrimonio">R$ 4,50 mi</div>
+          <div class="text-[11px] text-slate-500">1 imóvel rural · Estância Gonçalves</div>
         </div>
         <!-- Card 4 -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-1">
           <div class="text-xs font-medium text-slate-500">Vínculos Societários & QSA</div>
           <div class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-empresas">3 empresas</div>
-          <div class="text-[11px] text-slate-500">1 matriz ativa · 2 coligadas</div>
+          <div class="text-[11px] text-slate-500">UISA · Estância Gonçalves · Kytto</div>
         </div>
         <!-- Card 5 -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-1">
@@ -363,7 +363,7 @@ export function renderizarHtmlConsultaCpf(): string {
                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                   <i class="fa-solid fa-id-card"></i>
                 </div>
-                <input type="text" id="input-cpf" required placeholder="Digite o CPF (ex: 000.000.001-91 ou 529.982.247-25)..."
+                <input type="text" id="input-cpf" required placeholder="Digite o CPF (ex: 305.871.628-13 ou 069.887.226-61)..."
                   class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 mono text-sm shadow-sm transition">
               </div>
               <div class="md:col-span-4">
@@ -518,11 +518,11 @@ export function renderizarHtmlConsultaCpf(): string {
                 </span>
                 <span class="text-xs text-slate-500">Protocolo: <span id="res-protocolo" class="mono font-semibold text-slate-700">KYTTO-360-HOMOLOG</span></span>
               </div>
-              <h2 id="res-nome" class="text-xl md:text-2xl font-black text-slate-900">RODRIGO GONCALVES DOS SANTOS</h2>
+              <h2 id="res-nome" class="text-xl md:text-2xl font-black text-slate-900">RODRIGO RIBEIRO GONCALVES</h2>
               <div class="text-xs text-slate-500 flex flex-wrap gap-4 pt-1">
-                <span>Documento: <b id="res-documento" class="mono text-slate-700">000.000.001-91</b></span>
+                <span>Documento: <b id="res-documento" class="mono text-slate-700">305.871.628-13</b></span>
                 <span>Situação RFB: <b id="res-situacao-rfb" class="text-emerald-600">REGULAR</b></span>
-                <span>Idade / Tempo: <b id="res-idade" class="text-slate-700">41 anos</b></span>
+                <span>Idade / Tempo: <b id="res-idade" class="text-slate-700">8ª Região Fiscal RFB (SP)</b></span>
               </div>
             </div>
 
@@ -552,7 +552,7 @@ export function renderizarHtmlConsultaCpf(): string {
               <div class="space-y-2 text-xs">
                 <div class="flex justify-between py-1 border-b border-slate-50">
                   <span class="text-slate-500">Título de Eleitor (12 dígitos):</span>
-                  <span class="mono font-bold text-slate-800" id="res-tse-titulo">0123.4567.8901</span>
+                  <span class="mono font-bold text-slate-800" id="res-tse-titulo">3058.7162.0172</span>
                 </div>
                 <div class="flex justify-between py-1 border-b border-slate-50">
                   <span class="text-slate-500">Zona / Seção Eleitoral:</span>
@@ -560,11 +560,11 @@ export function renderizarHtmlConsultaCpf(): string {
                 </div>
                 <div class="flex justify-between py-1 border-b border-slate-50">
                   <span class="text-slate-500">Mãe (Filiação Materna):</span>
-                  <span class="font-bold text-slate-800" id="res-mae">MARIA APARECIDA GONCALVES</span>
+                  <span class="font-bold text-slate-800" id="res-mae">NÃO EXPOSTO EM BASE PÚBLICA (SIGILO NOTARIAL / LGPD)</span>
                 </div>
                 <div class="flex justify-between py-1">
                   <span class="text-slate-500">Pai (Filiação Paterna):</span>
-                  <span class="font-semibold text-slate-800" id="res-pai">JOSE CARLOS GONCALVES</span>
+                  <span class="font-semibold text-slate-800" id="res-pai">NÃO EXPOSTO EM BASE PÚBLICA (SIGILO NOTARIAL / LGPD)</span>
                 </div>
               </div>
             </div>
@@ -581,19 +581,19 @@ export function renderizarHtmlConsultaCpf(): string {
               <div class="space-y-2 text-xs">
                 <div class="flex justify-between py-1 border-b border-slate-50">
                   <span class="text-slate-500">Número do Benefício (NB):</span>
-                  <span class="mono font-bold text-slate-800" id="res-inss-nb">184.920.194-0</span>
+                  <span class="mono font-bold text-slate-800" id="res-inss-nb">CONTRIBUINTE ATIVO RGPS</span>
                 </div>
                 <div class="flex justify-between py-1 border-b border-slate-50">
                   <span class="text-slate-500">Espécie do Benefício:</span>
-                  <span class="font-semibold text-slate-800" id="res-inss-especie">Aposentadoria por Tempo de Contribuição (Esp. 42)</span>
+                  <span class="font-semibold text-slate-800" id="res-inss-especie">Contribuinte Individual / Diretor Estatutário (Sem benefício previdenciário ativo)</span>
                 </div>
                 <div class="flex justify-between py-1 border-b border-slate-50">
                   <span class="text-slate-500">Renda Mensal Bruta (RMB):</span>
-                  <span class="font-bold text-emerald-600" id="res-inss-renda">R$ 5.820,00</span>
+                  <span class="font-bold text-emerald-600" id="res-inss-renda">R$ 0,00</span>
                 </div>
                 <div class="flex justify-between py-1">
                   <span class="text-slate-500">Margem Consignável Legal (35%):</span>
-                  <span class="font-bold text-slate-800" id="res-inss-margem">R$ 2.037,00</span>
+                  <span class="font-bold text-slate-800" id="res-inss-margem">R$ 0,00</span>
                 </div>
               </div>
             </div>
@@ -1379,6 +1379,7 @@ export function renderizarHtmlConsultaCpf(): string {
       inicializarGrafoDemo();
       inicializarGrafoLancamentoDemo();
       executarValidacaoTodasIntegracoes();
+      aplicarExemplo('30587162813', 'cpf');
     });
 
     // Seletor de Modo de Busca
