@@ -7,7 +7,8 @@
         "scripts/*.mjs",
         "scripts/*.ts",
         "playwright.prd.config.ts",
-        "playwright.credito.config.ts"
+        "playwright.credito.config.ts",
+        "testar_casito_regras.mjs"
       ],
       "ignoreDependencies": ["license-checker-rseidelsohn", "playwright"],
       "ignoreBinaries": ["pg_config", "gcloud"]
@@ -46,7 +47,8 @@
         "src/homologar-microsoft.ts",
         "src/diagnosticar-mercadolivre.ts",
         "src/importar-cliente360.ts",
-        "src/importar-uisa-operacional.ts"
+        "src/importar-uisa-operacional.ts",
+        "src/otica-isolamento-rotas.ts"
       ]
     },
     "packages/mod-pessoas": {

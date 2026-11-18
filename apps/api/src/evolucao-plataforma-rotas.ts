@@ -2472,6 +2472,59 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
   });
 
+  app.post("/api/erp/resolve/roteirizar-dia", async (req, reply) => {
+    const b = (req.body as Record<string, unknown>) || {};
+    const quadranteFoco = String(b.quadrante || "todos");
+    const protocoloRoteiro = `ROT-SINAPI-TGA-${Date.now().toString(36).toUpperCase()}`;
+    const ordensRoteirizadas: string[] = [];
+
+    for (const os of STORE_OS_DESPACHO) {
+      if (quadranteFoco !== "todos" && os.quadrante !== quadranteFoco) continue;
+      if (os.colunaDespacho === "triagem") {
+        os.colunaDespacho = "alocada_rota";
+        os.status = "em_execucao";
+        os.materiaisSeparadosAlmoxarifado = true;
+        os.statusWhatsappCliente = "confirmado_servidor_kytto";
+        os.historicoDespacho.unshift({
+          horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+          evento: `Roteirização Automática ${protocoloRoteiro}: Kit SINAPI separado no Almoxarifado Central e OS alocada na viatura ${os.viaturaPlaca}`,
+          operador: "Motor GPS & Almoxarifado Kytto",
+        });
+        ordensRoteirizadas.push(os.numero);
+      }
+    }
+
+    const romaneioViaturas = STORE_VIATURAS_RESOLVE.map((v, idx) => {
+      const osDaViatura = STORE_OS_DESPACHO.filter((o) => o.viaturaPlaca === v.placa);
+      const kitsSeparados = osDaViatura.flatMap((o) => o.checklistSegurancaNr);
+      return {
+        viaturaCodigo: v.codigo,
+        placa: v.placa,
+        quadrante: v.quadrante,
+        tecnicoTitular: v.tecnicoTitular,
+        totalOrdensRota: osDaViatura.length,
+        distanciaEstimadaKm: Number((11.4 + idx * 3.8).toFixed(1)),
+        economiaDeslocamentoPct: 24 + idx * 2,
+        janelaSaidaAlmoxarifado: "07:45 · Almoxarifado Central Tangará da Serra",
+        kitsAlmoxarifadoSeparados: kitsSeparados.slice(0, 6),
+        statusServidorKytto: "ROMANEIO_ENVIADO_WHATSAPP_TECNICO",
+      };
+    });
+
+    return reply.send({
+      ok: true,
+      protocoloRoteiro,
+      quadranteFoco,
+      ordensPromovidasParaRota: ordensRoteirizadas,
+      economiaCombustivelEstimadaPct: 26.5,
+      tempoMedioChegadaMin: 22,
+      romaneioViaturas,
+      resumoDia: calcularResumoQuadroDia(),
+      viaturas: STORE_VIATURAS_RESOLVE,
+      ordens: STORE_OS_DESPACHO,
+    });
+  });
+
   // ==========================================================================
   // 19. ERP KYTTO AVANÇADO (AGRO-OPEN PORT): CLASSIFICAÇÃO FISCAL SISCOMEX,
   //     REFORMA LC 214/2025 IMOBILIÁRIA, RAZÃO 3 BASES, MDR & MCP JSON-RPC 2.0

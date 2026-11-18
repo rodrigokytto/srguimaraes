@@ -571,6 +571,19 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     const dataStatus = JSON.parse(resStatus.payload);
     expect(dataStatus.ordem.colunaDespacho).toBe("concluido");
     expect(dataStatus.ordem.nfseNumero).toContain("NFS-e");
+
+    const resRoteiro = await app.inject({
+      method: "POST",
+      url: "/api/erp/resolve/roteirizar-dia",
+      payload: {
+        quadrante: "todos",
+      },
+    });
+    expect(resRoteiro.statusCode).toBe(200);
+    const dataRoteiro = JSON.parse(resRoteiro.payload);
+    expect(dataRoteiro.ok).toBe(true);
+    expect(dataRoteiro.protocoloRoteiro).toContain("ROT-SINAPI-TGA-");
+    expect(dataRoteiro.romaneioViaturas.length).toBeGreaterThanOrEqual(4);
   });
 
   it("19. ERP Kytto Agro-Open: Classificação Fiscal Siscomex, Reforma LC 214/2025, Razão 3 Bases e MCP JSON-RPC 2.0", async () => {
