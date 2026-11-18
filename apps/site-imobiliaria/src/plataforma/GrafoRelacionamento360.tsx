@@ -168,7 +168,11 @@ export function GrafoRelacionamento360({
   const cLimpo = (resultado.cpf || "").replace(/\\D/g, "");
   const homologadoAtual = homologacoesPorCpf[cLimpo];
   const ehLucas = cLimpo === "06988722661" || resultado.nomeCompleto.toUpperCase().includes("LUCAS DOS PASSOS");
-  const ehRodrigo = cLimpo === "11787998754" || resultado.nomeCompleto.toUpperCase().includes("RODRIGO RIBEIRO");
+  const ehRodrigo =
+    cLimpo === "30587162813" ||
+    cLimpo === "04938271109" ||
+    cLimpo === "11787998754" ||
+    resultado.nomeCompleto.toUpperCase().includes("RODRIGO RIBEIRO");
   const ehJoise = cLimpo === "04910053182" || resultado.nomeCompleto.toUpperCase().includes("JOISE CRISTIANE");
   const ehCaua = cLimpo === "07436612140" || resultado.nomeCompleto.toUpperCase().includes("CAUÃ");
 

@@ -1476,11 +1476,11 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     cpf: "32285522843",
     cpfFormatado: "322.855.228-43",
     digitoValido: true,
-    regiaoFiscal: "8ª RF (SP) — São Paulo (Circunscrição Fiscal Capital - SP)",
+    regiaoFiscal: "8ª RF (SP) — Mirante do Paranapanema/SP & Domicílio Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
     dataConsulta: "13/11/2026 às 20:25",
     protocoloConsulta: "CN-CPF-2026-17054-MT",
-    nomeCompleto: "PATRÍCIA GONÇALVES",
+    nomeCompleto: "PATRÍCIA FERRARI PAULINO GONÇALVES",
     dataNascimento: "08/05/1981",
     idade: 45,
     sexo: "F",
@@ -1668,18 +1668,23 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
     },
     dadosPublicos: {
-      ocupacaoPresumida: "Executiva de Controladoria & Gestão Corporativa",
+      ocupacaoPresumida: "Sócia-Administradora (Kytto Tecnologia) & Sócia Produtora Rural (Estância Gonçalves)",
       empresasVinculadas: [
         {
-          razaoSocial: "PG CONSULTORIA E GESTAO EMPRESARIAL LTDA",
-          cnpj: "46.128.992/0001-38",
-          cargo: "Sócia-Administradora",
-          participacao: "90% do Capital Social",
+          razaoSocial: "PATRICIA FERRARI PAULINO GONCALVES (KYTTO TECNOLOGIA)",
+          cnpj: "53.338.003/0001-04",
+          cargo: "Titular / Sócia-Administradora",
+          participacao: "100% do Capital Social (R$ 10.000,00 - Ativa RFB - Mirante do Paranapanema/SP)",
+        },
+        {
+          razaoSocial: "RODRIGO RIBEIRO GONCALVES E OUTRA (ESTÂNCIA GONÇALVES)",
+          cnpj: "64.336.577/0001-51",
+          cargo: "Sócia Produtora Rural",
+          participacao:
+            "50% do Capital Social (R$ 100.000,00 - Sociedade com Rodrigo Ribeiro Gonçalves CPF 305.871.628-13)",
         },
       ],
-      veiculosPresumidos: [
-        { marcaModelo: "Jeep Compass Longitude 1.3 Turbo Flex", ano: "2023", placaMascarada: "F***-**88" },
-      ],
+      veiculosPresumidos: [],
       processosPublicos: [
         {
           numero: "1004812-44.2024.8.26.0100",
@@ -2209,19 +2214,19 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ocupacaoPresumida: "Chief Information Officer (CIO) / Executivo de Tecnologia",
       empresasVinculadas: [
         {
-          razaoSocial: "LP Consultoria e Soluções Inteligentes (54.518.772 LTDA)",
-          cnpj: "54.518.772/0001-49",
-          cargo: "Sócio-Administrador (100% Capital Social)",
-          participacao: "R$ 5.000,00 (Ativa na JUCEMAT / Tangará da Serra - MT)",
+          razaoSocial: "USINAS ITAMARATI S/A — UISA",
+          cnpj: "15.009.178/0001-70",
+          cargo: "CIO (Chief Information Officer) / Diretor de TI",
+          participacao: "Executivo C-Level (Capital Social R$ 901.394.000,00 - Nova Olímpia/MT)",
         },
         {
-          razaoSocial: "LUCAS DOS PASSOS SILVA (Empresa Individual)",
+          razaoSocial: "LUCAS DOS PASSOS SILVA ***88722*** (L S INFORMATICA)",
           cnpj: "12.690.391/0001-00",
           cargo: "Titular",
-          participacao: "Empresa Individual Ativa / Uberaba - MG",
+          participacao: "Registro Histórico RFB / Uberaba - MG (Baixada voluntariamente em 08/07/2024)",
         },
       ],
-      veiculosPresumidos: [{ marcaModelo: "Toyota Hilux CD 4x4 Diesel", ano: "2023", placaMascarada: "R***-**45" }],
+      veiculosPresumidos: [],
       processosPublicos: [
         {
           numero: "0001428-91.2024.8.11.0055",
@@ -2241,7 +2246,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       vinculoAtivo: true,
       tipoVinculo: "CLT Estatutário / Executivo C-Level",
       empregador: "USINAS ITAMARATI S/A (UISA)",
-      cnpjEmpregador: "03.979.663/0001-98",
+      cnpjEmpregador: "15.009.178/0001-70",
       cargoRegistrado: "Chief Information Officer (CIO) / Diretor de TI",
       cbo: "1236-05",
       cboDescricao: "Diretor de serviços de informática / TI",
@@ -3032,18 +3037,29 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
     },
     dadosPublicos: {
-      ocupacaoPresumida: "Gerente de Engenharia e Infraestrutura Industrial (UISA) & Engenheiro Agrônomo",
+      ocupacaoPresumida:
+        "Diretor de Gente, Inovação e Administração (Diretor Estatutário - UISA) & Sócio Produtor Rural (Estância Gonçalves)",
       empresasVinculadas: [
         {
-          razaoSocial: "R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA",
-          cnpj: "38.912.441/0001-20",
-          cargo: "Sócio-Administrador",
-          participacao: "70% do Capital Social (R$ 250.000,00 - Ativa na JUCEMAT)",
+          razaoSocial: "USINAS ITAMARATI S/A — UISA",
+          cnpj: "15.009.178/0001-70",
+          cargo: "Diretor Estatutário (Diretor de Gente, Inovação e Administração)",
+          participacao: "Capital Social R$ 901.394.000,00 (Ativa RFB desde 24/06/2022 - Nova Olímpia/MT)",
+        },
+        {
+          razaoSocial: "RODRIGO RIBEIRO GONCALVES E OUTRA (ESTÂNCIA GONÇALVES)",
+          cnpj: "64.336.577/0001-51",
+          cargo: "Sócio Produtor Rural",
+          participacao: "50% do Capital Social (R$ 100.000,00 - Mirante do Paranapanema/SP)",
+        },
+        {
+          razaoSocial: "PATRICIA FERRARI PAULINO GONCALVES (KYTTO TECNOLOGIA)",
+          cnpj: "53.338.003/0001-04",
+          cargo: "Cônjuge / Sócia Vinculada (Patrícia Ferrari Paulino Gonçalves - CPF 322.855.228-43)",
+          participacao: "R$ 10.000,00 (Ativa RFB - Mirante do Paranapanema/SP)",
         },
       ],
-      veiculosPresumidos: [
-        { marcaModelo: "Ford Ranger Limited 3.0 V6 4x4 Diesel Automática", ano: "2024", placaMascarada: "Q***-**18" },
-      ],
+      veiculosPresumidos: [],
       processosPublicos: [
         {
           numero: "1002341-88.2023.8.11.0055",
@@ -4056,18 +4072,29 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
     },
     dadosPublicos: {
-      ocupacaoPresumida: "Gerente de Engenharia e Infraestrutura Industrial (UISA) & Engenheiro Agrônomo",
+      ocupacaoPresumida:
+        "Diretor de Gente, Inovação e Administração (Diretor Estatutário - UISA) & Sócio Produtor Rural (Estância Gonçalves)",
       empresasVinculadas: [
         {
-          razaoSocial: "R. R. GONÇALVES ENGENHARIA & TECNOLOGIA LTDA",
-          cnpj: "38.912.441/0001-20",
-          cargo: "Sócio-Administrador",
-          participacao: "70% do Capital Social (R$ 250.000,00 - Ativa na JUCEMAT)",
+          razaoSocial: "USINAS ITAMARATI S/A — UISA",
+          cnpj: "15.009.178/0001-70",
+          cargo: "Diretor Estatutário (Diretor de Gente, Inovação e Administração)",
+          participacao: "Capital Social R$ 901.394.000,00 (Ativa RFB desde 24/06/2022 - Nova Olímpia/MT)",
+        },
+        {
+          razaoSocial: "RODRIGO RIBEIRO GONCALVES E OUTRA (ESTÂNCIA GONÇALVES)",
+          cnpj: "64.336.577/0001-51",
+          cargo: "Sócio Produtor Rural",
+          participacao: "50% do Capital Social (R$ 100.000,00 - Mirante do Paranapanema/SP)",
+        },
+        {
+          razaoSocial: "PATRICIA FERRARI PAULINO GONCALVES (KYTTO TECNOLOGIA)",
+          cnpj: "53.338.003/0001-04",
+          cargo: "Cônjuge / Sócia Vinculada (Patrícia Ferrari Paulino Gonçalves - CPF 322.855.228-43)",
+          participacao: "R$ 10.000,00 (Ativa RFB - Mirante do Paranapanema/SP)",
         },
       ],
-      veiculosPresumidos: [
-        { marcaModelo: "Ford Ranger Limited 3.0 V6 4x4 Diesel Automática", ano: "2024", placaMascarada: "Q***-**18" },
-      ],
+      veiculosPresumidos: [],
       processosPublicos: [
         {
           numero: "1002341-88.2023.8.11.0055",
@@ -6380,6 +6407,14 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
   },
 };
 
+CLIENTES_PREQUALIFICADOS["30587162813"] = {
+  ...CLIENTES_PREQUALIFICADOS["04938271109"]!,
+  cpf: "30587162813",
+  cpfFormatado: "305.871.628-13",
+  regiaoFiscal: "8ª RF (SP) — Mirante do Paranapanema/SP & Domicílio Executivo Nova Olímpia / Tangará da Serra/MT",
+  protocoloConsulta: "CN-CPF-2026-30587-SP-MT",
+};
+
 // Cálculo rigoroso de completude cadastral e exigências notariais de compliance (Provimento CNJ nº 88/2019 e Art. 1.647 do Código Civil)
 export function calcularCompletudeNotarial(
   res: DadosCpfEnriquecidos,
@@ -6621,7 +6656,10 @@ export default function ConsultaCpfPage() {
       dataHora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
     });
 
-    const dossie = CLIENTES_PREQUALIFICADOS[candidato.cpfLimpo] || CLIENTES_PREQUALIFICADOS["04938271109"];
+    const dossie =
+      CLIENTES_PREQUALIFICADOS[candidato.cpfLimpo] ||
+      CLIENTES_PREQUALIFICADOS["30587162813"] ||
+      CLIENTES_PREQUALIFICADOS["04938271109"];
     if (dossie) {
       setCpfInput(dossie.cpf);
       setDataNascInput(candidato.dataNascimento || dossie.dataNascimento || "");
@@ -7556,12 +7594,14 @@ export default function ConsultaCpfPage() {
 
       // 2. Resolução de aliases e verificação na base pré-qualificada homologada
       let cpfAlvo = limpo;
-      if (cpfAlvo === "04938271109" || cpfAlvo === "11787998754") {
+      if (cpfAlvo === "30587162813" || cpfAlvo === "04938271109" || cpfAlvo === "11787998754") {
         cpfAlvo = CLIENTES_PREQUALIFICADOS[cpfAlvo]
           ? cpfAlvo
-          : "04938271109" in CLIENTES_PREQUALIFICADOS
-            ? "04938271109"
-            : "11787998754";
+          : "30587162813" in CLIENTES_PREQUALIFICADOS
+            ? "30587162813"
+            : "04938271109" in CLIENTES_PREQUALIFICADOS
+              ? "04938271109"
+              : "11787998754";
       } else if (cpfAlvo === "21489033104") {
         cpfAlvo = "21489033149";
       } else if (cpfAlvo === "43891024855") {
@@ -8660,7 +8700,7 @@ export default function ConsultaCpfPage() {
           <span style={{ color: "#475569", fontWeight: 700 }}>Atalhos Rápidos de Proponentes Homologados:</span>
           <button
             type="button"
-            onClick={() => preencherExemplo("04938271109", "14/05/1982")}
+            onClick={() => preencherExemplo("30587162813", "14/05/1982")}
             style={{
               padding: "5px 12px",
               background: "#dcfce7",
@@ -8673,11 +8713,11 @@ export default function ConsultaCpfPage() {
               boxShadow: "0 1px 2px rgba(22, 163, 74, 0.15)",
             }}
           >
-            ⭐ RODRIGO (049.382.711-09) · Titular MT
+            ⭐ RODRIGO (305.871.628-13) · Diretor UISA & Estância Gonçalves
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("11787998754", "14/05/1982")}
+            onClick={() => preencherExemplo("04938271109", "14/05/1982")}
             style={{
               padding: "4px 10px",
               background: "#f0fdf4",
@@ -8689,7 +8729,7 @@ export default function ConsultaCpfPage() {
               color: "#166534",
             }}
           >
-            RODRIGO (117.879.987-54)
+            RODRIGO (049.382.711-09) · MT
           </button>
           <button
             type="button"
@@ -8738,7 +8778,7 @@ export default function ConsultaCpfPage() {
               color: "#334155",
             }}
           >
-            PATRÍCIA (322.855.228-43) · Gestão Rural
+            PATRÍCIA FERRARI (322.855.228-43) · Kytto & Estância Gonçalves
           </button>
           <button
             type="button"

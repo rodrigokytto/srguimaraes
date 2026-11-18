@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
 
-describe("Validador de Todas as 42 Integrações do Sistema Consulta 360", () => {
+describe("Validador de Todas as 48 Integrações do Sistema Consulta 360", () => {
   it("deve executar bateria de validação e certificar alta taxa de disponibilidade operacional", async () => {
     const validador = new ValidadorIntegracoesCompletas();
     const relatorio = await validador.validarTodas();
@@ -11,12 +11,12 @@ describe("Validador de Todas as 42 Integrações do Sistema Consulta 360", () =>
       console.log("INTEGRACOES_COM_FALHA:", JSON.stringify(falhas, null, 2));
     }
 
-    expect(relatorio.totalIntegracoes).toBe(42);
-    expect(relatorio.integracoesOperacionais).toBe(42);
+    expect(relatorio.totalIntegracoes).toBe(48);
+    expect(relatorio.integracoesOperacionais).toBe(48);
     expect(relatorio.taxaDisponibilidadePercentual).toBe(100);
     expect(relatorio.tempoMedioRespostaMs).toBeGreaterThanOrEqual(0);
     expect(relatorio.entidadeAuditora.cnpj).toBe("53.338.003/0001-04");
-    expect(relatorio.diagnosticos.length).toBe(42);
+    expect(relatorio.diagnosticos.length).toBe(48);
 
     // Validação específica de algumas integrações críticas
     const cgu = relatorio.diagnosticos.find((d) => d.id === "CGU_SANCOES");
@@ -70,5 +70,25 @@ describe("Validador de Todas as 42 Integrações do Sistema Consulta 360", () =>
     const oab = relatorio.diagnosticos.find((d) => d.id === "OAB_CNA_FEDERAL");
     expect(oab).toBeDefined();
     expect(oab?.status).toBe("ONLINE_OPERACIONAL");
+
+    const bacenSgs = relatorio.diagnosticos.find((d) => d.id === "BACEN_SGS_CREDITO_IMOBILIARIO");
+    expect(bacenSgs).toBeDefined();
+    expect(bacenSgs?.status).toBe("ONLINE_OPERACIONAL");
+
+    const registroBr = relatorio.diagnosticos.find((d) => d.id === "NICBR_REGISTROBR_DOMINIOS");
+    expect(registroBr).toBeDefined();
+    expect(registroBr?.status).toBe("ONLINE_OPERACIONAL");
+
+    const ibgeNomes = relatorio.diagnosticos.find((d) => d.id === "IBGE_CENSO_NOMES_HOMONIMIA");
+    expect(ibgeNomes).toBeDefined();
+    expect(ibgeNomes?.status).toBe("ONLINE_OPERACIONAL");
+
+    const cvm = relatorio.diagnosticos.find((d) => d.id === "CVM_CORRETORAS_MERCADO_CAPITAIS");
+    expect(cvm).toBeDefined();
+    expect(cvm?.status).toBe("ONLINE_OPERACIONAL");
+
+    const camaraPep = relatorio.diagnosticos.find((d) => d.id === "CAMARA_DEPUTADOS_PEP_LEGISLATIVO");
+    expect(camaraPep).toBeDefined();
+    expect(camaraPep?.status).toBe("ONLINE_OPERACIONAL");
   }, 90000);
 });

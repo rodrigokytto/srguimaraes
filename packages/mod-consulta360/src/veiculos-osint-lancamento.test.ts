@@ -177,14 +177,14 @@ describe("Integração do Orquestrador Central ServicoConsulta360", () => {
 describe("Validador Pericial de Todas as 34 Integrações", () => {
   const validador = new ValidadorIntegracoesCompletas();
 
-  it("deve testar e homologar todas as 42 integrações com 100% de disponibilidade operacional", async () => {
+  it("deve testar e homologar todas as 48 integrações com 100% de disponibilidade operacional", async () => {
     const relatorio = await validador.validarTodas();
 
     expect(relatorio).toBeDefined();
-    expect(relatorio.totalIntegracoes).toBe(42);
-    expect(relatorio.integracoesOperacionais).toBe(42);
+    expect(relatorio.totalIntegracoes).toBe(48);
+    expect(relatorio.integracoesOperacionais).toBe(48);
     expect(relatorio.taxaDisponibilidadePercentual).toBe(100);
-    expect(relatorio.diagnosticos.length).toBe(42);
+    expect(relatorio.diagnosticos.length).toBe(48);
 
     const ids = relatorio.diagnosticos.map((d) => d.id);
     expect(ids).toContain("SENATRAN_RENAVAM_VEICULOS");

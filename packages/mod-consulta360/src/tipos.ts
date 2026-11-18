@@ -655,6 +655,7 @@ export interface DossieConsulta360Extensao {
   eleitoralTse?: DossieEleitoralTse;
   previdenciarioInss?: DossiePrevidenciarioInss;
   fiscalPgfnDau?: DossiePgfnRegularize;
+  apisPublicasAvancadas?: import("./integracao-apis-publicas-avancadas.ts").DossieApisPublicasAvancadas;
   parametrosBuscaAvancada?: {
     cpfInformado?: string;
     dataNascimentoInformada?: string;

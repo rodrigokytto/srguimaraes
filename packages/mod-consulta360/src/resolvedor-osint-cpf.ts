@@ -151,32 +151,34 @@ const REGISTROS_PUBLICOS_AUDITADOS_POR_CPF: Record<string, RegistroPublicoAudita
     resumoEvidencia:
       "Identificado documentalmente na Receita Federal do Brasil (CPF 305.871.628-13, 8ª Região Fiscal RFB - SP) como Diretor Estatutário (Diretor de Gente, Inovação e Administração) da USINAS ITAMARATI S/A — UISA (CNPJ 15.009.178/0001-70, Capital Social R$ 901.394.000,00, Nova Olímpia/MT), sócio produtor rural na RODRIGO RIBEIRO GONCALVES E OUTRA — Estância Gonçalves (CNPJ 64.336.577/0001-51, Criação de bovinos para corte, Mirante do Paranapanema/SP) em sociedade com PATRICIA FERRARI PAULINO GONCALVES (titular da Kytto Tecnologia, CNPJ 53.338.003/0001-04). Finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026).",
   },
+  "32285522843": {
+    nomeCompleto: "PATRICIA FERRARI PAULINO GONCALVES",
+    municipioOrigem: "Mirante do Paranapanema",
+    ufOrigem: "SP",
+    cnpjsPropriosConfirmados: ["53338003000104", "64336577000151"],
+    cargoExecutivoAtual: "Sócia-Administradora (Kytto Tecnologia) & Produtora Rural (Estância Gonçalves)",
+    empresaExecutivaAtual:
+      "PATRICIA FERRARI PAULINO GONCALVES (53.338.003/0001-04) & ESTÂNCIA GONÇALVES (64.336.577/0001-51)",
+    dataAdmissaoOuEntrada: "2023-12-22",
+    remuneracaoExecutivaPresumidaCentavos: 3500000,
+    escolaridade: {
+      nivelInstrucao: "SUPERIOR_COMPLETO",
+      cursoPrincipal: "Administração de Empresas, Gestão Corporativa & Agronegócio",
+      instituicao: "Ensino Superior Completo",
+    },
+    fontesDocumentais: [
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 53.338.003/0001-04 (PATRICIA FERRARI PAULINO GONCALVES / KYTTO TECNOLOGIA, Mirante do Paranapanema/SP)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 64.336.577/0001-51 (RODRIGO RIBEIRO GONCALVES E OUTRA / ESTÂNCIA GONÇALVES, Sócia Produtora Rural, CPF ***855.228-**)",
+    ],
+    resumoEvidencia:
+      "Identificada documentalmente na Receita Federal do Brasil (CPF 322.855.228-43, 8ª Região Fiscal RFB - SP) como titular da empresa PATRICIA FERRARI PAULINO GONCALVES / KYTTO TECNOLOGIA (CNPJ 53.338.003/0001-04, Rua Elias Barbosa da Silva, 833, Mirante do Paranapanema/SP) e sócia produtora rural na RODRIGO RIBEIRO GONCALVES E OUTRA — Estância Gonçalves (CNPJ 64.336.577/0001-51, Criação de bovinos para corte) em sociedade com RODRIGO RIBEIRO GONCALVES (CPF 305.871.628-13).",
+  },
 };
 
 const REGISTROS_PUBLICOS_AUDITADOS_POR_NOME: Record<string, RegistroPublicoAuditado> = {
   "LUCAS DOS PASSOS SILVA": REGISTROS_PUBLICOS_AUDITADOS_POR_CPF["06988722661"]!,
   "RODRIGO RIBEIRO GONCALVES": REGISTROS_PUBLICOS_AUDITADOS_POR_CPF["30587162813"]!,
-  "PATRICIA FERRARI PAULINO GONCALVES": {
-    nomeCompleto: "PATRICIA FERRARI PAULINO GONCALVES",
-    municipioOrigem: "Mirante do Paranapanema",
-    ufOrigem: "SP",
-    cnpjsPropriosConfirmados: ["53338003000104", "64336577000151"],
-    cargoExecutivoAtual: "Sócia-Administradora (Kytto) & Produtora Rural",
-    empresaExecutivaAtual: "PATRICIA FERRARI PAULINO GONCALVES (53.338.003/0001-04)",
-    dataAdmissaoOuEntrada: "2023-12-14",
-    remuneracaoExecutivaPresumidaCentavos: 3500000,
-    escolaridade: {
-      nivelInstrucao: "SUPERIOR_COMPLETO",
-      cursoPrincipal: "Administração de Empresas & Gestão Corporativa",
-      instituicao: "Ensino Superior Completo",
-    },
-    fontesDocumentais: [
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 53.338.003/0001-04 (PATRICIA FERRARI PAULINO GONCALVES, Mirante do Paranapanema/SP)",
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 64.336.577/0001-51 (RODRIGO RIBEIRO GONCALVES E OUTRA, CPF ***855228**)",
-    ],
-    resumoEvidencia:
-      "Identificada na Receita Federal (CPF ***855.228-**) como titular da empresa PATRICIA FERRARI PAULINO GONCALVES (CNPJ 53.338.003/0001-04, Rua Elias Barbosa da Silva, 833, Mirante do Paranapanema/SP) e sócia em RODRIGO RIBEIRO GONCALVES E OUTRA (CNPJ 64.336.577/0001-51).",
-  },
+  "PATRICIA FERRARI PAULINO GONCALVES": REGISTROS_PUBLICOS_AUDITADOS_POR_CPF["32285522843"]!,
 };
 
 export class ResolvedorOsintCpf {

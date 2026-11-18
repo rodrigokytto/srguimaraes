@@ -17,14 +17,28 @@ export * from "./fontes-kytto-confiaveis.ts";
 export * from "./fontes-publicas.ts";
 export * from "./gcp-ai-engine.ts";
 export * from "./grafo-motor.ts";
+export * from "./grafo-rede-lancamento.ts";
+export * from "./integracao-apis-publicas-avancadas.ts";
+export * from "./integracao-cgu-ceis.ts";
+export * from "./integracao-hobbies-interesses.ts";
+export * from "./integracao-inss-dataprev.ts";
+export * from "./integracao-pgfn-regularize.ts";
+export * from "./integracao-redes-sociais-osint.ts";
+export * from "./integracao-tse-eleitoral.ts";
+export * from "./integracao-veiculos-bens.ts";
 export * from "./pdf-exporter.ts";
 export * from "./plataforma-compat.ts";
+export * from "./resolvedor-osint-cpf.ts";
 export * from "./router.ts";
 export * from "./servico.ts";
 export * from "./storage-seguro.ts";
 export * from "./tipos.ts";
+export * from "./validador-integracoes.ts";
 export * from "./validadores.ts";
 export * from "./validadores-estaduais-pix.ts";
+export * from "./views/carteira-html.ts";
+export * from "./views/consulta-cpf-html.ts";
+export * from "./views/login-html.ts";
 
 export interface ModuloConsulta360InstanciaConfig extends ServicoConsulta360Config {
   barramentoInterno?: BarramentoSincronizacaoInterna;

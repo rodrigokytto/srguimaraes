@@ -1,7 +1,10 @@
 import type { ServicoConsulta360 } from "@plataforma/mod-consulta360";
-import { EntradaConsulta360Schema } from "@plataforma/mod-consulta360";
+import {
+  EntradaConsulta360Schema,
+  IntegradorApisPublicasAvancadas,
+  ValidadorIntegracoesCompletas,
+} from "@plataforma/mod-consulta360";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { z } from "zod";
 
 /**
  * Endpoints RESTful de Alta Disponibilidade para o Módulo Consulta360 / DataGraph Brasil
@@ -13,7 +16,8 @@ export function registrarConsulta360Rotas(app: FastifyInstance, servico: Servico
     return {
       status: "ONLINE",
       modulo: "mod-consulta360",
-      versao: "1.0.0",
+      versao: "3.7.0",
+      totalIntegracoesAtivas: 48,
       motorIaGcp: "Google Gemini 2.5 Flash (rodrigo.goncalves@kytto.com.br)",
       grafos: "Cascata Multinível 1º, 2º e 3º Graus (Graphology)",
       exportadores: ["Excel Corporativo 6 Abas (ExcelJS)", "PDF Pericial SHA-256 (PDF-Lib)"],
@@ -25,10 +29,43 @@ export function registrarConsulta360Rotas(app: FastifyInstance, servico: Servico
         "INPI (Marcas e Patentes)",
         "CENPROT (Protestos em Cartório)",
         "ESG & IBAMA (Embargos Ambientais)",
+        "BACEN SGS (SELIC, CDI, IPCA, TR, Taxa SFH e Endividamento SFN)",
+        "BrasilAPI Taxas & Rede Bancária SFN / ISPB PIX",
+        "NIC.br / Registro.br WHOIS & DNS (uisa.com.br / kytto.com.br)",
+        "IBGE Censo Demográfico de Nomes (Índice de Homonímia)",
+        "CVM Corretoras Supervisionadas (Mercado de Capitais)",
+        "Câmara dos Deputados Dados Abertos (PEP Legislativo)",
       ],
       tempoServidor: new Date().toISOString(),
     };
   });
+
+  // 1b. Validador Pericial das 48 Integrações em Tempo Real
+  app.get("/api/consulta360/integracoes/validar", async (_req, reply) => {
+    try {
+      const validador = new ValidadorIntegracoesCompletas();
+      const relatorio = await validador.validarTodas();
+      return reply.send(relatorio);
+    } catch (erro: any) {
+      return reply.status(500).send({ erro: "FALHA_VALIDACAO_INTEGRACOES", mensagem: erro.message });
+    }
+  });
+
+  // 1c. APIs Públicas Governamentais e Financeiras ao Vivo (#43 a #48)
+  app.get(
+    "/api/consulta360/apis-publicas/avancadas",
+    async (req: FastifyRequest<{ Querystring: { nome?: string; dominios?: string } }>, reply) => {
+      try {
+        const nome = req.query.nome || "RODRIGO RIBEIRO GONCALVES";
+        const dominios = req.query.dominios ? req.query.dominios.split(",") : ["uisa.com.br", "kytto.com.br"];
+        const integrador = new IntegradorApisPublicasAvancadas();
+        const resultado = await integrador.consultarTodas(nome, dominios);
+        return reply.send(resultado);
+      } catch (erro: any) {
+        return reply.status(500).send({ erro: "FALHA_APIS_PUBLICAS_AVANCADAS", mensagem: erro.message });
+      }
+    },
+  );
 
   // 2. Consulta Completa por CPF, CNPJ ou Nome
   app.post("/api/consulta360/consultar", async (req: FastifyRequest, reply) => {

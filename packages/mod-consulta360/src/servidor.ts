@@ -10,6 +10,7 @@ import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
 import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
 import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
 import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
+import { ConectorApisPublicasAvancadas } from "./integracao-apis-publicas-avancadas.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
 import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
@@ -48,6 +49,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   const conectorOsint = new ConectorRedesSociaisOsint();
   const motorGrafoLancamento = new MotorGrafoRedeLancamento();
   const conectorHobbies = new ConectorHobbiesInteresses();
+  const conectorApisPublicas = new ConectorApisPublicasAvancadas();
 
   app.register(cors, {
     origin: (_origin, cb) => {
@@ -243,6 +245,12 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
         "OSINT TikTok (Engajamento Digital, Vídeos e Métricas)",
         "OSINT X/Twitter & YouTube (Reputação e Influência Digital)",
         "Grafo de Lançamentos Imobiliários (Ultra, Casanova, Lotes, Caixa e MGM)",
+        "Banco Central do Brasil (API SGS — SELIC, TR, SFH 25434 e Endividamento SFN 29037)",
+        "BrasilAPI Indexadores Oficiais (CDI/IPCA) & Rede Bancária SFN / ISPB PIX",
+        "NIC.br / Registro.br WHOIS & Ativos Digitais Corporativos (uisa.com.br / kytto.com.br)",
+        "IBGE Censo Demográfico de Nomes & Risco Estatístico de Homonímia Nacional",
+        "CVM (Comissão de Valores Mobiliários — Corretoras e Intermediários Ativos)",
+        "Câmara dos Deputados — Dados Abertos (Screening Oficial PEP Legislativo Federal)",
       ],
       uptime: process.uptime(),
       timestamp: new Date().toISOString(),
@@ -805,6 +813,15 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   app.get("/api/v1/bureaus/cndt-trabalhista/:documento", async (request) => {
     const { documento } = request.params as { documento: string };
     return gatewayCreditos.consultarCndtTrabalhistaTst(documento);
+  });
+
+  // Novas APIs Públicas Governamentais e Financeiras ao Vivo (#43 a #48)
+  app.get("/api/v1/apis-publicas/avancadas", async (request) => {
+    const q = (request.query || {}) as { documento?: string; nome?: string };
+    return conectorApisPublicas.coletarDossieApisPublicas(
+      q.documento || "30587162813",
+      q.nome || "RODRIGO RIBEIRO GONCALVES",
+    );
   });
 
   // IA - Motor de Desambiguação de Homônimos

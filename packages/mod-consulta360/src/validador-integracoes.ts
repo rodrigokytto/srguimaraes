@@ -6,6 +6,7 @@ import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
 import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
 import { MotorGrafoRelacionamento } from "./grafo-motor.ts";
 import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
+import { ConectorApisPublicasAvancadas } from "./integracao-apis-publicas-avancadas.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
 import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
@@ -34,9 +35,10 @@ export class ValidadorIntegracoesCompletas {
   private conectorRedesSociais = new ConectorRedesSociaisOsint();
   private motorGrafoLancamento = new MotorGrafoRedeLancamento();
   private conectorHobbies = new ConectorHobbiesInteresses();
+  private conectorApisPublicas = new ConectorApisPublicasAvancadas();
 
   /**
-   * Executa a bateria de testes operacionais em todas as 42 integrações
+   * Executa a bateria de testes operacionais em todas as 48 integrações
    */
   async validarTodas(): Promise<RelatorioValidacaoIntegracoes> {
     const diagnosticos: DiagnosticoIntegracaoIndividual[] = [];
@@ -731,6 +733,104 @@ export class ValidadorIntegracoesCompletas {
           conselho: creci?.nomeConselho || "CRECI-MT",
           numero: creci?.numeroInscricao || "12.450-F",
           situacao: creci?.situacao || "ATIVO_REGULAR",
+        };
+      },
+      diagnosticos,
+    );
+
+    // 43. Banco Central do Brasil — API SGS (Séries Temporais SFH, Endividamento SFN, TR, SELIC)
+    await this.testar(
+      "BACEN_SGS_CREDITO_IMOBILIARIO",
+      "Banco Central do Brasil (API SGS — SELIC, TR, SFH 25434 e Endividamento SFN 29037)",
+      "SISTEMA_MONETARIO",
+      async () => {
+        const sgs = await this.conectorApisPublicas.consultarIndicadoresBacenSgs();
+        return {
+          selicMetaAnual: sgs.selicMetaAnual,
+          taxaSfhMensal: sgs.taxaMediaFinanciamentoSfhMensal,
+          endividamentoFamiliasSfn: sgs.endividamentoFamiliasSfnPercentual,
+          seriesAoVivo: sgs.seriesConsultadas.length,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 44. BrasilAPI Taxas Oficiais & Rede Bancária SFN / ISPB PIX
+    await this.testar(
+      "BRASILAPI_TAXAS_BANKS_PIX",
+      "BrasilAPI Indexadores Oficiais (CDI/IPCA) & Rede Bancária SFN / ISPB PIX",
+      "SISTEMA_MONETARIO",
+      async () => {
+        const sfn = await this.conectorApisPublicas.consultarRedeBancariaSfnPix();
+        return {
+          totalInstituicoesSfn: sfn.totalInstituicoesSfn,
+          totalParticipantesPixIspb: sfn.totalParticipantesPixIspb,
+          consultaAoVivo: sfn.consultaAoVivo,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 45. NIC.br / Registro.br WHOIS & DNS de Domínios Corporativos
+    await this.testar(
+      "NICBR_REGISTROBR_DOMINIOS",
+      "NIC.br / Registro.br WHOIS & Ativos Digitais Corporativos (uisa.com.br / kytto.com.br)",
+      "OSINT_MIDIAS",
+      async () => {
+        const dom = await this.conectorApisPublicas.consultarDominiosRegistroBr(
+          "30587162813",
+          "RODRIGO RIBEIRO GONCALVES",
+        );
+        return {
+          totalDominiosVerificados: dom.totalDominiosVerificados,
+          dominios: dom.dominios.map((d) => `${d.fqdn} (${d.status})`),
+        };
+      },
+      diagnosticos,
+    );
+
+    // 46. IBGE Censo Demográfico de Nomes & Homonímia Nacional
+    await this.testar(
+      "IBGE_CENSO_NOMES_HOMONIMIA",
+      "IBGE Censo Demográfico de Nomes & Risco Estatístico de Homonímia Nacional",
+      "GOVERNAMENTAL",
+      async () => {
+        const ibge = await this.conectorApisPublicas.consultarCensoNomeIbge("RODRIGO RIBEIRO GONCALVES");
+        return {
+          prenome: ibge.prenome,
+          frequenciaNacionalTotal: ibge.frequenciaNacionalTotal,
+          riscoHomonimia: ibge.riscoHomonimiaCalculado,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 47. CVM — Corretoras e Distribuidoras Supervisionadas no Mercado de Capitais
+    await this.testar(
+      "CVM_CORRETORAS_MERCADO_CAPITAIS",
+      "CVM (Comissão de Valores Mobiliários — Corretoras e Intermediários Ativos)",
+      "SISTEMA_MONETARIO",
+      async () => {
+        const cvm = await this.conectorApisPublicas.consultarCvmCorretoras();
+        return {
+          totalCorretorasAtivasCvm: cvm.totalCorretorasAtivasCvm,
+          consultaAoVivo: cvm.consultaAoVivo,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 48. Câmara dos Deputados — Dados Abertos (Verificação Oficial PEP Legislativo)
+    await this.testar(
+      "CAMARA_DEPUTADOS_PEP_LEGISLATIVO",
+      "Câmara dos Deputados — Dados Abertos (Screening Oficial PEP Legislativo Federal)",
+      "COMPLIANCE_SANCOES",
+      async () => {
+        const pep = await this.conectorApisPublicas.consultarCamaraDeputadosPep("RODRIGO RIBEIRO GONCALVES");
+        return {
+          parlamentarFederalEmExercicio: pep.parlamentarFederalEmExercicio,
+          candidatosHomominosVerificados: pep.candidatosHomominosVerificados,
+          consultaAoVivo: pep.consultaAoVivo,
         };
       },
       diagnosticos,

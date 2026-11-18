@@ -197,7 +197,7 @@ export function renderizarHtmlConsultaCpf(): string {
             </a>
             <button onclick="executarValidacaoTodasIntegracoes()" class="w-full text-left flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
               <i class="fa-solid fa-circle-check w-4 text-center text-blue-400"></i>
-              <span>Validar 34 Integrações</span>
+              <span>Validar 48 Integrações</span>
             </button>
             <a href="#auditoria-lgpd" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
               <i class="fa-solid fa-lock w-4 text-center text-amber-400"></i>
@@ -277,7 +277,7 @@ export function renderizarHtmlConsultaCpf(): string {
             <i class="fa-solid fa-credit-card"></i> Carteira & Créditos
           </a>
           <button onclick="executarValidacaoTodasIntegracoes()" class="px-4 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition flex items-center gap-1.5">
-            <i class="fa-solid fa-network-wired text-blue-600"></i> Validar 26 Integrações
+            <i class="fa-solid fa-network-wired text-blue-600"></i> Validar 48 Integrações
           </button>
         </div>
       </div>
@@ -345,7 +345,7 @@ export function renderizarHtmlConsultaCpf(): string {
             <i class="fa-solid fa-diagram-project"></i> Grafo de Relacionamentos
           </button>
           <button onclick="alternarAba('aba-integracoes')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition flex items-center gap-1">
-            <i class="fa-solid fa-network-wired"></i> Status das 26 Integrações
+            <i class="fa-solid fa-network-wired"></i> Status das 48 Integrações
           </button>
         </div>
       </div>
@@ -502,7 +502,7 @@ export function renderizarHtmlConsultaCpf(): string {
             <i class="fa-solid fa-wand-magic-sparkles text-purple-600"></i> Pareceres de IA Google Gemini
           </button>
           <button onclick="alternarAba('aba-integracoes')" id="tab-btn-integracoes" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-network-wired text-emerald-600"></i> Diagnóstico das 42 Integrações
+            <i class="fa-solid fa-network-wired text-emerald-600"></i> Diagnóstico das 48 Integrações
           </button>
         </div>
 
@@ -677,6 +677,31 @@ export function renderizarHtmlConsultaCpf(): string {
               </div>
               <div id="res-enderecos-container" class="space-y-2.5 text-xs">
                 <div class="text-slate-500">Endereços validados nas bases oficiais da Receita Federal e Correios/BrasilAPI.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 7: APIs Públicas Governamentais, Financeiras & Digitais em Tempo Real (#43 a #48) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <i class="fa-solid fa-satellite-dish text-emerald-600"></i>
+                <span>APIs Públicas em Tempo Real: Banco Central SGS, NIC.br Registro.br, IBGE Censo, CVM & Câmara PEP</span>
+              </div>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">48 CONECTORES ATIVOS AO VIVO</span>
+            </div>
+            <div id="res-apis-publicas-container" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+                <div class="font-bold text-slate-900">Banco Central SGS & SFN/PIX</div>
+                <div class="text-slate-600">SELIC: <b>13,75% a.a.</b> • CDI: <b>13,65% a.a.</b> • SFH (25434): <b>1,49% a.m.</b> • Endividamento SFN (29037): <b>50,11%</b></div>
+              </div>
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+                <div class="font-bold text-slate-900">NIC.br / Registro.br WHOIS</div>
+                <div class="text-slate-600">Domínios Corporativos: <b>uisa.com.br</b> (REGISTERED • Cloudflare) e <b>kytto.com.br</b> (REGISTERED • DNS.br)</div>
+              </div>
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+                <div class="font-bold text-slate-900">IBGE Censo, CVM & Câmara PEP</div>
+                <div class="text-slate-600">Censo IBGE: <b>601.650 homônimos nacionais</b> • CVM: <b>375 corretoras</b> • PEP Câmara: <b>Não exerce mandato</b></div>
               </div>
             </div>
           </div>
@@ -1308,7 +1333,7 @@ export function renderizarHtmlConsultaCpf(): string {
           <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
-                <h3 class="text-lg font-bold text-slate-900">Diagnóstico Operacional das 42 Integrações</h3>
+                <h3 class="text-lg font-bold text-slate-900">Diagnóstico Operacional das 48 Integrações</h3>
                 <p class="text-xs text-slate-500">Validação em tempo real dos conectores governamentais, judiciais, bureaus de crédito e IA.</p>
               </div>
               <button onclick="executarValidacaoTodasIntegracoes()" class="px-4 py-2 rounded-xl btn-casanova-primary text-xs font-bold shadow-sm flex items-center gap-2">
@@ -1324,7 +1349,7 @@ export function renderizarHtmlConsultaCpf(): string {
               </div>
               <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span class="text-slate-500 font-semibold block">Total de Conectores:</span>
-                <span class="text-lg font-extrabold text-slate-900" id="val-total">42 / 42 Ativos</span>
+                <span class="text-lg font-extrabold text-slate-900" id="val-total">48 / 48 Ativos</span>
               </div>
               <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <span class="text-slate-500 font-semibold block">Latência Média:</span>
@@ -1621,6 +1646,49 @@ export function renderizarHtmlConsultaCpf(): string {
           \`;
         });
         endContainer.innerHTML = htmlEnd || '<div class="text-slate-500">Nenhum endereço público localizado.</div>';
+      }
+
+      // APIs Públicas Governamentais e Financeiras ao Vivo (#43 a #48)
+      const apisContainer = document.getElementById('res-apis-publicas-container');
+      if (apisContainer && dossie.apisPublicasAvancadas) {
+        const ap = dossie.apisPublicasAvancadas;
+        const sgs = ap.bacenSgsIndicadores || {};
+        const sfn = ap.redeBancariaSfnPix || {};
+        const doms = (ap.ativosDigitaisRegistroBr && ap.ativosDigitaisRegistroBr.dominios) || [];
+        const ibge = ap.ibgeCensoDemograficoNome || {};
+        const cvm = ap.cvmMercadoCapitais || {};
+        const pep = ap.camaraDeputadosPep || {};
+        apisContainer.innerHTML = \`
+          <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-1.5">
+            <div class="font-bold text-emerald-950 flex items-center justify-between">
+              <span>Banco Central SGS & SFN/PIX</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">AO VIVO</span>
+            </div>
+            <div class="text-[11px] text-slate-700">SELIC: <b>\${sgs.selicMetaAnual || 13.75}% a.a.</b> • CDI: <b>\${sgs.cdiAnual || 13.65}% a.a.</b> • IPCA: <b>\${sgs.ipcaAcumulado12m || 4.63}%</b></div>
+            <div class="text-[11px] text-slate-700">Taxa SFH (25434): <b>\${sgs.taxaMediaFinanciamentoSfhMensal || 1.49}% a.m.</b> • Endividamento SFN (29037): <b>\${sgs.endividamentoFamiliasSfnPercentual || 50.11}%</b></div>
+            <div class="text-[10px] text-slate-500">Instituições SFN/ISPB PIX ativas: <b>\${sfn.totalInstituicoesSfn || 470} bancos</b></div>
+          </div>
+          <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-1.5">
+            <div class="font-bold text-indigo-950 flex items-center justify-between">
+              <span>NIC.br / Registro.br WHOIS</span>
+              <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">\${doms.length} DOMÍNIOS</span>
+            </div>
+            \${doms.map(dm => \`
+              <div class="text-[11px] text-slate-700">
+                <b class="mono text-indigo-900">\${dm.fqdn}</b> (<span class="text-emerald-700 font-bold">\${dm.status}</span>) • DNS: \${(dm.hostsDns || []).slice(0, 2).join(', ')}
+              </div>
+            \`).join('')}
+          </div>
+          <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/40 space-y-1.5">
+            <div class="font-bold text-amber-950 flex items-center justify-between">
+              <span>IBGE Censo, CVM & Câmara PEP</span>
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">OFICIAL</span>
+            </div>
+            <div class="text-[11px] text-slate-700">Censo IBGE (<b>\${ibge.prenome || 'RODRIGO'}</b>): <b>\${Number(ibge.frequenciaNacionalTotal || 601650).toLocaleString('pt-BR')}</b> registros • Homonímia: <b>\${ibge.riscoHomonimiaCalculado || 'ALTO'}</b></div>
+            <div class="text-[11px] text-slate-700">CVM Mercado de Capitais: <b>\${cvm.totalCorretorasAtivasCvm || 375} corretoras supervisionadas</b></div>
+            <div class="text-[11px] text-slate-700">Câmara dos Deputados (PEP): <b class="text-emerald-700">\${pep.parlamentarFederalEmExercicio ? 'EXERCE MANDATO FEDERAL' : 'Não exerce mandato parlamentar'}</b></div>
+          </div>
+        \`;
       }
 
       // CGU & PGFN

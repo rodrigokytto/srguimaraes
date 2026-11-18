@@ -8,6 +8,7 @@ import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
 import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
 import { MotorGrafoRelacionamento } from "./grafo-motor.ts";
 import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
+import { ConectorApisPublicasAvancadas } from "./integracao-apis-publicas-avancadas.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
 import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
@@ -41,6 +42,7 @@ export class ServicoConsulta360 {
   private conectorRedesSociais = new ConectorRedesSociaisOsint();
   private motorGrafoLancamento = new MotorGrafoRedeLancamento();
   private conectorHobbies = new ConectorHobbiesInteresses();
+  private conectorApisPublicas = new ConectorApisPublicasAvancadas();
   private publicadorEventos?: PublicadorEventosConsulta360;
   private cacheDossies = new Map<string, { dossie: DossieConsulta360Completo; expiraEm: number }>();
 
@@ -178,6 +180,7 @@ export class ServicoConsulta360 {
       osintMidiasSociais,
       redeLancamentoGrafo,
       hobbiesInteressesLifestyle,
+      apisPublicasAvancadas,
     ] = await Promise.all([
       this.conectorCgu.consultarSancoesCgu(documentoTratado),
       tipoPessoa === "PF"
@@ -214,6 +217,7 @@ export class ServicoConsulta360 {
         entrada.cidade || fontes.identificacao.enderecos[0]?.cidade || "Tangará da Serra",
         entrada.uf || fontes.identificacao.enderecos[0]?.uf || "MT",
       ),
+      this.conectorApisPublicas.coletarDossieApisPublicas(documentoTratado, fontes.identificacao.nomeCompleto),
     ]);
 
     // Consulta aos Bureaus de Crédito e Restrições (Serasa Experian, SPC, Boa Vista, Quod)
@@ -498,10 +502,15 @@ export class ServicoConsulta360 {
       pixValidadorAuditado: fontes.pixValidadorAuditado,
       desambiguacaoHomonimosIa: fontes.desambiguacaoHomonimosIa,
       bureausCredito,
+      complianceCgu,
+      eleitoralTse,
+      previdenciarioInss,
+      fiscalPgfnDau,
       patrimonioVeiculosBens,
       osintMidiasSociais,
       redeLancamentoGrafo,
       hobbiesInteressesLifestyle,
+      apisPublicasAvancadas,
       parametrosBuscaAvancada: {
         cpfInformado: entrada.cpf
           ? entrada.cpf.replace(/\D/g, "")
