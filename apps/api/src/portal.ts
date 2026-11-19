@@ -3298,18 +3298,21 @@ export async function registrarPortal(
             telefone: telInformado,
             chatId: `${telInformado}@c.us`,
             empresa: empresaInformada,
-            statusConversa: "em_andamento",
+            status: "em_andamento",
             modoAtendimento: "humano",
+            protocolo: `WHATS-${Date.now()}`,
             mensagens: [],
             ultimaMensagem: "",
             horarioUltimaMensagem: "",
             naoLidas: 0,
-            criadaEm: new Date().toISOString(),
           };
           STORE_CONVERSAS_WHATSAPP.set(id, conv);
         } else {
           throw new ErroPortal("Conversa não encontrada.", 404);
         }
+      }
+      if (!conv) {
+        throw new ErroPortal("Conversa não encontrada.", 404);
       }
       const novaMsg: MensagemWhatsAppOficial = {
         id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
