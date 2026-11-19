@@ -33,6 +33,30 @@ export interface EtapaObra {
   status: "concluido" | "em_andamento" | "pendente";
 }
 
+interface ResultadoConcretoUsina {
+  protocoloBoletim: string;
+  especificacao: {
+    fckRequerido: string;
+    volumeTotalM3: number;
+    tipoLancamento: string;
+    slumpTestPrevisto: string;
+  };
+  consumoTotalMateriais: {
+    cimentoCpIiKg: number;
+    sacosCimento50kg: number;
+    areiaM3: number;
+    britaM3: number;
+  };
+  logisticaBetoneiras: {
+    viagensNecessarias: number;
+    intervaloRecomendadoDescargaMin: number;
+  };
+  orcamentoSinapiMt: {
+    precoUnitarioM3: number;
+    custoTotalEstimadoReais: number;
+  };
+}
+
 export interface ObraConstrucao {
   id: string;
   nome: string;
@@ -401,7 +425,13 @@ export default function PainelObrasCronogramaSinapi() {
 
   const obraAtiva = obras.find((o) => o.id === obraAtivaId) || obras[0]!;
 
-  const [abaSecao, setAbaSecao] = useState<"cronograma" | "sinapi" | "incc" | "diario">("cronograma");
+  const [abaSecao, setAbaSecao] = useState<"cronograma" | "sinapi" | "incc" | "diario" | "concreto">("cronograma");
+  const [fckConcreto, setFckConcreto] = useState<number>(30);
+  const [volConcreto, setVolConcreto] = useState<number>(24);
+  const [tipoLancamento, setTipoLancamento] = useState<"bombeado" | "convencional">("bombeado");
+  const [slumpConcreto, setSlumpConcreto] = useState<number>(120);
+  const [resultadoConcreto, setResultadoConcreto] = useState<ResultadoConcretoUsina | null>(null);
+  const [calculandoConcreto, setCalculandoConcreto] = useState(false);
   const [valorParcelaBase, setValorParcelaBase] = useState<number>(5000);
   const [dataContratoIncc, setDataContratoIncc] = useState<string>("2026-01-15");
   const [toast, setToast] = useState<string | null>(null);
@@ -773,6 +803,23 @@ export default function PainelObrasCronogramaSinapi() {
             </button>
             <button
               type="button"
+              onClick={() => setAbaSecao("concreto")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "none",
+                background: abaSecao === "concreto" ? "#ffffff" : "transparent",
+                color: abaSecao === "concreto" ? "#0f172a" : "#64748b",
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: abaSecao === "concreto" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+              }}
+            >
+              Usina de Concreto NBR 7212
+            </button>
+            <button
+              type="button"
               onClick={() => setAbaSecao("diario")}
               style={{
                 padding: "8px 14px",
@@ -804,7 +851,8 @@ export default function PainelObrasCronogramaSinapi() {
         {obras.map((o) => {
           const selecionada = o.id === obraAtiva.id;
           return (
-            <div
+            <button
+              type="button"
               key={o.id}
               onClick={() => setObraAtivaId(o.id)}
               style={{
@@ -884,7 +932,7 @@ export default function PainelObrasCronogramaSinapi() {
                 <span>Orçado: {(o.custoOrcadoSinapi / 1000).toFixed(0)}k</span>
                 <span style={{ color: "#0284c7", fontWeight: 600 }}>{o.anexos ? o.anexos.length : 0} docs</span>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -1111,7 +1159,7 @@ export default function PainelObrasCronogramaSinapi() {
                 </thead>
                 <tbody>
                   {obraAtiva.etapas.map((et, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                    <tr key={et.nome} style={{ borderBottom: "1px solid #f1f5f9" }}>
                       <td style={{ padding: "12px 14px", fontWeight: 600, color: "#0f172a" }}>{et.nome}</td>
                       <td style={{ padding: "12px 14px", fontWeight: 700, color: "#64748b" }}>{et.pesoPct}%</td>
                       <td style={{ padding: "12px 14px", color: "#64748b" }}>{et.previstoPct}%</td>
@@ -1451,6 +1499,304 @@ export default function PainelObrasCronogramaSinapi() {
 
       {/* ========================================================================= */}
       {/* MODAL 1: INCLUIR NOVA OBRA */}
+
+      {/* ABA 5: USINA DE CONCRETO NORMATIVO NBR 7212 / 8953 */}
+      {abaSecao === "concreto" && (
+        <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 16,
+              flexWrap: "wrap",
+              gap: 10,
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span
+                  style={{
+                    background: "#fef3c7",
+                    color: "#b45309",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    padding: "2px 8px",
+                    borderRadius: 999,
+                  }}
+                >
+                  ABNT NBR 7212 / NBR 8953 / SINAPI MT
+                </span>
+                <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0f172a", margin: 0 }}>
+                  Dosagem & Usina de Concreto Usinado — {obraAtiva.nome}
+                </h3>
+              </div>
+              <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>
+                Cálculo paramétrico de traço unitário, consumo de cimento, agregados, água, aditivo e frotas de
+                caminhões betoneira com índice SINAPI Caixa MT.
+              </p>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 14,
+              background: "#f8fafc",
+              padding: 16,
+              borderRadius: 10,
+              border: "1px solid #e2e8f0",
+              marginBottom: 16,
+            }}
+          >
+            <div>
+              <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                Fck do Concreto (Resistência Característica)
+              </label>
+              <select
+                value={fckConcreto}
+                onChange={(e) => setFckConcreto(Number(e.target.value))}
+                style={{
+                  width: "100%",
+                  padding: "8px 10px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                  background: "#fff",
+                }}
+              >
+                <option value={20}>Fck 20 MPa (Calçadas, Contrapisos e Baldrames Leves)</option>
+                <option value={25}>Fck 25 MPa (Fundações e Baldrames Estruturais)</option>
+                <option value={30}>Fck 30 MPa (Pilares, Vigas e Lajes Maciças - Recomendado)</option>
+                <option value={35}>Fck 35 MPa (Estruturas Protendidas e Sobrados Modernos)</option>
+                <option value={40}>Fck 40 MPa (Alto Desempenho e Cargas Especiais)</option>
+              </select>
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                Volume Total da Concretagem (m³)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={500}
+                value={volConcreto}
+                onChange={(e) => setVolConcreto(Number(e.target.value))}
+                style={{
+                  width: "100%",
+                  padding: "8px 10px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                  background: "#fff",
+                }}
+              />
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                Tipo de Lançamento
+              </label>
+              <select
+                value={tipoLancamento}
+                onChange={(e) => {
+                  const t = e.target.value as "bombeado" | "convencional";
+                  setTipoLancamento(t);
+                  setSlumpConcreto(t === "bombeado" ? 120 : 80);
+                }}
+                style={{
+                  width: "100%",
+                  padding: "8px 10px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                  background: "#fff",
+                }}
+              >
+                <option value="bombeado">Bombeado (Caminhão Betoneira + Bomba Lança)</option>
+                <option value="convencional">Convencional (Calha Direta / Grua / Jerica)</option>
+              </select>
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                Abatimento / Slump Test (mm)
+              </label>
+              <input
+                type="number"
+                value={slumpConcreto}
+                onChange={(e) => setSlumpConcreto(Number(e.target.value))}
+                style={{
+                  width: "100%",
+                  padding: "8px 10px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                  background: "#fff",
+                }}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, marginBottom: 18 }}>
+            <button
+              type="button"
+              onClick={async () => {
+                setCalculandoConcreto(true);
+                try {
+                  const res = await fetch("/api/construtora/concreto-usina/calcular", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      fck: fckConcreto,
+                      volumeM3: volConcreto,
+                      tipoLancamento,
+                      slumpMm: slumpConcreto,
+                      obraId: obraAtiva.id,
+                      localObra: `${obraAtiva.nome} (${obraAtiva.localizacao}, ${obraAtiva.bairro})`,
+                    }),
+                  });
+                  if (res.ok) {
+                    const data: ResultadoConcretoUsina = await res.json();
+                    setResultadoConcreto(data);
+                    exibirToast(`Boletim ${data.protocoloBoletim} calculado com sucesso!`);
+                  }
+                } catch (e) {
+                  console.error(e);
+                  exibirToast("Erro ao calcular dosagem de concreto.");
+                } finally {
+                  setCalculandoConcreto(false);
+                }
+              }}
+              disabled={calculandoConcreto}
+              style={{
+                background: "#0f766e",
+                color: "#ffffff",
+                border: "none",
+                padding: "10px 18px",
+                borderRadius: 8,
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              {calculandoConcreto ? "Calculando..." : "⚡ Calcular Dosagem & Boletim NBR 7212"}
+            </button>
+          </div>
+
+          {resultadoConcreto && (
+            <div style={{ background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 12, padding: 18 }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: 14,
+                  flexWrap: "wrap",
+                  gap: 8,
+                }}
+              >
+                <div>
+                  <span style={{ fontSize: 11, fontWeight: 800, color: "#166534", textTransform: "uppercase" }}>
+                    Boletim Oficial de Concretagem
+                  </span>
+                  <h4 style={{ margin: 0, fontSize: 18, color: "#14532d" }}>{resultadoConcreto.protocoloBoletim}</h4>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #bbf7d0",
+                      padding: "6px 12px",
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: "#166534",
+                      cursor: "pointer",
+                    }}
+                  >
+                    🖨️ Imprimir Boletim de Campo
+                  </button>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gap: 12,
+                  marginBottom: 16,
+                }}
+              >
+                <div style={{ background: "#ffffff", padding: 12, borderRadius: 8, border: "1px solid #bbf7d0" }}>
+                  <span style={{ fontSize: 11, color: "#64748b" }}>Cimento Portland CP-II</span>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                    {resultadoConcreto.consumoTotalMateriais.sacosCimento50kg} sacos
+                  </div>
+                  <small style={{ fontSize: 11, color: "#64748b" }}>
+                    ({resultadoConcreto.consumoTotalMateriais.cimentoCpIiKg.toLocaleString("pt-BR")} kg)
+                  </small>
+                </div>
+
+                <div style={{ background: "#ffffff", padding: 12, borderRadius: 8, border: "1px solid #bbf7d0" }}>
+                  <span style={{ fontSize: 11, color: "#64748b" }}>Agregados (Areia + Brita 1)</span>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#0284c7" }}>
+                    {resultadoConcreto.consumoTotalMateriais.areiaM3} m³ areia ·{" "}
+                    {resultadoConcreto.consumoTotalMateriais.britaM3} m³ brita
+                  </div>
+                  <small style={{ fontSize: 11, color: "#64748b" }}>Areia Média Lavada e Brita Granítica</small>
+                </div>
+
+                <div style={{ background: "#ffffff", padding: 12, borderRadius: 8, border: "1px solid #bbf7d0" }}>
+                  <span style={{ fontSize: 11, color: "#64748b" }}>Logística de Betoneiras</span>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#7c3aed" }}>
+                    {resultadoConcreto.logisticaBetoneiras.viagensNecessarias} caminhões (8 m³)
+                  </div>
+                  <small style={{ fontSize: 11, color: "#64748b" }}>
+                    Intervalo de descarga: {resultadoConcreto.logisticaBetoneiras.intervaloRecomendadoDescargaMin} min
+                  </small>
+                </div>
+
+                <div style={{ background: "#ffffff", padding: 12, borderRadius: 8, border: "1px solid #bbf7d0" }}>
+                  <span style={{ fontSize: 11, color: "#64748b" }}>Custo Total Estimado SINAPI</span>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#15803d" }}>
+                    R${" "}
+                    {resultadoConcreto.orcamentoSinapiMt.custoTotalEstimadoReais.toLocaleString("pt-BR", {
+                      minimumFractionDigits: 2,
+                    })}
+                  </div>
+                  <small style={{ fontSize: 11, color: "#64748b" }}>
+                    R$ {resultadoConcreto.orcamentoSinapiMt.precoUnitarioM3}/m³ (SINAPI Caixa MT)
+                  </small>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: "#ffffff",
+                  padding: 12,
+                  borderRadius: 8,
+                  border: "1px solid #bbf7d0",
+                  fontSize: 12,
+                  color: "#14532d",
+                }}
+              >
+                <strong>Controle Tecnológico & Rompimento:</strong> Moldagem de 6 corpos de prova cilíndricos (10x20 cm)
+                para ensaio de resistência à compressão aos 7, 14 e 28 dias de cura úmida conforme ABNT NBR 5738 / NBR
+                5739 no Laboratório Parecis / UNEMAT Tangará.
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ========================================================================= */}
       {modalNovaObraAberto && (
         <div
@@ -1576,7 +1922,7 @@ export default function PainelObrasCronogramaSinapi() {
                   </label>
                   <select
                     value={formObra.tipo || "Residencial Alto Padrão"}
-                    onChange={(e) => setFormObra({ ...formObra, tipo: e.target.value as any })}
+                    onChange={(e) => setFormObra({ ...formObra, tipo: e.target.value as ObraConstrucao["tipo"] })}
                     style={{
                       width: "100%",
                       padding: "6px 8px",
@@ -1835,7 +2181,7 @@ export default function PainelObrasCronogramaSinapi() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {formObra.etapas?.map((et, idx) => (
                     <div
-                      key={idx}
+                      key={et.nome}
                       style={{
                         display: "grid",
                         gridTemplateColumns: "2fr 70px 80px 120px",
@@ -1879,7 +2225,7 @@ export default function PainelObrasCronogramaSinapi() {
                         <select
                           value={et.status}
                           onChange={(e) => {
-                            const st = e.target.value as any;
+                            const st = e.target.value as EtapaObra["status"];
                             const novasEtapas = [...formObra.etapas!];
                             novasEtapas[idx] = { ...novasEtapas[idx]!, status: st };
                             setFormObra({ ...formObra, etapas: novasEtapas });
@@ -2246,7 +2592,7 @@ export default function PainelObrasCronogramaSinapi() {
                   />
                   <select
                     value={novoAnexoTipo}
-                    onChange={(e) => setNovoAnexoTipo(e.target.value as any)}
+                    onChange={(e) => setNovoAnexoTipo(e.target.value as AnexoObra["tipo"])}
                     style={{ padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 12 }}
                   >
                     <option value="art_crea">ART / CREA-MT</option>

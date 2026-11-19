@@ -1,4 +1,22 @@
-import { ArrowRight, Building2, CheckCircle2, Compass, PieChart, Printer, Sparkles, Users } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  Camera,
+  CheckCircle2,
+  Compass,
+  CreditCard,
+  Database,
+  Glasses,
+  KeyRound,
+  PieChart,
+  Printer,
+  Radio,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Video,
+} from "lucide-react";
 import type React from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -53,6 +71,97 @@ export const MODULOS_ESTRATEGICOS_360 = [
     borda: "#fecdd3",
     icone: PieChart,
   },
+  {
+    slug: "/plataforma/ia-governanca-lgpd",
+    curto: "Governança IA, Conhecimento & LGPD",
+    area: "Plataforma & IA",
+    descricao:
+      "Modelos abertos no GCP com custo zero por token, base de conhecimento aprovada e pedidos do titular LGPD.",
+    cor: "#4f46e5",
+    bg: "#eef2ff",
+    borda: "#c7d2fe",
+    icone: ShieldCheck,
+  },
+  {
+    slug: "/plataforma/busca-embeddings",
+    curto: "Busca Semântica por Embeddings",
+    area: "Site & Portais",
+    descricao: "Recuperação neural vetorial de imóveis quando os filtros tradicionais encontram poucos resultados.",
+    cor: "#0891b2",
+    bg: "#ecfeff",
+    borda: "#a5f3fc",
+    icone: Search,
+  },
+  {
+    slug: "/plataforma/sketchup-video-obras",
+    curto: "Vídeo de Obras do SketchUp 3D",
+    area: "Construtora",
+    descricao: "Renderização automatizada de vídeos e animações de lançamentos imobiliários a partir de modelos 3D.",
+    cor: "#d97706",
+    bg: "#fffbeb",
+    borda: "#fde68a",
+    icone: Video,
+  },
+  {
+    slug: "/plataforma/otica-receita-estoque",
+    curto: "Ótica: Receita por Foto & Estoque IA",
+    area: "Ótica",
+    descricao: "OCR em receitas oftalmológicas de Tangará e assistente especialista de estoque de armações e lentes.",
+    cor: "#9333ea",
+    bg: "#faf5ff",
+    borda: "#e9d5ff",
+    icone: Glasses,
+  },
+  {
+    slug: "/plataforma/cofre-a1-auditoria",
+    curto: "Cofre Certificado A1 & Auditoria ERP",
+    area: "ERP Fiscal & Gestão",
+    descricao: "Armazenamento seguro de certificados digitais A1, teste de SEFAZ-MT e trilha de auditoria contábil.",
+    cor: "#059669",
+    bg: "#ecfdf5",
+    borda: "#a7f3d0",
+    icone: KeyRound,
+  },
+  {
+    slug: "/plataforma/fotografo-ia-acervo",
+    curto: "Fotógrafo IA & Acervo HDR",
+    area: "Acervo & Fotos",
+    descricao: "Auditoria estética, correção HDR de iluminação, céu azul e virtual staging automático com IA.",
+    cor: "#ea580c",
+    bg: "#fff7ed",
+    borda: "#ffedd5",
+    icone: Camera,
+  },
+  {
+    slug: "/plataforma/portais-lead-push",
+    curto: "Portais & Push do Corretor",
+    area: "Marketing & CRM",
+    descricao: "Sincronização com ZAP, VivaReal, OLX e Imovelweb com entrada automática no funil e push Web VAPID.",
+    cor: "#2563eb",
+    bg: "#eff6ff",
+    borda: "#bfdbfe",
+    icone: Radio,
+  },
+  {
+    slug: "/plataforma/open-finance-conciliacao",
+    curto: "Open Finance & Conciliação Corban",
+    area: "Crédito & Finanças",
+    descricao: "Conciliação multi-banco com extrato OFX e pré-aprovação de crédito Caixa via Open Finance e SERPRO.",
+    cor: "#0d9488",
+    bg: "#f0fdfa",
+    borda: "#99f6e4",
+    icone: CreditCard,
+  },
+  {
+    slug: "/plataforma/mcp-dados-ia",
+    curto: "Servidor MCP & Pergunte aos Dados",
+    area: "Dados & IA",
+    descricao: "Exposição de ferramentas MCP (Model Context Protocol) e consultas inteligentes em linguagem natural.",
+    cor: "#7c3aed",
+    bg: "#f5f3ff",
+    borda: "#ddd6fe",
+    icone: Database,
+  },
 ];
 
 export const BarraNavegacaoRapidaModulos360: React.FC<{ tituloModulo?: string }> = ({ tituloModulo }) => {
@@ -103,7 +212,6 @@ export const BarraNavegacaoRapidaModulos360: React.FC<{ tituloModulo?: string }>
             {tituloModulo || "Navegação Rápida entre Módulos Homologados"}
           </strong>
         </div>
-
         <div style={{ display: "flex", gap: "8px" }}>
           <button
             type="button"
@@ -140,7 +248,6 @@ export const BarraNavegacaoRapidaModulos360: React.FC<{ tituloModulo?: string }>
           </Link>
         </div>
       </div>
-
       <div
         style={{
           display: "flex",
@@ -229,7 +336,6 @@ export const PainelAtalhosExecutivo360: React.FC = () => {
           14 Motores Operacionais Ativos em Produção
         </span>
       </div>
-
       <div
         style={{
           display: "grid",
@@ -259,28 +365,54 @@ export const PainelAtalhosExecutivo360: React.FC = () => {
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    marginBottom: "6px",
+                    marginBottom: "8px",
                   }}
                 >
                   <span
                     style={{
-                      fontSize: "10px",
+                      fontSize: "10.5px",
                       fontWeight: 800,
                       textTransform: "uppercase",
+                      letterSpacing: "0.05em",
                       color: m.cor,
-                      background: "rgba(255,255,255,0.8)",
-                      padding: "2px 8px",
-                      borderRadius: "999px",
                     }}
                   >
                     {m.area}
                   </span>
-                  <Icone size={16} color={m.cor} />
+                  <div
+                    style={{
+                      background: "rgba(255,255,255,0.7)",
+                      padding: "5px",
+                      borderRadius: "6px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Icone size={16} color={m.cor} />
+                  </div>
                 </div>
-                <strong style={{ fontSize: "14px", color: "#0f172a", display: "block", marginBottom: "4px" }}>
+                <h3
+                  style={{
+                    margin: "0 0 6px 0",
+                    fontSize: "14px",
+                    fontWeight: 800,
+                    color: "#0f172a",
+                    lineHeight: "1.3",
+                  }}
+                >
                   {m.curto}
-                </strong>
-                <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: 1.45 }}>{m.descricao}</p>
+                </h3>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: "12px",
+                    color: "#475569",
+                    lineHeight: "1.45",
+                  }}
+                >
+                  {m.descricao}
+                </p>
               </div>
               <Link
                 to={m.slug}
@@ -292,9 +424,10 @@ export const PainelAtalhosExecutivo360: React.FC = () => {
                   fontWeight: 800,
                   color: m.cor,
                   textDecoration: "none",
+                  marginTop: "6px",
                 }}
               >
-                Abrir Módulo Agora <ArrowRight size={13} />
+                Acessar Módulo <ArrowRight size={13} />
               </Link>
             </div>
           );

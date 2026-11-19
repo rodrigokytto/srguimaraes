@@ -2,6 +2,7 @@ import { Bell, BellOff, Plus, RefreshCw, Send, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
 import "./whatsapp-fila.css";
+import { ModalLaboratorioCasito360 } from "./ModalLaboratorioCasito360";
 
 interface ConversaApi {
   id: string;
@@ -90,6 +91,7 @@ export function WhatsappFilaTrex() {
   const [novoContatoMensagem, setNovoContatoMensagem] = useState("");
   const [modalMinutaContrato, setModalMinutaContrato] = useState(false);
   const [modalLaudoForenseAberto, setModalLaudoForenseAberto] = useState(false);
+  const [modalLaboratorioCasito, setModalLaboratorioCasito] = useState(false);
   const [copiadoMinuta, setCopiadoMinuta] = useState(false);
 
   const [itens, setItens] = useState<ItemFilaTrex[]>(() => {
@@ -541,6 +543,20 @@ export function WhatsappFilaTrex() {
 
           <button
             type="button"
+            className="c360-btn"
+            style={{
+              background: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+              color: "#ffffff",
+              border: "none",
+              fontWeight: 700,
+            }}
+            onClick={() => setModalLaboratorioCasito(true)}
+            title="Abrir o Laboratório & Simulador do Casito (Crédito Caixa, OCR e Matriz Canônica)"
+          >
+            🧪 Laboratório Casito 360°
+          </button>
+          <button
+            type="button"
             className="c360-btn primary wa-btn-nova"
             onClick={() => setModalNovaConversa(true)}
             title="Iniciar nova conversa com cliente"
@@ -891,6 +907,23 @@ export function WhatsappFilaTrex() {
                     {"Devolver"}
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="c360-btn"
+                  style={{
+                    minHeight: "32px",
+                    padding: "4px 10px",
+                    fontSize: "12px",
+                    background: "#f0f9ff",
+                    border: "1px solid #bae6fd",
+                    color: "#0369a1",
+                    fontWeight: 700,
+                  }}
+                  onClick={() => setModalLaboratorioCasito(true)}
+                  title="Simular Crédito Caixa ou Validar Docs do Cliente"
+                >
+                  🧪 Laboratório Casito
+                </button>
                 <button
                   type="button"
                   onClick={() => setConversaAbertaId(null)}
@@ -2473,6 +2506,23 @@ Foro da Comarca de Tangará da Serra, Estado de Mato Grosso.`}
           </div>
         </div>
       )}
+      {/* Modal Laboratório & Simulador Casito 360 */}
+      <ModalLaboratorioCasito360
+        aberto={modalLaboratorioCasito}
+        aoFechar={() => setModalLaboratorioCasito(false)}
+        clienteInicial={
+          conversaAberta
+            ? {
+                nome: conversaAberta.nome,
+                telefone: conversaAberta.telefoneExibicao || conversaAberta.telefone,
+              }
+            : undefined
+        }
+        aoEnviarParaChat={(texto) => {
+          setTextoResposta(texto);
+          setAbaDrawer("chat");
+        }}
+      />
     </div>
   );
 }

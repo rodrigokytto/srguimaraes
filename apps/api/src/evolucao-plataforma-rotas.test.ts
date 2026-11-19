@@ -705,5 +705,108 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(Array.isArray(bodyCofre.certificado.servicosHabilitados)).toBe(true);
     expect(bodyCofre.certificado.servicosHabilitados.length).toBeGreaterThanOrEqual(3);
     expect(bodyCofre.regraAlertaEquipe).toBeDefined();
+
+  it("21. Construtora: Dosagem e Usina de Concreto Normativo ABNT NBR 7212/8953 (SINAPI MT)", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/construtora/concreto-usina/calcular",
+      payload: {
+        fck: 30,
+        volumeM3: 24,
+        tipoLancamento: "bombeado",
+        slumpMm: 120,
+        localObra: "Residencial Tarumã - Tangará da Serra/MT",
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.especificacao.fckRequerido).toBe("30 MPa");
+    expect(body.consumoTotalMateriais.sacosCimento50kg).toBeGreaterThan(150);
+    expect(body.logisticaBetoneiras.viagensNecessarias).toBe(3); // 24 / 8 = 3
+    expect(body.orcamentoSinapiMt.custoTotalEstimadoReais).toBeGreaterThan(10000);
+  });
+
+  it("22. Casito IA: Matriz Canônica de Dúvidas de Tangará, Crédito Caixa Express e Validação Forense de 5 Docs", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+
+    // 1. Perguntas canônicas
+    const resFaq = await app.inject({
+      method: "GET",
+      url: "/api/atendimento/casito/perguntas-canonicas?q=ITBI",
+    });
+    expect(resFaq.statusCode).toBe(200);
+    const bodyFaq = resFaq.json();
+    expect(bodyFaq.ok).toBe(true);
+    expect(bodyFaq.perguntas.length).toBeGreaterThan(0);
+    expect(bodyFaq.perguntas[0].resposta).toContain("2%");
+
+    // 2. Simulação de crédito Caixa express
+    const resCred = await app.inject({
+      method: "POST",
+      url: "/api/atendimento/casito/simular-credito-express",
+      payload: {
+        nomeCliente: "Carlos Eduardo da Silva",
+        rendaBrutaFamiliar: 18500,
+        valorImovel: 650000,
+        saldoFgts: 50000,
+        sistemaAmortizacao: "SAC",
+      },
+    });
+    expect(resCred.statusCode).toBe(200);
+    const bodyCred = resCred.json();
+    expect(bodyCred.ok).toBe(true);
+    expect(bodyCred.protocoloCarta).toContain("CCX-TGA-");
+    expect(bodyCred.parecerMesaCredito.status).toBe("PRE_APROVADO_CAIXA");
+
+    // 3. Validação dos 5 documentos e detecção de titularidade
+    const resDocs = await app.inject({
+      method: "POST",
+      url: "/api/atendimento/casito/validar-documentos-ocr",
+      payload: {
+        nomeCliente: "Carlos Eduardo da Silva",
+        documentos: [
+          {
+            tipo: "cnh",
+            titularDetectado: "Carlos Eduardo da Silva",
+            confiancaOcr: 99.4,
+            nomeArquivo: "cnh_carlos.pdf",
+          },
+          {
+            tipo: "comprovante_residencia",
+            titularDetectado: "Carlos Eduardo da Silva",
+            confiancaOcr: 98.7,
+            nomeArquivo: "conta_energisa.pdf",
+          },
+          {
+            tipo: "holerite",
+            titularDetectado: "Carlos Eduardo da Silva",
+            confiancaOcr: 99.1,
+            nomeArquivo: "holerite.pdf",
+          },
+          {
+            tipo: "certidao_casamento",
+            titularDetectado: "Carlos Eduardo da Silva e Camila Fernandes da Silva",
+            confiancaOcr: 97.9,
+            nomeArquivo: "certidao.pdf",
+          },
+          {
+            tipo: "extrato_fgts",
+            titularDetectado: "Carlos Eduardo da Silva",
+            confiancaOcr: 99.5,
+            nomeArquivo: "fgts.pdf",
+          },
+        ],
+      },
+    });
+    expect(resDocs.statusCode).toBe(200);
+    const bodyDocs = resDocs.json();
+    expect(bodyDocs.ok).toBe(true);
+    expect(bodyDocs.progressoPastaPct).toBe(100);
+    expect(bodyDocs.statusHomologacao).toBe("PASTA_100%_HOMOLOGADA_PARA_MINUTA");
   });
 });
