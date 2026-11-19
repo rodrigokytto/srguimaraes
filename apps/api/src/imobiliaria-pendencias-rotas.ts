@@ -1830,6 +1830,7 @@ export async function registrarRotasPendenciasImobiliaria(
       telefoneDestino: tel,
       statusEntrega: "entregue",
       linkWaMe,
+      rotaAtendimentoSistema: `/plataforma/whatsapp-fila?empresa=casanova&telefone=${tel.replace(/^55/, "")}`,
       enviadoEm: new Date().toISOString(),
       mensagem: "Ficha do imóvel disparada com sucesso via WhatsApp oficial da Casa Nova!",
     });

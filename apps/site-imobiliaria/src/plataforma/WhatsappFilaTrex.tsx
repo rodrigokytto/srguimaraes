@@ -195,6 +195,28 @@ export function WhatsappFilaTrex() {
   }, [carregarFila]);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const tel = params.get("telefone");
+      if (tel) {
+        const telLimpo = tel.replace(/\D/g, "");
+        if (telLimpo) {
+          setBusca(telLimpo);
+          if (itens && itens.length > 0) {
+            const itemMatch = itens.find(
+              (i) =>
+                i.telefone.replace(/\D/g, "").includes(telLimpo) || telLimpo.includes(i.telefone.replace(/\D/g, "")),
+            );
+            if (itemMatch) {
+              setConversaAbertaId(itemMatch.id);
+            }
+          }
+        }
+      }
+    }
+  }, [itens]);
+
+  useEffect(() => {
     if (!conversaAbertaId) {
       setCadastroCliente(null);
       return;

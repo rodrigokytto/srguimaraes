@@ -125,7 +125,7 @@ export function CadastroImovelIa() {
   const [telefoneDisparo, setTelefoneDisparo] = useState("");
   const [mensagemDisparo, setMensagemDisparo] = useState("");
   const [enviandoWpp, setEnviandoWpp] = useState(false);
-  const [linkWaMe, setLinkWaMe] = useState<string | null>(null);
+  const [_linkWaMe, setLinkWaMe] = useState<string | null>(null);
 
   // Acervo Cadastrado
   const [acervo, setAcervo] = useState<ImovelExtraido[]>([]);
@@ -622,18 +622,22 @@ export function CadastroImovelIa() {
                 <h1 style={{ fontSize: "20px", fontWeight: "700", margin: 0, color: "#0f172a" }}>
                   Cadastro Inteligente de Imóveis com IA
                 </h1>
-                <span
+                <a
+                  href="/plataforma/whatsapp-fila?empresa=casanova"
+                  title="Abrir Central de WhatsApp do Sistema"
                   style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
                     background: "#ecfdf5",
                     color: "#059669",
                     border: "1px solid #a7f3d0",
+                    padding: "3px 8px",
+                    borderRadius: "20px",
                     fontSize: "11px",
                     fontWeight: "700",
-                    padding: "2px 8px",
-                    borderRadius: "20px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
+                    textDecoration: "none",
+                    cursor: "pointer",
                   }}
                 >
                   <span
@@ -646,7 +650,8 @@ export function CadastroImovelIa() {
                     }}
                   />
                   WhatsApp Oficial Conectado (+55 65 99660-4681)
-                </span>
+                  <ExternalLink size={10} />
+                </a>
               </div>
               <p style={{ fontSize: "13px", color: "#64748b", margin: "2px 0 0 0" }}>
                 Extração neural, OCR da matrícula do 1º Ofício de Tangará da Serra/MT, Agente Fotógrafo HDR e disparo
@@ -681,6 +686,29 @@ export function CadastroImovelIa() {
               <MessageSquare size={16} />
               Puxar Captações do WhatsApp ({conversasWhatsapp.length})
             </button>
+
+            {/* Link Direto para WhatsApp do Sistema */}
+            <a
+              href="/plataforma/whatsapp-fila?empresa=casanova"
+              title="Abrir Central de Atendimento WhatsApp"
+              style={{
+                background: "#f0fdf4",
+                color: "#15803d",
+                border: "1px solid #bbf7d0",
+                borderRadius: "8px",
+                padding: "8px 12px",
+                fontSize: "13px",
+                fontWeight: "600",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                textDecoration: "none",
+                cursor: "pointer",
+              }}
+            >
+              <MessageSquare size={16} />
+              Atendimento WhatsApp
+            </a>
 
             {/* Alternador de Telas: Cadastro IA vs Acervo Cadastrado */}
             <div style={{ display: "flex", background: "#f1f5f9", padding: "3px", borderRadius: "8px" }}>
@@ -1057,33 +1085,60 @@ export function CadastroImovelIa() {
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "8px",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                     <MessageSquare size={16} color="#16a34a" />
                     <span style={{ fontSize: "12px", color: "#166534", fontWeight: "600" }}>
-                      Modo Captação WhatsApp: Mensagens recebidas do proprietário/corretor
+                      Modo Captação WhatsApp: Mensagens recebidas no WhatsApp oficial (+55 65 99660-4681)
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      carregarConversasWhatsApp();
-                      setModalWhatsappAberto(true);
-                    }}
-                    style={{
-                      background: "#16a34a",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: "6px",
-                      padding: "4px 10px",
-                      fontSize: "11px",
-                      fontWeight: "600",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Ver Conversas
-                  </button>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        carregarConversasWhatsApp();
+                        setModalWhatsappAberto(true);
+                      }}
+                      style={{
+                        background: "#16a34a",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: "6px",
+                        padding: "5px 12px",
+                        fontSize: "12px",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <MessageSquare size={13} />
+                      Puxar Captações
+                    </button>
+                    <a
+                      href="/plataforma/whatsapp-fila?empresa=casanova"
+                      style={{
+                        background: "#ffffff",
+                        color: "#16a34a",
+                        border: "1px solid #16a34a",
+                        borderRadius: "6px",
+                        padding: "5px 12px",
+                        fontSize: "12px",
+                        fontWeight: "600",
+                        textDecoration: "none",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <ExternalLink size={13} />
+                      Ir para WhatsApp da Plataforma
+                    </a>
+                  </div>
                 </div>
               )}
 
@@ -1584,7 +1639,26 @@ export function CadastroImovelIa() {
                         />
                       ) : (
                         <span>
-                          <strong>WhatsApp:</strong> {imovel.proprietarioTelefone || "Não informado"}
+                          <strong>WhatsApp:</strong>{" "}
+                          {imovel.proprietarioTelefone ? (
+                            <a
+                              href={`/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(imovel.proprietarioTelefone.replace(/\D/g, ""))}`}
+                              style={{
+                                color: "#16a34a",
+                                fontWeight: "700",
+                                textDecoration: "underline",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "4px",
+                              }}
+                              title="Abrir no WhatsApp da Plataforma"
+                            >
+                              {imovel.proprietarioTelefone}
+                              <ExternalLink size={11} />
+                            </a>
+                          ) : (
+                            "Não informado"
+                          )}
                         </span>
                       )}
                     </div>
@@ -2329,9 +2403,22 @@ export function CadastroImovelIa() {
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontSize: "14px", fontWeight: "700", color: "#0f172a" }}>
+                        <a
+                          href={`/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(conv.telefone.replace(/\D/g, ""))}`}
+                          style={{
+                            fontSize: "14px",
+                            fontWeight: "700",
+                            color: "#0f172a",
+                            textDecoration: "none",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                          title="Abrir no WhatsApp da Plataforma"
+                        >
                           {conv.clienteNome}
-                        </span>
+                          <ExternalLink size={12} color="#16a34a" />
+                        </a>
                         <span
                           style={{
                             background: "#e0f2fe",
@@ -2345,9 +2432,12 @@ export function CadastroImovelIa() {
                           {conv.tipoCaptacao}
                         </span>
                       </div>
-                      <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                      <a
+                        href={`/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(conv.telefone.replace(/\D/g, ""))}`}
+                        style={{ fontSize: "11px", color: "#0284c7", textDecoration: "underline", fontWeight: "600" }}
+                      >
                         {conv.telefone} • {conv.dataHora}
-                      </span>
+                      </a>
                     </div>
 
                     <p
@@ -2365,7 +2455,37 @@ export function CadastroImovelIa() {
                       {conv.texto}
                     </p>
 
-                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "8px",
+                        flexWrap: "wrap",
+                        marginTop: "4px",
+                      }}
+                    >
+                      <a
+                        href={`/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(conv.telefone.replace(/\D/g, ""))}`}
+                        style={{
+                          background: "#ecfdf5",
+                          color: "#047857",
+                          border: "1px solid #a7f3d0",
+                          borderRadius: "6px",
+                          padding: "6px 12px",
+                          fontSize: "12px",
+                          fontWeight: "700",
+                          textDecoration: "none",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <MessageSquare size={14} color="#059669" />
+                        Abrir no WhatsApp da Plataforma
+                      </a>
+
                       <button
                         type="button"
                         onClick={() => importarConversaWhatsapp(conv)}
@@ -2389,6 +2509,42 @@ export function CadastroImovelIa() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              <div
+                style={{
+                  borderTop: "1px solid #e2e8f0",
+                  padding: "12px 20px",
+                  background: "#f8fafc",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  borderRadius: "0 0 14px 14px",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                }}
+              >
+                <span style={{ fontSize: "12px", color: "#64748b" }}>
+                  Sempre utilize o WhatsApp interno da plataforma para conversas oficiais.
+                </span>
+                <a
+                  href="/plataforma/whatsapp-fila?empresa=casanova"
+                  style={{
+                    background: "#0f172a",
+                    color: "#ffffff",
+                    borderRadius: "6px",
+                    padding: "7px 14px",
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    textDecoration: "none",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <MessageSquare size={14} />
+                  Ver Todas as Conversas no WhatsApp
+                </a>
               </div>
             </div>
           </div>
@@ -2520,36 +2676,53 @@ export function CadastroImovelIa() {
                   />
                 </div>
 
-                {linkWaMe && (
+                {/* Mensagem enviada via WhatsApp Oficial do Sistema */}
+                <div
+                  style={{
+                    padding: "12px",
+                    borderRadius: "8px",
+                    background: "#f0fdf4",
+                    border: "1px solid #bbf7d0",
+                    fontSize: "12px",
+                  }}
+                >
                   <div
                     style={{
-                      padding: "10px",
-                      borderRadius: "6px",
-                      background: "#f0fdf4",
-                      border: "1px solid #bbf7d0",
-                      fontSize: "12px",
+                      color: "#166534",
+                      fontWeight: "700",
+                      marginBottom: "6px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
                     }}
                   >
-                    <div style={{ color: "#166534", fontWeight: "600", marginBottom: "4px" }}>
-                      Mensagem preparada! Link direto wa.me:
-                    </div>
-                    <a
-                      href={linkWaMe}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        color: "#15803d",
-                        fontWeight: "700",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "4px",
-                        textDecoration: "underline",
-                      }}
-                    >
-                      <ExternalLink size={14} /> Abrir no WhatsApp Web / App
-                    </a>
+                    <MessageSquare size={16} /> WhatsApp da Plataforma Casa Nova (+55 65 99660-4681)
                   </div>
-                )}
+                  <p style={{ margin: "0 0 10px 0", color: "#14532d", fontSize: "12px", lineHeight: "1.4" }}>
+                    O envio oficial e o histórico de mensagens são integrados diretamente ao sistema via WAHA. Acompanhe
+                    as respostas em tempo real pelo módulo interno da plataforma.
+                  </p>
+                  <a
+                    href={`/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(telefoneDisparo.replace(/\D/g, ""))}`}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      background: "#16a34a",
+                      color: "#ffffff",
+                      padding: "8px 14px",
+                      borderRadius: "6px",
+                      fontSize: "12px",
+                      fontWeight: "700",
+                      textDecoration: "none",
+                      boxShadow: "0 2px 4px rgba(22,163,74,0.2)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <MessageSquare size={14} />
+                    Abrir Conversa no WhatsApp da Plataforma
+                  </a>
+                </div>
 
                 <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end", marginTop: "8px" }}>
                   <button

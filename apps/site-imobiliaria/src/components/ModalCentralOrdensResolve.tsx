@@ -20,11 +20,7 @@ import {
 import { useMemo, useState } from "react";
 import { reais } from "../lib/formato";
 import { type AgendamentoOsResolve, carregarOrdensServico } from "../lib/resolveStorage";
-import {
-  dispararWhatsappConfirmacao,
-  dispararWhatsappLembreteMatinal,
-  gerarLinkWhatsApp,
-} from "../lib/whatsappResolve";
+import { dispararWhatsappConfirmacao, dispararWhatsappLembreteMatinal } from "../lib/whatsappResolve";
 import CertificadoGarantiaA4Modal from "./CertificadoGarantiaA4Modal";
 import ModalCheckoutPagamentos from "./ModalCheckoutPagamentos";
 
@@ -802,14 +798,9 @@ export default function ModalCentralOrdensResolve({
 
                         {/* Botões de Ação na OS */}
                         <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                          {/* Abrir WhatsApp Direto */}
+                          {/* Abrir WhatsApp no Sistema */}
                           <a
-                            href={gerarLinkWhatsApp(
-                              os.clienteTelefone,
-                              `Olá, ${os.clienteNome}! Entramos em contato da Resolve Casa Nova sobre sua Ordem de Serviço ${os.numeroOs} (Protocolo: ${os.protocolo}).`,
-                            )}
-                            target="_blank"
-                            rel="noreferrer"
+                            href={`/plataforma/whatsapp-fila?empresa=resolve&telefone=${os.clienteTelefone.replace(/\D/g, "")}`}
                             style={{
                               background: "#16a34a",
                               color: "#ffffff",
@@ -822,8 +813,9 @@ export default function ModalCentralOrdensResolve({
                               alignItems: "center",
                               gap: "4px",
                             }}
+                            title="Abrir atendimento no WhatsApp da plataforma"
                           >
-                            <MessageCircle size={13} /> Conversar
+                            <MessageCircle size={13} /> WhatsApp do Sistema
                           </a>
 
                           {/* Pagar Online / Checkout */}
