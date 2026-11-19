@@ -37,15 +37,8 @@ describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
     expect(res.urgencia).toBe("media");
   });
 
-  it("retorna dados da Curva S (EVM) para todas as obras de Tangará da Serra", () => {
-    const obras = obterCurvaSObrasCasaNova();
-    expect(obras.length).toBe(3);
-
-    const taruma = obras.find((o) => o.obraNome.includes("Tarumã"));
-    expect(taruma).toBeDefined();
-    expect(taruma?.avancoFisicoPct).toBeGreaterThan(60);
-    expect(taruma?.spi).toBeGreaterThan(1.0);
-    expect(taruma?.statusPrazo).toBe("no_prazo");
+  it("curva S sem obra fixa: vem dos indicadores reais de cada obra", () => {
+    expect(obterCurvaSObrasCasaNova()).toEqual([]);
   });
 
   it("gera HTML completo e formatado do Dossiê Executivo de Compras & TCO", () => {
@@ -91,7 +84,6 @@ describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
     expect(html).toContain("DOSSIÊ EXECUTIVO DE COMPRAS & TCO");
     expect(html).toContain("R$ 24.890,00");
     expect(html).toContain("15.8% vs Tabela Balcão");
-    expect(html).toContain("Residencial Tarumã - Casa 12");
     expect(html).toContain("Distribuidora Regional Tangará");
     expect(html).toContain("MED-2026-0042");
     expect(html).toContain("Plataforma Casa Nova · Dossiê de Compras");
@@ -128,7 +120,6 @@ describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
 
     expect(msg).toContain("DOSSIÊ EXECUTIVO DE COMPRAS & TCO");
     expect(msg).toContain("R$ 24.890,00");
-    expect(msg).toContain("Residencial Tarumã");
     expect(msg).toContain("https://nossacasa.kytto.com.br");
   });
 });

@@ -51,6 +51,9 @@ jobs:
       - name: Travas de publicação do mercado
         run: node --test scripts/publicacao-mercado.test.mjs
 
+      - name: Varredura de dado inventado (Math.random em valor, protocolo, score)
+        run: node --test scripts/varrer-dados-inventados.test.mjs && node scripts/varrer-dados-inventados.mjs
+
       - name: Arquitetura (dependency-cruiser)
         run: pnpm arquitetura
 

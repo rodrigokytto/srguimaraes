@@ -1,7 +1,7 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import fastify from "fastify";
 import { describe, expect, it } from "vitest";
-import { registrarEvolucaoPlataformaRotas } from "./evolucao-plataforma-rotas.ts";
+import { FONTE_INCC_SGS, registrarEvolucaoPlataformaRotas, SERIE_INCC_SGS } from "./evolucao-plataforma-rotas.ts";
 
 describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
   it("deve gerenciar Governança de IA com Modelos Abertos no GCP e custo zero por token", async () => {
@@ -149,46 +149,47 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.guardrails.length).toBe(3);
   });
 
-  it("deve gerenciar vídeos de obras a partir de modelos SketchUp 3D", async () => {
+  it("vídeos do SketchUp: começa vazio, grava o projeto e não finge renderizar", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/construtora/sketchup-video/projetos",
+    const lista = await app.inject({ method: "GET", url: "/api/construtora/sketchup-video/projetos" });
+    expect(lista.statusCode).toBe(200);
+    expect(lista.json().projetosSketchup).toEqual([]);
+    const up = await app.inject({
+      method: "POST",
+      url: "/api/construtora/sketchup-video/upload",
+      payload: { nome: "Projeto fictício", arquivoOrigem: "projeto_ficticio.skp" },
     });
-    expect(res.statusCode).toBe(200);
-    const data = JSON.parse(res.payload);
-    expect(data.projetosSketchup.length).toBeGreaterThanOrEqual(5);
-    expect(data.projetosSketchup[0].videoUrl).toContain("/videos/");
-    expect(data.projetosSketchup[0].posterUrl).toBeDefined();
-
-    // Geração de vídeo com formato e efeitos
-    const resGerar = await app.inject({
+    expect(up.json().projeto).toMatchObject({ statusVideo: "aguardando_render", videoUrl: "" });
+    expect(
+      (await app.inject({ method: "GET", url: "/api/construtora/sketchup-video/projetos" })).json().projetosSketchup,
+    ).toHaveLength(1);
+    const gerar = await app.inject({
       method: "POST",
       url: "/api/construtora/sketchup-video/gerar",
-      payload: {
-        projetoId: "skp-01",
-        projetoNome: "Residencial Tarumã Prime",
-        estiloEfeitos: "azul_casanova",
-        formato: "16x9",
-      },
+      payload: { projetoId: up.json().projeto.id },
     });
-    expect(resGerar.statusCode).toBe(200);
-    const dataGerar = JSON.parse(resGerar.payload);
-    expect(dataGerar.ok).toBe(true);
-    expect(dataGerar.videoGerado.videoUrl).toBeDefined();
-    expect(dataGerar.videoGerado.storageUrl).toBe("/storage/videos/video_obra_sketchup_final.mp4");
-    expect(dataGerar.videoGerado.cenas.length).toBeGreaterThanOrEqual(4);
+    expect(gerar.statusCode).toBe(501);
+  });
 
-    // Rota direta de entrega de vídeo /storage/videos/:arquivo
-    const resVideo = await app.inject({
-      method: "GET",
-      url: "/storage/videos/video_obra_sketchup_final.mp4",
-    });
-    expect([200, 206]).toContain(resVideo.statusCode);
-    expect(resVideo.headers["content-type"]).toBe("video/mp4");
-    expect(resVideo.headers["accept-ranges"]).toBe("bytes");
+  it("rotas do módulo exigem login quando há sessão configurada", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app, { sessaoEquipe: async (h) => (h === "Bearer ok" ? {} : null) });
+    for (const url of [
+      "/api/construtora/sketchup-video/projetos",
+      "/api/erp/resolve/quadro-dia",
+      "/api/ia/conhecimento/base-documentos",
+    ])
+      expect((await app.inject({ method: "GET", url })).statusCode, url).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: "/api/construtora/sketchup-video/projetos",
+          headers: { authorization: "Bearer ok" },
+        })
+      ).statusCode,
+    ).toBe(200);
   });
 
   it("deve calcular CND Estadual MT, DIFAL SEFAZ-MT e frete rodoviário", async () => {
@@ -278,7 +279,8 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.indicesOficiais.inccDiFgv).toBeDefined();
     expect(data.indicesOficiais.cubMtSinduscon.status).toBe("DISPONÍVEL");
     expect(data.indicesOficiais.cubMtSinduscon.padraoR1NormalM2).toBe(2684.52);
-    expect(data.commoditiesPrincipais.length).toBeGreaterThanOrEqual(4);
+    // Sem cotação registrada, nenhum preço de material aparece.
+    expect(data.commoditiesPrincipais).toEqual([]);
 
     // Verificar que CUB-MT foi gravado em banco
     const cubNoBanco = await repositorio.transacao(tenantId, (tx) =>
@@ -954,5 +956,28 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     });
     expect(resSkp.statusCode).toBe(200);
     expect(resSkp.json().projeto.arquivoOrigem).toBe("tangara_tower_v1.skp");
+  });
+});
+
+describe("DIFAL e INCC da construtora", () => {
+  it("DIFAL de MG para MT usa 7% e não inventa frete", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/construtora/suprimentos/cnd-difal-frete",
+      payload: { estadoOrigem: "MG", valorMercadoria: 10000 },
+    });
+    expect(r.json().tributarioSefazMt).toMatchObject({
+      aliquotaInterestadualPct: 7,
+      difalPct: 10,
+      valorDifalSefazMt: 1000,
+    });
+    expect(r.json().custoTotalEntregueObra).toBeNull();
+  });
+
+  it("INCC não usa a série 189 (IGP-M)", () => {
+    expect(SERIE_INCC_SGS).not.toBe("189");
+    expect(FONTE_INCC_SGS).toContain("INCC");
   });
 });
