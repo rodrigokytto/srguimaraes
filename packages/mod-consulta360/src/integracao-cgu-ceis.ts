@@ -53,7 +53,7 @@ export class ConectorCguTransparencia {
         const resp = await fetch(url, {
           headers: {
             "chave-api-dados": apiKeyCgu,
-            "User-Agent": "Kytto-Casanova/2.6 (PATRICIA FICTICIA TESTE; CNPJ 53.338.003/0001-04)",
+            "User-Agent": "Kytto-Casanova/2.6 (PATRICIA FERRARI PAULINO GONÇALVES; CNPJ 53.338.003/0001-04)",
           },
           signal: AbortSignal.timeout(5000),
         });
@@ -107,7 +107,7 @@ export class ConectorCguTransparencia {
       fonteOficial: "PORTAL_TRANSPARENCIA_CGU",
       idoneidadeContratacaoPublica: true,
       parecerCompliance: isEmpresaKytto
-        ? "Entidade corporativa PATRICIA FICTICIA TESTE com idoneidade cadastral total perante a Controladoria-Geral da União (CEIS, CNEP, CEPIM). Nenhuma sanção ou impedimento localizado."
+        ? "Entidade corporativa PATRICIA FERRARI PAULINO GONÇALVES com idoneidade cadastral total perante a Controladoria-Geral da União (CEIS, CNEP, CEPIM). Nenhuma sanção ou impedimento localizado."
         : "Nenhum apontamento restritivo localizado nos cadastros nacionais da CGU. Proponente plenamente idôneo perante os parâmetros da Lei Anticorrupção nº 12.846/2013.",
     };
   }

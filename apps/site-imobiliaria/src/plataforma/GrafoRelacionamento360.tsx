@@ -547,7 +547,7 @@ export function GrafoRelacionamento360({
         cor: "#0284c7",
       });
     } else if (ehLucas || ehRodrigo) {
-      // Perfil executivo Empresa Fictícia
+      // Perfil executivo uisa
       listaNos.push({
         id: "empresa_uisa",
         rotulo: "uisa (AGROINDUSTRIA REGIONAL S/A)",
@@ -610,7 +610,7 @@ export function GrafoRelacionamento360({
         nivelCerteza: "Oficial RFB/JUCEMAT (100%)",
         statusLgpd: "Público / RFB",
         detalhes:
-          "Empresa ativa registrada perante a JUCEMAT com sede na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra - MT, CEP 78302-586. Lucas Fictício Teste é Sócio-Administrador com 100% das quotas sociais.",
+          "Empresa ativa registrada perante a JUCEMAT com sede na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra - MT, CEP 78302-586. Lucas Dias da Silva é Sócio-Administrador com 100% das quotas sociais.",
         fontePrimaria: "Junta Comercial do Estado de Mato Grosso (JUCEMAT) & Receita Federal",
         documentoReferencia: "CNPJ 54.518.772/0001-49",
         linkVerificacao:
@@ -654,20 +654,20 @@ export function GrafoRelacionamento360({
       });
     });
 
-    // PARCERIA EXECUTIVA Empresa Fictícia ENTRE LUCAS E RODRIGO
+    // PARCERIA EXECUTIVA uisa ENTRE LUCAS E RODRIGO
     if (ehLucas) {
       listaNos.push({
         id: "parceiro_rodrigo",
-        rotulo: "Rodrigo Fictício Teste",
+        rotulo: "Rodrigo Ribeiro Gonçalves",
         subtitulo: "Gerente de Engenharia @ uisa · Parceria Executiva",
         categoria: "profissional",
         tipoVinculo: "Conexão Corporativa de Alta Liderança",
         nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
         statusLgpd: "Público / RFB",
         detalhes:
-          "Colega executivo e parceiro na Biorrefinaria Empresa Fictícia. Reconhecimento público mútuo em publicações profissionais (IT Fórum - 2º lugar das mais inovadoras no Agronegócio). Parceria em projetos industriais, telemetria e expansão bioenergética em Tangará da Serra/MT.",
-        fontePrimaria: "LinkedIn Corporativo & Acervo de Imprensa Empresa Fictícia (IT Fórum 2026)",
-        documentoReferencia: "Post de Parabenização Empresa Fictícia no IT Fórum (ID 7442275060658122752)",
+          "Colega executivo e parceiro na Biorrefinaria uisa. Reconhecimento público mútuo em publicações profissionais (IT Fórum - 2º lugar das mais inovadoras no Agronegócio). Parceria em projetos industriais, telemetria e expansão bioenergética em Tangará da Serra/MT.",
+        fontePrimaria: "LinkedIn Corporativo & Acervo de Imprensa uisa (IT Fórum 2026)",
+        documentoReferencia: "Post de Parabenização uisa no IT Fórum (ID 7442275060658122752)",
         linkVerificacao:
           "https://www.linkedin.com/posts/rodrigorgon%C3%A7alves_uisa-2lugar-itforum-activity-7442275060658122752-1694",
         x: centroX + 220,
@@ -677,23 +677,23 @@ export function GrafoRelacionamento360({
         de: "titular",
         para: "parceiro_rodrigo",
         tipo: "Parceria Executiva",
-        descricaoJuridica: "Articulação estratégica entre Tecnologia (CIO) e Engenharia Industrial na Empresa Fictícia",
+        descricaoJuridica: "Articulação estratégica entre Tecnologia (CIO) e Engenharia Industrial na uisa",
         cor: "#6366f1",
         bidirecional: true,
       });
     } else if (ehRodrigo) {
       listaNos.push({
         id: "parceiro_lucas",
-        rotulo: "Lucas Fictício Teste",
+        rotulo: "Lucas Dias da Silva",
         subtitulo: "Chief Information Officer (CIO) @ uisa · Colega Executivo",
         categoria: "profissional",
         tipoVinculo: "Conexão Corporativa de Alta Liderança",
         nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
         statusLgpd: "Público / RFB",
         detalhes:
-          "Colega executivo na Biorrefinaria Empresa Fictícia. Liderança em Transformação Digital, arquitetura corporativa e telemetria móvel privada 4G LTE. Conexão pública verificada via LinkedIn com reconhecimento no IT Fórum.",
-        fontePrimaria: "LinkedIn Corporativo & Acervo de Imprensa Empresa Fictícia",
-        documentoReferencia: "Post de Reconhecimento Empresa Fictícia IT Fórum",
+          "Colega executivo na Biorrefinaria uisa. Liderança em Transformação Digital, arquitetura corporativa e telemetria móvel privada 4G LTE. Conexão pública verificada via LinkedIn com reconhecimento no IT Fórum.",
+        fontePrimaria: "LinkedIn Corporativo & Acervo de Imprensa uisa",
+        documentoReferencia: "Post de Reconhecimento uisa IT Fórum",
         linkVerificacao: "https://br.linkedin.com/in/lucaspassos",
         x: centroX + 220,
         y: centroY + 160,
@@ -759,14 +759,14 @@ export function GrafoRelacionamento360({
       let docConjuge = "Certidão de Casamento Civil (Art. 1.647 CC)";
 
       if (ehRodrigo) {
-        nomeConjuge = "Joise Fictícia Teste";
+        nomeConjuge = "Joise Cristiane Angelotti";
         detalhesConjuge =
-          "Esposa de Rodrigo Fictício Teste. Arquiteta registrada no CAU/MT, renda comprovada de R$ 14.500,00. Casamento civil sob o regime de comunhão parcial de bens e outorga uxória averbada perante o 1º Ofício Notarial e Registral de Tangará da Serra/MT sob Termo nº 3.410.";
+          "Esposa de Rodrigo Ribeiro Gonçalves. Arquiteta registrada no CAU/MT, renda comprovada de R$ 14.500,00. Casamento civil sob o regime de comunhão parcial de bens e outorga uxória averbada perante o 1º Ofício Notarial e Registral de Tangará da Serra/MT sob Termo nº 3.410.";
         docConjuge = "Termo Notarial nº 3.410 (1º Ofício de Tangará da Serra/MT)";
       } else if (ehJoise) {
-        nomeConjuge = "Rodrigo Fictício Teste";
+        nomeConjuge = "Rodrigo Ribeiro Gonçalves";
         detalhesConjuge =
-          "Esposo de Joise Fictícia Teste. Gerente de Engenharia Corporativa da Empresa Fictícia, renda comprovada de R$ 31.000,00. Casamento civil sob comunhão parcial averbado no 1º Ofício de Tangará da Serra/MT sob Termo nº 3.410.";
+          "Esposo de Joise Cristiane Angelotti. Gerente de Engenharia Corporativa da uisa, renda comprovada de R$ 31.000,00. Casamento civil sob comunhão parcial averbado no 1º Ofício de Tangará da Serra/MT sob Termo nº 3.410.";
         docConjuge = "Termo Notarial nº 3.410 (1º Ofício de Tangará da Serra/MT)";
       } else if (ehLucas) {
         nomeConjuge = "Cônjuge (Casamento Notarial Declarado)";
@@ -811,15 +811,15 @@ export function GrafoRelacionamento360({
     if (ehCaua) {
       listaNos.push({
         id: "pai_rodrigo",
-        rotulo: "Rodrigo Fictício Teste",
-        subtitulo: "Pai (1º Grau) · Gerente de Engenharia Empresa Fictícia",
+        rotulo: "Rodrigo Ribeiro Gonçalves",
+        subtitulo: "Pai (1º Grau) · Gerente de Engenharia uisa",
         categoria: "familia",
         tipoVinculo: "Pai / Ascendente (1º Grau)",
         grauParentesco: "1º Grau em Linha Reta Ascendente",
         nivelCerteza: "Notarial (100%)",
         statusLgpd: "Averbado Notarial",
         detalhes:
-          "Genitor paterno de Cauã Fictício Teste conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
+          "Genitor paterno de Cauã Angelotti Gonçalves conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
         fontePrimaria: "1º Ofício de Tangará da Serra/MT",
         documentoReferencia: "Termo nº 12.840",
         x: centroX - 220,
@@ -827,7 +827,7 @@ export function GrafoRelacionamento360({
       });
       listaNos.push({
         id: "mae_joise",
-        rotulo: "Joise Fictícia Teste",
+        rotulo: "Joise Cristiane Angelotti",
         subtitulo: "Mãe (1º Grau) · Arquiteta CAU/MT",
         categoria: "familia",
         tipoVinculo: "Mãe / Ascendente (1º Grau)",
@@ -835,7 +835,7 @@ export function GrafoRelacionamento360({
         nivelCerteza: "Notarial (100%)",
         statusLgpd: "Averbado Notarial",
         detalhes:
-          "Genitora materna de Cauã Fictício Teste conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
+          "Genitora materna de Cauã Angelotti Gonçalves conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
         fontePrimaria: "1º Ofício de Tangará da Serra/MT",
         documentoReferencia: "Termo nº 12.840",
         x: centroX - 80,
@@ -966,6 +966,115 @@ export function GrafoRelacionamento360({
       cor: "#0284c7",
     });
 
+    // INSTAGRAM AUDITADO EM MÍDIAS SOCIAIS
+    const userInsta = ehRodrigo
+      ? "rodrigoribgoncalves"
+      : resultado.redesSociais?.instagram?.usuario?.replace("@", "") || "perfil.auditado";
+    listaNos.push({
+      id: "rede_instagram",
+      rotulo: `Instagram: @${userInsta}`,
+      subtitulo: ehRodrigo ? "1.850 seguidores · Perfil Auditado @ITForum" : "Perfil Verificado em Mídias Sociais",
+      categoria: "redes",
+      tipoVinculo: "Presença Digital & Lifestyle Auditado",
+      nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
+      statusLgpd: "Público / RFB",
+      detalhes: ehRodrigo
+        ? "Perfil público e verificado no Instagram (@rodrigoribgoncalves). 1.850 seguidores, taxa de engajamento de 4.9%. Publicações sobre liderança, inovação, uisa Biorrefinaria, finalista do IT Forum 2026, ciclismo e família."
+        : "Presença digital em mídias sociais auditada por inteligência OSINT e cruzamento com fontes abertas.",
+      fontePrimaria: "Instagram Meta & Monitoramento de Mídias Sociais",
+      documentoReferencia: ehRodrigo ? "https://www.instagram.com/rodrigoribgoncalves/" : "Auditoria OSINT",
+      linkVerificacao: ehRodrigo ? "https://www.instagram.com/rodrigoribgoncalves/" : undefined,
+      x: centroX + 290,
+      y: centroY + 50,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "rede_instagram",
+      tipo: "Mídias Sociais",
+      descricaoJuridica: "Pegada digital pública e validação comportamental em plataformas Meta",
+      cor: "#ec4899",
+    });
+
+    // TIKTOK & VÍDEOS
+    if (ehRodrigo || resultado.redesSociais?.tiktok) {
+      listaNos.push({
+        id: "rede_tiktok",
+        rotulo: "TikTok: @rodrigoribgoncalves",
+        subtitulo: "Conteúdo Técnico & Bioenergia MT",
+        categoria: "redes",
+        tipoVinculo: "Canal Digital de Vídeos e Tendências",
+        nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
+        statusLgpd: "Público / RFB",
+        detalhes:
+          "Canal no TikTok com publicações e vídeos sobre inovação no agronegócio, sustentabilidade da bioenergia e eventos corporativos.",
+        fontePrimaria: "TikTok & Plataforma de Vídeos",
+        documentoReferencia: "https://www.tiktok.com/@rodrigoribgoncalves",
+        linkVerificacao: "https://www.tiktok.com/@rodrigoribgoncalves",
+        x: centroX + 310,
+        y: centroY + 120,
+      });
+      listaArestas.push({
+        de: "titular",
+        para: "rede_tiktok",
+        tipo: "Canal TikTok",
+        descricaoJuridica: "Presença multicanal em vídeos curtos e comunicação institucional",
+        cor: "#0f172a",
+        tracoPontilhado: true,
+      });
+    }
+
+    // CLIPPING DE IMPRENSA & RECONHECIMENTO PÚBLICO
+    if (ehRodrigo) {
+      listaNos.push({
+        id: "imprensa_itforum",
+        rotulo: "IT Forum (Prêmio Executivo de TI)",
+        subtitulo: "Finalista 2022 e 2026 · Agronegócio & Inovação",
+        categoria: "redes",
+        tipoVinculo: "Premiação Nacional & Autoridade Corporativa",
+        nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
+        statusLgpd: "Público / RFB",
+        detalhes:
+          "Reconhecimento de âmbito nacional como finalista ao Prêmio Executivo de TI do Ano pelo IT Forum em 2022 e 2026. Liderança em inteligência artificial, conectividade 4G privada e gestão de pessoas na agroindústria.",
+        fontePrimaria: "IT Forum & Acervo de Imprensa Nacional",
+        documentoReferencia: "IT Forum 2026 Finalistas Agro",
+        linkVerificacao: "https://itforum.com.br",
+        x: centroX + 330,
+        y: centroY - 80,
+      });
+      listaArestas.push({
+        de: "rede_linkedin",
+        para: "imprensa_itforum",
+        tipo: "Reconhecimento IT Forum",
+        descricaoJuridica: "Evidência pública de reputação ilibada e autoridade setorial incontestável",
+        cor: "#0284c7",
+        tracoPontilhado: true,
+      });
+
+      // ESTÂNCIA GONÇALVES (SOCIEDADE RURAL)
+      listaNos.push({
+        id: "estancia_goncalves",
+        rotulo: "Estância Gonçalves (Pecuária Sustentável)",
+        subtitulo: "CNPJ 64.336.577/0001-51 · Mirante do Paranapanema/SP",
+        categoria: "rural",
+        tipoVinculo: "Sociedade Produtor Rural Ativa",
+        nivelCerteza: "Oficial RFB/JUCEMAT (100%)",
+        statusLgpd: "Público / RFB",
+        detalhes:
+          "Sociedade de produtor rural com foco em pecuária de corte e pastagens sustentáveis no Pontal do Paranapanema/SP, em parceria com Patrícia Ferrari Paulino Gonçalves.",
+        fontePrimaria: "JUCESP & Receita Federal do Brasil",
+        documentoReferencia: "CNPJ 64.336.577/0001-51",
+        x: centroX - 250,
+        y: centroY + 110,
+      });
+      listaArestas.push({
+        de: "titular",
+        para: "estancia_goncalves",
+        tipo: "Produtor Rural",
+        descricaoJuridica: "Inscrição Estadual e CNPJ rural adimplente perante a SEFAZ/SP e RFB",
+        cor: "#059669",
+      });
+    }
+
     if (ehLucas) {
       listaNos.push({
         id: "imprensa_udop",
@@ -976,7 +1085,7 @@ export function GrafoRelacionamento360({
         nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
         statusLgpd: "Público / RFB",
         detalhes:
-          "Citação executiva oficial na reportagem da PR Newswire (\x27Como a tecnologia tem ajudado a biorrefinaria Empresa Fictícia a gerenciar times em diferentes regiões\x27) e palestrante na sala de Tecnologia da Informação do Congresso UDOP.",
+          "Citação executiva oficial na reportagem da PR Newswire (\x27Como a tecnologia tem ajudado a biorrefinaria uisa a gerenciar times em diferentes regiões\x27) e palestrante na sala de Tecnologia da Informação do Congresso UDOP.",
         fontePrimaria: "PR Newswire & União Nacional da Bioenergia (UDOP)",
         documentoReferencia: "Reportagem PR Newswire de 28/06/2022",
         linkVerificacao:
@@ -1995,7 +2104,7 @@ export function GrafoRelacionamento360({
           { id: "judicial", label: "Judicial & CNDs (TJMT/TRT-23)" },
           { id: "bancario", label: "Bancos & BACEN Registrato" },
           { id: "societario", label: "Societário & JUCEMAT" },
-          { id: "profissional", label: "Carreira & Empresa Fictícia Executivo" },
+          { id: "profissional", label: "Carreira & uisa Executivo" },
           { id: "familia", label: "Família & Outorga (Art. 1.647 CC)" },
           { id: "ecossistema", label: "Casa Nova Imóveis (CRECI J 6949)" },
           { id: "redes", label: "Mídias Sociais & Imprensa" },

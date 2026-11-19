@@ -309,7 +309,7 @@ export class ConectorApisPublicasAvancadas {
     const alvos: Array<{ dominio: string; empresa: string; cnpj: string }> = [
       {
         dominio: "kytto.com.br",
-        empresa: "53.338.003 PATRICIA FICTICIA TESTE (Kytto Tecnologia)",
+        empresa: "53.338.003 PATRICIA FERRARI PAULINO GONÇALVES (Kytto Tecnologia)",
         cnpj: "53.338.003/0001-04",
       },
     ];
@@ -318,8 +318,8 @@ export class ConectorApisPublicasAvancadas {
       doc === "00000001830" ||
       doc === "00000000272" ||
       doc === "15009178000170" ||
-      nomeUpper.includes("RODRIGO FICTICIO TESTE") ||
-      nomeUpper.includes("LUCAS FICTÍCIO TESTE") ||
+      nomeUpper.includes("RODRIGO RIBEIRO GONÇALVES") ||
+      nomeUpper.includes("LUCAS DIAS DA SILVA") ||
       nomeUpper.includes("ITAMARATI") ||
       nomeUpper.includes("Casa Nova")
     ) {

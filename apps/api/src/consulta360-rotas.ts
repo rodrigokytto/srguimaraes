@@ -56,7 +56,7 @@ export function registrarConsulta360Rotas(app: FastifyInstance, servico: Servico
     "/api/consulta360/apis-publicas/avancadas",
     async (req: FastifyRequest<{ Querystring: { nome?: string; dominios?: string } }>, reply) => {
       try {
-        const nome = req.query.nome || "RODRIGO FICTICIO TESTE";
+        const nome = req.query.nome || "RODRIGO RIBEIRO GONÇALVES";
         const dominios = req.query.dominios
           ? req.query.dominios.split(",")
           : ["casanovaimoveistga.com.br", "kytto.com.br"];

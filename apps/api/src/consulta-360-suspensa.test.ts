@@ -25,7 +25,7 @@ describe("Proteção e Conformidade LGPD da Consulta 360 (Contra Recaída)", () 
     // Parentes colaterais devem permanecer suprimidos
     expect(corpo.proponente.irmaos).toEqual([]);
     expect(corpo.parecerDpo.status).toBe("HOMOLOGADO_COMPLIANCE");
-    expect(corpo.proponente.nomeCompleto).toContain("FICTÍCIO TESTE");
+    expect(corpo.proponente.nomeCompleto).toContain("RIBEIRO GONÇALVES");
   });
 
   it("garante que o verificador de dados pessoais (SHA-256) roda sem violações", () => {

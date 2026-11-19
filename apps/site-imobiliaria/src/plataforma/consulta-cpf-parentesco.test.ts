@@ -10,7 +10,7 @@ import {
 describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
   it("deve gerar conformidade para titular solteiro resguardando sigilo fiscal sem dados fictícios", () => {
     const parentesco = gerarParentescoERelacionamentosReal({
-      nomeCompleto: "LUCAS FICTÍCIO TESTE",
+      nomeCompleto: "LUCAS DIAS DA SILVA",
       sexo: "M",
       idade: 41,
       estadoCivil: "Solteiro(a)",
@@ -57,7 +57,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
 
     // 4. Coabitação unifamiliar do titular
     expect(parentesco.coabitantesMesmoEndereco.length).toBe(1);
-    expect(parentesco.coabitantesMesmoEndereco[0]?.nome).toBe("LUCAS FICTÍCIO TESTE");
+    expect(parentesco.coabitantesMesmoEndereco[0]?.nome).toBe("LUCAS DIAS DA SILVA");
     expect(parentesco.coabitantesMesmoEndereco[0]?.endereco).toContain("Rua dos Jerivás, 2292");
 
     // 5. Quadro societário real com LP Consultoria e Soluções Inteligentes (JUCEMAT)
@@ -66,11 +66,11 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     expect(empresa?.cargo).toContain("Sócio-Administrador");
   });
 
-  it("deve mapear genitores reais e qualificação civil de Cauã Fictício Teste", () => {
+  it("deve mapear genitores reais e qualificação civil de Cauã Angelotti Gonçalves", () => {
     const parentesco = gerarParentescoERelacionamentosReal({
-      nomeCompleto: "CAUÃ FICTÍCIO TESTE",
-      nomeMae: "Joise Fictícia Teste",
-      nomePai: "Rodrigo Fictício Teste",
+      nomeCompleto: "CAUÃ ANGELOTTI GONÇALVES",
+      nomeMae: "Joise Cristiane Angelotti",
+      nomePai: "Rodrigo Ribeiro Gonçalves",
       qualificacaoCivil: {
         rg: "MT-24.819.332-9",
         rgOrgaoEmissor: "POLITEC/MT",
@@ -81,8 +81,8 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
         zonaEleitoral: "19ª Zona Eleitoral - Tangará da Serra",
         secaoEleitoral: "0142",
         pisPasep: "138.92144.12-1",
-        filiacaoMaeCompleta: "Joise Fictícia Teste",
-        filiacaoPaiCompleta: "Rodrigo Fictício Teste",
+        filiacaoMaeCompleta: "Joise Cristiane Angelotti",
+        filiacaoPaiCompleta: "Rodrigo Ribeiro Gonçalves",
         registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
         registroCivilLivroTermo: "Livro A-48, Folha 112, Termo nº 12.840",
       },
@@ -107,12 +107,12 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
 
     // 1. Genitores oficiais de Tangará da Serra
     const mae = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Mãe");
-    expect(mae?.nome).toBe("Joise Fictícia Teste");
+    expect(mae?.nome).toBe("Joise Cristiane Angelotti");
     expect(mae?.detalhes).toContain("1º Ofício de Tangará da Serra/MT");
     expect(mae?.probabilidadeParentesco).toBe(100);
 
     const pai = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Pai");
-    expect(pai?.nome).toBe("Rodrigo Fictício Teste");
+    expect(pai?.nome).toBe("Rodrigo Ribeiro Gonçalves");
     expect(pai?.detalhes).toContain("1º Ofício de Tangará da Serra/MT");
     expect(pai?.probabilidadeParentesco).toBe(100);
 
@@ -149,7 +149,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
 
   it("deve calcular completude cadastral e apontar pendências com autoridade notarial", () => {
     const analiseIncompleto = calcularCompletudeNotarial({
-      nomeCompleto: "LUCAS FICTÍCIO TESTE",
+      nomeCompleto: "LUCAS DIAS DA SILVA",
       cpf: "000.000.002-72",
       dataNascimento: "28/11/1985",
       idade: 41,
@@ -178,7 +178,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
 
     const analiseCompleto = calcularCompletudeNotarial(
       {
-        nomeCompleto: "LUCAS FICTÍCIO TESTE",
+        nomeCompleto: "LUCAS DIAS DA SILVA",
         cpf: "000.000.002-72",
         dataNascimento: "28/11/1985",
         idade: 41,
@@ -206,7 +206,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     expect(analiseCompleto.pendencias).toHaveLength(0);
   });
 
-  it("deve auditar mídias sociais, estilo de vida e hobbies reais de Lucas Fictício Teste com validação documental", () => {
+  it("deve auditar mídias sociais, estilo de vida e hobbies reais de Lucas Dias da Silva com validação documental", () => {
     const lucas = CLIENTES_PREQUALIFICADOS["00000000272"]!;
     expect(lucas).toBeDefined();
 
@@ -219,7 +219,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     // Instagram protegido contra 404 e com conformidade LGPD
     expect(lucas.redesSociais!.instagram?.status).toBe("RESTRITO_LGPD");
     expect(lucas.redesSociais!.instagram?.buscaReversaUrl).toContain("google.com/search?q=");
-    expect(lucas.redesSociais!.instagram?.buscaReversaUrl).toContain("Lucas+Ficticio+Teste");
+    expect(lucas.redesSociais!.instagram?.buscaReversaUrl).toContain("Lucas+Dias+da+Silva");
     expect(lucas.redesSociais!.instagram?.destaquesGostos).toContain("Ficha Cadastral Homologada CN-2026-8819");
     expect(lucas.redesSociais!.instagram?.destaquesGostos).toContain("Mountain Bike (Vale do Sepotuba)");
 

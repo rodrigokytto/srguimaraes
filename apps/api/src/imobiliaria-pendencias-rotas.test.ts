@@ -69,7 +69,7 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
         imovelCodigo: "SB2080",
         imovelTitulo: "Sobrado no Jardim Buritis",
         tipoVistoria: "entrada",
-        locatarioNome: "Lucas Fictício Teste",
+        locatarioNome: "Lucas Dias da Silva",
         medidorEnergisaUc: "0991204-1",
         medidorEnergisaLeituraKwh: 22400,
         medidorSamaeHidrometro: "SAM-7740-TGA",

@@ -121,7 +121,10 @@ describe("Validadores e Algoritmos Módulo 11 da Receita Federal", () => {
   });
 
   it("deve calcular compatibilidade e similaridade entre nomes de filiação", () => {
-    const comp = compararNomesFiliacao("PATRICIA FICTICIA TESTE", "PATRICIA FICTICIA TESTE SILVA");
+    const comp = compararNomesFiliacao(
+      "PATRICIA FERRARI PAULINO GONÇALVES",
+      "PATRICIA FERRARI PAULINO GONÇALVES SILVA",
+    );
     expect(comp.compativel).toBe(true);
     expect(comp.similaridadePercentual).toBeGreaterThanOrEqual(70);
 

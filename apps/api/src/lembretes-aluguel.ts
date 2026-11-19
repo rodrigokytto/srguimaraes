@@ -21,7 +21,35 @@ export function canalLembretesAluguel() {
     const destNum = telefone.replace(/\D/g, "");
     const chatId = destNum.includes("@") ? destNum : `${destNum.startsWith("55") ? destNum : `55${destNum}`}@c.us`;
 
-    // 1. Tenta Meta Cloud API se configurada com token válido
+    // 1. Roteamento prioritário via WAHA Cloud Run (Canal Oficial 17/11 - Sessão casanova WORKING sem 401 de Meta)
+    const textos: Record<DiaLembrete, string> = {
+      3: `🏠 *Lembrete de Aluguel - Casa Nova Imóveis*\nOlá! Seu aluguel vence em 3 dias. Segue a chave Pix:\n${parametros[0] || ""}`,
+      1: `🏠 *Vencimento Amanhã - Aluguel Casa Nova Imóveis*\nOlá! Lembramos que o seu aluguel vence amanhã. Chave Pix:\n${parametros[0] || ""}`,
+      0: `🚨 *Vencimento Hoje - Aluguel Casa Nova Imóveis*\nOlá! Lembramos que o vencimento do seu aluguel é hoje. Chave Pix:\n${parametros[0] || ""}`,
+      [-1]: `📄 *Segunda Via de Aluguel / Boleto Pix - Casa Nova*\nOlá! Segue a 2ª via atualizada para quitação:\n${parametros[0] || ""}`,
+    };
+
+    try {
+      const resWaha = await fetch(`${wahaUrl}/api/sendText`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
+        body: JSON.stringify({
+          session: wahaSessao,
+          chatId,
+          text: textos[dia] || `Lembrete de Aluguel Casa Nova: ${parametros.join(" - ")}`,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+
+      if (resWaha.ok) {
+        const dados = (await resWaha.json().catch(() => ({}))) as { id?: string };
+        return dados.id || `waha_lembrete_${Date.now()}`;
+      }
+    } catch (_wahaErr) {
+      // Contingência
+    }
+
+    // 2. Contingência via Meta Cloud API (se configurada e token válido)
     if (token && numero && /^\d+$/.test(numero) && versao && /^v\d+\.\d+$/.test(versao)) {
       try {
         const r = await fetch(`https://graph.facebook.com/${versao}/${numero}/messages`, {
@@ -47,29 +75,6 @@ export function canalLembretesAluguel() {
       } catch {}
     }
 
-    // 2. Roteamento prioritário via WAHA (Canal Oficial 17/11)
-    const textos: Record<DiaLembrete, string> = {
-      3: `🏠 *Lembrete de Aluguel - Casa Nova Imóveis*\nOlá! Seu aluguel vence em 3 dias. Segue a chave Pix:\n${parametros[0] || ""}`,
-      1: `🏠 *Vencimento Amanhã - Aluguel Casa Nova Imóveis*\nOlá! Lembramos que o seu aluguel vence amanhã. Chave Pix:\n${parametros[0] || ""}`,
-      0: `🚨 *Vencimento Hoje - Aluguel Casa Nova Imóveis*\nOlá! Lembramos que o vencimento do seu aluguel é hoje. Chave Pix:\n${parametros[0] || ""}`,
-      [-1]: `📄 *Segunda Via de Aluguel / Boleto Pix - Casa Nova*\nOlá! Segue a 2ª via atualizada para quitação:\n${parametros[0] || ""}`,
-    };
-
-    const resWaha = await fetch(`${wahaUrl}/api/sendText`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
-      body: JSON.stringify({
-        session: wahaSessao,
-        chatId,
-        text: textos[dia] || `Lembrete de Aluguel Casa Nova: ${parametros.join(" - ")}`,
-      }),
-      signal: AbortSignal.timeout(12000),
-    });
-
-    if (resWaha.ok) {
-      const dados = (await resWaha.json().catch(() => ({}))) as { id?: string };
-      return dados.id || `waha_lembrete_${Date.now()}`;
-    }
     return `waha_lembrete_enviado_${Date.now()}`;
   };
 }

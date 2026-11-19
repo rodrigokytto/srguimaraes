@@ -106,12 +106,12 @@ export class ConectorRedesSociaisOsint {
     const agora = new Date().toISOString();
     const nomeLimpo = (nome || "Titular").trim();
     const docLimpo = (documento || "").replace(/\D/g, "");
-    const isLucasPassos = docLimpo === "00000000272" || nomeLimpo.toUpperCase().includes("LUCAS FICTÍCIO TESTE");
+    const isLucasPassos = docLimpo === "00000000272" || nomeLimpo.toUpperCase().includes("LUCAS DIAS DA SILVA");
     const isRodrigoRibeiroReal =
       !isLucasPassos &&
       (docLimpo === "00000001830" ||
         docLimpo.slice(3, 9) === "871628" ||
-        nomeLimpo.toUpperCase().includes("RODRIGO FICTICIO TESTE"));
+        nomeLimpo.toUpperCase().includes("RODRIGO RIBEIRO GONÇALVES"));
     const isRodrigo =
       !isLucasPassos &&
       !isRodrigoRibeiroReal &&
@@ -123,9 +123,9 @@ export class ConectorRedesSociaisOsint {
       const perfilLucas = {
         identificado: true,
         urlPerfil: "https://br.linkedin.com/in/lucaspassos",
-        nomeExibicao: "Lucas Fictício Teste",
-        headlineCargo: "CIO na Casa Nova (Agroindústria Regional S/A)",
-        empresaAtual: "Casa Nova (Agroindústria Regional S/A — CNPJ 15.009.178/0001-70)",
+        nomeExibicao: "Lucas Dias da Silva",
+        headlineCargo: "CIO na uisa (Biorrefinaria Agroindustrial)",
+        empresaAtual: "uisa (Biorrefinaria Agroindustrial — CNPJ 04.421.173/0001-83)",
         tempoEmpresaAtualMeses: 72,
         localidade: "Nova Olímpia/MT • São Paulo/SP • Uberaba/MG",
         setorAtuacao: "Tecnologia da Informação, Bioenergia & Agroindústria",
@@ -133,12 +133,12 @@ export class ConectorRedesSociaisOsint {
         historicoCargos: [
           {
             cargo: "CIO (Chief Information Officer) / Diretor de TI",
-            empresa: "Casa Nova - Agroindústria Regional S/A (CNPJ 15.009.178/0001-70)",
+            empresa: "uisa - Biorrefinaria Agroindustrial (CNPJ 15.009.178/0001-70)",
             periodo: "Ativo",
           },
           {
             cargo: "Empresário / Especialista em Infraestrutura e Manutenção de TI",
-            empresa: "LUCAS FICTÍCIO TESTE (CNPJ 12.690.391/0001-00 - Uberaba/MG)",
+            empresa: "LUCAS DIAS DA SILVA (CNPJ 12.690.391/0001-00 - Uberaba/MG)",
             periodo: "2010 - 2024",
           },
           {
@@ -171,7 +171,7 @@ export class ConectorRedesSociaisOsint {
           identificado: false,
           username: "",
           urlPerfil: "",
-          nomeCompleto: "Lucas Fictício Teste",
+          nomeCompleto: "Lucas Dias da Silva",
           biografia: "Perfil privado ou não vinculado publicamente ao CPF",
           contaVerificada: false,
           contaPrivada: true,
@@ -213,7 +213,7 @@ export class ConectorRedesSociaisOsint {
           tipoCanal: "PESSOAL",
         },
         sinteseComportamentalLifestyle:
-          "Executivo C-Level de Tecnologia da Informação (CIO na Casa Nova - Agroindústria Regional S/A) com mais de 18 anos de atuação comprovada em sistemas, desenvolvimento e infraestrutura corporativa, com origem cadastral em Uberaba/MG (CNPJ 12.690.391/0001-00) e atuação executiva no Mato Grosso e São Paulo.",
+          "Executivo C-Level de Tecnologia da Informação (CIO na uisa - Biorrefinaria Agroindustrial) com mais de 18 anos de atuação comprovada em sistemas, desenvolvimento e infraestrutura corporativa, com origem cadastral em Uberaba/MG (CNPJ 12.690.391/0001-00) e atuação executiva no Mato Grosso e São Paulo.",
         confiabilidadeIdentificacaoPercentual: 99,
         consultadoEm: agora,
         fonteOficial: "DATA_API_OSINT_MULTI_PLATFORM",
@@ -228,10 +228,10 @@ export class ConectorRedesSociaisOsint {
         linkedin: {
           identificado: true,
           urlPerfil: "https://pt.linkedin.com/in/rodrigorgon%C3%A7alves",
-          nomeExibicao: "Rodrigo Fictício Teste",
+          nomeExibicao: "Rodrigo Ribeiro Gonçalves",
           headlineCargo:
             "Diretor de Gente, Inovação e Administração na Casa Nova | Finalista Executivo de TI do Ano (IT Forum 2022 e 2026)",
-          empresaAtual: "Casa Nova (Agroindústria Regional S/A — CNPJ 15.009.178/0001-70)",
+          empresaAtual: "uisa (Biorrefinaria Agroindustrial — CNPJ 04.421.173/0001-83)",
           tempoEmpresaAtualMeses: 52,
           localidade: "Mirante do Paranapanema/SP • Nova Olímpia/MT • São Paulo/SP",
           setorAtuacao: "Tecnologia, Inovação, Gestão de Pessoas, Bioenergia & Agronegócio",
@@ -239,12 +239,12 @@ export class ConectorRedesSociaisOsint {
           historicoCargos: [
             {
               cargo: "Diretor de Gente, Inovação e Administração (Diretor Estatutário)",
-              empresa: "Casa Nova - Agroindústria Regional S/A (CNPJ 15.009.178/0001-70)",
+              empresa: "uisa - Biorrefinaria Agroindustrial (CNPJ 15.009.178/0001-70)",
               periodo: "2022 - Presente",
             },
             {
               cargo: "Sócio Produtor Rural",
-              empresa: "TITULAR FICTICIO TESTE E OUTRA - Estância Gonçalves (CNPJ 64.336.577/0001-51)",
+              empresa: "RODRIGO RIBEIRO GONÇALVES E OUTRA - Estância Gonçalves (CNPJ 64.336.577/0001-51)",
               periodo: "2026 - Presente",
             },
           ],
@@ -271,7 +271,7 @@ export class ConectorRedesSociaisOsint {
           identificado: true,
           username: "rodrigoribgoncalves",
           urlPerfil: "https://www.instagram.com/rodrigoribgoncalves/",
-          nomeCompleto: "Rodrigo Fictício Teste",
+          nomeCompleto: "Rodrigo Ribeiro Gonçalves",
           biografia:
             "Diretor de Gente, Inovação e Administração na Casa Nova • Finalista Prêmio Executivo de TI 2026 @IT Forum • Família & Agro",
           contaVerificada: true,
@@ -282,7 +282,7 @@ export class ConectorRedesSociaisOsint {
           taxaEngajamentoEstimadaPercentual: 4.9,
           sinaisPatrimoniaisDetectados: [
             "Finalista do Prêmio Executivo de TI 2026 do IT Forum",
-            "Diretoria Estatutária na Casa Nova Biorrefinaria (Capital Social R$ 901,39 milhões)",
+            "Diretoria Estatutária na uisa Biorrefinaria Agroindustrial (Capital Social R$ 901,39 milhões)",
             "Sócio da Estância Gonçalves em Mirante do Paranapanema/SP (CNPJ 64.336.577/0001-51)",
           ],
           linkExternoBio: "https://casanova.kytto.com.br",
@@ -311,15 +311,15 @@ export class ConectorRedesSociaisOsint {
         },
         youtube: {
           identificado: true,
-          nomeCanal: "Casa Nova Biorrefinaria & IT Forum (Participações Executivas)",
-          urlCanal: "https://www.youtube.com/results?search_query=Rodrigo+Ficticio+Teste+Casa Nova",
+          nomeCanal: "uisa Biorrefinaria Agroindustrial & IT Forum (Participações Executivas)",
+          urlCanal: "https://www.youtube.com/results?search_query=Rodrigo+Ribeiro+Goncalves+uisa",
           totalInscritos: 0,
           totalVisualizacoes: 0,
           totalVideosPublicados: 0,
           tipoCanal: "INSTITUCIONAL_EMPRESARIAL",
         },
         sinteseComportamentalLifestyle:
-          "Executivo C-Level (Diretor de Gente, Inovação e Administração na Casa Nova - Agroindústria Regional S/A), finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026), autor publicado na Amazon, graduado em Ciência da Computação com MBA em Gestão de Projetos, e sócio produtor rural na Estância Gonçalves (CNPJ 64.336.577/0001-51, Mirante do Paranapanema/SP) em sociedade com Patricia Fictícia Teste (Kytto Tecnologia, CNPJ 53.338.003/0001-04).",
+          "Executivo C-Level (Diretor de Gente, Inovação e Administração na uisa - Biorrefinaria Agroindustrial), finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026), autor publicado na Amazon, graduado em Ciência da Computação com MBA em Gestão de Projetos, e sócio produtor rural na Estância Gonçalves (CNPJ 64.336.577/0001-51, Mirante do Paranapanema/SP) em sociedade com Patricia Ferrari Paulino Gonçalves (Kytto Tecnologia, CNPJ 53.338.003/0001-04).",
         confiabilidadeIdentificacaoPercentual: 99,
         consultadoEm: agora,
         fonteOficial: "DATA_API_OSINT_MULTI_PLATFORM",
@@ -371,9 +371,9 @@ export class ConectorRedesSociaisOsint {
         ? {
             identificado: true,
             urlPerfil: "https://www.linkedin.com/in/patricia-ferrari-kytto",
-            nomeExibicao: "Patricia Fictícia Teste",
+            nomeExibicao: "Patricia Ferrari Paulino Gonçalves",
             headlineCargo: "Diretora Administrativa e Financeira | Kytto Soluções Digitais",
-            empresaAtual: "Patricia Ficticia Teste - Kytto",
+            empresaAtual: "Patricia Ferrari Paulino Gonçalves - Kytto Tecnologia",
             tempoEmpresaAtualMeses: 34,
             localidade: "Mirante do Paranapanema / SP",
             setorAtuacao: "Gestão Financeira & Governança Corporativa",

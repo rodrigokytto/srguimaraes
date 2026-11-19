@@ -76,10 +76,12 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
     let afinidade: AfinidadeMarcasEConsumo;
 
     // Caso de Titular do Ecossistema Kytto / Rodrigo Gonçalves
-    const isLucasPassos = docLimpo === "00000000272" || nomeLimpo.includes("LUCAS FICTÍCIO TESTE");
+    const isLucasPassos = docLimpo === "00000000272" || nomeLimpo.includes("LUCAS DIAS DA SILVA");
     const isRodrigoRibeiroReal =
       !isLucasPassos &&
-      (docLimpo === "00000001830" || docLimpo.slice(3, 9) === "871628" || nomeLimpo.includes("RODRIGO FICTICIO TESTE"));
+      (docLimpo === "00000001830" ||
+        docLimpo.slice(3, 9) === "871628" ||
+        nomeLimpo.includes("RODRIGO RIBEIRO GONÇALVES"));
     const isRodrigo =
       !isLucasPassos &&
       !isRodrigoRibeiroReal &&
@@ -107,7 +109,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
         ],
         patentesOuSoftwaresRegistradosInpi: [],
         resumoPerfilAcademico:
-          "Mais de 18 anos de experiência comprovada na área de Tecnologia da Informação em subsistemas de desenvolvimento, arquitetura de sistemas e infraestrutura corporativa, atuando como CIO na Casa Nova (Agroindústria Regional S/A).",
+          "Mais de 18 anos de experiência comprovada na área de Tecnologia da Informação em subsistemas de desenvolvimento, arquitetura de sistemas e infraestrutura corporativa, atuando como CIO na uisa (Biorrefinaria Agroindustrial).",
       };
 
       afinidade = {
@@ -133,7 +135,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
         afinidadeMarcasEConsumo: afinidade,
         sinteseComportamentalLifestyle:
           sinteseIa ||
-          "Perfil executivo C-Level (CIO na Casa Nova - Agroindústria Regional S/A) com foco em tecnologia, sistemas corporativos, infraestrutura e inovação no setor sucroenergético e agroindustrial. Nenhum registro restritivo ou filiação esportiva/clube público exposto nas bases abertas consultadas.",
+          "Perfil executivo C-Level (CIO na uisa - Biorrefinaria Agroindustrial) com foco em tecnologia, sistemas corporativos, infraestrutura e inovação no setor sucroenergético e agroindustrial. Nenhum registro restritivo ou filiação esportiva/clube público exposto nas bases abertas consultadas.",
         consultadoEm: agora,
         fonteOficial:
           "CBT / Marinha do Brasil DPC / Sisgcorp Exército / CNPq Lattes / Conselhos de Classe OAB-CREA-CRM-CRECI",
@@ -151,7 +153,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
         {
           nomeEntidade: "Estância Gonçalves — Pecuária e Agronegócio (CNPJ 64.336.577/0001-51)",
           tipo: "ASSOCIACAO_EMPRESARIAL",
-          cargoOuFuncao: "Sócio Produtor Rural (em sociedade com Patrícia Fictícia Teste)",
+          cargoOuFuncao: "Sócio Produtor Rural (em sociedade com Patrícia Ferrari Paulino Gonçalves)",
           anoIngresso: 2026,
           status: "ATIVO",
           cidadeUf: "Mirante do Paranapanema/SP",
@@ -180,7 +182,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
         ],
         patentesOuSoftwaresRegistradosInpi: ["Ecossistema Kytto Tecnologia & Plataforma Consulta 360 / Imob Fácil"],
         resumoPerfilAcademico:
-          "Executivo C-Level (Diretor de Gente, Inovação e Administração / Diretor Estatutário na Casa Nova - Agroindústria Regional S/A), Bacharel em Ciência da Computação com MBA em Gestão de Projetos, finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026) e produtor rural em Mirante do Paranapanema/SP.",
+          "Executivo C-Level (Diretor de Gente, Inovação e Administração / Diretor Estatutário na uisa - Biorrefinaria Agroindustrial), Bacharel em Ciência da Computação com MBA em Gestão de Projetos, finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026) e produtor rural em Mirante do Paranapanema/SP.",
       };
 
       afinidade = {
@@ -202,7 +204,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
 
       return {
         documentoConsultado: docLimpo,
-        nomeConsultado: "RODRIGO FICTICIO TESTE",
+        nomeConsultado: "RODRIGO RIBEIRO GONÇALVES",
         esportesHobbies: [],
         habilitacoesEspeciais: [],
         clubesEAssociacoes: clubes,
@@ -211,7 +213,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
         afinidadeMarcasEConsumo: afinidade,
         sinteseComportamentalLifestyle:
           sinteseIa ||
-          "Executivo de alto escalão (Diretor de Gente, Inovação e Administração na Casa Nova - Agroindústria Regional S/A, capital social R$ 901,39 milhões), finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026), graduado em Ciência da Computação com MBA em Gestão de Projetos e sócio produtor rural na Estância Gonçalves (CNPJ 64.336.577/0001-51, Mirante do Paranapanema/SP) em conjunto com Patrícia Fictícia Teste (Kytto Tecnologia, CNPJ 53.338.003/0001-04).",
+          "Executivo de alto escalão (Diretor de Gente, Inovação e Administração na uisa - Biorrefinaria Agroindustrial, capital social R$ 901,39 milhões), finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026), graduado em Ciência da Computação com MBA em Gestão de Projetos e sócio produtor rural na Estância Gonçalves (CNPJ 64.336.577/0001-51, Mirante do Paranapanema/SP) em conjunto com Patrícia Ferrari Paulino Gonçalves (Kytto Tecnologia, CNPJ 53.338.003/0001-04).",
         consultadoEm: agora,
         fonteOficial:
           "CBT / Marinha do Brasil DPC / Sisgcorp Exército / CNPq Lattes / Conselhos de Classe OAB-CREA-CRM-CRECI",

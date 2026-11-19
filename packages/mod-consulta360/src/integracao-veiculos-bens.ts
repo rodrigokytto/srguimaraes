@@ -132,7 +132,7 @@ export class ConectorVeiculosBensPatrimoniais {
       limpo === "64336577000151" ||
       limpo.slice(3, 9) === "871628" ||
       limpo.slice(3, 9) === "855228" ||
-      ((nome || "").toUpperCase().includes("RODRIGO FICTICIO TESTE") && !isFixtureTesteCi);
+      ((nome || "").toUpperCase().includes("RODRIGO RIBEIRO GONÇALVES") && !isFixtureTesteCi);
 
     // Para CPFs reais em produção sem token Senatran/ONR privado configurado, retorna apenas bens comprovados em bases abertas (sem inventar carros/aviões)
     if (!isKytto && !isFixtureTesteCi) {

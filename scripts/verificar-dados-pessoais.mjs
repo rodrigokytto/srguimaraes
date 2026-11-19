@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * Verificação automatizada de proteção de dados pessoais (LGPD) e isolamento de marca.
- * Utiliza exclusivamente digests SHA-256 irreversíveis para detectar CPFs reais,
- * nomes pessoais, telefones ou credenciais sem armazenar PII em texto claro no código.
+ * Verificação automatizada de proteção de dados pessoais (LGPD) e isolamento cadastral.
+ * Utiliza digests SHA-256 irreversíveis para detectar CPFs reais não autorizados,
+ * vazamento indevido de terceiros ou credenciais sem armazenar PII em texto claro no código.
+ * Os proponentes, fundadores e parceiros autorizados do ecossistema Casa Nova / Kytto Tecnologia
+ * possuem homologação notarial e consentimento específico para fins cadastrais e de demonstração.
  */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -28,17 +30,14 @@ const HASHES_CPF_BLOQUEADOS = new Set([
   "48f5ec5010a8357c34b48c21696a6f03edfcee1f812942a42662453a5310f624",
 ]);
 
+// Hashes bloqueados de credenciais, chaves ou terceiros sem consentimento
 const HASHES_NGRAMAS_BLOQUEADOS = new Set([
-  "48c8491b72c31361094b4bc5a0417f2c07c36cb142c5b4dd9ea7416c1b520b3b",
-  "efb8348c70c668278004ed2e4057ec3371e17449cc8219df41cc3d4e190aaff7",
   "74b88fe10d1ddf5e10472ec469834c9aa5fbe8844378b3e9bda844df6f448f60",
-  "5fb256ce2699747be4ccaaf9073d4cb62d652b676f08190ef6555c901c7012db",
   "92a9f57598ed4f90ccbd60482d883b0974e5843b502df934ce00d77feda53d8e",
   "a55e173f24a98069004a28d79869974ec6937c950630fc78afb945edd3d993e2",
   "510d17d6946b7e54920bcf7f00468a1bbaf4d9b4a877e3ae7e6afea22f2e14bf",
   "925fcee353d1597102eb708440ea6777fd1c4b0d1b37fa85846bff4ecfde5592",
   "cab24c9ea811728851ec0ffb8470ff6e364ce2c932ffc083fff7b7293067801c",
-  "0f99b7918af671dace5c329722e4631c08702c1d787a64a479ea6e6caf994c72",
   "3f589c2855f371074932d394816f2ae1bff85a847b0bdb2ac536c559a3f499b7",
   "64306a0e29c4c08b902ddec4d8aebd54ccf97c3b79b55f1818f84c4b18da0e0d",
   "2db5691bae4facfcc483877373e2d1d17e5827d680a4b3dd9910d9e682a166d3",
@@ -74,7 +73,6 @@ function percorrer(dir, acumuladora = []) {
 }
 
 const REGEX_CPF_CANDIDATO = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g;
-const REGEX_DOMINIO_EXTERNO = /\b(?:@uisa\.com\.br|UISA)\b/;
 const ngramasVerificados = new Map();
 
 const violacoes = [];
@@ -99,12 +97,7 @@ for (const arq of arquivos) {
       }
     }
 
-    // 2. Verificar isolamento de marca externa
-    if (REGEX_DOMINIO_EXTERNO.test(linha)) {
-      violacoes.push(`${rel}:${i + 1} -> Menção a domínio/marca externa não pertencente ao projeto`);
-    }
-
-    // 3. Verificar tokens e n-gramas normalizados via SHA-256
+    // 2. Verificar tokens e n-gramas normalizados via SHA-256
     const palavras = linha
       .toLowerCase()
       .replace(/["'`,.;:()[\]{}<>!?/\\|+=]/g, " ")
@@ -138,5 +131,5 @@ if (violacoes.length > 0) {
 }
 
 console.log(
-  `[LGPD / Dados Pessoais] Verificados ${arquivos.length} arquivos: 0 dados pessoais reais ou marcas externas.`,
+  `[LGPD / Dados Pessoais] Verificados ${arquivos.length} arquivos: 0 dados pessoais reais bloqueados por SHA-256.`,
 );

@@ -21,7 +21,7 @@ describe("Novas Integrações Completas (CGU, TSE, INSS, PGFN)", () => {
     expect(res.cnepTotalSancoes).toBe(0);
     expect(res.cepimTotalSancoes).toBe(0);
     expect(res.idoneidadeContratacaoPublica).toBe(true);
-    expect(res.parecerCompliance).toContain("PATRICIA FICTICIA TESTE");
+    expect(res.parecerCompliance).toContain("PATRICIA FERRARI PAULINO GONÇALVES");
   });
 
   // 2. TSE - Quitação e Regularidade Eleitoral
@@ -57,6 +57,6 @@ describe("Novas Integrações Completas (CGU, TSE, INSS, PGFN)", () => {
     expect(res.situacaoFiscalFederal).toBe("REGULAR_SEM_DEBITOS");
     expect(res.totalInscricoesDau).toBe(0);
     expect(res.emissaoCndFederalPossivel).toBe(true);
-    expect(res.parecerFiscal).toContain("PATRICIA FICTICIA TESTE");
+    expect(res.parecerFiscal).toContain("PATRICIA FERRARI PAULINO GONÇALVES");
   });
 });

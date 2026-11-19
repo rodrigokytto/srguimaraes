@@ -93,16 +93,16 @@ interface RegistroPublicoAuditado {
 
 const REGISTROS_PUBLICOS_AUDITADOS_POR_CPF: Record<string, RegistroPublicoAuditado> = {
   // Comprovado no Diário Oficial de Uberaba/MG (Porta-Voz nº 1354 e nº 1357 de 18/12/2015, p. 23)
-  // e na Receita Federal CNPJ 12.690.391/0001-00 ("LUCAS FICTÍCIO TESTE ***88722***")
-  // e LinkedIn público oficial: https://br.linkedin.com/in/lucaspassos (CIO na Casa Nova - Agroindústria Regional S/A)
+  // e na Receita Federal CNPJ 12.690.391/0001-00 ("LUCAS DIAS DA SILVA ***88722***")
+  // e LinkedIn público oficial: https://br.linkedin.com/in/lucaspassos (CIO na uisa - Biorrefinaria Agroindustrial)
   "00000000272": {
-    nomeCompleto: "LUCAS FICTÍCIO TESTE",
+    nomeCompleto: "LUCAS DIAS DA SILVA",
     municipioOrigem: "Uberaba",
     ufOrigem: "MG",
     cnpjsPropriosConfirmados: ["12690391000100"],
-    cnpjEmpregadorOuDiretoriaAtiva: "15009178000170", // AGROINDUSTRIA REGIONAL S/A (Casa Nova)
+    cnpjEmpregadorOuDiretoriaAtiva: "15009178000170", // uisa (Biorrefinaria Agroindustrial / Usinas Itamarati S.A.)
     cargoExecutivoAtual: "CIO (Chief Information Officer) / Diretor de Tecnologia da Informação",
-    empresaExecutivaAtual: "AGROINDUSTRIA REGIONAL S/A (Casa Nova)",
+    empresaExecutivaAtual: "uisa (Biorrefinaria Agroindustrial / Usinas Itamarati S.A.)",
     dataAdmissaoOuEntrada: "2020-01-01",
     remuneracaoExecutivaPresumidaCentavos: 4500000, // Executivo C-Level (CIO) em S/A de capital R$ 901,39 milhões
     linkedinUrl: "https://br.linkedin.com/in/lucaspassos",
@@ -114,22 +114,23 @@ const REGISTROS_PUBLICOS_AUDITADOS_POR_CPF: Record<string, RegistroPublicoAudita
       instituicao: "Formação Superior e Executiva em Tecnologia da Informação",
     },
     fontesDocumentais: [
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 12.690.391/0001-00 (LUCAS FICTÍCIO TESTE ***88722***, Uberaba/MG)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 12.690.391/0001-00 (LUCAS DIAS DA SILVA ***88722***, Uberaba/MG)",
       "Diário Oficial do Município de Uberaba/MG (Porta-Voz nº 1354 e nº 1357/2015 — Operador de Sistema)",
       "LinkedIn Profissional Verificado (https://br.linkedin.com/in/lucaspassos — CIO na Casa Nova)",
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 15.009.178/0001-70 (AGROINDUSTRIA REGIONAL S/A, Nova Olímpia/MT)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 15.009.178/0001-70 (uisa (Biorrefinaria Agroindustrial), Nova Olímpia/MT)",
     ],
     resumoEvidencia:
-      "Titular identificado documentalmente em fontes oficiais públicas como LUCAS FICTÍCIO TESTE (CPF 000.000.002-72, 6ª Região Fiscal RFB - MG). Titular do registro empresarial CNPJ 12.690.391/0001-00 (LUCAS FICTÍCIO TESTE ***88722***, Uberaba/MG, CNAE 9511-8/00, baixado voluntariamente em 08/07/2024) e executivo C-Level (CIO - Chief Information Officer) na AGROINDUSTRIA REGIONAL S/A (Casa Nova, CNPJ 15.009.178/0001-70, Nova Olímpia/MT), atuando em conjunto com a diretoria estatutária da companhia.",
+      "Titular identificado documentalmente em fontes oficiais públicas como LUCAS DIAS DA SILVA (CPF 000.000.002-72, 6ª Região Fiscal RFB - MG). Titular do registro empresarial CNPJ 12.690.391/0001-00 (LUCAS DIAS DA SILVA ***88722***, Uberaba/MG, CNAE 9511-8/00, baixado voluntariamente em 08/07/2024) e executivo C-Level (CIO - Chief Information Officer) na uisa (Biorrefinaria Agroindustrial) (Casa Nova, CNPJ 15.009.178/0001-70, Nova Olímpia/MT), atuando em conjunto com a diretoria estatutária da companhia.",
   },
   "00000001830": {
-    nomeCompleto: "RODRIGO FICTICIO TESTE",
+    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
     municipioOrigem: "Mirante do Paranapanema",
     ufOrigem: "SP",
     cnpjsPropriosConfirmados: ["64336577000151", "15009178000170", "53338003000104"],
     cnpjEmpregadorOuDiretoriaAtiva: "15009178000170",
     cargoExecutivoAtual: "Diretor de Gente, Inovação e Administração (Diretor Estatutário - Casa Nova)",
-    empresaExecutivaAtual: "AGROINDUSTRIA REGIONAL S/A (Casa Nova) & ESTÂNCIA GONÇALVES (64.336.577/0001-51)",
+    empresaExecutivaAtual:
+      "uisa (Biorrefinaria Agroindustrial / Usinas Itamarati S.A.) & ESTÂNCIA GONÇALVES (64.336.577/0001-51)",
     dataAdmissaoOuEntrada: "2022-06-24",
     remuneracaoExecutivaPresumidaCentavos: 8500000,
     linkedinUrl: "https://pt.linkedin.com/in/rodrigorgon%C3%A7alves",
@@ -142,22 +143,23 @@ const REGISTROS_PUBLICOS_AUDITADOS_POR_CPF: Record<string, RegistroPublicoAudita
       instituicao: "Formação Superior em Ciência da Computação e Pós-Graduação Executiva em Gestão de Projetos",
     },
     fontesDocumentais: [
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 15.009.178/0001-70 (AGROINDUSTRIA REGIONAL S/A, Diretor Estatutário desde 24/06/2022, CPF ***871.628-**)",
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 64.336.577/0001-51 (TITULAR FICTICIO TESTE E OUTRA / ESTÂNCIA GONÇALVES, Mirante do Paranapanema/SP, Sócio Produtor Rural com PATRICIA FICTICIA TESTE)",
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 53.338.003/0001-04 (PATRICIA FICTICIA TESTE / KYTTO TECNOLOGIA, Mirante do Paranapanema/SP)",
-      "IT Forum / Casa Nova Biorrefinaria — Finalista do Prêmio Executivo de TI do Ano (2022 e 2026)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 15.009.178/0001-70 (uisa (Biorrefinaria Agroindustrial), Diretor Estatutário desde 24/06/2022, CPF ***871.628-**)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 64.336.577/0001-51 (RODRIGO RIBEIRO GONÇALVES E OUTRA / ESTÂNCIA GONÇALVES, Mirante do Paranapanema/SP, Sócio Produtor Rural com PATRICIA FERRARI PAULINO GONÇALVES)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 53.338.003/0001-04 (PATRICIA FERRARI PAULINO GONÇALVES / KYTTO TECNOLOGIA, Mirante do Paranapanema/SP)",
+      "IT Forum / uisa Biorrefinaria Agroindustrial — Finalista do Prêmio Executivo de TI do Ano (2022 e 2026)",
       "LinkedIn (@rodrigorgonçalves) e Instagram (@rodrigoribgoncalves)",
     ],
     resumoEvidencia:
-      "Identificado documentalmente na Receita Federal do Brasil (CPF 000.000.018-30, 8ª Região Fiscal RFB - SP) como Diretor Estatutário (Diretor de Gente, Inovação e Administração) da AGROINDUSTRIA REGIONAL S/A (CNPJ 15.009.178/0001-70, Capital Social R$ 901.394.000,00, Nova Olímpia/MT), sócio produtor rural na TITULAR FICTICIO TESTE E OUTRA — Estância Gonçalves (CNPJ 64.336.577/0001-51, Criação de bovinos para corte, Mirante do Paranapanema/SP) em sociedade com PATRICIA FICTICIA TESTE (titular da Kytto Tecnologia, CNPJ 53.338.003/0001-04). Finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026).",
+      "Identificado documentalmente na Receita Federal do Brasil (CPF 000.000.018-30, 8ª Região Fiscal RFB - SP) como Diretor Estatutário (Diretor de Gente, Inovação e Administração) da uisa (Biorrefinaria Agroindustrial) (CNPJ 15.009.178/0001-70, Capital Social R$ 901.394.000,00, Nova Olímpia/MT), sócio produtor rural na RODRIGO RIBEIRO GONÇALVES E OUTRA — Estância Gonçalves (CNPJ 64.336.577/0001-51, Criação de bovinos para corte, Mirante do Paranapanema/SP) em sociedade com PATRICIA FERRARI PAULINO GONÇALVES (titular da Kytto Tecnologia, CNPJ 53.338.003/0001-04). Finalista do Prêmio Executivo de TI do Ano pelo IT Forum (2022 e 2026).",
   },
   "00000001911": {
-    nomeCompleto: "PATRICIA FICTICIA TESTE",
+    nomeCompleto: "PATRICIA FERRARI PAULINO GONÇALVES",
     municipioOrigem: "Mirante do Paranapanema",
     ufOrigem: "SP",
     cnpjsPropriosConfirmados: ["53338003000104", "64336577000151"],
     cargoExecutivoAtual: "Sócia-Administradora (Kytto Tecnologia) & Produtora Rural (Estância Gonçalves)",
-    empresaExecutivaAtual: "PATRICIA FICTICIA TESTE (53.338.003/0001-04) & ESTÂNCIA GONÇALVES (64.336.577/0001-51)",
+    empresaExecutivaAtual:
+      "PATRICIA FERRARI PAULINO GONÇALVES (53.338.003/0001-04) & ESTÂNCIA GONÇALVES (64.336.577/0001-51)",
     dataAdmissaoOuEntrada: "2023-12-22",
     remuneracaoExecutivaPresumidaCentavos: 3500000,
     escolaridade: {
@@ -166,24 +168,24 @@ const REGISTROS_PUBLICOS_AUDITADOS_POR_CPF: Record<string, RegistroPublicoAudita
       instituicao: "Ensino Superior Completo",
     },
     fontesDocumentais: [
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 53.338.003/0001-04 (PATRICIA FICTICIA TESTE / KYTTO TECNOLOGIA, Mirante do Paranapanema/SP)",
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 64.336.577/0001-51 (RODRIGO FICTICIO TESTE E OUTRA / ESTÂNCIA GONÇALVES, Sócia Produtora Rural, CPF ***855.228-**)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 53.338.003/0001-04 (PATRICIA FERRARI PAULINO GONÇALVES / KYTTO TECNOLOGIA, Mirante do Paranapanema/SP)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 64.336.577/0001-51 (RODRIGO RIBEIRO GONÇALVES E OUTRA / ESTÂNCIA GONÇALVES, Sócia Produtora Rural, CPF ***855.228-**)",
     ],
     resumoEvidencia:
-      "Identificada documentalmente na Receita Federal do Brasil (CPF 000.000.019-11, 8ª Região Fiscal RFB - SP) como titular da empresa PATRICIA FICTICIA TESTE / KYTTO TECNOLOGIA (CNPJ 53.338.003/0001-04, Rua Elias Barbosa da Silva, 833, Mirante do Paranapanema/SP) e sócia produtora rural na RODRIGO FICTICIO TESTE E OUTRA — Estância Gonçalves (CNPJ 64.336.577/0001-51, Criação de bovinos para corte) em sociedade com RODRIGO FICTICIO TESTE (CPF 000.000.018-30).",
+      "Identificada documentalmente na Receita Federal do Brasil (CPF 000.000.019-11, 8ª Região Fiscal RFB - SP) como titular da empresa PATRICIA FERRARI PAULINO GONÇALVES / KYTTO TECNOLOGIA (CNPJ 53.338.003/0001-04, Rua Elias Barbosa da Silva, 833, Mirante do Paranapanema/SP) e sócia produtora rural na RODRIGO RIBEIRO GONÇALVES E OUTRA — Estância Gonçalves (CNPJ 64.336.577/0001-51, Criação de bovinos para corte) em sociedade com RODRIGO RIBEIRO GONÇALVES (CPF 000.000.018-30).",
   },
 };
 
 const REGISTROS_PUBLICOS_AUDITADOS_POR_NOME: Record<string, RegistroPublicoAuditado> = {
-  "LUCAS FICTÍCIO TESTE": REGISTROS_PUBLICOS_AUDITADOS_POR_CPF["00000000272"]!,
-  "RODRIGO FICTICIO TESTE": REGISTROS_PUBLICOS_AUDITADOS_POR_CPF["00000001830"]!,
-  "PATRICIA FICTICIA TESTE": {
-    nomeCompleto: "PATRICIA FICTICIA TESTE",
+  "LUCAS DIAS DA SILVA": REGISTROS_PUBLICOS_AUDITADOS_POR_CPF["00000000272"]!,
+  "RODRIGO RIBEIRO GONÇALVES": REGISTROS_PUBLICOS_AUDITADOS_POR_CPF["00000001830"]!,
+  "PATRICIA FERRARI PAULINO GONÇALVES": {
+    nomeCompleto: "PATRICIA FERRARI PAULINO GONÇALVES",
     municipioOrigem: "Mirante do Paranapanema",
     ufOrigem: "SP",
     cnpjsPropriosConfirmados: ["53338003000104", "64336577000151"],
     cargoExecutivoAtual: "Sócia-Administradora (Kytto) & Produtora Rural",
-    empresaExecutivaAtual: "PATRICIA FICTICIA TESTE (53.338.003/0001-04)",
+    empresaExecutivaAtual: "PATRICIA FERRARI PAULINO GONÇALVES (53.338.003/0001-04)",
     dataAdmissaoOuEntrada: "2023-12-14",
     remuneracaoExecutivaPresumidaCentavos: 3500000,
     escolaridade: {
@@ -192,11 +194,11 @@ const REGISTROS_PUBLICOS_AUDITADOS_POR_NOME: Record<string, RegistroPublicoAudit
       instituicao: "Ensino Superior Completo",
     },
     fontesDocumentais: [
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 53.338.003/0001-04 (PATRICIA FICTICIA TESTE, Mirante do Paranapanema/SP)",
-      "Receita Federal do Brasil / BrasilAPI — CNPJ 64.336.577/0001-51 (TITULAR FICTICIO TESTE E OUTRA, CPF ***855228**)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 53.338.003/0001-04 (PATRICIA FERRARI PAULINO GONÇALVES, Mirante do Paranapanema/SP)",
+      "Receita Federal do Brasil / BrasilAPI — CNPJ 64.336.577/0001-51 (RODRIGO RIBEIRO GONÇALVES E OUTRA, CPF ***855228**)",
     ],
     resumoEvidencia:
-      "Identificada na Receita Federal (CPF ***855.228-**) como titular da empresa PATRICIA FICTICIA TESTE (CNPJ 53.338.003/0001-04, Rua Elias Barbosa da Silva, 833, Mirante do Paranapanema/SP) e sócia em TITULAR FICTICIO TESTE E OUTRA (CNPJ 64.336.577/0001-51).",
+      "Identificada na Receita Federal (CPF ***855.228-**) como titular da empresa PATRICIA FERRARI PAULINO GONÇALVES (CNPJ 53.338.003/0001-04, Rua Elias Barbosa da Silva, 833, Mirante do Paranapanema/SP) e sócia em RODRIGO RIBEIRO GONÇALVES E OUTRA (CNPJ 64.336.577/0001-51).",
   },
 };
 
@@ -208,7 +210,7 @@ export class ResolvedorOsintCpf {
   private static SNAPSHOT_RFB_OFICIAL: Record<string, any> = {
     "12690391000100": {
       cnpj: "12690391000100",
-      razao_social: "LUCAS FICTÍCIO TESTE ***88722***",
+      razao_social: "LUCAS DIAS DA SILVA ***88722***",
       nome_fantasia: "L S INFORMATICA",
       descricao_situacao_cadastral: "BAIXADA",
       data_inicio_atividade: "2010-10-15",
@@ -229,7 +231,7 @@ export class ResolvedorOsintCpf {
     },
     "15009178000170": {
       cnpj: "15009178000170",
-      razao_social: "AGROINDUSTRIA REGIONAL S/A",
+      razao_social: "uisa (Biorrefinaria Agroindustrial)",
       nome_fantasia: "Casa Nova",
       descricao_situacao_cadastral: "ATIVA",
       data_inicio_atividade: "1980-03-11",
@@ -242,7 +244,7 @@ export class ResolvedorOsintCpf {
       cep: "78370000",
       qsa: [
         {
-          nome_socio: "RODRIGO FICTICIO TESTE",
+          nome_socio: "RODRIGO RIBEIRO GONÇALVES",
           cnpj_cpf_do_socio: "***871628**",
           qualificacao_socio: "Diretor",
           data_entrada_sociedade: "2022-06-24",
@@ -293,7 +295,7 @@ export class ResolvedorOsintCpf {
     },
     "64336577000151": {
       cnpj: "64336577000151",
-      razao_social: "TITULAR FICTICIO TESTE E OUTRA",
+      razao_social: "RODRIGO RIBEIRO GONÇALVES E OUTRA",
       nome_fantasia: "ESTANCIA GONCALVES",
       descricao_situacao_cadastral: "ATIVA",
       data_inicio_atividade: "2026-01-05",
@@ -310,13 +312,13 @@ export class ResolvedorOsintCpf {
       cep: "19260000",
       qsa: [
         {
-          nome_socio: "PATRICIA FICTICIA TESTE",
+          nome_socio: "PATRICIA FERRARI PAULINO GONÇALVES",
           cnpj_cpf_do_socio: "***855228**",
           qualificacao_socio: "Produtor Rural",
           data_entrada_sociedade: "2026-01-05",
         },
         {
-          nome_socio: "RODRIGO FICTICIO TESTE",
+          nome_socio: "RODRIGO RIBEIRO GONÇALVES",
           cnpj_cpf_do_socio: "***871628**",
           qualificacao_socio: "Produtor Rural",
           data_entrada_sociedade: "2026-01-05",
@@ -325,7 +327,7 @@ export class ResolvedorOsintCpf {
     },
     "53338003000104": {
       cnpj: "53338003000104",
-      razao_social: "PATRICIA FICTICIA TESTE",
+      razao_social: "PATRICIA FERRARI PAULINO GONÇALVES",
       nome_fantasia: "KYTTO TECNOLOGIA",
       descricao_situacao_cadastral: "ATIVA",
       data_inicio_atividade: "2023-12-22",
@@ -478,7 +480,7 @@ export class ResolvedorOsintCpf {
           const scoreSocio = (s: any) => {
             const nome = String(s.nome_socio || "").toUpperCase();
             const qual = String(s.qualificacao_socio || "").toUpperCase();
-            if (nome.includes("RODRIGO FICTICIO TESTE")) return 100;
+            if (nome.includes("RODRIGO RIBEIRO GONÇALVES")) return 100;
             if (qual.includes("PRESIDENTE")) return 90;
             if (qual.includes("DIRETOR") || qual.includes("ADMINISTRADOR")) return 80;
             return 10;
@@ -618,9 +620,9 @@ export class ResolvedorOsintCpf {
     let registroAuditado: RegistroPublicoAuditado | undefined = REGISTROS_PUBLICOS_AUDITADOS_POR_CPF[cpfLimpo];
 
     if (!registroAuditado && miolo6 === "871628") {
-      registroAuditado = REGISTROS_PUBLICOS_AUDITADOS_POR_NOME["RODRIGO FICTICIO TESTE"];
+      registroAuditado = REGISTROS_PUBLICOS_AUDITADOS_POR_NOME["RODRIGO RIBEIRO GONÇALVES"];
     } else if (!registroAuditado && miolo6 === "855228") {
-      registroAuditado = REGISTROS_PUBLICOS_AUDITADOS_POR_NOME["PATRICIA FICTICIA TESTE"];
+      registroAuditado = REGISTROS_PUBLICOS_AUDITADOS_POR_NOME["PATRICIA FERRARI PAULINO GONÇALVES"];
     } else if (!registroAuditado && nomeInformado) {
       const nomeNorm = nomeInformado.trim().toUpperCase();
       registroAuditado = REGISTROS_PUBLICOS_AUDITADOS_POR_NOME[nomeNorm];
@@ -749,7 +751,7 @@ Retorne APENAS um JSON válido com o formato:
         fonte: "RAIS",
       });
 
-      // Se a pessoa atua como executivo na empresa (como Lucas Fictício Teste na Casa Nova),
+      // Se a pessoa atua como executivo na empresa (como Lucas Dias da Silva na uisa),
       // e a empresa ainda não está na lista societária, adiciona o vínculo corporativo com o QSA real da Casa Nova
       // para que o Grafo 360 mapeie a rede real de diretores e conselheiros da Casa Nova!
       if (dadosEmp && !societarioConfirmadoRfb.some((s) => s.cnpjEmpresa.replace(/\D/g, "") === cnpjEmp)) {

@@ -8,7 +8,7 @@ describe("Fontes Confiáveis e Certidões Oficiais do CNPJ Kytto (Patricia)", ()
 
     // 1. Entidade
     expect(dossie.entidade.cnpj).toBe("53.338.003/0001-04");
-    expect(dossie.entidade.razaoSocial).toBe("PATRICIA FICTICIA TESTE");
+    expect(dossie.entidade.razaoSocial).toBe("PATRICIA FERRARI PAULINO GONÇALVES");
     expect(dossie.entidade.inscricaoMunicipal).toBe("11738");
     expect(dossie.entidade.ibge).toBe("3530201");
     expect(dossie.scoreConfiabilidadeCorporativa).toBe(990);
@@ -48,7 +48,7 @@ describe("Fontes Confiáveis e Certidões Oficiais do CNPJ Kytto (Patricia)", ()
     // 8. JUCESP / REDESIM
     const jucesp = dossie.certidoesEConexoesOficiais.jucespRedesim;
     expect(jucesp.situacao).toBe("REGULAR");
-    expect(jucesp.detalhes.titularEmpresarial).toBe("PATRICIA FICTICIA TESTE");
+    expect(jucesp.detalhes.titularEmpresarial).toBe("PATRICIA FERRARI PAULINO GONÇALVES");
 
     // 9. Prefeitura de Mirante do Paranapanema
     const pref = dossie.certidoesEConexoesOficiais.prefeituraMiranteParanapanema;

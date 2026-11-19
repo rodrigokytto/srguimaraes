@@ -33,7 +33,7 @@ describe("GerenciadorCarteiraDigital - Opções 1, 2 e 3 (Cartões, PIX e Carga 
     it("deve cadastrar um cartão de crédito com validação estrita e tokenização segura", async () => {
       const res = await wallet.cadastrarCartao({
         numeroCartao: "4532 0151 1283 0366",
-        nomeTitular: "PATRICIA FICTICIA TESTE",
+        nomeTitular: "PATRICIA FERRARI PAULINO GONÇALVES",
         mesExpiracao: 12,
         anoExpiracao: 2030,
         cvv: "123",
@@ -47,7 +47,7 @@ describe("GerenciadorCarteiraDigital - Opções 1, 2 e 3 (Cartões, PIX e Carga 
       expect(res.cartao.primeiros6Digitos).toBe("453201");
       expect(res.cartao.tokenSeguro).toMatch(/^tok_live_/);
       expect(res.cartao.padrao).toBe(true);
-      expect(res.cartao.nomeTitular).toBe("PATRICIA FICTICIA TESTE");
+      expect(res.cartao.nomeTitular).toBe("PATRICIA FERRARI PAULINO GONÇALVES");
     });
 
     it("deve rejeitar cartão com data de validade expirada", async () => {
@@ -65,7 +65,7 @@ describe("GerenciadorCarteiraDigital - Opções 1, 2 e 3 (Cartões, PIX e Carga 
     it("deve permitir alternar o cartão padrão e listar cartões", async () => {
       const res2 = await wallet.cadastrarCartao({
         numeroCartao: "5425233430109903",
-        nomeTitular: "RODRIGO FICTICIO TESTE",
+        nomeTitular: "RODRIGO RIBEIRO GONÇALVES",
         mesExpiracao: 11,
         anoExpiracao: 2029,
         cvv: "456",

@@ -50,7 +50,7 @@ describe("Servidor Fastify - Endpoints de Carteira Digital, HTML e Novas Integra
       url: "/api/v1/carteira/cartoes",
       payload: {
         numeroCartao: "4532 0151 1283 0366",
-        nomeTitular: "PATRICIA FICTICIA TESTE",
+        nomeTitular: "PATRICIA FERRARI PAULINO GONÇALVES",
         mesExpiracao: 12,
         anoExpiracao: 2030,
         cvv: "123",

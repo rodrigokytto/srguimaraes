@@ -5,7 +5,7 @@ describe("Conector Pericial de Bureaus de Crédito (Serasa, SPC, Boa Vista, Quod
   const conector = new ConectorBureausCredito();
 
   it("deve consultar bureaus de crédito para CNPJ oficial Kytto com idoneidade total", async () => {
-    const res = await conector.consultarBureaus("53338003000104", "PJ", "PATRICIA FICTICIA TESTE");
+    const res = await conector.consultarBureaus("53338003000104", "PJ", "PATRICIA FERRARI PAULINO GONÇALVES");
 
     expect(res.documentoConsultado).toBe("53338003000104");
     expect(res.tipoPessoa).toBe("PJ");

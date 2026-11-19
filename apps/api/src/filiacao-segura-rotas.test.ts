@@ -24,7 +24,7 @@ describe("Busca e Validação Segura de Filiação (Fontes Seguras & Registro No
   it("deve validar e homologar a filiação com hash SHA-256 e proveniência documental", () => {
     const reg = salvarValidacaoFiliacaoSegura({
       cpf: "00000000191",
-      nomeTitular: "RODRIGO FICTÍCIO TESTE",
+      nomeTitular: "RODRIGO RIBEIRO GONÇALVES",
       nomeMae: "NOME REAL DA MAE AUDITADA",
       nomePai: "NOME REAL DO PAI AUDITADO",
       fonteSegura: "CERTIDAO_NASCIMENTO_LIVRO_A",
@@ -87,7 +87,7 @@ describe("Busca e Validação Segura de Filiação (Fontes Seguras & Registro No
       headers: { authorization: "Bearer token-corban-valido" },
       payload: {
         cpf: "00000000272",
-        nomeTitular: "Lucas Fictício Teste",
+        nomeTitular: "Lucas Dias da Silva",
         nomeMae: "Aparecida dos Passos Silva",
         nomePai: "Marcos Silva",
         paiDeclarado: true,

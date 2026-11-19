@@ -161,7 +161,7 @@ export async function registrarConsultaCpf360Rotas(
       const isRodrigo = limpo === "00000000191" || nome?.toLowerCase().includes("rodrigo");
       const dadosTitular = isRodrigo
         ? {
-            nomeCompleto: "RODRIGO FICTÍCIO TESTE",
+            nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
             dataNascimento: "14/05/1982",
             idade: 44,
             sexo: "M",
@@ -195,7 +195,7 @@ export async function registrarConsultaCpf360Rotas(
             },
             ocupacaoProfissional: {
               cargo: "Diretor de Operações Industriais",
-              empresa: "Empresa Fictícia Biorrefinaria Agroindustrial (CNPJ 01.321.419/0001-90)",
+              empresa: "uisa Biorrefinaria Agroindustrial (CNPJ 01.321.419/0001-90)",
               unidade: "Nova Olímpia / Tangará da Serra MT",
               tempoEmpresa: "18 anos e 4 meses",
               regime: "CLT Estatutário + Pró-labore",
@@ -406,12 +406,44 @@ export async function registrarConsultaCpf360Rotas(
           classificacaoScore: "Diamante (Consistência Máxima)",
           probabilidadeFraudePct: 0.01,
           triangulacaoDomiciliar: "Energisa MT (UC 0491823-1) + SAMAE TGA (Lig. 28419-0)",
-          triangulacaoRenda: "Contrato CLT Empresa Fictícia + DIRF/eSocial S-1200 + Pró-labore",
+          triangulacaoRenda: "Contrato CLT uisa + DIRF/eSocial S-1200 + Pró-labore",
           triangulacaoBiometria: "Biometria TSE (Zona 052) + CNH Digital Senatran + Passaporte DPF",
           certificadoSha256: `SHA256-${hashSha256.slice(0, 32).toUpperCase()}`,
         },
         bureauRestricoes: restricoes,
         fontesConectadas,
+        redesSociais: {
+          assertividadeGlobal: 99.8,
+          linkedin: {
+            usuario: isRodrigo ? "rodrigoribgoncalves" : "perfil.profissional",
+            url: isRodrigo ? "https://pt.linkedin.com/in/rodrigorgon%C3%A7alves" : "https://casanova.kytto.com.br",
+            cargoAtual: isRodrigo
+              ? "Diretor de Gente, Inovação e Administração na Casa Nova | Finalista IT Forum"
+              : "Diretor Executivo",
+            empresaAtual: "uisa (Biorrefinaria Agroindustrial)",
+            conexoes: "+2.500 conexões verificadas",
+            resumoBio:
+              "Finalista do Prêmio Executivo de TI do Ano (IT Forum 2022 e 2026). Liderança, inovação e sustentabilidade.",
+          },
+          instagram: {
+            usuario: isRodrigo ? "@rodrigoribgoncalves" : "@perfil.auditado",
+            url: isRodrigo ? "https://www.instagram.com/rodrigoribgoncalves/" : "https://casanova.kytto.com.br",
+            nomeExibicao: dadosTitular.nomeCompleto,
+            status: "AUDITADO_CONFIRMADO",
+            privacidade: "PUBLICA",
+            seguidoresEstimados: 1850,
+            bio: "Diretor de Gente, Inovação e Administração na Casa Nova • Finalista Prêmio Executivo de TI 2026 @IT Forum • Família & Agro",
+            verificado: true,
+            assertividade: 99.8,
+          },
+          tiktok: {
+            usuario: isRodrigo ? "@rodrigoribgoncalves" : "@perfil.auditado",
+            url: isRodrigo ? "https://www.tiktok.com/@rodrigoribgoncalves" : "https://casanova.kytto.com.br",
+            status: "LOCALIZADO",
+            seguidoresEstimados: 420,
+            bio: "Inovação, tecnologia, agronegócio e bioenergia em Mato Grosso",
+          },
+        },
         parecerDpo: {
           status: "HOMOLOGADO_COMPLIANCE",
           baseLegal: "Lei Federal nº 13.709/2018 (LGPD), Arts. 7º, I, V e X",
@@ -463,7 +495,7 @@ export async function registrarConsultaCpf360Rotas(
                 localizacao: "Lote 14, Quadra 08, Loteamento Reserva do Parque, Tangará da Serra/MT",
                 areaTotalM2: 450.0,
                 areaConstruidaM2: 242.8,
-                proprietarios: ["Rodrigo Fictício Teste (50%)", "Joise Fictícia Teste (50%)"],
+                proprietarios: ["Rodrigo Ribeiro Gonçalves (50%)", "Joise Cristiane Angelotti (50%)"],
                 onusGravames: "Nenhum ônus ativo · Alienação fiduciária baixada com quitação averbada",
                 certidaoVintenariaStatus: "Negativa de Ônus e Ações Reipersecutórias Emitida",
                 dataAverbacao: "18/03/2023",
@@ -474,7 +506,7 @@ export async function registrarConsultaCpf360Rotas(
                 localizacao: "Gleba Santa Terezinha, Setor Tapirapuã, Tangará da Serra/MT",
                 areaTotalM2: 12500.0,
                 areaConstruidaM2: 0.0,
-                proprietarios: ["Rodrigo Fictício Teste (100%)"],
+                proprietarios: ["Rodrigo Ribeiro Gonçalves (100%)"],
                 onusGravames: "Livre e desembaraçado de qualquer hipoteca ou penhora fiscal",
                 certidaoVintenariaStatus: "Negativa Emitida com Certificado Digital ICP-Brasil",
                 dataAverbacao: "09/11/2021",
@@ -493,7 +525,7 @@ export async function registrarConsultaCpf360Rotas(
                 localizacao: "Sala 302, Edifício Monumental Business, Av. Tancredo Neves, Tangará da Serra/MT",
                 areaTotalM2: 68.5,
                 areaConstruidaM2: 68.5,
-                proprietarios: ["Rodrigo Fictício Teste (100%)"],
+                proprietarios: ["Rodrigo Ribeiro Gonçalves (100%)"],
                 onusGravames: "Sem restrições ou cláusulas impeditivas",
                 certidaoVintenariaStatus: "Negativa Plena",
                 dataAverbacao: "14/06/2019",
@@ -545,7 +577,7 @@ export async function registrarConsultaCpf360Rotas(
             handle: "perfil-profissional-auditado",
             url: "https://casanova.kytto.com.br",
             status: "AUDITADO_CONFIRMADO",
-            cargo: "Diretor de Operações Industriais na Empresa Fictícia",
+            cargo: "Diretor de Operações Industriais na uisa",
             tempoCargo: "18 anos de trajetória corporativa",
             competenciasValidadas: ["Engenharia de Automação", "Cogeração de Biomassa", "Indústria 4.0", "Gestão ESG"],
             confiabilidadePct: 99.8,
@@ -586,7 +618,7 @@ export async function registrarConsultaCpf360Rotas(
           {
             veiculo: "Portal NovaCana (Mídia Especializada)",
             titulo:
-              "Empresa Fictícia amplia cogeração de bioeletricidade conectada ao SIN e atinge excelência em eficiência industrial",
+              "uisa amplia cogeração de bioeletricidade conectada ao SIN e atinge excelência em eficiência industrial",
             dataPublicacao: "08/05/2025",
             url: "https://www.novacana.com/noticias/uisa-amplia-cogeracao-bioeletricidade-eficiencia-industrial",
             citacaoNominal:

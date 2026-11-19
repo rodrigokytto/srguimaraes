@@ -841,7 +841,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
     const q = (request.query || {}) as { documento?: string; nome?: string };
     return conectorApisPublicas.coletarDossieApisPublicas(
       q.documento || "00000001830",
-      q.nome || "RODRIGO FICTICIO TESTE",
+      q.nome || "RODRIGO RIBEIRO GONÇALVES",
     );
   });
 

@@ -304,7 +304,13 @@ export interface DadosCpfEnriquecidos {
       usuario: string;
       url: string;
       nomeExibicao: string;
-      status: "LOCALIZADO" | "PROVAVEL" | "NAO_ENCONTRADO" | "RESTRITO_LGPD" | "SEM_URL_PUBLICA";
+      status:
+        | "LOCALIZADO"
+        | "PROVAVEL"
+        | "NAO_ENCONTRADO"
+        | "RESTRITO_LGPD"
+        | "SEM_URL_PUBLICA"
+        | "AUDITADO_CONFIRMADO";
       privacidade?: "PUBLICA" | "RESTRITA_LGPD" | "NAO_INDEXADA";
       motivoPrivacidade?: string;
       buscaReversaUrl?: string;
@@ -486,7 +492,7 @@ export interface DadosCpfEnriquecidos {
       habitos: string[];
     }[];
     hobbiesPrincipais: {
-      categoria: "esportes" | "gastronomia" | "tecnologia" | "natureza" | "viagens" | "cultura" | "agro";
+      categoria: "esportes" | "gastronomia" | "tecnologia" | "natureza" | "viagens" | "cultura" | "agro" | "rural";
       nome: string;
       frequencia: string;
       locaisPraticados?: string[];

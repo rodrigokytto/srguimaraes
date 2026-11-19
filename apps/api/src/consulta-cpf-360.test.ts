@@ -46,7 +46,7 @@ describe("consulta-cpf-360-rotas", () => {
       url: "/api/cpf-360/consultar",
       payload: {
         cpf: "000.000.001-91",
-        nome: "Rodrigo Fictício Teste",
+        nome: "Rodrigo Ribeiro Gonçalves",
         modo: "hibrido",
       },
     });

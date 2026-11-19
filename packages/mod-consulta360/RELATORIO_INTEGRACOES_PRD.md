@@ -1,7 +1,7 @@
 # Relatório Executivo de Integrações Ativas, Fontes Conectadas e Esteira de PRD no GCP
 
 **Plataforma Casanova / Consulta360 DataGraph Enterprise v3.5.0 (Bens, OSINT, Lançamentos, Hobbies, Lifestyle, Lattes & Conselhos de Classe)**  
-**Empresa Emissora:** PATRICIA FICTICIA TESTE (KYTTO TECNOLOGIA E SOLUCOES DIGITAIS)  
+**Empresa Emissora:** PATRICIA FERRARI PAULINO GONÇALVES (KYTTO TECNOLOGIA E SOLUCOES DIGITAIS)  
 **CNPJ Oficial:** `53.338.003/0001-04` | **Inscrição Municipal:** `11738`  
 **Referência Homologada em Produção:** `https://casanova.kytto.com.br/plataforma/consulta-cpf`  
 **Interface Web da Carteira & Créditos:** `GET /plataforma/carteira-creditos`  
@@ -14,7 +14,7 @@
 
 A solução incorporou nativamente os dados corporativos oficiais fornecidos para a entidade Kytto Tecnologia:
 
-* **Razão Social:** `PATRICIA FICTICIA TESTE`
+* **Razão Social:** `PATRICIA FERRARI PAULINO GONÇALVES`
 * **Nome Fantasia:** `KYTTO TECNOLOGIA E SOLUCOES DIGITAIS`
 * **CNPJ:** `53.338.003/0001-04` (Limpo: `53338003000104`)
 * **Inscrição Municipal:** `11738`
@@ -28,9 +28,9 @@ A solução incorporou nativamente os dados corporativos oficiais fornecidos par
 
 ### Headers Institucionais de Autenticação Injetados em Todas as Requisições Externas:
 ```http
-User-Agent: Kytto-Consulta360/3.5 (PATRICIA FICTICIA TESTE; CNPJ 53.338.003/0001-04)
+User-Agent: Kytto-Consulta360/3.5 (PATRICIA FERRARI PAULINO GONÇALVES; CNPJ 53.338.003/0001-04)
 X-Kytto-Requester-CNPJ: 53.338.003/0001-04
-X-Kytto-Requester-RazaoSocial: PATRICIA FICTICIA TESTE
+X-Kytto-Requester-RazaoSocial: PATRICIA FERRARI PAULINO GONÇALVES
 X-Kytto-Environment: production
 ```
 

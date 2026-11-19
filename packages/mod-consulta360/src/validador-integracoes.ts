@@ -238,7 +238,7 @@ export class ValidadorIntegracoesCompletas {
       "IA_GENERATIVA",
       async () => {
         const res = await this.motorIaGcp.gerarSinteseDiligencia({
-          titularNome: "PATRICIA FICTICIA TESTE",
+          titularNome: "PATRICIA FERRARI PAULINO GONÇALVES",
           documento: "53.338.003/0001-04",
           tipoPessoa: "PJ",
           idadeOuTempoAtividade: 2,
@@ -311,7 +311,7 @@ export class ValidadorIntegracoesCompletas {
       "IA_GENERATIVA",
       async () => {
         const res = await this.motorIaGcp.analisarComplianceKycAmlIa({
-          nome: "PATRICIA FICTICIA TESTE",
+          nome: "PATRICIA FERRARI PAULINO GONÇALVES",
           documento: "53.338.003/0001-04",
           pepIdentificado: false,
           processosTotal: 0,
@@ -428,7 +428,7 @@ export class ValidadorIntegracoesCompletas {
       async () => {
         const grafo = this.motorGrafo.construirGrafo({
           titularId: "53338003000104",
-          titularNome: "PATRICIA FICTICIA TESTE",
+          titularNome: "PATRICIA FERRARI PAULINO GONÇALVES",
           titularTipo: "PJ",
           sociosEmpresas: [],
           familiares: [],
@@ -779,7 +779,7 @@ export class ValidadorIntegracoesCompletas {
       async () => {
         const dom = await this.conectorApisPublicas.consultarDominiosRegistroBr(
           "00000001830",
-          "RODRIGO FICTICIO TESTE",
+          "RODRIGO RIBEIRO GONÇALVES",
         );
         return {
           totalDominiosVerificados: dom.totalDominiosVerificados,
@@ -795,7 +795,7 @@ export class ValidadorIntegracoesCompletas {
       "IBGE Censo Demográfico de Nomes & Risco Estatístico de Homonímia Nacional",
       "GOVERNAMENTAL",
       async () => {
-        const ibge = await this.conectorApisPublicas.consultarCensoNomeIbge("RODRIGO FICTICIO TESTE");
+        const ibge = await this.conectorApisPublicas.consultarCensoNomeIbge("RODRIGO RIBEIRO GONÇALVES");
         return {
           prenome: ibge.prenome,
           frequenciaNacionalTotal: ibge.frequenciaNacionalTotal,
@@ -826,7 +826,7 @@ export class ValidadorIntegracoesCompletas {
       "Câmara dos Deputados — Dados Abertos (Screening Oficial PEP Legislativo Federal)",
       "COMPLIANCE_SANCOES",
       async () => {
-        const pep = await this.conectorApisPublicas.consultarCamaraDeputadosPep("RODRIGO FICTICIO TESTE");
+        const pep = await this.conectorApisPublicas.consultarCamaraDeputadosPep("RODRIGO RIBEIRO GONÇALVES");
         return {
           parlamentarFederalEmExercicio: pep.parlamentarFederalEmExercicio,
           candidatosHomominosVerificados: pep.candidatosHomominosVerificados,
