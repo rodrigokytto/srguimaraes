@@ -9,16 +9,23 @@ import {
   Edit3,
   FileText,
   Filter,
+  Flame,
   Handshake,
   Home,
   MapPin,
+  MessageSquare,
   Percent,
   Phone,
   Plus,
   Printer,
+  RefreshCw,
   Search,
+  SearchCheck,
   Share2,
+  Sparkles,
+  Target,
   Trash2,
+  TrendingDown,
   Upload,
   User,
   X,
@@ -50,6 +57,55 @@ export interface CorretorParceiro {
   status: "ativo" | "pendente_aprovacao" | "inativo";
   avatarUrl?: string;
   cadastradoEm?: string;
+}
+
+export interface OportunidadeParticularIa {
+  id: string;
+  tipoOperacao: "venda" | "locacao";
+  titulo: string;
+  tipoImovel: string;
+  bairro: string;
+  cidade: string;
+  enderecoAproximado?: string;
+  valorAnunciado: number;
+  valorMedioMercadoRegiao: number;
+  percentualDesagio: number;
+  economiaEstimadaComprador: number;
+  contatoParticularNome: string;
+  contatoParticularTelefone: string;
+  contatoParticularOrigem:
+    | "Placa no Local"
+    | "Facebook Marketplace"
+    | "OLX Particular"
+    | "Indicação Local"
+    | "Grupo WhatsApp TGA";
+  dataIdentificacao: string;
+  diasNoMercado: number;
+  urgenciaDetectada: "alta" | "media" | "baixa";
+  motivoUrgencia: string;
+  scoreIntermediacaoIa: number;
+  potencialHonorarios: number;
+  areaM2: number;
+  quartos: number;
+  suites: number;
+  vagas: number;
+  fotos: string[];
+  fotoCapa: string;
+  analiseIa: {
+    motivoOportunidade: string;
+    porQueIntermediar: string;
+    riscoParticular: string;
+    propostaValorCasaNova: string;
+  };
+  roteiroAbordagemIa: {
+    assunto: string;
+    scriptWhatsApp: string;
+    scriptLigacao: string;
+    argumentosChave: string[];
+  };
+  status: "disponivel" | "em_contato" | "captado" | "descartado";
+  captadoEm?: string;
+  imovelParceriaId?: string;
 }
 
 export interface ImovelCompartilhadoParceria {
@@ -111,7 +167,52 @@ export function ParceriasImobiliarias() {
     vendasFechadas: 0,
   });
 
-  const [abaAtiva, setAbaAtiva] = useState<"imoveis" | "corretores" | "termo" | "calculadora">("imoveis");
+  const [abaAtiva, setAbaAtiva] = useState<"imoveis" | "oportunidades_ia" | "corretores" | "termo" | "calculadora">(
+    "imoveis",
+  );
+
+  // Estados do Motor de Oportunidades com IA
+  const [oportunidadesIa, setOportunidadesIa] = useState<OportunidadeParticularIa[]>([]);
+  const [metricasIa, setMetricasIa] = useState<{
+    totalOportunidades: number;
+    totalVenda: number;
+    totalLocacao: number;
+    vgvTotalVenda: number;
+    comissaoTotalEstimada: number;
+    desagioMedioPct: number;
+    scoreMedioIa: number;
+    captadosComSucesso: number;
+  }>({
+    totalOportunidades: 0,
+    totalVenda: 0,
+    totalLocacao: 0,
+    vgvTotalVenda: 0,
+    comissaoTotalEstimada: 0,
+    desagioMedioPct: 0,
+    scoreMedioIa: 0,
+    captadosComSucesso: 0,
+  });
+
+  const [filtroOperacaoIa, setFiltroOperacaoIa] = useState<string>("todos");
+  const [filtroBairroIa, setFiltroBairroIa] = useState<string>("todos");
+  const [filtroUrgenciaIa, setFiltroUrgenciaIa] = useState<string>("todos");
+  const [filtroStatusIa, setFiltroStatusIa] = useState<string>("todos");
+
+  // Scanner de URLs e textos particulares
+  const [scannerTexto, setScannerTexto] = useState<string>("");
+  const [scannerFinalidade, setScannerFinalidade] = useState<"venda" | "locacao">("venda");
+  const [scannerBairro, setScannerBairro] = useState<string>("Jardim Tarumã");
+  const [scannerCarregando, setScannerCarregando] = useState<boolean>(false);
+
+  // Modal de Roteiro de Abordagem Personalizado (IA)
+  const [modalRoteiroAberto, setModalRoteiroAberto] = useState<boolean>(false);
+  const [oportunidadeRoteiro, setOportunidadeRoteiro] = useState<OportunidadeParticularIa | null>(null);
+  const [tomRoteiro, setTomRoteiro] = useState<"consultivo" | "urgente" | "investidor" | "locacao_garantida">(
+    "consultivo",
+  );
+  const [scriptRoteiroEditado, setScriptRoteiroEditado] = useState<string>("");
+  const [copiadoFeedback, setCopiadoFeedback] = useState<boolean>(false);
+
   const [mensagem, setMensagem] = useState<string>("");
   const [carregando, setCarregando] = useState<boolean>(true);
 
@@ -235,6 +336,22 @@ export function ParceriasImobiliarias() {
       if (data.ok) {
         setCorretores(data.corretores || []);
         setImoveis(data.imoveisCompartilhados || []);
+
+        // Carregar Oportunidades Particulares com IA
+        try {
+          const resOp = await fetch("/api/mercado/parcerias/oportunidades-ia", {
+            headers: cabecalhosAutenticados(),
+          });
+          const dataOp = await resOp.json();
+          if (dataOp.ok) {
+            setOportunidadesIa(dataOp.oportunidades || []);
+            if (dataOp.metricas) {
+              setMetricasIa(dataOp.metricas);
+            }
+          }
+        } catch (errOp) {
+          console.error("Erro ao carregar oportunidades IA:", errOp);
+        }
         if (data.metricas) {
           setMetricas(data.metricas);
         } else {
@@ -500,6 +617,104 @@ export function ParceriasImobiliarias() {
     }
   };
 
+  // Handlers do Motor de Oportunidades com IA
+  const handleAnalisarAnuncioIa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scannerTexto.trim()) return;
+    setScannerCarregando(true);
+    try {
+      const res = await fetch("/api/mercado/parcerias/oportunidades-ia/analisar-url", {
+        method: "POST",
+        headers: cabecalhosAutenticados(true),
+        body: JSON.stringify({
+          urlOuTexto: scannerTexto,
+          finalidade: scannerFinalidade,
+          bairro: scannerBairro,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok && data.oportunidade) {
+        setMensagem(
+          `Novo anúncio analisado com sucesso! Score IA: ${data.oportunidade.scoreIntermediacaoIa}/100 com ${data.oportunidade.percentualDesagio}% de deságio.`,
+        );
+        setScannerTexto("");
+        await carregarDados();
+      } else {
+        alert(data.erro || "Não foi possível analisar o anúncio.");
+      }
+    } catch (err) {
+      console.error("Erro ao analisar anúncio:", err);
+      alert("Erro ao conectar com o Motor de IA.");
+    } finally {
+      setScannerCarregando(false);
+    }
+  };
+
+  const handleCaptarOportunidade = async (op: OportunidadeParticularIa) => {
+    if (!confirm(`Deseja captar o imóvel "${op.titulo}" para a Rede de Co-corretagem com Split 50/50?`)) return;
+    try {
+      const res = await fetch(`/api/mercado/parcerias/oportunidades-ia/${op.id}/captar`, {
+        method: "POST",
+        headers: cabecalhosAutenticados(),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setMensagem(data.mensagem || "Imóvel captado e integrado à rede de co-corretagem!");
+        await carregarDados();
+        setAbaAtiva("imoveis");
+      } else {
+        alert(data.erro || "Erro ao captar oportunidade.");
+      }
+    } catch (err) {
+      console.error("Erro ao captar oportunidade:", err);
+    }
+  };
+
+  const handleAlterarStatusOp = async (id: string, status: "disponivel" | "em_contato" | "captado" | "descartado") => {
+    try {
+      const res = await fetch(`/api/mercado/parcerias/oportunidades-ia/${id}/status`, {
+        method: "PUT",
+        headers: cabecalhosAutenticados(true),
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        await carregarDados();
+      }
+    } catch (err) {
+      console.error("Erro ao alterar status:", err);
+    }
+  };
+
+  const abrirModalRoteiro = (op: OportunidadeParticularIa) => {
+    setOportunidadeRoteiro(op);
+    setTomRoteiro("consultivo");
+    setScriptRoteiroEditado(op.roteiroAbordagemIa.scriptWhatsApp);
+    setCopiadoFeedback(false);
+    setModalRoteiroAberto(true);
+  };
+
+  const handleMudarTomRoteiro = async (novoTom: "consultivo" | "urgente" | "investidor" | "locacao_garantida") => {
+    setTomRoteiro(novoTom);
+    if (!oportunidadeRoteiro) return;
+    try {
+      const res = await fetch(
+        `/api/mercado/parcerias/oportunidades-ia/${oportunidadeRoteiro.id}/roteiro-personalizado`,
+        {
+          method: "POST",
+          headers: cabecalhosAutenticados(true),
+          body: JSON.stringify({ tom: novoTom }),
+        },
+      );
+      const data = await res.json();
+      if (data.ok && data.scriptWhatsApp) {
+        setScriptRoteiroEditado(data.scriptWhatsApp);
+      }
+    } catch (err) {
+      console.error("Erro ao gerar roteiro:", err);
+    }
+  };
+
   // Excluir Corretor Parceiro
   const handleExcluirCorretor = async (id: string, nome: string) => {
     if (!confirm(`Deseja remover o corretor parceiro ${nome} da rede homologada?`)) return;
@@ -730,6 +945,39 @@ export function ParceriasImobiliarias() {
           overflowX: "auto",
         }}
       >
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("oportunidades_ia")}
+          style={{
+            padding: "12px 20px",
+            border: "none",
+            borderBottom: abaAtiva === "oportunidades_ia" ? "3px solid #7c3aed" : "3px solid transparent",
+            background: abaAtiva === "oportunidades_ia" ? "#f5f3ff" : "none",
+            borderRadius: "8px 8px 0 0",
+            fontWeight: abaAtiva === "oportunidades_ia" ? 700 : 500,
+            color: abaAtiva === "oportunidades_ia" ? "#7c3aed" : "#64748b",
+            fontSize: "14px",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            marginBottom: "-2px",
+          }}
+        >
+          <Sparkles size={16} style={{ color: "#7c3aed" }} /> Radar de Oportunidades Particulares (IA)
+          <span
+            style={{
+              background: "#7c3aed",
+              color: "#ffffff",
+              fontSize: "11px",
+              padding: "2px 8px",
+              borderRadius: "999px",
+              fontWeight: 700,
+            }}
+          >
+            {oportunidadesIa.length}
+          </span>
+        </button>
         <button
           type="button"
           onClick={() => setAbaAtiva("imoveis")}
@@ -1326,6 +1574,799 @@ export function ParceriasImobiliarias() {
         </div>
       )}
 
+      {/* ABA: RADAR DE OPORTUNIDADES PARTICULARES (IA) */}
+      {abaAtiva === "oportunidades_ia" && (
+        <div>
+          {/* Banner de Destaque do Radar IA */}
+          <div
+            style={{
+              background: "linear-gradient(135deg, #2e1065 0%, #3b0764 50%, #1e1b4b 100%)",
+              color: "#ffffff",
+              borderRadius: "14px",
+              padding: "24px",
+              marginBottom: "24px",
+              boxShadow: "0 10px 25px -5px rgba(46, 16, 101, 0.3)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                flexWrap: "wrap",
+                gap: "16px",
+              }}
+            >
+              <div>
+                <span
+                  style={{
+                    background: "rgba(168, 85, 247, 0.25)",
+                    color: "#d8b4fe",
+                    padding: "4px 12px",
+                    borderRadius: "999px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    marginBottom: "8px",
+                  }}
+                >
+                  <Sparkles size={14} /> MOTOR COGNITIVO DE IA • RADAR DE CAPTAÇÃO DIRETA COM PROPRIETÁRIO
+                </span>
+                <h2 style={{ fontSize: "22px", fontWeight: 800, margin: "4px 0", color: "#ffffff" }}>
+                  Oportunidades de Venda & Locação Direta em Tangará da Serra
+                </h2>
+                <p
+                  style={{
+                    color: "#e9d5ff",
+                    fontSize: "13px",
+                    margin: "6px 0 0",
+                    maxWidth: "800px",
+                    lineHeight: "1.5",
+                  }}
+                >
+                  Identificação automática de imóveis anunciados por particulares (placas, OLX, Facebook Marketplace e
+                  indicações locais), cálculo de deságio frente à média de m² apurada no bairro, score de viabilidade de
+                  intermediação e roteiros consultivos personalizados de abordagem no WhatsApp.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={carregarDados}
+                style={{
+                  padding: "10px 18px",
+                  background: "rgba(255, 255, 255, 0.12)",
+                  color: "#ffffff",
+                  border: "1px solid rgba(255, 255, 255, 0.2)",
+                  borderRadius: "8px",
+                  fontWeight: 600,
+                  fontSize: "13px",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <RefreshCw size={14} /> Atualizar Radar
+              </button>
+            </div>
+
+            {/* KPIs do Radar */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+                gap: "14px",
+                marginTop: "20px",
+                paddingTop: "18px",
+                borderTop: "1px solid rgba(255, 255, 255, 0.15)",
+              }}
+            >
+              <div style={{ background: "rgba(255, 255, 255, 0.08)", padding: "12px 14px", borderRadius: "10px" }}>
+                <div style={{ fontSize: "11px", color: "#d8b4fe", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <Target size={13} /> Oportunidades Ativas
+                </div>
+                <div style={{ fontSize: "22px", fontWeight: 800, color: "#ffffff", marginTop: "4px" }}>
+                  {metricasIa.totalOportunidades}
+                </div>
+                <div style={{ fontSize: "11px", color: "#e9d5ff" }}>
+                  {metricasIa.totalVenda} Venda • {metricasIa.totalLocacao} Locação
+                </div>
+              </div>
+
+              <div style={{ background: "rgba(255, 255, 255, 0.08)", padding: "12px 14px", borderRadius: "10px" }}>
+                <div style={{ fontSize: "11px", color: "#d8b4fe", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <TrendingDown size={13} /> Deságio Médio Regional
+                </div>
+                <div style={{ fontSize: "22px", fontWeight: 800, color: "#4ade80", marginTop: "4px" }}>
+                  -{metricasIa.desagioMedioPct}%
+                </div>
+                <div style={{ fontSize: "11px", color: "#e9d5ff" }}>Abaixo do valor médio de mercado</div>
+              </div>
+
+              <div style={{ background: "rgba(255, 255, 255, 0.08)", padding: "12px 14px", borderRadius: "10px" }}>
+                <div style={{ fontSize: "11px", color: "#d8b4fe", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <Building2 size={13} /> VGV Potencial Venda
+                </div>
+                <div style={{ fontSize: "20px", fontWeight: 800, color: "#38bdf8", marginTop: "4px" }}>
+                  R$ {metricasIa.vgvTotalVenda.toLocaleString("pt-BR")},00
+                </div>
+                <div style={{ fontSize: "11px", color: "#e9d5ff" }}>Em carteira identificada</div>
+              </div>
+
+              <div style={{ background: "rgba(255, 255, 255, 0.08)", padding: "12px 14px", borderRadius: "10px" }}>
+                <div style={{ fontSize: "11px", color: "#d8b4fe", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <DollarSign size={13} /> Potencial de Honorários
+                </div>
+                <div style={{ fontSize: "20px", fontWeight: 800, color: "#facc15", marginTop: "4px" }}>
+                  R$ {metricasIa.comissaoTotalEstimada.toLocaleString("pt-BR")},00
+                </div>
+                <div style={{ fontSize: "11px", color: "#e9d5ff" }}>6% venda + 1º aluguel locação</div>
+              </div>
+
+              <div style={{ background: "rgba(255, 255, 255, 0.08)", padding: "12px 14px", borderRadius: "10px" }}>
+                <div style={{ fontSize: "11px", color: "#d8b4fe", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <Sparkles size={13} /> Score Médio da IA
+                </div>
+                <div style={{ fontSize: "22px", fontWeight: 800, color: "#c084fc", marginTop: "4px" }}>
+                  {metricasIa.scoreMedioIa}/100
+                </div>
+                <div style={{ fontSize: "11px", color: "#e9d5ff" }}>Alta viabilidade de fechamento</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Scanner de Novos Anúncios com IA */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "12px",
+              padding: "20px",
+              marginBottom: "24px",
+              boxShadow: "0 2px 6px rgba(0,0,0,0.03)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px" }}>
+              <SearchCheck size={18} style={{ color: "#7c3aed" }} />
+              <h3 style={{ fontSize: "16px", fontWeight: 700, margin: 0, color: "#0f172a" }}>
+                Escanear Anúncio Particular com Motor Cognitivo de IA
+              </h3>
+            </div>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px" }}>
+              Cole a URL de um anúncio (Facebook Marketplace, OLX, Web) ou digite as informações de uma placa/indicação
+              local de Tangará da Serra. A IA estimará o valor de m², calculará o deságio e gerará o roteiro de
+              abordagem.
+            </p>
+
+            <form onSubmit={handleAnalisarAnuncioIa}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 180px 220px 170px",
+                  gap: "12px",
+                  alignItems: "flex-end",
+                }}
+              >
+                <div>
+                  <label
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      display: "block",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    URL do Anúncio ou Texto da Placa/Proprietário:
+                  </label>
+                  <input
+                    type="text"
+                    value={scannerTexto}
+                    onChange={(e) => setScannerTexto(e.target.value)}
+                    placeholder="Ex: Vendo casa no Jardim Tarumã direto com proprietário urgente por R$ 680 mil..."
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      display: "block",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Finalidade:
+                  </label>
+                  <select
+                    value={scannerFinalidade}
+                    onChange={(e) => setScannerFinalidade(e.target.value as "venda" | "locacao")}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      background: "#ffffff",
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    <option value="venda">Venda</option>
+                    <option value="locacao">Locação</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      display: "block",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Bairro (Tangará da Serra):
+                  </label>
+                  <select
+                    value={scannerBairro}
+                    onChange={(e) => setScannerBairro(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      background: "#ffffff",
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    <option value="Jardim Tarumã">Jardim Tarumã</option>
+                    <option value="Jardim Buritis">Jardim Buritis</option>
+                    <option value="Jardim Europa">Jardim Europa</option>
+                    <option value="Centro">Centro</option>
+                    <option value="Vila Alta">Vila Alta</option>
+                    <option value="Monte Líbano">Monte Líbano</option>
+                  </select>
+                </div>
+
+                <div>
+                  <button
+                    type="submit"
+                    disabled={scannerCarregando}
+                    style={{
+                      width: "100%",
+                      padding: "10px 16px",
+                      background: "#7c3aed",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: "8px",
+                      fontWeight: 700,
+                      fontSize: "13px",
+                      cursor: scannerCarregando ? "not-allowed" : "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "6px",
+                      boxShadow: "0 2px 8px rgba(124, 58, 237, 0.3)",
+                    }}
+                  >
+                    <Sparkles size={14} /> {scannerCarregando ? "Analisando..." : "Analisar Anúncio"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          {/* Barra de Filtros */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "10px",
+              padding: "14px 18px",
+              marginBottom: "20px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "12px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Filtros Rápidos:</span>
+              <button
+                type="button"
+                onClick={() => setFiltroOperacaoIa("todos")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  background: filtroOperacaoIa === "todos" ? "#7c3aed" : "#ffffff",
+                  color: filtroOperacaoIa === "todos" ? "#ffffff" : "#475569",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Todos ({oportunidadesIa.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltroOperacaoIa("venda")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  background: filtroOperacaoIa === "venda" ? "#16a34a" : "#ffffff",
+                  color: filtroOperacaoIa === "venda" ? "#ffffff" : "#475569",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                🏠 Só Venda ({oportunidadesIa.filter((i) => i.tipoOperacao === "venda").length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltroOperacaoIa("locacao")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  background: filtroOperacaoIa === "locacao" ? "#2563eb" : "#ffffff",
+                  color: filtroOperacaoIa === "locacao" ? "#ffffff" : "#475569",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                🔑 Só Locação ({oportunidadesIa.filter((i) => i.tipoOperacao === "locacao").length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltroUrgenciaIa(filtroUrgenciaIa === "alta" ? "todos" : "alta")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #fecdd3",
+                  background: filtroUrgenciaIa === "alta" ? "#e11d48" : "#fff1f2",
+                  color: filtroUrgenciaIa === "alta" ? "#ffffff" : "#be123c",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <Flame size={13} /> Alta Urgência (&gt;15% Deságio)
+              </button>
+            </div>
+
+            <div style={{ display: "flex", gap: "10px" }}>
+              <select
+                value={filtroBairroIa}
+                onChange={(e) => setFiltroBairroIa(e.target.value)}
+                style={{
+                  padding: "6px 10px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px",
+                  background: "#ffffff",
+                }}
+              >
+                <option value="todos">Todos os Bairros</option>
+                <option value="Tarumã">Jardim Tarumã</option>
+                <option value="Buritis">Jardim Buritis</option>
+                <option value="Europa">Jardim Europa</option>
+                <option value="Centro">Centro</option>
+              </select>
+
+              <select
+                value={filtroStatusIa}
+                onChange={(e) => setFiltroStatusIa(e.target.value)}
+                style={{
+                  padding: "6px 10px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px",
+                  background: "#ffffff",
+                }}
+              >
+                <option value="todos">Todos os Status</option>
+                <option value="disponivel">Disponível no Radar</option>
+                <option value="em_contato">Em Negociação</option>
+                <option value="captado">Já Captado p/ Parceria</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Grade de Oportunidades Particulares */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(420px, 1fr))", gap: "20px" }}>
+            {oportunidadesIa
+              .filter((op) => {
+                if (filtroOperacaoIa !== "todos" && op.tipoOperacao !== filtroOperacaoIa) return false;
+                if (filtroUrgenciaIa !== "todos" && op.urgenciaDetectada !== filtroUrgenciaIa) return false;
+                if (filtroBairroIa !== "todos" && !op.bairro.toLowerCase().includes(filtroBairroIa.toLowerCase()))
+                  return false;
+                if (filtroStatusIa !== "todos" && op.status !== filtroStatusIa) return false;
+                return true;
+              })
+              .map((op) => {
+                return (
+                  <div
+                    key={op.id}
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: "14px",
+                      border: op.status === "captado" ? "2px solid #16a34a" : "1px solid #e2e8f0",
+                      overflow: "hidden",
+                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.05)",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div>
+                      {/* Topo com Foto e Badges */}
+                      <div style={{ position: "relative", height: "190px", background: "#f1f5f9" }}>
+                        <img
+                          src={op.fotoCapa || "/videos/fachada_sobrado.jpg"}
+                          alt={op.titulo}
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                        <div
+                          style={{
+                            position: "absolute",
+                            top: "12px",
+                            left: "12px",
+                            display: "flex",
+                            gap: "6px",
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <span
+                            style={{
+                              background: op.tipoOperacao === "venda" ? "#16a34a" : "#2563eb",
+                              color: "#ffffff",
+                              padding: "4px 10px",
+                              borderRadius: "6px",
+                              fontSize: "11px",
+                              fontWeight: 800,
+                              textTransform: "uppercase",
+                              boxShadow: "0 2px 4px rgba(0,0,0,0.3)",
+                            }}
+                          >
+                            {op.tipoOperacao === "venda" ? "Venda Direta" : "Locação Direta"}
+                          </span>
+
+                          <span
+                            style={{
+                              background: "#dc2626",
+                              color: "#ffffff",
+                              padding: "4px 10px",
+                              borderRadius: "6px",
+                              fontSize: "11px",
+                              fontWeight: 800,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                              boxShadow: "0 2px 4px rgba(0,0,0,0.3)",
+                            }}
+                          >
+                            <Flame size={12} /> -{op.percentualDesagio}% Deságio
+                          </span>
+                        </div>
+
+                        {/* Badge de Score IA */}
+                        <div
+                          style={{
+                            position: "absolute",
+                            top: "12px",
+                            right: "12px",
+                            background: "rgba(15, 23, 42, 0.85)",
+                            backdropFilter: "blur(4px)",
+                            color: "#ffffff",
+                            padding: "6px 10px",
+                            borderRadius: "8px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            border: "1px solid rgba(255, 255, 255, 0.2)",
+                          }}
+                        >
+                          <span style={{ fontSize: "9px", color: "#d8b4fe", textTransform: "uppercase" }}>
+                            Score IA
+                          </span>
+                          <span style={{ fontSize: "14px", fontWeight: 800, color: "#4ade80" }}>
+                            {op.scoreIntermediacaoIa}/100
+                          </span>
+                        </div>
+
+                        {/* Origem e Dias no Mercado */}
+                        <div
+                          style={{
+                            position: "absolute",
+                            bottom: "8px",
+                            left: "12px",
+                            background: "rgba(0, 0, 0, 0.7)",
+                            color: "#ffffff",
+                            padding: "3px 8px",
+                            borderRadius: "4px",
+                            fontSize: "10px",
+                            fontWeight: 600,
+                          }}
+                        >
+                          Origem: {op.contatoParticularOrigem} • {op.diasNoMercado} dias anunciado
+                        </div>
+                      </div>
+
+                      {/* Conteúdo do Card */}
+                      <div style={{ padding: "18px" }}>
+                        <div style={{ fontSize: "12px", color: "#64748b", fontWeight: 600, marginBottom: "4px" }}>
+                          {op.bairro} • {op.cidade}
+                        </div>
+                        <h4
+                          style={{
+                            fontSize: "16px",
+                            fontWeight: 700,
+                            color: "#0f172a",
+                            margin: "0 0 10px",
+                            lineHeight: "1.3",
+                          }}
+                        >
+                          {op.titulo}
+                        </h4>
+
+                        {/* Bloco Comparativo Financeiro */}
+                        <div
+                          style={{
+                            background: "#faf5ff",
+                            borderRadius: "10px",
+                            border: "1px solid #f3e8ff",
+                            padding: "12px",
+                            marginBottom: "14px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "baseline",
+                              marginBottom: "6px",
+                            }}
+                          >
+                            <span
+                              style={{
+                                fontSize: "11px",
+                                color: "#6b21a8",
+                                fontWeight: 700,
+                                textTransform: "uppercase",
+                              }}
+                            >
+                              Valor Pedido pelo Particular:
+                            </span>
+                            <span style={{ fontSize: "18px", fontWeight: 800, color: "#581c87" }}>
+                              R$ {op.valorAnunciado.toLocaleString("pt-BR")},00{" "}
+                              {op.tipoOperacao === "locacao" ? "/mês" : ""}
+                            </span>
+                          </div>
+
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "1fr 1fr",
+                              gap: "8px",
+                              paddingTop: "8px",
+                              borderTop: "1px dashed #e9d5ff",
+                              fontSize: "11px",
+                            }}
+                          >
+                            <div>
+                              <div style={{ color: "#64748b" }}>Média Região ({op.bairro}):</div>
+                              <div style={{ fontWeight: 700, color: "#0f172a" }}>
+                                R$ {op.valorMedioMercadoRegiao.toLocaleString("pt-BR")},00
+                              </div>
+                            </div>
+                            <div>
+                              <div style={{ color: "#64748b" }}>Economia Comprador:</div>
+                              <div style={{ fontWeight: 700, color: "#16a34a" }}>
+                                R$ {op.economiaEstimadaComprador.toLocaleString("pt-BR")},00
+                              </div>
+                            </div>
+                          </div>
+
+                          <div
+                            style={{
+                              marginTop: "8px",
+                              paddingTop: "6px",
+                              borderTop: "1px dashed #e9d5ff",
+                              fontSize: "11px",
+                              display: "flex",
+                              justifyContent: "space-between",
+                            }}
+                          >
+                            <span style={{ color: "#64748b" }}>Potencial de Honorários (Intermediação):</span>
+                            <strong style={{ color: "#b45309" }}>
+                              R$ {op.potencialHonorarios.toLocaleString("pt-BR")},00
+                            </strong>
+                          </div>
+                        </div>
+
+                        {/* Características do Imóvel */}
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                            fontSize: "11px",
+                            color: "#475569",
+                            marginBottom: "12px",
+                          }}
+                        >
+                          {op.areaM2 ? <span>📐 {op.areaM2} m²</span> : null}
+                          {op.quartos ? <span>🛏️ {op.quartos} quartos</span> : null}
+                          {op.suites ? <span>🛁 {op.suites} suíte(s)</span> : null}
+                          {op.vagas ? <span>🚗 {op.vagas} vagas</span> : null}
+                        </div>
+
+                        {/* Parecer Analítico da IA */}
+                        <div
+                          style={{
+                            background: "#f8fafc",
+                            border: "1px solid #e2e8f0",
+                            borderRadius: "8px",
+                            padding: "10px 12px",
+                            fontSize: "11px",
+                            color: "#334155",
+                            lineHeight: "1.45",
+                            marginBottom: "14px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              fontWeight: 700,
+                              color: "#7c3aed",
+                              marginBottom: "4px",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <Sparkles size={12} /> Diagnóstico do Motor de IA Casa Nova:
+                          </div>
+                          <div>
+                            <strong>Oportunidade:</strong> {op.analiseIa.motivoOportunidade}
+                          </div>
+                          <div style={{ marginTop: "4px" }}>
+                            <strong>Por que intermediar:</strong> {op.analiseIa.porQueIntermediar}
+                          </div>
+                          <div style={{ marginTop: "4px", color: "#be123c" }}>
+                            <strong>Risco do particular:</strong> {op.analiseIa.riscoParticular}
+                          </div>
+                        </div>
+
+                        {/* Dados do Contato Particular */}
+                        <div
+                          style={{
+                            fontSize: "12px",
+                            color: "#475569",
+                            marginBottom: "16px",
+                            borderTop: "1px solid #f1f5f9",
+                            paddingTop: "10px",
+                          }}
+                        >
+                          <div>
+                            <strong>Contato:</strong> {op.contatoParticularNome}
+                          </div>
+                          <div style={{ color: "#2563eb", fontWeight: 600 }}>
+                            WhatsApp: {op.contatoParticularTelefone}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Botões de Ação do Card */}
+                    <div style={{ padding: "0 18px 18px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                        <button
+                          type="button"
+                          onClick={() => abrirModalRoteiro(op)}
+                          style={{
+                            padding: "9px",
+                            background: "#f5f3ff",
+                            color: "#6d28d9",
+                            border: "1px solid #ddd6fe",
+                            borderRadius: "6px",
+                            fontWeight: 700,
+                            fontSize: "12px",
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <MessageSquare size={13} /> Roteiro WhatsApp (IA)
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleCaptarOportunidade(op)}
+                          disabled={op.status === "captado"}
+                          style={{
+                            padding: "9px",
+                            background: op.status === "captado" ? "#ecfdf5" : "#16a34a",
+                            color: op.status === "captado" ? "#065f46" : "#ffffff",
+                            border: op.status === "captado" ? "1px solid #a7f3d0" : "none",
+                            borderRadius: "6px",
+                            fontWeight: 700,
+                            fontSize: "12px",
+                            cursor: op.status === "captado" ? "default" : "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "6px",
+                            boxShadow: op.status === "captado" ? "none" : "0 2px 6px rgba(22, 163, 74, 0.3)",
+                          }}
+                        >
+                          {op.status === "captado" ? "✓ Imóvel Captado" : "+ Captar (Split 50/50)"}
+                        </button>
+                      </div>
+
+                      {/* Seletor de Status Rápido */}
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          fontSize: "11px",
+                        }}
+                      >
+                        <span style={{ color: "#64748b" }}>Status no Radar:</span>
+                        <select
+                          value={op.status}
+                          onChange={(e) =>
+                            handleAlterarStatusOp(op.id, e.target.value as OportunidadeParticularIa["status"])
+                          }
+                          style={{
+                            padding: "4px 8px",
+                            borderRadius: "4px",
+                            border: "1px solid #cbd5e1",
+                            fontSize: "11px",
+                            background: "#ffffff",
+                          }}
+                        >
+                          <option value="disponivel">Disponível</option>
+                          <option value="em_contato">Em Contato / Negociação</option>
+                          <option value="captado">Captado Oficialmente</option>
+                          <option value="descartado">Descartado</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
       {/* ABA 2: REDE DE CORRETORES PARCEIROS */}
       {abaAtiva === "corretores" && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))", gap: "20px" }}>
@@ -1916,6 +2957,293 @@ export function ParceriasImobiliarias() {
                 }}
               >
                 ✓ Repasse garantido via Pix em até 48h após liquidação de escritura na Comarca de Tangará da Serra.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ROTEIRO DE ABORDAGEM PERSONALIZADO (IA) */}
+      {modalRoteiroAberto && oportunidadeRoteiro && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.65)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 10000,
+            padding: "20px",
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              maxWidth: "680px",
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              border: "1px solid #e2e8f0",
+            }}
+          >
+            <div
+              style={{
+                padding: "20px 24px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                background: "linear-gradient(135deg, #2e1065 0%, #4c1d95 100%)",
+                color: "#ffffff",
+                borderRadius: "16px 16px 0 0",
+              }}
+            >
+              <div>
+                <span
+                  style={{
+                    background: "rgba(255, 255, 255, 0.2)",
+                    color: "#ffffff",
+                    padding: "2px 8px",
+                    borderRadius: "999px",
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  IA Cognitiva de Abordagem
+                </span>
+                <h2 style={{ fontSize: "17px", fontWeight: 800, margin: "4px 0 0", color: "#ffffff" }}>
+                  Roteiro de Abordagem: {oportunidadeRoteiro.titulo}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalRoteiroAberto(false)}
+                style={{ background: "none", border: "none", color: "#ffffff", cursor: "pointer" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={{ padding: "24px" }}>
+              {/* Seleção de Tom de Abordagem */}
+              <div style={{ marginBottom: "16px" }}>
+                <label
+                  style={{ fontSize: "11px", fontWeight: 700, color: "#475569", display: "block", marginBottom: "8px" }}
+                >
+                  Selecione o Tom da Proposta de Intermediação:
+                </label>
+                <div
+                  style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "8px" }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleMudarTomRoteiro("consultivo")}
+                    style={{
+                      padding: "8px 10px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      background: tomRoteiro === "consultivo" ? "#7c3aed" : "#f8fafc",
+                      color: tomRoteiro === "consultivo" ? "#ffffff" : "#334155",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    👔 Consultivo Padrão
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMudarTomRoteiro("urgente")}
+                    style={{
+                      padding: "8px 10px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      background: tomRoteiro === "urgente" ? "#7c3aed" : "#f8fafc",
+                      color: tomRoteiro === "urgente" ? "#ffffff" : "#334155",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    ⚡ Fechamento Ágil
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMudarTomRoteiro("investidor")}
+                    style={{
+                      padding: "8px 10px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      background: tomRoteiro === "investidor" ? "#7c3aed" : "#f8fafc",
+                      color: tomRoteiro === "investidor" ? "#ffffff" : "#334155",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    💼 Investidores Agro
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMudarTomRoteiro("locacao_garantida")}
+                    style={{
+                      padding: "8px 10px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      background: tomRoteiro === "locacao_garantida" ? "#7c3aed" : "#f8fafc",
+                      color: tomRoteiro === "locacao_garantida" ? "#ffffff" : "#334155",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    🛡️ Locação Garantida
+                  </button>
+                </div>
+              </div>
+
+              {/* Argumentos-chave identificados pela IA */}
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: "8px",
+                  padding: "12px",
+                  marginBottom: "16px",
+                }}
+              >
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "#166534", marginBottom: "6px" }}>
+                  Argumentos Fortes Recomendados pela IA para Fechamento:
+                </div>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                  {(oportunidadeRoteiro.roteiroAbordagemIa.argumentosChave || []).map((arg) => (
+                    <span
+                      key={`arg-${arg}`}
+                      style={{
+                        background: "#ffffff",
+                        color: "#15803d",
+                        border: "1px solid #86efac",
+                        padding: "3px 8px",
+                        borderRadius: "4px",
+                        fontSize: "11px",
+                        fontWeight: 600,
+                      }}
+                    >
+                      ✓ {arg}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Texto do Script Formatado para WhatsApp */}
+              <div style={{ marginBottom: "20px" }}>
+                <label
+                  style={{ fontSize: "11px", fontWeight: 700, color: "#475569", display: "block", marginBottom: "6px" }}
+                >
+                  Mensagem Pronta para Envio no WhatsApp:
+                </label>
+                <textarea
+                  rows={6}
+                  value={scriptRoteiroEditado}
+                  onChange={(e) => setScriptRoteiroEditado(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "12px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "13px",
+                    lineHeight: "1.5",
+                    boxSizing: "border-box",
+                    fontFamily: "inherit",
+                  }}
+                />
+              </div>
+
+              {/* Ações do Modal */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "10px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(scriptRoteiroEditado).catch(() => {});
+                    setCopiadoFeedback(true);
+                    setTimeout(() => setCopiadoFeedback(false), 2500);
+                  }}
+                  style={{
+                    padding: "10px 18px",
+                    background: "#f1f5f9",
+                    color: "#334155",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    fontWeight: 600,
+                    fontSize: "13px",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Copy size={14} /> {copiadoFeedback ? "✓ Mensagem Copiada!" : "Copiar Texto"}
+                </button>
+
+                <div style={{ display: "flex", gap: "10px" }}>
+                  <button
+                    type="button"
+                    onClick={() => setModalRoteiroAberto(false)}
+                    style={{
+                      padding: "10px 16px",
+                      background: "#ffffff",
+                      color: "#64748b",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "8px",
+                      fontWeight: 600,
+                      fontSize: "13px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Fechar
+                  </button>
+
+                  <a
+                    href={`https://wa.me/${oportunidadeRoteiro.contatoParticularTelefone.replace(/\D/g, "")}?text=${encodeURIComponent(scriptRoteiroEditado)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      padding: "10px 20px",
+                      background: "#22c55e",
+                      color: "#ffffff",
+                      borderRadius: "8px",
+                      textDecoration: "none",
+                      fontWeight: 700,
+                      fontSize: "13px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      boxShadow: "0 2px 8px rgba(34, 197, 94, 0.3)",
+                    }}
+                  >
+                    <MessageSquare size={14} /> Abrir no WhatsApp
+                  </a>
+                </div>
               </div>
             </div>
           </div>
