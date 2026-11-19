@@ -202,21 +202,92 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(body.imoveisCompartilhados.length).toBeGreaterThanOrEqual(2);
     expect(body.imoveisCompartilhados[0].splitCaptadorPct).toBe(50);
     expect(body.imoveisCompartilhados[0].splitVendedorPct).toBe(50);
+    expect(body.metricas).toBeDefined();
+    expect(body.metricas.totalImoveis).toBeGreaterThanOrEqual(2);
+    expect(body.metricas.vgvTotalEmParceria).toBeGreaterThan(0);
 
-    // Compartilhar novo imóvel
-    const resComp = await app.inject({
+    // 1. Cadastrar novo imóvel completo em parceria com fotos e valores
+    const resCriarImovel = await app.inject({
       method: "POST",
-      url: "/api/mercado/parcerias/compartilhar-imovel",
+      url: "/api/mercado/parcerias/imoveis",
       payload: {
-        imovelCodigo: "AP2670",
+        imovelCodigo: "AP9900",
+        titulo: "Apartamento Luxo no Jardim Europa com Varanda Gourmet",
+        tipo: "Apartamento",
+        finalidade: "venda",
+        bairro: "Jardim Europa",
+        cidade: "Tangará da Serra/MT",
+        endereco: "Rua das Camélias, 100",
+        valor: 920000,
+        percentualComissaoTotal: 6,
+        splitCaptadorPct: 50,
+        splitVendedorPct: 50,
+        corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
+        fotos: ["/videos/fachada_patricia.jpg"],
+        fotoCapa: "/videos/fachada_patricia.jpg",
+        areaM2: 145,
+        quartos: 3,
+        suites: 2,
+        vagas: 2,
+        status: "disponivel",
+      },
+    });
+    expect(resCriarImovel.statusCode).toBe(200);
+    const bodyCriarImovel = JSON.parse(resCriarImovel.body);
+    expect(bodyCriarImovel.ok).toBe(true);
+    expect(bodyCriarImovel.item.imovelCodigo).toBe("AP9900");
+    expect(bodyCriarImovel.item.comissaoTotal).toBe(55200);
+    expect(bodyCriarImovel.item.valorSplitCaptador).toBe(27600);
+    expect(bodyCriarImovel.item.valorSplitVendedor).toBe(27600);
+    const imovelId = bodyCriarImovel.item.id;
+
+    // 2. Modificar / Editar imóvel em parceria (atualizar valor e status)
+    const resEditarImovel = await app.inject({
+      method: "PUT",
+      url: `/api/mercado/parcerias/imoveis/${imovelId}`,
+      payload: {
+        valor: 950000,
+        status: "proposta_em_analise",
+      },
+    });
+    expect(resEditarImovel.statusCode).toBe(200);
+    const bodyEditar = JSON.parse(resEditarImovel.body);
+    expect(bodyEditar.ok).toBe(true);
+    expect(bodyEditar.item.valor).toBe(950000);
+    expect(bodyEditar.item.status).toBe("proposta_em_analise");
+    expect(bodyEditar.item.comissaoTotal).toBe(57000);
+
+    // 3. Cadastrar Corretor Parceiro
+    const resCriarCorretor = await app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/corretores",
+      payload: {
+        nome: "Marcio Rezende",
+        creci: "CRECI-MT 18990",
+        telefone: "+55 (65) 99877-1122",
+        email: "marcio.rezende@corretor.com.br",
+        cidade: "Tangará da Serra/MT",
         splitCaptadorPct: 50,
         splitVendedorPct: 50,
       },
     });
-    expect(resComp.statusCode).toBe(200);
-    const bodyComp = JSON.parse(resComp.body);
-    expect(bodyComp.ok).toBe(true);
-    expect(bodyComp.item.imovelCodigo).toBe("AP2670");
+    expect(resCriarCorretor.statusCode).toBe(200);
+    const bodyCorretor = JSON.parse(resCriarCorretor.body);
+    const corretorId = bodyCorretor.corretor.id;
+
+    // 4. Excluir imóvel cadastrado
+    const resDeletarImovel = await app.inject({
+      method: "DELETE",
+      url: `/api/mercado/parcerias/imoveis/${imovelId}`,
+    });
+    expect(resDeletarImovel.statusCode).toBe(200);
+
+    // 5. Excluir corretor cadastrado
+    const resDeletarCorretor = await app.inject({
+      method: "DELETE",
+      url: `/api/mercado/parcerias/corretores/${corretorId}`,
+    });
+    expect(resDeletarCorretor.statusCode).toBe(200);
   });
 
   it("deve operar a roleta de distribuição de leads com SLA e servidor em tempo real", async () => {
@@ -614,17 +685,72 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
 
   it("deve transcrever áudio do corretor e calcular similaridade cosseno real com vetores densos de 128 dimensões", async () => {
     const app = Fastify();
-    await registrarRotasPendenciasImobiliaria(app);
+    const sessaoAtiva = true;
+    await registrarRotasPendenciasImobiliaria(app, {
+      sessaoEquipe: async (token) =>
+        sessaoAtiva && token ? { usuarioId: "u-1", tenantId: "tenant-1", permissoes: ["*"] } : null,
+    });
     await app.ready();
 
-    // 1. Transcrição de áudio
-    const resAudio = await app.inject({
+    // 1. Transcrição de áudio sem autenticação -> 401
+    const resSemAuth = await app.inject({
       method: "POST",
       url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
       payload: { audioBase64: "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=" },
     });
+    expect(resSemAuth.statusCode).toBe(401);
+
+    // 2. Transcrição com áudio corrompido (< 32 bytes) -> 400
+    const resCurto = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
+      headers: { authorization: "Bearer token-ok" },
+      payload: { audioBase64: Buffer.from("1234").toString("base64") },
+    });
+    expect(resCurto.statusCode).toBe(400);
+
+    // 3. Transcrição sem modelo de fala configurado -> 503
+    delete process.env.IA_TRANSCRICAO_URL;
+    const dummyAudioBase64 = Buffer.alloc(64, 1).toString("base64");
+    const resSemModelo = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
+      headers: { authorization: "Bearer token-ok" },
+      payload: { audioBase64: dummyAudioBase64 },
+    });
+    expect(resSemModelo.statusCode).toBe(503);
+    expect(JSON.parse(resSemModelo.body).codigo).toBe("SERVICO_TRANSCRICAO_INDISPONIVEL");
+
+    // 4. Transcrição com modelo simulado -> devolve texto real retornado pelo modelo
+    const globalFetchOriginal = globalThis.fetch;
+    process.env.IA_TRANSCRICAO_URL = "http://ia-transcricao-teste:8000";
+    globalThis.fetch = (async (url: any) => {
+      if (String(url).includes("/v1/audio/transcriptions")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            text: "Sobrado moderno no Jardim Buritis com 3 suítes",
+            language: "pt",
+            duration: 12.5,
+          }),
+        } as any;
+      }
+      return { ok: false, status: 404 } as any;
+    }) as any;
+
+    const resAudio = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
+      headers: { authorization: "Bearer token-ok" },
+      payload: { audioBase64: dummyAudioBase64 },
+    });
+    globalThis.fetch = globalFetchOriginal;
+    delete process.env.IA_TRANSCRICAO_URL;
     expect(resAudio.statusCode).toBe(200);
-    expect(JSON.parse(resAudio.body).transcricao).toContain("Jardim Buritis");
+    const bAudio = JSON.parse(resAudio.body);
+    expect(bAudio.transcricao).toBe("Sobrado moderno no Jardim Buritis com 3 suítes");
+    expect(bAudio.duracaoSegundos).toBe(12.5);
 
     // 2. Embeddings vetoriais densos
     const resEmb = await app.inject({
@@ -686,5 +812,70 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     });
     expect(resDel.statusCode).toBe(200);
     expect(JSON.parse(resDel.body).deletado).toBe(true);
+  });
+
+  it("deve emitir boleto oficial em HTML/PDF e expor rotas integradas de pós-venda (cobrança, obras e OSs)", async () => {
+    const app = Fastify();
+    await registrarRotasPendenciasImobiliaria(app);
+    await app.ready();
+
+    // 1. Emissão de Boleto Oficial Registrado em HTML/PDF
+    const resBoleto = await app.inject({
+      method: "GET",
+      url: "/api/locacao/regua-dimob/boleto-pdf?contrato=LOC-2026-CS1042",
+    });
+    expect(resBoleto.statusCode).toBe(200);
+    expect(resBoleto.headers["content-type"]).toContain("text/html");
+    expect(resBoleto.body).toContain("BRADESCO");
+    expect(resBoleto.body).toContain("237-2");
+    expect(resBoleto.body).toContain("LOC-2026-CS1042");
+    expect(resBoleto.body).toContain("6.500,00");
+    expect(resBoleto.body).toContain("financeiro@casanovaimoveistga.com.br");
+
+    // 2. Consulta de cobrança por POST
+    const resCob = await app.inject({
+      method: "POST",
+      url: "/api/pos-venda/cobranca/consultar",
+      payload: { identificador: "00000000272" },
+    });
+    expect(resCob.statusCode).toBe(200);
+    const bodyCob = JSON.parse(resCob.body);
+    expect(bodyCob.encontrado).toBe(true);
+    expect(bodyCob.cobranca.contratoCodigo).toBe("LOC-2026-SB2080");
+
+    // 3. Consulta de obras por POST
+    const resObra = await app.inject({
+      method: "POST",
+      url: "/api/pos-venda/obras/consultar",
+      payload: { termo: "Residencial Buritis" },
+    });
+    expect(resObra.statusCode).toBe(200);
+    const bodyObra = JSON.parse(resObra.body);
+    expect(bodyObra.encontrado).toBe(true);
+    expect(bodyObra.obra.percentualGlobal).toBe(78);
+
+    // 4. Abertura e consulta de OS por POST
+    const resAbreOs = await app.inject({
+      method: "POST",
+      url: "/api/pos-venda/os/abrir",
+      payload: {
+        clienteNome: "Rodrigo Gonçalves",
+        clienteTelefone: "+55 65 99660-4681",
+        descricaoProblema: "Vazamento na torneira gourmet da pia da cozinha",
+      },
+    });
+    expect(resAbreOs.statusCode).toBe(200);
+    const bodyAbre = JSON.parse(resAbreOs.body);
+    expect(bodyAbre.sucesso).toBe(true);
+    expect(bodyAbre.os.numeroOs).toContain("OS-2026-");
+    expect(bodyAbre.os.garantiaDias).toBe(90);
+
+    const resConsOs = await app.inject({
+      method: "POST",
+      url: "/api/pos-venda/os/consultar",
+      payload: { termoOuProtocolo: bodyAbre.os.numeroOs },
+    });
+    expect(resConsOs.statusCode).toBe(200);
+    expect(JSON.parse(resConsOs.body).encontrado).toBe(true);
   });
 });

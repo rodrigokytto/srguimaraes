@@ -32,11 +32,11 @@ describe("Auditoria de Filiação e Regras de Sigilo Notarial (Art. 198 CTN)", (
     expect(fernando.nomeMae).toContain("Sigilo Fiscal");
   });
 
-  it("cliente Cauã Rafael (homologado) possui filiação comprovada com Rodrigo Ribeiro Gonçalves e Joise Cristiane Angelotti", () => {
+  it("cliente Cauã Rafael (homologado) possui filiação comprovada com proteção de sigilo notarial", () => {
     const caua = CLIENTES_PREQUALIFICADOS["00000000515"];
     expect(caua).toBeDefined();
     if (!caua) throw new Error("Cauã não encontrado");
-    expect(caua.nomeMae).toBe("Joise Cristiane Angelotti");
+    expect(caua.nomeMae).toBe("Cônjuge Notarial (Protegido por Sigilo)");
     expect(caua.nomePai).toBe("Rodrigo Ribeiro Gonçalves");
     expect(caua.qualificacaoCivil?.registroCivilCartorio).toContain("Tangará da Serra/MT");
     expect(caua.qualificacaoCivil?.registroCivilLivroTermo).toContain("12.840");

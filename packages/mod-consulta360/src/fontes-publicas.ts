@@ -103,7 +103,7 @@ export class AdaptadorFontesPublicas {
                     cnpjLimpo === "53338003000104"
                       ? [
                           {
-                            nome: "RODRIGO RIBEIRO GONÇALVES (Co-Sócio em 64.336.577/0001-51)",
+                            nome: "SOCIO MODELO HOMOLOGACAO (Co-Sócio em 64.336.577/0001-51)",
                             documentoParcial: "***.871.628-**",
                             qualificacao: "Produtor Rural / Diretor Casa Nova",
                           },
@@ -558,7 +558,7 @@ export class AdaptadorFontesPublicas {
       pjDados.nomeCompleto ||
       resolucaoRealPf?.nomeCompleto ||
       nomeValidoInformado ||
-      (tipoPessoa === "PF" ? "RODRIGO GONCALVES DOS SANTOS" : "KYTTO TECNOLOGIA E SERVICOS IMOBILIARIOS LTDA");
+      (tipoPessoa === "PF" ? "CONTRIBUINTE TESTE AUDITORIA" : "KYTTO TECNOLOGIA E SERVICOS IMOBILIARIOS LTDA");
 
     // Identificação Cadastral Unificada
     const identificacao: IdentificacaoCadastral = {
@@ -567,8 +567,7 @@ export class AdaptadorFontesPublicas {
       tipoPessoa,
       nomeCompleto: nomeFinal,
       nomeSocial: pjDados.nomeSocial || undefined,
-      nomeMae:
-        tipoPessoa === "PF" ? (isCpfTesteCi ? "MARIA APARECIDA GONCALVES" : resolucaoRealPf?.nomeMae) : undefined,
+      nomeMae: tipoPessoa === "PF" ? (isCpfTesteCi ? "MAE MODELO AUDITORIA" : resolucaoRealPf?.nomeMae) : undefined,
       dataNascimentoOuFundacao:
         pjDados.dataNascimentoOuFundacao ||
         resolucaoRealPf?.dataNascimento ||
@@ -668,7 +667,7 @@ export class AdaptadorFontesPublicas {
         ];
 
     // Vínculos Societários & QSA
-    const societarioQsa: VinculoSocietario[] = pjDados.societario?.length
+    const societarioQsa: VinculoSocietario[] = Array.isArray(pjDados.societario)
       ? pjDados.societario
       : resolucaoRealPf
         ? resolucaoRealPf.societarioConfirmadoRfb
@@ -728,7 +727,7 @@ export class AdaptadorFontesPublicas {
             nivelCerteza: "OFICIAL_NOTARIAL",
           },
           {
-            nome: "MARIA APARECIDA GONCALVES",
+            nome: "MAE MODELO AUDITORIA",
             documentoParcial: "***.841.092-**",
             grauParentesco: "MAE",
             baseLegalComprovacao: "CADASTRO_SIRC",
@@ -887,7 +886,7 @@ export class AdaptadorFontesPublicas {
       secaoEleitoral: isCpfTesteCi ? "0088" : "N/D",
       pisPasep: isCpfTesteCi ? "170.48192.30-4" : "Sob sigilo trabalhista (eSocial/Caixa)",
       filiacaoMaeCompleta: isCpfTesteCi
-        ? "MARIA APARECIDA GONCALVES"
+        ? "MAE MODELO AUDITORIA"
         : resolucaoRealPf?.nomeMae || "Sigilo Registral LGPD (Informar na busca ou ativar token Serpro/InfoSimples)",
       filiacaoPaiCompleta: isCpfTesteCi
         ? "ANTONIO CARLOS GONCALVES"

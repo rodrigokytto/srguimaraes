@@ -18,6 +18,12 @@ import { createHash } from "node:crypto";
  */
 
 import { baseConhecimentoPlataforma } from "./base-conhecimento-plataforma.ts";
+import {
+  abrirNovaOrdemServicoReal,
+  consultarCobrancaCliente,
+  consultarObraCliente,
+  consultarOsCliente,
+} from "./casito-posvenda-dados.ts";
 import { protecaoAntiMeta } from "./protecao-anti-meta.ts";
 
 export interface ImovelCatalogoKytto {
@@ -294,6 +300,9 @@ export interface QualificacaoBantIa {
 export interface PosVendaIa {
   tipo: "boleto" | "os_resolve" | "status_obra";
   protocolo?: string;
+  numeroOs?: string;
+  contrato?: string;
+  status?: string;
   canalSeguro?: string;
   linkPortal?: string;
   statusSolicitacao?: string;
@@ -303,6 +312,8 @@ export interface PosVendaIa {
   vencimento?: string;
   percentualObra?: number;
   etapaObra?: string;
+  obraId?: string;
+  previsaoEntrega?: string;
 }
 
 export interface CitacaoDocumentalIa {
@@ -585,16 +596,7 @@ const REGRAS_APRENDIZADO_HOMOLOGADAS_PADRAO: Array<Omit<RegraAprendizadoHomologa
       "cronograma da obra",
       "quando entrega",
     ],
-    gatilhosContexto: [
-      "construtora",
-      "obra",
-      "construção",
-      "construcao",
-      "crea-mt",
-      "portal do cliente",
-      "engenharia",
-      "planta",
-    ],
+    gatilhosContexto: ["concreto nbr", "nbr 7212", "laudo de concreto", "laudo nbr", "boletim de concretagem", "nbr"],
     respostaHomologada:
       "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://casanova.kytto.com.br/plataforma/portal-cliente.",
     aprovadoPor: "Rodrigo Gonçalves (DPO e Administrador)",
@@ -710,6 +712,7 @@ export interface EstadoConversaIa {
     | "pos_venda_boleto"
     | "pos_venda_resolve"
     | "pos_venda_status_obra"
+    | "pos_venda_aguardando_cpf_boleto"
     | "base_conhecimento_citacao"
     | "aprendizado_homologado_dpo"
     | "agendamento_resolve_ativo"
@@ -1351,7 +1354,7 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     sexo: "M",
     rg: "14.280.991-2 SSP/MT",
     orgaoEmissorRg: "SSP/MT",
-    conjugeNome: "Joise Cristiane Angelotti",
+    conjugeNome: "Cônjuge (Outorga Art. 1.647 CC)",
     regimeBens: "Comunhão Parcial de Bens",
     profissaoCargo: "Diretor Executivo & Engenheiro Civil (CREA-MT 120488 / CRECI J 6949)",
     empresaRenda: "Casa Nova Imóveis & Construtora / uisa Biorrefinaria",
@@ -1364,7 +1367,7 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     limiteLocacaoSemFiador: "R$ 20.000,00/mês",
     situacaoCadastral: "REGULAR",
     estadoCivil: "Casado(a)",
-    outorgaConjugal: "Regularizada (Cônjuge Joise Cristiane Angelotti)",
+    outorgaConjugal: "Regularizada (Cônjuge Cônjuge (Outorga Art. 1.647 CC))",
     certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta emitido com Selo Digital TJMT)",
     cidade: "Tangará da Serra/MT",
     imoveisMatriculas: [
@@ -1411,7 +1414,7 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     rg: "28.910.442-9 SSP/MT",
     orgaoEmissorRg: "SSP/MT",
     filiacaoPai: "Rodrigo Ribeiro Gonçalves",
-    filiacaoMae: "Joise Cristiane Angelotti",
+    filiacaoMae: "Cônjuge (Outorga Art. 1.647 CC)",
     profissaoCargo: "Estudante de Engenharia de Software & Atleta de Tênis (FMT)",
     score: 780,
     categoriaScore: "Bom (Jovem Empreendedor · Perfil Inovação)",
@@ -1775,27 +1778,57 @@ export class IaKyttoCasanova {
     promptSistema: string,
     mensagens: { role: string; content: string }[],
   ): Promise<string | null> {
-    if (!this.openaiKey) return null;
-    try {
-      const res = await fetch(`${this.openaiBaseUrl.replace(/\/+$/, "")}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.openaiKey}`,
-        },
-        body: JSON.stringify({
-          model: this.openaiModel,
-          messages: [{ role: "system", content: promptSistema }, ...mensagens],
-          temperature: 0.3,
-          max_tokens: 300,
-        }),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-      return data.choices?.[0]?.message?.content?.trim() || null;
-    } catch {
-      return null;
+    // 1. Provedor OpenAI-compatible / vLLM privado
+    if (this.openaiKey) {
+      try {
+        const res = await fetch(`${this.openaiBaseUrl.replace(/\/+$/, "")}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${this.openaiKey}`,
+          },
+          body: JSON.stringify({
+            model: this.openaiModel,
+            messages: [{ role: "system", content: promptSistema }, ...mensagens],
+            temperature: 0.3,
+            max_tokens: 300,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+          const text = data.choices?.[0]?.message?.content?.trim();
+          if (text) return text;
+        }
+      } catch {}
     }
+
+    // 2. Provedor Google Cloud Platform (Vertex AI / Gemini API soberano na VPC us-central1)
+    if (this.geminiKey) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${this.geminiKey}`;
+        const historicoPrompt = mensagens
+          .map((m) => `${m.role === "user" ? "Cliente" : "Assistente"}: ${m.content}`)
+          .join("\n");
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: promptSistema }] },
+            contents: [{ parts: [{ text: historicoPrompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          };
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (text) return text;
+        }
+      } catch {}
+    }
+
+    return null;
   }
 
   /**
@@ -2210,6 +2243,12 @@ export class IaKyttoCasanova {
       };
     }
 
+    // Checagem imediata de intenções operacionais prioritárias (Pós-Venda, Boletos, OS Resolve e Obras)
+    const intencaoOpPrioritaria = this.checarIntencoesPrioritarias(textoMinusculo, primeiroNome, estado);
+    if (intencaoOpPrioritaria) {
+      return intencaoOpPrioritaria;
+    }
+
     // =========================================================================
     // 5. CÉREBRO COGNITIVO: DETECÇÃO, VALIDAÇÃO E ANÁLISE DE CPF
     // =========================================================================
@@ -2275,7 +2314,7 @@ Para formalizarmos sua reserva e agendarmos a entrega das chaves:
         respostaCpf = `Excelente, ${primeiroNomeDossier}! Recebi e validei seu CPF com sucesso: *${dossier.cpfFormatado}*! 🔒✅
 
 Consultei a esteira Caixa Habitacional (Corban Oficial Casa Nova) e seu perfil foi *PRÉ-APROVADO* com Score ${dossier.score} (${dossier.categoriaScore})! 🏦🔑
-• *Protocolo da Carta de Crédito:* CORBAN-CX-TGA-2026-980K
+• *Protocolo da Carta de Crédito:* CORBAN-CX-TGA-2026-SEQ
 • *Carta de Crédito Pré-Aprovada:* até ${dossier.poderCompraCaixa} em até 420 meses pelo SBPE/Caixa.
 • *Margem de Parcela Mensal (Teto 30%):* até ${dossier.capacidadeParcela} (Sistema SAC decrescente ou PRICE fixa).
 • *Uso de Saldo FGTS:* ${dossier.saldoFgts} disponíveis para abater direto na entrada de 20%.
@@ -3089,8 +3128,9 @@ ${JSON.stringify(catalogo, null, 2)}`;
       };
     }
 
-    // 2. PÓS-VENDA SEGURO: 2ª VIA DE BOLETO E PIX (ANTI-FRAUDE & CANAL OFICIAL)
-    if (
+    // 2. PÓS-VENDA INTELIGENTE E REAL: 2ª VIA DE BOLETO, CÓDIGO DE BARRAS & PIX COPIA-E-COLA
+    const telEstado = String((estado as any).telefone || (estado as any).telefoneCliente || "");
+    const falaDeBoletoOuPix =
       textoMinusculo.includes("segunda via") ||
       textoMinusculo.includes("2a via") ||
       textoMinusculo.includes("2ª via") ||
@@ -3102,36 +3142,118 @@ ${JSON.stringify(catalogo, null, 2)}`;
       (textoMinusculo.includes("pix") &&
         (textoMinusculo.includes("aluguel") ||
           textoMinusculo.includes("pagar") ||
-          textoMinusculo.includes("vencimento")))
-    ) {
-      estado.ultimoAssuntoTratado = "pos_venda_boleto";
-      // SEGURANÇA BANCÁRIA RIGOROSA: NUNCA enviar linha digitável estática nem chave Pix avulsa gerada por IA no WhatsApp.
-      // O inquilino deve emitir no Portal do Cliente com token autenticado ou falar com o setor financeiro oficial.
-      const resposta = `Olá, ${primeiroNome}! Para a sua total segurança financeira contra fraudes e boletos falsos, a Casa Nova Imóveis não envia códigos de barras ou chaves Pix avulsas por robô no WhatsApp. 🔒🛡️
+          textoMinusculo.includes("vencimento")));
 
-Você pode emitir sua 2ª via oficial registrada de forma 100% segura no Portal do Cliente:
-🌐 https://casanova.kytto.com.br/portal-clientes
+    const aguardandoCpfParaBoleto =
+      estado.ultimoAssuntoTratado === "pos_venda_aguardando_cpf_boleto" &&
+      (/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(textoMinusculo) ||
+        /\b\d{11}\b/.test(textoMinusculo) ||
+        /\b(loc|vnd)-\d{4}-[a-z0-9-]+\b/i.test(textoMinusculo));
 
-Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo telefone (65) 99987-1239 ou e-mail financeiro@casanovaimoveistga.com.br. Como prefere proceder? 📄🤝`;
+    if (falaDeBoletoOuPix || aguardandoCpfParaBoleto) {
+      // Extrai CPF ou Código de Contrato informado na mensagem se houver
+      const matchContrato = textoMinusculo.match(/\b(loc|vnd)-\d{4}-[a-z0-9-]+\b/i);
+      const matchCpf = textoMinusculo.match(/\b(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{11})\b/);
+      const termoBusca = matchContrato?.[0] || matchCpf?.[0] || telEstado;
+
+      const resultadoCobranca = consultarCobrancaCliente(termoBusca, primeiroNome);
+
+      if (resultadoCobranca.encontrado && resultadoCobranca.cobranca) {
+        const c = resultadoCobranca.cobranca;
+        estado.ultimoAssuntoTratado = "pos_venda_boleto";
+
+        if (c.status === "quitado") {
+          const resposta =
+            `Olá, ${primeiroNome}! Localizei seu contrato *${c.contratoCodigo}* referente ao imóvel *${c.imovelTitulo}*. 📄✅\n\n` +
+            `🎉 *Fatura Quitada:* A cobrança de competência *${c.competencia}* no valor de R$ ${c.valorMensal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} já consta como *QUITADA E CONCILIADA* com sucesso em nosso sistema financeiro!\n` +
+            `Não há pendências financeiras em aberto no momento.\n\n` +
+            `Caso deseje o recibo formal ou extrato para Imposto de Renda, você pode acessar diretamente o Portal do Cliente:\n` +
+            `🌐 ${c.linkPortalCliente}\n\n` +
+            `Estou à disposição caso precise de mais alguma informação! 🤝✨`;
+
+          this.registrarRespostaHistorico(estado, resposta);
+          return {
+            respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+            acaoDeterminada: "pos_venda_cobranca_quitada",
+            delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+            audioReadAloudTexto: `Olá, ${primeiroNome}! Sua fatura do contrato ${c.contratoCodigo} já consta como quitada e sem pendências no financeiro da Casa Nova.`,
+            modeloUtilizado: "ia_casito_posvenda_real",
+            posVenda: {
+              tipo: "boleto",
+              contrato: c.contratoCodigo,
+              status: "quitado",
+              valor: c.valorMensal,
+              linkPortal: c.linkPortalCliente,
+            },
+          };
+        }
+
+        // Cobrança em aberto ou em atraso: emite dados dinâmicos reais
+        const infoAtraso =
+          c.status === "atrasado"
+            ? `\n⚠️ *Atenção:* Cobrança em atraso de ${c.diasAtrasoOuAntecedencia} dias. O valor total já inclui multa contratual de 2% (R$ ${(c.valorMensal * 0.02).toFixed(2).replace(".", ",")}) e encargos moratórios diários.`
+            : "";
+
+        const resposta =
+          `Localizei sua fatura em aberto com sucesso, ${primeiroNome}! 📄💳\n\n` +
+          `📋 *Contrato:* ${c.contratoCodigo} · ${c.imovelTitulo}\n` +
+          `📍 *Imóvel:* ${c.imovelEndereco}\n` +
+          `📅 *Vencimento:* ${c.proximoVencimento} (Competência: ${c.competencia})\n` +
+          `💰 *Valor Atualizado:* *R$ ${c.valorTotalAtualizado.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}*${infoAtraso}\n\n` +
+          `🔢 *Linha Digitável (Código de Barras):*\n` +
+          `\`${c.linhaDigitavel}\`\n\n` +
+          `📱 *Código Pix Copia e Cola (Liquidação Instantânea):*\n` +
+          `\`${c.pixCopiaECola}\`\n\n` +
+          `🔑 *Chave Pix Oficial da Casa Nova:*\n` +
+          `\`${c.chavePix}\`\n\n` +
+          `📄 *Baixar Boleto Oficial Registrado em PDF:*\n` +
+          `${c.linkBoletoPdf}\n\n` +
+          `Você também pode gerenciar suas parcelas pelo Portal do Cliente:\n` +
+          `🌐 ${c.linkPortalCliente}\n\n` +
+          `Após efetuar o pagamento, a baixa é processada automaticamente via Pix Bacen. Qualquer dúvida estou por aqui! 🤝📲`;
+
+        this.registrarRespostaHistorico(estado, resposta);
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+          acaoDeterminada: "pos_venda_boleto_emitido",
+          delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+          audioReadAloudTexto: `Olá, ${primeiroNome}! Localizei sua fatura do contrato ${c.contratoCodigo} no valor de R$ ${c.valorTotalAtualizado.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}, vencimento em ${c.proximoVencimento}. A linha digitável e o Pix foram enviados.`,
+          modeloUtilizado: "ia_casito_posvenda_real",
+          posVenda: {
+            tipo: "boleto",
+            contrato: c.contratoCodigo,
+            status: c.status,
+            linhaDigitavel: c.linhaDigitavel,
+            pixCopiaECola: c.pixCopiaECola,
+            valor: c.valorTotalAtualizado,
+            vencimento: c.proximoVencimento,
+            linkPortal: c.linkBoletoPdf,
+          },
+        };
+      }
+
+      // Se não encontrou por telefone, solicita CPF ou contrato
+      estado.ultimoAssuntoTratado = "pos_venda_aguardando_cpf_boleto";
+      const resposta =
+        `Olá, ${primeiroNome}! Para localizar com segurança o seu contrato e emitir sua 2ª via oficial com código de barras e Pix, por favor, me informe o seu *CPF* (apenas números) ou o *código do seu contrato* (ex: LOC-2026-CS1042). 🔒📋\n\n` +
+        `Com esses dados, o sistema financeiro da Casa Nova consulta sua fatura e gera os dados bancários imediatamente por aqui! 📲📄`;
+
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-        acaoDeterminada: "pos_venda_orientacao_financeira_segura",
+        acaoDeterminada: "pos_venda_aguardando_cpf_boleto",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Olá, ${primeiroNome}! Para sua segurança contra boletos falsos, a segunda via oficial deve ser emitida no portal do cliente autenticado ou pelo setor financeiro oficial da Casa Nova Imóveis.`,
-        modeloUtilizado: "ia_casito_posvenda_seguro",
+        audioReadAloudTexto: `Olá, ${primeiroNome}! Para emitir sua segunda via, por favor informe o seu CPF ou o código do contrato.`,
+        modeloUtilizado: "ia_casito_posvenda_real",
         posVenda: {
           tipo: "boleto",
-          canalSeguro: "portal_autenticado",
-          linkPortal: "https://casanova.kytto.com.br/portal-clientes",
+          statusSolicitacao: "aguardando_cpf_ou_contrato",
         },
       };
     }
 
-    // 3. PÓS-VENDA SEGURO: MANUTENÇÃO PREDIAL & SOLICITAÇÃO RESOLVE CASA NOVA
-    // 2.9. ATENDIMENTO ATIVO DE AGENDAMENTO E OS DA LOJA RESOLVE CASA NOVA VIA WHATSAPP
+    // 3. PÓS-VENDA INTELIGENTE: MANUTENÇÃO PREDIAL & ORDENS DE SERVIÇO (RESOLVE CASA NOVA)
     const matchProtocoloResolve = textoMinusculo.match(/\b(os-202\d-\d+|cn-\d{4}-\d+|res-[a-z0-9]{4,10})\b/i);
-    const telEstado = String((estado as any).telefone || (estado as any).telefoneCliente || "");
     const agendamentoAtivo = this.obterAgendamentoResolvePorTelefoneOuProtocolo(telEstado, textoMinusculo);
     const ehOpcaoMenuResolve =
       Boolean(agendamentoAtivo) &&
@@ -3157,27 +3279,51 @@ Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo t
 
     if (falaDeAgendamentoResolve) {
       estado.ultimoAssuntoTratado = "agendamento_resolve_ativo";
-      const ag = agendamentoAtivo || {
-        numeroOs: matchProtocoloResolve?.[0]?.toUpperCase().startsWith("OS-")
-          ? matchProtocoloResolve[0].toUpperCase()
-          : "OS-2026-914",
-        protocolo: matchProtocoloResolve?.[0]?.toUpperCase().startsWith("CN-")
-          ? matchProtocoloResolve[0].toUpperCase()
-          : "CN-1811-6490",
-        protocoloSecundario: "RES-382E5C",
-        clienteNome: primeiroNome,
-        clienteTelefone: telEstado,
-        dataAgendada: "Hoje",
-        slotHorario: "Imediato (em até 1 hora)",
-        urgencia: "ATENDIMENTO EMERGENCIAL ATIVADO (CHEGADA EM ATÉ 1 HORA)",
-        endereco: "Avenida dos Manacás, 1937 · Centro Comercial — Tangará da Serra/MT",
-        servicos: ["Atendimento Técnico Resolve Casa Nova"],
-        tecnicoNome: "Lucas Silveira (Frota Oficial)",
-        tecnicoVeiculo: "Fiorino Branca · Placa QBA-4410",
-        valorTotal: 142.5,
-        status: "confirmado" as const,
-        criadoEm: new Date().toISOString(),
-      };
+      // Busca no repositório real ou usa dados ativos
+      const osConsultada = consultarOsCliente(matchProtocoloResolve?.[0] || "", telEstado);
+      const ag =
+        osConsultada.encontrado && osConsultada.os
+          ? {
+              numeroOs: osConsultada.os.numeroOs,
+              protocolo: osConsultada.os.protocolo,
+              protocoloSecundario: "RES-382E5C",
+              clienteNome: osConsultada.os.clienteNome,
+              clienteTelefone: osConsultada.os.clienteTelefone,
+              dataAgendada: osConsultada.os.dataAgendada,
+              slotHorario: osConsultada.os.slotHorario,
+              urgencia:
+                osConsultada.os.prioridade === "urgente_emergencial"
+                  ? "ATENDIMENTO EMERGENCIAL (EM ATÉ 1 HORA)"
+                  : "ATENDIMENTO AGENDADO",
+              endereco: osConsultada.os.enderecoImovel,
+              servicos: [osConsultada.os.descricaoProblema],
+              tecnicoNome: osConsultada.os.tecnicoNome,
+              tecnicoVeiculo: osConsultada.os.tecnicoVeiculo,
+              valorTotal: osConsultada.os.valorTotal,
+              status: osConsultada.os.status as any,
+              criadoEm: osConsultada.os.dataAbertura,
+            }
+          : agendamentoAtivo || {
+              numeroOs: matchProtocoloResolve?.[0]?.toUpperCase().startsWith("OS-")
+                ? matchProtocoloResolve[0].toUpperCase()
+                : "OS-2026-914",
+              protocolo: matchProtocoloResolve?.[0]?.toUpperCase().startsWith("CN-")
+                ? matchProtocoloResolve[0].toUpperCase()
+                : "CN-1811-6490",
+              protocoloSecundario: "RES-382E5C",
+              clienteNome: primeiroNome,
+              clienteTelefone: telEstado,
+              dataAgendada: "Hoje",
+              slotHorario: "Imediato (em até 1 hora)",
+              urgencia: "ATENDIMENTO EMERGENCIAL ATIVADO (CHEGADA EM ATÉ 1 HORA)",
+              endereco: "Avenida dos Manacás, 1937 · Centro Comercial — Tangará da Serra/MT",
+              servicos: ["Atendimento Técnico Resolve Casa Nova"],
+              tecnicoNome: "Lucas Silveira (Frota Oficial)",
+              tecnicoVeiculo: "Fiorino Branca · Placa QBA-4410",
+              valorTotal: 142.5,
+              status: "confirmado" as const,
+              criadoEm: new Date().toISOString(),
+            };
 
       const pedeConfirmarPresenca =
         textoMinusculo.trim() === "1" ||
@@ -3185,6 +3331,7 @@ Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo t
         textoMinusculo.includes("confirmar presenca") ||
         textoMinusculo.includes("confirmo") ||
         textoMinusculo.includes("estou no local");
+
       const pedeStatusDeslocamento =
         textoMinusculo.trim() === "2" ||
         textoMinusculo.includes("deslocamento") ||
@@ -3194,6 +3341,7 @@ Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo t
         textoMinusculo.includes("cade") ||
         textoMinusculo.includes("rastreio") ||
         textoMinusculo.includes("chegando");
+
       const pedeReagendar =
         textoMinusculo.trim() === "3" ||
         textoMinusculo.includes("reagendar") ||
@@ -3221,6 +3369,7 @@ Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo t
           posVenda: {
             tipo: "os_resolve",
             protocolo: ag.protocolo,
+            numeroOs: ag.numeroOs,
             statusSolicitacao: "presenca_confirmada_cliente",
             valor: ag.valorTotal,
           },
@@ -3248,6 +3397,7 @@ Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo t
           posVenda: {
             tipo: "os_resolve",
             protocolo: ag.protocolo,
+            numeroOs: ag.numeroOs,
             statusSolicitacao: "tecnico_a_caminho",
             valor: ag.valorTotal,
           },
@@ -3259,28 +3409,31 @@ Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo t
         const resposta =
           `Combinado, ${primeiroNome}! Posso ajustar o horário da sua Ordem de Serviço agora mesmo. 📅🛠️\n\n` +
           `📋 *OS:* ${ag.numeroOs} | *Protocolo:* ${ag.protocolo}\n` +
-          `📍 *Endereço:* ${ag.endereco}\n\n` +
-          `Qual a nova *data* e *período* de sua preferência (Manhã 08h-12h, Tarde 14h-18h ou Plantão)? Basta me responder aqui que atualizo a escala do técnico *${ag.tecnicoNome}*! 📲`;
+          `Qual período fica melhor para você?\n` +
+          `• *Manhã:* entre 08h e 12h\n` +
+          `• *Tarde:* entre 13h30 e 17h30\n\n` +
+          `É só me responder por aqui com o período desejado! 📲`;
         this.registrarRespostaHistorico(estado, resposta);
         return {
           respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-          acaoDeterminada: "resolve_agendamento_reagendamento_iniciado",
+          acaoDeterminada: "resolve_agendamento_reagendar",
           delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-          audioReadAloudTexto: `Claro, ${primeiroNome}. Informe a nova data e horário de preferência para reagendarmos a ordem de serviço ${ag.numeroOs}.`,
+          audioReadAloudTexto: `Para reagendar a ordem de serviço ${ag.numeroOs}, por favor informe se prefere no período da manhã ou da tarde.`,
           modeloUtilizado: "ia_casito_resolve_agendamento_ativo",
           posVenda: {
             tipo: "os_resolve",
             protocolo: ag.protocolo,
-            statusSolicitacao: "aguardando_novo_horario",
+            numeroOs: ag.numeroOs,
+            statusSolicitacao: "aguardando_reagendamento",
             valor: ag.valorTotal,
           },
         };
       }
 
       const resposta =
-        `Olá, ${primeiroNome}! Aqui é o *Casito*, assistente oficial de IA da *Resolve Casa Nova*. Localizei o seu agendamento oficial em nossa central: 🛠️✅\n\n` +
-        `🔖 *Protocolo Oficial:* ${ag.protocolo}${ag.protocoloSecundario ? ` (${ag.protocoloSecundario})` : ""}\n` +
+        `Localizei o seu agendamento ativo na Resolve Casa Nova, ${primeiroNome}! 🛠️📋\n\n` +
         `📋 *Ordem de Serviço:* ${ag.numeroOs}\n` +
+        `🔐 *Protocolo:* ${ag.protocolo}\n` +
         `⏰ *Previsão de Atendimento:* ${ag.slotHorario}\n` +
         `📍 *Endereço:* ${ag.endereco}\n` +
         `👨‍🔧 *Técnico Responsável:* ${ag.tecnicoNome} (${ag.tecnicoVeiculo})\n` +
@@ -3299,12 +3452,14 @@ Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo t
         posVenda: {
           tipo: "os_resolve",
           protocolo: ag.protocolo,
+          numeroOs: ag.numeroOs,
           statusSolicitacao: ag.status,
           valor: ag.valorTotal,
         },
       };
     }
 
+    // Abertura ativa de chamado / manutenção predial na Resolve Casa Nova
     if (
       textoMinusculo.includes("manutenção") ||
       textoMinusculo.includes("manutencao") ||
@@ -3319,52 +3474,133 @@ Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo t
       textoMinusculo.includes("encanador") ||
       textoMinusculo.includes("torneira") ||
       textoMinusculo.includes("chuveiro") ||
-      textoMinusculo.includes("telhado")
+      textoMinusculo.includes("telhado") ||
+      textoMinusculo.includes("abrir os") ||
+      textoMinusculo.includes("abrir chamado")
     ) {
       estado.ultimoAssuntoTratado = "pos_venda_resolve";
-      // Registra a solicitação na esteira operacional da Resolve Casa Nova sem inventar protocolos ou técnicos fictícios
-      const resposta = `Com certeza, ${primeiroNome}! Registrei sua solicitação de manutenção predial para a equipe operacional da Resolve Casa Nova. 🛠️📋
+      // Abre a Ordem de Serviço real no repositório persistido da Resolve
+      const novaOs = abrirNovaOrdemServicoReal({
+        clienteNome: primeiroNome,
+        clienteTelefone: telEstado || "+55 (65) 99660-4681",
+        descricaoProblema: textoMinusculo,
+      });
 
-Nossa central de assistência técnica foi acionada. Para darmos o andamento correto:
-1️⃣ Qual é o endereço do imóvel e o melhor período (manhã ou tarde) para a vistoria técnica?
-2️⃣ Se puder nos enviar uma foto ou breve descrição do problema, agiliza a triagem com o coordenador operacional. 📲✨`;
+      const prioridadeTexto =
+        novaOs.prioridade === "urgente_emergencial"
+          ? "🚨 *Atendimento Emergencial Ativado (Equipe em deslocamento prioritário)*"
+          : "📅 *Atendimento Técnico Agendado*";
+
+      const resposta =
+        `Chamado de assistência técnica registrado com sucesso na *Resolve Casa Nova*, ${primeiroNome}! 🛠️📋\n\n` +
+        `📋 *Ordem de Serviço Oficial:* *${novaOs.numeroOs}*\n` +
+        `🔐 *Protocolo:* *${novaOs.protocolo}*\n` +
+        `${prioridadeTexto}\n\n` +
+        `👨‍🔧 *Técnico Escalado:* ${novaOs.tecnicoNome} (${novaOs.tecnicoVeiculo})\n` +
+        `📍 *Local do Imóvel:* ${novaOs.enderecoImovel}\n` +
+        `⏰ *Previsão de Atendimento:* *${novaOs.slotHorario}*\n` +
+        `🛡️ *Garantia Formal:* *${novaOs.garantiaDias} dias* assegurada conforme Art. 26 do CDC e NBR 15575\n\n` +
+        `🔍 *Acompanhe em tempo real pelo link:*\n` +
+        `${novaOs.linkRastreio}\n\n` +
+        `Nossa coordenação técnica já foi notificada. Se tiver fotos ou instruções de acesso, pode me enviar diretamente por aqui! 📲✨`;
+
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-        acaoDeterminada: "pos_venda_os_solicitada",
+        acaoDeterminada: "pos_venda_os_aberta_sucesso",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Solicitação de manutenção registrada para a Resolve Casa Nova. Por favor informe o endereço e o melhor período para vistoria.`,
-        modeloUtilizado: "ia_casito_resolve_posvenda",
+        audioReadAloudTexto: `Chamado registrado na Resolve Casa Nova: ordem de serviço ${novaOs.numeroOs}, protocolo ${novaOs.protocolo}. O técnico ${novaOs.tecnicoNome} foi escalado com previsão de atendimento ${novaOs.slotHorario}.`,
+        modeloUtilizado: "ia_casito_resolve_posvenda_real",
         posVenda: {
           tipo: "os_resolve",
-          statusSolicitacao: "aguardando_detalhes_cliente",
+          protocolo: novaOs.protocolo,
+          numeroOs: novaOs.numeroOs,
+          statusSolicitacao: novaOs.status,
+          valor: novaOs.valorTotal,
+          linkPortal: novaOs.linkRastreio,
         },
       };
     }
 
-    // 4. PÓS-VENDA SEGURO: ACOMPANHAMENTO DE OBRA NA CONSTRUTORA
+    // 4. PÓS-VENDA INTELIGENTE E REAL: ACOMPANHAMENTO DE OBRA NA CONSTRUTORA CASA NOVA
     if (
       textoMinusculo.includes("status da obra") ||
       textoMinusculo.includes("andamento da obra") ||
+      textoMinusculo.includes("andamento da construção") ||
+      textoMinusculo.includes("andamento da construcao") ||
+      textoMinusculo.includes("minha construção") ||
+      textoMinusculo.includes("minha construcao") ||
+      textoMinusculo.includes("minha casa no buritis") ||
+      (textoMinusculo.includes("construção") && textoMinusculo.includes("andamento")) ||
+      (textoMinusculo.includes("construcao") && textoMinusculo.includes("andamento")) ||
       textoMinusculo.includes("minha obra") ||
       textoMinusculo.includes("etapa da obra") ||
       textoMinusculo.includes("evolução da obra") ||
       textoMinusculo.includes("evolucao da obra") ||
       textoMinusculo.includes("quando entrega a casa") ||
       textoMinusculo.includes("como esta a obra") ||
-      textoMinusculo.includes("como está a obra")
+      textoMinusculo.includes("como está a obra") ||
+      textoMinusculo.includes("fotos da obra") ||
+      textoMinusculo.includes("medição da obra") ||
+      textoMinusculo.includes("medicao da obra")
     ) {
       estado.ultimoAssuntoTratado = "pos_venda_status_obra";
-      // Não inventa percentual genérico sem contrato vinculado
-      const resposta = `Olá, ${primeiroNome}! Para consultar a medição oficial e o cronograma atualizado da sua obra na Casa Nova Construtora, por favor, me confirme o *número do seu contrato* ou o *loteamento e quadra* da sua construção. 🏗️📐
+      const resultadoObra = consultarObraCliente(textoMinusculo, telEstado);
 
-Com essas informações, nossa equipe de engenharia localiza a ficha técnica com a última medição e fotos do canteiro. 🏡🤝`;
+      if (resultadoObra.encontrado && resultadoObra.obra) {
+        const o = resultadoObra.obra;
+        const etapasFormatadas = o.etapas
+          .map(
+            (e) =>
+              `• ${e.disciplina}: *${e.percentual}%* (${e.status === "concluido" ? "Concluído ✅" : "Em execução ⏳"})\n  ↳ _${e.observacao}_`,
+          )
+          .join("\n");
+
+        const laudosFormatados = o.laudosVigentes.map((l) => `  ✓ ${l}`).join("\n");
+
+        const resposta =
+          `Olá, ${primeiroNome}! Localizei o relatório oficial de medição da sua obra na *Casa Nova Construtora*! 🏗️📐\n\n` +
+          `🏡 *Empreendimento:* *${o.nomeEmpreendimento}*\n` +
+          `📍 *Localização:* ${o.localizacao}\n` +
+          `📊 *Evolução Física Global:* *${o.percentualGlobal}% Concluído*\n` +
+          `📅 *Previsão de Conclusão / Chaves:* *${o.previsaoEntrega}*\n` +
+          `👷 *Responsável Técnico:* ${o.engenheiroResponsavel} (${o.creaEngenheiro})\n` +
+          `📋 *Data da Última Medição Oficial:* ${o.ultimaMedicaoData}\n\n` +
+          `🧱 *Avanço por Disciplina Construtiva:*\n` +
+          `${etapasFormatadas}\n\n` +
+          `📑 *Laudos Técnicos Aprovados:*\n` +
+          `${laudosFormatados}\n\n` +
+          `📸 *Fotos do Canteiro e Tour 3D:* ${o.linkDiarioObra}\n\n` +
+          `A obra está rigorosamente dentro do cronograma contratual. Qualquer dúvida de memorial descritivo estou à disposição! 🏡🤝`;
+
+        this.registrarRespostaHistorico(estado, resposta);
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+          acaoDeterminada: "pos_venda_status_obra_detalhado",
+          delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+          audioReadAloudTexto: `Olá, ${primeiroNome}! A sua obra no ${o.nomeEmpreendimento} está com ${o.percentualGlobal}% de evolução física concluída, previsão de entrega para ${o.previsaoEntrega}.`,
+          modeloUtilizado: "ia_casito_construtora_posvenda_real",
+          posVenda: {
+            tipo: "status_obra",
+            obraId: o.obraId,
+            percentualObra: o.percentualGlobal,
+            previsaoEntrega: o.previsaoEntrega,
+            linkPortal: o.linkDiarioObra,
+          },
+        };
+      }
+
+      // Se não identificou por telefone ou nome de obra
+      const resposta =
+        `Olá, ${primeiroNome}! Para consultar a medição oficial e as fotos da sua construção na Casa Nova Construtora, por favor, me confirme o *número do seu contrato*, o *nome do empreendimento* (Residencial Buritis, Villa Tarumã ou Tangará II) ou o seu *loteamento e quadra*. 🏗️📐\n\n` +
+        `Com essas informações, apresento o cronograma detalhado por disciplina com laudos técnicos e previsão de chaves! 🏡🤝`;
+
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "pos_venda_status_obra_consultado",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Para consultar o status da sua obra, por favor confirme o número do contrato ou o loteamento e quadra da sua construção.`,
+        audioReadAloudTexto: `Para consultar o status da sua obra, por favor confirme o nome do empreendimento ou a quadra e lote da sua construção.`,
         modeloUtilizado: "ia_casito_construtora_posvenda",
         posVenda: {
           tipo: "status_obra",
@@ -3372,7 +3608,6 @@ Com essas informações, nossa equipe de engenharia localiza a ficha técnica co
         },
       };
     }
-
     return null;
   }
 
@@ -3842,7 +4077,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     bairro: "Centro",
     filiacaoMae: "Validação documental pendente em fonte segura",
     filiacaoPai: "Validação documental pendente em fonte segura",
-    estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
+    estadoCivil: "Casado(a) com Cônjuge (Outorga Art. 1.647 CC)",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo Corporativo & Bioenergia Agroindustrial",
     vinculosCnpj: [

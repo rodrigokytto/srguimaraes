@@ -80,7 +80,18 @@ export {
   type ResultadoOrdemServicoResolve,
   type ResultadoSimulacaoCaixa,
 } from "./casito-operacoes-reais.ts";
-
+export {
+  abrirNovaOrdemServicoReal,
+  type ContratoCobrancaPosVenda,
+  consultarCobrancaCliente,
+  consultarObraCliente,
+  consultarOsCliente,
+  type ObraConstrutoraPosVenda,
+  type OrdemServicoPosVenda,
+  REPOSITORIO_CONTRATOS_POSVENDA,
+  REPOSITORIO_OBRAS_POSVENDA,
+  REPOSITORIO_OS_POSVENDA,
+} from "./casito-posvenda-dados.ts";
 export {
   analisarHomonimosEDiligenciaIa,
   BASE_HOMONIMOS_E_DILIGENCIA_IA,

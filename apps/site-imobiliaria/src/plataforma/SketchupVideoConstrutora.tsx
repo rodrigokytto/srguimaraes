@@ -14,6 +14,7 @@ import {
   Sliders,
   Sparkles,
   Truck,
+  Upload,
   UploadCloud,
   Video,
   Volume2,
@@ -273,7 +274,7 @@ export function SketchupVideoConstrutora() {
   const [progressoGeracao, setProgressoGeracao] = useState(0);
   const [etapaGeracaoTexto, setEtapaGeracaoTexto] = useState("");
 
-  const [_videoFinal, setVideoFinal] = useState<VideoGeradoDetalhe | null>(null);
+  const [videoFinal, setVideoFinal] = useState<VideoGeradoDetalhe | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioPreviewRef = useRef<HTMLAudioElement>(null);
@@ -320,6 +321,8 @@ export function SketchupVideoConstrutora() {
   const [nomeArquivoCnd, setNomeArquivoCnd] = useState("cnd_sefaz_mt_fornecedor_2026.pdf");
   const [dataValidadeCnd, setDataValidadeCnd] = useState("2027-03-31");
   const [chaveCnd16, setChaveCnd16] = useState("MT2026CND9988776");
+  const fileInputCndRef = useRef<HTMLInputElement>(null);
+  const [tamanhoCndBytes, setTamanhoCndBytes] = useState<number | null>(null);
   const [anexandoCnd, setAnexandoCnd] = useState(false);
   const [feedbackCnd, setFeedbackCnd] = useState("");
 
@@ -405,7 +408,9 @@ export function SketchupVideoConstrutora() {
     void carregarDados();
   }, [carregarDados]);
 
-  const projetoAtual = projetos.find((p) => p.id === projetoSelecionado) || projetos[0];
+  const projetoAtual = (projetos.find((p) => p.id === projetoSelecionado) ||
+    projetos[0] ||
+    PROJETOS_SKETCHUP_PADRAO[0])!;
 
   const handleGerarVideo = async () => {
     setGerandoVideo(true);
@@ -581,12 +586,17 @@ export function SketchupVideoConstrutora() {
   const linkWhatsAppCompartilhar = () => {
     const proj = projetoAtual;
     const duracao = formatoVideo === "9x16" ? "23s" : formatoVideo === "1x1" ? "20s" : "76s";
-    const texto = `Olá! Confira o vídeo realista 3D da obra da Construtora Casa Nova: *${proj.nome}* (${duracao}).\n📐 Área: ${proj.especificacoes?.areaConstruida || "Alto Padrão"}\n📍 Localização: ${proj.especificacoes?.localizacao || "Tangará da Serra - MT"}\n\n▶️ Assista online em: https://casanova.kytto.com.br/plataforma/sketchup-video-obras\n📥 Baixe o vídeo oficial MP4 em: https://casanova.kytto.com.br/storage/videos/video_obra_sketchup_final.mp4`;
+    const urlVideo = videoFinal?.videoUrl
+      ? `https://casanova.kytto.com.br${videoFinal.videoUrl}`
+      : "Aguardando geração pelo estúdio 3D";
+    const texto = `Olá! Confira o vídeo realista 3D da obra da Construtora Casa Nova: *${proj.nome}* (${duracao}).\n📐 Área: ${proj.especificacoes?.areaConstruida || "Alto Padrão"}\n📍 Localização: ${proj.especificacoes?.localizacao || "Tangará da Serra - MT"}\n\n▶️ Assista online em: https://casanova.kytto.com.br/plataforma/sketchup-video-obras${videoFinal?.videoUrl ? `\n📥 Vídeo gerado: ${urlVideo}` : ""}`;
     return `https://wa.me/5565996604681?text=${encodeURIComponent(texto)}`;
   };
 
   const gerarQrCodeVisual = async () => {
-    const url = "https://casanova.kytto.com.br/storage/videos/video_obra_sketchup_final.mp4";
+    const url = videoFinal?.videoUrl
+      ? `https://casanova.kytto.com.br${videoFinal.videoUrl}`
+      : "https://casanova.kytto.com.br/plataforma/sketchup-video-obras";
     try {
       const dataUrl = await QRCode.toDataURL(url, {
         width: 320,
@@ -601,7 +611,9 @@ export function SketchupVideoConstrutora() {
   };
 
   const copiarLinkDireto = () => {
-    const url = "https://casanova.kytto.com.br/storage/videos/video_obra_sketchup_final.mp4";
+    const url = videoFinal?.videoUrl
+      ? `https://casanova.kytto.com.br${videoFinal.videoUrl}`
+      : "https://casanova.kytto.com.br/plataforma/sketchup-video-obras";
     void navigator.clipboard.writeText(url);
     setLinkCopiado(true);
     setTimeout(() => setLinkCopiado(false), 2500);
@@ -2131,7 +2143,7 @@ export function SketchupVideoConstrutora() {
                   borderRadius: "4px",
                 }}
               >
-                BACEN SGS 189 / FGV
+                BACEN SGS 192 (INCC-M) / FGV
               </span>
               <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "6px 0 2px 0", color: "#0f172a" }}>
                 INCC-M (Série Oficial BACEN)
@@ -2936,7 +2948,11 @@ export function SketchupVideoConstrutora() {
             )}
 
             <div style={{ fontSize: "11px", color: "#334155", wordBreak: "break-all", marginBottom: "14px" }}>
-              <code>https://casanova.kytto.com.br/storage/videos/video_obra_sketchup_final.mp4</code>
+              <code>
+                {videoFinal?.videoUrl
+                  ? `https://casanova.kytto.com.br${videoFinal.videoUrl}`
+                  : "https://casanova.kytto.com.br/plataforma/sketchup-video-obras"}
+              </code>
             </div>
 
             <button

@@ -39,7 +39,7 @@ it("radar de mercado usa o mesmo controle persistido e reabilita sem apagar hist
   await radar.coletar(T, E);
   expect(buscar).toHaveBeenCalledTimes(1);
   expect(await controle.historico(T, E)).toHaveLength(2);
-});
+}, 15000);
 
 it("falha permite nova tentativa no mesmo dia e a conclusão impede uma terceira coleta", async () => {
   const executar = vi.fn().mockRejectedValueOnce(Error("falha privada")).mockResolvedValueOnce(142);

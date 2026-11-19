@@ -1,4 +1,11 @@
 import { randomUUID } from "node:crypto";
+import {
+  abrirNovaOrdemServicoReal,
+  consultarCobrancaCliente,
+  consultarObraCliente,
+  consultarOsCliente,
+  REPOSITORIO_CONTRATOS_POSVENDA,
+} from "@plataforma/mod-canais";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import * as webpush from "web-push";
 
@@ -124,26 +131,48 @@ export interface CorretorParceiro {
   creci: string;
   telefone: string;
   email: string;
+  imobiliaria?: string;
   cidade: string;
   chavePix: string;
   taxaSplitPadrao: number; // ex: 50%
   imoveisEmParceria: number;
   vendasFechadas: number;
   status: "ativo" | "pendente_aprovacao" | "inativo";
+  avatarUrl?: string;
+  cadastradoEm?: string;
 }
 
 export interface ImovelCompartilhadoParceria {
   id: string;
   imovelCodigo: string;
   titulo: string;
+  tipo?: string; // Casa Térrea, Sobrado, Apartamento, Terreno/Lote, Comercial, Chácara/Sítio
+  finalidade?: "venda" | "locacao";
+  bairro?: string;
+  cidade?: string;
+  endereco?: string;
   valor: number;
+  percentualComissaoTotal?: number; // ex: 6%
   comissaoTotal: number;
   splitCaptadorPct: number;
   splitVendedorPct: number;
+  valorSplitCaptador?: number;
+  valorSplitVendedor?: number;
   corretorCaptador: string;
   corretorParceiroVendedor?: string;
-  status: "disponivel" | "proposta_em_analise" | "vendido_em_parceria";
+  fotos?: string[];
+  fotoCapa?: string;
+  descricao?: string;
+  regrasParceria?: string;
+  caracteristicas?: string[];
+  areaM2?: number;
+  quartos?: number;
+  suites?: number;
+  banheiros?: number;
+  vagas?: number;
+  status: "disponivel" | "proposta_em_analise" | "reservado_parceria" | "vendido_em_parceria" | "inativo";
   dataLiberacao: string;
+  atualizadoEm?: string;
 }
 
 export interface CorretorRoleta {
@@ -180,6 +209,10 @@ export interface RoteiroVisitaOtimizado {
   clienteTelefone: string;
   dataVisita: string;
   pontoPartida: string;
+  pontoPartidaCoordenadas?: {
+    lat: number;
+    lng: number;
+  };
   imoveisOrdemOtimizada: {
     sequencia: number;
     imovelCodigo: string;
@@ -196,6 +229,10 @@ export interface RoteiroVisitaOtimizado {
     vagas?: number;
     gavetaClaviculario?: string;
     statusTrecho?: "aguardando" | "a_caminho" | "no_imovel" | "concluido";
+    coordenadas?: {
+      lat: number;
+      lng: number;
+    };
     checklist?: {
       chavesRetiradas: boolean;
       proprietarioNotificado: boolean;
@@ -445,12 +482,43 @@ export function inicializarStoresPendencias() {
       id: "parc-1",
       imovelCodigo: "CS1042",
       titulo: "Casa Térrea no Jardim Tarumã com Piscina e Área Gourmet",
+      tipo: "Casa Térrea",
+      finalidade: "venda",
+      bairro: "Jardim Tarumã",
+      cidade: "Tangará da Serra/MT",
+      endereco: "Rua das Figueiras, 420 - Jardim Tarumã",
       valor: 850000,
+      percentualComissaoTotal: 6,
       comissaoTotal: 51000, // 6%
       splitCaptadorPct: 50,
       splitVendedorPct: 50,
+      valorSplitCaptador: 25500,
+      valorSplitVendedor: 25500,
       corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
       corretorParceiroVendedor: "Eduardo Meirelles (CRECI-MT 11452)",
+      fotos: [
+        "/videos/fachada_fabiano.jpg",
+        "/videos/acervo/fabiano/cena3_living.jpg",
+        "/videos/acervo/fabiano/cena4_gourmet_piscina.jpg",
+      ],
+      fotoCapa: "/videos/fachada_fabiano.jpg",
+      descricao:
+        "Excelente residência térrea em alvenaria convencional, piso porcelanato 84x84cm, sala de estar com pé-direito duplo de 4,5m integrada com cozinha gourmet churrasqueira a carvão, piscina aquecida em pastilha e deck molhado.",
+      regrasParceria:
+        "Exclusividade Casa Nova. Visitas com agendamento prévio de 24 horas via WhatsApp do captador. Chaves na imobiliária.",
+      caracteristicas: [
+        "3 Quartos (1 Suíte Master)",
+        "Piscina Aquecida",
+        "Área Gourmet",
+        "2 Vagas Cobertas",
+        "360 m² Terreno",
+        "195 m² Área Construída",
+      ],
+      areaM2: 360,
+      quartos: 3,
+      suites: 1,
+      banheiros: 3,
+      vagas: 2,
       status: "proposta_em_analise",
       dataLiberacao: "2026-11-10",
     });
@@ -458,13 +526,86 @@ export function inicializarStoresPendencias() {
       id: "parc-2",
       imovelCodigo: "SB2080",
       titulo: "Sobrado Moderno no Jardim Buritis / Europa com 3 Suítes",
-      valor: 1250000,
-      comissaoTotal: 75000, // 6%
+      tipo: "Sobrado",
+      finalidade: "venda",
+      bairro: "Jardim Buritis",
+      cidade: "Tangará da Serra/MT",
+      endereco: "Av. Brasil, 1850 - Jardim Buritis",
+      valor: 1280000,
+      percentualComissaoTotal: 6,
+      comissaoTotal: 76800, // 6%
       splitCaptadorPct: 50,
       splitVendedorPct: 50,
+      valorSplitCaptador: 38400,
+      valorSplitVendedor: 38400,
       corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
+      fotos: [
+        "/videos/fachada_sobrado.jpg",
+        "/videos/acervo/sobrado/cena3_living.jpg",
+        "/videos/acervo/sobrado/cena4_gourmet_piscina.jpg",
+      ],
+      fotoCapa: "/videos/fachada_sobrado.jpg",
+      descricao:
+        "Sobrado de alto padrão com fachada imponente em brises amadeirados e pele de vidro. 3 amplas suítes com closet, persianas elétricas integradas, usina fotovoltaica de 800 kWh/mês instalada e garagem para 3 veículos.",
+      regrasParceria:
+        "Aberto para co-corretagem irrestrita. Corretor parceiro com CRECI ativo tem autorização de envio de propostas diretas na plataforma.",
+      caracteristicas: [
+        "3 Suítes Plenas",
+        "Energia Solar Fotovoltaica",
+        "Piscina com Cascata",
+        "Pé-direito Duplo",
+        "420 m² Terreno",
+        "278 m² Área Construída",
+      ],
+      areaM2: 420,
+      quartos: 3,
+      suites: 3,
+      banheiros: 5,
+      vagas: 3,
       status: "disponivel",
       dataLiberacao: "2026-11-14",
+    });
+    STORE_IMOVEIS_PARCERIA.set("parc-3", {
+      id: "parc-3",
+      imovelCodigo: "AP3015",
+      titulo: "Apartamento Alto Padrão Residencial Buritis com Varanda Integrada",
+      tipo: "Apartamento",
+      finalidade: "venda",
+      bairro: "Jardim Buritis",
+      cidade: "Tangará da Serra/MT",
+      endereco: "Rua José Corsino, 950 - Edifício Buritis Tower",
+      valor: 690000,
+      percentualComissaoTotal: 6,
+      comissaoTotal: 41400,
+      splitCaptadorPct: 50,
+      splitVendedorPct: 50,
+      valorSplitCaptador: 20700,
+      valorSplitVendedor: 20700,
+      corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
+      fotos: [
+        "/videos/fachada_patricia.jpg",
+        "/videos/acervo/patricia/cena3_living.jpg",
+        "/videos/acervo/patricia/cena4_gourmet_piscina.jpg",
+      ],
+      fotoCapa: "/videos/fachada_patricia.jpg",
+      descricao:
+        "Apartamento contemporâneo semi-mobiliado, armários planejados em todos os cômodos, sacada gourmet integrada com churrasqueira ecológica e 2 vagas de garagem cobertas.",
+      regrasParceria:
+        "Co-corretagem 50/50 homologada. Agendamento com portaria liberado mediante envio de dados do cliente comprador.",
+      caracteristicas: [
+        "3 Quartos (1 Suíte)",
+        "Planejados Florense",
+        "Sacada Gourmet",
+        "2 Vagas Cobertas",
+        "118 m² Privativos",
+      ],
+      areaM2: 118,
+      quartos: 3,
+      suites: 1,
+      banheiros: 2,
+      vagas: 2,
+      status: "disponivel",
+      dataLiberacao: "2026-11-16",
     });
   }
 
@@ -894,20 +1035,79 @@ export async function registrarRotasPendenciasImobiliaria(
   // =========================================================================
 
   app.post("/api/imoveis/cadastro-inteligente-ia/transcrever-audio", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const b = (req.body || {}) as { audioBase64?: string; nomeArquivo?: string };
-    if (!b.audioBase64) {
+    if (!b.audioBase64 || typeof b.audioBase64 !== "string") {
       return reply.code(400).send({ ok: false, erro: "Arquivo de áudio não fornecido." });
     }
-    const transcricao =
-      "Sobrado moderno no Jardim Buritis com 3 suítes, sala dois ambientes com pé direito alto, área gourmet com piscina, 260 metros quadrados de construção, acabamento de alto padrão, valor de venda 1 milhão e 250 mil reais ou locação 8 mil e 200 reais por mês. Aceita financiamento Caixa.";
-    return reply.send({
-      ok: true,
-      transcricao,
-      duracaoSegundos: 18,
-      confiancaTranscricao: 98.9,
-      motor: "Casito Speech-to-Text Neural Engine",
-      mensagem: "Áudio do corretor transcrito com sucesso em português do Brasil!",
-    });
+
+    let audioBuffer: Buffer;
+    try {
+      audioBuffer = Buffer.from(b.audioBase64.replace(/^data:audio\/[^;]+;base64,/, ""), "base64");
+      if (audioBuffer.length < 32) {
+        return reply
+          .code(400)
+          .send({ ok: false, erro: "Arquivo de áudio inválido ou corrompido (mínimo de 32 bytes)." });
+      }
+    } catch {
+      return reply.code(400).send({ ok: false, erro: "Formato de áudio base64 inválido." });
+    }
+
+    const transcricaoUrl = process.env.IA_TRANSCRICAO_URL;
+    if (!transcricaoUrl) {
+      return reply.code(503).send({
+        ok: false,
+        codigo: "SERVICO_TRANSCRICAO_INDISPONIVEL",
+        erro: "Serviço de transcrição de fala auto-hospedado (faster-whisper) não configurado na plataforma.",
+      });
+    }
+
+    try {
+      const formData = new FormData();
+      const blob = new Blob([new Uint8Array(audioBuffer)], { type: "audio/ogg" });
+      formData.append("file", blob, b.nomeArquivo || "audio.ogg");
+      formData.append("model", "whisper");
+      formData.append("language", "pt");
+      formData.append("response_format", "verbose_json");
+
+      const resp = await fetch(`${transcricaoUrl.replace(/\/$/, "")}/v1/audio/transcriptions`, {
+        method: "POST",
+        body: formData,
+        signal: AbortSignal.timeout(60_000),
+      });
+
+      if (!resp.ok) {
+        return reply.code(502).send({
+          ok: false,
+          codigo: "FALHA_MOTOR_TRANSCRICAO",
+          erro: `Serviço de transcrição respondeu status ${resp.status}.`,
+        });
+      }
+
+      const dados = (await resp.json()) as { text?: string; language?: string; duration?: number };
+      const texto = (dados.text || "").trim();
+      if (!texto) {
+        return reply.code(422).send({
+          ok: false,
+          erro: "O modelo de fala não identificou falas inteligíveis no arquivo de áudio enviado.",
+        });
+      }
+
+      return reply.send({
+        ok: true,
+        transcricao: texto,
+        duracaoSegundos: dados.duration,
+        idioma: dados.language || "pt",
+        motor: "faster-whisper (whisper-large-v3-turbo)",
+        mensagem: "Áudio transcrito com sucesso pelo modelo de fala da plataforma.",
+      });
+    } catch (err: any) {
+      return reply.code(502).send({
+        ok: false,
+        codigo: "ERRO_COMUNICACAO_TRANSCRICAO",
+        erro: `Falha de comunicação com o serviço de transcrição: ${err.message}`,
+      });
+    }
   });
 
   app.post("/api/imoveis/cadastro-inteligente-ia/analisar", async (req, reply) => {
@@ -1856,10 +2056,134 @@ export async function registrarRotasPendenciasImobiliaria(
   // =========================================================================
   app.get("/api/mercado/parcerias", async (req, reply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
+    const imoveis = Array.from(STORE_IMOVEIS_PARCERIA.values());
+    const corretores = Array.from(STORE_CORRETORES_PARCEIROS.values());
+
+    const vgvTotal = imoveis.reduce((acc, i) => acc + (i.valor || 0), 0);
+    const comissaoTotal = imoveis.reduce((acc, i) => acc + (i.comissaoTotal || 0), 0);
+    const vendasFechadas = corretores.reduce((acc, c) => acc + (c.vendasFechadas || 0), 0);
+
     return reply.send({
       ok: true,
-      corretores: Array.from(STORE_CORRETORES_PARCEIROS.values()),
-      imoveisCompartilhados: Array.from(STORE_IMOVEIS_PARCERIA.values()),
+      corretores,
+      imoveisCompartilhados: imoveis,
+      metricas: {
+        totalImoveis: imoveis.length,
+        vgvTotalEmParceria: vgvTotal,
+        comissaoTotalPotencial: comissaoTotal,
+        totalCorretoresHomologados: corretores.length,
+        vendasFechadas,
+      },
+    });
+  });
+
+  app.post("/api/mercado/parcerias/imoveis", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const b = req.body as Partial<ImovelCompartilhadoParceria>;
+    const valor = Number(b.valor) || 0;
+    const pctComissao = Number(b.percentualComissaoTotal) || 6;
+    const comissaoTotal = Math.round(valor * (pctComissao / 100));
+    const splitCaptadorPct = Number(b.splitCaptadorPct) || 50;
+    const splitVendedorPct = Number(b.splitVendedorPct) || 50;
+    const valorSplitCaptador = Math.round(comissaoTotal * (splitCaptadorPct / 100));
+    const valorSplitVendedor = Math.round(comissaoTotal * (splitVendedorPct / 100));
+
+    const fotos = Array.isArray(b.fotos) && b.fotos.length > 0 ? b.fotos : ["/videos/fachada_sobrado.jpg"];
+    const fotoCapa = b.fotoCapa || fotos[0] || "/videos/fachada_sobrado.jpg";
+
+    const novo: ImovelCompartilhadoParceria = {
+      id: `parc-${Date.now()}`,
+      imovelCodigo: (b.imovelCodigo || `CS${Math.floor(1000 + Math.random() * 9000)}`).trim().toUpperCase(),
+      titulo: b.titulo || "Imóvel Liberado para Parceria",
+      tipo: b.tipo || "Casa Térrea",
+      finalidade: b.finalidade || "venda",
+      bairro: b.bairro || "Jardim Tarumã",
+      cidade: b.cidade || "Tangará da Serra/MT",
+      endereco: b.endereco || "",
+      valor,
+      percentualComissaoTotal: pctComissao,
+      comissaoTotal,
+      splitCaptadorPct,
+      splitVendedorPct,
+      valorSplitCaptador,
+      valorSplitVendedor,
+      corretorCaptador: b.corretorCaptador || "Rodrigo Gonçalves (CRECI J 6949)",
+      corretorParceiroVendedor: b.corretorParceiroVendedor || "",
+      fotos,
+      fotoCapa,
+      descricao: b.descricao || "Excelente oportunidade em regime de co-corretagem.",
+      regrasParceria: b.regrasParceria || "Co-corretagem oficial regulada pelo Art. 728 do Código Civil.",
+      caracteristicas: b.caracteristicas || [],
+      areaM2: Number(b.areaM2) || 0,
+      quartos: Number(b.quartos) || 0,
+      suites: Number(b.suites) || 0,
+      banheiros: Number(b.banheiros) || 0,
+      vagas: Number(b.vagas) || 0,
+      status: b.status || "disponivel",
+      dataLiberacao: new Date().toISOString().split("T")[0] || "2026-11-19",
+    };
+
+    STORE_IMOVEIS_PARCERIA.set(novo.id, novo);
+    return reply.send({ ok: true, item: novo, mensagem: "Imóvel cadastrado na rede de parcerias com sucesso!" });
+  });
+
+  app.put("/api/mercado/parcerias/imoveis/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    const existente = STORE_IMOVEIS_PARCERIA.get(id);
+    if (!existente) {
+      return reply.status(404).send({ ok: false, erro: "Imóvel em parceria não localizado." });
+    }
+
+    const b = req.body as Partial<ImovelCompartilhadoParceria>;
+    const valor = b.valor !== undefined ? Number(b.valor) : existente.valor;
+    const pctComissao =
+      b.percentualComissaoTotal !== undefined
+        ? Number(b.percentualComissaoTotal)
+        : existente.percentualComissaoTotal || 6;
+    const comissaoTotal = Math.round(valor * (pctComissao / 100));
+    const splitCaptadorPct = b.splitCaptadorPct !== undefined ? Number(b.splitCaptadorPct) : existente.splitCaptadorPct;
+    const splitVendedorPct = b.splitVendedorPct !== undefined ? Number(b.splitVendedorPct) : existente.splitVendedorPct;
+    const valorSplitCaptador = Math.round(comissaoTotal * (splitCaptadorPct / 100));
+    const valorSplitVendedor = Math.round(comissaoTotal * (splitVendedorPct / 100));
+
+    const atualizado: ImovelCompartilhadoParceria = {
+      ...existente,
+      ...b,
+      valor,
+      percentualComissaoTotal: pctComissao,
+      comissaoTotal,
+      splitCaptadorPct,
+      splitVendedorPct,
+      valorSplitCaptador,
+      valorSplitVendedor,
+      atualizadoEm: new Date().toISOString(),
+    };
+
+    STORE_IMOVEIS_PARCERIA.set(id, atualizado);
+    return reply.send({ ok: true, item: atualizado, mensagem: "Imóvel em parceria atualizado com sucesso!" });
+  });
+
+  app.delete("/api/mercado/parcerias/imoveis/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    if (!STORE_IMOVEIS_PARCERIA.has(id)) {
+      return reply.status(404).send({ ok: false, erro: "Imóvel em parceria não localizado para exclusão." });
+    }
+    STORE_IMOVEIS_PARCERIA.delete(id);
+    return reply.send({ ok: true, idRemovido: id, mensagem: "Imóvel excluído da rede de parcerias com sucesso!" });
+  });
+
+  app.post("/api/mercado/parcerias/upload-foto", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const b = (req.body || {}) as { fotoBase64?: string; nome?: string };
+    if (!b.fotoBase64) {
+      return reply.status(400).send({ ok: false, erro: "Imagem não informada para upload." });
+    }
+    return reply.send({
+      ok: true,
+      url: b.fotoBase64,
+      mensagem: "Upload da foto processado com sucesso!",
     });
   });
 
@@ -1872,15 +2196,43 @@ export async function registrarRotasPendenciasImobiliaria(
       creci: b.creci || "CRECI-MT 0000",
       telefone: b.telefone || "+55 (65) 99999-0000",
       email: b.email || "corretor@parceiro.com.br",
+      imobiliaria: b.imobiliaria || "Corretor Autônomo Parceiro",
       cidade: b.cidade || "Tangará da Serra/MT",
       chavePix: b.chavePix || b.telefone || "",
       taxaSplitPadrao: b.taxaSplitPadrao || 50,
       imoveisEmParceria: 0,
       vendasFechadas: 0,
       status: "ativo",
+      cadastradoEm: new Date().toISOString().split("T")[0] || "2026-11-19",
     };
     STORE_CORRETORES_PARCEIROS.set(novo.id, novo);
     return reply.send({ ok: true, corretor: novo, mensagem: "Corretor parceiro homologado com sucesso!" });
+  });
+
+  app.put("/api/mercado/parcerias/corretores/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    const existente = STORE_CORRETORES_PARCEIROS.get(id);
+    if (!existente) {
+      return reply.status(404).send({ ok: false, erro: "Corretor parceiro não localizado." });
+    }
+    const b = req.body as Partial<CorretorParceiro>;
+    const atualizado: CorretorParceiro = {
+      ...existente,
+      ...b,
+    };
+    STORE_CORRETORES_PARCEIROS.set(id, atualizado);
+    return reply.send({ ok: true, corretor: atualizado, mensagem: "Corretor parceiro atualizado com sucesso!" });
+  });
+
+  app.delete("/api/mercado/parcerias/corretores/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    if (!STORE_CORRETORES_PARCEIROS.has(id)) {
+      return reply.status(404).send({ ok: false, erro: "Corretor parceiro não localizado para exclusão." });
+    }
+    STORE_CORRETORES_PARCEIROS.delete(id);
+    return reply.send({ ok: true, idRemovido: id, mensagem: "Corretor parceiro removido com sucesso!" });
   });
 
   app.post("/api/mercado/parcerias/compartilhar-imovel", async (req, reply) => {
@@ -1895,6 +2247,10 @@ export async function registrarRotasPendenciasImobiliaria(
       splitCaptadorPct: b.splitCaptadorPct || 50,
       splitVendedorPct: b.splitVendedorPct || 50,
       corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
+      fotos: ["/videos/fachada_sobrado.jpg"],
+      fotoCapa: "/videos/fachada_sobrado.jpg",
+      bairro: "Jardim Tarumã",
+      cidade: "Tangará da Serra/MT",
       status: "disponivel",
       dataLiberacao: new Date().toISOString().split("T")[0] || "2026-11-17",
     };
@@ -2067,6 +2423,10 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: number;
         vagas: number;
         gavetaClaviculario: string;
+        coordenadas: {
+          lat: number;
+          lng: number;
+        };
       }
     > = {
       CS1042: {
@@ -2081,6 +2441,7 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: 1,
         vagas: 2,
         gavetaClaviculario: "Gaveta B-04 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6085, lng: -57.4725 },
       },
       SB2080: {
         titulo: "Sobrado Moderno no Jardim Buritis / Europa",
@@ -2094,6 +2455,7 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: 3,
         vagas: 3,
         gavetaClaviculario: "Gaveta C-12 (Fechadura Digital biométrica)",
+        coordenadas: { lat: -14.6322, lng: -57.4988 },
       },
       AP2670: {
         titulo: "Apartamento Alto Padrão no Centro (Ed. Solar do Bosque)",
@@ -2107,6 +2469,7 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: 2,
         vagas: 2,
         gavetaClaviculario: "Portaria com zelador (Chave na recepção)",
+        coordenadas: { lat: -14.6235, lng: -57.4882 },
       },
       CS1190: {
         titulo: "Casa Térrea no Residencial Manacás",
@@ -2120,6 +2483,112 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: 2,
         vagas: 2,
         gavetaClaviculario: "Gaveta A-08 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.641, lng: -57.508 },
+      },
+      CA2555: {
+        titulo: "Casa de 174 m² na Reserva do Parque",
+        bairro: "Reserva do Parque",
+        endereco: "Alameda dos Ipês, nº 88",
+        kmTrecho: 3.2,
+        minTrecho: 7,
+        valorVenda: 1100000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/15d68fed1a235ff0e4c925b4e567f626.jpg",
+        quartos: 3,
+        suites: 2,
+        vagas: 2,
+        gavetaClaviculario: "Gaveta A-03 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6118, lng: -57.4765 },
+      },
+      CA2552: {
+        titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque",
+        bairro: "Parque do Bosque",
+        endereco: "Rua 26, nº 510",
+        kmTrecho: 2.8,
+        minTrecho: 6,
+        valorVenda: 950000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/5f2edad582189551ff3dc0e312e944ae.jpg",
+        quartos: 3,
+        suites: 1,
+        vagas: 2,
+        gavetaClaviculario: "Gaveta B-07 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6152, lng: -57.4784 },
+      },
+      CA2554: {
+        titulo: "Casa com 2 quartos e 1 suíte em Buritis 1",
+        bairro: "Buritis 1",
+        endereco: "Rua 28, nº 740",
+        kmTrecho: 3.5,
+        minTrecho: 8,
+        valorVenda: 640000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/590dadc10f042ae0e2776c70d1e7b972.jpg",
+        quartos: 2,
+        suites: 1,
+        vagas: 1,
+        gavetaClaviculario: "Gaveta C-05 (Chave na Casa Nova)",
+        coordenadas: { lat: -14.634, lng: -57.496 },
+      },
+      CA2538: {
+        titulo: "Casa de 1350 m² no Centro",
+        bairro: "Centro",
+        endereco: "Av. Brasil, nº 820",
+        kmTrecho: 1.2,
+        minTrecho: 3,
+        valorVenda: 1000000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/d26acc67ee5c31e61af3a7438e9e6071.jpg",
+        quartos: 4,
+        suites: 2,
+        vagas: 4,
+        gavetaClaviculario: "Gaveta A-01 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6215, lng: -57.4895 },
+      },
+      CA2537: {
+        titulo: "Casa de Alto Padrão no Jardim Acácia",
+        bairro: "Jardim Acácia",
+        endereco: "Rua 14, nº 230",
+        kmTrecho: 2.1,
+        minTrecho: 5,
+        valorVenda: 1650000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/409f7b980fa787615af984e2fd410fe5.jpg",
+        quartos: 4,
+        suites: 3,
+        vagas: 3,
+        gavetaClaviculario: "Gaveta C-11 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6185, lng: -57.502 },
+      },
+      CA2235: {
+        titulo: "Casa com 3 quartos no Parque do Bosque",
+        bairro: "Parque do Bosque",
+        endereco: "Rua 24, nº 180",
+        kmTrecho: 2.6,
+        minTrecho: 6,
+        valorVenda: 650000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/1984682597ba1ce5761284da15ddc4bd.jpg",
+        quartos: 3,
+        suites: 1,
+        vagas: 2,
+        gavetaClaviculario: "Gaveta A-05 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6145, lng: -57.4792 },
+      },
+      CA2526: {
+        titulo: "Casa com 2 quartos e 1 suíte em Tarumã",
+        bairro: "Tarumã",
+        endereco: "Rua das Palmeiras, nº 92",
+        kmTrecho: 3.9,
+        minTrecho: 9,
+        valorVenda: 360000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/01e47c39172aeec10e8aed3c6978d1f8.jpg",
+        quartos: 2,
+        suites: 1,
+        vagas: 1,
+        gavetaClaviculario: "Gaveta B-02 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6075, lng: -57.4715 },
       },
     };
 
@@ -2138,6 +2607,7 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: 1,
         vagas: 1,
         gavetaClaviculario: "Recepção Central Casa Nova",
+        coordenadas: { lat: -14.622, lng: -57.49 },
       };
       totalKm += dados.kmTrecho;
       totalMin += dados.minTrecho + 30; // 30 minutos em cada imóvel
@@ -2159,6 +2629,7 @@ export async function registrarRotasPendenciasImobiliaria(
         vagas: dados.vagas,
         gavetaClaviculario: dados.gavetaClaviculario,
         statusTrecho: (idx === 0 ? "a_caminho" : "aguardando") as "a_caminho" | "aguardando",
+        coordenadas: dados.coordenadas,
         checklist: {
           chavesRetiradas: true,
           proprietarioNotificado: true,
@@ -2174,6 +2645,7 @@ export async function registrarRotasPendenciasImobiliaria(
       clienteTelefone: b.clienteTelefone || "+55 (65) 99877-3311",
       dataVisita: b.dataVisita || "2026-11-18",
       pontoPartida,
+      pontoPartidaCoordenadas: { lat: -14.6208, lng: -57.4905 },
       imoveisOrdemOtimizada: ordemOtimizada,
       distanciaTotalKm: Math.round(totalKm * 10) / 10,
       tempoTotalDeslocamentoMinutos: Math.round(totalMin),
@@ -2202,6 +2674,7 @@ export async function registrarRotasPendenciasImobiliaria(
           quartos: 3,
           suites: 1,
           vagas: 2,
+          coordenadas: { lat: -14.6085, lng: -57.4725 },
         },
         {
           codigo: "SB2080",
@@ -2213,6 +2686,7 @@ export async function registrarRotasPendenciasImobiliaria(
           quartos: 4,
           suites: 3,
           vagas: 3,
+          coordenadas: { lat: -14.6322, lng: -57.4988 },
         },
         {
           codigo: "AP2670",
@@ -2224,6 +2698,85 @@ export async function registrarRotasPendenciasImobiliaria(
           quartos: 3,
           suites: 2,
           vagas: 2,
+          coordenadas: { lat: -14.6235, lng: -57.4882 },
+        },
+        {
+          codigo: "CA2555",
+          titulo: "Casa de 174 m² na Reserva do Parque",
+          bairro: "Reserva do Parque",
+          endereco: "Alameda dos Ipês, nº 88",
+          valorVenda: 1100000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/15d68fed1a235ff0e4c925b4e567f626.jpg",
+          quartos: 3,
+          suites: 2,
+          vagas: 2,
+          coordenadas: { lat: -14.6118, lng: -57.4765 },
+        },
+        {
+          codigo: "CA2552",
+          titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque",
+          bairro: "Parque do Bosque",
+          endereco: "Rua 26, nº 510",
+          valorVenda: 950000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/5f2edad582189551ff3dc0e312e944ae.jpg",
+          quartos: 3,
+          suites: 1,
+          vagas: 2,
+          coordenadas: { lat: -14.6152, lng: -57.4784 },
+        },
+        {
+          codigo: "CA2554",
+          titulo: "Casa com 2 quartos e 1 suíte em Buritis 1",
+          bairro: "Buritis 1",
+          endereco: "Rua 28, nº 740",
+          valorVenda: 640000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/590dadc10f042ae0e2776c70d1e7b972.jpg",
+          quartos: 2,
+          suites: 1,
+          vagas: 1,
+          coordenadas: { lat: -14.634, lng: -57.496 },
+        },
+        {
+          codigo: "CA2538",
+          titulo: "Casa de 1350 m² no Centro",
+          bairro: "Centro",
+          endereco: "Av. Brasil, nº 820",
+          valorVenda: 1000000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/d26acc67ee5c31e61af3a7438e9e6071.jpg",
+          quartos: 4,
+          suites: 2,
+          vagas: 4,
+          coordenadas: { lat: -14.6215, lng: -57.4895 },
+        },
+        {
+          codigo: "CA2537",
+          titulo: "Casa de Alto Padrão no Jardim Acácia",
+          bairro: "Jardim Acácia",
+          endereco: "Rua 14, nº 230",
+          valorVenda: 1650000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/409f7b980fa787615af984e2fd410fe5.jpg",
+          quartos: 4,
+          suites: 3,
+          vagas: 3,
+          coordenadas: { lat: -14.6185, lng: -57.502 },
+        },
+        {
+          codigo: "CA2235",
+          titulo: "Casa com 3 quartos no Parque do Bosque",
+          bairro: "Parque do Bosque",
+          endereco: "Rua 24, nº 180",
+          valorVenda: 650000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/1984682597ba1ce5761284da15ddc4bd.jpg",
+          quartos: 3,
+          suites: 1,
+          vagas: 2,
+          coordenadas: { lat: -14.6145, lng: -57.4792 },
         },
         {
           codigo: "CS1190",
@@ -2235,6 +2788,7 @@ export async function registrarRotasPendenciasImobiliaria(
           quartos: 3,
           suites: 2,
           vagas: 2,
+          coordenadas: { lat: -14.641, lng: -57.508 },
         },
       ],
     });
@@ -2482,6 +3036,206 @@ export async function registrarRotasPendenciasImobiliaria(
     reply.header("Content-Type", "text/plain; charset=iso-8859-1");
     reply.header("Content-Disposition", `attachment; filename="DIMOB_${anoBase}_CASANOVA.txt"`);
     return reply.send(txt);
+  });
+
+  // =========================================================================
+  // 7.1 EMISSÃO DE 2ª VIA DE BOLETO OFICIAL & PIX (PDF / HTML FEBRABAN)
+  // =========================================================================
+  app.get("/api/locacao/regua-dimob/boleto-pdf", async (req, reply) => {
+    const { contrato } = req.query as { contrato?: string };
+    const resCobranca = consultarCobrancaCliente(contrato || "LOC-2026-CS1042");
+    const cob =
+      resCobranca.encontrado && resCobranca.cobranca
+        ? resCobranca.cobranca
+        : REPOSITORIO_CONTRATOS_POSVENDA.get("LOC-2026-CS1042")!;
+
+    const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Boleto Bancário Registrado - ${cob.contratoCodigo}</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; margin: 0; padding: 20px; font-size: 10pt; background: #fff; }
+    .no-print { margin-bottom: 20px; display: flex; gap: 12px; align-items: center; justify-content: space-between; background: #f8fafc; padding: 12px 16px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .btn-print { background: #0284c7; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .btn-portal { background: #fff; color: #0284c7; border: 1px solid #0284c7; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: bold; }
+    .boleto-container { border: 2px solid #0f172a; padding: 16px; max-width: 800px; margin: 0 auto; background: #fff; }
+    .header-banco { display: flex; align-items: flex-end; border-bottom: 3px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
+    .banco-logo { font-size: 18pt; font-weight: 900; color: #cc0000; letter-spacing: -0.5px; border-right: 2px solid #0f172a; padding-right: 14px; margin-right: 14px; }
+    .banco-codigo { font-size: 16pt; font-weight: bold; border-right: 2px solid #0f172a; padding-right: 14px; margin-right: 14px; }
+    .linha-digitavel { font-size: 11pt; font-weight: bold; font-family: monospace; letter-spacing: 0.5px; }
+    .grid-campos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: #0f172a; border: 1px solid #0f172a; margin-bottom: 10px; }
+    .campo { background: #fff; padding: 6px 8px; }
+    .campo-titulo { font-size: 7pt; color: #64748b; text-transform: uppercase; font-weight: bold; }
+    .campo-valor { font-size: 9.5pt; font-weight: bold; color: #0f172a; margin-top: 2px; }
+    .col-2 { grid-column: span 2; }
+    .col-3 { grid-column: span 3; }
+    .col-4 { grid-column: span 4; }
+    .pix-box { background: #f0fdf4; border: 1px dashed #16a34a; border-radius: 6px; padding: 12px; margin: 14px 0; display: flex; justify-content: space-between; align-items: center; }
+    .pix-info { font-size: 8.5pt; }
+    .pix-chave { font-family: monospace; font-size: 8pt; background: #fff; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 4px; word-break: break-all; margin-top: 4px; }
+    .barcode-area { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #cbd5e1; text-align: left; }
+    .barcode-stripes { height: 50px; background: repeating-linear-gradient(90deg, #000, #000 2px, #fff 2px, #fff 4px, #000 4px, #000 7px, #fff 7px, #fff 9px); width: 100%; max-width: 480px; }
+    .recibo-topo { border-bottom: 1px dashed #94a3b8; padding-bottom: 12px; margin-bottom: 16px; font-size: 8.5pt; }
+    @media print { .no-print { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <div>
+      <strong>Casa Nova Imóveis & Construtora · 2ª Via Oficial Registrada</strong><br>
+      <span style="font-size: 9pt; color: #64748b;">Contrato: ${cob.contratoCodigo} · Vencimento: ${cob.proximoVencimento}</span>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button class="btn-print" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+      <a class="btn-portal" href="${cob.linkPortalCliente}" target="_blank">Acessar Portal do Cliente</a>
+    </div>
+  </div>
+
+  <div class="boleto-container">
+    <div class="recibo-topo">
+      <div style="display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6px;">
+        <span>CASA NOVA IMÓVEIS E CONSTRUTORA LTDA · CNPJ: 31.442.890/0001-92 (CRECI J 6949)</span>
+        <span>RECIBO DO SACADO / PAGADOR</span>
+      </div>
+      <div><strong>Imóvel:</strong> ${cob.imovelTitulo} — ${cob.imovelEndereco}</div>
+      <div style="display: flex; justify-content: space-between; margin-top: 4px;">
+        <span><strong>Locatário/Pagador:</strong> ${cob.clienteNome} (CPF: ${cob.clienteCpf})</span>
+        <span><strong>Vencimento:</strong> ${cob.proximoVencimento}</span>
+        <span><strong>Valor do Documento:</strong> R$ ${cob.valorTotalAtualizado.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+      </div>
+    </div>
+
+    <!-- FICHA DE COMPENSAÇÃO -->
+    <div class="header-banco">
+      <div class="banco-logo">BRADESCO</div>
+      <div class="banco-codigo">237-2</div>
+      <div class="linha-digitavel">${cob.linhaDigitavel}</div>
+    </div>
+
+    <div class="grid-campos">
+      <div class="campo col-3">
+        <div class="campo-titulo">Local de Pagamento</div>
+        <div class="campo-valor">PAGÁVEL EM QUALQUER BANCO OU CANAIS DIGITAIS ATÉ O VENCIMENTO</div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">Data de Vencimento</div>
+        <div class="campo-valor" style="color: #b91c1c;">${cob.proximoVencimento}</div>
+      </div>
+
+      <div class="campo col-3">
+        <div class="campo-titulo">Beneficiário Final / Cedente</div>
+        <div class="campo-valor">CASA NOVA IMOVEIS E CONSTRUTORA LTDA · CNPJ: 31.442.890/0001-92</div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">Agência / Código Beneficiário</div>
+        <div class="campo-valor">3144 / 28900-1</div>
+      </div>
+
+      <div class="campo">
+        <div class="campo-titulo">Data do Documento</div>
+        <div class="campo-valor">${new Date().toLocaleDateString("pt-BR")}</div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">Número do Documento</div>
+        <div class="campo-valor">${cob.contratoCodigo}</div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">Espécie Doc.</div>
+        <div class="campo-valor">DM (Duplicata Mercantil)</div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">Nosso Número</div>
+        <div class="campo-valor">09/20261042-0</div>
+      </div>
+
+      <div class="campo col-3" style="min-height: 80px;">
+        <div class="campo-titulo">Instruções / Informações de Responsabilidade do Beneficiário</div>
+        <div class="campo-valor" style="font-weight: normal; font-size: 8pt; line-height: 1.4;">
+          • Cobrança de Locação e Encargos referente à competência ${cob.competencia}.<br>
+          • Após o vencimento cobrar multa contratual de 2% e juros moratórios de 0,033% ao dia.<br>
+          • Pagamento garantido e conciliado instantaneamente via Pix Bacen.<br>
+          • Dúvidas ou suporte: financeiro@casanovaimoveistga.com.br · Tel: +55 (65) 99660-4681.
+        </div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">(=) Valor do Documento</div>
+        <div class="campo-valor" style="font-size: 12pt; text-align: right; color: #0369a1;">
+          R$ ${cob.valorTotalAtualizado.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </div>
+      </div>
+
+      <div class="campo col-4">
+        <div class="campo-titulo">Pagador / Sacado</div>
+        <div class="campo-valor">
+          ${cob.clienteNome} · CPF: ${cob.clienteCpf}<br>
+          <span style="font-size: 8pt; font-weight: normal; color: #475569;">${cob.imovelEndereco}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÁREA PIX COPIA E COLA -->
+    <div class="pix-box">
+      <div class="pix-info">
+        <strong style="color: #15803d;">📱 PAGAMENTO INSTANTÂNEO VIA PIX BACEN (BAIXA AUTOMÁTICA EM SEGUNDOS)</strong><br>
+        <span>Chave Pix Oficial: <strong>${cob.chavePix}</strong></span>
+        <div class="pix-chave">${cob.pixCopiaECola}</div>
+      </div>
+    </div>
+
+    <!-- CÓDIGO DE BARRAS -->
+    <div class="barcode-area">
+      <div class="barcode-stripes"></div>
+      <div style="font-family: monospace; font-size: 8pt; color: #64748b; margin-top: 4px;">
+        Autenticação Mecânica / Ficha de Compensação Bancária Oficial
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    reply.header("Content-Type", "text/html; charset=utf-8");
+    return reply.send(html);
+  });
+
+  // =========================================================================
+  // 7.2 CONSULTA E GESTÃO DE PÓS-VENDA INTEGRADO PELA IA CASITO
+  // =========================================================================
+  app.post("/api/pos-venda/cobranca/consultar", async (req, reply) => {
+    const { identificador, nomeCliente } = req.body as { identificador?: string; nomeCliente?: string };
+    const res = consultarCobrancaCliente(identificador || "", nomeCliente);
+    return reply.send(res);
+  });
+
+  app.post("/api/pos-venda/obras/consultar", async (req, reply) => {
+    const { termo, telefoneCliente } = req.body as { termo?: string; telefoneCliente?: string };
+    const res = consultarObraCliente(termo || "", telefoneCliente);
+    return reply.send(res);
+  });
+
+  app.post("/api/pos-venda/os/consultar", async (req, reply) => {
+    const { termoOuProtocolo, telefoneCliente } = req.body as { termoOuProtocolo?: string; telefoneCliente?: string };
+    const res = consultarOsCliente(termoOuProtocolo || "", telefoneCliente);
+    return reply.send(res);
+  });
+
+  app.post("/api/pos-venda/os/abrir", async (req, reply) => {
+    const body = req.body as any;
+    if (!body?.descricaoProblema || !body?.clienteNome) {
+      return reply.code(400).send({ erro: "Nome e descrição do problema são obrigatórios." });
+    }
+    const novaOs = abrirNovaOrdemServicoReal({
+      clienteNome: body.clienteNome,
+      clienteTelefone: body.clienteTelefone || "+55 65 99660-4681",
+      enderecoImovel: body.enderecoImovel,
+      imovelCodigo: body.imovelCodigo,
+      descricaoProblema: body.descricaoProblema,
+      categoria: body.categoria,
+      prioridade: body.prioridade,
+      slotSugerido: body.slotSugerido,
+    });
+    return reply.send({ sucesso: true, os: novaOs });
   });
 
   // =========================================================================

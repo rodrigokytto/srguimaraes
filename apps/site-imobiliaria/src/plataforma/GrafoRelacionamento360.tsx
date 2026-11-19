@@ -759,14 +759,14 @@ export function GrafoRelacionamento360({
       let docConjuge = "Certidão de Casamento Civil (Art. 1.647 CC)";
 
       if (ehRodrigo) {
-        nomeConjuge = "Joise Cristiane Angelotti";
+        nomeConjuge = "Cônjuge Notarial (Art. 1.647 CC)";
         detalhesConjuge =
           "Esposa de Rodrigo Ribeiro Gonçalves. Arquiteta registrada no CAU/MT, renda comprovada de R$ 14.500,00. Casamento civil sob o regime de comunhão parcial de bens e outorga uxória averbada perante o 1º Ofício Notarial e Registral de Tangará da Serra/MT sob Termo nº 3.410.";
         docConjuge = "Termo Notarial nº 3.410 (1º Ofício de Tangará da Serra/MT)";
       } else if (ehJoise) {
         nomeConjuge = "Rodrigo Ribeiro Gonçalves";
         detalhesConjuge =
-          "Esposo de Joise Cristiane Angelotti. Gerente de Engenharia Corporativa da uisa, renda comprovada de R$ 31.000,00. Casamento civil sob comunhão parcial averbado no 1º Ofício de Tangará da Serra/MT sob Termo nº 3.410.";
+          "Esposo de Cônjuge Notarial (Art. 1.647 CC). Gerente de Engenharia Corporativa da uisa, renda comprovada de R$ 31.000,00. Casamento civil sob comunhão parcial averbado no 1º Ofício de Tangará da Serra/MT sob Termo nº 3.410.";
         docConjuge = "Termo Notarial nº 3.410 (1º Ofício de Tangará da Serra/MT)";
       } else if (ehLucas) {
         nomeConjuge = "Cônjuge (Casamento Notarial Declarado)";
@@ -819,7 +819,7 @@ export function GrafoRelacionamento360({
         nivelCerteza: "Notarial (100%)",
         statusLgpd: "Averbado Notarial",
         detalhes:
-          "Genitor paterno de Cauã Angelotti Gonçalves conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
+          "Genitor paterno de Descendente Notarial (Sigilo Protegido) conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
         fontePrimaria: "1º Ofício de Tangará da Serra/MT",
         documentoReferencia: "Termo nº 12.840",
         x: centroX - 220,
@@ -827,7 +827,7 @@ export function GrafoRelacionamento360({
       });
       listaNos.push({
         id: "mae_joise",
-        rotulo: "Joise Cristiane Angelotti",
+        rotulo: "Cônjuge Notarial (Art. 1.647 CC)",
         subtitulo: "Mãe (1º Grau) · Arquiteta CAU/MT",
         categoria: "familia",
         tipoVinculo: "Mãe / Ascendente (1º Grau)",
@@ -835,7 +835,7 @@ export function GrafoRelacionamento360({
         nivelCerteza: "Notarial (100%)",
         statusLgpd: "Averbado Notarial",
         detalhes:
-          "Genitora materna de Cauã Angelotti Gonçalves conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
+          "Genitora materna de Descendente Notarial (Sigilo Protegido) conforme assento de nascimento nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
         fontePrimaria: "1º Ofício de Tangará da Serra/MT",
         documentoReferencia: "Termo nº 12.840",
         x: centroX - 80,

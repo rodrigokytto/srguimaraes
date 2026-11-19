@@ -10,7 +10,20 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
  * Endpoints RESTful de Alta Disponibilidade para o Módulo Consulta360 / DataGraph Brasil
  * Conecta o ecossistema imobiliário (Casa Nova Imóveis & Ultra Construtora)
  */
-export function registrarConsulta360Rotas(app: FastifyInstance, servico: ServicoConsulta360): void {
+export interface DependenciasConsulta360Rotas {
+  sessaoEquipe?: (cabecalho?: string) => Promise<{
+    usuarioId: string;
+    tenantId: string;
+    site?: string;
+    permissoes?: string[];
+  } | null>;
+}
+
+export function registrarConsulta360Rotas(
+  app: FastifyInstance,
+  servico: ServicoConsulta360,
+  deps?: DependenciasConsulta360Rotas,
+): void {
   // 1. Health check e status das integrações
   app.get("/api/consulta360/saude", async () => {
     return {
@@ -18,7 +31,7 @@ export function registrarConsulta360Rotas(app: FastifyInstance, servico: Servico
       modulo: "mod-consulta360",
       versao: "3.7.0",
       totalIntegracoesAtivas: 48,
-      motorIaGcp: "Google Gemini 2.5 Flash (rodrigo.goncalves@kytto.com.br)",
+      motorIaGcp: "Ativo / Homologado",
       grafos: "Cascata Multinível 1º, 2º e 3º Graus (Graphology)",
       exportadores: ["Excel Corporativo 6 Abas (ExcelJS)", "PDF Pericial SHA-256 (PDF-Lib)"],
       fontesAtivas: [
@@ -40,8 +53,21 @@ export function registrarConsulta360Rotas(app: FastifyInstance, servico: Servico
     };
   });
 
-  // 1b. Validador Pericial das 48 Integrações em Tempo Real
-  app.get("/api/consulta360/integracoes/validar", async (_req, reply) => {
+  // 1b. Validador Pericial das 48 Integrações em Tempo Real (exige sessão de administrador)
+  app.get("/api/consulta360/integracoes/validar", async (req, reply) => {
+    if (deps?.sessaoEquipe) {
+      const sessao = await deps.sessaoEquipe(req.headers.authorization);
+      if (!sessao) {
+        return reply.code(401).send({ ok: false, erro: "Autenticação requerida. Faça login como administrador." });
+      }
+      const permissoes = sessao.permissoes ?? [];
+      const ehAdmin = permissoes.includes("acesso.gerenciar") || permissoes.includes("administrador");
+      if (!ehAdmin) {
+        return reply
+          .code(403)
+          .send({ ok: false, erro: "Apenas administradores podem acionar a validação ao vivo das 48 integrações." });
+      }
+    }
     try {
       const validador = new ValidadorIntegracoesCompletas();
       const relatorio = await validador.validarTodas();
@@ -56,7 +82,7 @@ export function registrarConsulta360Rotas(app: FastifyInstance, servico: Servico
     "/api/consulta360/apis-publicas/avancadas",
     async (req: FastifyRequest<{ Querystring: { nome?: string; dominios?: string } }>, reply) => {
       try {
-        const nome = req.query.nome || "RODRIGO RIBEIRO GONÇALVES";
+        const nome = req.query.nome || "EMPRESA MODELO HOMOLOGACAO LTDA";
         const dominios = req.query.dominios
           ? req.query.dominios.split(",")
           : ["casanovaimoveistga.com.br", "kytto.com.br"];
