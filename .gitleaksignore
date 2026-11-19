@@ -22,3 +22,17 @@ a67c7bf8f731b8da9ddc121befe69363dd6b18e1:apps/api/src/barramento-eventos-eda-rot
 34797e88403267f6d93b0414ab21ea4de8f67cd0:packages/mod-integracoes/src/configuracoes.test.ts:stripe-access-token:36
 da75b073190da7383dce5021bfeccc7734b5ec12:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:372
 2436d15c0d50c24b6b5363631b2490caa6cae1cc:apps/api/src/portal.ts:generic-api-key:242
+
+# Falso positivo histórico: chave pública VAPID de teste em versões anteriores
+8359b51068cc185ecd99e8cfb5fa332e99498a1c:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:109
+8359b51068cc185ecd99e8cfb5fa332e99498a1c:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:595
+7569663192c5f3d55ed286345841ca99623e4d90:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:109
+7569663192c5f3d55ed286345841ca99623e4d90:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:595
+5de5d8e438e220f9cab17228edb4ae91557a9203:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:98
+5de5d8e438e220f9cab17228edb4ae91557a9203:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:584
+18ea2dfcf2e7492bca599015e76db0942bece39a:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:372
+96ad3766af610ce113e261f1938282f00232833e:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:394
+9e4877606272a86cdd276b953d53c48c97572bd5:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:385
+419af4fdbdfa8efeb08d3cd1a343a6618a9110a3:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:372
+d4cff69100c8d538a77cad06c4e2a0634de565f8:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:109
+d4cff69100c8d538a77cad06c4e2a0634de565f8:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:595
