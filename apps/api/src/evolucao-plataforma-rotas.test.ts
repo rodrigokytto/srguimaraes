@@ -1085,7 +1085,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       headers: { authorization: "Bearer token-valido" },
     });
     expect(resProjComAuth.statusCode).toBe(200);
-
+  });
   it("25. Site e Portais 360: Inteligência de Mercado Real de Tangará da Serra (Sentinela + Acervo Oficial)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
@@ -1118,6 +1118,5 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(body.totalAnunciosHomologados).toBe(342);
     expect(body.portaisNotificados).toContain("ZAP Imóveis");
     expect(body.portaisNotificados).toContain("VivaReal");
-  });
   });
 });
