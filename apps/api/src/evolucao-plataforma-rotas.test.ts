@@ -634,4 +634,76 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resMcp.statusCode).toBe(200);
     expect(resMcp.json().result.structuredContent.ebitdaConsolidado).toBeGreaterThan(0);
   });
+
+  it("20. Backoffice completo: deliberação DPO de pedidos LGPD, listagem de CNDs SEFAZ-MT, consulta Dra. Íris Ótica e Cofre A1 integrado aos alertas", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+
+    // 1. Criar pedido LGPD e deliberar como atendido pelo DPO
+    const resNovoLgpd = await app.inject({
+      method: "POST",
+      url: "/api/compliance/lgpd/pedidos/novo",
+      payload: {
+        titularNome: "Titular Teste Homologação",
+        titularCpf: "000.000.001-91",
+        titularEmail: "titular@exemplo.com.br",
+        tipoDireito: "AcessoDados",
+      },
+    });
+    expect(resNovoLgpd.statusCode).toBe(200);
+    const pedidoId = resNovoLgpd.json().pedido.id as string;
+
+    const resDelib = await app.inject({
+      method: "POST",
+      url: `/api/compliance/lgpd/pedidos/${pedidoId}/deliberar`,
+      payload: {
+        status: "atendido",
+        parecerDpo: "Relatório de tratamento entregue e assinado digitalmente pelo DPO.",
+        deliberadoPor: "DPO Casa Nova",
+      },
+    });
+    expect(resDelib.statusCode).toBe(200);
+    expect(resDelib.json().pedido.status).toBe("atendido");
+
+    // 2. Anexar CND SEFAZ-MT e listar CNDs anexadas
+    await app.inject({
+      method: "POST",
+      url: "/api/construtora/suprimentos/cnd-anexar",
+      payload: {
+        fornecedorCnpj: "12.345.678/0001-99",
+        nomeArquivoPdf: "cnd_sefaz_mt_2026.pdf",
+        dataValidade: "2027-06-30",
+        chaveAutenticidade16: "MT2026CND1234567",
+      },
+    });
+    const resCnds = await app.inject({
+      method: "GET",
+      url: "/api/construtora/suprimentos/cnds",
+    });
+    expect(resCnds.statusCode).toBe(200);
+    expect(resCnds.json().total).toBeGreaterThanOrEqual(1);
+
+    // 3. Consultar Dra. Íris na Ótica
+    const resIris = await app.inject({
+      method: "POST",
+      url: "/api/otica/estoque/perguntar-ia",
+      payload: {
+        pergunta: "Quais blocos de resina e lentes estão em estoque abaixo do mínimo para reposição?",
+      },
+    });
+    expect(resIris.statusCode).toBe(200);
+    expect(resIris.json().especialistaNome).toContain("Dra. Íris");
+    expect(resIris.json().resposta).toContain("Diagnóstico de Giro & Curva ABC");
+
+    // 4. Cofre A1 enriquecido com serviços habilitados e regra de alerta
+    const resCofre = await app.inject({
+      method: "GET",
+      url: "/api/erp/fiscal/cofre-a1",
+    });
+    expect(resCofre.statusCode).toBe(200);
+    const bodyCofre = resCofre.json();
+    expect(Array.isArray(bodyCofre.certificado.servicosHabilitados)).toBe(true);
+    expect(bodyCofre.certificado.servicosHabilitados.length).toBeGreaterThanOrEqual(3);
+    expect(bodyCofre.regraAlertaEquipe).toBeDefined();
+  });
 });

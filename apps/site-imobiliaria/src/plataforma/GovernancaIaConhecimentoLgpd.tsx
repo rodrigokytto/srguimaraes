@@ -40,10 +40,22 @@ interface PedidoLgpd {
   titularEmail: string;
   tipoDireito: string;
   artigoLgpd: string;
+  justificativa?: string;
   dataSolicitacao: string;
+  prazoLegalDias?: number;
   status: string;
   parecerDpo: string;
   hashCertificado: string;
+}
+
+interface AlertaEquipeLgpd {
+  id: string;
+  chave: string;
+  titulo: string;
+  resumo: string;
+  statusEntrega: string;
+  detalheEntrega: string;
+  criadoEm: string;
 }
 
 interface TrilhaItem {
@@ -171,12 +183,18 @@ export function GovernancaIaConhecimentoLgpd() {
 
   // LGPD
   const [pedidosLgpd, setPedidosLgpd] = useState<PedidoLgpd[]>([]);
+  const [alertasLgpd, setAlertasLgpd] = useState<AlertaEquipeLgpd[]>([]);
   const [trilhaAuditoria, setTrilhaAuditoria] = useState<TrilhaItem[]>([]);
   const [titularNome, setTitularNome] = useState("");
   const [titularCpf, setTitularCpf] = useState("");
   const [titularEmail, setTitularEmail] = useState("");
   const [tipoDireito, setTipoDireito] = useState("AcessoDados");
+  const [justificativaPedido, setJustificativaPedido] = useState(
+    "Solicitação formal de espelho de dados cadastrais e histórico contratual (Art. 18 LGPD).",
+  );
   const [feedbackLgpd, setFeedbackLgpd] = useState("");
+  const [pareceresEdicao, setPareceresEdicao] = useState<Record<string, string>>({});
+  const [deliberandoId, setDeliberandoId] = useState<string | null>(null);
   const [propostasDpo, setPropostasDpo] = useState<PropostaAprendizadoDpo[]>(PROPOSTAS_HOMOLOGADAS_FALLBACK);
   const [feedbackDpo, setFeedbackDpo] = useState(
     "3 propostas homologadas pelo DPO e Jurídico e ativas no motor cognitivo IaKyttoCasanova.",
@@ -203,7 +221,10 @@ export function GovernancaIaConhecimentoLgpd() {
 
       if (dMod.ok) setModelos(dMod.modelos);
       if (dDoc.ok) setDocumentos(dDoc.documentosAprovados);
-      if (dLgpd.ok) setPedidosLgpd(dLgpd.pedidos);
+      if (dLgpd.ok) {
+        setPedidosLgpd(dLgpd.pedidos);
+        if (Array.isArray(dLgpd.alertasEquipeLgpd)) setAlertasLgpd(dLgpd.alertasEquipeLgpd);
+      }
       if (dTrilha.ok) setTrilhaAuditoria(dTrilha.trilha);
       if (resAud.ok) {
         const dAud = await resAud.json();
@@ -225,9 +246,13 @@ export function GovernancaIaConhecimentoLgpd() {
     setCarregandoInferencia(true);
     setRespostaInferencia("");
     try {
+      const token = lerTokenPainel();
       const res = await fetch("/api/ia/governanca/inferencia", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ modeloId: modeloSelecionado, prompt: promptTeste }),
       });
       const data = await res.json();
@@ -250,9 +275,13 @@ export function GovernancaIaConhecimentoLgpd() {
     setCarregandoCitacao(true);
     setCitacaoResposta(null);
     try {
+      const token = lerTokenPainel();
       const res = await fetch("/api/ia/conhecimento/consultar-com-citacao", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ pergunta: perguntaConhecimento }),
       });
       const data = await res.json();
@@ -269,14 +298,19 @@ export function GovernancaIaConhecimentoLgpd() {
   const criarPedidoLgpd = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const token = lerTokenPainel();
       const res = await fetch("/api/compliance/lgpd/pedidos/novo", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           titularNome,
           titularCpf,
           titularEmail,
           tipoDireito,
+          justificativa: justificativaPedido,
         }),
       });
       const data = await res.json();
@@ -286,9 +320,43 @@ export function GovernancaIaConhecimentoLgpd() {
         setTitularNome("");
         setTitularCpf("");
         setTitularEmail("");
+        await carregarDados();
       }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const deliberarPedidoLgpd = async (
+    pedidoId: string,
+    novoStatus: "em_analise_dpo" | "atendido" | "indeferido_cumprimento_legal",
+    parecerPadrao: string,
+  ) => {
+    setDeliberandoId(pedidoId);
+    try {
+      const token = lerTokenPainel();
+      const parecer = pareceresEdicao[pedidoId]?.trim() || parecerPadrao;
+      const res = await fetch(`/api/compliance/lgpd/pedidos/${encodeURIComponent(pedidoId)}/deliberar`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          status: novoStatus,
+          parecerDpo: parecer,
+          deliberadoPor: "DPO Casa Nova Imóveis & Construtora (privacidade@casanova.com.br)",
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setFeedbackLgpd(data.mensagem);
+        await carregarDados();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setDeliberandoId(null);
     }
   };
 
@@ -1052,6 +1120,24 @@ export function GovernancaIaConhecimentoLgpd() {
                 </select>
               </div>
 
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: "bold" }}>
+                  Justificativa / Escopo da Solicitação:
+                </label>
+                <input
+                  type="text"
+                  value={justificativaPedido}
+                  onChange={(e) => setJustificativaPedido(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "6px 8px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "12px",
+                  }}
+                />
+              </div>
+
               <button
                 type="submit"
                 style={{
@@ -1066,12 +1152,34 @@ export function GovernancaIaConhecimentoLgpd() {
                   marginTop: "6px",
                 }}
               >
-                Registrar Solicitação com Hash Criptográfico
+                Registrar Solicitação em Banco & Notificar Equipe (Sem Dados Pessoais)
               </button>
             </form>
 
+            {alertasLgpd.length > 0 && (
+              <div
+                style={{
+                  marginTop: "14px",
+                  background: "#eff6ff",
+                  border: "1px solid #bfdbfe",
+                  borderRadius: "8px",
+                  padding: "10px",
+                  fontSize: "11px",
+                }}
+              >
+                <strong style={{ color: "#1e40af" }}>
+                  Último Alerta Operacional LGPD Enviado à Equipe (Zero Dados Pessoais):
+                </strong>
+                <div style={{ color: "#1e293b", marginTop: "4px" }}>
+                  <strong>{alertasLgpd[0]!.titulo}</strong> — Status:{" "}
+                  <span style={{ fontWeight: "bold" }}>{alertasLgpd[0]!.statusEntrega.toUpperCase()}</span>
+                </div>
+                <div style={{ color: "#475569", marginTop: "2px" }}>{alertasLgpd[0]!.resumo}</div>
+              </div>
+            )}
+
             <h4 style={{ fontSize: "13px", fontWeight: "bold", margin: "16px 0 8px 0" }}>
-              Pedidos do Titular em Trâmite:
+              Mesa de Deliberação do DPO — Pedidos Gravados em Banco ({pedidosLgpd.length}):
             </h4>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               {pedidosLgpd.map((p) => (
@@ -1079,21 +1187,141 @@ export function GovernancaIaConhecimentoLgpd() {
                   key={p.id}
                   style={{
                     background: "#f8fafc",
-                    padding: "10px",
+                    padding: "12px",
                     borderRadius: "6px",
                     border: "1px solid #e2e8f0",
                     fontSize: "11px",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", fontWeight: "bold" }}>
-                    <span>{p.protocolo}</span>
-                    <span style={{ color: p.status === "atendido" ? "#166534" : "#ea580c" }}>{p.status}</span>
+                    <span>
+                      {p.protocolo} • {p.tipoDireito}
+                    </span>
+                    <span
+                      style={{
+                        color:
+                          p.status === "atendido"
+                            ? "#166534"
+                            : p.status === "indeferido_cumprimento_legal"
+                              ? "#991b1b"
+                              : "#ea580c",
+                      }}
+                    >
+                      {p.status.toUpperCase()}
+                    </span>
                   </div>
                   <div style={{ color: "#334155", marginTop: "2px" }}>
-                    {p.titularNome} ({p.titularCpf}) • {p.tipoDireito}
+                    <strong>Titular (visível apenas no painel autenticado):</strong> {p.titularNome} ({p.titularCpf}) •{" "}
+                    {p.titularEmail}
+                  </div>
+                  <div style={{ color: "#475569", marginTop: "2px" }}>
+                    <strong>Base Legal:</strong> {p.artigoLgpd} • <strong>Prazo Legal:</strong> {p.prazoLegalDias ?? 15}{" "}
+                    dias
+                  </div>
+                  <div style={{ color: "#0f172a", marginTop: "4px" }}>
+                    <strong>Parecer do DPO:</strong> {p.parecerDpo}
                   </div>
                   <div style={{ fontSize: "10px", color: "#64748b", marginTop: "4px" }}>
                     Certificado: {p.hashCertificado}
+                  </div>
+
+                  {/* Controles de Deliberação do DPO */}
+                  <div
+                    style={{
+                      marginTop: "8px",
+                      paddingTop: "8px",
+                      borderTop: "1px dashed #cbd5e1",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "6px",
+                    }}
+                  >
+                    <input
+                      type="text"
+                      value={pareceresEdicao[p.id] ?? ""}
+                      onChange={(e) => setPareceresEdicao((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                      placeholder="Parecer técnico do DPO para averbação no protocolo..."
+                      style={{
+                        width: "100%",
+                        padding: "5px 8px",
+                        borderRadius: "4px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "11px",
+                      }}
+                    />
+                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        disabled={deliberandoId === p.id}
+                        onClick={() =>
+                          deliberarPedidoLgpd(
+                            p.id,
+                            "atendido",
+                            "Solicitação atendida pelo DPO com entrega do dossiê assinado ao titular autenticado.",
+                          )
+                        }
+                        style={{
+                          background: "#16a34a",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: "4px",
+                          padding: "4px 8px",
+                          fontSize: "10px",
+                          fontWeight: "bold",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Deferir / Atender Titular
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deliberandoId === p.id}
+                        onClick={() =>
+                          deliberarPedidoLgpd(
+                            p.id,
+                            "indeferido_cumprimento_legal",
+                            "Retenção obrigatória para cumprimento de obrigação legal/regulatória (Art. 16, I LGPD e Prov. CNJ 88/2019).",
+                          )
+                        }
+                        style={{
+                          background: "#b91c1c",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: "4px",
+                          padding: "4px 8px",
+                          fontSize: "10px",
+                          fontWeight: "bold",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Reter por Obrigação Legal (Art. 16, I)
+                      </button>
+                      {p.status !== "em_analise_dpo" && (
+                        <button
+                          type="button"
+                          disabled={deliberandoId === p.id}
+                          onClick={() =>
+                            deliberarPedidoLgpd(
+                              p.id,
+                              "em_analise_dpo",
+                              "Reaberto para diligência complementar pelo Encarregado de Dados (DPO).",
+                            )
+                          }
+                          style={{
+                            background: "#ea580c",
+                            color: "#ffffff",
+                            border: "none",
+                            borderRadius: "4px",
+                            padding: "4px 8px",
+                            fontSize: "10px",
+                            fontWeight: "bold",
+                            cursor: "pointer",
+                          }}
+                        >
+                          Reabrir Análise DPO
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}

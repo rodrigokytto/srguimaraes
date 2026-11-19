@@ -1,6 +1,15 @@
 import { Code2, Cpu, Database, MessageSquare, Play, Terminal } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
+
+function cabecalhosAutenticados(json = false): Record<string, string> {
+  const token = lerTokenPainel();
+  return {
+    ...(json ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 interface ToolMcp {
   name: string;
@@ -35,7 +44,9 @@ export const McpPerguntarDadosIaPage: React.FC = () => {
 
   const carregarCatalogo = useCallback(async () => {
     try {
-      const r = await fetch("/api/gestao/mcp-dados-ia/catalogo");
+      const r = await fetch("/api/gestao/mcp-dados-ia/catalogo", {
+        headers: cabecalhosAutenticados(),
+      });
       const d = await r.json();
       if (d.ok) {
         setTools(d.tools || []);
@@ -51,7 +62,7 @@ export const McpPerguntarDadosIaPage: React.FC = () => {
     try {
       const r = await fetch("/api/gestao/mcp-dados-ia/perguntar", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhosAutenticados(true),
         body: JSON.stringify({ pergunta: textoPergunta }),
       });
       const d = await r.json();

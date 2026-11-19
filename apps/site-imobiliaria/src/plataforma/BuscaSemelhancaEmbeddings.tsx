@@ -1,6 +1,7 @@
-import { Scale, Search, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
+import { FileText, Scale, Search, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 interface ImovelSemelhante {
   codigo: string;
@@ -21,6 +22,14 @@ interface GuardrailCheck {
   mensagem: string;
 }
 
+function cabecalhosAutenticados(): Record<string, string> {
+  const token = lerTokenPainel();
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
 export function BuscaSemelhancaEmbeddings() {
   const [aba, setAba] = useState<"busca_embeddings" | "guardrails_contratos">("busca_embeddings");
 
@@ -39,7 +48,7 @@ export function BuscaSemelhancaEmbeddings() {
   const [multaRescisoriaPct, setMultaRescisoriaPct] = useState(10);
   const [resultadoGuardrails, setResultadoGuardrails] = useState<GuardrailCheck[]>([]);
   const [aptoAssinatura, setAptoAssinatura] = useState<boolean | null>(null);
-  const [_minutaAuditada, setMinutaAuditada] = useState("");
+  const [minutaAuditada, setMinutaAuditada] = useState("");
 
   const executarBusca = useCallback(async (termo: string, fallback: boolean) => {
     setCarregandoBusca(true);
@@ -47,7 +56,7 @@ export function BuscaSemelhancaEmbeddings() {
     try {
       const res = await fetch("/api/imoveis/busca-semelhanca-embeddings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhosAutenticados(),
         body: JSON.stringify({
           termoOuFiltro: termo,
           filtroZerouResultados: fallback,
@@ -77,7 +86,7 @@ export function BuscaSemelhancaEmbeddings() {
     try {
       const res = await fetch("/api/contratos/minutas/auditar-guardrails", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhosAutenticados(),
         body: JSON.stringify({
           tipoContrato,
           estadoCivil,
@@ -90,7 +99,7 @@ export function BuscaSemelhancaEmbeddings() {
       if (data.ok) {
         setAptoAssinatura(data.aptoParaAssinatura);
         setResultadoGuardrails(data.guardrails);
-        setMinutaAuditada(data.minutaTexto);
+        setMinutaAuditada(data.minutaTexto || "");
       }
     } catch (err) {
       console.error(err);
@@ -166,7 +175,6 @@ export function BuscaSemelhancaEmbeddings() {
       {/* ABA 1: Busca Semântica por Embeddings */}
       {aba === "busca_embeddings" && (
         <div>
-          {/* Caixa de Busca com Termos Livres */}
           <div
             style={{
               background: "#ffffff",
@@ -333,21 +341,9 @@ export function BuscaSemelhancaEmbeddings() {
                       R$ {im.valor.toLocaleString("pt-BR")},00
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    style={{
-                      background: "#2563eb",
-                      color: "#ffffff",
-                      padding: "6px 12px",
-                      borderRadius: "6px",
-                      border: "none",
-                      fontSize: "12px",
-                      fontWeight: "600",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Agendar Visita
-                  </button>
+                  <div style={{ fontSize: "11px", color: "#475569", fontWeight: 600 }}>
+                    {im.quartos} quartos • {im.suites} suíte(s) • {im.vagas} vaga(s)
+                  </div>
                 </div>
               </div>
             ))}
@@ -357,7 +353,7 @@ export function BuscaSemelhancaEmbeddings() {
 
       {/* ABA 2: Guardrails de Contratos Imobiliários com IA */}
       {aba === "guardrails_contratos" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "20px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1.1fr", gap: "20px" }}>
           <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "20px" }}>
             <h3 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "16px", color: "#0f172a" }}>
               Auditor de Guardrails Contratuais com IA
@@ -475,10 +471,10 @@ export function BuscaSemelhancaEmbeddings() {
             </form>
           </div>
 
-          {/* Resultado dos Guardrails */}
+          {/* Resultado dos Guardrails e Minuta Gerada */}
           <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "20px" }}>
             <h3 style={{ fontSize: "15px", fontWeight: "bold", margin: "0 0 12px 0", color: "#0f172a" }}>
-              Status das Travas Legais (Guardrails)
+              Status das Travas Legais (Guardrails) & Minuta Auditada
             </h3>
 
             {resultadoGuardrails.length > 0 ? (
@@ -526,6 +522,35 @@ export function BuscaSemelhancaEmbeddings() {
                     </div>
                   ))}
                 </div>
+
+                {minutaAuditada && (
+                  <div
+                    style={{
+                      marginTop: "14px",
+                      background: "#0f172a",
+                      color: "#e2e8f0",
+                      padding: "12px",
+                      borderRadius: "8px",
+                      fontSize: "11px",
+                      fontFamily: "monospace",
+                      whiteSpace: "pre-wrap",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        color: "#38bdf8",
+                        fontWeight: "bold",
+                        marginBottom: "6px",
+                      }}
+                    >
+                      <FileText size={14} /> Prévia da Minuta Auditada:
+                    </div>
+                    {minutaAuditada}
+                  </div>
+                )}
               </div>
             ) : (
               <p style={{ fontSize: "12px", color: "#64748b" }}>

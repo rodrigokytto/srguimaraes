@@ -339,6 +339,16 @@ describe("avisos à equipe configurados na plataforma", () => {
 
     const ultimos = await s.servico.ultimosAlertas(T, E, 5);
     expect(ultimos.itens).toHaveLength(3);
+
+    // 3. Deliberar pedido LGPD pelo DPO atualiza status em banco e zera pedidos em análise
+    const deliberado = await s.alertas.deliberarPedidoLgpd(T, E, "lgpd-901", {
+      status: "atendido",
+      parecerDpo: "Solicitação atendida integralmente pelo DPO com entrega do relatório assinado.",
+      deliberadoPor: "dpo@casanova.com.br",
+    });
+    expect(deliberado.pedido).not.toBeNull();
+    expect(deliberado.pedido?.status).toBe("atendido");
+    expect(deliberado.avaliacao.fontes.pedidosLgpd.emAnalise).toBe(0);
   });
 });
 

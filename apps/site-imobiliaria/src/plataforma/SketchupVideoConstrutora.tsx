@@ -1,6 +1,15 @@
 import { Building2, Download, FileCheck, HardHat, Play, Sparkles, Truck, Video } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
+
+function cabecalhosAutenticados(json = false): Record<string, string> {
+  const token = lerTokenPainel();
+  return {
+    ...(json ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 interface ProjetoSketchup {
   id: string;
@@ -39,10 +48,28 @@ export function SketchupVideoConstrutora() {
   const [valorMercadoria, setValorMercadoria] = useState(120000);
   const [pesoToneladas, setPesoToneladas] = useState(18);
   const [resultadoTributario, setResultadoTributario] = useState<any>(null);
+  const [nomeArquivoCnd, setNomeArquivoCnd] = useState("cnd_sefaz_mt_fornecedor_2026.pdf");
+  const [dataValidadeCnd, setDataValidadeCnd] = useState("2027-03-31");
+  const [chaveCnd16, setChaveCnd16] = useState("MT2026CND9988776");
+  const [anexandoCnd, setAnexandoCnd] = useState(false);
+  const [feedbackCnd, setFeedbackCnd] = useState("");
 
   // Índices & Commodities
   const [indices, setIndices] = useState<any>(null);
   const [commodities, setCommodities] = useState<CommodityItem[]>([]);
+  const [cubMesRef, setCubMesRef] = useState("11/2026");
+  const [cubR1Normal, setCubR1Normal] = useState(2845.6);
+  const [cubR1Alto, setCubR1Alto] = useState(3490.2);
+  const [cubVariacaoPct, setCubVariacaoPct] = useState(0.85);
+  const [salvandoCub, setSalvandoCub] = useState(false);
+  const [sinapiMesRef, setSinapiMesRef] = useState("11/2026");
+  const [sinapiCustoM2, setSinapiCustoM2] = useState(1912.4);
+  const [sinapiVariacaoPct, setSinapiVariacaoPct] = useState(0.72);
+  const [sinapiDesoneracao, setSinapiDesoneracao] = useState("Com Desoneração");
+  const [sinapiArquivo, setSinapiArquivo] = useState("SINAPI_Referencia_2026_11_MT.xlsx");
+  const [salvandoSinapi, setSalvandoSinapi] = useState(false);
+  const [feedbackIndices, setFeedbackIndices] = useState("");
+  const [ultimosAlertasIndices, setUltimosAlertasIndices] = useState<any[]>([]);
 
   // Auditoria Contratos Construtora
   const [contratoNome, setContratoNome] = useState("Empreitada Global - Lançamento Residencial Tarumã");
@@ -53,9 +80,10 @@ export function SketchupVideoConstrutora() {
 
   const carregarDados = useCallback(async () => {
     try {
+      const headers = cabecalhosAutenticados();
       const [resSkp, resInd] = await Promise.all([
-        fetch("/api/construtora/sketchup-video/projetos"),
-        fetch("/api/construtora/indices/monitor-commodities"),
+        fetch("/api/construtora/sketchup-video/projetos", { headers }),
+        fetch("/api/construtora/indices/monitor-commodities", { headers }),
       ]);
       const [dSkp, dInd] = await Promise.all([resSkp.json(), resInd.json()]);
       if (dSkp.ok) setProjetos(dSkp.projetosSketchup);
@@ -78,7 +106,7 @@ export function SketchupVideoConstrutora() {
     try {
       const res = await fetch("/api/construtora/sketchup-video/gerar", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhosAutenticados(true),
         body: JSON.stringify({
           projetoNome: projetos.find((p) => p.id === projetoSelecionado)?.nome,
           estiloEfeitos: estiloVisual,
@@ -100,7 +128,7 @@ export function SketchupVideoConstrutora() {
     try {
       const res = await fetch("/api/construtora/suprimentos/cnd-difal-frete", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhosAutenticados(true),
         body: JSON.stringify({
           fornecedorCnpj,
           estadoOrigem,
@@ -117,12 +145,125 @@ export function SketchupVideoConstrutora() {
     }
   };
 
+  const anexarCndFornecedor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAnexandoCnd(true);
+    setFeedbackCnd("");
+    try {
+      const res = await fetch("/api/construtora/suprimentos/cnd-anexar", {
+        method: "POST",
+        headers: cabecalhosAutenticados(true),
+        body: JSON.stringify({
+          fornecedorCnpj,
+          nomeArquivoPdf: nomeArquivoCnd,
+          dataValidade: dataValidadeCnd,
+          chaveAutenticidade16: chaveCnd16,
+          registradoPor: "Suprimentos Construtora Casa Nova",
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setFeedbackCnd(
+          `CND SEFAZ-MT anexada (${data.cndEstadualSefazMt.situacao}: ${data.cndEstadualSefazMt.mensagem})`,
+        );
+        const resCalc = await fetch("/api/construtora/suprimentos/cnd-difal-frete", {
+          method: "POST",
+          headers: cabecalhosAutenticados(true),
+          body: JSON.stringify({
+            fornecedorCnpj,
+            estadoOrigem,
+            valorMercadoria,
+            pesoToneladas,
+          }),
+        });
+        const dCalc = await resCalc.json();
+        if (dCalc.ok) setResultadoTributario(dCalc);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setAnexandoCnd(false);
+    }
+  };
+
+  const salvarCubMtNoBanco = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSalvandoCub(true);
+    setFeedbackIndices("");
+    try {
+      const res = await fetch("/api/construtora/indices/cub-mt", {
+        method: "POST",
+        headers: cabecalhosAutenticados(true),
+        body: JSON.stringify({
+          mesReferencia: cubMesRef,
+          padraoR1NormalM2: cubR1Normal,
+          padraoR1AltoM2: cubR1Alto,
+          variacaoMensalPct: cubVariacaoPct,
+          registradoPor: "Engenharia de Custos Casa Nova",
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        const disp = data.avaliacaoAlertas?.disparados?.length ?? 0;
+        setFeedbackIndices(
+          `CUB-MT (${cubMesRef}) gravado em banco com sucesso! Alertas operacionais avaliados (${disp} alerta(s) processado(s)).`,
+        );
+        if (Array.isArray(data.avaliacaoAlertas?.ultimosAlertas)) {
+          setUltimosAlertasIndices(
+            data.avaliacaoAlertas.ultimosAlertas.filter((a: any) => a.categoria === "indices_construcao"),
+          );
+        }
+        await carregarDados();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSalvandoCub(false);
+    }
+  };
+
+  const salvarSinapiNoBanco = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSalvandoSinapi(true);
+    setFeedbackIndices("");
+    try {
+      const res = await fetch("/api/construtora/indices/sinapi", {
+        method: "POST",
+        headers: cabecalhosAutenticados(true),
+        body: JSON.stringify({
+          mesReferencia: sinapiMesRef,
+          custoMedioM2Mt: sinapiCustoM2,
+          variacaoMensalPct: sinapiVariacaoPct,
+          desoneracao: sinapiDesoneracao,
+          nomeArquivo: sinapiArquivo,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        const disp = data.avaliacaoAlertas?.disparados?.length ?? 0;
+        setFeedbackIndices(
+          `Tabela SINAPI-MT (${sinapiMesRef}) gravada em banco com sucesso! Alertas operacionais avaliados (${disp} alerta(s) processado(s)).`,
+        );
+        if (Array.isArray(data.avaliacaoAlertas?.ultimosAlertas)) {
+          setUltimosAlertasIndices(
+            data.avaliacaoAlertas.ultimosAlertas.filter((a: any) => a.categoria === "indices_construcao"),
+          );
+        }
+        await carregarDados();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSalvandoSinapi(false);
+    }
+  };
+
   const auditarContratoConstrutora = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       const res = await fetch("/api/construtora/contratos/auditoria-juridica-ia", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhosAutenticados(true),
         body: JSON.stringify({
           contratoTitulo: contratoNome,
           valorTotal: valorContrato,
@@ -530,6 +671,105 @@ export function SketchupVideoConstrutora() {
                 Consultar CND SEFAZ-MT & Calcular DIFAL + Frete
               </button>
             </form>
+
+            {/* Formulário Operacional: Anexar PDF da CND Estadual SEFAZ-MT */}
+            <div style={{ marginTop: "20px", paddingTop: "16px", borderTop: "1px solid #e2e8f0" }}>
+              <h4 style={{ fontSize: "13px", fontWeight: "bold", margin: "0 0 8px 0", color: "#0f172a" }}>
+                Anexar Certidão Negativa de Débitos (CND Estadual SEFAZ-MT em PDF)
+              </h4>
+              <p style={{ fontSize: "11px", color: "#64748b", margin: "0 0 10px 0" }}>
+                A SEFAZ-MT não disponibiliza API pública sem CAPTCHA. Anexe o PDF oficial emitido para o CNPJ do
+                fornecedor para liberar o pedido de compra.
+              </p>
+              {feedbackCnd && (
+                <div
+                  style={{
+                    background: "#ecfdf5",
+                    border: "1px solid #a7f3d0",
+                    color: "#065f46",
+                    padding: "8px 10px",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    marginBottom: "10px",
+                  }}
+                >
+                  {feedbackCnd}
+                </div>
+              )}
+              <form onSubmit={anexarCndFornecedor} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>
+                      Arquivo PDF da CND:
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={nomeArquivoCnd}
+                      onChange={(e) => setNomeArquivoCnd(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>
+                      Data de Validade da CND:
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={dataValidadeCnd}
+                      onChange={(e) => setDataValidadeCnd(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                      }}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>
+                    Chave de Autenticidade SEFAZ-MT (16 caracteres):
+                  </label>
+                  <input
+                    type="text"
+                    value={chaveCnd16}
+                    onChange={(e) => setChaveCnd16(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "6px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                    }}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={anexandoCnd}
+                  style={{
+                    background: "#059669",
+                    color: "#ffffff",
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    border: "none",
+                    fontWeight: "bold",
+                    fontSize: "12px",
+                    cursor: "pointer",
+                  }}
+                >
+                  {anexandoCnd ? "Averbação em andamento..." : "Anexar CND SEFAZ-MT & Revalidar Fornecedor"}
+                </button>
+              </form>
+            </div>
           </div>
 
           {/* Resultado do Cálculo */}
@@ -542,18 +782,33 @@ export function SketchupVideoConstrutora() {
               <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                 <div
                   style={{
-                    background: "#ecfdf5",
-                    border: "1px solid #a7f3d0",
+                    background: resultadoTributario.cndEstadualSefazMt.situacao === "VÁLIDA" ? "#ecfdf5" : "#fffbeb",
+                    border:
+                      resultadoTributario.cndEstadualSefazMt.situacao === "VÁLIDA"
+                        ? "1px solid #a7f3d0"
+                        : "1px solid #fde68a",
                     padding: "10px",
                     borderRadius: "6px",
                     fontSize: "11px",
                   }}
                 >
-                  <strong style={{ color: "#065f46" }}>{resultadoTributario.cndEstadualSefazMt.situacao}</strong>
-                  <div style={{ color: "#047857" }}>
-                    {resultadoTributario.cndEstadualSefazMt.numeroCertidao} (Validade:{" "}
-                    {resultadoTributario.cndEstadualSefazMt.validade})
+                  <strong
+                    style={{
+                      color: resultadoTributario.cndEstadualSefazMt.situacao === "VÁLIDA" ? "#065f46" : "#92400e",
+                    }}
+                  >
+                    CND Estadual SEFAZ-MT: {resultadoTributario.cndEstadualSefazMt.situacao}
+                  </strong>
+                  <div style={{ color: "#334155", marginTop: "2px" }}>
+                    {resultadoTributario.cndEstadualSefazMt.mensagem}
                   </div>
+                  {resultadoTributario.cndEstadualSefazMt.arquivoPdfAnexado && (
+                    <div style={{ color: "#047857", marginTop: "4px" }}>
+                      PDF: <strong>{resultadoTributario.cndEstadualSefazMt.arquivoPdfAnexado}</strong> • Chave:{" "}
+                      {resultadoTributario.cndEstadualSefazMt.chaveAutenticidade16 || "N/A"} (
+                      {resultadoTributario.cndEstadualSefazMt.diasRestantes} dias restantes)
+                    </div>
+                  )}
                 </div>
 
                 <div
@@ -615,6 +870,23 @@ export function SketchupVideoConstrutora() {
       {/* ABA 3: Monitor de Commodities e Índices (INCC, CUB-MT, SINAPI) */}
       {aba === "indices_commodities" && indices && (
         <div>
+          {feedbackIndices && (
+            <div
+              style={{
+                background: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                color: "#065f46",
+                padding: "12px 16px",
+                borderRadius: "8px",
+                marginBottom: "16px",
+                fontSize: "13px",
+                fontWeight: 600,
+              }}
+            >
+              {feedbackIndices}
+            </div>
+          )}
+
           {/* Cards dos 3 Índices Oficiais */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px", marginBottom: "20px" }}>
             <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px" }}>
@@ -628,16 +900,16 @@ export function SketchupVideoConstrutora() {
                   borderRadius: "4px",
                 }}
               >
-                FGV
+                BACEN SGS 189 / FGV
               </span>
               <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "6px 0 2px 0", color: "#0f172a" }}>
-                INCC-DI (Nacional)
+                INCC-M (Série Oficial BACEN)
               </h3>
               <div style={{ fontSize: "20px", fontWeight: "bold", color: "#d97706" }}>
-                {indices.inccDiFgv.indiceAtual}
+                {indices.inccDiFgv.indiceAtual ?? "Indisponível"}
               </div>
               <div style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
-                Acumulado 12 meses: {indices.inccDiFgv.acumulado12Meses}
+                Acumulado 12 meses: {indices.inccDiFgv.acumulado12Meses ?? "—"}
               </div>
             </div>
 
@@ -658,11 +930,14 @@ export function SketchupVideoConstrutora() {
                 CUB-MT (Padrão Normal R-1)
               </h3>
               <div style={{ fontSize: "20px", fontWeight: "bold", color: "#2563eb" }}>
-                R$ {indices.cubMtSinduscon.padraoR1NormalM2.toFixed(2)}/m²
+                {typeof indices.cubMtSinduscon.padraoR1NormalM2 === "number"
+                  ? `R$ ${indices.cubMtSinduscon.padraoR1NormalM2.toFixed(2)}/m²`
+                  : "Pendente de cadastro"}
               </div>
               <div style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
-                Variação: {indices.cubMtSinduscon.variacaoMensal} • Alto Padrão: R${" "}
-                {indices.cubMtSinduscon.padraoR1AltoM2.toFixed(2)}
+                {typeof indices.cubMtSinduscon.padraoR1AltoM2 === "number"
+                  ? `Variação: ${indices.cubMtSinduscon.variacaoMensal} • Alto Padrão: R$ ${indices.cubMtSinduscon.padraoR1AltoM2.toFixed(2)}`
+                  : indices.cubMtSinduscon.descricao}
               </div>
             </div>
 
@@ -680,16 +955,286 @@ export function SketchupVideoConstrutora() {
                 Caixa / IBGE
               </span>
               <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "6px 0 2px 0", color: "#0f172a" }}>
-                SINAPI MT ({indices.sinapiCaixaIbgeMt.tabelaMesRef})
+                SINAPI MT ({indices.sinapiCaixaIbgeMt.tabelaMesRef || "Pendente"})
               </h3>
               <div style={{ fontSize: "20px", fontWeight: "bold", color: "#16a34a" }}>
-                R$ {indices.sinapiCaixaIbgeMt.custoMedioM2Mt.toFixed(2)}/m²
+                {typeof indices.sinapiCaixaIbgeMt.custoMedioM2Mt === "number"
+                  ? `R$ ${indices.sinapiCaixaIbgeMt.custoMedioM2Mt.toFixed(2)}/m²`
+                  : "Pendente de importação"}
               </div>
               <div style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
-                Regime: {indices.sinapiCaixaIbgeMt.desoneracao}
+                {indices.sinapiCaixaIbgeMt.desoneracao
+                  ? `Regime: ${indices.sinapiCaixaIbgeMt.desoneracao}`
+                  : indices.sinapiCaixaIbgeMt.mensagem}
               </div>
             </div>
           </div>
+
+          {/* Formulários de Gravação em Banco: CUB-MT e SINAPI-MT (integrados aos Alertas da Equipe) */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "16px",
+              marginBottom: "20px",
+            }}
+          >
+            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "18px" }}>
+              <h3 style={{ fontSize: "14px", fontWeight: "bold", margin: "0 0 10px 0", color: "#0f172a" }}>
+                Registrar / Atualizar CUB-MT (Sinduscon-MT) em Banco
+              </h3>
+              <form onSubmit={salvarCubMtNoBanco} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>Mês Referência:</label>
+                    <input
+                      type="text"
+                      required
+                      value={cubMesRef}
+                      onChange={(e) => setCubMesRef(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>
+                      Variação Mensal (%):
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      value={cubVariacaoPct}
+                      onChange={(e) => setCubVariacaoPct(Number(e.target.value))}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                      }}
+                    />
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>
+                      Padrão R1-Normal (R$/m²):
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      value={cubR1Normal}
+                      onChange={(e) => setCubR1Normal(Number(e.target.value))}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>
+                      Padrão R1-Alto (R$/m²):
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      value={cubR1Alto}
+                      onChange={(e) => setCubR1Alto(Number(e.target.value))}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                      }}
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={salvandoCub}
+                  style={{
+                    background: "#2563eb",
+                    color: "#ffffff",
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    border: "none",
+                    fontWeight: "bold",
+                    fontSize: "12px",
+                    cursor: "pointer",
+                    marginTop: "4px",
+                  }}
+                >
+                  {salvandoCub ? "Gravando CUB-MT..." : "Gravar CUB-MT em Banco & Avaliar Alertas da Equipe"}
+                </button>
+              </form>
+            </div>
+
+            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "18px" }}>
+              <h3 style={{ fontSize: "14px", fontWeight: "bold", margin: "0 0 10px 0", color: "#0f172a" }}>
+                Importar / Atualizar Tabela SINAPI-MT (Caixa / IBGE) em Banco
+              </h3>
+              <form onSubmit={salvarSinapiNoBanco} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>Mês Referência:</label>
+                    <input
+                      type="text"
+                      required
+                      value={sinapiMesRef}
+                      onChange={(e) => setSinapiMesRef(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>
+                      Custo Médio MT (R$/m²):
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      value={sinapiCustoM2}
+                      onChange={(e) => setSinapiCustoM2(Number(e.target.value))}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                      }}
+                    />
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>
+                      Variação Mensal (%):
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      value={sinapiVariacaoPct}
+                      onChange={(e) => setSinapiVariacaoPct(Number(e.target.value))}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>Regime Tributário:</label>
+                    <select
+                      value={sinapiDesoneracao}
+                      onChange={(e) => setSinapiDesoneracao(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "6px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                      }}
+                    >
+                      <option value="Com Desoneração">Com Desoneração</option>
+                      <option value="Sem Desoneração">Sem Desoneração</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>
+                    Arquivo Oficial Caixa / IBGE:
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={sinapiArquivo}
+                    onChange={(e) => setSinapiArquivo(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "6px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                    }}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={salvandoSinapi}
+                  style={{
+                    background: "#16a34a",
+                    color: "#ffffff",
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    border: "none",
+                    fontWeight: "bold",
+                    fontSize: "12px",
+                    cursor: "pointer",
+                    marginTop: "4px",
+                  }}
+                >
+                  {salvandoSinapi ? "Gravando SINAPI-MT..." : "Gravar SINAPI-MT em Banco & Avaliar Alertas da Equipe"}
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {ultimosAlertasIndices.length > 0 && (
+            <div
+              style={{
+                background: "#eff6ff",
+                border: "1px solid #bfdbfe",
+                borderRadius: "10px",
+                padding: "14px",
+                marginBottom: "20px",
+                fontSize: "12px",
+              }}
+            >
+              <strong style={{ color: "#1e40af" }}>
+                Alertas Operacionais de Índices de Construção Disparados para a Equipe:
+              </strong>
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "8px" }}>
+                {ultimosAlertasIndices.slice(0, 3).map((al) => (
+                  <div
+                    key={al.id}
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #dbeafe",
+                      borderRadius: "6px",
+                      padding: "8px 10px",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", fontWeight: "bold" }}>
+                      <span>{al.titulo}</span>
+                      <span>{al.statusEntrega.toUpperCase()}</span>
+                    </div>
+                    <div style={{ color: "#334155", marginTop: "2px" }}>{al.resumo}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Tabela de Commodities da Construção */}
           <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "20px" }}>

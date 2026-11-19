@@ -1,6 +1,15 @@
 import { Bell, CheckCircle2, Globe, Radio, Send, Smartphone, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
+
+function cabecalhosAutenticados(json = false): Record<string, string> {
+  const token = lerTokenPainel();
+  return {
+    ...(json ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 interface PortalConectado {
   portal: string;
@@ -57,7 +66,9 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
 
   const carregarPainel = useCallback(async () => {
     try {
-      const r = await fetch("/api/portais/integracao-leads-push/painel");
+      const r = await fetch("/api/portais/integracao-leads-push/painel", {
+        headers: cabecalhosAutenticados(),
+      });
       const d = await r.json();
       if (d.ok) {
         setPortais(d.portaisConectados || []);
@@ -116,7 +127,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
       const subJson = sub.toJSON();
       await fetch("/api/notificacoes/push/subscrever", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhosAutenticados(true),
         body: JSON.stringify({
           corretorId: "corretor-casanova",
           subscription: {
@@ -142,7 +153,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
     try {
       const r = await fetch("/api/portais/integracao-leads-push/simular-lead-portal", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhosAutenticados(true),
         body: JSON.stringify({ portalOrigem, clienteNome, clienteTelefone, imovelCodigo }),
       });
       const d = await r.json();
@@ -160,7 +171,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
     try {
       const r = await fetch("/api/portais/integracao-leads-push/disparar-push", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhosAutenticados(true),
         body: JSON.stringify({
           corretorDestino: corretorPush,
           titulo: tituloPush,

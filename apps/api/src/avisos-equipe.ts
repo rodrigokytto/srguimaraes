@@ -861,6 +861,34 @@ export function criarServicoAvisos(c: {
     return { pedido: gravado, alerta };
   }
 
+  async function deliberarPedidoLgpd(
+    tenant: string,
+    empresa: string,
+    idOuProtocolo: string,
+    deliberacao: {
+      status: PedidoLgpdGravado["status"];
+      parecerDpo: string;
+      deliberadoPor?: string;
+    },
+  ): Promise<{ pedido: PedidoLgpdGravado | null; avaliacao: ResultadoAvaliacaoAlertasEquipe }> {
+    const todos = await listarPedidosLgpd(tenant, empresa);
+    const alvo = todos.find((p) => p.id === idOuProtocolo || p.protocolo === idOuProtocolo);
+    if (!alvo) {
+      const avaliacao = await avaliarAlertasOperacionais(tenant, empresa, deliberacao.deliberadoPor ?? "dpo");
+      return { pedido: null, avaliacao };
+    }
+    const atualizado: PedidoLgpdGravado = {
+      ...alvo,
+      status: deliberacao.status,
+      parecerDpo: deliberacao.parecerDpo.trim() || alvo.parecerDpo,
+    };
+    await c.repositorio.transacao(tenant, (tx) =>
+      tx.salvar("lgpd_pedidos_titular", atualizado.id, empresa, atualizado),
+    );
+    const avaliacao = await avaliarAlertasOperacionais(tenant, empresa, deliberacao.deliberadoPor ?? "dpo");
+    return { pedido: atualizado, avaliacao };
+  }
+
   const servico: ServicoAvisos = {
     consultar: visao,
     async salvar(tenant, empresa, e: EntradaAvisosValida, ator) {
@@ -1034,6 +1062,7 @@ export function criarServicoAvisos(c: {
     gravarIndiceSinapi,
     listarPedidosLgpd,
     registrarPedidoLgpd,
+    deliberarPedidoLgpd,
   };
   return { servico, notificador, emailTransacional, alertas };
 }

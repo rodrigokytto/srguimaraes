@@ -1,6 +1,15 @@
 import { AlertTriangle, Camera, Glasses, Package, Sparkles, TrendingDown } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
+
+function cabecalhosAutenticados(json = false): Record<string, string> {
+  const token = lerTokenPainel();
+  return {
+    ...(json ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 export function OticaReceitaEstoqueIa() {
   const [aba, setAba] = useState<"receita_foto" | "especialista_estoque">("receita_foto");
@@ -15,13 +24,16 @@ export function OticaReceitaEstoqueIa() {
   const [dadosEstoque, setDadosEstoque] = useState<any>(null);
   const [avisoEstoque501, setAvisoEstoque501] = useState("");
   const [perguntaEstoque, setPerguntaEstoque] = useState(
-    "Qual o melhor tratamento de lente para quem trabalha o dia todo no computador?",
+    "Qual o melhor tratamento de lente para quem trabalha o dia todo no computador e qual o diagnóstico de reposição?",
   );
+  const [consultandoIa, setConsultandoIa] = useState(false);
   const [respostaIa, setRespostaIa] = useState("");
 
   const carregarEstoque = useCallback(async () => {
     try {
-      const res = await fetch("/api/otica/estoque/especialista-ia");
+      const res = await fetch("/api/otica/estoque/especialista-ia", {
+        headers: cabecalhosAutenticados(),
+      });
       const data = await res.json();
       if (data.ok) {
         setDadosEstoque(data);
@@ -45,7 +57,7 @@ export function OticaReceitaEstoqueIa() {
     try {
       const res = await fetch("/api/otica/receita/analisar-foto", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: cabecalhosAutenticados(true),
         body: JSON.stringify({ fotoReceitaUrl: fotoUrl }),
       });
       const data = await res.json();
@@ -61,12 +73,32 @@ export function OticaReceitaEstoqueIa() {
     }
   };
 
-  const consultarEspecialistaIa = (e: React.FormEvent) => {
+  const consultarEspecialistaIa = async (e: React.FormEvent) => {
     e.preventDefault();
-    setRespostaIa(
-      avisoEstoque501 ||
-        "Especialista de estoque indisponível enquanto o catálogo das unidades da ótica não for migrado.",
-    );
+    setConsultandoIa(true);
+    try {
+      const res = await fetch("/api/otica/estoque/perguntar-ia", {
+        method: "POST",
+        headers: cabecalhosAutenticados(true),
+        body: JSON.stringify({ pergunta: perguntaEstoque }),
+      });
+      const data = await res.json();
+      if (data.ok && data.resposta) {
+        setRespostaIa(data.resposta);
+      } else {
+        setRespostaIa(
+          avisoEstoque501 ||
+            "Especialista de estoque indisponível enquanto o catálogo das unidades da ótica não for migrado.",
+        );
+      }
+    } catch {
+      setRespostaIa(
+        avisoEstoque501 ||
+          "Especialista de estoque indisponível enquanto o catálogo das unidades da ótica não for migrado.",
+      );
+    } finally {
+      setConsultandoIa(false);
+    }
   };
 
   return (
@@ -380,7 +412,15 @@ export function OticaReceitaEstoqueIa() {
             </div>
 
             {/* Reposição Urgente */}
-            <div style={{ background: "#fef2f2", border: "1px solid #fecaca", padding: "14px", borderRadius: "8px" }}>
+            <div
+              style={{
+                background: "#fef2f2",
+                border: "1px solid #fecaca",
+                padding: "14px",
+                borderRadius: "8px",
+                marginBottom: "14px",
+              }}
+            >
               <span
                 style={{
                   fontSize: "12px",
@@ -413,6 +453,39 @@ export function OticaReceitaEstoqueIa() {
                 ))}
               </div>
             </div>
+
+            {/* Marcas Curva A */}
+            {Array.isArray(dadosEstoque.analiseGiroEstoque.marcasMaisVendidasCurvaA) && (
+              <div
+                style={{
+                  background: "#faf5ff",
+                  border: "1px solid #e9d5ff",
+                  padding: "12px",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                }}
+              >
+                <strong style={{ color: "#6b21a8" }}>Marcas Líderes na Curva A:</strong>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "6px" }}>
+                  {dadosEstoque.analiseGiroEstoque.marcasMaisVendidasCurvaA.map((m: string) => (
+                    <span
+                      key={m}
+                      style={{
+                        background: "#ffffff",
+                        border: "1px solid #d8b4fe",
+                        color: "#581c87",
+                        padding: "3px 8px",
+                        borderRadius: "999px",
+                        fontSize: "11px",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      {m}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Chat com Dra. Íris (Especialista IA de Ótica) */}
@@ -449,6 +522,7 @@ export function OticaReceitaEstoqueIa() {
               />
               <button
                 type="submit"
+                disabled={consultandoIa}
                 style={{
                   background: "#7c3aed",
                   color: "#ffffff",
@@ -460,7 +534,7 @@ export function OticaReceitaEstoqueIa() {
                   cursor: "pointer",
                 }}
               >
-                Consultar Especialista IA
+                {consultandoIa ? "Consultando Dra. Íris..." : "Consultar Especialista IA"}
               </button>
             </form>
 

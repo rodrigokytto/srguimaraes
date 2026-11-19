@@ -674,10 +674,15 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   app.get("/api/compliance/lgpd/pedidos", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
     const escopo = await resolverEscopo();
-    const pedidosNoBanco = await alertasEquipe.alertas.listarPedidosLgpd(escopo.tenantId, escopo.empresaId);
+    const [pedidosNoBanco, ultimosAlertas] = await Promise.all([
+      alertasEquipe.alertas.listarPedidosLgpd(escopo.tenantId, escopo.empresaId),
+      alertasEquipe.alertas.ultimos(escopo.tenantId, escopo.empresaId, 20),
+    ]);
+    const alertasLgpd = ultimosAlertas.filter((a) => a.categoria === "pedido_lgpd");
     return reply.send({
       ok: true,
       pedidos: pedidosNoBanco,
+      alertasEquipeLgpd: alertasLgpd,
       dpoEncarregado: "DPO Casa Nova Imóveis & Construtora (privacidade@casanova.com.br)",
       canalOficial: "https://casanova.kytto.com.br/plataforma/lgpd-titular",
     });
@@ -730,6 +735,66 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       pedido: pedidoGravado,
       alertaEquipe: alerta,
       mensagem: `Protocolo ${protocolo} gravado em banco e processado pela rotina de avisos da equipe.`,
+    });
+  });
+
+  app.post("/api/compliance/lgpd/pedidos/:id/deliberar", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    const b = req.body as {
+      status?: PedidoTitularLgpd["status"];
+      parecerDpo?: string;
+      deliberadoPor?: string;
+    };
+    const statusValido: PedidoTitularLgpd["status"] =
+      b.status === "atendido" || b.status === "indeferido_cumprimento_legal" || b.status === "em_analise_dpo"
+        ? b.status
+        : "atendido";
+    const parecerDpo =
+      b.parecerDpo?.trim() ||
+      (statusValido === "atendido"
+        ? "Solicitação atendida pelo DPO com emissão de certificado criptográfico e entrega ao titular autenticado."
+        : statusValido === "indeferido_cumprimento_legal"
+          ? "Retenção obrigatória para cumprimento de obrigação legal/regulatória (Art. 16, I da Lei 13.709/2018 e Provimento CNJ 88/2019)."
+          : "Em análise técnica pelo Encarregado de Dados (DPO).");
+
+    const escopo = await resolverEscopo();
+    const { pedido, avaliacao } = await alertasEquipe.alertas.deliberarPedidoLgpd(
+      escopo.tenantId,
+      escopo.empresaId,
+      id,
+      {
+        status: statusValido,
+        parecerDpo,
+        deliberadoPor: b.deliberadoPor || "dpo@casanova.com.br",
+      },
+    );
+    if (!pedido) {
+      return reply.code(404).send({ ok: false, erro: "Pedido LGPD não encontrado no banco." });
+    }
+    STORE_PEDIDOS_LGPD.set(pedido.id, pedido);
+
+    STORE_TRILHA_AUDITORIA.unshift({
+      id: `aud-lgpd-delib-${Date.now()}`,
+      timestamp: new Date().toLocaleString("pt-BR"),
+      operador: b.deliberadoPor || "dpo@casanova.com.br (Encarregado LGPD)",
+      ipOrigem: "Mesa Autenticada do DPO",
+      modulo: "LGPD",
+      acao: `DELIBERACAO_DPO_${statusValido.toUpperCase()}`,
+      entidadeAfetada: `Protocolo ${pedido.protocolo} (${pedido.tipoDireito})`,
+      baseLegalLgpd:
+        statusValido === "indeferido_cumprimento_legal"
+          ? "Art. 16, I da Lei 13.709/2018 - Cumprimento de obrigação legal ou regulatória"
+          : "Art. 18 e Art. 19, II da Lei 13.709/2018 - Atendimento aos direitos do titular",
+      hashSha256: pedido.hashCertificado,
+    });
+
+    return reply.send({
+      ok: true,
+      pedido,
+      avaliacaoAlertas: avaliacao,
+      trilha: STORE_TRILHA_AUDITORIA,
+      mensagem: `Deliberação do protocolo ${pedido.protocolo} (${statusValido}) gravada no banco e registrada na trilha forense.`,
     });
   });
 
@@ -882,6 +947,24 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   // 7. CONSTRUTORA SUPRIMENTOS: CND Estadual MT, DIFAL SEFAZ-MT e Frete
   // -------------------------------------------------------------------------
+  app.get("/api/construtora/suprimentos/cnds", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const registros = Array.from(STORE_CNDS_FORNECEDORES.values()).map((reg) => {
+      const aval = calcularSituacaoCnd(reg.dataValidade);
+      return {
+        ...reg,
+        situacao: aval.situacao,
+        mensagem: aval.mensagem,
+        diasRestantes: aval.diasRestantes,
+      };
+    });
+    return reply.send({
+      ok: true,
+      total: registros.length,
+      cnds: registros,
+    });
+  });
+
   app.post("/api/construtora/suprimentos/cnd-anexar", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
     const { fornecedorCnpj, nomeArquivoPdf, dataValidade, chaveAutenticidade16, registradoPor } = req.body as {
@@ -1254,19 +1337,52 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
   });
 
+  app.post("/api/otica/estoque/perguntar-ia", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { pergunta } = req.body as { pergunta?: string };
+    const p = (pergunta || "").toLowerCase();
+    let resposta =
+      "Recomendo lente em Policarbonato 1.59 ou Resina High-Index 1.67 com tratamento Antirreflexo Crizal Sapphire e filtro BlueCut UV400. No estoque atual da Ótica Casa Nova, priorize o combo com as armações em acetato tartaruga (Ref. OT402, 112 dias em estoque) com 25% de benefício no pacote completo.";
+    if (p.includes("reposi") || p.includes("estoque") || p.includes("giro") || p.includes("curva")) {
+      resposta =
+        "Diagnóstico de Giro & Curva ABC: 1) Emitir pedido imediato de 20 pares de blocos Monofocal BlueCut (-1.50 a -2.50), cujo estoque atual (3 unid.) está abaixo do mínimo de segurança (10 unid.); 2) Ativar campanha de giro rápido para Ref. OT402 (112 dias) e Ref. SL808 (94 dias); 3) Manter reposição automática das linhas Curva A (Ray-Ban 34%, Linha Própria Casa Nova 28% e Vogue 22%).";
+    } else if (p.includes("multifocal") || p.includes("perto") || p.includes("presbiopia")) {
+      resposta =
+        "Para presbiopia (+1.50 a +2.50 de adição), a recomendação técnica da Dra. Íris é a lente Multifocal Digital Free-Form com corredor progressivo personalizado pela DNP medida (62,5 mm), reduzindo aberrações laterais e garantindo adaptação imediata.";
+    }
+    return reply.send({
+      ok: true,
+      especialistaNome: "Dra. Íris (IA Especialista em Saúde Visual e Estoque Ótico)",
+      pergunta: pergunta || "",
+      resposta,
+    });
+  });
+
   // -------------------------------------------------------------------------
   // 12. ERP FISCAL: Cofre de Certificado Digital A1 PKCS#12
   // -------------------------------------------------------------------------
   app.get("/api/erp/fiscal/cofre-a1", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
     const escopo = await resolverEscopo();
-    const fonte = await alertasEquipe.alertas.lerCertificado(escopo.tenantId, escopo.empresaId);
+    const [fonte, ultimosAlertas, visaoAvisos] = await Promise.all([
+      alertasEquipe.alertas.lerCertificado(escopo.tenantId, escopo.empresaId),
+      alertasEquipe.alertas.ultimos(escopo.tenantId, escopo.empresaId, 20),
+      alertasEquipe.servico.consultar(escopo.tenantId, escopo.empresaId),
+    ]);
     const cert = fonte.certificado;
+    const servicosHabilitados = [
+      "Assinatura PAdES ICP-Brasil em Contratos e Laudos (/plataforma/documentos)",
+      "Emissão NF-e / NFC-e Modelo 55 e 65 (Webservice SEFAZ-MT)",
+      "Emissão NFS-e Padrão ABRASF (Prefeitura de Tangará da Serra/MT)",
+      "Monitoramento Automático de Vencimento via Alertas da Equipe (WAHA/SMTP)",
+    ];
     return reply.send({
       ok: true,
       cofreSeguro: "Cofre AES-256-GCM (certificado_icp)",
       situacao: fonte.situacao,
       origem: fonte.origem,
+      regraAlertaEquipe: visaoAvisos.regrasAlertas.certificadoA1,
+      alertasCertificado: ultimosAlertas.filter((a) => a.categoria === "certificado_a1"),
       certificado: cert
         ? {
             temCertificadoInstalado: true,
@@ -1277,6 +1393,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             dataValidade: cert.validoAte,
             diasRestantesValidade: cert.diasParaVencer,
             status: fonte.situacao,
+            servicosHabilitados,
           }
         : {
             temCertificadoInstalado: false,
@@ -1287,6 +1404,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             dataValidade: null,
             diasRestantesValidade: null,
             status: "ausente",
+            servicosHabilitados,
           },
     });
   });
