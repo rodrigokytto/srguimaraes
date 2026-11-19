@@ -1,0 +1,164 @@
+/* Telas da operação da Imobiliária (roleta, roteiro, parcerias, rateio, vistorias, régua/DIMOB, IA). */
+.op-pagina {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  max-width: 1200px;
+}
+.op-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.op-topo h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.op-topo p {
+  margin: 4px 0 0;
+  color: #475569;
+}
+.op-cartao {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+}
+.op-cartao h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.op-grade {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.op-form {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+}
+.op-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: #334155;
+}
+.op-form input,
+.op-form select,
+.op-form textarea {
+  padding: 7px 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+}
+.op-form .op-inteiro {
+  grid-column: 1 / -1;
+}
+.op-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.op-botao {
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid #0f766e;
+  background: #0f766e;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+.op-botao.sec {
+  background: #fff;
+  color: #0f766e;
+}
+.op-botao:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.op-aviso {
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+}
+.op-aviso.erro {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+.op-aviso.info {
+  background: #f0f9ff;
+  color: #075985;
+  border: 1px solid #bae6fd;
+}
+.op-aviso.ok {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+.op-vazio {
+  color: #64748b;
+  font-size: 0.92rem;
+  padding: 12px 0;
+}
+.op-tabela-rolagem {
+  overflow-x: auto;
+}
+.op-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.op-tabela th,
+.op-tabela td {
+  text-align: left;
+  padding: 7px 8px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: top;
+}
+.op-tabela th {
+  color: #475569;
+  font-weight: 600;
+  background: #f8fafc;
+}
+.op-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.op-selo {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  background: #f1f5f9;
+  color: #334155;
+}
+.op-selo.alerta {
+  background: #fef3c7;
+  color: #92400e;
+}
+.op-selo.ruim {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.op-selo.bom {
+  background: #dcfce7;
+  color: #166534;
+}
+.op-indicador {
+  display: grid;
+  gap: 2px;
+}
+.op-indicador strong {
+  font-size: 1.4rem;
+}
+.op-indicador span {
+  color: #64748b;
+  font-size: 0.82rem;
+}

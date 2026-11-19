@@ -17,15 +17,16 @@
       "ignore": [
         "public/sw.js",
         "src/lib/transporte-estatico.ts",
-        "src/lib/catalogoEstoqueMateriais.ts",
         "src/components/ModalCentralOrdensResolve.tsx",
-        "src/components/ModalPortalParceiroPrestador.tsx",
-        "src/components/ModalSolicitarQualquerServico.tsx",
-        "src/components/ModalValidarComprovanteIa.tsx",
         "src/plataforma/CommandPaletteErpKytto.tsx",
         "src/plataforma/FichaCredito360.tsx",
-        "src/plataforma/LocacaoReguaDimobPage.tsx",
-        "src/plataforma/RoletaLeadsPage.tsx"
+        "src/plataforma/RoletaLeadsPage.tsx",
+        "src/plataforma/IndicadoresMapa.tsx",
+        "src/plataforma/mapa-site-tipos.ts",
+        "src/plataforma/MapaCalor.tsx",
+        "src/plataforma/MapaSite.tsx",
+        "src/plataforma/MapaTangaraRealista.tsx",
+        "src/plataforma/PainelAgendamentosBackofficeErpKytto.tsx"
       ],
       "ignoreDependencies": ["@plataforma/mod-fiscal"]
     },

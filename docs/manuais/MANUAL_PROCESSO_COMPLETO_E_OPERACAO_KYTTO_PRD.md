@@ -2,7 +2,7 @@
 
 **Ecossistema Integrado de Gestão Imobiliária, Construtora, ERP Fiscal, Loja Resolve e Serviços Especializados**  
 *Ambiente de Produção Homologado: `https://casanova.kytto.com.br`*  
-*Versão do Manual: 3.0-PRD (Conclusão das Tarefas 11 a 21 e Adendo de 19/11)*  
+*Versão do Manual: 3.1-PRD (Roleta de Leads 2.0, WhatsApp WAHA Integrado & Homologação PRD)*  
 
 ---
 
@@ -37,6 +37,7 @@ Tabela 2 — Histórico de Controle de Versões e Trilha de Homologação
 | **v1.8** | 17/11/2026 | Segurança & Governança | Homologação P0 de conformidade LGPD, anonimização de dados e mTLS. |
 | **v2.0** | 18/11/2026 | Engenharia / Key User | Conclusão das 4 ondas (WAHA, Web Push, Webhooks ZAP e Régua D-5 a D+30). |
 | **v3.0-PRD** | 19/11/2026 | Engenharia, Auditoria & DPO | **Homologação Integral das Diretrizes e Correções das Tarefas 11 a 21:** Transcrição de áudio real com Whisper e validação de sessão; Correção da série oficial do BACEN para INCC-M (SGS 192) e INCC-DI (SGS 7456); Isolamento estrito de dados de saúde no `mod-otica` com rota 501 e conferência presencial de optometrista; Anonimização de homônimos e parentesco; Protocolos dinâmicos `CORBAN-CX-TGA-*` sem números fictícios; Exigência estrita de sessão nas rotas SketchUp 3D e ERP MCP RPC com auditoria. |
+| **v3.1-PRD** | 19/11/2026 | Engenharia, Key User & CRM | **Evolução da Roleta de Distribuição de Leads & SLA 2.0:** Mensageria nativa WhatsApp via WAHA Gateway sem redirecionamento externo para wa.me; Seletor dinâmico de templates imobiliários; Parada automática de SLA de primeira resposta; Modais interativos de cadastro, edição e exclusão segura de corretores, movimentação de funil, reatribuição auditada, upload de anexos, simulador da roleta ao vivo, busca em tempo real, filtros de SLA e exportação executiva em CSV. Suíte de testes vitest aprovada. |
 
 Fonte: Trilha de Auditoria Git e Controle de Configuração Corporativa Kytto.
 
@@ -112,6 +113,47 @@ O ecossistema consome fontes de dados oficiais em regime de alta disponibilidade
   - Faixa de preço ampliada em ±15%.
   - Tolerância de ±1 dormitório.
 - A interface explicita claramente ao corretor: *"Busca ampliada por filtros geográficos e faixa de valor"*, sem atribuir porcentagens matemáticas de similaridade de cosseno simuladas.
+
+#### 4.1.3. Roleta Inteligente de Distribuição de Leads & SLA 2.0 com WhatsApp Integrado (WAHA)
+O módulo de Roleta de Distribuição de Leads da Casa Nova Imóveis (`/plataforma/roleta-leads`) foi concebido para superar os padrões de CRM imobiliário de mercado, combinando distribuição algorítmica de alta performance, compliance rígido de SLA de primeiro atendimento e comunicação conversacional nativa.
+
+- **Arquitetura da Roleta e Modos de Distribuição:**
+  - **Round-Robin Clássico Ponderado:** Distribui os leads equitativamente entre os corretores disponíveis em regime de plantão, respeitando o peso configurado para cada profissional.
+  - **Distribuição por Conversão e Histórico:** Privilegia corretores com maior taxa histórica de conversão e menor tempo médio de primeira resposta.
+  - **Distribuição por Especialidade:** Mapeia atributos do lead (faixa de valor, Minha Casa Minha Vida / Caixa Aqui, alto padrão, loteamentos, locação) com as credenciais cadastradas do corretor.
+  - **Regime de Plantão vs. Horário Comercial:** Regras de distribuição automática com corte de horário e transbordo para fila de espera noturna com resposta de boas-vindas Casito IA.
+
+- **Mensageria WhatsApp Integrada (WAHA Gateway):**
+  - Substituição total de redirecionamentos externos via `wa.me` por interface in-app ("Nova Conversa WhatsApp · Casa Nova / WAHA Gateway Oficial").
+  - Rota dedicada `POST /api/crm/roleta-leads/enviar-whatsapp` conectada diretamente ao servidor WAHA Casa Nova (`casanova-waha-proxy-nedqnqyahq-uc.a.run.app`).
+  - Seletor inteligente de templates preenchidos dinamicamente: Apresentação Inicial, Agendamento de Visita, Simulação Caixa Aqui, Qualificação Financeira, Envio de Proposta Formal e Mensagem Livre.
+  - Pré-visualização contextual em balão verde WhatsApp idêntico ao aplicativo oficial.
+  - **Parada Automática do SLA:** Ao disparar a mensagem pelo WhatsApp integrado, o sistema registra automaticamente o timestamp `primeiraRespostaEm` e o canal `whatsapp_waha`, pausando o cronômetro do SLA com conformidade auditável.
+  - Acesso direto com um clique à Central de Atendimento Multicanal (`/plataforma/whatsapp-fila-trex`).
+
+- **Gestão de SLA e Cronômetros em Tempo Real:**
+  - Monitoramento segundo a segundo com badges de status visual: *No Prazo* (verde), *Atenção / >70% do tempo* (amarelo) e *SLA Estourado* (vermelho pulsante).
+  - Configuração granular de limites de SLA (5, 10, 15 ou 30 minutos).
+  - Transbordo automático por SLA: se o corretor não responder dentro do tempo-limite, o lead é redistribuído ao próximo corretor da fila com notificação no painel.
+
+- **Conjunto Completo de Modais Interativos e Ações Rápidas:**
+  1. *Novo Lead Manual:* Cadastro ágil de leads recebidos em balcão ou telefone com atribuição instantânea pela roleta.
+  2. *Gerenciar Corretores:* Adição, edição, ativação/desativação e colocação em plantão com peso e CRECI.
+  3. *Exclusão Segura de Corretor:* Verificação prévia de leads em atendimento e opção de reatribuição automática.
+  4. *Movimentação de Funil:* Transição entre Novo, Em Atendimento, Visita Agendada, Em Negociação, Convertido e Perdido (com motivo obrigatório).
+  5. *Reatribuição Auditada:* Transferência manual de lead para outro corretor com justificativa salva no prontuário.
+  6. *Anexos e Documentos:* Visualização e upload de comprovantes, holerites e fotos do imóvel.
+  7. *Simulador da Roleta ("Girar Roleta"):* Demonstração ao vivo do algoritmo de seleção com animação visual e cálculo de probabilidade.
+  8. *Configurações & Regras de Distribuição:* Ajuste dinâmico de SLA, modo operacional, transbordo e peso dos corretores.
+  9. *Busca em Tempo Real e Filtros Facetados:* Filtragem instantânea por nome, telefone, código, imóvel, bairro e status do SLA.
+  10. *Exportação de Relatório Executivo CSV:* Geração em tempo real de planilha com métricas completas de tempo de resposta e status.
+
+- **Endpoints Backend Dedicados (`apps/api`):**
+  - `GET /api/crm/roleta-leads/status`, `POST /api/crm/roleta-leads/leads`, `POST /api/crm/roleta-leads/corretores`
+  - `PUT /api/crm/roleta-leads/corretores/:id/status`, `DELETE /api/crm/roleta-leads/corretores/:id`
+  - `PUT /api/crm/roleta-leads/leads/:id/status`, `POST /api/crm/roleta-leads/leads/:id/primeira-resposta`
+  - `POST /api/crm/roleta-leads/reatribuir`, `DELETE /api/crm/roleta-leads/leads/:id`, `POST /api/crm/roleta-leads/enviar-whatsapp`
+
 
 ---
 
@@ -220,6 +262,16 @@ Conforme diretriz mandatória de compliance e arquitetura do sistema:
 2. Invoca a ferramenta `erp_fiscal_classificacao_auditar` passando a unidade de negócio desejada.
 3. O sistema analisa os itens em estoque e valida o código NCM contra a tabela oficial da Receita Federal e a incidência de ICMS/DIFAL no Mato Grosso.
 4. O log da operação é registrado na Trilha de Auditoria imutável.
+
+### POP-04: Operação da Roleta de Leads, SLA de Primeira Resposta e Disparo WhatsApp via WAHA
+1. O gestor ou corretor acessa `casanova.kytto.com.br/plataforma/roleta-leads`.
+2. O sistema carrega a lista em tempo real com contagem regressiva de SLA de cada lead.
+3. Para atender um lead, o corretor clica no botão verde *"WhatsApp Integrado"*.
+4. Abre-se o modal *"Nova Conversa WhatsApp · Casa Nova / WAHA Gateway Oficial"*, com templates inteligentes preenchidos (ex.: Agendamento de Visita).
+5. O corretor revisa o balão de mensagem e clica em *"Enviar pelo WhatsApp Integrado (WAHA)"*.
+6. O backend dispara a mensagem via gateway WAHA, registra o horário de primeira resposta e pausa imediatamente o cronômetro do SLA.
+7. O lead transita automaticamente para o status *"Em Atendimento"* e fica acessível na fila multicanal.
+
 
 ---
 

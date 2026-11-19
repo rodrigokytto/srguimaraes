@@ -139,6 +139,8 @@ import { listarMonitorFontes, salvarLeituraFonte } from "./monitor-fontes-credit
 const COOK = "nossacasa_cliente";
 const siteEntrada = z.string().min(2).max(120);
 const idEntrada = z.string().uuid();
+/** Token da sessão do cliente do portal (cookie ou Bearer), usado também pelas vistorias do cliente. */
+export const lerTokenCliente = (req: FastifyRequest) => cookie(req);
 const cookie = (req: FastifyRequest) => {
   const cookies = req.headers.cookie?.split(";").map((p) => p.trim()) || [];
   const encontrado = cookies.find((p) => p.startsWith(`${COOK}=`) || p.startsWith("casanova_cliente="));
@@ -3265,6 +3267,15 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/enviar", async (req) => {
       await escopo(req);
       const { id } = req.params as { id: string };
+      const body = (req.body || {}) as Partial<MensagemWhatsAppOficial> & {
+        assumirComoHumano?: boolean;
+        telefone?: string;
+        clienteNome?: string;
+        nome?: string;
+        empresa?: string;
+        chatId?: string;
+      };
+
       let conv = STORE_CONVERSAS_WHATSAPP.get(id);
       if (!conv) {
         for (const item of STORE_CONVERSAS_WHATSAPP.values()) {
@@ -3274,8 +3285,32 @@ export async function registrarPortal(
           }
         }
       }
-      if (!conv) throw new ErroPortal("Conversa não encontrada.", 404);
-      const body = (req.body || {}) as Partial<MensagemWhatsAppOficial> & { assumirComoHumano?: boolean };
+
+      // Se a conversa não existia em memória (ex: iniciada dinamicamente pelo Roteiro ou Modal), cria na hora
+      if (!conv) {
+        const telInformado = String(body.telefone || id || "").replace(/\D/g, "");
+        if (telInformado.length >= 8) {
+          const nomeInformado = body.clienteNome || body.nome || "Cliente WhatsApp";
+          const empresaInformada = (body.empresa as any) || "construtora";
+          conv = {
+            id,
+            clienteNome: nomeInformado,
+            telefone: telInformado,
+            chatId: `${telInformado}@c.us`,
+            empresa: empresaInformada,
+            statusConversa: "em_andamento",
+            modoAtendimento: "humano",
+            mensagens: [],
+            ultimaMensagem: "",
+            horarioUltimaMensagem: "",
+            naoLidas: 0,
+            criadaEm: new Date().toISOString(),
+          };
+          STORE_CONVERSAS_WHATSAPP.set(id, conv);
+        } else {
+          throw new ErroPortal("Conversa não encontrada.", 404);
+        }
+      }
       const novaMsg: MensagemWhatsAppOficial = {
         id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         remetente: body.remetente || "corretor",
@@ -3306,28 +3341,56 @@ export async function registrarPortal(
 
       // Despacha no WhatsApp real do cliente via WAHA
       let wamidReal = "";
+      let erroWaha = "";
+      const cleanDigits = conv.telefone.replace(/\D/g, "");
+      const foneE164 = cleanDigits.startsWith("55") ? cleanDigits : `55${cleanDigits}`;
+      const destChatId = conv.chatId || (cleanDigits.includes("@") ? cleanDigits : `${foneE164}@c.us`);
+
       try {
-        const cleanDigits = conv.telefone.replace(/\D/g, "");
-        const destChatId = conv.chatId || (cleanDigits.includes("@") ? cleanDigits : `${cleanDigits}@c.us`);
-        const resEnvio = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-          body: JSON.stringify({
-            session: WAHA_SESSAO_GCP,
-            chatId: destChatId,
-            text: body.texto || "",
-          }),
-          signal: AbortSignal.timeout(15000),
-        });
-        if (resEnvio.ok) {
-          const dados = (await resEnvio.json()) as any;
-          wamidReal = dados?.id || dados?._serialized || "";
+        const sessoesTentar = [WAHA_SESSAO_GCP, "casanova", "default"].filter(
+          (v, i, a) => a.indexOf(v) === i && Boolean(v),
+        );
+        for (const s of sessoesTentar) {
+          try {
+            const resEnvio = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+              body: JSON.stringify({
+                session: s,
+                chatId: destChatId,
+                text: body.texto || "",
+              }),
+              signal: AbortSignal.timeout(8000),
+            });
+            if (resEnvio.ok) {
+              const dados = (await resEnvio.json().catch(() => ({}))) as any;
+              wamidReal = dados?.id || dados?._serialized || `waha_${Date.now()}`;
+              break;
+            } else {
+              erroWaha = `WAHA (${s}) HTTP ${resEnvio.status}`;
+            }
+          } catch (eInner) {
+            erroWaha = eInner instanceof Error ? eInner.message : String(eInner);
+          }
         }
       } catch (e) {
+        erroWaha = e instanceof Error ? e.message : String(e);
         console.warn("Falha ao despachar mensagem manual no WAHA:", e);
       }
 
-      return { ok: true, mensagem: novaMsg, conversa: conv, wamid: wamidReal };
+      const linkWhatsAppWeb = `https://web.whatsapp.com/send?phone=${foneE164}&text=${encodeURIComponent(body.texto || "")}`;
+      const linkWhatsAppApi = `https://api.whatsapp.com/send?phone=${foneE164}&text=${encodeURIComponent(body.texto || "")}`;
+
+      return {
+        ok: true,
+        mensagem: novaMsg,
+        conversa: conv,
+        wamid: wamidReal,
+        enviadoWaha: Boolean(wamidReal),
+        linkWhatsAppWeb,
+        linkWhatsAppApi,
+        erroEnvio: wamidReal ? undefined : erroWaha,
+      };
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/alternar-modo", async (req) => {

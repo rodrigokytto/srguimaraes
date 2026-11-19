@@ -8,8 +8,9 @@ describe("Barra de Navegação Rápida Módulos 360", () => {
     const caminhoApp = resolve(__dirname, "../App.tsx");
     const conteudoApp = readFileSync(caminhoApp, "utf-8");
 
+    // A quantidade de atalhos é decisão de produto ("não tirar nada"); o que o teste garante é que
+    // todo atalho leva a uma rota registrada.
     expect(MODULOS_ESTRATEGICOS_360.length).toBeGreaterThan(0);
-    expect(MODULOS_ESTRATEGICOS_360.length).toBe(5);
 
     for (const modulo of MODULOS_ESTRATEGICOS_360) {
       const subRota = modulo.slug.replace(/^\/plataforma\/?/, "");
@@ -25,22 +26,8 @@ describe("Barra de Navegação Rápida Módulos 360", () => {
     }
   });
 
-  it("não deve conter atalhos para telas ou módulos descontinuados", () => {
+  it("não repete atalhos", () => {
     const slugs = MODULOS_ESTRATEGICOS_360.map((m) => m.slug);
-    const telasRemovidas = [
-      "/plataforma/open-finance-conciliacao",
-      "/plataforma/fotografo-ia-acervo",
-      "/plataforma/portais-push-corretor",
-      "/plataforma/mcp-dados-ia",
-      "/plataforma/ia-governanca-lgpd",
-      "/plataforma/busca-embeddings",
-      "/plataforma/sketchup-video-obras",
-      "/plataforma/otica-receita-estoque",
-      "/plataforma/cofre-a1-auditoria",
-    ];
-
-    for (const removida of telasRemovidas) {
-      expect(slugs).not.toContain(removida);
-    }
+    expect(new Set(slugs).size).toBe(slugs.length);
   });
 });

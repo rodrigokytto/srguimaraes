@@ -1,0 +1,3159 @@
+/**
+ * Operação da Imobiliária no servidor: roleta de leads, roteiro de visitas, parcerias, rateio de comissão,
+ * vistorias, régua de locação e DIMOB, cadastro de imóvel por IA, busca por semelhança, fotos por IA,
+ * notificações no aparelho do corretor, minutas com guardrails e perguntas aos dados (MCP).
+ *
+ * Substitui as listas em memória (STORE_*) de imobiliaria-pendencias-rotas.ts. Regras do projeto:
+ * - toda rota exige sessão da equipe (sem exceção por Referer/Sec-Fetch-Site, que o cliente controla);
+ * - o tenant e a empresa vêm da sessão; todo dado fica nos registros do módulo dono (crm ou portal),
+ *   no Postgres com RLS por tenant (RegistrosPostgres → comTenant);
+ * - nada de valor inventado: sem dado, erro 400 com o campo; sem integração, 503 com o motivo;
+ * - CPF, telefone e e-mail nunca vão para log nem para URL.
+ * As regras de negócio puras ficam em imobiliaria-operacao-regras.ts.
+ */
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import type { LeitorImagem } from "@plataforma/mod-ia";
+import {
+  gerarCodigo,
+  type Imovel,
+  type Lead,
+  type RepositorioImobiliaria,
+  type TipoImovel,
+  tipoImovel,
+} from "@plataforma/mod-imobiliaria";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import * as webpush from "web-push";
+import { z } from "zod";
+import type { Sessao } from "./acesso.ts";
+import type { ArquivosEstudio } from "./estudio-arquivos.ts";
+import {
+  type CorretorNaRoleta,
+  calcularRateio,
+  compararVistorias,
+  conteudoAssinavelVistoria,
+  type DeclaranteDimob,
+  diasDoVencimento,
+  ErroRegra,
+  escolherCorretor,
+  estagioRegua,
+  estimarTrecho,
+  gerarArquivoDimob,
+  type LocacaoDimob,
+  ordenarParadas,
+  type ParticipanteRateio,
+  protocoloSequencial,
+  REGRAS_ROLETA_PADRAO,
+  type RegrasRoleta,
+  sha256,
+  somenteDigitos,
+  validarDimob,
+} from "./imobiliaria-operacao-regras.ts";
+
+// ---------------------------------------------------------------------------------------------------------------
+// Dependências
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface UsuarioEquipe {
+  id: string;
+  nome: string;
+  ativo: boolean;
+  permissoes: string[];
+}
+
+/** Locação vista pela régua e pela DIMOB, montada a partir do portal (contratos, cobranças e baixas). */
+export interface ContratoCarteira {
+  contratoId: string;
+  referencia: string;
+  inicio: string;
+  imovelId: string | null;
+  imovelCodigo: string | null;
+  locatarioNome: string;
+  /** Cobranças de aluguel (natureza "receber"). */
+  cobrancas: { id: string; vencimento: string; valor: number; pago: boolean; pagoEm: string | null }[];
+  /** Repasses ao proprietário (natureza "repasse"). */
+  repasses: { id: string; vencimento: string; valor: number; pago: boolean; pagoEm: string | null }[];
+  /** Taxa de administração cobrada no período, por mês "AAAA-MM", em reais. */
+  taxaAdministracaoPorMes: Record<string, number>;
+}
+
+export interface DependenciasOperacaoImobiliaria {
+  sessao: (cabecalho?: string) => Promise<Sessao | null>;
+  site: (chave: string) => Promise<{ tenantId: string; empresaId: string } | null>;
+  imobiliaria: Pick<
+    RepositorioImobiliaria,
+    "listarImoveis" | "obterImovelPorChave" | "salvarImovel" | "proximoSequencial" | "obterLead" | "salvarLead"
+  >;
+  usuarios: (tenant: string, site: string) => Promise<UsuarioEquipe[]>;
+  /** Registros do schema crm (roleta, roteiros, parcerias, rateios, inscrições de push, cadastro por IA). */
+  crm: RepositorioRegistros;
+  /** Registros do schema portal (vistorias, ações da régua, dados complementares da DIMOB). */
+  portal: RepositorioRegistros;
+  carteiraLocacao?: (tenant: string, empresa: string) => Promise<ContratoCarteira[]>;
+  /** Fotos de vistoria (bucket privado). Sem armazenamento, o envio de foto responde 503. */
+  arquivos?: ArquivosEstudio;
+  ia?: {
+    transcrever?: (audio: Blob, nome: string) => Promise<{ texto: string; duracaoSegundos?: number }>;
+    embeddings?: (textos: string[]) => Promise<number[][]>;
+    leitorFotos?: LeitorImagem | null;
+    leitorDocumentos?: LeitorImagem | null;
+  };
+  push?: { chavePublica: string; chavePrivada: string; assunto: string } | null;
+  enviarPush?: (inscricao: InscricaoPush, payload: string) => Promise<void>;
+  /** Segredo compartilhado com os portais para assinar o webhook de leads (HMAC-SHA256 do corpo). */
+  segredoWebhookPortais?: string;
+  /** Sessão do cliente do Portal (locatário/proprietário), para ver, contestar e assinar a própria vistoria. */
+  sessaoCliente?: (req: FastifyRequest) => Promise<{ tenant: string; empresa: string; clienteId: string } | null>;
+  /** Avisa os demais módulos de um pedido novo recebido pelos portais (evento imobiliaria.lead.recebido). */
+  aoReceberPedido?: (lead: Lead) => Promise<void>;
+  /** Alertas PLD/COAF abertos para as partes da minuta (Guardião PLD). */
+  alertasPld?: (tenant: string, empresa: string, nomes: string[]) => Promise<number>;
+  agora?: () => Date;
+}
+
+interface Escopo {
+  tenantId: string;
+  empresaId: string;
+  usuarioId: string;
+  site: string;
+  permissoes: ReadonlySet<string>;
+  gestor: boolean;
+}
+
+export interface InscricaoPush {
+  id: string;
+  usuarioId: string;
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  aparelho: string | null;
+  criadoEm: string;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tipos persistidos
+// ---------------------------------------------------------------------------------------------------------------
+
+interface ConfigCorretorRoleta {
+  usuarioId: string;
+  participa: boolean;
+  status: CorretorNaRoleta["status"];
+  especialidades: string[];
+  limiteAtivos: number;
+  atualizadoEm: string;
+}
+
+interface DistribuicaoRoleta {
+  id: string; // = leadId
+  leadId: string;
+  clienteNome: string;
+  origem: string;
+  imovelInteresseCodigo: string | null;
+  bairroInteresse: string | null;
+  corretorAtribuidoId: string | null;
+  motivo: string;
+  tentativas: { usuarioId: string; em: string; motivo: string }[];
+  status: "em_atendimento" | "aguardando_atribuicao" | "sla_estourado_transbordo" | "respondido";
+  prazoResposta: string | null;
+  primeiraRespostaEm: string | null;
+  recebidoEm: string;
+}
+
+interface RoteiroGravado {
+  id: string;
+  leadId: string | null;
+  clienteNome: string;
+  dataVisita: string;
+  pontoPartida: { descricao: string; latitude: number; longitude: number };
+  imoveisOrdemOtimizada: {
+    sequencia: number;
+    imovelId: string;
+    imovelCodigo: string;
+    titulo: string;
+    bairro: string;
+    distanciaKmTrecho: number;
+    tempoEstimadoMinutos: number;
+    horarioPrevisto: string;
+    valorVenda?: number;
+    fotoFachada?: string;
+    quartos?: number;
+    suites?: number;
+    vagas?: number;
+    statusTrecho: "aguardando" | "a_caminho" | "no_imovel" | "concluido";
+    checklist: {
+      chavesRetiradas: boolean;
+      proprietarioNotificado: boolean;
+      arCondicionadoLuzes: boolean;
+      fichaVisitaPronta: boolean;
+    };
+  }[];
+  distanciaTotalKm: number;
+  tempoTotalDeslocamentoMinutos: number;
+  opiniaoCliente: {
+    imovelCodigo: string;
+    estrelas: number;
+    avaliacaoPreco: string;
+    avaliacaoConservacao: string;
+    decisao: string;
+    motivoDescarte?: string;
+    observacoes: string;
+    registradoEm: string;
+    registradoPor: string;
+  }[];
+  corretorId: string;
+  criadoEm: string;
+}
+
+interface ParceiroGravado {
+  id: string;
+  nome: string;
+  creci: string;
+  cidade: string;
+  telefone: string | null;
+  email: string | null;
+  chavePix: string | null;
+  taxaSplitPadrao: number;
+  status: "ativo" | "pendente_aprovacao" | "inativo";
+  criadoEm: string;
+  criadoPor: string;
+}
+
+interface ParceriaGravada {
+  id: string;
+  imovelId: string;
+  imovelCodigo: string;
+  titulo: string;
+  valor: number;
+  percentualComissao: number;
+  comissaoTotal: number;
+  splitCaptadorPct: number;
+  splitVendedorPct: number;
+  corretorCaptadorId: string;
+  corretorCaptador: string;
+  parceiroId: string | null;
+  corretorParceiroVendedor: string | null;
+  status: "disponivel" | "proposta_em_analise" | "vendido_em_parceria";
+  dataLiberacao: string;
+  validoAte: string | null;
+}
+
+interface RateioGravado {
+  id: string;
+  contratoCodigo: string;
+  imovelCodigo: string;
+  imovelTitulo: string;
+  tipoNegocio: "venda" | "locacao";
+  valorNegocio: number;
+  comissaoBrutaTotal: number;
+  percentualComissaoTotal: number;
+  leadId: string | null;
+  split: {
+    papel: ParticipanteRateio["papel"];
+    nome: string;
+    usuarioId?: string;
+    parceiroId?: string;
+    percentual: number;
+    valorBruto: number;
+    statusPagamento: "pendente" | "pago";
+    pagamento?: { em: string; evidencia: string; registradoPor: string };
+    reciboEmitido: boolean;
+  }[];
+  dataFechamento: string;
+  criadoPor: string;
+}
+
+interface FotoVistoria {
+  id: string;
+  arquivo: string;
+  mime: string;
+  legenda: string;
+  dataHora: string;
+  gps: string | null;
+  hashSha256: string;
+  avariaDetectada?: boolean;
+  tipoAvaria?: string;
+}
+
+interface ComodoVistoria {
+  nome: string;
+  estadoGeral: "Novo" | "Bom" | "Regular" | "Reparos Necessários" | "Danificado";
+  paredesPintura: string;
+  pisoRodape: string;
+  tetoForro: string;
+  portasFechaduras: string;
+  esquadriasJanelas: string;
+  eletrica: string;
+  hidraulica: string;
+  observacoes: string;
+  fotos: FotoVistoria[];
+}
+
+interface AssinaturaVistoria {
+  papel: "locatario" | "locador" | "vistoriador";
+  nome: string;
+  dataHora: string;
+  hashConteudo: string;
+  ip: string | null;
+  meio: "presencial_no_aparelho" | "codigo_whatsapp" | "sessao_equipe" | "area_do_cliente";
+  registradoPor: string;
+}
+
+interface VistoriaGravada {
+  id: string;
+  protocolo: string;
+  contratoId: string | null;
+  vistoriaEntradaId: string | null;
+  imovelId: string | null;
+  imovelCodigo: string;
+  imovelTitulo: string;
+  tipoVistoria: "entrada" | "saida" | "periodica" | "constatacao";
+  dataHora: string;
+  vistoriadorId: string;
+  vistoriadorNome: string;
+  locatarioNome: string;
+  locadorNome: string;
+  medidores: {
+    energiaUc: string | null;
+    energiaLeituraKwh: number | null;
+    aguaHidrometro: string | null;
+    aguaLeituraM3: number | null;
+  };
+  chavesEntregues: { tipo: string; quantidade: number }[];
+  comodos: ComodoVistoria[];
+  status: "em_andamento" | "concluida" | "contestada" | "assinada";
+  prazoContestacaoLimite: string | null;
+  assinaturas: AssinaturaVistoria[];
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
+interface ContestacaoGravada {
+  id: string;
+  vistoriaId: string;
+  comodoNome: string;
+  relato: string;
+  status: "em_analise" | "deferida" | "indeferida";
+  dataHoraEnvio: string;
+  enviadoPor: string;
+  parecerImobiliaria?: string;
+  analisadoPor?: string;
+  analisadoEm?: string;
+}
+
+interface AcaoRegua {
+  id: string;
+  contratoId: string;
+  cobrancaId: string;
+  estagio: string;
+  canal: "registro_interno";
+  texto: string;
+  em: string;
+  por: string;
+}
+
+interface ComplementoDimob {
+  id: string; // contratoId
+  numeroContrato: string;
+  dataContrato: string;
+  locador: { documento: string; nome: string };
+  locatario: { documento: string; nome: string };
+  tipoImovel: "U" | "R";
+  enderecoImovel: string;
+  cep: string;
+  codigoMunicipioRfb: string;
+  uf: string;
+  atualizadoEm: string;
+  atualizadoPor: string;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Utilidades
+// ---------------------------------------------------------------------------------------------------------------
+
+const PERMISSAO_LER = "imobiliaria.lead.ler";
+const PERMISSAO_GRAVAR = "imobiliaria.lead.gravar";
+const ehGestor = (p: ReadonlySet<string>) => p.has("*") || p.has("acesso.gerenciar") || p.has("agenda.equipe.ler");
+
+class ErroHttp extends Error {
+  constructor(
+    readonly status: number,
+    mensagem: string,
+    readonly extra: Record<string, unknown> = {},
+  ) {
+    super(mensagem);
+  }
+}
+
+const uuid = z.string().uuid();
+const iso = (d: Date) => d.toISOString();
+
+function tokenDoCabecalho(req: FastifyRequest): string | undefined {
+  const auth = req.headers.authorization;
+  if (!auth) return undefined;
+  // O front antigo enviava o objeto da sessão inteiro como JSON; aceita e extrai só o token.
+  if (auth.includes("{")) {
+    try {
+      const objeto = JSON.parse(auth.replace(/^Bearer\s+/i, "").trim()) as { token?: string };
+      return objeto.token ? `Bearer ${objeto.token}` : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  return auth;
+}
+
+function textoLimpo(v: unknown, max = 200): string {
+  return typeof v === "string" ? v.trim().slice(0, max) : "";
+}
+
+/** Busca vários tipos numa transação só (padrão de leitura das telas). */
+async function lerTipos<T extends Record<string, unknown[]>>(
+  repo: RepositorioRegistros,
+  tenant: string,
+  empresa: string,
+  tipos: { [K in keyof T]: string },
+): Promise<T> {
+  return repo.transacao(tenant, async (tx) => {
+    const saida = {} as Record<string, unknown[]>;
+    for (const [chave, tipo] of Object.entries(tipos)) saida[chave] = await tx.listar(tipo as string, empresa);
+    return saida as T;
+  });
+}
+
+async function proximoNumero(tx: TransacaoRegistros, empresa: string, serie: string): Promise<number> {
+  const atual = (await tx.obter<{ valor: number }>("sequencial", serie, empresa))?.valor ?? 0;
+  await tx.salvar("sequencial", serie, empresa, { valor: atual + 1 });
+  return atual + 1;
+}
+
+const ALVOS_NOTIFICACAO = /^\/plataforma\/[a-z0-9/-]{1,80}$/;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Extração do cadastro por texto (regras explícitas; nunca completa com valor padrão)
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface DadosExtraidos {
+  tipo: TipoImovel | null;
+  bairro: string | null;
+  valorVenda: number | null;
+  valorLocacao: number | null;
+  areaConstruidaM2: number | null;
+  areaTotalM2: number | null;
+  quartos: number | null;
+  suites: number | null;
+  vagas: number | null;
+  endereco: string | null;
+  matricula: string | null;
+  caracteristicas: string[];
+  camposExtraidos: string[];
+  camposNaoInformados: string[];
+}
+
+export function extrairDadosImovelTexto(original: string): DadosExtraidos {
+  const texto = original.toLowerCase();
+  const extraidos: string[] = [];
+  const faltando: string[] = [];
+  const marcar = (campo: string, achou: boolean) => (achou ? extraidos : faltando).push(campo);
+
+  const tipos: [RegExp, TipoImovel][] = [
+    [/\bapartamento\b|\bapto\b/, "apartamento"],
+    [/\bsobrado\b/, "sobrado"],
+    [/ch[áa]cara|s[íi]tio/, "chacara"],
+    [/sala comercial|\bloja\b|barrac[ãa]o/, "sala_comercial"],
+    [/\bterreno\b|\blote\b/, "terreno"],
+    [/\bcasa\b|resid[êe]ncia/, "casa"],
+  ];
+  const tipo = tipos.find(([r]) => r.test(texto))?.[1] ?? null;
+  marcar("tipo", !!tipo);
+
+  const bairroMatch = original.match(
+    /(?:bairro|no|na|em)\s+((?:jardim|vila|residencial|parque|centro|tangar[áa])[\wÀ-ÿ\s]{0,30}?)(?=[,.;]|\s+com\b|\s+de\b|$)/i,
+  );
+  const bairro = bairroMatch?.[1]?.trim() ?? null;
+  marcar("bairro", !!bairro);
+
+  const numero = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
+  let valorVenda: number | null = null;
+  const milhao = texto.match(/(\d+(?:[.,]\d+)?)\s*milh(?:ão|ao|ões|oes)/);
+  if (milhao) valorVenda = Math.round(numero(milhao[1]!) * 1_000_000);
+  const venda = texto.match(/(?:venda|vendo|valor|pre[çc]o)[^\d]{0,15}(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)\s*(mil)?/);
+  if (valorVenda === null && venda) valorVenda = numero(venda[1]!) * (venda[2] ? 1000 : 1);
+  if (valorVenda !== null && valorVenda < 10_000) valorVenda = null;
+  marcar("valorVenda", valorVenda !== null);
+
+  let valorLocacao: number | null = null;
+  const aluguel = texto.match(/(?:aluguel|loca[çc][ãa]o|alugar)[^\d]{0,15}(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)/);
+  if (aluguel) valorLocacao = numero(aluguel[1]!);
+  marcar("valorLocacao", valorLocacao !== null);
+
+  const area = (r: RegExp) => {
+    const m = texto.match(r);
+    return m ? Math.round(numero(m[1]!)) : null;
+  };
+  const areaConstruidaM2 =
+    area(/(?:[áa]rea constru[íi]da|constru[íi]da|[úu]til|privativa)\D{0,10}(\d+(?:[.,]\d+)?)/) ??
+    area(/(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros quadrados)\s+(?:de\s+)?(?:[áa]rea\s+)?constru/);
+  marcar("areaConstruidaM2", areaConstruidaM2 !== null);
+  const areaTotalM2 = area(/(?:[áa]rea total|terreno de|lote de)\D{0,10}(\d+(?:[.,]\d+)?)/);
+  marcar("areaTotalM2", areaTotalM2 !== null);
+
+  const inteiro = (r: RegExp) => {
+    const m = texto.match(r);
+    return m ? Number(m[1]) : null;
+  };
+  const suites = inteiro(/(\d+)\s*su[íi]tes?/);
+  const quartos = inteiro(/(\d+)\s*(?:quartos|dormit[óo]rios)/);
+  const vagas = inteiro(/(\d+)\s*vagas?/);
+  marcar("quartos", quartos !== null);
+  marcar("suites", suites !== null);
+  marcar("vagas", vagas !== null);
+
+  const endereco =
+    original
+      .match(/((?:Rua|Av\.|Avenida|Alameda|Travessa|Estrada)\s[^,.;\n]{3,60}(?:,\s*n?[º°]?\s*\d+)?)/i)?.[1]
+      ?.trim() ?? null;
+  marcar("endereco", !!endereco);
+  const matricula = original.match(/matr[íi]cula\s*(?:n[º°.]?\s*)?(\d[\d.]{2,11})/i)?.[1] ?? null;
+  marcar("matriculaRi", !!matricula);
+
+  const caracteristicas = [
+    [/piscina/, "Piscina"],
+    [/gourmet|churrasqueira/, "Área gourmet"],
+    [/energia solar|fotovoltaic/, "Energia solar"],
+    [/porcelanato/, "Porcelanato"],
+    [/planejad/, "Móveis planejados"],
+    [/elevador/, "Elevador"],
+  ]
+    .filter(([r]) => (r as RegExp).test(texto))
+    .map(([, n]) => n as string);
+
+  return {
+    tipo,
+    bairro,
+    valorVenda,
+    valorLocacao,
+    areaConstruidaM2,
+    areaTotalM2,
+    quartos,
+    suites,
+    vagas,
+    endereco,
+    matricula,
+    caracteristicas,
+    camposExtraidos: extraidos,
+    camposNaoInformados: faltando,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rotas
+// ---------------------------------------------------------------------------------------------------------------
+
+export async function registrarOperacaoImobiliaria(
+  app: FastifyInstance,
+  dependencias: DependenciasOperacaoImobiliaria,
+) {
+  let deps = dependencias;
+  const agora = deps.agora ?? (() => new Date());
+  if (deps.push && !deps.enviarPush) {
+    try {
+      webpush.setVapidDetails(deps.push.assunto, deps.push.chavePublica, deps.push.chavePrivada);
+    } catch (e) {
+      // Chave VAPID inválida: desliga as notificações em vez de derrubar o servidor.
+      app.log.error({ erro: (e as Error).message }, "chaves VAPID inválidas; notificações no aparelho desligadas");
+      deps = { ...deps, push: null };
+    }
+  }
+  const enviarPush =
+    deps.enviarPush ??
+    (async (i: InscricaoPush, payload: string) => {
+      await webpush.sendNotification({ endpoint: i.endpoint, keys: i.keys }, payload, { TTL: 300 });
+    });
+
+  async function escopo(req: FastifyRequest, permissao: string = PERMISSAO_LER): Promise<Escopo> {
+    const s = await deps.sessao(tokenDoCabecalho(req));
+    if (!s) throw new ErroHttp(401, "Acesso restrito à equipe autorizada. Faça login na plataforma.");
+    const permissoes = new Set(s.permissoes);
+    if (!permissoes.has("*") && !permissoes.has(permissao))
+      throw new ErroHttp(403, "Seu perfil não tem permissão para esta ação.");
+    const site = await deps.site(s.site);
+    if (!site || site.tenantId !== s.tenantId) throw new ErroHttp(403, "Empresa da sessão não encontrada.");
+    return {
+      tenantId: s.tenantId,
+      empresaId: site.empresaId,
+      usuarioId: s.usuarioId,
+      site: s.site,
+      permissoes,
+      gestor: ehGestor(permissoes),
+    };
+  }
+  const exigirGestor = (e: Escopo) => {
+    if (!e.gestor) throw new ErroHttp(403, "Somente a gestão pode fazer esta alteração.");
+  };
+
+  /** Envolve a rota: erros conhecidos viram resposta com status e mensagem; o resto vai para o log sem dados. */
+  const rota =
+    <B = unknown>(
+      fn: (
+        req: FastifyRequest<{ Body: B; Params: Record<string, string>; Querystring: Record<string, string> }>,
+        reply: FastifyReply,
+      ) => Promise<unknown>,
+    ) =>
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      try {
+        return await fn(req as never, reply);
+      } catch (e) {
+        if (e instanceof ErroHttp) return reply.code(e.status).send({ ok: false, erro: e.message, ...e.extra });
+        if (e instanceof ErroRegra) return reply.code(400).send({ ok: false, erro: e.message });
+        if (e instanceof z.ZodError)
+          return reply
+            .code(400)
+            .send({ ok: false, erro: e.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") });
+        req.log.error({ rota: req.routeOptions?.url, erro: (e as Error).message }, "falha na operação da imobiliária");
+        return reply.code(500).send({ ok: false, erro: "Falha ao processar. Tente novamente." });
+      }
+    };
+
+  // =============================================================================================================
+  // Notificações no aparelho do corretor (Web Push)
+  // =============================================================================================================
+
+  async function notificar(
+    tenant: string,
+    empresa: string,
+    usuarioId: string,
+    dados: { titulo: string; corpo: string; urlDestino: string },
+  ): Promise<{ inscricoes: number; entregues: number }> {
+    if (!deps.push) return { inscricoes: 0, entregues: 0 };
+    const inscricoes = (
+      await deps.crm.transacao(tenant, (tx) => tx.listar<InscricaoPush>("inscricao_push", empresa))
+    ).filter((i) => i.usuarioId === usuarioId);
+    let entregues = 0;
+    const payload = JSON.stringify(dados);
+    const expiradas: string[] = [];
+    for (const i of inscricoes) {
+      try {
+        await enviarPush(i, payload);
+        entregues++;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) expiradas.push(i.id);
+      }
+    }
+    await deps.crm.transacao(tenant, async (tx) => {
+      for (const id of expiradas) await tx.remover("inscricao_push", id, empresa);
+      const registro = {
+        id: randomUUID(),
+        usuarioId,
+        ...dados,
+        inscricoes: inscricoes.length,
+        entregues,
+        disparadoEm: iso(agora()),
+      };
+      await tx.salvar("notificacao_push", registro.id, empresa, registro);
+    });
+    return { inscricoes: inscricoes.length, entregues };
+  }
+
+  app.get(
+    "/api/notificacoes/push/vapid-public-key",
+    rota(async (req, reply) => {
+      const e = await escopo(req);
+      if (!deps.push)
+        return reply.code(503).send({
+          ok: false,
+          erro: "Notificações no aparelho não configuradas (VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY no Secret Manager).",
+        });
+      const minhas = (
+        await deps.crm.transacao(e.tenantId, (tx) => tx.listar<InscricaoPush>("inscricao_push", e.empresaId))
+      ).filter((i) => i.usuarioId === e.usuarioId).length;
+      return { ok: true, publicKey: deps.push.chavePublica, serviceWorkerPath: "/sw.js", subscricoesAtivas: minhas };
+    }),
+  );
+
+  const entradaInscricao = z.object({
+    endpoint: z.string().url().startsWith("https://").max(1000),
+    keys: z.object({ p256dh: z.string().min(20).max(200), auth: z.string().min(8).max(100) }),
+    aparelho: z.string().max(120).optional(),
+  });
+  app.post(
+    "/api/notificacoes/push/subscrever",
+    rota(async (req) => {
+      const e = await escopo(req);
+      if (!deps.push) throw new ErroHttp(503, "Notificações no aparelho não configuradas.");
+      const b = entradaInscricao.parse(req.body);
+      const id = sha256(b.endpoint).slice(0, 32);
+      const inscricao: InscricaoPush = {
+        id,
+        usuarioId: e.usuarioId,
+        endpoint: b.endpoint,
+        keys: b.keys,
+        aparelho: b.aparelho ?? null,
+        criadoEm: iso(agora()),
+      };
+      await deps.crm.transacao(e.tenantId, (tx) => tx.salvar("inscricao_push", id, e.empresaId, inscricao));
+      return {
+        ok: true,
+        subscricao: { id, criadoEm: inscricao.criadoEm },
+        mensagem: "Aparelho inscrito para notificações.",
+      };
+    }),
+  );
+
+  app.post(
+    "/api/notificacoes/push/disparar",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const b = z
+        .object({
+          titulo: z.string().trim().min(3).max(120),
+          corpo: z.string().trim().min(3).max(300),
+          corretorId: z.string().max(80).optional(),
+          urlDestino: z.string().regex(ALVOS_NOTIFICACAO).default("/plataforma/roleta-leads"),
+        })
+        .parse(req.body);
+      const destino = b.corretorId ?? e.usuarioId;
+      if (destino !== e.usuarioId) exigirGestor(e);
+      const r = await notificar(e.tenantId, e.empresaId, destino, {
+        titulo: b.titulo,
+        corpo: b.corpo,
+        urlDestino: b.urlDestino,
+      });
+      return {
+        ok: true,
+        ...r,
+        mensagem:
+          r.inscricoes === 0
+            ? "Nenhum aparelho inscrito para esse usuário."
+            : `Entregue a ${r.entregues} de ${r.inscricoes} aparelho(s).`,
+      };
+    }),
+  );
+
+  app.get(
+    "/api/notificacoes/push/historico",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const todas = await deps.crm.transacao(e.tenantId, (tx) =>
+        tx.listar<{ usuarioId: string; disparadoEm: string }>("notificacao_push", e.empresaId),
+      );
+      const visiveis = e.gestor ? todas : todas.filter((n) => n.usuarioId === e.usuarioId);
+      return {
+        ok: true,
+        notificacoes: visiveis.sort((a, b) => b.disparadoEm.localeCompare(a.disparadoEm)).slice(0, 30),
+      };
+    }),
+  );
+
+  // =============================================================================================================
+  // Roleta de leads
+  // =============================================================================================================
+
+  async function estadoRoleta(tenant: string, empresa: string, site: string) {
+    const usuarios = (await deps.usuarios(tenant, site)).filter(
+      (u) => u.ativo && (u.permissoes.includes("*") || u.permissoes.includes(PERMISSAO_GRAVAR)),
+    );
+    const { regras, configs, distribuicoes } = await deps.crm.transacao(tenant, async (tx) => ({
+      regras: (await tx.obter<RegrasRoleta>("roleta_regras", "principal", empresa)) ?? REGRAS_ROLETA_PADRAO,
+      configs: await tx.listar<ConfigCorretorRoleta>("roleta_corretor", empresa),
+      distribuicoes: await tx.listar<DistribuicaoRoleta>("roleta_distribuicao", empresa),
+    }));
+    const corretores: CorretorNaRoleta[] = usuarios.map((u) => {
+      const c = configs.find((x) => x.usuarioId === u.id);
+      return {
+        usuarioId: u.id,
+        nome: u.nome,
+        participa: c?.participa ?? false,
+        status: c?.status ?? "pausa",
+        especialidades: c?.especialidades ?? [],
+        limiteAtivos: c?.limiteAtivos ?? 0,
+      };
+    });
+    return { regras, corretores, distribuicoes };
+  }
+
+  const cargaAtual = (distribuicoes: DistribuicaoRoleta[]) =>
+    distribuicoes
+      .filter((d) => d.status === "em_atendimento" || d.status === "respondido")
+      .reduce<Record<string, number>>((acc, d) => {
+        if (d.corretorAtribuidoId) acc[d.corretorAtribuidoId] = (acc[d.corretorAtribuidoId] ?? 0) + 1;
+        return acc;
+      }, {});
+
+  /**
+   * Distribui (ou redistribui) um lead já gravado no funil. Grava a decisão, atualiza o responsável do pedido
+   * e avisa o corretor. Exportado para o webhook dos portais e para o pedido novo do site.
+   */
+  async function distribuir(
+    tenant: string,
+    empresa: string,
+    site: string,
+    lead: Lead,
+    origem: string,
+    bairro: string | null,
+  ): Promise<DistribuicaoRoleta> {
+    const { regras, corretores, distribuicoes } = await estadoRoleta(tenant, empresa, site);
+    const existente = distribuicoes.find((d) => d.leadId === lead.id);
+    const tentados = existente?.tentativas.map((t) => t.usuarioId) ?? [];
+    const ultimo =
+      [...distribuicoes]
+        .filter((d) => d.corretorAtribuidoId)
+        .sort((a, b) => (b.tentativas.at(-1)?.em ?? "").localeCompare(a.tentativas.at(-1)?.em ?? ""))[0]
+        ?.corretorAtribuidoId ?? null;
+    const imovel = lead.imovelCodigo
+      ? await deps.imobiliaria.obterImovelPorChave(tenant, empresa, lead.imovelCodigo)
+      : null;
+    const escolha = escolherCorretor(
+      regras,
+      corretores,
+      cargaAtual(distribuicoes),
+      { bairro: bairro ?? imovel?.bairro ?? null, tipoImovel: imovel?.tipo ?? null },
+      ultimo,
+      tentados,
+    );
+    const momento = agora();
+    const registro: DistribuicaoRoleta = {
+      id: lead.id,
+      leadId: lead.id,
+      clienteNome: lead.nome,
+      origem,
+      imovelInteresseCodigo: lead.imovelCodigo,
+      bairroInteresse: bairro ?? imovel?.bairro ?? null,
+      corretorAtribuidoId: escolha?.usuarioId ?? null,
+      motivo: escolha?.motivo ?? "nenhum corretor online e participando da roleta",
+      tentativas: [
+        ...(existente?.tentativas ?? []),
+        ...(escolha ? [{ usuarioId: escolha.usuarioId, em: iso(momento), motivo: escolha.motivo }] : []),
+      ],
+      status: escolha ? "em_atendimento" : "aguardando_atribuicao",
+      prazoResposta: escolha ? iso(new Date(momento.getTime() + regras.slaPrimeiraRespostaMinutos * 60_000)) : null,
+      primeiraRespostaEm: null,
+      recebidoEm: existente?.recebidoEm ?? iso(momento),
+    };
+    await deps.crm.transacao(tenant, (tx) => tx.salvar("roleta_distribuicao", lead.id, empresa, registro));
+    if (escolha) {
+      await deps.imobiliaria.salvarLead({ ...lead, responsavelId: escolha.usuarioId, atualizadoEm: momento });
+      if (regras.notificarCorretor)
+        await notificar(tenant, empresa, escolha.usuarioId, {
+          titulo: `Novo pedido (${origem})`,
+          corpo: `Responda em até ${regras.slaPrimeiraRespostaMinutos} min. Protocolo ${lead.protocolo}.`,
+          urlDestino: "/plataforma/roleta-leads",
+        });
+    }
+    return registro;
+  }
+
+  /** Transbordo: quem não respondeu no prazo perde o lead para o próximo da fila. */
+  async function processarPrazos(tenant: string, empresa: string, site: string) {
+    const { regras, distribuicoes } = await estadoRoleta(tenant, empresa, site);
+    if (!regras.autoTransbordoAtivo) return 0;
+    const vencidas = distribuicoes.filter(
+      (d) => d.status === "em_atendimento" && d.prazoResposta && d.prazoResposta < iso(agora()),
+    );
+    for (const d of vencidas) {
+      const lead = await deps.imobiliaria.obterLead(tenant, d.leadId);
+      if (!lead || lead.empresaId !== empresa) continue;
+      await deps.crm.transacao(tenant, (tx) =>
+        tx.salvar("roleta_distribuicao", d.id, empresa, { ...d, status: "sla_estourado_transbordo" }),
+      );
+      await distribuir(tenant, empresa, site, lead, d.origem, d.bairroInteresse);
+    }
+    return vencidas.length;
+  }
+
+  app.get(
+    "/api/crm/roleta-leads",
+    rota(async (req) => {
+      const e = await escopo(req);
+      await processarPrazos(e.tenantId, e.empresaId, e.site);
+      const { regras, corretores, distribuicoes } = await estadoRoleta(e.tenantId, e.empresaId, e.site);
+      const carga = cargaAtual(distribuicoes);
+      const hoje = iso(agora()).slice(0, 10);
+      const visiveis = e.gestor ? distribuicoes : distribuicoes.filter((d) => d.corretorAtribuidoId === e.usuarioId);
+      const nomes = new Map(corretores.map((c) => [c.usuarioId, c.nome]));
+      return {
+        ok: true,
+        regras,
+        corretores: corretores.map((c) => {
+          const minhas = distribuicoes.filter((d) => d.tentativas.some((t) => t.usuarioId === c.usuarioId));
+          const respondidas = minhas.filter((d) => d.corretorAtribuidoId === c.usuarioId && d.primeiraRespostaEm);
+          const tempos = respondidas.map(
+            (d) => (Date.parse(d.primeiraRespostaEm!) - Date.parse(d.tentativas.at(-1)!.em)) / 1000,
+          );
+          return {
+            id: c.usuarioId,
+            nome: c.nome,
+            status: c.status,
+            participa: c.participa,
+            especialidades: c.especialidades,
+            limiteAtivos: c.limiteAtivos,
+            leadsAtivos: carga[c.usuarioId] ?? 0,
+            leadsAtendidosHoje: minhas.filter((d) => d.recebidoEm.startsWith(hoje)).length,
+            tempoMedioPrimeiraRespostaSegundos: tempos.length
+              ? Math.round(tempos.reduce((s, t) => s + t, 0) / tempos.length)
+              : null,
+          };
+        }),
+        leads: visiveis
+          .sort((a, b) => b.recebidoEm.localeCompare(a.recebidoEm))
+          .slice(0, 200)
+          .map((d) => ({
+            ...d,
+            corretorAtribuidoNome: d.corretorAtribuidoId ? (nomes.get(d.corretorAtribuidoId) ?? null) : null,
+            slaSegundosRestantes:
+              d.status === "em_atendimento" && d.prazoResposta
+                ? Math.max(0, Math.round((Date.parse(d.prazoResposta) - agora().getTime()) / 1000))
+                : null,
+          })),
+      };
+    }),
+  );
+
+  app.post(
+    "/api/crm/roleta-leads/configurar",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const b = z
+        .object({
+          tipoDistribuicao: z.enum(["round_robin", "menor_carga", "especialidade"]).optional(),
+          slaPrimeiraRespostaMinutos: z.number().int().min(1).max(240).optional(),
+          autoTransbordoAtivo: z.boolean().optional(),
+          notificarCorretor: z.boolean().optional(),
+        })
+        .parse(req.body ?? {});
+      const regras = await deps.crm.transacao(e.tenantId, async (tx) => {
+        const atual = (await tx.obter<RegrasRoleta>("roleta_regras", "principal", e.empresaId)) ?? REGRAS_ROLETA_PADRAO;
+        const novas = { ...atual, ...b };
+        await tx.salvar("roleta_regras", "principal", e.empresaId, novas);
+        return novas;
+      });
+      return { ok: true, regras, mensagem: "Regras da roleta salvas." };
+    }),
+  );
+
+  const entradaCorretor = z.object({
+    id: z.string().min(1).max(80),
+    participa: z.boolean().optional(),
+    status: z.enum(["online", "em_visita", "ocupado", "pausa"]).optional(),
+    especialidades: z.array(z.string().trim().min(2).max(60)).max(20).optional(),
+    limiteAtivos: z.number().int().min(0).max(200).optional(),
+  });
+  async function salvarConfigCorretor(e: Escopo, b: z.infer<typeof entradaCorretor>) {
+    const usuarios = await deps.usuarios(e.tenantId, e.site);
+    const u = usuarios.find((x) => x.id === b.id && x.ativo);
+    if (!u) throw new ErroHttp(404, "Usuário não encontrado ou inativo. A roleta só usa usuários da plataforma.");
+    if (b.id !== e.usuarioId) exigirGestor(e);
+    if (b.id === e.usuarioId && !e.gestor && (b.participa !== undefined || b.limiteAtivos !== undefined))
+      throw new ErroHttp(403, "Participação e limite são definidos pela gestão.");
+    return deps.crm.transacao(e.tenantId, async (tx) => {
+      const atual = await tx.obter<ConfigCorretorRoleta>("roleta_corretor", b.id, e.empresaId);
+      const nova: ConfigCorretorRoleta = {
+        usuarioId: b.id,
+        participa: b.participa ?? atual?.participa ?? false,
+        status: b.status ?? atual?.status ?? "pausa",
+        especialidades: b.especialidades ?? atual?.especialidades ?? [],
+        limiteAtivos: b.limiteAtivos ?? atual?.limiteAtivos ?? 0,
+        atualizadoEm: iso(agora()),
+      };
+      await tx.salvar("roleta_corretor", b.id, e.empresaId, nova);
+      return { ...nova, id: b.id, nome: u.nome };
+    });
+  }
+
+  app.post(
+    "/api/crm/roleta-leads/corretores",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const corretor = await salvarConfigCorretor(e, entradaCorretor.parse(req.body));
+      return { ok: true, corretor };
+    }),
+  );
+
+  app.post(
+    "/api/crm/roleta-leads/status-corretor",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const b = z
+        .object({ corretorId: z.string().min(1).max(80), status: z.enum(["online", "em_visita", "ocupado", "pausa"]) })
+        .parse(req.body);
+      const corretor = await salvarConfigCorretor(e, { id: b.corretorId, status: b.status });
+      return { ok: true, corretor };
+    }),
+  );
+
+  /** Distribui manualmente um pedido que já está no funil (ex.: pedido que chegou com a roleta sem ninguém online). */
+  app.post(
+    "/api/crm/roleta-leads/distribuir",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const b = z.object({ leadId: uuid, bairroInteresse: z.string().trim().max(80).optional() }).parse(req.body);
+      const lead = await deps.imobiliaria.obterLead(e.tenantId, b.leadId);
+      if (!lead || lead.empresaId !== e.empresaId) throw new ErroHttp(404, "Pedido não encontrado no funil.");
+      const d = await distribuir(e.tenantId, e.empresaId, e.site, lead, lead.origem, b.bairroInteresse ?? null);
+      return {
+        ok: true,
+        lead: d,
+        mensagem: d.corretorAtribuidoId
+          ? "Pedido distribuído."
+          : "Nenhum corretor online participando da roleta; o pedido ficou aguardando atribuição.",
+      };
+    }),
+  );
+
+  app.post(
+    "/api/crm/roleta-leads/registrar-resposta",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const b = z
+        .object({ leadId: uuid, novoStatus: z.enum(["em_atendimento", "visita_agendada", "respondido"]).optional() })
+        .parse(req.body);
+      const d = await deps.crm.transacao(e.tenantId, async (tx) => {
+        const atual = await tx.obter<DistribuicaoRoleta>("roleta_distribuicao", b.leadId, e.empresaId);
+        if (!atual) throw new ErroHttp(404, "Pedido não está na roleta.");
+        if (atual.corretorAtribuidoId !== e.usuarioId && !e.gestor)
+          throw new ErroHttp(403, "Só o corretor atribuído registra a resposta.");
+        const novo: DistribuicaoRoleta = {
+          ...atual,
+          status: "respondido",
+          primeiraRespostaEm: atual.primeiraRespostaEm ?? iso(agora()),
+        };
+        await tx.salvar("roleta_distribuicao", b.leadId, e.empresaId, novo);
+        return novo;
+      });
+      return { ok: true, lead: d, mensagem: "Primeira resposta registrada." };
+    }),
+  );
+
+  // Pedido novo vindo de portais: assinatura obrigatória; vira pedido do funil e entra na roleta.
+  async function receberLeadPortal(req: FastifyRequest, reply: FastifyReply, portal: string) {
+    const segredo = deps.segredoWebhookPortais;
+    if (!segredo)
+      return reply.code(503).send({ ok: false, erro: "Webhook de portais não configurado (PORTAIS_WEBHOOK_SEGREDO)." });
+    const assinatura = String(req.headers["x-assinatura-portal"] ?? "");
+    const corpo = JSON.stringify(req.body ?? {});
+    const esperado = createHmac("sha256", segredo).update(corpo).digest("hex");
+    const a = Buffer.from(assinatura);
+    const b = Buffer.from(esperado);
+    if (a.length !== b.length || !timingSafeEqual(a, b))
+      return reply.code(401).send({ ok: false, erro: "Assinatura inválida." });
+    const dados = (req.body ?? {}) as Record<string, unknown>;
+    const cliente = (dados.customer ?? {}) as Record<string, unknown>;
+    const nome = textoLimpo(dados.name ?? dados.clientName ?? dados.nome ?? cliente.name, 120);
+    const telefone = somenteDigitos(
+      textoLimpo(dados.phone ?? dados.clientPhone ?? dados.telefone ?? cliente.telephone ?? cliente.phone, 30),
+    );
+    const email = textoLimpo(dados.email ?? dados.clientEmail ?? cliente.email, 160).toLowerCase() || null;
+    const codigo =
+      textoLimpo(
+        dados.listingId ?? dados.propertyCode ?? dados.publicationId ?? dados.imovelCodigo,
+        40,
+      ).toUpperCase() || null;
+    const chaveSite = textoLimpo((req.query as Record<string, string>)?.site, 60) || "casanova";
+    if (nome.length < 2 || telefone.length < 10)
+      return reply.code(400).send({ ok: false, erro: "Lead sem nome ou telefone válido." });
+    const site = await deps.site(chaveSite);
+    if (!site) return reply.code(404).send({ ok: false, erro: "Site não encontrado." });
+    const imovel = codigo ? await deps.imobiliaria.obterImovelPorChave(site.tenantId, site.empresaId, codigo) : null;
+    const momento = agora();
+    const idExterno = textoLimpo(dados.leadId ?? dados.id, 80);
+    const id = idExterno && uuid.safeParse(idExterno).success ? idExterno : randomUUID();
+    const existente = await deps.imobiliaria.obterLead(site.tenantId, id);
+    if (existente) return reply.send({ ok: true, leadId: id, duplicado: true });
+    const lead: Lead = {
+      id,
+      protocolo: `PRT-${momento.getUTCFullYear()}-${id.slice(0, 8).toUpperCase()}`,
+      tenantId: site.tenantId,
+      empresaId: site.empresaId,
+      tipo: "contato",
+      status: "novo",
+      imovelId: imovel?.id ?? null,
+      imovelCodigo: imovel?.codigo ?? codigo,
+      nome,
+      telefone,
+      email,
+      mensagem: textoLimpo(dados.message ?? dados.mensagem, 1000) || null,
+      visita: null,
+      proposta: null,
+      encomenda: null,
+      anuncio: null,
+      // O cliente pediu contato ao anunciar no portal sobre este imóvel.
+      consentimentoContato: true,
+      consentimentoGrupo: false,
+      origem: "portal",
+      utm: { origem: portal },
+      responsavelId: null,
+      observacoesInternas: null,
+      criadoEm: momento,
+      atualizadoEm: momento,
+    };
+    await deps.imobiliaria.salvarLead(lead);
+    const d = await distribuir(site.tenantId, site.empresaId, chaveSite, lead, portal, imovel?.bairro ?? null);
+    await deps.aoReceberPedido?.({ ...lead, responsavelId: d.corretorAtribuidoId });
+    return reply
+      .code(201)
+      .send({ ok: true, leadId: id, protocolo: lead.protocolo, atribuido: !!d.corretorAtribuidoId });
+  }
+  app.get(
+    "/api/crm/portais/status",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const distribuicoes = await deps.crm.transacao(e.tenantId, (tx) =>
+        tx.listar<DistribuicaoRoleta>("roleta_distribuicao", e.empresaId),
+      );
+      return {
+        ok: true,
+        webhookConfigurado: !!deps.segredoWebhookPortais,
+        notificacoesConfiguradas: !!deps.push,
+        assinatura:
+          "Cabeçalho x-assinatura-portal = HMAC-SHA256 (hex) do corpo JSON com o segredo PORTAIS_WEBHOOK_SEGREDO",
+        endpoints: [
+          { portal: "ZAP Imóveis / Viva Real / OLX", caminho: `/api/webhooks/portais/zap-vivareal?site=${e.site}` },
+          { portal: "Imovelweb", caminho: `/api/webhooks/portais/imovelweb?site=${e.site}` },
+          { portal: "Outros portais", caminho: `/integracoes/portais/leads/webhook?site=${e.site}` },
+        ],
+        recentes: distribuicoes
+          .filter((d) => d.origem !== "site" && d.origem !== "painel")
+          .sort((a, b) => b.recebidoEm.localeCompare(a.recebidoEm))
+          .slice(0, 20)
+          .map((d) => ({
+            leadId: d.leadId,
+            origem: d.origem,
+            recebidoEm: d.recebidoEm,
+            atribuido: !!d.corretorAtribuidoId,
+            status: d.status,
+          })),
+      };
+    }),
+  );
+
+  app.post("/api/webhooks/portais/zap-vivareal", (req, reply) => receberLeadPortal(req, reply, "ZAP/Viva Real"));
+  app.post("/api/webhooks/portais/imovelweb", (req, reply) => receberLeadPortal(req, reply, "Imovelweb"));
+  app.post("/api/crm/roleta-leads/webhook-portal", (req, reply) => receberLeadPortal(req, reply, "Portal"));
+
+  // =============================================================================================================
+  // Roteiro de visitas
+  // =============================================================================================================
+
+  const imovelResumo = (i: Imovel) => ({
+    id: i.id,
+    codigo: i.codigo,
+    titulo: i.titulo,
+    bairro: i.bairro,
+    valorVenda: i.precoVenda,
+    fotoFachada: i.fotos?.[0]?.url,
+    quartos: i.quartos,
+    suites: i.suites,
+    vagas: i.vagas,
+    temCoordenada: typeof i.latitude === "number" && typeof i.longitude === "number",
+  });
+
+  app.get(
+    "/api/crm/visitas-roteiro/imoveis-catalogo",
+    rota(async (req) => {
+      const e = await escopo(req);
+      // ?status=todos inclui vendidos/alugados (rateio e vistoria de imóvel que já saiu do site).
+      const todos = req.query.status === "todos";
+      const imoveis = await deps.imobiliaria.listarImoveis(
+        e.tenantId,
+        e.empresaId,
+        todos ? ["publicado", "reservado", "vendido", "alugado"] : ["publicado", "reservado"],
+      );
+      return { ok: true, imoveis: imoveis.map(imovelResumo) };
+    }),
+  );
+
+  const entradaRoteiro = z.object({
+    clienteNome: z.string().trim().min(2).max(120),
+    leadId: uuid.optional(),
+    dataVisita: z.string().date(),
+    horaInicio: z
+      .string()
+      .regex(/^\d{2}:\d{2}$/)
+      .default("09:00"),
+    minutosPorImovel: z.number().int().min(10).max(180).default(30),
+    pontoPartida: z.object({
+      descricao: z.string().trim().min(2).max(200),
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+    }),
+    imoveisCodigos: z.array(z.string().trim().min(1).max(40)).min(1).max(15),
+  });
+
+  function montarTrechos(
+    origem: { latitude: number; longitude: number },
+    imoveis: Imovel[],
+    horaInicio: string,
+    minutosPorImovel: number,
+    anteriores: RoteiroGravado["imoveisOrdemOtimizada"] = [],
+  ) {
+    let minutosDoDia = Number(horaInicio.slice(0, 2)) * 60 + Number(horaInicio.slice(3, 5));
+    let atual = origem;
+    let totalKm = 0;
+    let totalMin = 0;
+    const trechos = imoveis.map((i, idx) => {
+      const p = { latitude: i.latitude!, longitude: i.longitude! };
+      const t = estimarTrecho(atual, p);
+      minutosDoDia += t.minutos;
+      totalKm += t.km;
+      totalMin += t.minutos;
+      const horario = `${String(Math.floor(minutosDoDia / 60) % 24).padStart(2, "0")}:${String(minutosDoDia % 60).padStart(2, "0")}`;
+      minutosDoDia += minutosPorImovel;
+      atual = p;
+      const anterior = anteriores.find((a) => a.imovelId === i.id);
+      return {
+        sequencia: idx + 1,
+        imovelId: i.id,
+        imovelCodigo: i.codigo,
+        titulo: i.titulo,
+        bairro: i.bairro,
+        distanciaKmTrecho: t.km,
+        tempoEstimadoMinutos: t.minutos,
+        horarioPrevisto: horario,
+        valorVenda: i.precoVenda,
+        fotoFachada: i.fotos?.[0]?.url,
+        quartos: i.quartos,
+        suites: i.suites,
+        vagas: i.vagas,
+        statusTrecho: anterior?.statusTrecho ?? ("aguardando" as const),
+        checklist: anterior?.checklist ?? {
+          chavesRetiradas: false,
+          proprietarioNotificado: false,
+          arCondicionadoLuzes: false,
+          fichaVisitaPronta: false,
+        },
+      };
+    });
+    return { trechos, distanciaTotalKm: Math.round(totalKm * 10) / 10, tempoTotalDeslocamentoMinutos: totalMin };
+  }
+
+  app.post(
+    "/api/crm/visitas-roteiro/otimizar",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const b = entradaRoteiro.parse(req.body);
+      const imoveis: Imovel[] = [];
+      const semCoordenada: string[] = [];
+      for (const codigo of [...new Set(b.imoveisCodigos.map((c) => c.toUpperCase()))]) {
+        const i = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, codigo);
+        if (!i) throw new ErroHttp(404, `Imóvel ${codigo} não encontrado no acervo.`);
+        if (typeof i.latitude !== "number" || typeof i.longitude !== "number") semCoordenada.push(codigo);
+        imoveis.push(i);
+      }
+      if (semCoordenada.length > 0)
+        throw new ErroHttp(400, `Cadastre a localização (latitude/longitude) na ficha: ${semCoordenada.join(", ")}.`, {
+          semCoordenada,
+        });
+      const ordem = ordenarParadas(
+        b.pontoPartida,
+        imoveis.map((i) => ({ latitude: i.latitude!, longitude: i.longitude! })),
+      );
+      const ordenados = ordem.map((k) => imoveis[k]!);
+      const m = montarTrechos(b.pontoPartida, ordenados, b.horaInicio, b.minutosPorImovel);
+      const roteiro: RoteiroGravado = {
+        id: randomUUID(),
+        leadId: b.leadId ?? null,
+        clienteNome: b.clienteNome,
+        dataVisita: b.dataVisita,
+        pontoPartida: b.pontoPartida,
+        imoveisOrdemOtimizada: m.trechos,
+        distanciaTotalKm: m.distanciaTotalKm,
+        tempoTotalDeslocamentoMinutos: m.tempoTotalDeslocamentoMinutos,
+        opiniaoCliente: [],
+        corretorId: e.usuarioId,
+        criadoEm: iso(agora()),
+      };
+      await deps.crm.transacao(e.tenantId, (tx) => tx.salvar("roteiro_visita", roteiro.id, e.empresaId, roteiro));
+      return {
+        ok: true,
+        roteiro,
+        mensagem: "Roteiro ordenado pelo menor percurso (distância em linha reta × 1,3, a 25 km/h).",
+      };
+    }),
+  );
+
+  app.get(
+    "/api/crm/visitas-roteiro",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const todos = await deps.crm.transacao(e.tenantId, (tx) =>
+        tx.listar<RoteiroGravado>("roteiro_visita", e.empresaId),
+      );
+      const meus = e.gestor ? todos : todos.filter((r) => r.corretorId === e.usuarioId);
+      return { ok: true, roteiros: meus.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).slice(0, 100) };
+    }),
+  );
+
+  async function alterarRoteiro(
+    e: Escopo,
+    id: string,
+    mudar: (r: RoteiroGravado) => Promise<RoteiroGravado> | RoteiroGravado,
+  ) {
+    return deps.crm.transacao(e.tenantId, async (tx) => {
+      const r = await tx.obter<RoteiroGravado>("roteiro_visita", id, e.empresaId);
+      if (!r) throw new ErroHttp(404, "Roteiro não encontrado.");
+      if (r.corretorId !== e.usuarioId && !e.gestor) throw new ErroHttp(403, "Roteiro de outro corretor.");
+      const novo = await mudar(r);
+      await tx.salvar("roteiro_visita", id, e.empresaId, novo);
+      return novo;
+    });
+  }
+
+  app.post(
+    "/api/crm/visitas-roteiro/:id/reordenar",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const b = z.object({ imoveisCodigos: z.array(z.string().min(1).max(40)).min(1).max(15) }).parse(req.body);
+      const roteiro = await alterarRoteiro(e, id, async (r) => {
+        const porCodigo = new Map(r.imoveisOrdemOtimizada.map((t) => [t.imovelCodigo, t]));
+        if (b.imoveisCodigos.length !== porCodigo.size || b.imoveisCodigos.some((c) => !porCodigo.has(c)))
+          throw new ErroHttp(400, "A nova ordem precisa conter os mesmos imóveis do roteiro.");
+        const imoveis: Imovel[] = [];
+        for (const c of b.imoveisCodigos) {
+          const i = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, c);
+          if (!i || typeof i.latitude !== "number") throw new ErroHttp(400, `Imóvel ${c} sem localização.`);
+          imoveis.push(i);
+        }
+        const inicio = r.imoveisOrdemOtimizada[0]?.horarioPrevisto ?? "09:00";
+        const m = montarTrechos(r.pontoPartida, imoveis, inicio, 30, r.imoveisOrdemOtimizada);
+        return {
+          ...r,
+          imoveisOrdemOtimizada: m.trechos,
+          distanciaTotalKm: m.distanciaTotalKm,
+          tempoTotalDeslocamentoMinutos: m.tempoTotalDeslocamentoMinutos,
+        };
+      });
+      return { ok: true, roteiro, mensagem: "Ordem atualizada e tempos recalculados." };
+    }),
+  );
+
+  app.post(
+    "/api/crm/visitas-roteiro/:id/status-trecho",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const b = z
+        .object({
+          sequencia: z.number().int().min(1),
+          statusTrecho: z.enum(["aguardando", "a_caminho", "no_imovel", "concluido"]),
+        })
+        .parse(req.body);
+      const roteiro = await alterarRoteiro(e, id, (r) => {
+        const t = r.imoveisOrdemOtimizada.find((x) => x.sequencia === b.sequencia);
+        if (!t) throw new ErroHttp(404, "Trecho não encontrado.");
+        t.statusTrecho = b.statusTrecho;
+        return r;
+      });
+      return { ok: true, roteiro };
+    }),
+  );
+
+  app.post(
+    "/api/crm/visitas-roteiro/:id/checklist",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const b = z
+        .object({
+          sequencia: z.number().int().min(1),
+          checklist: z.object({
+            chavesRetiradas: z.boolean(),
+            proprietarioNotificado: z.boolean(),
+            arCondicionadoLuzes: z.boolean(),
+            fichaVisitaPronta: z.boolean(),
+          }),
+        })
+        .parse(req.body);
+      const roteiro = await alterarRoteiro(e, id, (r) => {
+        const t = r.imoveisOrdemOtimizada.find((x) => x.sequencia === b.sequencia);
+        if (!t) throw new ErroHttp(404, "Trecho não encontrado.");
+        t.checklist = b.checklist;
+        return r;
+      });
+      return { ok: true, roteiro };
+    }),
+  );
+
+  app.post(
+    "/api/crm/visitas-roteiro/:id/opiniao",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const b = z
+        .object({
+          imovelCodigo: z.string().min(1).max(40),
+          estrelas: z.number().int().min(1).max(5),
+          avaliacaoPreco: z.enum(["Abaixo do mercado", "Preço justo", "Acima do mercado"]),
+          avaliacaoConservacao: z.enum(["Excelente", "Boa", "Precisa reformas"]),
+          decisao: z.enum(["Gostou e vai enviar proposta", "Gostou mas quer ver mais opções", "Descartou o imóvel"]),
+          motivoDescarte: z.string().trim().max(300).optional(),
+          observacoes: z.string().trim().max(1000).default(""),
+        })
+        .parse(req.body);
+      const roteiro = await alterarRoteiro(e, id, (r) => {
+        if (!r.imoveisOrdemOtimizada.some((t) => t.imovelCodigo === b.imovelCodigo))
+          throw new ErroHttp(400, "Imóvel fora deste roteiro.");
+        r.opiniaoCliente = [
+          ...r.opiniaoCliente.filter((o) => o.imovelCodigo !== b.imovelCodigo),
+          { ...b, registradoEm: iso(agora()), registradoPor: e.usuarioId },
+        ];
+        return r;
+      });
+      return { ok: true, roteiro, mensagem: "Opinião do cliente registrada." };
+    }),
+  );
+
+  // =============================================================================================================
+  // Parcerias entre corretores
+  // =============================================================================================================
+
+  app.get(
+    "/api/mercado/parcerias",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const { parceiros, parcerias } = await lerTipos<{ parceiros: ParceiroGravado[]; parcerias: ParceriaGravada[] }>(
+        deps.crm,
+        e.tenantId,
+        e.empresaId,
+        { parceiros: "parceiro", parcerias: "parceria" },
+      );
+      const rateios = await deps.crm.transacao(e.tenantId, (tx) =>
+        tx.listar<RateioGravado>("rateio_comissao", e.empresaId),
+      );
+      return {
+        ok: true,
+        corretores: parceiros.map((p) => ({
+          ...p,
+          imoveisEmParceria: parcerias.filter((x) => x.parceiroId === p.id && x.status !== "vendido_em_parceria")
+            .length,
+          vendasFechadas: rateios.filter((r) => r.split.some((s) => s.parceiroId === p.id)).length,
+        })),
+        imoveisCompartilhados: parcerias,
+      };
+    }),
+  );
+
+  app.post(
+    "/api/mercado/parcerias/corretores",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const b = z
+        .object({
+          nome: z.string().trim().min(3).max(120),
+          creci: z
+            .string()
+            .trim()
+            .regex(/^CRECI[-\s/A-Z]*\d{3,6}[A-Z-]*$/i, "CRECI no formato CRECI-MT 12345"),
+          cidade: z.string().trim().min(2).max(80),
+          telefone: z.string().trim().max(30).optional(),
+          email: z.string().trim().email().max(160).optional(),
+          chavePix: z.string().trim().max(140).optional(),
+          taxaSplitPadrao: z.number().min(1).max(99),
+        })
+        .parse(req.body);
+      const p: ParceiroGravado = {
+        id: randomUUID(),
+        ...b,
+        telefone: b.telefone ?? null,
+        email: b.email ?? null,
+        chavePix: b.chavePix ?? null,
+        status: "ativo",
+        criadoEm: iso(agora()),
+        criadoPor: e.usuarioId,
+      };
+      await deps.crm.transacao(e.tenantId, (tx) => tx.salvar("parceiro", p.id, e.empresaId, p));
+      return { ok: true, corretor: p, mensagem: "Parceiro cadastrado." };
+    }),
+  );
+
+  app.post(
+    "/api/mercado/parcerias/compartilhar-imovel",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const b = z
+        .object({
+          imovelCodigo: z.string().trim().min(1).max(40),
+          percentualComissao: z.number().min(0.5).max(20),
+          splitCaptadorPct: z.number().min(1).max(99),
+          parceiroId: uuid.optional(),
+          validoAte: z.string().date().optional(),
+        })
+        .parse(req.body);
+      const imovel = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, b.imovelCodigo.toUpperCase());
+      if (!imovel) throw new ErroHttp(404, "Imóvel não encontrado no acervo.");
+      const valor = imovel.precoVenda ?? 0;
+      if (!(valor > 0)) throw new ErroHttp(400, "O imóvel não tem preço de venda na ficha.");
+      const usuarios = await deps.usuarios(e.tenantId, e.site);
+      const captador = usuarios.find((u) => u.id === e.usuarioId);
+      const item = await deps.crm.transacao(e.tenantId, async (tx) => {
+        const parceiro = b.parceiroId ? await tx.obter<ParceiroGravado>("parceiro", b.parceiroId, e.empresaId) : null;
+        if (b.parceiroId && !parceiro) throw new ErroHttp(404, "Parceiro não encontrado.");
+        const p: ParceriaGravada = {
+          id: randomUUID(),
+          imovelId: imovel.id,
+          imovelCodigo: imovel.codigo,
+          titulo: imovel.titulo,
+          valor,
+          percentualComissao: b.percentualComissao,
+          comissaoTotal: Math.round(valor * b.percentualComissao) / 100,
+          splitCaptadorPct: b.splitCaptadorPct,
+          splitVendedorPct: 100 - b.splitCaptadorPct,
+          corretorCaptadorId: e.usuarioId,
+          corretorCaptador: captador?.nome ?? e.usuarioId,
+          parceiroId: parceiro?.id ?? null,
+          corretorParceiroVendedor: parceiro?.nome ?? null,
+          status: "disponivel",
+          dataLiberacao: iso(agora()).slice(0, 10),
+          validoAte: b.validoAte ?? null,
+        };
+        await tx.salvar("parceria", p.id, e.empresaId, p);
+        return p;
+      });
+      return { ok: true, item, mensagem: "Imóvel liberado para co-corretagem." };
+    }),
+  );
+
+  // =============================================================================================================
+  // Rateio de comissão
+  // =============================================================================================================
+
+  app.get(
+    "/api/contratos/rateio-comissoes",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const { rateios, regras } = await deps.crm.transacao(e.tenantId, async (tx) => ({
+        rateios: await tx.listar<RateioGravado>("rateio_comissao", e.empresaId),
+        regras: await tx.obter<Record<string, number>>("rateio_regras", "padrao", e.empresaId),
+      }));
+      const visiveis = e.gestor ? rateios : rateios.filter((r) => r.split.some((s) => s.usuarioId === e.usuarioId));
+      return { ok: true, regras, rateios: visiveis.sort((a, b) => b.dataFechamento.localeCompare(a.dataFechamento)) };
+    }),
+  );
+
+  const entradaRegrasRateio = z
+    .object({
+      percentualImobiliaria: z.number().min(0).max(100),
+      percentualCaptador: z.number().min(0).max(100),
+      percentualVendedor: z.number().min(0).max(100),
+    })
+    .refine((r) => Math.abs(r.percentualImobiliaria + r.percentualCaptador + r.percentualVendedor - 100) < 0.001, {
+      message: "A divisão padrão precisa somar 100%.",
+    });
+
+  app.post(
+    "/api/contratos/rateio-comissoes/regras",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const regras = entradaRegrasRateio.parse(req.body);
+      await deps.crm.transacao(e.tenantId, (tx) => tx.salvar("rateio_regras", "padrao", e.empresaId, regras));
+      return { ok: true, regras, mensagem: "Divisão padrão salva." };
+    }),
+  );
+
+  app.post(
+    "/api/contratos/rateio-comissoes/calcular",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const b = z
+        .object({
+          imovelCodigo: z.string().trim().min(1).max(40),
+          valorVenda: z.number().positive(),
+          percentualComissao: z.number().positive().max(100),
+          tipoNegocio: z.enum(["venda", "locacao"]).default("venda"),
+          leadId: uuid.optional(),
+          corretorCaptadorId: z.string().min(1).max(80),
+          corretorVendedorId: z.string().min(1).max(80),
+          parceiroId: uuid.optional(),
+          percentualParceiro: z.number().min(0).max(100).optional(),
+          divisao: entradaRegrasRateio.optional(),
+        })
+        .parse(req.body);
+      const usuarios = await deps.usuarios(e.tenantId, e.site);
+      const nomeUsuario = (id: string) => {
+        const u = usuarios.find((x) => x.id === id && x.ativo);
+        if (!u) throw new ErroHttp(404, "Corretor não encontrado entre os usuários ativos.");
+        return u.nome;
+      };
+      const imovel = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, b.imovelCodigo.toUpperCase());
+      if (!imovel) throw new ErroHttp(404, "Imóvel não encontrado no acervo.");
+      const rateio = await deps.crm.transacao(e.tenantId, async (tx) => {
+        const divisao =
+          b.divisao ?? (await tx.obter<z.infer<typeof entradaRegrasRateio>>("rateio_regras", "padrao", e.empresaId));
+        if (!divisao)
+          throw new ErroHttp(
+            400,
+            "Defina a divisão padrão da comissão (imobiliária, captador e vendedor) ou envie a divisão deste negócio.",
+          );
+        const parceiro = b.parceiroId ? await tx.obter<ParceiroGravado>("parceiro", b.parceiroId, e.empresaId) : null;
+        if (b.parceiroId && !parceiro) throw new ErroHttp(404, "Parceiro não encontrado.");
+        const pctParceiro = parceiro ? (b.percentualParceiro ?? 0) : 0;
+        if (parceiro && !(pctParceiro > 0)) throw new ErroHttp(400, "Informe o percentual do parceiro.");
+        // A parte do parceiro sai da fatia do vendedor (co-corretagem).
+        const participantes: ParticipanteRateio[] = [
+          { papel: "Imobiliária" as const, nome: "Imobiliária", percentual: divisao.percentualImobiliaria },
+          {
+            papel: "Corretor Captador" as const,
+            nome: nomeUsuario(b.corretorCaptadorId),
+            usuarioId: b.corretorCaptadorId,
+            percentual: divisao.percentualCaptador,
+          },
+          {
+            papel: "Corretor Vendedor" as const,
+            nome: nomeUsuario(b.corretorVendedorId),
+            usuarioId: b.corretorVendedorId,
+            percentual: divisao.percentualVendedor - pctParceiro,
+          },
+          ...(parceiro
+            ? [
+                {
+                  papel: "Parceiro Co-corretagem" as const,
+                  nome: parceiro.nome,
+                  parceiroId: parceiro.id,
+                  percentual: pctParceiro,
+                },
+              ]
+            : []),
+        ].filter((p) => p.percentual > 0);
+        const calculo = calcularRateio(b.valorVenda, b.percentualComissao, participantes);
+        const numero = await proximoNumero(tx, e.empresaId, `rateio-${agora().getUTCFullYear()}`);
+        const r: RateioGravado = {
+          id: randomUUID(),
+          contratoCodigo: protocoloSequencial("RAT", agora().getUTCFullYear(), numero),
+          imovelCodigo: imovel.codigo,
+          imovelTitulo: imovel.titulo,
+          tipoNegocio: b.tipoNegocio,
+          valorNegocio: b.valorVenda,
+          comissaoBrutaTotal: calculo.comissaoTotal,
+          percentualComissaoTotal: b.percentualComissao,
+          leadId: b.leadId ?? null,
+          split: calculo.linhas.map((l) => ({ ...l, statusPagamento: "pendente" as const, reciboEmitido: false })),
+          dataFechamento: iso(agora()).slice(0, 10),
+          criadoPor: e.usuarioId,
+        };
+        await tx.salvar("rateio_comissao", r.id, e.empresaId, r);
+        if (parceiro) {
+          for (const p of await tx.listar<ParceriaGravada>("parceria", e.empresaId))
+            if (p.imovelId === imovel.id && p.parceiroId === parceiro.id)
+              await tx.salvar("parceria", p.id, e.empresaId, { ...p, status: "vendido_em_parceria" });
+        }
+        return r;
+      });
+      return {
+        ok: true,
+        rateio,
+        mensagem:
+          "Rateio calculado. Pagamentos ficam pendentes até o registro do comprovante; o recibo é emitido no fiscal.",
+      };
+    }),
+  );
+
+  app.post(
+    "/api/contratos/rateio-comissoes/:id/pagamento",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const id = uuid.parse(req.params.id);
+      const b = z
+        .object({
+          linha: z.number().int().min(0),
+          evidencia: z.string().trim().min(10).max(500),
+          data: z.string().date(),
+        })
+        .parse(req.body);
+      const rateio = await deps.crm.transacao(e.tenantId, async (tx) => {
+        const r = await tx.obter<RateioGravado>("rateio_comissao", id, e.empresaId);
+        if (!r) throw new ErroHttp(404, "Rateio não encontrado.");
+        const l = r.split[b.linha];
+        if (!l) throw new ErroHttp(404, "Linha do rateio não encontrada.");
+        l.statusPagamento = "pago";
+        l.pagamento = { em: b.data, evidencia: b.evidencia, registradoPor: e.usuarioId };
+        await tx.salvar("rateio_comissao", id, e.empresaId, r);
+        return r;
+      });
+      return { ok: true, rateio, mensagem: "Pagamento registrado com o comprovante." };
+    }),
+  );
+
+  // =============================================================================================================
+  // Vistorias
+  // =============================================================================================================
+
+  const estadoComodo = z.enum(["Novo", "Bom", "Regular", "Reparos Necessários", "Danificado"]);
+  const entradaComodo = z.object({
+    nome: z.string().trim().min(2).max(80),
+    estadoGeral: estadoComodo,
+    paredesPintura: z.string().trim().max(300).default(""),
+    pisoRodape: z.string().trim().max(300).default(""),
+    tetoForro: z.string().trim().max(300).default(""),
+    portasFechaduras: z.string().trim().max(300).default(""),
+    esquadriasJanelas: z.string().trim().max(300).default(""),
+    eletrica: z.string().trim().max(300).default(""),
+    hidraulica: z.string().trim().max(300).default(""),
+    observacoes: z.string().trim().max(2000).default(""),
+  });
+  const entradaVistoria = z.object({
+    imovelCodigo: z.string().trim().min(1).max(40),
+    contratoId: uuid.optional(),
+    vistoriaEntradaId: uuid.optional(),
+    tipoVistoria: z.enum(["entrada", "saida", "periodica", "constatacao"]),
+    locatarioNome: z.string().trim().min(3).max(120),
+    locadorNome: z.string().trim().min(3).max(120),
+    medidores: z
+      .object({
+        energiaUc: z.string().trim().max(30).nullable().default(null),
+        energiaLeituraKwh: z.number().min(0).nullable().default(null),
+        aguaHidrometro: z.string().trim().max(30).nullable().default(null),
+        aguaLeituraM3: z.number().min(0).nullable().default(null),
+      })
+      .default({ energiaUc: null, energiaLeituraKwh: null, aguaHidrometro: null, aguaLeituraM3: null }),
+    chavesEntregues: z
+      .array(z.object({ tipo: z.string().trim().min(2).max(60), quantidade: z.number().int().min(0).max(50) }))
+      .max(30)
+      .default([]),
+    comodos: z.array(entradaComodo).min(1).max(60),
+  });
+
+  const vistoriaPublica = (v: VistoriaGravada, contestacoes: ContestacaoGravada[] = []) => ({
+    ...v,
+    comodos: v.comodos.map((c) => ({
+      ...c,
+      fotos: c.fotos.map((f) => ({ ...f, url: `/api/locacao/vistorias/${v.id}/fotos/${f.id}` })),
+    })),
+    contestacoes,
+  });
+
+  async function obterVistoria(tx: TransacaoRegistros, empresa: string, id: string) {
+    const v = await tx.obter<VistoriaGravada>("vistoria", id, empresa);
+    if (!v) throw new ErroHttp(404, "Vistoria não encontrada.");
+    return v;
+  }
+
+  app.get(
+    "/api/locacao/vistorias",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const lista = await deps.portal.transacao(e.tenantId, (tx) =>
+        tx.listar<VistoriaGravada>("vistoria", e.empresaId),
+      );
+      return {
+        ok: true,
+        vistorias: lista.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).map((v) => vistoriaPublica(v)),
+      };
+    }),
+  );
+
+  app.get(
+    "/api/locacao/vistorias/:id",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const id = uuid.parse(req.params.id);
+      const { v, contestacoes, entrada } = await deps.portal.transacao(e.tenantId, async (tx) => {
+        const v = await obterVistoria(tx, e.empresaId, id);
+        const contestacoes = (await tx.listar<ContestacaoGravada>("vistoria_contestacao", e.empresaId)).filter(
+          (c) => c.vistoriaId === id,
+        );
+        const entrada = v.vistoriaEntradaId
+          ? await tx.obter<VistoriaGravada>("vistoria", v.vistoriaEntradaId, e.empresaId)
+          : null;
+        return { v, contestacoes, entrada };
+      });
+      return {
+        ok: true,
+        vistoria: vistoriaPublica(v, contestacoes),
+        contestacoes,
+        comparativoEntrada: entrada ? compararVistorias(entrada, v) : null,
+      };
+    }),
+  );
+
+  app.post(
+    "/api/locacao/vistorias",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const b = entradaVistoria.parse(req.body);
+      const imovel = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, b.imovelCodigo.toUpperCase());
+      if (!imovel) throw new ErroHttp(404, "Imóvel não encontrado no acervo.");
+      if (b.tipoVistoria === "saida" && !b.vistoriaEntradaId)
+        throw new ErroHttp(400, "A vistoria de saída precisa apontar a vistoria de entrada para o comparativo.");
+      const usuarios = await deps.usuarios(e.tenantId, e.site);
+      const v = await deps.portal.transacao(e.tenantId, async (tx) => {
+        if (b.vistoriaEntradaId) await obterVistoria(tx, e.empresaId, b.vistoriaEntradaId);
+        const ano = agora().getUTCFullYear();
+        const numero = await proximoNumero(tx, e.empresaId, `vistoria-${ano}`);
+        const momento = iso(agora());
+        const nova: VistoriaGravada = {
+          id: randomUUID(),
+          protocolo: protocoloSequencial("VIST", ano, numero),
+          contratoId: b.contratoId ?? null,
+          vistoriaEntradaId: b.vistoriaEntradaId ?? null,
+          imovelId: imovel.id,
+          imovelCodigo: imovel.codigo,
+          imovelTitulo: imovel.titulo,
+          tipoVistoria: b.tipoVistoria,
+          dataHora: momento,
+          vistoriadorId: e.usuarioId,
+          vistoriadorNome: usuarios.find((u) => u.id === e.usuarioId)?.nome ?? e.usuarioId,
+          locatarioNome: b.locatarioNome,
+          locadorNome: b.locadorNome,
+          medidores: b.medidores,
+          chavesEntregues: b.chavesEntregues,
+          comodos: b.comodos.map((c) => ({ ...c, fotos: [] })),
+          status: "em_andamento",
+          prazoContestacaoLimite: null,
+          assinaturas: [],
+          criadoEm: momento,
+          atualizadoEm: momento,
+        };
+        await tx.salvar("vistoria", nova.id, e.empresaId, nova);
+        return nova;
+      });
+      return { ok: true, vistoria: vistoriaPublica(v), mensagem: `Vistoria ${v.protocolo} aberta.` };
+    }),
+  );
+
+  const MIMES_FOTO = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
+  async function anexarFoto(req: FastifyRequest<{ Params: Record<string, string>; Body: unknown }>) {
+    const e = await escopo(req, PERMISSAO_GRAVAR);
+    if (!deps.arquivos) throw new ErroHttp(503, "Armazenamento de fotos não configurado (ESTUDIO_GCS).");
+    const id = uuid.parse(req.params.id);
+    const b = z
+      .object({
+        comodoNome: z.string().trim().min(2).max(80),
+        imagemBase64: z.string().min(100).max(14_000_000),
+        mime: z.string().refine((m) => MIMES_FOTO.has(m), "Formato de foto não aceito."),
+        legenda: z.string().trim().max(200).default(""),
+        gps: z
+          .string()
+          .regex(/^-?\d{1,2}\.\d{3,8},\s*-?\d{1,3}\.\d{3,8}$/)
+          .optional(),
+        avariaDetectada: z.boolean().optional(),
+        tipoAvaria: z.string().trim().max(120).optional(),
+      })
+      .parse(req.body);
+    const bytes = Buffer.from(b.imagemBase64, "base64");
+    if (bytes.length < 100 || bytes.length > 10_000_000) throw new ErroHttp(400, "Foto vazia ou acima de 10 MB.");
+    const fotoId = randomUUID();
+    const chave = `${e.tenantId}/${e.empresaId}/${id}/${fotoId}`;
+    const resultado = await deps.portal.transacao(e.tenantId, async (tx) => {
+      const v = await obterVistoria(tx, e.empresaId, id);
+      if (v.status === "assinada")
+        throw new ErroHttp(409, "Vistoria assinada não recebe fotos novas; abra uma constatação.");
+      const comodo = v.comodos.find((c) => c.nome === b.comodoNome);
+      if (!comodo) throw new ErroHttp(404, "Cômodo não existe nesta vistoria.");
+      await deps.arquivos!.salvar(chave, bytes, b.mime);
+      const foto: FotoVistoria = {
+        id: fotoId,
+        arquivo: chave,
+        mime: b.mime,
+        legenda: b.legenda,
+        dataHora: iso(agora()),
+        gps: b.gps ?? null,
+        hashSha256: sha256(bytes),
+        ...(b.avariaDetectada !== undefined ? { avariaDetectada: b.avariaDetectada } : {}),
+        ...(b.tipoAvaria ? { tipoAvaria: b.tipoAvaria } : {}),
+      };
+      comodo.fotos.push(foto);
+      v.atualizadoEm = foto.dataHora;
+      await tx.salvar("vistoria", id, e.empresaId, v);
+      return { v, foto };
+    });
+    return {
+      ok: true,
+      foto: { ...resultado.foto, url: `/api/locacao/vistorias/${id}/fotos/${fotoId}` },
+      vistoria: vistoriaPublica(resultado.v),
+      mensagem: "Foto anexada com hash SHA-256 calculado no servidor.",
+    };
+  }
+  app.post("/api/locacao/vistorias/:id/fotos", rota(anexarFoto));
+  app.post("/api/locacao/vistorias/:id/fotos-mobile", rota(anexarFoto));
+
+  app.get(
+    "/api/locacao/vistorias/:id/fotos/:fotoId",
+    rota(async (req, reply) => {
+      const e = await escopo(req);
+      if (!deps.arquivos) throw new ErroHttp(503, "Armazenamento de fotos não configurado.");
+      const id = uuid.parse(req.params.id);
+      const fotoId = uuid.parse(req.params.fotoId);
+      const foto = await deps.portal.transacao(e.tenantId, async (tx) => {
+        const v = await obterVistoria(tx, e.empresaId, id);
+        return v.comodos.flatMap((c) => c.fotos).find((f) => f.id === fotoId) ?? null;
+      });
+      if (!foto) throw new ErroHttp(404, "Foto não encontrada.");
+      const bytes = await deps.arquivos.ler(foto.arquivo);
+      return reply.header("cache-control", "private, max-age=3600").type(foto.mime).send(bytes);
+    }),
+  );
+
+  app.put(
+    "/api/locacao/vistorias/:id/comodos",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const texto = z.string().trim().max(300).optional();
+      const b = z
+        .object({
+          nome: z.string().trim().min(2).max(80),
+          estadoGeral: estadoComodo,
+          paredesPintura: texto,
+          pisoRodape: texto,
+          tetoForro: texto,
+          portasFechaduras: texto,
+          esquadriasJanelas: texto,
+          eletrica: texto,
+          hidraulica: texto,
+          observacoes: z.string().trim().max(2000).optional(),
+        })
+        .parse(req.body);
+      const definidos = Object.fromEntries(Object.entries(b).filter(([, valor]) => valor !== undefined));
+      const v = await deps.portal.transacao(e.tenantId, async (tx) => {
+        const v = await obterVistoria(tx, e.empresaId, id);
+        if (v.status !== "em_andamento")
+          throw new ErroHttp(409, "Vistoria concluída não pode ser alterada; abra uma constatação.");
+        const c = v.comodos.find((x) => x.nome === b.nome);
+        if (c) Object.assign(c, definidos);
+        else v.comodos.push({ ...entradaComodo.parse(b), fotos: [] });
+        v.atualizadoEm = iso(agora());
+        await tx.salvar("vistoria", id, e.empresaId, v);
+        return v;
+      });
+      return { ok: true, vistoria: vistoriaPublica(v), mensagem: `Cômodo ${b.nome} salvo.` };
+    }),
+  );
+
+  app.post(
+    "/api/locacao/vistorias/:id/concluir",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const v = await deps.portal.transacao(e.tenantId, async (tx) => {
+        const v = await obterVistoria(tx, e.empresaId, id);
+        if (v.status !== "em_andamento") throw new ErroHttp(409, "Vistoria já concluída.");
+        v.status = "concluida";
+        // Prazo de contestação do locatário: 48 h a partir da conclusão.
+        v.prazoContestacaoLimite = iso(new Date(agora().getTime() + 48 * 3_600_000));
+        v.atualizadoEm = iso(agora());
+        await tx.salvar("vistoria", id, e.empresaId, v);
+        return v;
+      });
+      return {
+        ok: true,
+        vistoria: vistoriaPublica(v),
+        mensagem: "Vistoria concluída; prazo de contestação de 48 h aberto.",
+      };
+    }),
+  );
+
+  app.post(
+    "/api/locacao/vistorias/:id/contestar",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const b = z
+        .object({ comodoNome: z.string().trim().min(2).max(80), relato: z.string().trim().min(10).max(2000) })
+        .parse(req.body);
+      const r = await deps.portal.transacao(e.tenantId, async (tx) => {
+        const v = await obterVistoria(tx, e.empresaId, id);
+        if (!v.prazoContestacaoLimite) throw new ErroHttp(409, "A vistoria ainda não foi concluída.");
+        if (iso(agora()) > v.prazoContestacaoLimite) throw new ErroHttp(409, "Prazo de contestação encerrado.");
+        if (!v.comodos.some((c) => c.nome === b.comodoNome))
+          throw new ErroHttp(404, "Cômodo não existe nesta vistoria.");
+        const c: ContestacaoGravada = {
+          id: randomUUID(),
+          vistoriaId: id,
+          comodoNome: b.comodoNome,
+          relato: b.relato,
+          status: "em_analise",
+          dataHoraEnvio: iso(agora()),
+          enviadoPor: e.usuarioId,
+        };
+        await tx.salvar("vistoria_contestacao", c.id, e.empresaId, c);
+        v.status = "contestada";
+        v.atualizadoEm = c.dataHoraEnvio;
+        await tx.salvar("vistoria", id, e.empresaId, v);
+        return { c, v };
+      });
+      return { ok: true, contestacao: r.c, vistoria: vistoriaPublica(r.v), mensagem: "Contestação registrada." };
+    }),
+  );
+
+  app.get(
+    "/api/locacao/vistorias/:id/contestacoes",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const id = uuid.parse(req.params.id);
+      const lista = await deps.portal.transacao(e.tenantId, (tx) =>
+        tx.listar<ContestacaoGravada>("vistoria_contestacao", e.empresaId),
+      );
+      return { ok: true, contestacoes: lista.filter((c) => c.vistoriaId === id) };
+    }),
+  );
+
+  app.post(
+    "/api/locacao/vistorias/:id/contestacoes/:contestacaoId/julgar",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const id = uuid.parse(req.params.id);
+      const contestacaoId = uuid.parse(req.params.contestacaoId);
+      const b = z
+        .object({
+          decisao: z.enum(["deferida", "indeferida"]),
+          parecerImobiliaria: z.string().trim().min(10).max(2000),
+        })
+        .parse(req.body);
+      const c = await deps.portal.transacao(e.tenantId, async (tx) => {
+        const c = await tx.obter<ContestacaoGravada>("vistoria_contestacao", contestacaoId, e.empresaId);
+        if (!c || c.vistoriaId !== id) throw new ErroHttp(404, "Contestação não encontrada.");
+        const julgada: ContestacaoGravada = {
+          ...c,
+          status: b.decisao,
+          parecerImobiliaria: b.parecerImobiliaria,
+          analisadoPor: e.usuarioId,
+          analisadoEm: iso(agora()),
+        };
+        await tx.salvar("vistoria_contestacao", c.id, e.empresaId, julgada);
+        const v = await obterVistoria(tx, e.empresaId, id);
+        const abertas = (await tx.listar<ContestacaoGravada>("vistoria_contestacao", e.empresaId)).filter(
+          (x) => x.vistoriaId === id && x.status === "em_analise" && x.id !== c.id,
+        );
+        if (abertas.length === 0 && v.status === "contestada") {
+          v.status = "concluida";
+          await tx.salvar("vistoria", id, e.empresaId, v);
+        }
+        return julgada;
+      });
+      return { ok: true, contestacao: c, mensagem: `Contestação ${b.decisao}.` };
+    }),
+  );
+
+  /**
+   * Assinatura eletrônica simples (Lei 14.063/2020, art. 4º, I) com trilha: quem registrou, quando, de onde
+   * e o hash SHA-256 do conteúdo da vistoria no momento da assinatura. Não é assinatura ICP-Brasil.
+   */
+  async function assinarVistoria(req: FastifyRequest<{ Params: Record<string, string>; Body: unknown }>) {
+    const e = await escopo(req, PERMISSAO_GRAVAR);
+    const id = uuid.parse(req.params.id);
+    const b = z
+      .object({
+        tipoSignatario: z.enum(["locatario", "locador", "vistoriador"]),
+        meio: z.enum(["presencial_no_aparelho", "codigo_whatsapp", "sessao_equipe"]).default("presencial_no_aparelho"),
+      })
+      .parse(req.body);
+    const v = await deps.portal.transacao(e.tenantId, async (tx) => {
+      const v = await obterVistoria(tx, e.empresaId, id);
+      if (v.status === "em_andamento") throw new ErroHttp(409, "Conclua a vistoria antes de assinar.");
+      if (v.status === "contestada") throw new ErroHttp(409, "Há contestação em análise.");
+      if (v.assinaturas.some((a) => a.papel === b.tipoSignatario)) throw new ErroHttp(409, "Essa parte já assinou.");
+      if (b.tipoSignatario === "vistoriador" && v.vistoriadorId !== e.usuarioId)
+        throw new ErroHttp(403, "Só o vistoriador assina como vistoriador.");
+      const nome =
+        b.tipoSignatario === "locatario"
+          ? v.locatarioNome
+          : b.tipoSignatario === "locador"
+            ? v.locadorNome
+            : v.vistoriadorNome;
+      v.assinaturas.push({
+        papel: b.tipoSignatario,
+        nome,
+        dataHora: iso(agora()),
+        hashConteudo: sha256(conteudoAssinavelVistoria(v)),
+        ip: req.ip ?? null,
+        meio: b.tipoSignatario === "vistoriador" ? "sessao_equipe" : b.meio,
+        registradoPor: e.usuarioId,
+      });
+      if (["locatario", "locador", "vistoriador"].every((p) => v.assinaturas.some((a) => a.papel === p)))
+        v.status = "assinada";
+      v.atualizadoEm = iso(agora());
+      await tx.salvar("vistoria", id, e.empresaId, v);
+      return v;
+    });
+    return {
+      ok: true,
+      vistoria: vistoriaPublica(v),
+      envelope: {
+        padrao: "Assinatura eletrônica simples (Lei 14.063/2020, art. 4º, I)",
+        hashSha256: v.assinaturas.at(-1)!.hashConteudo,
+      },
+      mensagem: "Assinatura registrada com hash do conteúdo.",
+    };
+  }
+  // ---- Vistorias vistas pelo cliente do Portal: só as dos contratos do próprio cliente ----
+
+  async function vistoriaDoCliente(req: FastifyRequest, id?: string) {
+    const s = deps.sessaoCliente ? await deps.sessaoCliente(req) : null;
+    if (!s) throw new ErroHttp(401, "Entre novamente na Área do cliente.");
+    return deps.portal.transacao(s.tenant, async (tx) => {
+      const contratos = new Set(
+        (await tx.listar<{ id: string; clienteId: string }>("contrato", s.empresa))
+          .filter((c) => c.clienteId === s.clienteId)
+          .map((c) => c.id),
+      );
+      const minhas = (await tx.listar<VistoriaGravada>("vistoria", s.empresa)).filter(
+        (v) => v.contratoId && contratos.has(v.contratoId),
+      );
+      if (id && !minhas.some((v) => v.id === id)) throw new ErroHttp(404, "Vistoria não encontrada.");
+      const contestacoes = (await tx.listar<ContestacaoGravada>("vistoria_contestacao", s.empresa)).filter((c) =>
+        minhas.some((v) => v.id === c.vistoriaId),
+      );
+      return { s, minhas, contestacoes };
+    });
+  }
+
+  app.get(
+    "/api/cliente/vistorias",
+    rota(async (req) => {
+      const { minhas, contestacoes } = await vistoriaDoCliente(req);
+      return {
+        ok: true,
+        vistorias: minhas
+          .map((v) =>
+            vistoriaPublica(
+              v,
+              contestacoes.filter((c) => c.vistoriaId === v.id),
+            ),
+          )
+          .map((v) => ({
+            ...v,
+            // O cliente vê as fotos pelo laudo; o arquivo fica no bucket privado da equipe.
+            comodos: v.comodos.map((c) => ({ ...c, fotos: c.fotos.map(({ url: _url, arquivo: _a, ...f }) => f) })),
+          })),
+      };
+    }),
+  );
+
+  app.post(
+    "/api/cliente/vistorias/:id/contestar",
+    rota(async (req) => {
+      const id = uuid.parse(req.params.id);
+      const { s } = await vistoriaDoCliente(req, id);
+      const b = z
+        .object({ comodoNome: z.string().trim().min(2).max(80), relato: z.string().trim().min(10).max(2000) })
+        .parse(req.body);
+      const c = await deps.portal.transacao(s.tenant, async (tx) => {
+        const v = await obterVistoria(tx, s.empresa, id);
+        if (!v.prazoContestacaoLimite || iso(agora()) > v.prazoContestacaoLimite)
+          throw new ErroHttp(409, "Fora do prazo de contestação.");
+        if (!v.comodos.some((x) => x.nome === b.comodoNome))
+          throw new ErroHttp(404, "Cômodo não existe nesta vistoria.");
+        const c: ContestacaoGravada = {
+          id: randomUUID(),
+          vistoriaId: id,
+          comodoNome: b.comodoNome,
+          relato: b.relato,
+          status: "em_analise",
+          dataHoraEnvio: iso(agora()),
+          enviadoPor: `cliente:${s.clienteId}`,
+        };
+        await tx.salvar("vistoria_contestacao", c.id, s.empresa, c);
+        v.status = "contestada";
+        v.atualizadoEm = c.dataHoraEnvio;
+        await tx.salvar("vistoria", id, s.empresa, v);
+        return c;
+      });
+      return { ok: true, contestacao: c, mensagem: "Contestação enviada à imobiliária." };
+    }),
+  );
+
+  app.post(
+    "/api/cliente/vistorias/:id/assinar",
+    rota(async (req) => {
+      const id = uuid.parse(req.params.id);
+      const { s } = await vistoriaDoCliente(req, id);
+      const v = await deps.portal.transacao(s.tenant, async (tx) => {
+        const v = await obterVistoria(tx, s.empresa, id);
+        if (v.status !== "concluida")
+          throw new ErroHttp(
+            409,
+            v.status === "contestada"
+              ? "Há contestação em análise."
+              : "A vistoria ainda não está pronta para assinatura.",
+          );
+        if (v.assinaturas.some((a) => a.papel === "locatario"))
+          throw new ErroHttp(409, "Você já assinou esta vistoria.");
+        v.assinaturas.push({
+          papel: "locatario",
+          nome: v.locatarioNome,
+          dataHora: iso(agora()),
+          hashConteudo: sha256(conteudoAssinavelVistoria(v)),
+          ip: req.ip ?? null,
+          meio: "area_do_cliente",
+          registradoPor: `cliente:${s.clienteId}`,
+        });
+        if (["locatario", "locador", "vistoriador"].every((p) => v.assinaturas.some((a) => a.papel === p)))
+          v.status = "assinada";
+        v.atualizadoEm = iso(agora());
+        await tx.salvar("vistoria", id, s.empresa, v);
+        return v;
+      });
+      return {
+        ok: true,
+        vistoria: { id: v.id, status: v.status },
+        mensagem: "Assinatura registrada (assinatura eletrônica simples, Lei 14.063/2020).",
+      };
+    }),
+  );
+
+  app.post("/api/locacao/vistorias/:id/assinar", rota(assinarVistoria));
+  app.post("/api/locacao/vistorias/:id/assinar-pades", rota(assinarVistoria));
+
+  app.post(
+    "/api/locacao/vistorias/sincronizar-lote",
+    rota(async () => {
+      throw new ErroHttp(410, "Sincronização em lote desativada: envie cada vistoria e foto pelas rotas próprias.");
+    }),
+  );
+
+  app.get(
+    "/api/locacao/vistorias/:id/laudo-a4",
+    rota(async (req, reply) => {
+      const e = await escopo(req);
+      const id = uuid.parse(req.params.id);
+      const { v, contestacoes } = await deps.portal.transacao(e.tenantId, async (tx) => ({
+        v: await obterVistoria(tx, e.empresaId, id),
+        contestacoes: (await tx.listar<ContestacaoGravada>("vistoria_contestacao", e.empresaId)).filter(
+          (c) => c.vistoriaId === id,
+        ),
+      }));
+      const esc = (t: unknown) =>
+        String(t ?? "").replace(
+          /[&<>"']/g,
+          (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!,
+        );
+      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Laudo ${esc(v.protocolo)}</title>
+<style>@page{size:A4;margin:15mm}body{font-family:Arial,sans-serif;font-size:10.5pt;color:#111}h1{font-size:15pt}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px;vertical-align:top}.p{page-break-inside:avoid}</style></head><body>
+<h1>Laudo de vistoria ${esc(v.tipoVistoria)} — ${esc(v.protocolo)}</h1>
+<p>Imóvel ${esc(v.imovelCodigo)} — ${esc(v.imovelTitulo)}<br>Data: ${esc(v.dataHora)} · Vistoriador: ${esc(v.vistoriadorNome)}<br>
+Locatário: ${esc(v.locatarioNome)} · Locador: ${esc(v.locadorNome)}</p>
+<p>Energia: UC ${esc(v.medidores.energiaUc ?? "—")} · leitura ${esc(v.medidores.energiaLeituraKwh ?? "—")} kWh ·
+Água: hidrômetro ${esc(v.medidores.aguaHidrometro ?? "—")} · leitura ${esc(v.medidores.aguaLeituraM3 ?? "—")} m³</p>
+<table><tr><th>Cômodo</th><th>Estado</th><th>Detalhes</th><th>Fotos (SHA-256)</th></tr>
+${v.comodos
+  .map(
+    (c) =>
+      `<tr class="p"><td>${esc(c.nome)}</td><td>${esc(c.estadoGeral)}</td><td>${esc(
+        [
+          c.paredesPintura,
+          c.pisoRodape,
+          c.tetoForro,
+          c.portasFechaduras,
+          c.esquadriasJanelas,
+          c.eletrica,
+          c.hidraulica,
+          c.observacoes,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      )}</td><td>${c.fotos.map((f) => `${esc(f.legenda || "foto")}: <code>${esc(f.hashSha256.slice(0, 16))}…</code>`).join("<br>")}</td></tr>`,
+  )
+  .join("")}</table>
+${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${esc(c.comodoNome)} (${esc(c.status)}): ${esc(c.relato)}${c.parecerImobiliaria ? ` — Parecer: ${esc(c.parecerImobiliaria)}` : ""}</p>`).join("")}` : ""}
+<h2>Assinaturas</h2>${
+        v.assinaturas.length
+          ? v.assinaturas
+              .map(
+                (a) =>
+                  `<p>${esc(a.papel)}: ${esc(a.nome)} em ${esc(a.dataHora)} (${esc(a.meio)}) — hash do conteúdo <code>${esc(a.hashConteudo)}</code></p>`,
+              )
+              .join("")
+          : "<p>Sem assinaturas.</p>"
+      }
+<p style="font-size:8.5pt">Assinatura eletrônica simples (Lei 14.063/2020, art. 4º, I). O hash permite conferir se o conteúdo mudou depois da assinatura.</p>
+</body></html>`;
+      return reply.type("text/html; charset=utf-8").send(html);
+    }),
+  );
+
+  // =============================================================================================================
+  // Locação: régua de cobrança, repasses e DIMOB (a partir do portal)
+  // =============================================================================================================
+
+  async function carteira(e: Escopo) {
+    if (!deps.carteiraLocacao) throw new ErroHttp(503, "Carteira de locação indisponível.");
+    return deps.carteiraLocacao(e.tenantId, e.empresaId);
+  }
+
+  app.get(
+    "/api/locacao/regua-dimob/contratos",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const hoje = iso(agora()).slice(0, 10);
+      const contratos = await carteira(e);
+      const acoes = await deps.portal.transacao(e.tenantId, (tx) => tx.listar<AcaoRegua>("regua_acao", e.empresaId));
+      return {
+        ok: true,
+        contratos: contratos.map((c) => {
+          const abertas = c.cobrancas.filter((x) => !x.pago).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+          const proxima = abertas[0] ?? null;
+          const dias = proxima ? diasDoVencimento(proxima.vencimento, hoje) : null;
+          const repasseAberto = c.repasses.find((r) => !r.pago) ?? null;
+          return {
+            id: c.contratoId,
+            contratoCodigo: c.referencia,
+            imovelCodigo: c.imovelCodigo,
+            locatarioNome: c.locatarioNome,
+            cobrancaAbertaId: proxima?.id ?? null,
+            valorAluguel: proxima?.valor ?? null,
+            vencimento: proxima?.vencimento ?? null,
+            diasAtrasoOuAntecedencia: dias,
+            estagioRegua: proxima ? estagioRegua(dias!, false) : "Em dia",
+            statusCobranca: !proxima ? "pago_no_prazo" : dias! > 0 ? "atrasado" : "aguardando_vencimento",
+            statusRepasseProprietario: repasseAberto ? "a_repassar" : "repassado",
+            repasseAberto,
+            ultimasAcoes: acoes
+              .filter((a) => a.contratoId === c.contratoId)
+              .sort((a, b) => b.em.localeCompare(a.em))
+              .slice(0, 5),
+          };
+        }),
+      };
+    }),
+  );
+
+  app.post(
+    "/api/locacao/regua-dimob/disparar-acao",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const b = z.object({ contratoId: uuid, texto: z.string().trim().min(10).max(1000).optional() }).parse(req.body);
+      const c = (await carteira(e)).find((x) => x.contratoId === b.contratoId);
+      if (!c) throw new ErroHttp(404, "Contrato não encontrado no portal.");
+      const aberta = c.cobrancas.filter((x) => !x.pago).sort((a, x) => a.vencimento.localeCompare(x.vencimento))[0];
+      if (!aberta) throw new ErroHttp(409, "Não há cobrança em aberto neste contrato.");
+      const dias = diasDoVencimento(aberta.vencimento, iso(agora()).slice(0, 10));
+      const estagio = estagioRegua(dias, false);
+      const valor = aberta.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const venc = `${aberta.vencimento.slice(8, 10)}/${aberta.vencimento.slice(5, 7)}/${aberta.vencimento.slice(0, 4)}`;
+      const texto =
+        b.texto ??
+        (dias < 0
+          ? `Olá, ${c.locatarioNome}. Lembrete: o aluguel de ${valor} vence em ${venc}. O boleto/Pix está na Área do cliente.`
+          : dias === 0
+            ? `Olá, ${c.locatarioNome}. O aluguel de ${valor} vence hoje (${venc}). O boleto/Pix está na Área do cliente.`
+            : `Olá, ${c.locatarioNome}. Não identificamos o pagamento do aluguel de ${valor}, vencido em ${venc}. Se já pagou, desconsidere; se precisar, fale com a nossa equipe.`);
+      const acao: AcaoRegua = {
+        id: randomUUID(),
+        contratoId: c.contratoId,
+        cobrancaId: aberta.id,
+        estagio,
+        canal: "registro_interno",
+        texto,
+        em: iso(agora()),
+        por: e.usuarioId,
+      };
+      await deps.portal.transacao(e.tenantId, (tx) => tx.salvar("regua_acao", acao.id, e.empresaId, acao));
+      return {
+        ok: true,
+        acao,
+        mensagem:
+          "Ação registrada na régua com o texto pronto. O envio ao cliente sai pelo atendimento (Canais/WhatsApp), que confere consentimento e o limite de contato do grupo.",
+      };
+    }),
+  );
+
+  app.post(
+    "/api/locacao/regua-dimob/repassar-proprietario",
+    rota(async () => {
+      throw new ErroHttp(
+        409,
+        "O repasse é registrado na conciliação do portal (Financeiro › Repasses) com o comprovante bancário; esta tela só acompanha o status.",
+      );
+    }),
+  );
+
+  for (const metodo of ["post", "delete"] as const) {
+    app[metodo](
+      metodo === "post" ? "/api/locacao/regua-dimob/contratos" : "/api/locacao/regua-dimob/contratos/:id",
+      rota(async () => {
+        throw new ErroHttp(
+          409,
+          "Contratos de locação são cadastrados no portal (Locação › Contratos); a régua lê de lá.",
+        );
+      }),
+    );
+  }
+
+  // Dados que a DIMOB exige e que o portal não guarda (documentos das partes, CEP, município RFB).
+  const entradaComplemento = z.object({
+    numeroContrato: z.string().trim().min(1).max(6),
+    dataContrato: z.string().date(),
+    locador: z.object({ documento: z.string().trim().min(11).max(18), nome: z.string().trim().min(3).max(60) }),
+    locatario: z.object({ documento: z.string().trim().min(11).max(18), nome: z.string().trim().min(3).max(60) }),
+    tipoImovel: z.enum(["U", "R"]),
+    enderecoImovel: z.string().trim().min(5).max(60),
+    cep: z.string().regex(/^\d{5}-?\d{3}$/),
+    codigoMunicipioRfb: z.string().regex(/^\d{4}$/),
+    uf: z.string().regex(/^[A-Z]{2}$/),
+  });
+
+  app.put(
+    "/api/locacao/dimob/contratos/:id",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const id = uuid.parse(req.params.id);
+      const b = entradaComplemento.parse(req.body);
+      const c: ComplementoDimob = { id, ...b, atualizadoEm: iso(agora()), atualizadoPor: e.usuarioId };
+      await deps.portal.transacao(e.tenantId, (tx) => tx.salvar("dimob_contrato", id, e.empresaId, c));
+      return { ok: true, mensagem: "Dados da DIMOB do contrato salvos." };
+    }),
+  );
+
+  app.put(
+    "/api/locacao/dimob/declarante",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const b = z
+        .object({
+          cnpj: z.string().trim().min(14).max(18),
+          nomeEmpresarial: z.string().trim().min(3).max(60),
+          cpfResponsavel: z.string().trim().min(11).max(14),
+          endereco: z.string().trim().min(5).max(120),
+          uf: z.string().regex(/^[A-Z]{2}$/),
+          codigoMunicipioRfb: z.string().regex(/^\d{4}$/),
+        })
+        .parse(req.body);
+      await deps.portal.transacao(e.tenantId, (tx) => tx.salvar("dimob_declarante", "principal", e.empresaId, b));
+      return { ok: true, mensagem: "Declarante salvo." };
+    }),
+  );
+
+  async function montarDimob(e: Escopo, ano: number) {
+    const contratos = await carteira(e);
+    const { declarante, complementos } = await deps.portal.transacao(e.tenantId, async (tx) => ({
+      declarante: await tx.obter<DeclaranteDimob>("dimob_declarante", "principal", e.empresaId),
+      complementos: await tx.listar<ComplementoDimob>("dimob_contrato", e.empresaId),
+    }));
+    const doAno = contratos.filter((c) => c.cobrancas.some((x) => x.pago && x.pagoEm?.startsWith(String(ano))));
+    const locacoes: LocacaoDimob[] = doAno.map((c) => {
+      const comp = complementos.find((x) => x.id === c.contratoId);
+      const meses = Array.from({ length: 12 }, (_, m) => {
+        const chave = `${ano}-${String(m + 1).padStart(2, "0")}`;
+        const aluguel = c.cobrancas
+          .filter((x) => x.pago && x.pagoEm?.startsWith(chave))
+          .reduce((s, x) => s + x.valor, 0);
+        return { aluguel, comissao: c.taxaAdministracaoPorMes[chave] ?? 0, impostoRetido: 0 };
+      });
+      return {
+        numeroContrato: comp?.numeroContrato ?? "",
+        dataContrato: comp?.dataContrato ?? c.inicio,
+        locador: comp?.locador ?? { documento: "", nome: "" },
+        locatario: comp?.locatario ?? { documento: "", nome: c.locatarioNome },
+        meses,
+        tipoImovel: comp?.tipoImovel ?? "U",
+        enderecoImovel: comp?.enderecoImovel ?? "",
+        cep: comp?.cep ?? "",
+        codigoMunicipioRfb: comp?.codigoMunicipioRfb ?? "",
+        uf: comp?.uf ?? "",
+      };
+    });
+    const declaranteOuVazio: DeclaranteDimob = declarante ?? {
+      cnpj: "",
+      nomeEmpresarial: "",
+      cpfResponsavel: "",
+      endereco: "",
+      uf: "",
+      codigoMunicipioRfb: "",
+    };
+    // A pendência informa o contrato pela referência do portal quando o número da DIMOB ainda falta.
+    const pendencias = validarDimob(declaranteOuVazio, ano, locacoes).map((p) => {
+      const i = locacoes.findIndex((l) => (l.numeroContrato || "(sem número)") === p.contrato);
+      return i >= 0 && !locacoes[i]!.numeroContrato
+        ? { ...p, contrato: doAno[i]!.referencia, contratoId: doAno[i]!.contratoId }
+        : p;
+    });
+    return { declarante: declaranteOuVazio, locacoes, pendencias, contratos: doAno };
+  }
+
+  app.get(
+    "/api/locacao/regua-dimob/dimob-previa",
+    rota(async (req) => {
+      const e = await escopo(req);
+      exigirGestor(e);
+      const ano = z.coerce
+        .number()
+        .int()
+        .min(2000)
+        .max(2100)
+        .parse(req.query.ano ?? agora().getUTCFullYear() - 1);
+      const m = await montarDimob(e, ano);
+      return {
+        ok: true,
+        ano,
+        contratos: m.locacoes.length,
+        pendencias: m.pendencias,
+        pronto: m.pendencias.length === 0 && m.locacoes.length > 0,
+      };
+    }),
+  );
+
+  app.get(
+    "/api/locacao/regua-dimob/dimob-txt",
+    rota(async (req, reply) => {
+      const e = await escopo(req);
+      exigirGestor(e);
+      const ano = z.coerce
+        .number()
+        .int()
+        .min(2000)
+        .max(2100)
+        .parse(req.query.ano ?? agora().getUTCFullYear() - 1);
+      const m = await montarDimob(e, ano);
+      if (m.locacoes.length === 0) throw new ErroHttp(404, `Nenhum aluguel recebido em ${ano}.`);
+      if (m.pendencias.length > 0)
+        throw new ErroHttp(422, "Corrija as pendências antes de gerar o arquivo.", { pendencias: m.pendencias });
+      const arquivo = gerarArquivoDimob(m.declarante, ano, m.locacoes);
+      return reply
+        .header("content-type", "text/plain; charset=iso-8859-1")
+        .header("content-disposition", `attachment; filename="DIMOB_${ano}.txt"`)
+        .send(Buffer.from(arquivo, "latin1"));
+    }),
+  );
+
+  app.get(
+    "/api/locacao/regua-dimob/informe-rendimentos/:contratoId",
+    rota(async (req) => {
+      const e = await escopo(req);
+      exigirGestor(e);
+      const contratoId = uuid.parse(req.params.contratoId);
+      const ano = z.coerce
+        .number()
+        .int()
+        .min(2000)
+        .max(2100)
+        .parse(req.query.ano ?? agora().getUTCFullYear() - 1);
+      const m = await montarDimob(e, ano);
+      const i = m.contratos.findIndex((c) => c.contratoId === contratoId);
+      if (i < 0) throw new ErroHttp(404, `Contrato sem aluguel recebido em ${ano}.`);
+      const l = m.locacoes[i]!;
+      const bruto = l.meses.reduce((s, x) => s + x.aluguel, 0);
+      const taxa = l.meses.reduce((s, x) => s + x.comissao, 0);
+      return {
+        ok: true,
+        informe: {
+          anoCalendario: ano,
+          contratoCodigo: m.contratos[i]!.referencia,
+          locador: l.locador,
+          locatario: l.locatario,
+          rendimentoBrutoAnual: Math.round(bruto * 100) / 100,
+          taxaAdministracaoAnual: Math.round(taxa * 100) / 100,
+          impostoRetidoFonteAnual: 0,
+          meses: l.meses.map((x, k) => ({ mes: k + 1, bruto: x.aluguel, comissaoImobiliaria: x.comissao })),
+          pendencias: m.pendencias.filter((p) => (p as { contratoId?: string }).contratoId === contratoId),
+          geradoEm: iso(agora()),
+        },
+      };
+    }),
+  );
+
+  // =============================================================================================================
+  // Cadastro de imóvel por IA (áudio, texto ou matrícula) → rascunho para revisão
+  // =============================================================================================================
+
+  app.post(
+    "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
+    rota(async (req) => {
+      await escopo(req, "imobiliaria.imovel.gravar");
+      if (!deps.ia?.transcrever)
+        throw new ErroHttp(
+          503,
+          "Transcrição não configurada (IA_TRANSCRICAO_URL, serviço faster-whisper; ver docs/IA-LOCAL.md).",
+        );
+      const b = z
+        .object({
+          audioBase64: z.string().min(100).max(30_000_000),
+          nomeArquivo: z.string().max(120).default("audio.ogg"),
+          mime: z.string().max(60).default("audio/ogg"),
+        })
+        .parse(req.body);
+      const bytes = Buffer.from(b.audioBase64, "base64");
+      if (bytes.length < 100) throw new ErroHttp(400, "Áudio inválido.");
+      const r = await deps.ia.transcrever(new Blob([bytes], { type: b.mime }), b.nomeArquivo);
+      if (!r.texto.trim()) throw new ErroHttp(422, "Não foi possível entender o áudio.");
+      return {
+        ok: true,
+        transcricao: r.texto,
+        duracaoSegundos: r.duracaoSegundos ?? null,
+        motor: "faster-whisper (servidor próprio)",
+      };
+    }),
+  );
+
+  app.post(
+    "/api/imoveis/cadastro-inteligente-ia/analisar",
+    rota(async (req) => {
+      await escopo(req, "imobiliaria.imovel.gravar");
+      const b = z
+        .discriminatedUnion("tipoEntrada", [
+          z.object({ tipoEntrada: z.enum(["audio", "texto"]), conteudo: z.string().trim().min(10).max(8000) }),
+          z.object({
+            tipoEntrada: z.literal("matricula"),
+            arquivoBase64: z.string().min(100).max(14_000_000),
+            mime: z.enum(["application/pdf", "image/jpeg", "image/png", "image/webp"]),
+          }),
+        ])
+        .parse(req.body);
+      let texto: string;
+      let motor: string;
+      if (b.tipoEntrada === "matricula") {
+        if (!deps.ia?.leitorDocumentos)
+          throw new ErroHttp(503, "Leitura de matrícula não configurada (DOCUMENTOS_LEITOR_IMAGEM).");
+        texto = await deps.ia.leitorDocumentos.ler(
+          "Transcreva a matrícula do imóvel em texto corrido, em português. Inclua número da matrícula, endereço, áreas (total e construída), descrição do imóvel e bairro. Não invente nada que não esteja no documento.",
+          Buffer.from(b.arquivoBase64, "base64"),
+          b.mime,
+          { maxTokens: 4000 },
+        );
+        motor = deps.ia.leitorDocumentos.descricao;
+      } else {
+        texto = b.conteudo;
+        motor = "extração por regras sobre o texto (sem completar campos)";
+      }
+      const dados = extrairDadosImovelTexto(texto);
+      return {
+        ok: true,
+        textoBase: texto,
+        imovel: dados,
+        motor,
+        mensagem:
+          dados.camposNaoInformados.length > 0
+            ? `Revise antes de salvar: faltam ${dados.camposNaoInformados.join(", ")}.`
+            : "Campos extraídos; revise antes de salvar.",
+      };
+    }),
+  );
+
+  app.post(
+    "/api/imoveis/cadastro-inteligente-ia/salvar",
+    rota(async (req) => {
+      const e = await escopo(req, "imobiliaria.imovel.gravar");
+      const b = z
+        .object({
+          tipo: tipoImovel,
+          finalidades: z.array(z.enum(["venda", "aluguel"])).min(1),
+          titulo: z.string().trim().min(5).max(120),
+          descricao: z.string().trim().max(6000).default(""),
+          bairro: z.string().trim().min(2).max(80),
+          cidade: z.string().trim().min(2).max(80),
+          uf: z.string().length(2),
+          enderecoPrivado: z.string().trim().max(200).optional(),
+          precoVenda: z.number().positive().optional(),
+          precoAluguel: z.number().positive().optional(),
+          quartos: z.number().int().min(0).max(50).default(0),
+          suites: z.number().int().min(0).max(50).default(0),
+          banheiros: z.number().int().min(0).max(50).default(0),
+          vagas: z.number().int().min(0).max(100).default(0),
+          areaConstruida: z.number().positive().optional(),
+          areaTerreno: z.number().positive().optional(),
+          caracteristicas: z.array(z.string().min(2).max(60)).max(60).default([]),
+          origemEntrada: z.enum(["audio", "texto", "matricula"]),
+        })
+        .parse(req.body);
+      const momento = agora();
+      const seq = await deps.imobiliaria.proximoSequencial(e.tenantId, e.empresaId);
+      const codigo = gerarCodigo(b.tipo as TipoImovel, seq);
+      const { origemEntrada, ...dados } = b;
+      const imovel = await deps.imobiliaria.salvarImovel({
+        ...dados,
+        tipo: b.tipo as TipoImovel,
+        id: randomUUID(),
+        tenantId: e.tenantId,
+        empresaId: e.empresaId,
+        codigo,
+        slug: `${codigo.toLowerCase()}-${b.bairro
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[̀-ͯ]/g, "")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")}`,
+        // Entra como rascunho: só vai ao site depois da revisão na ficha (Acervo › Publicar).
+        status: "rascunho",
+        fotos: [],
+        destaque: false,
+        aceitaFinanciamento: false,
+        aceitaPermuta: false,
+        mcmv: false,
+        corretorId: e.usuarioId,
+        visualizacoes: 0,
+        criadoEm: momento,
+        atualizadoEm: momento,
+        publicadoEm: null,
+      });
+      await deps.crm.transacao(e.tenantId, (tx) =>
+        tx.salvar("imovel_cadastro_ia", imovel.id, e.empresaId, {
+          imovelId: imovel.id,
+          codigo,
+          origemEntrada,
+          criadoPor: e.usuarioId,
+          criadoEm: iso(momento),
+        }),
+      );
+      return {
+        ok: true,
+        id: imovel.id,
+        codigo,
+        status: "rascunho",
+        mensagem: "Imóvel salvo como rascunho no acervo. Revise e publique pela ficha.",
+      };
+    }),
+  );
+
+  app.get(
+    "/api/imoveis/cadastro-inteligente-ia/listar",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const registros = await deps.crm.transacao(e.tenantId, (tx) =>
+        tx.listar<{ imovelId: string; codigo: string; origemEntrada: string; criadoEm: string }>(
+          "imovel_cadastro_ia",
+          e.empresaId,
+        ),
+      );
+      return { ok: true, imoveis: registros.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)) };
+    }),
+  );
+
+  // =============================================================================================================
+  // Fotos por IA (análise pelo modelo de visão; o tratamento da imagem não é feito aqui)
+  // =============================================================================================================
+
+  app.get(
+    "/api/imoveis/fotos-ia/status",
+    rota(async (req) => {
+      await escopo(req);
+      return {
+        ok: true,
+        agente: "Agente Fotógrafo",
+        ativo: !!deps.ia?.leitorFotos,
+        modelo: deps.ia?.leitorFotos?.descricao ?? null,
+        recursos: deps.ia?.leitorFotos
+          ? [
+              "Nota de iluminação, nitidez e enquadramento",
+              "Ambiente da foto",
+              "Problemas visíveis",
+              "Sugestão de capa",
+            ]
+          : [],
+        tratamentoDeImagem: false,
+        motivo: deps.ia?.leitorFotos
+          ? null
+          : "Modelo de visão não configurado (IMOB_LEITOR_FOTOS = vertex:… ou compativel:…).",
+      };
+    }),
+  );
+
+  const respostaFoto = z.object({
+    ambiente: z.string().max(80),
+    iluminacao: z.number().min(0).max(100),
+    nitidez: z.number().min(0).max(100),
+    enquadramento: z.number().min(0).max(100),
+    problemas: z.array(z.string().max(160)).max(10).default([]),
+    boaParaCapa: z.boolean(),
+  });
+
+  app.post(
+    "/api/imoveis/fotos-ia/analisar-melhorar",
+    rota(async (req) => {
+      await escopo(req, "imobiliaria.imovel.gravar");
+      const leitor = deps.ia?.leitorFotos;
+      if (!leitor) throw new ErroHttp(503, "Análise de fotos não configurada (IMOB_LEITOR_FOTOS).");
+      const b = z
+        .object({
+          imovelCodigo: z.string().max(40).optional(),
+          fotos: z
+            .array(
+              z.object({
+                id: z.string().max(80),
+                imagemBase64: z.string().min(100).max(14_000_000),
+                mime: z.enum(["image/jpeg", "image/png", "image/webp"]),
+              }),
+            )
+            .min(1)
+            .max(12),
+        })
+        .parse(req.body);
+      const analisadas = [];
+      for (const f of b.fotos) {
+        const bruto = await leitor.ler(
+          'Avalie esta foto de anúncio de imóvel. Responda só JSON: {"ambiente":"…","iluminacao":0-100,"nitidez":0-100,"enquadramento":0-100,"problemas":["…"],"boaParaCapa":true|false}.',
+          Buffer.from(f.imagemBase64, "base64"),
+          f.mime,
+          { maxTokens: 400 },
+        );
+        const json = bruto.match(/\{[\s\S]*\}/)?.[0];
+        const r = json ? respostaFoto.safeParse(JSON.parse(json)) : null;
+        if (!r?.success) {
+          analisadas.push({ id: f.id, erro: "O modelo não devolveu uma avaliação legível para esta foto." });
+          continue;
+        }
+        analisadas.push({
+          id: f.id,
+          ambienteDetectado: r.data.ambiente,
+          scoreQualidade: Math.round((r.data.iluminacao + r.data.nitidez + r.data.enquadramento) / 3),
+          metricas: {
+            iluminacao: r.data.iluminacao,
+            nitidez: r.data.nitidez,
+            enquadramentoHorizontal: r.data.enquadramento,
+          },
+          problemas: r.data.problemas,
+          recomendadaComoCapa: r.data.boaParaCapa,
+        });
+      }
+      const candidatas = analisadas.filter(
+        (a): a is Extract<typeof a, { scoreQualidade: number }> => "scoreQualidade" in a,
+      );
+      const capa = candidatas
+        .filter((a) => a.recomendadaComoCapa)
+        .sort((a, x) => x.scoreQualidade - a.scoreQualidade)[0];
+      return {
+        ok: true,
+        imovelCodigo: b.imovelCodigo ?? null,
+        modelo: leitor.descricao,
+        fotoCapaRecomendadaId: capa?.id ?? null,
+        fotosAnalisadas: analisadas,
+        mensagem:
+          "Avaliação feita pelo modelo de visão. O tratamento da imagem (luz, recorte) é feito no editor de fotos.",
+      };
+    }),
+  );
+
+  // =============================================================================================================
+  // Busca por semelhança (embeddings bge-m3 do servidor próprio)
+  // =============================================================================================================
+
+  const textoDoImovel = (i: Imovel) =>
+    [
+      i.tipo,
+      i.titulo,
+      i.bairro,
+      i.cidade,
+      `${i.quartos} quartos`,
+      `${i.suites} suítes`,
+      `${i.vagas} vagas`,
+      ...(i.caracteristicas ?? []),
+      i.descricao?.slice(0, 600),
+    ]
+      .filter(Boolean)
+      .join(". ");
+
+  async function vetoresDoAcervo(e: Escopo, imoveis: Imovel[]) {
+    const salvos = await deps.crm.transacao(e.tenantId, (tx) =>
+      tx.listar<{ id: string; hash: string; vetor: number[] }>("embedding_imovel", e.empresaId),
+    );
+    const porId = new Map(salvos.map((s) => [s.id, s]));
+    const faltando = imoveis.filter((i) => porId.get(i.id)?.hash !== sha256(textoDoImovel(i)));
+    for (let k = 0; k < faltando.length; k += 32) {
+      const lote = faltando.slice(k, k + 32);
+      const vetores = await deps.ia!.embeddings!(lote.map(textoDoImovel));
+      await deps.crm.transacao(e.tenantId, async (tx) => {
+        for (const [n, i] of lote.entries()) {
+          const registro = { id: i.id, hash: sha256(textoDoImovel(i)), vetor: vetores[n]! };
+          await tx.salvar("embedding_imovel", i.id, e.empresaId, registro);
+          porId.set(i.id, registro);
+        }
+      });
+    }
+    return porId;
+  }
+
+  app.post(
+    "/api/imoveis/busca-semelhanca",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const b = z
+        .object({
+          textoLivre: z.string().trim().max(500).default(""),
+          bairro: z.string().trim().max(80).optional(),
+          tipo: z.string().trim().max(40).optional(),
+          orcamentoMax: z.number().positive().optional(),
+          quartosMin: z.number().int().min(0).max(20).optional(),
+          limite: z.number().int().min(1).max(30).default(6),
+        })
+        .parse(req.body ?? {});
+      const consulta = [b.textoLivre, b.tipo, b.bairro, b.quartosMin ? `${b.quartosMin} quartos` : ""]
+        .filter(Boolean)
+        .join(". ");
+      if (consulta.length < 3) throw new ErroHttp(400, "Descreva o que o cliente procura.");
+      const imoveis = (
+        await deps.imobiliaria.listarImoveis(e.tenantId, e.empresaId, ["publicado", "reservado"])
+      ).filter((i) => !b.orcamentoMax || !i.precoVenda || i.precoVenda <= b.orcamentoMax * 1.15);
+      if (!deps.ia?.embeddings) {
+        // Sem modelo: busca por filtros ampliada (bairro, tipo, faixa ±15%), declarada como tal.
+        const itens = imoveis
+          .filter((i) => !b.tipo || i.tipo === b.tipo)
+          .filter((i) => !b.quartosMin || i.quartos >= b.quartosMin)
+          .slice(0, b.limite)
+          .map((i) => ({
+            codigo: i.codigo,
+            titulo: i.titulo,
+            bairro: i.bairro,
+            tipo: i.tipo,
+            quartos: i.quartos,
+            valorVenda: i.precoVenda,
+          }));
+        return {
+          ok: true,
+          embeddingsAtivo: false,
+          motor: "filtros ampliados (embeddings não configurados: IA_EMBEDDINGS_URL)",
+          itens,
+        };
+      }
+      const [vq] = await deps.ia.embeddings([consulta]);
+      const vetores = await vetoresDoAcervo(e, imoveis);
+      const cos = (a: number[], v: number[]) => {
+        let dot = 0;
+        let na = 0;
+        let nv = 0;
+        for (let k = 0; k < Math.min(a.length, v.length); k++) {
+          dot += a[k]! * v[k]!;
+          na += a[k]! * a[k]!;
+          nv += v[k]! * v[k]!;
+        }
+        return na && nv ? dot / Math.sqrt(na * nv) : 0;
+      };
+      const itens = imoveis
+        .map((i) => ({ i, s: cos(vq!, vetores.get(i.id)?.vetor ?? []) }))
+        .sort((a, x) => x.s - a.s)
+        .slice(0, b.limite)
+        .map(({ i, s }) => ({
+          codigo: i.codigo,
+          titulo: i.titulo,
+          bairro: i.bairro,
+          tipo: i.tipo,
+          quartos: i.quartos,
+          valorVenda: i.precoVenda,
+          valorLocacao: i.precoAluguel,
+          similaridadeCosine: Math.round(s * 1000) / 1000,
+          vetorDimensao: vq!.length,
+        }));
+      return {
+        ok: true,
+        embeddingsAtivo: true,
+        motor: "bge-m3 (text-embeddings-inference, servidor próprio)",
+        totalSemelhantes: itens.length,
+        itens,
+      };
+    }),
+  );
+
+  // =============================================================================================================
+  // Minutas: guardrails jurídicos
+  // =============================================================================================================
+
+  app.post(
+    "/api/contratos/minutas-ia/validar-guardrails",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const b = z
+        .object({
+          tipoMinuta: z.enum([
+            "locacao_residencial",
+            "locacao_comercial",
+            "compra_venda",
+            "administracao",
+            "exclusividade",
+          ]),
+          locadorOuVendedor: z.string().trim().min(3).max(120),
+          locatarioOuComprador: z.string().trim().min(3).max(120),
+          imovelCodigo: z.string().trim().min(1).max(40),
+          valorPrincipal: z.number().positive(),
+          garantiasLocaticias: z
+            .array(z.enum(["fiador", "caucao", "seguro_fianca", "titulo_capitalizacao"]))
+            .max(4)
+            .default([]),
+          estadoCivilVendedor: z.string().trim().max(40).optional(),
+          regimeSeparacaoAbsoluta: z.boolean().default(false),
+          outorgaConjugalPresente: z.boolean().optional(),
+          multaRescisoriaMeses: z.number().min(0).max(24).optional(),
+        })
+        .parse(req.body);
+      const alertas: { codigo: string; severidade: "bloqueio" | "alerta" | "conformidade"; mensagem: string }[] = [];
+      const locacao = b.tipoMinuta.startsWith("locacao");
+      if (locacao && b.garantiasLocaticias.length > 1)
+        alertas.push({
+          codigo: "LEI_8245_ART37_GARANTIA_UNICA",
+          severidade: "bloqueio",
+          mensagem:
+            "A Lei 8.245/91 (art. 37, parágrafo único) veda mais de uma modalidade de garantia no mesmo contrato.",
+        });
+      if (
+        b.tipoMinuta === "compra_venda" &&
+        /casad/i.test(b.estadoCivilVendedor ?? "") &&
+        !b.regimeSeparacaoAbsoluta &&
+        !b.outorgaConjugalPresente
+      )
+        alertas.push({
+          codigo: "CC_ART1647_OUTORGA_CONJUGAL",
+          severidade: "bloqueio",
+          mensagem:
+            "Alienação por pessoa casada exige outorga do cônjuge, salvo separação absoluta (Código Civil, art. 1.647, I).",
+        });
+      if (locacao && (b.multaRescisoriaMeses ?? 0) > 3)
+        alertas.push({
+          codigo: "MULTA_RESCISORIA",
+          severidade: "alerta",
+          mensagem:
+            "Multa acima de 3 aluguéis tende a ser reduzida em juízo; a cobrança é proporcional ao prazo restante (Lei 8.245/91, art. 4º).",
+        });
+      let pld: "sem_alerta" | "alerta_aberto" | "nao_verificado" = "nao_verificado";
+      if (deps.alertasPld) {
+        const n = await deps.alertasPld(e.tenantId, e.empresaId, [b.locadorOuVendedor, b.locatarioOuComprador]);
+        pld = n > 0 ? "alerta_aberto" : "sem_alerta";
+      }
+      if (pld === "alerta_aberto")
+        alertas.push({
+          codigo: "PLD_COAF_ALERTA_ABERTO",
+          severidade: "bloqueio",
+          mensagem: "Há alerta PLD/COAF aberto para uma das partes. Resolva no Guardião PLD antes de emitir a minuta.",
+        });
+      else if (pld === "nao_verificado")
+        alertas.push({
+          codigo: "PLD_COAF_NAO_VERIFICADO",
+          severidade: "alerta",
+          mensagem: "A verificação PLD/COAF das partes não está ligada a esta tela; confira no Guardião PLD.",
+        });
+      return {
+        ok: true,
+        aprovadoGuardrails: !alertas.some((a) => a.severidade === "bloqueio"),
+        verificacaoPld: pld,
+        alertasGuardrails: alertas,
+      };
+    }),
+  );
+
+  // =============================================================================================================
+  // Perguntas aos dados / MCP (somente leitura, com sessão e escopo do tenant)
+  // =============================================================================================================
+
+  async function indicadores(e: Escopo) {
+    const imoveis = await deps.imobiliaria.listarImoveis(e.tenantId, e.empresaId, ["publicado", "reservado"]);
+    const crm = await lerTipos<{ distribuicoes: DistribuicaoRoleta[]; rateios: RateioGravado[] }>(
+      deps.crm,
+      e.tenantId,
+      e.empresaId,
+      {
+        distribuicoes: "roleta_distribuicao",
+        rateios: "rateio_comissao",
+      },
+    );
+    const vistorias = await deps.portal.transacao(e.tenantId, (tx) =>
+      tx.listar<VistoriaGravada>("vistoria", e.empresaId),
+    );
+    const contratos = deps.carteiraLocacao ? await deps.carteiraLocacao(e.tenantId, e.empresaId) : null;
+    return {
+      imoveisAtivos: imoveis.length,
+      vgvAcervo: imoveis.reduce((s, i) => s + (i.precoVenda ?? 0), 0),
+      leadsEmAtendimentoNaRoleta: crm.distribuicoes.filter((d) => d.status === "em_atendimento").length,
+      leadsAguardandoAtribuicao: crm.distribuicoes.filter((d) => d.status === "aguardando_atribuicao").length,
+      contratosLocacao: contratos?.length ?? null,
+      cobrancasEmAtraso: contratos
+        ? contratos.flatMap((c) => c.cobrancas).filter((x) => !x.pago && x.vencimento < iso(agora()).slice(0, 10))
+            .length
+        : null,
+      vistorias: vistorias.length,
+      rateiosDeComissao: crm.rateios.length,
+      consultadoEm: iso(agora()),
+    };
+  }
+
+  app.get(
+    "/api/mcp/manifest",
+    rota(async (req) => {
+      await escopo(req);
+      return {
+        ok: true,
+        protocolVersion: "2025-06-18",
+        serverInfo: { name: "plataforma-imobiliaria", version: "1.0.0" },
+        tools: [
+          {
+            name: "consultar_indicadores_operacao",
+            description:
+              "Contagens da operação (acervo, roleta, locação, vistorias, rateios) da empresa da sessão. Somente leitura.",
+            permission: PERMISSAO_LER,
+            sideEffect: false,
+          },
+        ],
+      };
+    }),
+  );
+
+  app.post(
+    "/api/ia/perguntar-dados",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const dados = await indicadores(e);
+      return {
+        ok: true,
+        dadosEstruturados: dados,
+        observacao: "Números lidos do banco no momento da consulta; sem texto gerado por modelo.",
+      };
+    }),
+  );
+
+  app.post(
+    "/api/mcp/rpc",
+    rota(async (req, reply) => {
+      const e = await escopo(req);
+      const rpc = z
+        .object({
+          jsonrpc: z.literal("2.0"),
+          id: z.union([z.string(), z.number()]),
+          method: z.string(),
+          params: z
+            .object({ name: z.string().optional(), arguments: z.record(z.string(), z.unknown()).optional() })
+            .optional(),
+        })
+        .parse(req.body);
+      const auditar = (acao: string) =>
+        deps.crm.transacao(e.tenantId, (tx) =>
+          tx.salvar("auditoria_mcp", randomUUID(), e.empresaId, {
+            usuarioId: e.usuarioId,
+            metodo: rpc.method,
+            ferramenta: acao,
+            em: iso(agora()),
+          }),
+        );
+      if (rpc.method === "initialize")
+        return {
+          jsonrpc: "2.0",
+          id: rpc.id,
+          result: {
+            protocolVersion: "2025-06-18",
+            serverInfo: { name: "plataforma-imobiliaria", version: "1.0.0" },
+            capabilities: { tools: {} },
+          },
+        };
+      if (rpc.method === "tools/list")
+        return {
+          jsonrpc: "2.0",
+          id: rpc.id,
+          result: {
+            tools: [
+              {
+                name: "consultar_indicadores_operacao",
+                description: "Contagens da operação da empresa da sessão. Somente leitura.",
+                inputSchema: { type: "object", properties: {} },
+              },
+            ],
+          },
+        };
+      if (rpc.method === "tools/call" && rpc.params?.name === "consultar_indicadores_operacao") {
+        await auditar("consultar_indicadores_operacao");
+        const dados = await indicadores(e);
+        return {
+          jsonrpc: "2.0",
+          id: rpc.id,
+          result: { content: [{ type: "text", text: JSON.stringify(dados) }], structuredContent: dados },
+        };
+      }
+      return reply
+        .code(400)
+        .send({ jsonrpc: "2.0", id: rpc.id, error: { code: -32601, message: "Método ou ferramenta desconhecida." } });
+    }),
+  );
+
+  return { distribuir, receberLeadPortal };
+}

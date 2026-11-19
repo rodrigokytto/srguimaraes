@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="320" height="80">
+  <defs>
+    <linearGradient id="bgGradConst" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#1e293b" />
+    </linearGradient>
+    <linearGradient id="laranjaEng" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ea580c" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <linearGradient id="azulMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+  </defs>
+
+  <!-- Emblema da Construtora -->
+  <g transform="translate(10, 10)">
+    <!-- Fundo do escudo/emblema -->
+    <rect x="0" y="0" width="60" height="60" rx="12" fill="url(#bgGradConst)" stroke="#334155" stroke-width="1.5" />
+    
+    <!-- Edificação moderna em perspectiva com linhas arquitetônicas -->
+    <rect x="12" y="24" width="12" height="26" rx="2" fill="url(#azulMetal)" />
+    <rect x="26" y="16" width="14" height="34" rx="2" fill="url(#laranjaEng)" />
+    <rect x="42" y="28" width="10" height="22" rx="2" fill="url(#azulMetal)" opacity="0.85" />
+    
+    <!-- Janelas técnicas -->
+    <line x1="15" y1="28" x2="21" y2="28" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="15" y1="34" x2="21" y2="34" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="15" y1="40" x2="21" y2="40" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+
+    <line x1="29" y1="22" x2="37" y2="22" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="29" y1="28" x2="37" y2="28" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="29" y1="34" x2="37" y2="34" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="29" y1="40" x2="37" y2="40" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+
+    <!-- Guindaste de obras no topo -->
+    <path d="M 28 12 L 48 6 M 34 12 L 34 6 L 52 6" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="34" cy="6" r="1.5" fill="#ea580c" />
+    <line x1="48" y1="6" x2="48" y2="14" stroke="#f59e0b" stroke-width="1" stroke-dasharray="2,2" />
+  </g>
+
+  <!-- Tipografia Oficial -->
+  <text x="82" y="32" font-family="system-ui, -apple-system, sans-serif" font-size="19" font-weight="900" fill="#0f172a" letter-spacing="-0.5">
+    CASA NOVA
+  </text>
+  <text x="82" y="49" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#ea580c" letter-spacing="2">
+    CONSTRUTORA
+  </text>
+  <text x="82" y="63" font-family="system-ui, -apple-system, sans-serif" font-size="9" font-weight="600" fill="#64748b" letter-spacing="0.5">
+    ENGENHARIA, OBRAS &amp; CAIXA · CREA-MT
+  </text>
+</svg>
