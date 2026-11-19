@@ -189,15 +189,20 @@ export function converterItemCatalogoErpParaServico(item: ItemCatalogoErpPublico
 
 /** O backend já entrega o catálogo filtrado; este filtro é uma barreira adicional de segurança no cliente. */
 export function selecionarItensCatalogoErpParaPdv(itens: ItemCatalogoErp[]): ItemCatalogoErp[] {
-  return itens.filter(
-    (item) =>
-      item.status === "ativo" &&
-      item.disponivelPdv &&
-      (item.tipo === "produto" || item.tipo === "material") &&
-      Array.isArray(item.pendenciasFiscais),
-  );
+  return itens
+    .filter(
+      (item) =>
+        item.status === "ativo" &&
+        item.disponivelPdv &&
+        (item.tipo === "produto" || item.tipo === "material") &&
+        Array.isArray(item.pendenciasFiscais),
+    )
+    .map((item) => ({
+      ...item,
+      codigoBarras: item.codigoBarras || "",
+    }));
 }
 
 export function identificadorBipagemCatalogoErp(item: Pick<ItemCatalogoErp, "codigoBarras" | "sku">): string {
-  return texto(item.codigoBarras) || texto(item.sku);
+  return texto(item?.codigoBarras) || texto(item?.sku);
 }

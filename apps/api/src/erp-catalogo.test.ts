@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Sessao } from "./acesso.ts";
 import { type DadosItemCatalogo, type ItemCatalogoErp, novoItemCatalogo } from "./erp-catalogo-modelo.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
-import { type ContextoCatalogo, ServicoCatalogoErp } from "./erp-catalogo-servico.ts";
+import { type ContextoCatalogo, ServicoCatalogoErp, TIPO_REGISTRO_CATALOGO } from "./erp-catalogo-servico.ts";
 
 const TENANT_A = "00000000-0000-4000-8000-000000000001";
 const TENANT_B = "00000000-0000-4000-8000-000000000002";
@@ -216,6 +216,34 @@ describe("serviço do catálogo ERP", () => {
       tx.listar<{ acao: string; exclusaoLogica?: boolean }>("auditoria", EMPRESA_A),
     );
     expect(auditorias.at(-1)).toMatchObject({ acao: "erp.catalogo.excluido", exclusaoLogica: true });
+  });
+
+  it("rejeita exclusão quando há saldo de estoque positivo ou negativo em aberto", async () => {
+    const repo = new RegistrosMemoria();
+    const servico = new ServicoCatalogoErp(repo);
+    const itemPositivo = await servico.criar(contexto(), dados("Com estoque positivo"));
+    await repo.transacao(TENANT_A, async (tx) => {
+      await tx.salvar(TIPO_REGISTRO_CATALOGO, itemPositivo.id, EMPRESA_A, {
+        ...itemPositivo,
+        estoqueAtual: 10,
+      });
+    });
+    await expect(servico.excluir(contexto(), itemPositivo.id, itemPositivo.versao)).rejects.toMatchObject({
+      status: 409,
+      codigo: "saldo_estoque",
+    });
+
+    const itemNegativo = await servico.criar(contexto(), dados("Com estoque negativo"));
+    await repo.transacao(TENANT_A, async (tx) => {
+      await tx.salvar(TIPO_REGISTRO_CATALOGO, itemNegativo.id, EMPRESA_A, {
+        ...itemNegativo,
+        estoqueAtual: -3,
+      });
+    });
+    await expect(servico.excluir(contexto(), itemNegativo.id, itemNegativo.versao)).rejects.toMatchObject({
+      status: 409,
+      codigo: "saldo_estoque",
+    });
   });
 
   it("duplica sem salvar, limpa SKU/GTIN/publicação e reduz status para rascunho", async () => {

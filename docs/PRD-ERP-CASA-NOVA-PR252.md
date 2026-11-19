@@ -165,8 +165,26 @@ Os **18 casos E2E** estão cobertos por composição de execuções. O históric
 
 1. O PR #252 estava **aberto e sem merge** na data desta consolidação. CI remoto e revisão/aprovação humana ainda são necessários.
 2. A revisão Vertex `run44412324494` falhou com **HTTP 429**. Não há aprovação humana registrada.
-3. Dois apontamentos antigos do commit `229b2d8` — exclusão com estoque negativo e `codigoBarras` nulo no PDV — ainda precisam ser conferidos na versão atual. Eles ficam registrados como **pendências de verificação, não como defeitos confirmados**.
+3. **Saneamento dos apontamentos de code review do commit `229b2d8`**:
+   - *Apontamento 1 (Exclusão com saldo negativo)*: **Sanado**. A regra no serviço de catálogo (`erp-catalogo-servico.ts`) foi estendida de `estoqueAtual > 0` para `estoqueAtual !== 0`. Qualquer item com saldo em aberto (positivo ou negativo) tem sua exclusão bloqueada com mensagem clara orientando ajuste prévio de inventário. Teste unitário de regressão aprovado.
+   - *Apontamento 2 (`codigoBarras` nulo no PDV balcão)*: **Sanado**. A projeção de itens para o PDV balcão agora normaliza defensivamente `codigoBarras: item.codigoBarras || ""` na API e no helper de bipagem do frontend (`catalogoErpPublico.ts`), evitando erros de runtime em métodos de busca por substring (`.includes()`).
 4. A aprovação/publicação em produção, a homologação fiscal e a conferência operacional da cobertura regional não fazem parte da validação local apresentada.
+
+### Evolução de completude operacional do ERP
+
+Para elevar a robustez e eficiência diária dos operadores do ERP Casa Nova na Kytto, foram adicionadas capacidades operacionais aos 3 módulos:
+- **Catálogo e Fiscal**:
+  - Resumo de métricas operacionais no topo (total, ativos, pendências fiscais, estoque crítico/zerado).
+  - Filtros avançados combinados por situação fiscal (*todas*, *com pendências*, *sem pendências*, *revisado*, *pendente de revisão*) e por nível de estoque (*todos*, *zerado*, *baixo*, *disponível*, *negativo*).
+  - Exportação completa em CSV com delimitador compatível com Excel pt-BR (UTF-8 com BOM) contemplando identificação, NCM, CEST, tributação ICMS/PIS/COFINS, estoque e preços.
+- **Cupons Promocionais**:
+  - Métricas operacionais em tempo real (total de cupons, ativos, economia proporcionada, volume de vendas geradas).
+  - Testador/simulador integrado de regras de cupom dentro do painel do ERP para que o operador valide regras de valor mínimo, desconto máximo, alcance por bairro e primeira compra antes de divulgar.
+  - Exportação da lista de cupons e políticas comerciais em CSV.
+- **Fretes Regionais de Tangará da Serra–MT**:
+  - Métricas operacionais de cobertura (total de faixas, ativas, com tarifa configurada, pendentes de parametrização).
+  - Simulador rápido de cotação regional por bairro/distrito de Tangará da Serra integrado ao painel, permitindo consulta ágil por atendentes de balcão e suporte.
+  - Exportação integral da tabela regional de fretes em CSV.
 
 ## 8. Fontes no repositório
 

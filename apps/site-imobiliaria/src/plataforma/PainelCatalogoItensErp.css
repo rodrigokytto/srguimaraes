@@ -115,6 +115,46 @@
   color: var(--catalogo-navy);
 }
 
+.catalogo-erp__metricas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 12px 0 4px;
+}
+
+.catalogo-erp__metrica-card {
+  background: #ffffff;
+  border: 1px solid var(--catalogo-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.catalogo-erp__metrica-valor {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--catalogo-navy);
+}
+
+.catalogo-erp__metrica-valor--sucesso {
+  color: #15803d;
+}
+
+.catalogo-erp__metrica-valor--alerta {
+  color: #b45309;
+}
+
+.catalogo-erp__metrica-valor--aviso {
+  color: #dc2626;
+}
+
+.catalogo-erp__metrica-rotulo {
+  font-size: 12px;
+  color: var(--catalogo-muted);
+}
+
 .catalogo-erp__toolbar {
   align-items: center;
   display: flex;

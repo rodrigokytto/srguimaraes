@@ -1,4 +1,18 @@
-import { Copy, Eye, Link, Pause, Pencil, Play, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
+import {
+  Calculator,
+  Copy,
+  Download,
+  Eye,
+  Link,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -10,6 +24,12 @@ import {
   type StatusOperacaoLoja,
 } from "../../../api/src/erp-loja-operacao-modelo.ts";
 import { fetchAutenticado } from "../lib/api";
+import {
+  avaliarRegraCupomRapida,
+  calcularMetricasCupons,
+  gerarCsvCupons,
+  type ResultadoAvaliacaoCupom,
+} from "./PainelCuponsPromocoesErpKytto.helpers";
 import "./PainelCuponsPromocoesErpKytto.css";
 
 export interface PropsPainelCuponsPromocoesErpKytto {
@@ -231,6 +251,11 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
   const [salvando, setSalvando] = useState(false);
   const [acaoCupomId, setAcaoCupomId] = useState<string | null>(null);
   const [cupomParaExcluir, setCupomParaExcluir] = useState<CupomLoja | null>(null);
+  const [testadorAberto, setTestadorAberto] = useState(false);
+  const [codigoTeste, setCodigoTeste] = useState("");
+  const [valorPedidoTeste, setValorPedidoTeste] = useState("");
+  const [bairroTeste, setBairroTeste] = useState("");
+  const [resultadoTeste, setResultadoTeste] = useState<ResultadoAvaliacaoCupom | null>(null);
   const sequencia = useRef(0);
   const mutacaoAbort = useRef<AbortController | null>(null);
 
@@ -301,6 +326,41 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
   }, [busca, cupons, filtroStatus, filtroTipo]);
 
   const notificar = (mensagem: string) => exibirToast(mensagem);
+
+  const metricas = useMemo(() => calcularMetricasCupons(cupons), [cupons]);
+
+  const exportarCsv = () => {
+    if (cuponsFiltrados.length === 0) {
+      exibirToast("Nenhum cupom para exportar com os filtros atuais.");
+      return;
+    }
+    const csvContent = gerarCsvCupons(cuponsFiltrados);
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `cupons_erp_${empresaAtivaId || "empresa"}_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    exibirToast(`Exportação concluída: ${cuponsFiltrados.length} cupom(ns) em CSV.`);
+  };
+
+  const executarTesteRapido = () => {
+    const cod = codigoTeste.trim().toUpperCase();
+    if (!cod) {
+      exibirToast("Informe o código do cupom a ser testado.");
+      return;
+    }
+    const cupom = cupons.find((c) => c.codigo.toUpperCase() === cod);
+    if (!cupom) {
+      setResultadoTeste({ valido: false, motivo: `Cupom "${cod}" não encontrado nesta empresa.`, descontoCentavos: 0 });
+      return;
+    }
+    const valorReais = Number.parseFloat(valorPedidoTeste.replace(",", ".")) || 0;
+    const valorCentavos = Math.round(valorReais * 100);
+    const res = avaliarRegraCupomRapida(cupom, valorCentavos, bairroTeste.trim() || undefined);
+    setResultadoTeste(res);
+  };
 
   const abrirFormulario = (modo: ModoFormulario, item: CupomLoja | null = null) => {
     if (!podeEditar) return;
@@ -978,6 +1038,27 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
         </div>
       ) : (
         <>
+          {cupons.length > 0 ? (
+            <section className="cupons-erp__metricas" aria-label="Resumo operacional de cupons">
+              <div className="cupons-erp__metrica-card">
+                <span className="cupons-erp__metrica-valor">{metricas.total}</span>
+                <span className="cupons-erp__metrica-rotulo">Cupons cadastrados</span>
+              </div>
+              <div className="cupons-erp__metrica-card">
+                <span className="cupons-erp__metrica-valor cupons-erp__metrica-valor--sucesso">{metricas.ativos}</span>
+                <span className="cupons-erp__metrica-rotulo">Cupons ativos</span>
+              </div>
+              <div className="cupons-erp__metrica-card">
+                <span className="cupons-erp__metrica-valor">{reais(metricas.totalEconomizadoCentavos)}</span>
+                <span className="cupons-erp__metrica-rotulo">Total economizado</span>
+              </div>
+              <div className="cupons-erp__metrica-card">
+                <span className="cupons-erp__metrica-valor">{reais(metricas.totalVendasGeradasCentavos)}</span>
+                <span className="cupons-erp__metrica-rotulo">Vendas geradas</span>
+              </div>
+            </section>
+          ) : null}
+
           <div className="cupons-erp__toolbar">
             <div className="cupons-erp__search">
               <Search size={16} aria-hidden="true" />
@@ -1012,7 +1093,82 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
               <option value="frete_gratis">Frete grátis</option>
               <option value="brinde_servico">Brinde / serviço</option>
             </select>
+            <button
+              type="button"
+              className="cupons-erp__button-quiet"
+              onClick={exportarCsv}
+              disabled={carregando || cuponsFiltrados.length === 0}
+              title="Exportar cupons em CSV"
+            >
+              <Download size={15} /> Exportar CSV
+            </button>
+            <button
+              type="button"
+              className={`cupons-erp__button-quiet ${testadorAberto ? "cupons-erp__button-quiet--ativo" : ""}`}
+              onClick={() => setTestadorAberto((prev) => !prev)}
+              title="Testar regras de cupom no ERP"
+            >
+              <Calculator size={15} /> {testadorAberto ? "Fechar teste" : "Testar cupom"}
+            </button>
           </div>
+
+          {testadorAberto ? (
+            <section className="cupons-erp__testador" aria-label="Testador de cupons no ERP">
+              <div className="cupons-erp__testador-cabecalho">
+                <Calculator size={16} />
+                <strong>Simulador rápido de regras de cupom</strong>
+                <small>Validação local de regras para atendimento e conferência antes da divulgação</small>
+              </div>
+              <div className="cupons-erp__testador-grid">
+                <label>
+                  <span>Código do cupom</span>
+                  <input
+                    placeholder="Ex: BEMVINDO10"
+                    value={codigoTeste}
+                    onChange={(e) => setCodigoTeste(e.target.value.toUpperCase())}
+                  />
+                </label>
+                <label>
+                  <span>Valor do pedido (R$)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Ex: 150.00"
+                    value={valorPedidoTeste}
+                    onChange={(e) => setValorPedidoTeste(e.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Bairro (opcional)</span>
+                  <input
+                    placeholder="Ex: Centro"
+                    value={bairroTeste}
+                    onChange={(e) => setBairroTeste(e.target.value)}
+                  />
+                </label>
+                <button type="button" className="cupons-erp__button-secondary" onClick={executarTesteRapido}>
+                  Testar regra
+                </button>
+              </div>
+              {resultadoTeste ? (
+                <div
+                  className={`cupons-erp__testador-resultado ${resultadoTeste.valido ? "cupons-erp__testador-resultado--valido" : "cupons-erp__testador-resultado--invalido"}`}
+                >
+                  {resultadoTeste.valido ? (
+                    <span>
+                      ✓ <strong>Cupom válido!</strong> Desconto aplicável: {reais(resultadoTeste.descontoCentavos)}.
+                    </span>
+                  ) : (
+                    <span>
+                      ✕ <strong>Não elegível:</strong> {resultadoTeste.motivo}
+                    </span>
+                  )}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
           {cupons.length === 0 ? (
             <div className="cupons-erp__empty">
               <h3>Nenhum cupom cadastrado</h3>

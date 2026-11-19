@@ -137,6 +137,110 @@
   color: #92400e;
 }
 
+.cupons-erp__metricas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 12px 0 4px;
+}
+
+.cupons-erp__metrica-card {
+  background: #ffffff;
+  border: 1px solid var(--cupons-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cupons-erp__metrica-valor {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--cupons-navy);
+}
+
+.cupons-erp__metrica-valor--sucesso {
+  color: #15803d;
+}
+
+.cupons-erp__metrica-rotulo {
+  font-size: 12px;
+  color: var(--cupons-muted);
+}
+
+.cupons-erp__button-quiet--ativo {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+
+.cupons-erp__testador {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cupons-erp__testador-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #166534;
+  flex-wrap: wrap;
+}
+
+.cupons-erp__testador-cabecalho small {
+  color: #15803d;
+  font-size: 11px;
+  margin-left: auto;
+}
+
+.cupons-erp__testador-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.cupons-erp__testador-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #14532d;
+}
+
+.cupons-erp__testador-grid input {
+  padding: 8px 10px;
+  border: 1px solid #86efac;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.cupons-erp__testador-resultado {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.cupons-erp__testador-resultado--valido {
+  background: #dcfce7;
+  color: #14532d;
+  border: 1px solid #86efac;
+}
+
+.cupons-erp__testador-resultado--invalido {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
 .cupons-erp__toolbar {
   align-items: center;
   display: flex;

@@ -342,11 +342,12 @@ export default function PainelPdvBalcaoOfflineErpKytto({
                 ) : (
                   catalogoErp
                     .filter((p) => {
-                      const consulta = buscaProduto.toLowerCase();
+                      const consulta = buscaProduto.toLowerCase().trim();
+                      const codigoBarras = (p.codigoBarras || "").toLowerCase();
                       return (
-                        p.nome.toLowerCase().includes(consulta) ||
-                        p.sku.toLowerCase().includes(consulta) ||
-                        p.codigoBarras.includes(buscaProduto)
+                        (p.nome || "").toLowerCase().includes(consulta) ||
+                        (p.sku || "").toLowerCase().includes(consulta) ||
+                        codigoBarras.includes(consulta)
                       );
                     })
                     .map((p) => {

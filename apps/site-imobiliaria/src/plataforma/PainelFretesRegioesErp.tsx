@@ -1,9 +1,11 @@
 import {
   AlertCircle,
+  Calculator,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
+  Download,
   Edit3,
   ExternalLink,
   Eye,
@@ -30,7 +32,14 @@ import type {
 } from "../../../api/src/erp-loja-operacao-modelo.ts";
 import { novoFreteLoja } from "../../../api/src/erp-loja-operacao-modelo.ts";
 import { fetchAutenticado } from "../lib/api";
-import { moedaParaCentavos, moedaParaEdicao } from "./PainelFretesRegioesErp.helpers";
+import {
+  calcularMetricasFretes,
+  gerarCsvFretes,
+  moedaParaCentavos,
+  moedaParaEdicao,
+  type ResultadoSimulacaoFreteRapida,
+  simularFreteRapido,
+} from "./PainelFretesRegioesErp.helpers";
 import "./PainelFretesRegioesErp.css";
 
 interface PainelFretesRegioesErpProps {
@@ -307,6 +316,9 @@ export default function PainelFretesRegioesErp({ empresaAtivaId, exibirToast }: 
   const [resultadoBase, setResultadoBase] = useState<ResultadoBase | null>(null);
   const [referenciasAbertas, setReferenciasAbertas] = useState(false);
   const [secaoFormulario, setSecaoFormulario] = useState({ cobertura: true, regras: true, vigencia: true });
+  const [simuladorAberto, setSimuladorAberto] = useState(false);
+  const [bairroSimulacao, setBairroSimulacao] = useState("");
+  const [resultadoSimulacao, setResultadoSimulacao] = useState<ResultadoSimulacaoFreteRapida | null>(null);
   const originalDraftRef = useRef<string | null>(null);
   const requestSequenceRef = useRef(0);
   const mutationSequenceRef = useRef(0);
@@ -651,6 +663,34 @@ export default function PainelFretesRegioesErp({ empresaAtivaId, exibirToast }: 
     [fretes],
   );
 
+  const metricas = useMemo(() => calcularMetricasFretes(fretes), [fretes]);
+
+  const exportarCsv = () => {
+    if (fretesFiltrados.length === 0) {
+      avisar("Nenhuma faixa de frete para exportar com os filtros atuais.");
+      return;
+    }
+    const csvContent = gerarCsvFretes(fretesFiltrados);
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `tabela_fretes_tangara_${empresaAtivaId || "empresa"}_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    avisar(`Exportação concluída: ${fretesFiltrados.length} faixa(s) em CSV.`);
+  };
+
+  const executarSimulacaoRapida = () => {
+    const bairro = bairroSimulacao.trim();
+    if (!bairro) {
+      avisar("Informe o bairro ou localidade.");
+      return;
+    }
+    const res = simularFreteRapido(fretes, bairro);
+    setResultadoSimulacao(res);
+  };
+
   const updateDraft = <K extends keyof DadosFreteLoja>(campo: K, valor: DadosFreteLoja[K]) => {
     setDraft((atual) => (atual ? { ...atual, [campo]: valor } : atual));
   };
@@ -705,6 +745,23 @@ export default function PainelFretesRegioesErp({ empresaAtivaId, exibirToast }: 
           </p>
         </div>
         <div className="fretes-cabecalho-acoes">
+          <button
+            className="fretes-botao fretes-botao-secundario"
+            type="button"
+            onClick={exportarCsv}
+            disabled={carregando || fretesFiltrados.length === 0}
+            title="Exportar faixas de frete em CSV"
+          >
+            <Download size={16} /> Exportar CSV
+          </button>
+          <button
+            className={`fretes-botao fretes-botao-secundario ${simuladorAberto ? "fretes-botao--ativo" : ""}`}
+            type="button"
+            onClick={() => setSimuladorAberto((prev) => !prev)}
+            title="Simular cotação regional no ERP"
+          >
+            <Calculator size={16} /> {simuladorAberto ? "Fechar simulação" : "Simular frete"}
+          </button>
           <button className="fretes-botao fretes-botao-secundario" type="button" onClick={() => setBaseAberta(true)}>
             <MapPinned size={16} /> Carregar regiões de Tangará
           </button>
@@ -737,6 +794,69 @@ export default function PainelFretesRegioesErp({ empresaAtivaId, exibirToast }: 
           <span>{contexto.modo === "postgres" ? "Persistência ERP" : "Modo de memória"}</span>
           {!contexto.podeEditar && <span className="fretes-somente-leitura">Somente leitura</span>}
         </div>
+      )}
+
+      {fretes.length > 0 && (
+        <section className="fretes-metricas" aria-label="Resumo logístico de fretes">
+          <div className="fretes-metrica-card">
+            <span className="fretes-metrica-valor">{metricas.total}</span>
+            <span className="fretes-metrica-rotulo">Faixas cadastradas</span>
+          </div>
+          <div className="fretes-metrica-card">
+            <span className="fretes-metrica-valor fretes-metrica-valor--sucesso">{metricas.ativos}</span>
+            <span className="fretes-metrica-rotulo">Faixas ativas</span>
+          </div>
+          <div className="fretes-metrica-card">
+            <span className="fretes-metrica-valor">{metricas.comTarifa}</span>
+            <span className="fretes-metrica-rotulo">Com tarifa configurada</span>
+          </div>
+          <div className="fretes-metrica-card">
+            <span className={`fretes-metrica-valor ${metricas.aConfigurar > 0 ? "fretes-metrica-valor--alerta" : ""}`}>
+              {metricas.aConfigurar}
+            </span>
+            <span className="fretes-metrica-rotulo">A configurar (sob consulta)</span>
+          </div>
+        </section>
+      )}
+
+      {simuladorAberto && (
+        <section className="fretes-simulador" aria-label="Simulador de frete rápido">
+          <div className="fretes-simulador-cabecalho">
+            <Calculator size={16} />
+            <strong>Simulador de cotação regional no ERP</strong>
+            <small>Consulta rápida para televendas / WhatsApp sem consultar SEFAZ ou emitir pedidos</small>
+          </div>
+          <div className="fretes-simulador-grid">
+            <label>
+              <span>Bairro ou localidade de Tangará da Serra</span>
+              <input
+                placeholder="Ex: Centro, Tarumã, Vila Esmeralda..."
+                value={bairroSimulacao}
+                onChange={(e) => setBairroSimulacao(e.target.value)}
+              />
+            </label>
+            <button type="button" className="fretes-botao fretes-botao-primario" onClick={executarSimulacaoRapida}>
+              Consultar frete
+            </button>
+          </div>
+          {resultadoSimulacao && (
+            <div
+              className={`fretes-simulador-resultado ${resultadoSimulacao.encontrado ? "fretes-simulador-resultado--encontrado" : "fretes-simulador-resultado--erro"}`}
+            >
+              {resultadoSimulacao.encontrado ? (
+                <div>
+                  <strong>{resultadoSimulacao.faixa?.nome}</strong> ({resultadoSimulacao.faixa?.codigo}) · Modalidade:{" "}
+                  {resultadoSimulacao.faixa?.modalidade}
+                  <div style={{ marginTop: 4 }}>
+                    Tarifa: <strong>{resultadoSimulacao.tarifaFormatada}</strong>
+                  </div>
+                </div>
+              ) : (
+                <span>{resultadoSimulacao.motivo}</span>
+              )}
+            </div>
+          )}
+        </section>
       )}
 
       <section className="fretes-filtros" aria-label="Filtros de fretes">

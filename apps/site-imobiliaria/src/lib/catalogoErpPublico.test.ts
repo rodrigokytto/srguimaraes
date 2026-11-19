@@ -85,6 +85,15 @@ describe("catálogo ERP público", () => {
   it("usa SKU quando o código de barras está vazio, sem chave vazia compartilhada", () => {
     expect(identificadorBipagemCatalogoErp({ codigoBarras: "", sku: "SKU-1" })).toBe("SKU-1");
     expect(identificadorBipagemCatalogoErp({ codigoBarras: "789", sku: "SKU-1" })).toBe("789");
+    expect(identificadorBipagemCatalogoErp({ codigoBarras: null as unknown as string, sku: "SKU-NULO" })).toBe(
+      "SKU-NULO",
+    );
+    expect(identificadorBipagemCatalogoErp({ codigoBarras: undefined as unknown as string, sku: "SKU-UNDEF" })).toBe(
+      "SKU-UNDEF",
+    );
+    const itemNulo = itemPdv({ id: "com-codigo-nulo", codigoBarras: null as unknown as string });
+    const normalizados = selecionarItensCatalogoErpParaPdv([itemNulo]);
+    expect(normalizados[0]?.codigoBarras).toBe("");
   });
 
   it("consulta a rota pública com o site codificado e retorna somente itens do envelope", async () => {

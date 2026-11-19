@@ -417,7 +417,7 @@ export class ServicoCatalogoErp {
             versaoAtual: atual.versao,
           },
         );
-      if (atual.estoqueAtual > 0)
+      if (atual.estoqueAtual !== 0)
         throw new ErroCatalogo("Não é possível excluir item com saldo de estoque.", 409, "saldo_estoque");
       const item: ItemCatalogoErp = {
         ...atual,
@@ -485,9 +485,13 @@ export class ServicoCatalogoErp {
   }
 
   async pdv(contexto: ContextoCatalogo): Promise<ItemCatalogoErp[]> {
-    return (await this.listar(contexto)).filter(
-      (item) => item.status === "ativo" && item.disponivelPdv && item.tipo !== "servico",
-    );
+    const itens = await this.listar(contexto);
+    return itens
+      .filter((item) => item.status === "ativo" && item.disponivelPdv && item.tipo !== "servico")
+      .map((item) => ({
+        ...item,
+        codigoBarras: item.codigoBarras || "",
+      }));
   }
 
   async listarPublico(tenantId: string, empresaId: string): Promise<ItemCatalogoPublico[]> {

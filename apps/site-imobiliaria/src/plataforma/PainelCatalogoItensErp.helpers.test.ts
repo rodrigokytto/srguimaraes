@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { prepararDuplicacaoItemCatalogo } from "./PainelCatalogoItensErp.helpers";
+import {
+  filtrarItensCatalogoErp,
+  gerarCsvCatalogoErp,
+  prepararDuplicacaoItemCatalogo,
+} from "./PainelCatalogoItensErp.helpers";
 
 const item = {
   id: "item-original",
@@ -93,5 +97,47 @@ describe("duplicação de item de catálogo ERP", () => {
     expect(duplicado.dados.fiscal.aliquotaPis).toBe(1.65);
     expect(duplicado.dados).not.toHaveProperty("id");
     expect(duplicado.dados).not.toHaveProperty("estoqueAtual");
+  });
+});
+
+describe("filtros e exportação CSV do catálogo ERP", () => {
+  const itemCompleto = {
+    ...item,
+    estoqueAtual: 5,
+    pendenciasFiscais: [],
+    versao: 1,
+    tenantId: "t-1",
+    empresaId: "e-1",
+    criadoEm: "2026-11-19T00:00:00Z",
+    atualizadoEm: "2026-11-19T00:00:00Z",
+    excluidoEm: null,
+    duplicadoDe: null,
+  };
+  const itemComPendencia = {
+    ...itemCompleto,
+    id: "item-pendente",
+    sku: "SKU-PENDENTE",
+    estoqueAtual: 0,
+    pendenciasFiscais: ["NCM ausente"],
+    fiscal: { ...itemCompleto.fiscal, revisadoContador: false },
+  };
+
+  it("filtra por status fiscal e estoque", () => {
+    expect(filtrarItensCatalogoErp([itemCompleto, itemComPendencia], "", "todos", "todos", "com_pendencias")).toEqual([
+      itemComPendencia,
+    ]);
+    expect(filtrarItensCatalogoErp([itemCompleto, itemComPendencia], "", "todos", "todos", "todos", "zerado")).toEqual([
+      itemComPendencia,
+    ]);
+    expect(filtrarItensCatalogoErp([itemCompleto, itemComPendencia], "", "todos", "todos", "revisado")).toEqual([
+      itemCompleto,
+    ]);
+  });
+
+  it("gera CSV no formato compatível com Excel e cabeçalho completo", () => {
+    const csv = gerarCsvCatalogoErp([itemCompleto]);
+    expect(csv.startsWith("\uFEFFSKU;Nome;Tipo;Marca")).toBe(true);
+    expect(csv).toContain('"SKU-ORIGINAL";"Tinta de teste";produto;"Marca preservada"');
+    expect(csv).toContain('Sim;0;"32091010"');
   });
 });

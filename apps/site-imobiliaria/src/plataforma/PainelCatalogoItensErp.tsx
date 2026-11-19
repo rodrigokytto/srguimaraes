@@ -1,4 +1,4 @@
-import { Ban, Copy, Eye, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { Ban, Copy, Download, Eye, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -12,7 +12,14 @@ import {
   type TipoItemCatalogo,
 } from "../../../api/src/erp-catalogo-modelo.ts";
 import { fetchAutenticado } from "../lib/api";
-import { cloneDadosItemCatalogo, prepararDuplicacaoItemCatalogo } from "./PainelCatalogoItensErp.helpers";
+import {
+  cloneDadosItemCatalogo,
+  type FiltroEstoqueCatalogo,
+  type FiltroFiscalCatalogo,
+  filtrarItensCatalogoErp,
+  gerarCsvCatalogoErp,
+  prepararDuplicacaoItemCatalogo,
+} from "./PainelCatalogoItensErp.helpers";
 import "./PainelCatalogoItensErp.css";
 
 interface PainelCatalogoItensErpProps {
@@ -155,6 +162,8 @@ export default function PainelCatalogoItensErp({ empresaAtivaId = "todas", exibi
   const [busca, setBusca] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<"todos" | TipoItemCatalogo>("todos");
   const [filtroStatus, setFiltroStatus] = useState<"todos" | StatusItemCatalogo>("todos");
+  const [filtroFiscal, setFiltroFiscal] = useState<FiltroFiscalCatalogo>("todos");
+  const [filtroEstoque, setFiltroEstoque] = useState<FiltroEstoqueCatalogo>("todos");
   const [modal, setModal] = useState<ModalCatalogo | null>(null);
   const [formDraft, setFormDraft] = useState<DadosItemCatalogo | null>(null);
   const [formOriginal, setFormOriginal] = useState("");
@@ -211,20 +220,48 @@ export default function PainelCatalogoItensErp({ empresaAtivaId = "todas", exibi
     };
   }, [aliasEmpresa, tentativa]);
 
-  const itensFiltrados = useMemo(() => {
-    const termo = busca.trim().toLocaleLowerCase("pt-BR");
-    return itens.filter((item) => {
-      if (filtroTipo !== "todos" && item.tipo !== filtroTipo) return false;
-      if (filtroStatus !== "todos" && item.status !== filtroStatus) return false;
-      if (!termo) return true;
-      return [item.sku, item.nome, item.marca].some((campo) => campo.toLocaleLowerCase("pt-BR").includes(termo));
-    });
-  }, [busca, filtroStatus, filtroTipo, itens]);
+  const itensFiltrados = useMemo(
+    () => filtrarItensCatalogoErp(itens, busca, filtroTipo, filtroStatus, filtroFiscal, filtroEstoque),
+    [busca, filtroEstoque, filtroFiscal, filtroStatus, filtroTipo, itens],
+  );
+
+  const metricas = useMemo(() => {
+    let ativos = 0;
+    let comPendencias = 0;
+    let estoqueCritico = 0;
+    for (const item of itens) {
+      if (item.status === "ativo") ativos++;
+      if (item.pendenciasFiscais.length > 0) comPendencias++;
+      if (item.tipo !== "servico" && item.estoqueAtual <= item.estoqueMinimo) estoqueCritico++;
+    }
+    return {
+      total: itens.length,
+      ativos,
+      comPendencias,
+      estoqueCritico,
+    };
+  }, [itens]);
 
   const podeEditar = contexto?.podeEditar === true;
   const formularioSujo = Boolean(formDraft && JSON.stringify(formDraft) !== formOriginal);
 
   const notificar = (mensagem: string) => exibirToast?.(mensagem);
+
+  const exportarCsv = () => {
+    if (itensFiltrados.length === 0) {
+      notificar("Nenhum item para exportar com os filtros atuais.");
+      return;
+    }
+    const csvContent = gerarCsvCatalogoErp(itensFiltrados);
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `catalogo_erp_${aliasEmpresa || "empresa"}_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    notificar(`Exportação concluída: ${itensFiltrados.length} item(ns) em CSV.`);
+  };
 
   const abrirNovo = () => {
     if (!podeEditar) return;
@@ -1209,6 +1246,35 @@ export default function PainelCatalogoItensErp({ empresaAtivaId = "todas", exibi
         operacional, regime, operação e provedor; os estados abaixo não significam autorização.
       </div>
 
+      {!erro && !carregando ? (
+        <section className="catalogo-erp__metricas" aria-label="Resumo operacional do catálogo">
+          <div className="catalogo-erp__metrica-card">
+            <span className="catalogo-erp__metrica-valor">{metricas.total}</span>
+            <span className="catalogo-erp__metrica-rotulo">Itens cadastrados</span>
+          </div>
+          <div className="catalogo-erp__metrica-card">
+            <span className="catalogo-erp__metrica-valor catalogo-erp__metrica-valor--sucesso">{metricas.ativos}</span>
+            <span className="catalogo-erp__metrica-rotulo">Itens ativos</span>
+          </div>
+          <div className="catalogo-erp__metrica-card">
+            <span
+              className={`catalogo-erp__metrica-valor ${metricas.comPendencias > 0 ? "catalogo-erp__metrica-valor--alerta" : ""}`}
+            >
+              {metricas.comPendencias}
+            </span>
+            <span className="catalogo-erp__metrica-rotulo">Com pendências fiscais</span>
+          </div>
+          <div className="catalogo-erp__metrica-card">
+            <span
+              className={`catalogo-erp__metrica-valor ${metricas.estoqueCritico > 0 ? "catalogo-erp__metrica-valor--aviso" : ""}`}
+            >
+              {metricas.estoqueCritico}
+            </span>
+            <span className="catalogo-erp__metrica-rotulo">Estoque baixo ou zerado</span>
+          </div>
+        </section>
+      ) : null}
+
       {erro ? (
         <div className="catalogo-erp__error" role="alert">
           <h3>Não foi possível carregar o catálogo</h3>
@@ -1255,6 +1321,37 @@ export default function PainelCatalogoItensErp({ empresaAtivaId = "todas", exibi
               <option value="ativo">Ativos</option>
               <option value="inativo">Inativos</option>
             </select>
+            <select
+              aria-label="Filtrar por status fiscal"
+              value={filtroFiscal}
+              onChange={(evento) => setFiltroFiscal(evento.target.value as FiltroFiscalCatalogo)}
+            >
+              <option value="todos">Fiscal: todos</option>
+              <option value="com_pendencias">Com pendências fiscais</option>
+              <option value="sem_pendencias">Sem pendências</option>
+              <option value="revisado">Revisado pelo contador</option>
+              <option value="pendente_revisao">Aguardando revisão</option>
+            </select>
+            <select
+              aria-label="Filtrar por situação de estoque"
+              value={filtroEstoque}
+              onChange={(evento) => setFiltroEstoque(evento.target.value as FiltroEstoqueCatalogo)}
+            >
+              <option value="todos">Estoque: todos</option>
+              <option value="zerado">Estoque zerado</option>
+              <option value="baixo">Abaixo do mínimo</option>
+              <option value="disponivel">Estoque normal</option>
+              <option value="negativo">Saldo negativo</option>
+            </select>
+            <button
+              type="button"
+              className="catalogo-erp__button-quiet"
+              onClick={exportarCsv}
+              disabled={carregando || itensFiltrados.length === 0}
+              title="Exportar itens visíveis em CSV"
+            >
+              <Download size={15} /> Exportar CSV
+            </button>
             <button
               type="button"
               className="catalogo-erp__button-quiet"
