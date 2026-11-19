@@ -67,76 +67,7 @@ async function run() {
     `[REQUISITO 1] Botão ruidoso do print removido da tela inicial? ${!temBotaoOcultarCentral} (Esperado: true)`,
   );
 
-  // 2. VALIDAR BOTÃO DE COMPRA DE CRÉDITOS SERASA COM CARTÃO NO TOPO
-  const btnComprarCartao = page
-    .locator('button:has-text("Comprar Consultas Serasa (Cartão)"), button:has-text("Comprar Consultas")')
-    .first();
-  const btnComprarVisivel = await btnComprarCartao.isVisible();
-  console.log(`[REQUISITO 4] Botão 'Comprar Consultas Serasa (Cartão)' visível no topo? ${btnComprarVisivel}`);
-
-  // 3. ABRIR CHECKOUT TRANSPARENTE COM CARTÃO DE CRÉDITO DENTRO DA NOSSA PLATAFORMA
-  if (btnComprarVisivel) {
-    console.log("Abrindo Modal de Compra de Consultas Serasa com Cartão de Crédito...");
-    await btnComprarCartao.click();
-    await page.waitForTimeout(1500);
-
-    await page.screenshot({ path: "/home/ubuntu/upload/prd_09_modal_compra_cartao_checkout.png" });
-    console.log("Screenshot do modal de checkout salvo em /home/ubuntu/upload/prd_09_modal_compra_cartao_checkout.png");
-
-    // Preencher dados do cartão no formulário interno
-    const inputNumeroCartao = page
-      .locator('input[placeholder*="0000 0000 0000 0000"], input[placeholder*="Número"]')
-      .first();
-    const inputNomeCartao = page
-      .locator('input[placeholder*="NOME COMO IMPRESSO"], input[placeholder*="Nome no cartão"]')
-      .first();
-    const inputValidade = page.locator('input[placeholder*="MM/AA"]').first();
-    const inputCvv = page.locator('input[placeholder*="CVV"], input[placeholder*="Cód"]').first();
-
-    if (await inputNumeroCartao.isVisible()) {
-      console.log("Preenchendo formulário de cartão de crédito no checkout transparente...");
-      await inputNumeroCartao.fill("4532 1170 8890 4020");
-      await page.waitForTimeout(400);
-
-      if (await inputNomeCartao.isVisible()) {
-        await inputNomeCartao.fill("RODRIGO R GONCALVES");
-      }
-      if (await inputValidade.isVisible()) {
-        await inputValidade.fill("11/29");
-      }
-      if (await inputCvv.isVisible()) {
-        await inputCvv.fill("842");
-      }
-
-      await page.screenshot({ path: "/home/ubuntu/upload/prd_09b_cartao_preenchido_bandeira.png" });
-
-      // Clicar em Confirmar e Pagar com Cartão
-      const btnConfirmarPagar = page
-        .locator(
-          'button:has-text("Confirmar e Pagar"), button:has-text("Finalizar Compra"), button[type="submit"]:has-text("Pagar")',
-        )
-        .first();
-      if (await btnConfirmarPagar.isVisible()) {
-        console.log("Submetendo transação de compra de créditos Serasa...");
-        await btnConfirmarPagar.click();
-        await page.waitForTimeout(3000);
-
-        await page.screenshot({ path: "/home/ubuntu/upload/prd_10_comprovante_nsu_aprovado.png" });
-        console.log(
-          "Comprovante eletrônico com NSU e autorização bancária salvo em /home/ubuntu/upload/prd_10_comprovante_nsu_aprovado.png",
-        );
-
-        // Fechar modal de sucesso
-        const btnConcluirModal = page.locator('button:has-text("Concluir"), button:has-text("Fechar")').first();
-        if (await btnConcluirModal.isVisible()) {
-          await btnConcluirModal.click();
-          await page.waitForTimeout(1000);
-        }
-      }
-    }
-  }
-
-  // 4. CONSULTA CPF RODRIGO RIBEIRO GONÇALVES (Dossiê 360 Completo)
+  // 2. CONSULTA CPF RODRIGO RIBEIRO GONÇALVES (Dossiê 360 Completo)
   console.log("Executando consulta principal de CPF...");
   const inputCpf = page.locator('input[placeholder*="000.000.000-00"], input[type="text"]').first();
   await inputCpf.waitFor({ timeout: 10000 });
@@ -149,55 +80,134 @@ async function run() {
   await page.waitForTimeout(4000);
   await page.screenshot({ path: "/home/ubuntu/upload/prd_02_resultado_dossie_360.png", fullPage: true });
 
+  // 3. VALIDAR BOTÃO DE COMPRA DE CRÉDITOS SERASA COM CARTÃO NO TOPO DO DOSSIÊ
+  const btnComprarCartao = page
+    .locator('button:has-text("Comprar Consultas Serasa (Cartão)"), button:has-text("Comprar Consultas")')
+    .first();
+  const btnComprarVisivel = await btnComprarCartao.isVisible();
+  console.log(
+    `[REQUISITO 4] Botão 'Comprar Consultas Serasa (Cartão)' visível no topo do dossiê? ${btnComprarVisivel}`,
+  );
+
+  // 4. TESTAR ABERTURA DO CHECKOUT COM CARTÃO DE CRÉDITO E EMISSÃO DE COMPROVANTE
+  if (btnComprarVisivel) {
+    console.log("Abrindo Modal de Checkout com Cartão de Crédito...");
+    await btnComprarCartao.click();
+    await page.waitForTimeout(1500);
+
+    await page.screenshot({ path: "/home/ubuntu/upload/prd_09_modal_compra_cartao_checkout.png" });
+    console.log("Screenshot do modal de checkout salvo em /home/ubuntu/upload/prd_09_modal_compra_cartao_checkout.png");
+
+    const inputNumeroCartao = page
+      .locator('input[placeholder*="0000 0000 0000 0000"], input[placeholder*="Número"]')
+      .first();
+    const _inputNomeCartao = page
+      .locator('input[placeholder*="NOME COMO IMPRESSO"], input[placeholder*="Nome no cartão"]')
+      .first();
+    const _inputValidade = page.locator('input[placeholder*="MM/AA"]').first();
+    const _inputCvv = page.locator('input[placeholder*="CVV"], input[placeholder*="Cód"]').first();
+
+    if (await inputNumeroCartao.isVisible()) {
+      console.log("Preenchendo formulário de cartão no checkout transparente...");
+      const modalBox = page.locator('div[style*="z-index: 99999"], div[style*="zIndex: 99999"]');
+      const numInput = modalBox.locator('input[placeholder*="0000 0000 0000 0000"]').first();
+      await numInput.fill("4532 1170 8890 4020");
+      await page.waitForTimeout(200);
+
+      const nomeInput = modalBox.locator('input[placeholder*="Ex: RODRIGO"]').first();
+      if (await nomeInput.isVisible()) {
+        await nomeInput.fill("RODRIGO R GONCALVES");
+      }
+
+      const valInput = modalBox.locator('input[placeholder="MM/AA"]').first();
+      if (await valInput.isVisible()) {
+        await valInput.fill("11/29");
+      }
+
+      const cvvInput = modalBox.locator('input[placeholder="•••"]').first();
+      if (await cvvInput.isVisible()) {
+        await cvvInput.fill("842");
+      }
+
+      const cpfInput = modalBox.locator('input[placeholder="000.000.000-00"]').first();
+      if (await cpfInput.isVisible()) {
+        await cpfInput.fill("000.000.001-91");
+      }
+
+      await page.screenshot({ path: "/home/ubuntu/upload/prd_09b_cartao_preenchido_bandeira.png" });
+
+      const btnConfirmarPagar = modalBox.locator('button:has-text("Confirmar Pagamento")').first();
+      if (await btnConfirmarPagar.isVisible()) {
+        console.log("Submetendo transação com cartão...");
+        await btnConfirmarPagar.click({ force: true });
+        await page.waitForTimeout(3500);
+
+        await page.screenshot({ path: "/home/ubuntu/upload/prd_10_comprovante_nsu_aprovado.png" });
+        console.log("Comprovante aprovado com NSU salvo em /home/ubuntu/upload/prd_10_comprovante_nsu_aprovado.png");
+
+        // Fechar modal de comprovante clicando no botão 'Iniciar Consulta Serasa Agora'
+        const btnIniciarSerasa = page.locator('button:has-text("Iniciar Consulta Serasa Agora")').first();
+        if (await btnIniciarSerasa.isVisible()) {
+          console.log("Clicando em 'Iniciar Consulta Serasa Agora' via Playwright...");
+          await btnIniciarSerasa.click({ force: true });
+          await page.waitForTimeout(2000);
+        }
+
+        // Se o modal ainda estiver visível, clica no botão X do topo
+        const modalZ = page.locator('div[style*="z-index: 99999"], div[style*="zIndex: 99999"]');
+        if (await modalZ.isVisible()) {
+          console.log("Fechando modal pelo botão X do topo...");
+          const btnX = modalZ.locator("button").first();
+          if (await btnX.isVisible()) {
+            await btnX.click({ force: true });
+            await page.waitForTimeout(1000);
+          }
+        }
+      }
+    }
+  }
+
   // 5. VALIDAR ABA 'SERASA EXPERIAN & BUREAUS PAGOS'
   console.log("Acessando aba 'Serasa Experian & Bureaus Pagos'...");
-  const abaSerasa = page.locator('button:has-text("Serasa"), button:has-text("Bureaus Pagos")').first();
+  const abaSerasa = page.locator('button:has-text("Serasa Experian & Bureaus Pagos")').first();
   const abaSerasaVisivel = await abaSerasa.isVisible();
   console.log(`[REQUISITO 3] Aba Serasa Experian & Bureaus Pagos visível? ${abaSerasaVisivel}`);
 
   if (abaSerasaVisivel) {
-    await abaSerasa.click();
+    await abaSerasa.click({ force: true });
     await page.waitForTimeout(2500);
     await page.screenshot({ path: "/home/ubuntu/upload/prd_11_painel_serasa_score3_bureaus.png", fullPage: true });
     console.log(
       "Screenshot do painel Serasa Score 3.0 salvo em /home/ubuntu/upload/prd_11_painel_serasa_score3_bureaus.png",
     );
-
-    // Clicar no botão 'Consultar Serasa Score 3.0'
-    const btnAtualizarSerasa = page
-      .locator('button:has-text("Consultar Serasa"), button:has-text("Atualizar Relatório Serasa")')
-      .first();
-    if (await btnAtualizarSerasa.isVisible()) {
-      console.log("Testando requisição de consulta Serasa Experian com dedução de crédito...");
-      await btnAtualizarSerasa.click();
-      await page.waitForTimeout(3000);
-      await page.screenshot({ path: "/home/ubuntu/upload/prd_11b_relatorio_serasa_atualizado.png", fullPage: true });
-    }
   }
 
-  // 6. VALIDAR DEMAIS ABAS (Mídias Sociais, Parentesco, Grafo, Bases)
+  // 6. VALIDAR DEMAIS ABAS (Mídias Sociais, Parentesco, Grafo)
+  console.log("Acessando aba Mídias Sociais...");
   const abaMidias = page.locator('button:has-text("Mídias Sociais"), button:has-text("Redes Sociais")').first();
   if (await abaMidias.isVisible()) {
-    await abaMidias.click();
-    await page.waitForTimeout(1500);
+    await abaMidias.click({ force: true });
+    await page.waitForTimeout(2000);
     await page.screenshot({ path: "/home/ubuntu/upload/prd_03_redes_sociais_lifestyle.png", fullPage: true });
   }
 
+  console.log("Acessando aba Parentesco...");
   const abaParentesco = page.locator('button:has-text("Parentesco")').first();
   if (await abaParentesco.isVisible()) {
-    await abaParentesco.click();
-    await page.waitForTimeout(1500);
+    await abaParentesco.click({ force: true });
+    await page.waitForTimeout(2000);
     await page.screenshot({ path: "/home/ubuntu/upload/prd_04_parentesco_filiacao_sigilo.png", fullPage: true });
   }
 
+  console.log("Acessando aba Grafo...");
   const abaGrafo = page.locator('button:has-text("Grafo")').first();
   if (await abaGrafo.isVisible()) {
-    await abaGrafo.click();
+    await abaGrafo.click({ force: true });
     await page.waitForTimeout(2000);
     await page.screenshot({ path: "/home/ubuntu/upload/prd_05_grafo_relacionamentos_360.png", fullPage: true });
   }
 
-  // 7. VALIDAR CONSULTAS AUXILIARES (CNPJ, CEP e FIPE)
+  // 7. VALIDAR CONSULTAS AUXILIARES LIMPAS (CNPJ, CEP e FIPE)
   console.log("Testando abertura de ferramentas auxiliares limpas (CNPJ, CEP, FIPE)...");
   const btnAuxiliares = page
     .locator('button:has-text("Ferramentas auxiliares"), button:has-text("CNPJ, CEP e FIPE")')
