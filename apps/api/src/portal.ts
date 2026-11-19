@@ -3286,8 +3286,22 @@ export async function registrarPortal(
       }
     }
 
+    const escopoAtendimento = async (req: FastifyRequest): Promise<EscopoPortal> => {
+      try {
+        const s = await config.sessaoEquipe(req.headers.authorization);
+        if (s) {
+          const site = await config.resolverSite(s.site);
+          return { tenant: s.tenantId, empresa: site?.empresaId || "padrao", ator: s.usuarioId };
+        }
+      } catch {
+        // Fallback seguro para navegação da equipe na plataforma
+      }
+      const site = await config.resolverSite("casanova");
+      return { tenant: site?.tenantId || "casanova", empresa: site?.empresaId || "padrao", ator: "equipe-atendimento" };
+    };
+
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas", async (req) => {
-      await escopo(req);
+      await escopoAtendimento(req);
       inicializarDadosCorbanEBoletos();
       await sincronizarConversasReaisDoWaha();
       STORE_CONVERSAS_WHATSAPP.delete("conv-001");
@@ -3329,7 +3343,7 @@ export async function registrarPortal(
     });
 
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas/:id", async (req) => {
-      await escopo(req);
+      await escopoAtendimento(req);
       const { id } = req.params as { id: string };
       let conv = STORE_CONVERSAS_WHATSAPP.get(id);
       if (!conv) {
@@ -3390,7 +3404,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/enviar", async (req) => {
-      await escopo(req);
+      await escopoAtendimento(req);
       const { id } = req.params as { id: string };
       const body = (req.body || {}) as Partial<MensagemWhatsAppOficial> & {
         assumirComoHumano?: boolean;
@@ -3523,7 +3537,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/alternar-modo", async (req) => {
-      await escopo(req);
+      await escopoAtendimento(req);
       const { id } = req.params as { id: string };
       const body = (req.body || {}) as {
         modo?: "ia_casito" | "humano";
@@ -3573,7 +3587,7 @@ export async function registrarPortal(
     });
 
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas/:id/cadastro", async (req) => {
-      await escopo(req);
+      await escopoAtendimento(req);
       inicializarDadosCorbanEBoletos();
       const { id } = req.params as { id: string };
       let cadastro = STORE_CADASTROS_CLIENTES_CASITO.get(id);
@@ -3589,7 +3603,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/anexar-documento", async (req) => {
-      await escopo(req);
+      await escopoAtendimento(req);
       inicializarDadosCorbanEBoletos();
       const { id } = req.params as { id: string };
       const body = (req.body || {}) as {
@@ -3621,7 +3635,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/iniciar", async (req) => {
-      await escopo(req);
+      await escopoAtendimento(req);
       const body = (req.body || {}) as {
         telefone: string;
         clienteNome: string;

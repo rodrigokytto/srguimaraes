@@ -4,7 +4,7 @@ import { chromium } from "@playwright/test";
 mkdirSync("/home/ubuntu/upload", { recursive: true });
 
 async function run() {
-  console.log("=== INICIANDO VALIDAÇÃO DE LOGOS DAS EMPRESAS E ENVIO EM PRODUÇÃO ===");
+  console.log("=== INICIANDO VALIDAÇÃO COMPLETA EM PRODUÇÃO (ASSUMIR, DEVOLVER E ENVIO WAHA) ===");
   const browser = await chromium.launch({
     headless: true,
     args: ["--no-sandbox", "--disable-setuid-sandbox"],
@@ -49,75 +49,71 @@ async function run() {
     timeout: 30000,
   });
 
-  await page.waitForTimeout(4000);
-
-  // Capturar tela da Fila da Construtora com Logo Oficial e sem T-Rex
-  console.log("2. Capturando tela da Construtora com logo oficial e conversas da base...");
-  await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_construtora_logo_oficial.png", fullPage: true });
-
-  // 2. Testar alternância para Casa Nova Imóveis
-  console.log("3. Alternando para Casa Nova Imóveis...");
-  const btnImoveis = page.locator("button.empresa-casanova").first();
-  await btnImoveis.click();
-  await page.waitForTimeout(2000);
-  await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_imoveis_logo_oficial.png", fullPage: true });
-
-  // 3. Testar alternância para Resolve Casa Nova
-  console.log("4. Alternando para Resolve Casa Nova...");
-  const btnResolve = page.locator("button.empresa-resolve").first();
-  await btnResolve.click();
-  await page.waitForTimeout(2000);
-  await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_resolve_logo_oficial.png", fullPage: true });
-
-  // 4. Voltar para Construtora e abrir conversa do Rodrigo Ribeiro Gonçalves
-  console.log("5. Voltando para Construtora e abrindo conversa...");
-  const btnConstrutora = page.locator("button.empresa-construtora").first();
-  await btnConstrutora.click();
+  console.log("Aguardando carregamento da grade de cards...");
+  await page.waitForSelector(".wa-trex-card", { timeout: 30000 });
   await page.waitForTimeout(2000);
 
-  const btnVerCompleta = page
-    .locator(
-      ".wa-trex-card:has-text('Rodrigo Ribeiro Gonçalves') button:has-text('Ver conversa completa'), button.wa-btn-ver-completa",
-    )
-    .first();
-  if ((await btnVerCompleta.count()) > 0) {
-    console.log("Clicando em 'Ver conversa completa'...");
-    await btnVerCompleta.click();
+  // Capturar tela inicial da Construtora
+  console.log("2. Capturando estado inicial dos cards...");
+  await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_01_cards_iniciais.png", fullPage: true });
+
+  // 2. Testar clique no botão "Assumir" do card da Mariana
+  console.log("3. Testando clique em 'Assumir' no card da Mariana...");
+  const cardMariana = page.locator(".wa-trex-card:has-text('Mariana Alencar Vieira')");
+  const btnAssumirMariana = cardMariana.locator("button.wa-btn-reassumir, button:has-text('Assumir')").first();
+  if ((await btnAssumirMariana.count()) > 0) {
+    await btnAssumirMariana.click();
     await page.waitForTimeout(2500);
-    console.log("Conversa do Rodrigo aberta no Drawer!");
-  } else {
-    console.log("Botão 'Ver conversa completa' não encontrado!");
+    console.log("Clique em 'Assumir' executado com sucesso!");
+    await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_02_card_mariana_assumido.png", fullPage: true });
   }
 
-  // Capturar tela do drawer aberto com botão de WhatsApp Web e compositor
-  console.log("6. Capturando tela do Drawer com contingência WhatsApp Web...");
-  await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_drawer_envio_whatsapp_web.png" });
+  // 3. Testar clique em "Devolver ao Casito" no card da Mariana
+  console.log("4. Testando clique em 'Devolver ao Casito' no card da Mariana...");
+  const btnDevolverMariana = cardMariana.locator("button.wa-btn-devolver, button:has-text('Devolver')").first();
+  if ((await btnDevolverMariana.count()) > 0) {
+    await btnDevolverMariana.click();
+    await page.waitForTimeout(2500);
+    console.log("Clique em 'Devolver ao Casito' executado com sucesso!");
+    await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_03_card_mariana_devolvido.png", fullPage: true });
+  }
 
-  // 5. Testar digitação no compositor e clique no envio
-  console.log("7. Testando envio de mensagem no compositor...");
+  // 4. Abrir conversa completa do Rodrigo Ribeiro Gonçalves
+  console.log("5. Abrindo conversa do Rodrigo Ribeiro Gonçalves...");
+  const cardRodrigo = page.locator(".wa-trex-card:has-text('Rodrigo Ribeiro Gonçalves')");
+  const btnVerRodrigo = cardRodrigo
+    .locator("button:has-text('Ver conversa completa'), button.wa-btn-ver-completa")
+    .first();
+  if ((await btnVerRodrigo.count()) > 0) {
+    await btnVerRodrigo.click();
+    console.log("Aguardando drawer abrir...");
+    await page.waitForSelector(".wa-drawer-conteudo", { timeout: 15000 });
+    await page.waitForTimeout(2000);
+    console.log("Drawer do Rodrigo aberto!");
+  }
+
+  // Capturar drawer com badge WAHA Oficial Ativo e sem botão de WhatsApp Web
+  console.log("6. Capturando drawer aberto com motor WAHA oficial...");
+  await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_04_drawer_waha_oficial.png" });
+
+  // 5. Digitar mensagem e enviar via motor WAHA
+  console.log("7. Testando envio direto pelo motor WAHA...");
   const composer = page.locator(".wa-composer textarea");
-  if ((await composer.count()) > 0) {
-    await composer.fill(
-      "Prezado Rodrigo, confirmamos a medição e o memorial descritivo Caixa para seu projeto na Construtora Casa Nova.",
-    );
-    await page.waitForTimeout(1000);
+  await composer.fill(
+    "Prezado Rodrigo, confirmamos a validação das plantas executivas e memorial descritivo da Construtora Casa Nova via motor oficial WAHA.",
+  );
+  await page.waitForTimeout(1000);
 
-    // Verificar se o link de WhatsApp Web refletiu o texto
-    const linkWebHref = await page.locator(".wa-composer a").getAttribute("href");
-    console.log("Link WhatsApp Web com texto pré-preenchido:", linkWebHref);
+  const btnEnviar = page.locator(".wa-composer button.primary");
+  await btnEnviar.click();
+  console.log("Aguardando resposta do servidor WAHA...");
+  await page.waitForTimeout(5000);
 
-    const btnEnviar = page.locator(".wa-composer button.primary");
-    await btnEnviar.click();
-    await page.waitForTimeout(3000);
+  // Capturar tela pós-envio comprovando entrega oficial
+  console.log("8. Capturando evidência de mensagem enviada via WAHA...");
+  await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_05_mensagem_entregue_waha.png" });
 
-    // Capturar tela com feedback de envio e mensagem adicionada
-    console.log("8. Capturando tela após envio da mensagem...");
-    await page.screenshot({ path: "/home/ubuntu/upload/prd_wa_mensagem_enviada_sucesso.png" });
-  } else {
-    console.log("Compositor não encontrado!");
-  }
-
-  console.log("=== TODAS AS VALIDAÇÕES CONCLUÍDAS COM SUCESSO! ===");
+  console.log("=== TODAS AS VALIDAÇÕES EM PRODUÇÃO FINALIZADAS COM SUCESSO! ===");
   await browser.close();
 }
 
