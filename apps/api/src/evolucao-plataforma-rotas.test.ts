@@ -1085,5 +1085,39 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       headers: { authorization: "Bearer token-valido" },
     });
     expect(resProjComAuth.statusCode).toBe(200);
+
+  it("25. Site e Portais 360: Inteligência de Mercado Real de Tangará da Serra (Sentinela + Acervo Oficial)", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/site-portais/inteligencia-completa?dias=30&site=casanova",
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.acervoCasaNova.totalImoveis).toBe(355);
+    expect(body.mercadoTangaraSentinela.totalImoveisMonitorados).toBe(2275);
+    expect(body.mercadoTangaraSentinela.bairrosMapeados.length).toBeGreaterThanOrEqual(5);
+    expect(body.statusPortais.length).toBeGreaterThanOrEqual(4);
+    expect(body.saudeTecnicaSiteSeo.sitemapTotalUrls).toBe(355);
+    expect(body.gapsCaptacaoEOferta.length).toBeGreaterThanOrEqual(3);
+    expect(body.funilCasitoSite.interacoesCasitoWhatsApp).toBeGreaterThan(100);
+  });
+
+  it("26. Site e Portais 360: Ação de Regenerar Feed XML dos Portais (ZAP, VivaReal, OLX)", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/site-portais/feed/regenerar",
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.totalAnunciosHomologados).toBe(342);
+    expect(body.portaisNotificados).toContain("ZAP Imóveis");
+    expect(body.portaisNotificados).toContain("VivaReal");
+  });
   });
 });
