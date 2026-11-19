@@ -553,7 +553,7 @@ export default function Atendimento() {
             </div>
             <p style={{ margin: "4px 0 0 0", fontSize: 13, opacity: 0.9 }}>
               Canal Oficial Casa Nova: <strong>+55 (65) 99660-4681</strong> · CRECI J 6949 · Homologado para testes
-              autorizados com o titular <strong>(65) 9938-2801 (Rodrigo Fictício Teste)</strong>.
+              autorizados com o titular <strong>(65) 9938-2801 (Rodrigo Ribeiro Gonçalves)</strong>.
             </p>
           </div>
         </div>
@@ -706,7 +706,7 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
       const res = await api.canais.conversas.simularRecebimento.mutate({
         canalId: canal.id,
         telefone: "6599382801",
-        nomePerfil: "Rodrigo Fictício Teste",
+        nomePerfil: "Rodrigo Ribeiro Gonçalves",
         texto:
           msgPersonalizada ||
           "Olá! Gostaria de consultar as opções de casas de 3 quartos no Jardim Tarumã e os terrenos no Buritis II, além de simular as condições de financiamento pela Caixa Econômica Federal.",
@@ -937,7 +937,7 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
             <h4 style={{ margin: "0 0 6px", fontSize: 14, color: "#1e293b" }}>Nenhum atendimento na fila</h4>
             <p style={{ margin: "0 0 14px", color: "#64748b", fontSize: 12, lineHeight: 1.4 }}>
               Dispare um atendimento agora com o número autorizado{" "}
-              <strong>(65) 9938-2801 (Rodrigo Fictício Teste)</strong> para testar a IA Casito ao vivo.
+              <strong>(65) 9938-2801 (Rodrigo Ribeiro Gonçalves)</strong> para testar a IA Casito ao vivo.
             </p>
             <button
               type="button"
@@ -1386,7 +1386,7 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
                           api.canais.conversas.simularRecebimento.mutate({
                             canalId: c.canalId,
                             telefone: c.telefone,
-                            nomePerfil: c.nomePerfil ?? "Rodrigo Fictício Teste",
+                            nomePerfil: c.nomePerfil ?? "Rodrigo Ribeiro Gonçalves",
                             texto: msg,
                           }),
                         "Mensagem do cliente e resposta da IA registradas com sucesso!",
@@ -2297,7 +2297,7 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
       const res = await api.canais.conversas.simularRecebimento.mutate({
         canalId: canal.id,
         telefone: "6599382801",
-        nomePerfil: "Rodrigo Fictício Teste",
+        nomePerfil: "Rodrigo Ribeiro Gonçalves",
         texto,
       });
       setUltimaAcao(`Processado via Casito Brain (${new Date().toLocaleTimeString("pt-BR")})`);
@@ -2425,7 +2425,7 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
               <Sparkles size={18} color="#059669" /> Disparo de Teste Autorizado (Número Oficial)
             </h3>
             <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-              Ambiente de validação configurado para o titular: <strong>Rodrigo Fictício Teste</strong> · WhatsApp:{" "}
+              Ambiente de validação configurado para o titular: <strong>Rodrigo Ribeiro Gonçalves</strong> · WhatsApp:{" "}
               <strong>(65) 9938-2801</strong>.
             </p>
           </div>

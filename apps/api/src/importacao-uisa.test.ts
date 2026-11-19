@@ -24,10 +24,10 @@ const valores = [
   "mato grosso",
   "RG fictício",
   "1",
-  "Empresa fictícia",
+  "uisa Gestão de Terceiros",
 ];
 
-describe("migração operacional Empresa Fictícia", () => {
+describe("migração operacional uisa", () => {
   it("preserva o ID, o documento válido e a data sem inventar consentimento ou papel comercial", () => {
     expect(cpfValido(valores[2]!)).toBe(true);
     const r = prepararColaboradorUisa({ colunas, valores, empresaId });

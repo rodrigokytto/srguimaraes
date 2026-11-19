@@ -88,7 +88,7 @@ describe("Portal: identidade, isolamento e financeiro", () => {
   });
   it("recusa produção sem persistência", async () => {
     const s = new ServicoPortal(new RegistrosMemoria(), true);
-    await expect(s.convidar(escopo, { nome: "Fictício", login: "teste", papel: "comprador" })).rejects.toThrow(
+    await expect(s.convidar(escopo, { nome: "Convidado Teste", login: "teste", papel: "comprador" })).rejects.toThrow(
       /persist/i,
     );
   });

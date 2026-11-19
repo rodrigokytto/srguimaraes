@@ -184,7 +184,7 @@ export const PainelDiariosOficiaisEPatrimonioNacional: React.FC<PainelDiariosOfi
       municipioAtendimento: "Tangará da Serra/MT",
       pisPasepNumero: "128.49120.88-4",
       tempoContribuicaoEstavelAnos: 22,
-      situacaoRaisESocial: "Vínculo Executivo CLT Empresa Fictícia ativo sem interrupções",
+      situacaoRaisESocial: "Vínculo Executivo CLT uisa ativo sem interrupções",
     },
   };
 

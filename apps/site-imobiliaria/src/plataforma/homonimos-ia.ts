@@ -132,7 +132,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
         cnpj: "03250771000183",
         cnpjFormatado: "03.250.771/0001-83",
         razaoSocial: "uisa Biorrefinaria Agroindustrial S.A.",
-        nomeFantasia: "Empresa Fictícia",
+        nomeFantasia: "uisa",
         cargo: "Executivo / Relações Institucionais",
         participacaoSocietariaPct: 0,
         situacaoCadastral: "ATIVA",
@@ -169,7 +169,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     ],
     scoreAssertividade: 99.8,
     motivoDiferenciacao:
-      "Titular canônico domiciliado em Tangará da Serra/MT, executivo da Empresa Fictícia e patrimônio imobiliário averbado no 1º Ofício RI.",
+      "Titular canônico domiciliado em Tangará da Serra/MT, executivo da uisa e patrimônio imobiliário averbado no 1º Ofício RI.",
     destaqueRegional: "⭐ Titular Canônico Tangará da Serra/MT (Convergência 100%)",
     analiseRiscoCompliance: {
       statusPep: "NÃO É PEP",
@@ -196,7 +196,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
       regimeBens: "Comunhão Parcial de Bens",
       pactoAntenupcial:
         "Pacto Antenupcial lavrado perante o Cartório do 2º Ofício de Notas de Tangará da Serra (Livro 3-D)",
-      conjugeNome: "Joise Fictícia Teste",
+      conjugeNome: "Joise Cristiane Angelotti",
       conjugeCpf: "000.000.003-53",
       exigenciaOutorgaArt1647: "Obrigatória a vênia conjugal para alienação, hipoteca ou alienação fiduciária",
       fundamentacaoLegal: "Art. 1.647, inciso I do Código Civil Brasileiro c/c Lei nº 6.015/1973",
@@ -205,7 +205,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
       conclusao: "HOMOLOGADO_100_SEGURANCA_TOTAL",
       tituloParecer: "PARECER PERICIAL DE AUDITORIA CADASTRAL E DILIGÊNCIA NOTARIAL 360°",
       resumoExecutivo:
-        "Titular plenamente qualificado com convergência unânime de 100%. Vínculos empresariais sólidos na cadeia sucroalcooleira e imobiliária (Empresa Fictícia e R. R. Gonçalves Participações), patrimônio desembaraçado no 1º Ofício RI e ausência total de apontamentos cíveis, fiscais, trabalhistas e ambientais.",
+        "Titular plenamente qualificado com convergência unânime de 100%. Vínculos empresariais sólidos na cadeia sucroalcooleira e imobiliária (uisa e R. R. Gonçalves Participações), patrimônio desembaraçado no 1º Ofício RI e ausência total de apontamentos cíveis, fiscais, trabalhistas e ambientais.",
       pontosFortes: [
         "Score Caixa 920 pontos (Faixa A) com capacidade de amortização SAC comprovada",
         "Propriedade imobiliária própria averbada no 1º Ofício RI (Matrícula 45.892 - Jardim Tarumã)",
@@ -803,7 +803,12 @@ export function analisarHomonimosEDiligenciaIa(
       opcoes:
         cnpjsUnicos.length > 0
           ? cnpjsUnicos
-          : ["Empresa Fictícia Biorrefinaria", "Produtor Rural Individual", "Clínica Médica", "Pessoa Física sem PJ"],
+          : [
+              "uisa Biorrefinaria Agroindustrial",
+              "Produtor Rural Individual",
+              "Clínica Médica",
+              "Pessoa Física sem PJ",
+            ],
     },
     {
       chave: "faixaEtaria",

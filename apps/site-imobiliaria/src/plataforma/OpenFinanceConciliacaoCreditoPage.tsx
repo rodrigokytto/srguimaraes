@@ -67,7 +67,7 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
   const [valorAluguel, setValorAluguel] = useState("5800");
   const [conciliando, setConciliando] = useState(false);
 
-  const [propNome, setPropNome] = useState("Rodrigo Fictício Teste");
+  const [propNome, setPropNome] = useState("Rodrigo Ribeiro Gonçalves");
   const [propCpf, setPropCpf] = useState("000.000.005-15");
   const [rendaBruta, setRendaBruta] = useState("24500");
   const [valorImovel, setValorImovel] = useState("780000");

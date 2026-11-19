@@ -57,7 +57,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
   const [imovelCodigo, setImovelCodigo] = useState("CN-TGA-101");
   const [enviandoLead, setEnviandoLead] = useState(false);
 
-  const [corretorPush, setCorretorPush] = useState("Rodrigo Fictício Teste (CRECI J 6949)");
+  const [corretorPush, setCorretorPush] = useState("Rodrigo Ribeiro Gonçalves (CRECI J 6949)");
   const [tituloPush, setTituloPush] = useState("📲 Alerta de Plantão: Proposta à Vista no Tarumã!");
   const [corpoPush, setCorpoPush] = useState(
     "Cliente confirmou intenção de compra de R$ 1.450.000,00. Abrir ficha no App do Corretor.",

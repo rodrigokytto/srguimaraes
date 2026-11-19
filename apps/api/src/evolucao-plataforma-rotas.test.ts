@@ -847,7 +847,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       method: "POST",
       url: "/api/atendimento/casito/conversar",
       payload: {
-        nomeCliente: "Lucas Fictício Teste",
+        nomeCliente: "Lucas Dias da Silva",
         telefoneCliente: "+5565999887766",
         mensagem: "Olá Casito! Tenho interesse no sobrado no Buritis",
       },

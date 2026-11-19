@@ -101,7 +101,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(extrairDataNascimento("28/11/1985")).toBe("28/11/1985");
   });
 
-  it("deve processar 'segue cpf - 00000000272' no contexto de locação e retornar pré-aprovação de Lucas Fictício Teste", async () => {
+  it("deve processar 'segue cpf - 00000000272' no contexto de locação e retornar pré-aprovação de Lucas Dias da Silva", async () => {
     const telefone = "+5565984443333";
 
     // Turno 1: Cliente pergunta sobre locação de casas de 3 quartos
@@ -375,7 +375,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("deve desambiguar homônimos e identificar vínculos CNPJ e certidões com motor de IA", () => {
-    const res = iaKyttoCasanova.desambiguarHomonimos("Rodrigo Fictício Teste", {
+    const res = iaKyttoCasanova.desambiguarHomonimos("Rodrigo Ribeiro Gonçalves", {
       cidade: "Tangará da Serra",
       // filiacaoMae declarada via fonte segura
     });
@@ -575,7 +575,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     const res = await iaKyttoCasanova.processarMensagem({
       telefoneCliente: "+5565992223344",
       mensagem: "quero alugar uma casa térrea no Jardim Tarumã de 3 quartos, segue meu cpf 00000000272",
-      nomeCliente: "Lucas Fictício Teste",
+      nomeCliente: "Lucas Dias da Silva",
     });
     expect(res.qualificacaoBant).toBeDefined();
     expect(res.qualificacaoBant?.scoreSdr).toBeGreaterThanOrEqual(75);

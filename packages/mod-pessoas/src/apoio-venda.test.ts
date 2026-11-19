@@ -168,7 +168,7 @@ describe("apoio à venda no Cliente 360", () => {
     const { m, tenant, caller, consultarCnpj } = montar();
     consultarCnpj.mockResolvedValueOnce({
       cnpj: "11222333000181",
-      razaoSocial: "EMPRESA FICTICIA LTDA",
+      razaoSocial: "AGROINDUSTRIAL TANGARA LTDA",
       nomeFantasia: null,
       situacao: "ATIVA",
       abertura: "2010-01-01",
@@ -181,12 +181,12 @@ describe("apoio à venda no Cliente 360", () => {
     } as never);
     const r = await m.servico.identificar(
       tenant,
-      { ...entrada, idExterno: "pj-1", nome: "Empresa Fictícia Ltda", documento: "11.222.333/0001-81" },
+      { ...entrada, idExterno: "pj-1", nome: "Agroindustrial Tangará Ltda", documento: "11.222.333/0001-81" },
       "teste",
     );
     const p = await caller().clientes.complementacao.perfil({ pessoaId: r.pessoaId });
     expect(consultarCnpj).toHaveBeenCalledWith("11222333000181");
-    expect(p.empresasPublicas[0]?.razaoSocial).toBe("EMPRESA FICTICIA LTDA");
+    expect(p.empresasPublicas[0]?.razaoSocial).toBe("AGROINDUSTRIAL TANGARA LTDA");
     expect(JSON.stringify(p.empresasPublicas)).not.toMatch(/socio|qsa/i);
   });
 

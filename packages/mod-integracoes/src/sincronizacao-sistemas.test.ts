@@ -119,7 +119,7 @@ describe("Serviço de Sincronização Interna por Eventos (Barramento de Eventos
       empresaId,
       {
         beneficiarioId: "ben-demo-099",
-        nome: "Rodrigo Fictício Teste",
+        nome: "Rodrigo Ribeiro Gonçalves",
         cpf: "000.000.001-91",
         cargo: "Especialista em Gestão e TI Agroindustrial",
         departamento: "diretoria",
@@ -149,7 +149,7 @@ describe("Serviço de Sincronização Interna por Eventos (Barramento de Eventos
       empresaId,
       {
         compradorId: "comp-tga-304",
-        nome: "Cauã Fictício Teste",
+        nome: "Cauã Gonçalves",
         cpf: "000.000.005-15",
         telefone: "(65) 9938-2801",
         empreendimentoNome: "Loteamento Jardim Tarumã",

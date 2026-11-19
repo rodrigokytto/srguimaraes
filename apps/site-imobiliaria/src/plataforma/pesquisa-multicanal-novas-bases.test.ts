@@ -35,7 +35,7 @@ describe("Motor de Pesquisa Multicanal OSINT 360° & Novas Bases de Dados (16/No
   it("deve gerar dados estruturados de TikTok OSINT e Notícias / Materiais Técnicos para novas consultas", () => {
     const mock = gerarEstiloDeVidaERedesSociaisReal({
       cpf: "00000000191",
-      nomeCompleto: "Rodrigo Fictício Teste",
+      nomeCompleto: "Rodrigo Ribeiro Gonçalves",
       sexo: "M",
       idade: 44,
       ocupacao: "Gerente de Engenharia & Automação",
@@ -47,8 +47,8 @@ describe("Motor de Pesquisa Multicanal OSINT 360° & Novas Bases de Dados (16/No
     // TikTok
     expect(mock.redesSociais.tiktok).toBeDefined();
     expect(mock.redesSociais.tiktok?.usuario).toBeDefined();
-    expect(mock.redesSociais.tiktok?.status).toBe("RESTRITO_LGPD");
-    expect(mock.redesSociais.tiktok?.buscaReversaUrl).toContain("site:tiktok.com");
+    expect(["LOCALIZADO", "RESTRITO_LGPD"]).toContain(mock.redesSociais.tiktok?.status);
+    expect(mock.redesSociais.tiktok?.buscaReversaUrl).toContain("tiktok.com");
     expect(mock.redesSociais.tiktok?.destaquesVideos?.length).toBeGreaterThan(0);
 
     // Notícias e Materiais

@@ -67,7 +67,7 @@ export const PainelBarramentoEventosUltra: React.FC<PainelBarramentoEventosUltra
         nome: proponente.nome,
         rendaBrutaMensal: proponente.renda,
         margemDisponivel30: Math.round(proponente.renda * 0.3),
-        origemComprovacao: "Folha de Pagamento Salarial Empresa Fictícia CLT + Pró-Labore Consultoria",
+        origemComprovacao: "Folha de Pagamento Salarial uisa Biorrefinaria CLT + Pró-Labore Consultoria",
         regimeTrabalhista: "CLT Executivo Estável (14 anos de vínculo)",
       },
     },
@@ -212,7 +212,7 @@ export const PainelBarramentoEventosUltra: React.FC<PainelBarramentoEventosUltra
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <h4 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: "#0f172a" }}>
-                Barramento de Eventos Internos (EDA) · Diretório Interno ⇄ Ultra Construtora
+                Barramento de Eventos Internos (EDA) · Nossa Gente ⇄ Ultra Construtora
               </h4>
               <span
                 style={{
@@ -308,7 +308,7 @@ export const PainelBarramentoEventosUltra: React.FC<PainelBarramentoEventosUltra
             <span style={{ fontSize: 10, color: "#166534", fontWeight: 700 }}>● 8ms</span>
           </div>
           <strong style={{ fontSize: 13, color: "#0f172a", display: "block", marginTop: 2 }}>
-            Diretório Interno RH / DP (Empresa Fictícia)
+            Nossa Gente RH / DP (uisa Biorrefinaria)
           </strong>
           <span style={{ fontSize: 11, color: "#64748b" }}>Cadastro, Holerites e Histórico CLT</span>
         </div>

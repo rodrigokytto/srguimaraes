@@ -54,7 +54,7 @@ export function prepararColaboradorUisa({ colunas, valores, empresaId }: LinhaUi
   const entrada = entradaRegistro.parse({
     empresaId,
     empresaTipo: "outra",
-    empresaNome: "Empresa Fictícia (Gestão de Terceiros)",
+    empresaNome: "uisa Biorrefinaria (Gestão de Terceiros)",
     sistema: "uisa_gt",
     idExterno: id,
     tipo: "PF",

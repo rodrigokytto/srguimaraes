@@ -4,7 +4,7 @@ import { iaKyttoCasanova } from "./ia-kytto-casanova.ts";
 describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visita no Jardim Tarumã", () => {
   it("deve conduzir a jornada completa com qualificação BANT de 0 a 100 pontos, simulação Caixa e agendamento", async () => {
     const telefone = "+5565992228899";
-    const nome = "Lucas Fictício Teste";
+    const nome = "Lucas Dias da Silva";
 
     // =========================================================================
     // TURNO 1: Apresentação da Demanda e Orçamento (Jardim Tarumã 3 Quartos)

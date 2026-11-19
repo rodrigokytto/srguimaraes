@@ -299,7 +299,7 @@ describe("Cliente 360: consentimento, LGPD e isolamento", () => {
 
   it("não lista a base quando a pesquisa não contém letras ou números reconhecidos", async () => {
     const { servico, cadastro } = montar();
-    const pessoa = await cadastro("imobiliaria", "busca-1", { nome: "Cliente Fictício" });
+    const pessoa = await cadastro("imobiliaria", "busca-1", { nome: "Cliente Validação" });
     expect((await servico.listar(T, undefined)).map((p) => p.id)).toContain(pessoa.pessoaId);
     expect(await servico.listar(T, "---")).toEqual([]);
     expect(await servico.listar(T, "山田")).toEqual([]);
