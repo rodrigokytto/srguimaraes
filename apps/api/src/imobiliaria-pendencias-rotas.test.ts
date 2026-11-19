@@ -290,6 +290,66 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(resDeletarCorretor.statusCode).toBe(200);
   });
 
+  it("deve operar o motor de busca de oportunidades com IA e captação de particulares (venda e locação)", async () => {
+    const app = Fastify();
+    await registrarRotasPendenciasImobiliaria(app);
+    await app.ready();
+
+    // 1. Listar oportunidades identificadas pela IA
+    const resLista = await app.inject({
+      method: "GET",
+      url: "/api/mercado/parcerias/oportunidades-ia",
+    });
+    expect(resLista.statusCode).toBe(200);
+    const bodyLista = JSON.parse(resLista.body);
+    expect(bodyLista.ok).toBe(true);
+    expect(bodyLista.oportunidades.length).toBeGreaterThanOrEqual(5);
+    expect(bodyLista.metricas.totalVenda).toBeGreaterThan(0);
+    expect(bodyLista.metricas.totalLocacao).toBeGreaterThan(0);
+    expect(bodyLista.metricas.desagioMedioPct).toBeGreaterThan(10);
+    expect(bodyLista.metricas.scoreMedioIa).toBeGreaterThan(80);
+
+    // 2. Analisar novo anúncio particular por texto livre ou URL
+    const resAnalise = await app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/oportunidades-ia/analisar-url",
+      payload: {
+        urlOuTexto: "Vendo casa térrea no Jardim Tarumã direto com proprietário urgente por R$ 690.000,00",
+        bairro: "Jardim Tarumã",
+      },
+    });
+    expect(resAnalise.statusCode).toBe(200);
+    const bodyAnalise = JSON.parse(resAnalise.body);
+    expect(bodyAnalise.ok).toBe(true);
+    expect(bodyAnalise.oportunidade.bairro).toBe("Jardim Tarumã");
+    expect(bodyAnalise.oportunidade.valorAnunciado).toBe(690000);
+    expect(bodyAnalise.oportunidade.percentualDesagio).toBeGreaterThan(0);
+    expect(bodyAnalise.oportunidade.scoreIntermediacaoIa).toBeGreaterThan(70);
+    expect(bodyAnalise.oportunidade.roteiroAbordagemIa.scriptWhatsApp).toContain("Casa Nova Imóveis");
+    const opId = bodyAnalise.oportunidade.id;
+
+    // 3. Gerar roteiro com tom investidor
+    const resRot = await app.inject({
+      method: "POST",
+      url: `/api/mercado/parcerias/oportunidades-ia/${opId}/roteiro-personalizado`,
+      payload: { tom: "investidor" },
+    });
+    expect(resRot.statusCode).toBe(200);
+    expect(JSON.parse(resRot.body).scriptWhatsApp).toContain("investidores");
+
+    // 4. Captar oportunidade particular para a Rede de Co-corretagem com 1 clique
+    const resCaptar = await app.inject({
+      method: "POST",
+      url: `/api/mercado/parcerias/oportunidades-ia/${opId}/captar`,
+    });
+    expect(resCaptar.statusCode).toBe(200);
+    const bodyCaptar = JSON.parse(resCaptar.body);
+    expect(bodyCaptar.ok).toBe(true);
+    expect(bodyCaptar.imovelCaptado.imovelCodigo).toContain("CP");
+    expect(bodyCaptar.imovelCaptado.splitCaptadorPct).toBe(50);
+    expect(bodyCaptar.oportunidade.status).toBe("captado");
+  });
+
   it("deve operar a roleta de distribuição de leads com SLA e servidor em tempo real", async () => {
     const app = Fastify();
     await registrarRotasPendenciasImobiliaria(app);

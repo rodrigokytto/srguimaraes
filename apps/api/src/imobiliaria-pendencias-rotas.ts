@@ -138,6 +138,55 @@ export interface CorretorParceiro {
   cadastradoEm?: string;
 }
 
+export interface OportunidadeParticularIa {
+  id: string;
+  tipoOperacao: "venda" | "locacao";
+  titulo: string;
+  tipoImovel: string;
+  bairro: string;
+  cidade: string;
+  enderecoAproximado?: string;
+  valorAnunciado: number;
+  valorMedioMercadoRegiao: number;
+  percentualDesagio: number;
+  economiaEstimadaComprador: number;
+  contatoParticularNome: string;
+  contatoParticularTelefone: string;
+  contatoParticularOrigem:
+    | "Placa no Local"
+    | "Facebook Marketplace"
+    | "OLX Particular"
+    | "Indicação Local"
+    | "Grupo WhatsApp TGA";
+  dataIdentificacao: string;
+  diasNoMercado: number;
+  urgenciaDetectada: "alta" | "media" | "baixa";
+  motivoUrgencia: string;
+  scoreIntermediacaoIa: number;
+  potencialHonorarios: number;
+  areaM2: number;
+  quartos: number;
+  suites: number;
+  vagas: number;
+  fotos: string[];
+  fotoCapa: string;
+  analiseIa: {
+    motivoOportunidade: string;
+    porQueIntermediar: string;
+    riscoParticular: string;
+    propostaValorCasaNova: string;
+  };
+  roteiroAbordagemIa: {
+    assunto: string;
+    scriptWhatsApp: string;
+    scriptLigacao: string;
+    argumentosChave: string[];
+  };
+  status: "disponivel" | "em_contato" | "captado" | "descartado";
+  captadoEm?: string;
+  imovelParceriaId?: string;
+}
+
 export interface ImovelCompartilhadoParceria {
   id: string;
   imovelCodigo: string;
@@ -310,6 +359,8 @@ export const STORE_VISTORIAS = new Map<string, VistoriaDigital>();
 export const STORE_CONTESTACOES_VISTORIAS = new Map<string, ContestacaoVistoria>();
 export const STORE_CORRETORES_PARCEIROS = new Map<string, CorretorParceiro>();
 export const STORE_IMOVEIS_PARCERIA = new Map<string, ImovelCompartilhadoParceria>();
+export const STORE_OPORTUNIDADES_IA_PARTICULARES = new Map<string, OportunidadeParticularIa>();
+
 export const STORE_ROLETAS_LEADS = new Map<
   string,
   { regras: any; corretores: CorretorRoleta[]; leads: LeadRoleta[] }
@@ -470,6 +521,268 @@ export function inicializarStoresPendencias() {
       imoveisEmParceria: 3,
       vendasFechadas: 1,
       status: "ativo",
+    });
+  }
+
+  if (STORE_OPORTUNIDADES_IA_PARTICULARES.size === 0) {
+    STORE_OPORTUNIDADES_IA_PARTICULARES.set("op-1", {
+      id: "op-1",
+      tipoOperacao: "venda",
+      titulo: "Casa Térrea no Jardim Tarumã (Direto com Proprietário)",
+      tipoImovel: "Casa Térrea",
+      bairro: "Jardim Tarumã",
+      cidade: "Tangará da Serra/MT",
+      enderecoAproximado: "Próximo à Praça dos Pioneiros / Rua das Figueiras",
+      valorAnunciado: 680000,
+      valorMedioMercadoRegiao: 820000,
+      percentualDesagio: 17.1,
+      economiaEstimadaComprador: 140000,
+      contatoParticularNome: "Proprietário Particular (Sr. Geraldo)",
+      contatoParticularTelefone: "+55 (65) 99841-3320",
+      contatoParticularOrigem: "Placa no Local",
+      dataIdentificacao: "2026-11-18",
+      diasNoMercado: 14,
+      urgenciaDetectada: "alta",
+      motivoUrgencia: "Transferência de trabalho para Cuiabá e necessidade de desocupar até o final do ano.",
+      scoreIntermediacaoIa: 95,
+      potencialHonorarios: 40800,
+      areaM2: 300,
+      quartos: 3,
+      suites: 1,
+      vagas: 2,
+      fotos: ["/videos/fachada_fabiano.jpg", "/videos/acervo/fabiano/cena3_living.jpg"],
+      fotoCapa: "/videos/fachada_fabiano.jpg",
+      analiseIa: {
+        motivoOportunidade:
+          "Preço 17,1% abaixo da média de m² apurada no Jardim Tarumã. Anunciante particular sem assessoria jurídica e sem fotos profissionais.",
+        porQueIntermediar:
+          "Compradores com crédito pré-aprovado MCMV/SBPE na Casa Nova buscam exatamente essa tipologia. Venda rápida estimada em 35 dias com captação.",
+        riscoParticular:
+          "Venda direta sujeita a golpe de sinal, certidões pendentes e dificuldade do comprador em obter financiamento habitacional na Caixa sem despachante.",
+        propostaValorCasaNova:
+          "Captação com avaliação técnica homologada CRECI, fotos profissionais, produção de vídeo realista e aprovação ágil de crédito Caixa para os interessados.",
+      },
+      roteiroAbordagemIa: {
+        assunto: "Intermediação e Compradores Qualificados - Casa Nova Imóveis",
+        scriptWhatsApp:
+          "Olá, Sr. Geraldo! Sou da Casa Nova Imóveis em Tangará da Serra. Identifiquei seu anúncio da casa no Jardim Tarumã. Temos 4 famílias em nosso banco de dados com carta de crédito Caixa aprovada buscando exatamente esse perfil. Gostaria de agendar uma visita sem custo para apresentar uma proposta de intermediação rápida e segura?",
+        scriptLigacao:
+          "Bom dia! Tudo bem? Falo com o proprietário do imóvel no Tarumã? Me chamo Rodrigo da Casa Nova Imóveis...",
+        argumentosChave: [
+          "4 compradores ativos qualificados no Tarumã",
+          "Financiamento Caixa direto no nosso correspondente credenciado",
+          "Contrato seguro e sem desvalorização de mercado",
+        ],
+      },
+      status: "disponivel",
+    });
+
+    STORE_OPORTUNIDADES_IA_PARTICULARES.set("op-2", {
+      id: "op-2",
+      tipoOperacao: "venda",
+      titulo: "Sobrado Contemporâneo no Jardim Buritis / Europa (Particular)",
+      tipoImovel: "Sobrado",
+      bairro: "Jardim Buritis",
+      cidade: "Tangará da Serra/MT",
+      enderecoAproximado: "Rua das Palmeiras, próximo ao Parque do Buritis",
+      valorAnunciado: 990000,
+      valorMedioMercadoRegiao: 1250000,
+      percentualDesagio: 20.8,
+      economiaEstimadaComprador: 260000,
+      contatoParticularNome: "Proprietário Particular (Eng. Carlos)",
+      contatoParticularTelefone: "+55 (65) 99722-1080",
+      contatoParticularOrigem: "Facebook Marketplace",
+      dataIdentificacao: "2026-11-17",
+      diasNoMercado: 21,
+      urgenciaDetectada: "alta",
+      motivoUrgencia: "Necessidade de liquidez imediata para capital de giro em lavoura no agro.",
+      scoreIntermediacaoIa: 92,
+      potencialHonorarios: 59400,
+      areaM2: 380,
+      quartos: 3,
+      suites: 3,
+      vagas: 3,
+      fotos: ["/videos/fachada_sobrado.jpg", "/videos/acervo/sobrado/cena3_living.jpg"],
+      fotoCapa: "/videos/fachada_sobrado.jpg",
+      analiseIa: {
+        motivoOportunidade:
+          "Sobrado de alto padrão com deságio de mais de R$ 260.000,00 frente a imóveis similares no Jardim Buritis.",
+        porQueIntermediar:
+          "Excelente margem para co-corretagem e rede de investidores cadastrados na Casa Nova. Apelo altíssimo para executivos e empresários.",
+        riscoParticular:
+          "Tentativas de permuta desvantajosas e compradores especuladores sem capacidade financeira comprovada.",
+        propostaValorCasaNova:
+          "Divulgação seletiva, filtro rigoroso de compradores e apresentação a investidores com recursos líquidos.",
+      },
+      roteiroAbordagemIa: {
+        assunto: "Apresentação a Investidores Qualificados - Casa Nova Imóveis",
+        scriptWhatsApp:
+          "Olá, Eng. Carlos! Acompanhei o anúncio do seu sobrado no Buritis. Temos investidores cadastrados na Casa Nova procurando imóveis de alto padrão na região para fechamento ágil à vista. Podemos marcar um café para alinhar os detalhes da captação?",
+        scriptLigacao:
+          "Olá Carlos! Aqui é da Casa Nova Imóveis em Tangará. Seu sobrado no Buritis chamou a atenção de nossa carteira de investidores...",
+        argumentosChave: [
+          "Rede de compradores de alta renda e investidores do agronegócio",
+          "Divulgação com vídeo cinemático profissional sem custo para o proprietário",
+          "Visitas acompanhadas exclusivamente por corretores credenciados",
+        ],
+      },
+      status: "disponivel",
+    });
+
+    STORE_OPORTUNIDADES_IA_PARTICULARES.set("op-3", {
+      id: "op-3",
+      tipoOperacao: "locacao",
+      titulo: "Apartamento 3 Quartos no Centro (Direto com Proprietário)",
+      tipoImovel: "Apartamento",
+      bairro: "Centro",
+      cidade: "Tangará da Serra/MT",
+      enderecoAproximado: "Rua Antônio Hortolani, Centro",
+      valorAnunciado: 2300,
+      valorMedioMercadoRegiao: 2900,
+      percentualDesagio: 20.7,
+      economiaEstimadaComprador: 600,
+      contatoParticularNome: "Proprietária Particular (Dona Marisa)",
+      contatoParticularTelefone: "+55 (65) 99615-8840",
+      contatoParticularOrigem: "OLX Particular",
+      dataIdentificacao: "2026-11-19",
+      diasNoMercado: 9,
+      urgenciaDetectada: "alta",
+      motivoUrgencia: "Proprietária idosa sem disposição para cobrar inquilino direto e lidar com manutenções.",
+      scoreIntermediacaoIa: 96,
+      potencialHonorarios: 2300,
+      areaM2: 105,
+      quartos: 3,
+      suites: 1,
+      vagas: 1,
+      fotos: ["/videos/fachada_patricia.jpg"],
+      fotoCapa: "/videos/fachada_patricia.jpg",
+      analiseIa: {
+        motivoOportunidade:
+          "Apartamento central com aluguel abaixo do valor de mercado. Proprietária vulnerável à inadimplência e desgaste de cobrança direta.",
+        porQueIntermediar:
+          "Oportunidade perfeita para a Carteira de Locação Garantida Casa Nova: repasse garantido todo dia 10, vistoria digital e seguro fiança.",
+        riscoParticular:
+          "Risco severo de inadimplência, depredação sem laudo de vistoria de entrada com fotos e despesas de condomínio acumuladas.",
+        propostaValorCasaNova:
+          "Aluguel garantido com análise de crédito em 15 minutos, Vistoria Digital ICP-Brasil e gestão integral de reparos.",
+      },
+      roteiroAbordagemIa: {
+        assunto: "Locação Garantida e Sem Inadimplência - Casa Nova Imóveis",
+        scriptWhatsApp:
+          "Olá, Dona Marisa! Tudo bem? Vi seu anúncio do apartamento no Centro. Na Casa Nova Imóveis nós garantimos o pagamento do seu aluguel todo dia 10 mesmo se o inquilino atrasar, além de vistoria fotográfica digital completa. Gostaria de alugar sem dor de cabeça?",
+        scriptLigacao:
+          "Bom dia, Dona Marisa! Rodrigo da Casa Nova Imóveis. Ligo porque nosso plano de Locação Garantida é sob medida para o seu apartamento no Centro...",
+        argumentosChave: [
+          "Aluguel garantido todo dia 10 direto na conta",
+          "Vistoria Digital fotográfica com registro ICP-Brasil",
+          "Sem fiador tradicional: análise por Score e Seguro Fiança",
+        ],
+      },
+      status: "disponivel",
+    });
+
+    STORE_OPORTUNIDADES_IA_PARTICULARES.set("op-4", {
+      id: "op-4",
+      tipoOperacao: "venda",
+      titulo: "Terreno Plano 450m² no Jardim Europa (Direto com Proprietário)",
+      tipoImovel: "Terreno/Lote",
+      bairro: "Jardim Europa",
+      cidade: "Tangará da Serra/MT",
+      enderecoAproximado: "Quadra 12, Lote 08 - Jardim Europa",
+      valorAnunciado: 145000,
+      valorMedioMercadoRegiao: 180000,
+      percentualDesagio: 19.4,
+      economiaEstimadaComprador: 35000,
+      contatoParticularNome: "Proprietário Particular (Sr. Vanderlei)",
+      contatoParticularTelefone: "+55 (65) 99803-7722",
+      contatoParticularOrigem: "Indicação Local",
+      dataIdentificacao: "2026-11-16",
+      diasNoMercado: 30,
+      urgenciaDetectada: "media",
+      motivoUrgencia: "Partilha de herança familiar amigável com prazo de liquidação.",
+      scoreIntermediacaoIa: 89,
+      potencialHonorarios: 8700,
+      areaM2: 450,
+      quartos: 0,
+      suites: 0,
+      vagas: 0,
+      fotos: ["/videos/acervo/fabiano/cena4_gourmet_piscina.jpg"],
+      fotoCapa: "/videos/acervo/fabiano/cena4_gourmet_piscina.jpg",
+      analiseIa: {
+        motivoOportunidade:
+          "Lote plano com 15m de testada, deságio de 19,4% em bairro de forte valorização em Tangará.",
+        porQueIntermediar:
+          "Conectar com clientes da Construtora Casa Nova que buscam o combo Terreno + Construção Financiada Caixa.",
+        riscoParticular:
+          "Venda lenta por falta de oferta combinada com projeto arquitetônico e financiamento habitacional.",
+        propostaValorCasaNova:
+          "Vender o lote atrelado ao projeto de construção da Construtora Casa Nova através de crédito habitacional Caixa.",
+      },
+      roteiroAbordagemIa: {
+        assunto: "Venda Rápida Casada com Construção Caixa - Casa Nova",
+        scriptWhatsApp:
+          "Olá, Sr. Vanderlei! Sou da Casa Nova Imóveis e Construtora. Temos clientes aprovados na Caixa procurando terreno no Jardim Europa para construir imediatamente. Posso apresentar seu lote para nossa carteira de construção financiada?",
+        scriptLigacao:
+          "Olá Vanderlei! Aqui é da Casa Nova. Temos famílias com crédito de construção aprovado na Caixa buscando terreno no Europa...",
+        argumentosChave: [
+          "Casamento do terreno com projetos da Construtora Casa Nova",
+          "Financiamento de Terreno e Construção Caixa Econômica Federal",
+          "Liquidez muito mais rápida do que venda isolada",
+        ],
+      },
+      status: "disponivel",
+    });
+
+    STORE_OPORTUNIDADES_IA_PARTICULARES.set("op-5", {
+      id: "op-5",
+      tipoOperacao: "locacao",
+      titulo: "Ponto Comercial 180m² na Av. Brasil / Centro (Particular)",
+      tipoImovel: "Comercial",
+      bairro: "Centro",
+      cidade: "Tangará da Serra/MT",
+      enderecoAproximado: "Avenida Brasil, Centro comercial",
+      valorAnunciado: 5500,
+      valorMedioMercadoRegiao: 7200,
+      percentualDesagio: 23.6,
+      economiaEstimadaComprador: 1700,
+      contatoParticularNome: "Proprietário Particular (Dr. Renato)",
+      contatoParticularTelefone: "+55 (65) 99677-4400",
+      contatoParticularOrigem: "Placa no Local",
+      dataIdentificacao: "2026-11-15",
+      diasNoMercado: 45,
+      urgenciaDetectada: "alta",
+      motivoUrgencia: "Ponto comercial desocupado gerando IPTU e taxas fixas sem receita.",
+      scoreIntermediacaoIa: 91,
+      potencialHonorarios: 5500,
+      areaM2: 180,
+      quartos: 0,
+      suites: 0,
+      vagas: 4,
+      fotos: ["/videos/fachada_patricia.jpg"],
+      fotoCapa: "/videos/fachada_patricia.jpg",
+      analiseIa: {
+        motivoOportunidade:
+          "Ponto comercial na principal avenida da cidade com desconto agressivo devido a 45 dias de vacância.",
+        porQueIntermediar:
+          "Casa Nova possui empresas do agro, clínicas e franquias no Radar de Demanda procurando espaço comercial no Centro.",
+        riscoParticular:
+          "Contrato comercial desprotegido sem garantias contratuais sólidas (fiança bancária/título de capitalização).",
+        propostaValorCasaNova:
+          "Apresentar a marcas em expansão, minuta jurídica comercial robusta e vistoria minuciosa.",
+      },
+      roteiroAbordagemIa: {
+        assunto: "Locação Comercial com Franquias e Empresas - Casa Nova",
+        scriptWhatsApp:
+          "Olá, Dr. Renato! Acompanhamos a placa do seu ponto comercial na Av. Brasil. Temos 3 empresas em nosso radar de expansão procurando imóvel comercial nessa metragem. Gostaria de agendar uma reunião para apresentarmos esses interessados?",
+        scriptLigacao:
+          "Olá Dr. Renato, aqui é da Casa Nova Imóveis. Estamos com demanda de franquias para a Av. Brasil...",
+        argumentosChave: [
+          "Empresas e marcas cadastradas no Radar de Demanda Comercial",
+          "Análise jurídica de PJ e garantias sólidas",
+          "Fim do prejuízo de IPTU e vacância do imóvel",
+        ],
+      },
+      status: "disponivel",
     });
   }
 
@@ -2087,6 +2400,274 @@ export async function registrarRotasPendenciasImobiliaria(
     };
     STORE_IMOVEIS_PARCERIA.set(novoImovelParc.id, novoImovelParc);
     return reply.send({ ok: true, item: novoImovelParc, mensagem: "Imóvel disponibilizado para co-corretagem!" });
+  });
+
+  // =========================================================================
+
+  // =========================================================================
+  // 3.1 MOTOR DE BUSCA DE OPORTUNIDADES & CAPTAÇÃO COM IA (PARTICULARES)
+  // =========================================================================
+  app.get("/api/mercado/parcerias/oportunidades-ia", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const q = (req.query || {}) as {
+      tipoOperacao?: string;
+      bairro?: string;
+      urgencia?: string;
+      status?: string;
+    };
+
+    let lista = Array.from(STORE_OPORTUNIDADES_IA_PARTICULARES.values());
+
+    if (q.tipoOperacao && q.tipoOperacao !== "todos") {
+      lista = lista.filter((op) => op.tipoOperacao === q.tipoOperacao);
+    }
+    if (q.bairro && q.bairro !== "todos") {
+      lista = lista.filter((op) => op.bairro.toLowerCase().includes(q.bairro!.toLowerCase()));
+    }
+    if (q.urgencia && q.urgencia !== "todos") {
+      lista = lista.filter((op) => op.urgenciaDetectada === q.urgencia);
+    }
+    if (q.status && q.status !== "todos") {
+      lista = lista.filter((op) => op.status === q.status);
+    }
+
+    const totalVenda = lista.filter((i) => i.tipoOperacao === "venda").length;
+    const totalLocacao = lista.filter((i) => i.tipoOperacao === "locacao").length;
+    const vgvTotalVenda = lista
+      .filter((i) => i.tipoOperacao === "venda")
+      .reduce((acc, i) => acc + (i.valorAnunciado || 0), 0);
+    const comissaoTotalEstimada = lista.reduce((acc, i) => acc + (i.potencialHonorarios || 0), 0);
+    const desagioMedioPct =
+      lista.length > 0
+        ? Number((lista.reduce((acc, i) => acc + (i.percentualDesagio || 0), 0) / lista.length).toFixed(1))
+        : 0;
+    const scoreMedioIa =
+      lista.length > 0
+        ? Math.round(lista.reduce((acc, i) => acc + (i.scoreIntermediacaoIa || 0), 0) / lista.length)
+        : 0;
+
+    return reply.send({
+      ok: true,
+      oportunidades: lista,
+      metricas: {
+        totalOportunidades: lista.length,
+        totalVenda,
+        totalLocacao,
+        vgvTotalVenda,
+        comissaoTotalEstimada,
+        desagioMedioPct,
+        scoreMedioIa,
+        captadosComSucesso: lista.filter((i) => i.status === "captado").length,
+      },
+    });
+  });
+
+  app.post("/api/mercado/parcerias/oportunidades-ia/analisar-url", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const b = (req.body || {}) as {
+      urlOuTexto?: string;
+      finalidade?: "venda" | "locacao";
+      bairro?: string;
+      valorInformado?: number;
+    };
+
+    const texto = (b.urlOuTexto || "").trim();
+    if (!texto) {
+      return reply.status(400).send({ ok: false, erro: "Informe a URL ou texto do anúncio para análise de IA." });
+    }
+
+    const finalidade =
+      b.finalidade ||
+      (texto.toLowerCase().includes("alug") || texto.toLowerCase().includes("loca") ? "locacao" : "venda");
+    let bairro = b.bairro || "Jardim Tarumã";
+    if (texto.toLowerCase().includes("buritis")) bairro = "Jardim Buritis";
+    else if (texto.toLowerCase().includes("europa")) bairro = "Jardim Europa";
+    else if (texto.toLowerCase().includes("centro")) bairro = "Centro";
+    else if (texto.toLowerCase().includes("vila alta")) bairro = "Vila Alta";
+    else if (texto.toLowerCase().includes("monte l")) bairro = "Monte Líbano";
+
+    let valorAnunciado = b.valorInformado || 0;
+    if (!valorAnunciado) {
+      const matchValor = texto.match(/r\$\s*([\d.,]+)/i) || texto.match(/([\d]{2,3}[.,]\d{3})/);
+      if (matchValor) {
+        valorAnunciado = Number(matchValor[1].replace(/\./g, "").replace(",", ".")) || 750000;
+      } else {
+        valorAnunciado = finalidade === "venda" ? 720000 : 2500;
+      }
+    }
+
+    const mediasBairro: Record<string, { venda: number; locacao: number }> = {
+      "Jardim Tarumã": { venda: 850000, locacao: 3200 },
+      "Jardim Buritis": { venda: 1200000, locacao: 3800 },
+      "Jardim Europa": { venda: 950000, locacao: 3400 },
+      Centro: { venda: 780000, locacao: 2900 },
+      "Vila Alta": { venda: 600000, locacao: 2400 },
+      "Monte Líbano": { venda: 820000, locacao: 3100 },
+    };
+
+    const refMercado = mediasBairro[bairro] || { venda: 800000, locacao: 3000 };
+    const valorMedio = finalidade === "venda" ? refMercado.venda : refMercado.locacao;
+    const diff = valorMedio - valorAnunciado;
+    const desagioPct = diff > 0 ? Number(((diff / valorMedio) * 100).toFixed(1)) : 5.0;
+    const potencialHonorarios = finalidade === "venda" ? Math.round(valorAnunciado * 0.06) : valorAnunciado;
+    const scoreIa = Math.min(98, Math.max(70, Math.round(75 + desagioPct)));
+
+    const novaOp: OportunidadeParticularIa = {
+      id: `op-${Date.now()}`,
+      tipoOperacao: finalidade,
+      titulo: `Oportunidade Particular Detectada em ${bairro} (${finalidade.toUpperCase()})`,
+      tipoImovel: texto.toLowerCase().includes("sobrado")
+        ? "Sobrado"
+        : texto.toLowerCase().includes("apart")
+          ? "Apartamento"
+          : "Casa Térrea",
+      bairro,
+      cidade: "Tangará da Serra/MT",
+      valorAnunciado,
+      valorMedioMercadoRegiao: valorMedio,
+      percentualDesagio: desagioPct,
+      economiaEstimadaComprador: Math.max(0, diff),
+      contatoParticularNome: "Proprietário Particular Anunciante",
+      contatoParticularTelefone: "+55 (65) 99800-4411",
+      contatoParticularOrigem: texto.startsWith("http") ? "Facebook Marketplace" : "Indicação Local",
+      dataIdentificacao: new Date().toISOString().split("T")[0] || "2026-11-19",
+      diasNoMercado: 7,
+      urgenciaDetectada: desagioPct >= 15 ? "alta" : "media",
+      motivoUrgencia: `Identificado deságio de ${desagioPct}% frente ao valor de m² em ${bairro}. Necessidade de liquidez rápida.`,
+      scoreIntermediacaoIa: scoreIa,
+      potencialHonorarios,
+      areaM2: finalidade === "venda" ? 320 : 110,
+      quartos: 3,
+      suites: 1,
+      vagas: 2,
+      fotos: ["/videos/fachada_sobrado.jpg"],
+      fotoCapa: "/videos/fachada_sobrado.jpg",
+      analiseIa: {
+        motivoOportunidade: `Anúncio direto sem corretores com preço ${desagioPct}% abaixo do histórico de ${bairro}.`,
+        porQueIntermediar: `Grande probabilidade de aceite de captação exclusiva Casa Nova Imóveis com divulgação em portais, vídeo cinemático e aprovação Caixa MCMV.`,
+        riscoParticular: `Risco de negociação informal, documentação e certidões desatualizadas, além de perda de clientes que dependem de financiamento habitacional.`,
+        propostaValorCasaNova: `Apresentar a estrutura Casa Nova: correspondente Caixa ativo, qualificação jurídica, vistoria digital e cobertura de marketing completa.`,
+      },
+      roteiroAbordagemIa: {
+        assunto: `Parceria e Venda Rápida - Casa Nova Imóveis Tangará`,
+        scriptWhatsApp: `Olá! Sou da Casa Nova Imóveis em Tangará da Serra. Vi o anúncio do seu imóvel em ${bairro}. Temos clientes cadastrados com carta de crédito pronta buscando exatamente esse imóvel. Podemos agendar uma visita rápida para avaliar e apresentar nossa proposta de intermediação sem custo inicial?`,
+        scriptLigacao: `Olá, tudo bem? Falo com o proprietário do imóvel em ${bairro}? Aqui é da Casa Nova Imóveis...`,
+        argumentosChave: [
+          `Base de compradores aprovados em Tangará da Serra`,
+          `Despachante e financiamento Caixa direto na imobiliária`,
+          `Garantia jurídica e contrato regulamentado`,
+        ],
+      },
+      status: "disponivel",
+    };
+
+    STORE_OPORTUNIDADES_IA_PARTICULARES.set(novaOp.id, novaOp);
+    return reply.send({
+      ok: true,
+      oportunidade: novaOp,
+      mensagem: "Anúncio particular analisado pelo Motor de IA e cadastrado com sucesso no radar!",
+    });
+  });
+
+  app.post("/api/mercado/parcerias/oportunidades-ia/:id/captar", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    const op = STORE_OPORTUNIDADES_IA_PARTICULARES.get(id);
+    if (!op) {
+      return reply.status(404).send({ ok: false, erro: "Oportunidade não localizada." });
+    }
+
+    const novoImovel: ImovelCompartilhadoParceria = {
+      id: `parc-${Date.now()}`,
+      imovelCodigo: `CP${Math.floor(1000 + Math.random() * 9000)}`,
+      titulo: op.titulo.replace("(Direto com Proprietário)", "").replace("(Particular)", "").trim(),
+      tipo: op.tipoImovel,
+      finalidade: op.tipoOperacao,
+      bairro: op.bairro,
+      cidade: op.cidade,
+      endereco: op.enderecoAproximado || `${op.bairro}, Tangará da Serra/MT`,
+      valor: op.valorAnunciado,
+      percentualComissaoTotal: op.tipoOperacao === "venda" ? 6 : 10,
+      comissaoTotal: op.potencialHonorarios,
+      splitCaptadorPct: 50,
+      splitVendedorPct: 50,
+      valorSplitCaptador: Math.round(op.potencialHonorarios * 0.5),
+      valorSplitVendedor: Math.round(op.potencialHonorarios * 0.5),
+      corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
+      corretorParceiroVendedor: "",
+      fotos: op.fotos.length > 0 ? op.fotos : ["/videos/fachada_fabiano.jpg"],
+      fotoCapa: op.fotoCapa || "/videos/fachada_fabiano.jpg",
+      descricao: `Imóvel captado via Motor de Inteligência Artificial Casa Nova. ${op.analiseIa.motivoOportunidade} Deságio de ${op.percentualDesagio}% em relação à média regional de ${op.bairro}.`,
+      regrasParceria:
+        "Co-corretagem autorizada 50/50. Visitas acompanhadas pela equipe Casa Nova mediante agendamento prévio.",
+      caracteristicas: [
+        `${op.areaM2} m² Área`,
+        `${op.quartos} Quartos (${op.suites} Suíte)`,
+        `${op.vagas} Vagas`,
+        `Deságio de ${op.percentualDesagio}%`,
+        `Score IA: ${op.scoreIntermediacaoIa}/100`,
+      ],
+      areaM2: op.areaM2,
+      quartos: op.quartos,
+      suites: op.suites,
+      vagas: op.vagas,
+      status: "disponivel",
+      dataLiberacao: new Date().toISOString().split("T")[0] || "2026-11-19",
+    };
+
+    STORE_IMOVEIS_PARCERIA.set(novoImovel.id, novoImovel);
+
+    op.status = "captado";
+    op.captadoEm = new Date().toISOString();
+    op.imovelParceriaId = novoImovel.id;
+    STORE_OPORTUNIDADES_IA_PARTICULARES.set(id, op);
+
+    return reply.send({
+      ok: true,
+      imovelCaptado: novoImovel,
+      oportunidade: op,
+      mensagem: `Imóvel [${novoImovel.imovelCodigo}] captado com sucesso e integrado à Rede de Co-corretagem!`,
+    });
+  });
+
+  app.put("/api/mercado/parcerias/oportunidades-ia/:id/status", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    const b = (req.body || {}) as { status: "disponivel" | "em_contato" | "captado" | "descartado" };
+    const op = STORE_OPORTUNIDADES_IA_PARTICULARES.get(id);
+    if (!op) {
+      return reply.status(404).send({ ok: false, erro: "Oportunidade não localizada." });
+    }
+    op.status = b.status || op.status;
+    STORE_OPORTUNIDADES_IA_PARTICULARES.set(id, op);
+    return reply.send({ ok: true, oportunidade: op, mensagem: "Status da oportunidade atualizado com sucesso!" });
+  });
+
+  app.post("/api/mercado/parcerias/oportunidades-ia/:id/roteiro-personalizado", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    const b = (req.body || {}) as { tom?: "consultivo" | "urgente" | "investidor" | "locacao_garantida" };
+    const op = STORE_OPORTUNIDADES_IA_PARTICULARES.get(id);
+    if (!op) {
+      return reply.status(404).send({ ok: false, erro: "Oportunidade não localizada." });
+    }
+
+    const tom = b.tom || "consultivo";
+    let scriptWhatsApp = op.roteiroAbordagemIa.scriptWhatsApp;
+    if (tom === "investidor") {
+      scriptWhatsApp = `Olá! Sou da Casa Nova Imóveis em Tangará da Serra. Analisamos seu imóvel em ${op.bairro} e identificamos excelente índice de retorno e deságio de ${op.percentualDesagio}%. Temos um grupo fechado de investidores agro e comércio com capital disponível para aquisição à vista ou entrada facilitada. Gostaria de conversar hoje sobre uma oferta direta?`;
+    } else if (tom === "urgente") {
+      scriptWhatsApp = `Olá! Sou da Casa Nova Imóveis. Notei que seu imóvel em ${op.bairro} está com valor diferenciado para fechamento ágil. Para quem precisa de liquidez rápida, nossa assessoria jurídica cuida de todas as certidões e aprova o comprador na Caixa em até 10 dias. Posso passar para visitar o imóvel e alinharmos?`;
+    } else if (tom === "locacao_garantida") {
+      scriptWhatsApp = `Olá! Sou da Casa Nova Imóveis. Vimos que está alugando direto seu imóvel em ${op.bairro}. Sabia que com nossa Carteira de Locação Garantida você recebe o aluguel todo mês sem risco de inadimplência e com vistoria fotográfica digital com fé pública? Vamos agendar para conhecer nosso plano sem taxa de adesão?`;
+    }
+
+    return reply.send({
+      ok: true,
+      tom,
+      scriptWhatsApp,
+      oportunidadeId: id,
+    });
   });
 
   // =========================================================================
