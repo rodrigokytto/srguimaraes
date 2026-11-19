@@ -3,6 +3,7 @@ import {
   Building2,
   Camera,
   CheckCircle2,
+  ClipboardCheck,
   Compass,
   CreditCard,
   Database,
@@ -21,6 +22,17 @@ import type React from "react";
 import { Link, useLocation } from "react-router-dom";
 
 export const MODULOS_ESTRATEGICOS_360 = [
+  {
+    slug: "/plataforma/vistorias",
+    curto: "Vistorias de Locação & Laudo A4",
+    area: "Locação & Campo",
+    descricao:
+      "Vistoria cômodo a cômodo, leitura Energisa/SAMAE, fotos periciais com GPS, contestação 48h e assinatura PAdES.",
+    cor: "#0284c7",
+    bg: "#f0f9ff",
+    borda: "#bae6fd",
+    icone: ClipboardCheck,
+  },
   {
     slug: "/plataforma/roteiro-visitas",
     curto: "Roteiro de Visitas Otimizado",
