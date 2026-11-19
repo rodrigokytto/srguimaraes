@@ -1059,7 +1059,7 @@ export const SERIE_INCC_SGS = /^\d{2,6}$/.test(process.env.INCC_SGS_SERIE ?? "")
   ? String(process.env.INCC_SGS_SERIE)
   : "192";
 if (SERIE_INCC_SGS === "189") throw new Error("INCC_SGS_SERIE=189 é o IGP-M, não o INCC.");
-export const FONTE_INCC_SGS = `Banco Central do Brasil, SGS série ${SERIE_INCC_SGS} (${SERIE_INCC_SGS === "7456" ? "INCC-M" : "INCC-DI"}, FGV)`;
+export const FONTE_INCC_SGS = `Banco Central do Brasil (SGS Série ${SERIE_INCC_SGS} - ${SERIE_INCC_SGS === "7456" || SERIE_INCC_SGS === "192" ? "INCC-M" : "INCC-DI"} / FGV)`;
 
 export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
   if (CACHE_INCC_BACEN && CACHE_INCC_BACEN.expiraEm > Date.now()) {
@@ -1100,7 +1100,7 @@ export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
       valorMensalPct: Math.round(valorUltimo * 100) / 100,
       acumulado12mPct: Math.round(acumulado12mPct * 100) / 100,
       codigoSerie: parseInt(SERIE_INCC_SGS, 10) || 192,
-      rotulo: SERIE_INCC_SGS === "7456" ? "INCC-M" : "INCC-DI",
+      rotulo: SERIE_INCC_SGS === "7456" || SERIE_INCC_SGS === "192" ? "INCC-M" : "INCC-DI",
       fonte: FONTE_INCC_SGS,
       dataReferencia: ultimo.data,
     };
@@ -1114,7 +1114,7 @@ export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
       valorMensalPct: null,
       acumulado12mPct: null,
       codigoSerie: parseInt(SERIE_INCC_SGS, 10) || 192,
-      rotulo: SERIE_INCC_SGS === "7456" ? "INCC-M" : "INCC-DI",
+      rotulo: SERIE_INCC_SGS === "7456" || SERIE_INCC_SGS === "192" ? "INCC-M" : "INCC-DI",
       fonte: FONTE_INCC_SGS,
       mensagem: "Fonte do Banco Central do Brasil temporariamente indisponível.",
     };
