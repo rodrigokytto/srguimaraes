@@ -88,16 +88,22 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   // Estados de Clientes (Integração Base 360, Governança LGPD e Cadência Autônoma Real)
   const [selecionadoPessoaId, setSelecionadoPessoaId] = useState<string | null>(null);
   const [filtroGovernanca, setFiltroGovernanca] = useState<
-    "todos" | "elegiveis" | "ouro" | "sem_consentimento" | "limite_contato"
+    "todos" | "elegiveis" | "proprios" | "oferta_cruzada" | "ouro" | "sem_consentimento" | "limite_contato"
   >("todos");
+  const [empresaProspeccao, setEmpresaProspeccao] = useState<"imobiliaria" | "construtora" | "otica">("imobiliaria");
   const [escopoCadencia, setEscopoCadencia] = useState<"ouro" | "todos_elegiveis">("ouro");
   const [tamanhoLoteCadencia, setTamanhoLoteCadencia] = useState<number>(25);
+  const [templateCadencia, setTemplateCadencia] = useState<
+    "qualificacao_ouro" | "video_tour_1min" | "agendamento_visita" | "oferta_cruzada_grupo"
+  >("qualificacao_ouro");
   const [executandoCadencia, setExecutandoCadencia] = useState(false);
   const [ultimoRelatorioCadencia, setUltimoRelatorioCadencia] = useState<Awaited<
     ReturnType<typeof api.pessoas.clientes.prospeccao.executarCadencia.mutate>
   > | null>(null);
   const [registrandoAbordagemId, setRegistrandoAbordagemId] = useState<string | null>(null);
   const [atualizandoConsentimento, setAtualizandoConsentimento] = useState(false);
+  const [abaFicha360, setAbaFicha360] = useState<"governanca" | "multiempresa" | "scores" | "historico">("governanca");
+  const [mostrarHistoricoLotes, setMostrarHistoricoLotes] = useState(false);
 
   useEffect(() => {
     try {
@@ -123,7 +129,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     if (modo !== "clientes") return null;
     try {
       return await api.pessoas.clientes.prospeccao.diagnostico.query({
-        empresaTipo: "imobiliaria",
+        empresaTipo: empresaProspeccao,
         termo: termo || undefined,
         filtroGovernanca,
         limite: 100,
@@ -131,7 +137,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     } catch {
       return null;
     }
-  }, [modo, termo, filtroGovernanca]);
+  }, [modo, termo, filtroGovernanca, empresaProspeccao]);
 
   const itensClientes = diagnosticoClientes.dados?.itens ?? [];
 
@@ -142,11 +148,14 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const perfilPessoa = useCarregar(async () => {
     if (!idPessoaAtiva || modo !== "clientes") return null;
     try {
-      return await api.pessoas.clientes.perfil.query({ pessoaId: idPessoaAtiva });
+      return await api.pessoas.clientes.perfil.query({
+        pessoaId: idPessoaAtiva,
+        empresaTipo: empresaProspeccao,
+      });
     } catch {
       return null;
     }
-  }, [idPessoaAtiva, modo]);
+  }, [idPessoaAtiva, modo, empresaProspeccao]);
 
   const atualizar = async (
     p: Pedido,
@@ -295,13 +304,19 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
 
   const totaisBase = diagnosticoClientes.dados?.totaisBase;
   const govBase = diagnosticoClientes.dados?.governanca;
+  const historicoCadenciaBase = diagnosticoClientes.dados?.historicoCadencia;
   const politicaGrupo = diagnosticoClientes.dados?.politica ?? {
     maximoNoPeriodo: 4,
     periodoDias: 30,
     intervaloMinimoHoras: 48,
   };
+  const nomeEmpresaAlvo = {
+    imobiliaria: "Casa Nova Imobiliária",
+    construtora: "Construtora Nossa Casa",
+    otica: "Ótica do Grupo",
+  }[empresaProspeccao];
 
-  const executarCadenciaReal = async () => {
+  const executarCadenciaReal = async (modoOperacao: "simular" | "executar" = "executar") => {
     if (executandoCadencia) return;
     setExecutandoCadencia(true);
     setErro("");
@@ -310,17 +325,25 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       const relatorio = await api.pessoas.clientes.prospeccao.executarCadencia.mutate({
         escopo: escopoCadencia,
         tamanhoLote: tamanhoLoteCadencia,
-        empresaTipo: "imobiliaria",
+        empresaTipo: empresaProspeccao,
         canal: "cadencia_casito",
+        modo: modoOperacao,
+        template: templateCadencia,
       });
       setUltimoRelatorioCadencia(relatorio);
-      setAviso(
-        relatorio.disparadosCount > 0
-          ? `Lote #${relatorio.loteId.slice(0, 8)} executado: ${relatorio.disparadosCount} contato(s) ativo(s) registrado(s) com consentimento válido (${relatorio.ignoradosSemConsentimento} retido(s) por falta de consentimento e ${relatorio.ignoradosLimiteContato} por limite de 48h/30d).`
-          : `Nenhum disparo efetuado no lote #${relatorio.loteId.slice(0, 8)}: todos os candidatos do recorte estão protegidos por falta de consentimento (${relatorio.ignoradosSemConsentimento}) ou em quarentena de limite de contato (${relatorio.ignoradosLimiteContato}).`,
-      );
-      diagnosticoClientes.recarregar();
-      perfilPessoa.recarregar();
+      if (modoOperacao === "simular") {
+        setAviso(
+          `Simulação LGPD concluída (${nomeEmpresaAlvo}): ${relatorio.disparadosCount} contato(s) apto(s) para disparo imediato, ${relatorio.ignoradosSemConsentimento} retido(s) sem consentimento e ${relatorio.ignoradosLimiteContato} protegido(s) pelo limite de 48h/30d. Nenhum evento foi gravado ainda.`,
+        );
+      } else {
+        setAviso(
+          relatorio.disparadosCount > 0
+            ? `Lote #${relatorio.loteId.slice(0, 8)} executado (${nomeEmpresaAlvo}): ${relatorio.disparadosCount} contato(s) ativo(s) registrado(s) com consentimento válido (${relatorio.ignoradosSemConsentimento} retido(s) por falta de consentimento e ${relatorio.ignoradosLimiteContato} por limite de 48h/30d).`
+            : `Nenhum disparo efetuado no lote #${relatorio.loteId.slice(0, 8)}: todos os candidatos do recorte estão protegidos por falta de consentimento (${relatorio.ignoradosSemConsentimento}) ou em quarentena de limite de contato (${relatorio.ignoradosLimiteContato}).`,
+        );
+        diagnosticoClientes.recarregar();
+        perfilPessoa.recarregar();
+      }
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -328,7 +351,56 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     }
   };
 
-  const abordarClienteIndividual = async (pessoaId: string, nome: string, urlWhatsapp: string) => {
+  const exportarRelatorioGovernancaCsv = () => {
+    if (!itensClientes.length) return;
+    const cabecalho = [
+      "ID",
+      "Nome",
+      "Qualidade_Pts",
+      "Cidade",
+      "Empresas_Origem",
+      "Empresa_Prospectadora",
+      "Tipo_Relacao",
+      "Finalidade_Exigida",
+      "Elegivel_Prospeccao",
+      "Consentimento_Status",
+      "Contatos_48h",
+      "Contatos_30d",
+      "Proxima_Liberacao",
+    ];
+    const linhas = itensClientes.map((item) => [
+      item.id,
+      `"${item.nome.replace(/"/g, '""')}"`,
+      String(item.qualidade),
+      `"${(item.cidade ?? "").replace(/"/g, '""')}"`,
+      `"${item.empresas.join("|")}"`,
+      empresaProspeccao,
+      item.prospeccao.ofertaCruzada ? "oferta_cruzada" : "relacionamento_proprio",
+      item.prospeccao.finalidadeExigida,
+      item.prospeccao.permitida ? "SIM" : "NAO",
+      `"${item.prospeccao.consentimento.motivo.replace(/"/g, '""')}"`,
+      String(item.prospeccao.limiteContato.contatosUltimas48h),
+      String(item.prospeccao.limiteContato.contatosUltimos30d),
+      item.prospeccao.limiteContato.liberadoEm ?? "",
+    ]);
+    const csv = [cabecalho.join(";"), ...linhas.map((l) => l.join(";"))].join("\n");
+    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `governanca-prospeccao-${empresaProspeccao}-${filtroGovernanca}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setAviso(
+      `Relatório de governança LGPD exportado (${itensClientes.length} registros no recorte "${filtroGovernanca}" para ${nomeEmpresaAlvo}).`,
+    );
+  };
+
+  const abordarClienteIndividual = async (
+    pessoaId: string,
+    nome: string,
+    opcoesAbordagem?: { urlWhatsapp?: string; canal?: string; resumo?: string },
+  ) => {
     if (registrandoAbordagemId) return;
     setRegistrandoAbordagemId(pessoaId);
     setErro("");
@@ -336,13 +408,16 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     try {
       await api.pessoas.clientes.prospeccao.registrarAbordagem.mutate({
         pessoaId,
-        empresaTipo: "imobiliaria",
-        canal: "whatsapp_casito",
+        empresaTipo: empresaProspeccao,
+        canal: opcoesAbordagem?.canal ?? "whatsapp_casito",
+        resumo: opcoesAbordagem?.resumo,
       });
       setAviso(
-        `Abordagem ativa registrada na linha do tempo de ${nome}. Quarentena de ${politicaGrupo.intervaloMinimoHoras}h ativada no grupo.`,
+        `Abordagem ativa (${nomeEmpresaAlvo}) registrada na linha do tempo de ${nome}. Quarentena de ${politicaGrupo.intervaloMinimoHoras}h ativada em todo o grupo.`,
       );
-      window.open(urlWhatsapp, "_blank", "noopener,noreferrer");
+      if (opcoesAbordagem?.urlWhatsapp) {
+        window.open(opcoesAbordagem.urlWhatsapp, "_blank", "noopener,noreferrer");
+      }
       diagnosticoClientes.recarregar();
       perfilPessoa.recarregar();
     } catch (e) {
@@ -1295,12 +1370,25 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     {(totaisBase?.perfisOuro ?? 0).toLocaleString("pt-BR")} Perfis Ouro (
                     {(govBase?.elegiveisOuroAgora ?? 0).toLocaleString("pt-BR")} elegíveis agora)
                   </strong>
+                  <span
+                    style={{
+                      background: "#78350f",
+                      color: "#fffbeb",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "999px",
+                    }}
+                  >
+                    Prospectando por: {nomeEmpresaAlvo}
+                  </span>
                 </div>
                 <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "#78350f", maxWidth: "820px" }}>
                   Disparo governado no servidor: exige consentimento explícito por empresa (
-                  <code>marketing_proprio</code> para clientes da Imobiliária ou <code>compartilhamento_grupo</code> sem
-                  recusa para oferta cruzada de Ótica/Construtora) e respeita a política global do grupo (intervalo
-                  mínimo de <strong>{politicaGrupo.intervaloMinimoHoras}h</strong> e teto de{" "}
+                  <code>marketing_proprio</code> para clientes de <strong>{nomeEmpresaAlvo}</strong> ou{" "}
+                  <code>compartilhamento_grupo</code> sem recusa para oferta cruzada das demais empresas do grupo) e
+                  respeita a política global (intervalo mínimo de <strong>{politicaGrupo.intervaloMinimoHoras}h</strong>{" "}
+                  e teto de{" "}
                   <strong>
                     {politicaGrupo.maximoNoPeriodo} contatos ativos em {politicaGrupo.periodoDias} dias
                   </strong>
@@ -1309,6 +1397,25 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <select
+                  aria-label="Empresa prospectadora do grupo"
+                  value={empresaProspeccao}
+                  onChange={(e) => setEmpresaProspeccao(e.target.value as "imobiliaria" | "construtora" | "otica")}
+                  style={{
+                    padding: "8px 10px",
+                    borderRadius: "8px",
+                    border: "1px solid #b45309",
+                    background: "#ffffff",
+                    color: "#78350f",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                  }}
+                >
+                  <option value="imobiliaria">Empresa: Casa Nova Imobiliária</option>
+                  <option value="construtora">Empresa: Construtora Nossa Casa</option>
+                  <option value="otica">Empresa: Ótica do Grupo</option>
+                </select>
+
                 <select
                   aria-label="Escopo da cadência autônoma"
                   value={escopoCadencia}
@@ -1350,6 +1457,55 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   <option value={25}>Lote: até 25 disparos</option>
                 </select>
 
+                <select
+                  aria-label="Roteiro de abordagem do Casito"
+                  value={templateCadencia}
+                  onChange={(e) =>
+                    setTemplateCadencia(
+                      e.target.value as
+                        | "qualificacao_ouro"
+                        | "video_tour_1min"
+                        | "agendamento_visita"
+                        | "oferta_cruzada_grupo",
+                    )
+                  }
+                  style={{
+                    padding: "8px 10px",
+                    borderRadius: "8px",
+                    border: "1px solid #d97706",
+                    background: "#fffbeb",
+                    color: "#78350f",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                  }}
+                >
+                  <option value="qualificacao_ouro">Roteiro: Qualificação Consultiva Ouro</option>
+                  <option value="video_tour_1min">Roteiro: Vídeo-Tour 1min + Ficha</option>
+                  <option value="agendamento_visita">Roteiro: Convite Visita Assistida</option>
+                  <option value="oferta_cruzada_grupo">Roteiro: Oferta Cruzada do Grupo</option>
+                </select>
+
+                <button
+                  type="button"
+                  className="botao"
+                  disabled={executandoCadencia || diagnosticoClientes.carregando}
+                  style={{
+                    background: "#ffffff",
+                    color: "#92400e",
+                    border: "1px solid #d97706",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: executandoCadencia ? "wait" : "pointer",
+                  }}
+                  onClick={() => executarCadenciaReal("simular")}
+                >
+                  <Search size={14} />
+                  Simular Lote (Preview LGPD)
+                </button>
+
                 <button
                   type="button"
                   className="botao"
@@ -1365,7 +1521,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     border: 0,
                     cursor: executandoCadencia ? "wait" : "pointer",
                   }}
-                  onClick={executarCadenciaReal}
+                  onClick={() => executarCadenciaReal("executar")}
                 >
                   <Zap size={15} />
                   {executandoCadencia ? "Processando Lote LGPD…" : "Executar Lote de Cadência Auditada"}
@@ -1377,7 +1533,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(155px, 1fr))",
                 gap: "10px",
               }}
             >
@@ -1397,6 +1553,22 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   detalhe: `${govBase?.elegiveisMarketingProprio ?? 0} próprios · ${govBase?.elegiveisOfertaCruzada ?? 0} oferta cruzada`,
                   cor: "#065f46",
                   fundo: "#ecfdf5",
+                },
+                {
+                  id: "proprios" as const,
+                  rotulo: "Relacionamento Próprio",
+                  valor: `${(govBase?.elegiveisMarketingProprio ?? 0).toLocaleString("pt-BR")} clientes`,
+                  detalhe: `Com marketing_proprio em ${nomeEmpresaAlvo}`,
+                  cor: "#166534",
+                  fundo: "#f0fdf4",
+                },
+                {
+                  id: "oferta_cruzada" as const,
+                  rotulo: "Oferta Cruzada Grupo",
+                  valor: `${(govBase?.elegiveisOfertaCruzada ?? 0).toLocaleString("pt-BR")} clientes`,
+                  detalhe: "Com compartilhamento_grupo ativo",
+                  cor: "#3730a3",
+                  fundo: "#eef2ff",
                 },
                 {
                   id: "ouro" as const,
@@ -1457,8 +1629,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
             {ultimoRelatorioCadencia && (
               <div
                 style={{
-                  background: "#ffffff",
-                  border: "1px solid #fcd34d",
+                  background: ultimoRelatorioCadencia.simulado ? "#eff6ff" : "#ffffff",
+                  border: `1px solid ${ultimoRelatorioCadencia.simulado ? "#93c5fd" : "#fcd34d"}`,
                   borderRadius: "10px",
                   padding: "12px 14px",
                   fontSize: "0.82rem",
@@ -1475,12 +1647,15 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   }}
                 >
                   <strong>
-                    Relatório Auditável do Lote #{ultimoRelatorioCadencia.loteId.slice(0, 8)} (Escopo:{" "}
-                    {ultimoRelatorioCadencia.escopo === "ouro" ? "Perfis Ouro ≥ 80" : "Todos os Elegíveis"})
+                    {ultimoRelatorioCadencia.simulado
+                      ? "🔍 Prévia de Simulação LGPD (Dry-Run — Nenhum Disparo Gravado)"
+                      : `✅ Relatório Auditável do Lote #${ultimoRelatorioCadencia.loteId.slice(0, 8)}`}{" "}
+                    (Escopo: {ultimoRelatorioCadencia.escopo === "ouro" ? "Perfis Ouro ≥ 80" : "Todos os Elegíveis"})
                   </strong>
                   <span style={{ fontSize: "11px", color: "#64748b" }}>
-                    Executado em {new Date(ultimoRelatorioCadencia.executadoEm).toLocaleString("pt-BR")} ·{" "}
-                    {ultimoRelatorioCadencia.disparadosCount} disparo(s) gravado(s) ·{" "}
+                    {ultimoRelatorioCadencia.simulado ? "Simulado" : "Executado"} em{" "}
+                    {new Date(ultimoRelatorioCadencia.executadoEm).toLocaleString("pt-BR")} ·{" "}
+                    {ultimoRelatorioCadencia.disparadosCount} contato(s) apto(s) ·{" "}
                     {ultimoRelatorioCadencia.ignoradosSemConsentimento} bloqueado(s) por LGPD ·{" "}
                     {ultimoRelatorioCadencia.ignoradosLimiteContato} bloqueado(s) por limite 48h/30d
                   </span>
@@ -1501,7 +1676,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           fontWeight: 600,
                         }}
                       >
-                        ✓ {d.nome} ({d.qualidade} pts ·{" "}
+                        {ultimoRelatorioCadencia.simulado ? "Prévia:" : "✓"} {d.nome} ({d.qualidade} pts ·{" "}
                         {d.ofertaCruzada ? "oferta cruzada / compartilhamento_grupo" : "marketing_proprio"})
                       </span>
                     ))}
@@ -1512,6 +1687,206 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   <div style={{ marginTop: "8px", fontSize: "11px", color: "#991b1b" }}>
                     <strong>Exemplos retidos pela governança neste lote:</strong>{" "}
                     {ultimoRelatorioCadencia.amostraBloqueados.map((b) => `${b.nome} (${b.motivo})`).join(" · ")}
+                  </div>
+                )}
+
+                {ultimoRelatorioCadencia.simulado && ultimoRelatorioCadencia.disparadosCount > 0 && (
+                  <div style={{ marginTop: "10px", display: "flex", gap: "8px", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className="botao"
+                      disabled={executandoCadencia}
+                      onClick={() => executarCadenciaReal("executar")}
+                      style={{
+                        background: "#059669",
+                        color: "#ffffff",
+                        border: 0,
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        padding: "6px 12px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Confirmar e Disparar {ultimoRelatorioCadencia.disparadosCount} Contato(s) Agora
+                    </button>
+                    <span style={{ fontSize: "11px", color: "#475569" }}>
+                      Grava evento <code>contato_ativo</code> auditável e ativa janela de proteção de{" "}
+                      {politicaGrupo.intervaloMinimoHoras}h.
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* BARRA DE AUDITORIA: DISTRIBUIÇÃO POR EMPRESA DO GRUPO, HISTÓRICO PERSISTIDO DE LOTES E EXPORTAÇÃO CSV */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "8px",
+                paddingTop: "6px",
+                borderTop: "1px dashed rgba(180, 83, 9, 0.25)",
+                fontSize: "12px",
+                color: "#78350f",
+              }}
+            >
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+                <strong>Pessoas por Empresa do Grupo:</strong>
+                {(totaisBase?.porEmpresa ?? []).map((emp) => (
+                  <span
+                    key={emp.empresaTipo}
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #fcd34d",
+                      padding: "2px 8px",
+                      borderRadius: "999px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {emp.empresaTipo}: {emp.pessoas.toLocaleString("pt-BR")}
+                  </span>
+                ))}
+                <span>
+                  · Qualidade média: <strong>{totaisBase?.qualidadeMedia ?? 0} pts</strong> · Demanda habitacional:{" "}
+                  <strong>{(totaisBase?.demandaHabitacional ?? 0).toLocaleString("pt-BR")}</strong>
+                </span>
+              </div>
+
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => setMostrarHistoricoLotes((ant) => !ant)}
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #d97706",
+                    color: "#78350f",
+                    padding: "4px 10px",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  <History size={12} style={{ verticalAlign: "middle", marginRight: "4px" }} />
+                  {mostrarHistoricoLotes ? "Ocultar" : "Ver"} Trilha de Lotes & Abordagens (
+                  {historicoCadenciaBase?.lotes.length ?? 0} lotes /{" "}
+                  {historicoCadenciaBase?.ultimasAbordagens.length ?? 0} contatos ativos)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={exportarRelatorioGovernancaCsv}
+                  disabled={!itensClientes.length}
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #065f46",
+                    color: "#065f46",
+                    padding: "4px 10px",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: itensClientes.length ? "pointer" : "not-allowed",
+                  }}
+                >
+                  Exportar Relatório LGPD (CSV)
+                </button>
+              </div>
+            </div>
+
+            {mostrarHistoricoLotes && (
+              <div
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "10px",
+                  padding: "12px",
+                  fontSize: "0.80rem",
+                  color: "#1e293b",
+                  display: "grid",
+                  gap: "10px",
+                }}
+              >
+                <strong>Trilha Persistida no Banco — Lotes de Cadência & Contatos Ativos Recentes</strong>
+                {historicoCadenciaBase?.lotes && historicoCadenciaBase.lotes.length > 0 ? (
+                  <div style={{ display: "grid", gap: "6px" }}>
+                    {historicoCadenciaBase.lotes.map((lote) => (
+                      <div
+                        key={lote.loteId}
+                        style={{
+                          padding: "8px 10px",
+                          borderRadius: "8px",
+                          background: "#f8fafc",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "6px" }}>
+                          <strong>
+                            Lote #{lote.loteId.slice(0, 8)} · {lote.totalDisparos} disparo(s) ({lote.canal})
+                          </strong>
+                          <span style={{ fontSize: "11px", color: "#64748b" }}>
+                            {new Date(lote.executadoEm).toLocaleString("pt-BR")}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#475569", marginTop: "2px" }}>{lote.resumo}</div>
+                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
+                          {lote.destinatarios.map((dest) => (
+                            <button
+                              key={dest.pessoaId}
+                              type="button"
+                              onClick={() => setSelecionadoPessoaId(dest.pessoaId)}
+                              style={{
+                                background: "#ecfdf5",
+                                border: "1px solid #6ee7b7",
+                                color: "#065f46",
+                                borderRadius: "6px",
+                                padding: "2px 8px",
+                                fontSize: "11px",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                              }}
+                            >
+                              {dest.nome} ({dest.qualidade} pts)
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, color: "#64748b", fontSize: "12px" }}>
+                    Nenhum lote em massa gravado ainda neste recorte. Use &quot;Simular Lote&quot; ou &quot;Executar
+                    Lote de Cadência Auditada&quot; acima.
+                  </p>
+                )}
+
+                {historicoCadenciaBase?.ultimasAbordagens && historicoCadenciaBase.ultimasAbordagens.length > 0 && (
+                  <div>
+                    <strong style={{ fontSize: "12px", color: "#334155" }}>
+                      Últimos Contatos Ativos Registrados na Base 360:
+                    </strong>
+                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
+                      {historicoCadenciaBase.ultimasAbordagens.map((ab) => (
+                        <button
+                          key={ab.eventoId}
+                          type="button"
+                          onClick={() => setSelecionadoPessoaId(ab.pessoaId)}
+                          style={{
+                            background: "#eff6ff",
+                            border: "1px solid #bfdbfe",
+                            color: "#1e40af",
+                            borderRadius: "6px",
+                            padding: "3px 8px",
+                            fontSize: "11px",
+                            cursor: "pointer",
+                          }}
+                          title={ab.resumo ?? ""}
+                        >
+                          {ab.nome} · {ab.canal} ({new Date(ab.ocorridoEm).toLocaleDateString("pt-BR")})
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -1612,13 +1987,39 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
 
                     return (
                       <>
-                        <span className="gestao-sobretitulo">Ficha do Cliente 360</span>
-                        <h2 style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                          {dadosP.pessoa.nome}
-                          {dadosP.pessoa.qualidade >= 80 && (
-                            <span className="badge-score-ouro">★ Perfis Ouro ({dadosP.pessoa.qualidade} pts)</span>
-                          )}
-                        </h2>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "flex-start",
+                            flexWrap: "wrap",
+                            gap: "8px",
+                          }}
+                        >
+                          <div>
+                            <span className="gestao-sobretitulo">Ficha do Cliente 360 · Visão {nomeEmpresaAlvo}</span>
+                            <h2 style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                              {dadosP.pessoa.nome}
+                              {dadosP.pessoa.qualidade >= 80 ? (
+                                <span className="badge-score-ouro">★ Perfis Ouro ({dadosP.pessoa.qualidade} pts)</span>
+                              ) : (
+                                <span
+                                  className="gestao-tag"
+                                  style={{ background: "#f1f5f9", color: "#334155", fontSize: "11px" }}
+                                >
+                                  Qualidade {dadosP.pessoa.qualidade}/100
+                                </span>
+                              )}
+                            </h2>
+                          </div>
+                          <Link
+                            to={`/plataforma/cliente-360/${dadosP.pessoa.id}`}
+                            className="botao botao-contorno"
+                            style={{ fontSize: "11px", padding: "5px 10px", textDecoration: "none" }}
+                          >
+                            Abrir Dossiê 360 Completo →
+                          </Link>
+                        </div>
 
                         <div style={{ marginTop: "10px", display: "grid", gap: "6px", fontSize: "0.88rem" }}>
                           {telefones.length > 0 ? (
@@ -1651,265 +2052,708 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           <p style={{ color: "#546e75", fontSize: "0.82rem", margin: 0 }}>
                             Vínculos no grupo: <strong>{empresasOrigem.join(" · ") || "Cadastro unificado"}</strong>
                           </p>
+                          {dadosP.pessoa.pendencias && dadosP.pessoa.pendencias.length > 0 && (
+                            <p style={{ color: "#b45309", fontSize: "0.78rem", margin: 0 }}>
+                              Pendências de qualidade: <strong>{dadosP.pessoa.pendencias.join(", ")}</strong>
+                            </p>
+                          )}
                         </div>
 
-                        {/* PAINEL DE GOVERNANÇA DE PROSPECÇÃO: CONSENTIMENTO LGPD E LIMITE DE CONTATOS */}
-                        <div
-                          style={{
-                            marginTop: "14px",
-                            padding: "12px 14px",
-                            borderRadius: "10px",
-                            background: gov.permitida ? "#f0fdf4" : "#fef2f2",
-                            border: `1px solid ${gov.permitida ? "#86efac" : "#fecaca"}`,
-                            fontSize: "0.82rem",
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              flexWrap: "wrap",
-                              gap: "8px",
-                            }}
-                          >
-                            <strong style={{ color: gov.permitida ? "#065f46" : "#991b1b" }}>
-                              {gov.permitida
-                                ? "✓ Prospecção Ativa Liberada pela Governança LGPD & CRM"
-                                : "🔒 Prospecção Ativa Bloqueada pela Governança do Grupo"}
-                            </strong>
-                            <span
-                              style={{
-                                fontSize: "11px",
-                                fontWeight: 700,
-                                padding: "2px 8px",
-                                borderRadius: "6px",
-                                background: gov.ofertaCruzada ? "#e0e7ff" : "#dcfce7",
-                                color: gov.ofertaCruzada ? "#3730a3" : "#166534",
-                              }}
-                            >
-                              {gov.ofertaCruzada
-                                ? "Oferta Cruzada no Grupo (exige compartilhamento_grupo)"
-                                : "Cliente da Imobiliária (exige marketing_proprio)"}
-                            </span>
-                          </div>
-
-                          <div style={{ marginTop: "8px", display: "grid", gap: "4px", color: "#334155" }}>
-                            <div>
-                              <strong>1. Consentimento ({gov.finalidadeExigida}):</strong>{" "}
-                              <span
-                                style={{ color: gov.consentimento.permitido ? "#065f46" : "#b91c1c", fontWeight: 600 }}
-                              >
-                                {gov.consentimento.permitido ? "Concedido" : "Não autorizado"} —{" "}
-                                {gov.consentimento.motivo}
-                              </span>
-                            </div>
-                            <div>
-                              <strong>
-                                2. Limite de Contatos do Grupo ({gov.limiteContato.intervaloMinimoHoras}h / máx.{" "}
-                                {gov.limiteContato.maximoNoPeriodo} em {gov.limiteContato.periodoDias}d):
-                              </strong>{" "}
-                              <span
-                                style={{ color: gov.limiteContato.permitido ? "#065f46" : "#b91c1c", fontWeight: 600 }}
-                              >
-                                {gov.limiteContato.motivo}
-                              </span>
-                              {gov.limiteContato.liberadoEm && (
-                                <span
-                                  style={{ display: "block", fontSize: "11px", color: "#991b1b", marginTop: "2px" }}
-                                >
-                                  Próxima janela liberada em:{" "}
-                                  <strong>{new Date(gov.limiteContato.liberadoEm).toLocaleString("pt-BR")}</strong>
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Ações auditadas de consentimento do titular */}
-                          <div style={{ marginTop: "10px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                            {!gov.consentimento.permitido ? (
-                              <button
-                                type="button"
-                                disabled={atualizandoConsentimento}
-                                onClick={() =>
-                                  atualizarConsentimentoCliente(
-                                    dadosP.pessoa.id,
-                                    gov.finalidadeExigida,
-                                    "concedido",
-                                    gov.ofertaCruzada ? undefined : gov.empresaAlvoId,
-                                  )
-                                }
-                                style={{
-                                  padding: "5px 10px",
-                                  borderRadius: "6px",
-                                  border: "1px solid #059669",
-                                  background: "#ffffff",
-                                  color: "#065f46",
-                                  fontSize: "11px",
-                                  fontWeight: 700,
-                                  cursor: "pointer",
-                                }}
-                              >
-                                + Registrar Consentimento ({gov.finalidadeExigida})
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={atualizandoConsentimento}
-                                onClick={() =>
-                                  atualizarConsentimentoCliente(
-                                    dadosP.pessoa.id,
-                                    gov.finalidadeExigida,
-                                    "revogado",
-                                    gov.ofertaCruzada ? undefined : gov.empresaAlvoId,
-                                  )
-                                }
-                                style={{
-                                  padding: "5px 10px",
-                                  borderRadius: "6px",
-                                  border: "1px solid #fca5a5",
-                                  background: "#ffffff",
-                                  color: "#991b1b",
-                                  fontSize: "11px",
-                                  fontWeight: 700,
-                                  cursor: "pointer",
-                                }}
-                              >
-                                Revogar Consentimento ({gov.finalidadeExigida})
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* BOTÕES DE AÇÃO RÁPIDA: WHATSAPP CASITO (PROTEGIDO POR GOVERNANÇA) E AGENDAMENTO */}
+                        {/* NAVEGAÇÃO INTERNA DA FICHA 360 */}
                         <div
                           style={{
                             display: "flex",
-                            gap: "8px",
-                            marginTop: "14px",
-                            marginBottom: "16px",
+                            gap: "6px",
                             flexWrap: "wrap",
+                            marginTop: "14px",
+                            paddingBottom: "8px",
+                            borderBottom: "1px solid #e2ecee",
                           }}
                         >
-                          {gov.permitida && primeiroTel ? (
+                          {[
+                            { id: "governanca" as const, rotulo: "1. Governança & Disparo" },
+                            { id: "multiempresa" as const, rotulo: "2. Matriz LGPD Multiempresa" },
+                            {
+                              id: "scores" as const,
+                              rotulo: `3. Scores (${dadosP.scores?.length ?? 0}) & Ações (${dadosP.proximasAcoes?.length ?? 0})`,
+                            },
+                            {
+                              id: "historico" as const,
+                              rotulo: `4. Linha do Tempo (${dadosP.linhaDoTempo?.length ?? 0}) & Família (${dadosP.familia?.length ?? 0})`,
+                            },
+                          ].map((aba) => (
                             <button
+                              key={aba.id}
                               type="button"
-                              className="botao"
-                              disabled={registrandoAbordagemId === dadosP.pessoa.id}
-                              onClick={() =>
-                                abordarClienteIndividual(dadosP.pessoa.id, dadosP.pessoa.nome, urlWhatsapp)
-                              }
+                              onClick={() => setAbaFicha360(aba.id)}
                               style={{
-                                background: "#25d366",
-                                color: "#ffffff",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "6px",
-                                fontSize: "13px",
+                                padding: "6px 10px",
+                                borderRadius: "8px",
+                                border: abaFicha360 === aba.id ? "1px solid #176a57" : "1px solid #cbd5e1",
+                                background: abaFicha360 === aba.id ? "#edf6f3" : "#ffffff",
+                                color: abaFicha360 === aba.id ? "#176a57" : "#475569",
+                                fontSize: "11px",
                                 fontWeight: 700,
-                                border: 0,
                                 cursor: "pointer",
                               }}
                             >
-                              <MessageCircle size={15} />{" "}
-                              {registrandoAbordagemId === dadosP.pessoa.id
-                                ? "Registrando contato ativo…"
-                                : "Prospecção Casito WhatsApp (Auditada)"}
+                              {aba.rotulo}
                             </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="botao"
-                              disabled
-                              title={gov.bloqueios.join(" · ")}
-                              style={{
-                                background: "#e2e8f0",
-                                color: "#64748b",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "6px",
-                                fontSize: "12px",
-                                fontWeight: 700,
-                                border: "1px solid #cbd5e1",
-                                cursor: "not-allowed",
-                              }}
-                            >
-                              <MessageCircle size={15} /> Prospecção Bloqueada ({gov.bloqueios[0] || "Restrição LGPD"})
-                            </button>
-                          )}
-                          <Link
-                            to={`${raiz}/agenda`}
-                            className="botao botao-contorno"
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "6px",
-                              fontSize: "13px",
-                              fontWeight: 600,
-                            }}
-                          >
-                            <CalendarDays size={15} /> Agendar Visita
-                          </Link>
+                          ))}
                         </div>
 
-                        {/* PRÓXIMAS AÇÕES SUGERIDAS PELO MOTOR DE SCORES (JÁ FILTRADAS POR CONSENTIMENTO E LIMITE) */}
-                        {dadosP.proximasAcoes && dadosP.proximasAcoes.length > 0 && (
-                          <div style={{ marginTop: "14px" }}>
-                            <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#496870" }}>
-                              Próximas Ações Calculadas pelo Motor 360:
-                            </span>
-                            <div style={{ display: "grid", gap: "6px", marginTop: "6px" }}>
-                              {dadosP.proximasAcoes.map((acao) => (
-                                <div
-                                  key={`${acao.codigo}-${acao.empresaId}`}
+                        {/* PAINEL DE GOVERNANÇA DE PROSPECÇÃO: CONSENTIMENTO LGPD E LIMITE DE CONTATOS */}
+                        {abaFicha360 === "governanca" && (
+                          <>
+                            <div
+                              style={{
+                                marginTop: "14px",
+                                padding: "12px 14px",
+                                borderRadius: "10px",
+                                background: gov.permitida ? "#f0fdf4" : "#fef2f2",
+                                border: `1px solid ${gov.permitida ? "#86efac" : "#fecaca"}`,
+                                fontSize: "0.82rem",
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  flexWrap: "wrap",
+                                  gap: "8px",
+                                }}
+                              >
+                                <strong style={{ color: gov.permitida ? "#065f46" : "#991b1b" }}>
+                                  {gov.permitida
+                                    ? "✓ Prospecção Ativa Liberada pela Governança LGPD & CRM"
+                                    : "🔒 Prospecção Ativa Bloqueada pela Governança do Grupo"}
+                                </strong>
+                                <span
                                   style={{
-                                    padding: "8px 10px",
-                                    borderRadius: "8px",
-                                    background: acao.permitida ? "#f8fafc" : "#fff1f2",
-                                    border: `1px solid ${acao.permitida ? "#cbd5e1" : "#fecdd3"}`,
-                                    fontSize: "0.80rem",
+                                    fontSize: "11px",
+                                    fontWeight: 700,
+                                    padding: "2px 8px",
+                                    borderRadius: "6px",
+                                    background: gov.ofertaCruzada ? "#e0e7ff" : "#dcfce7",
+                                    color: gov.ofertaCruzada ? "#3730a3" : "#166534",
                                   }}
                                 >
-                                  <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                                    <strong>
-                                      {acao.titulo} ({acao.empresaNome})
-                                    </strong>
+                                  {gov.ofertaCruzada
+                                    ? "Oferta Cruzada no Grupo (exige compartilhamento_grupo)"
+                                    : `Cliente de ${nomeEmpresaAlvo} (exige marketing_proprio)`}
+                                </span>
+                              </div>
+
+                              <div style={{ marginTop: "8px", display: "grid", gap: "4px", color: "#334155" }}>
+                                <div>
+                                  <strong>1. Consentimento ({gov.finalidadeExigida}):</strong>{" "}
+                                  <span
+                                    style={{
+                                      color: gov.consentimento.permitido ? "#065f46" : "#b91c1c",
+                                      fontWeight: 600,
+                                    }}
+                                  >
+                                    {gov.consentimento.permitido ? "Concedido" : "Não autorizado"} —{" "}
+                                    {gov.consentimento.motivo}
+                                  </span>
+                                </div>
+                                <div>
+                                  <strong>
+                                    2. Limite de Contatos do Grupo ({gov.limiteContato.intervaloMinimoHoras}h / máx.{" "}
+                                    {gov.limiteContato.maximoNoPeriodo} em {gov.limiteContato.periodoDias}d):
+                                  </strong>{" "}
+                                  <span
+                                    style={{
+                                      color: gov.limiteContato.permitido ? "#065f46" : "#b91c1c",
+                                      fontWeight: 600,
+                                    }}
+                                  >
+                                    {gov.limiteContato.motivo}
+                                  </span>
+                                  {gov.limiteContato.liberadoEm && (
                                     <span
-                                      style={{
-                                        fontWeight: 700,
-                                        color: acao.permitida ? "#059669" : "#be123c",
-                                      }}
+                                      style={{ display: "block", fontSize: "11px", color: "#991b1b", marginTop: "2px" }}
                                     >
-                                      {acao.permitida ? `Permitida (${acao.pontos} pts)` : "Bloqueada"}
+                                      Próxima janela liberada em:{" "}
+                                      <strong>{new Date(gov.limiteContato.liberadoEm).toLocaleString("pt-BR")}</strong>
                                     </span>
-                                  </div>
-                                  {!acao.permitida && acao.bloqueios.length > 0 && (
-                                    <div style={{ color: "#be123c", fontSize: "11px", marginTop: "2px" }}>
-                                      Bloqueio: {acao.bloqueios.join(" · ")}
-                                    </div>
                                   )}
                                 </div>
-                              ))}
+                              </div>
+
+                              {/* MEDIDOR VISUAL DE FADIGA E FREQUÊNCIA DE CONTATOS ATIVOS */}
+                              <div
+                                style={{
+                                  marginTop: "10px",
+                                  padding: "8px 10px",
+                                  borderRadius: "8px",
+                                  background: "#ffffff",
+                                  border: "1px solid #e2e8f0",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    fontSize: "11px",
+                                    fontWeight: 700,
+                                    color: "#334155",
+                                  }}
+                                >
+                                  <span>
+                                    Medidor de Fadiga no Grupo (30 dias): {gov.limiteContato.contatosUltimos30d} de{" "}
+                                    {gov.limiteContato.maximoNoPeriodo} contatos ativos
+                                  </span>
+                                  <span>Últimas 48h: {gov.limiteContato.contatosUltimas48h} contato(s)</span>
+                                </div>
+                                <div
+                                  style={{
+                                    width: "100%",
+                                    height: "8px",
+                                    background: "#e2e8f0",
+                                    borderRadius: "999px",
+                                    overflow: "hidden",
+                                    marginTop: "5px",
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      width: `${Math.min(100, Math.round((gov.limiteContato.contatosUltimos30d / Math.max(1, gov.limiteContato.maximoNoPeriodo)) * 100))}%`,
+                                      height: "100%",
+                                      background:
+                                        gov.limiteContato.contatosUltimos30d >= gov.limiteContato.maximoNoPeriodo
+                                          ? "#dc2626"
+                                          : gov.limiteContato.contatosUltimas48h > 0
+                                            ? "#d97706"
+                                            : "#059669",
+                                    }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Ações auditadas de consentimento do titular */}
+                              <div style={{ marginTop: "10px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                                {!gov.consentimento.permitido ? (
+                                  <button
+                                    type="button"
+                                    disabled={atualizandoConsentimento}
+                                    onClick={() =>
+                                      atualizarConsentimentoCliente(
+                                        dadosP.pessoa.id,
+                                        gov.finalidadeExigida,
+                                        "concedido",
+                                        gov.ofertaCruzada ? undefined : gov.empresaAlvoId,
+                                      )
+                                    }
+                                    style={{
+                                      padding: "5px 10px",
+                                      borderRadius: "6px",
+                                      border: "1px solid #059669",
+                                      background: "#ffffff",
+                                      color: "#065f46",
+                                      fontSize: "11px",
+                                      fontWeight: 700,
+                                      cursor: "pointer",
+                                    }}
+                                  >
+                                    + Registrar Consentimento ({gov.finalidadeExigida})
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={atualizandoConsentimento}
+                                    onClick={() =>
+                                      atualizarConsentimentoCliente(
+                                        dadosP.pessoa.id,
+                                        gov.finalidadeExigida,
+                                        "revogado",
+                                        gov.ofertaCruzada ? undefined : gov.empresaAlvoId,
+                                      )
+                                    }
+                                    style={{
+                                      padding: "5px 10px",
+                                      borderRadius: "6px",
+                                      border: "1px solid #fca5a5",
+                                      background: "#ffffff",
+                                      color: "#991b1b",
+                                      fontSize: "11px",
+                                      fontWeight: 700,
+                                      cursor: "pointer",
+                                    }}
+                                  >
+                                    Revogar Consentimento ({gov.finalidadeExigida})
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* BOTÕES DE AÇÃO RÁPIDA: WHATSAPP CASITO (PROTEGIDO POR GOVERNANÇA) E AGENDAMENTO */}
+                            <div
+                              style={{
+                                display: "flex",
+                                gap: "8px",
+                                marginTop: "14px",
+                                marginBottom: "16px",
+                                flexWrap: "wrap",
+                              }}
+                            >
+                              {gov.permitida && primeiroTel ? (
+                                <button
+                                  type="button"
+                                  className="botao"
+                                  disabled={registrandoAbordagemId === dadosP.pessoa.id}
+                                  onClick={() =>
+                                    abordarClienteIndividual(dadosP.pessoa.id, dadosP.pessoa.nome, {
+                                      urlWhatsapp,
+                                      canal: "whatsapp_casito",
+                                    })
+                                  }
+                                  style={{
+                                    background: "#25d366",
+                                    color: "#ffffff",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "6px",
+                                    fontSize: "13px",
+                                    fontWeight: 700,
+                                    border: 0,
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  <MessageCircle size={15} />{" "}
+                                  {registrandoAbordagemId === dadosP.pessoa.id
+                                    ? "Registrando contato ativo…"
+                                    : "Prospecção Casito WhatsApp (Auditada)"}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="botao"
+                                  disabled
+                                  title={gov.bloqueios.join(" · ")}
+                                  style={{
+                                    background: "#e2e8f0",
+                                    color: "#64748b",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "6px",
+                                    fontSize: "12px",
+                                    fontWeight: 700,
+                                    border: "1px solid #cbd5e1",
+                                    cursor: "not-allowed",
+                                  }}
+                                >
+                                  <MessageCircle size={15} /> Prospecção Bloqueada (
+                                  {gov.bloqueios[0] || "Restrição LGPD"})
+                                </button>
+                              )}
+                              {gov.permitida && (
+                                <button
+                                  type="button"
+                                  className="botao botao-contorno"
+                                  disabled={registrandoAbordagemId === dadosP.pessoa.id}
+                                  onClick={() =>
+                                    abordarClienteIndividual(dadosP.pessoa.id, dadosP.pessoa.nome, {
+                                      canal: "ligacao_consultor",
+                                      resumo: `Contato telefônico ativo realizado pela equipe (${nomeEmpresaAlvo})`,
+                                    })
+                                  }
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "6px",
+                                    fontSize: "12px",
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  <Phone size={14} /> Registrar Ligação Ativa
+                                </button>
+                              )}
+                              <Link
+                                to={`${raiz}/agenda`}
+                                className="botao botao-contorno"
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  fontSize: "13px",
+                                  fontWeight: 600,
+                                }}
+                              >
+                                <CalendarDays size={15} /> Agendar Visita
+                              </Link>
+                            </div>
+
+                            {/* PRÓXIMAS AÇÕES SUGERIDAS PELO MOTOR DE SCORES (JÁ FILTRADAS POR CONSENTIMENTO E LIMITE) */}
+                            {dadosP.proximasAcoes && dadosP.proximasAcoes.length > 0 && (
+                              <div style={{ marginTop: "14px" }}>
+                                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#496870" }}>
+                                  Próximas Ações Calculadas pelo Motor 360:
+                                </span>
+                                <div style={{ display: "grid", gap: "6px", marginTop: "6px" }}>
+                                  {dadosP.proximasAcoes.map((acao) => (
+                                    <div
+                                      key={`${acao.codigo}-${acao.empresaId}`}
+                                      style={{
+                                        padding: "8px 10px",
+                                        borderRadius: "8px",
+                                        background: acao.permitida ? "#f8fafc" : "#fff1f2",
+                                        border: `1px solid ${acao.permitida ? "#cbd5e1" : "#fecdd3"}`,
+                                        fontSize: "0.80rem",
+                                      }}
+                                    >
+                                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                                        <strong>
+                                          {acao.titulo} ({acao.empresaNome})
+                                        </strong>
+                                        <span
+                                          style={{
+                                            fontWeight: 700,
+                                            color: acao.permitida ? "#059669" : "#be123c",
+                                          }}
+                                        >
+                                          {acao.permitida ? `Permitida (${acao.pontos} pts)` : "Bloqueada"}
+                                        </span>
+                                      </div>
+                                      {!acao.permitida && acao.bloqueios.length > 0 && (
+                                        <div style={{ color: "#be123c", fontSize: "11px", marginTop: "2px" }}>
+                                          Bloqueio: {acao.bloqueios.join(" · ")}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* SEGMENTOS ATIVOS */}
+                            {dadosP.segmentos && dadosP.segmentos.length > 0 && (
+                              <div style={{ marginTop: "16px" }}>
+                                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#496870" }}>
+                                  Segmentações Ativas:
+                                </span>
+                                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
+                                  {dadosP.segmentos.map((s) => (
+                                    <span
+                                      key={s.id}
+                                      className="gestao-tag"
+                                      style={{ background: "#edf6f3", color: "#176a57", fontWeight: 600 }}
+                                    >
+                                      {s.nome}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        )}
+
+                        {/* ABA 2: MATRIZ MULTIEMPRESA (IMOBILIÁRIA × CONSTRUTORA × ÓTICA) & CONSENTIMENTOS LGPD */}
+                        {abaFicha360 === "multiempresa" && (
+                          <div style={{ marginTop: "14px", display: "grid", gap: "12px", fontSize: "0.82rem" }}>
+                            <div>
+                              <strong style={{ color: "#183b3d" }}>
+                                Elegibilidade de Prospecção nas 3 Empresas do Grupo Casa Nova
+                              </strong>
+                              <p style={{ margin: "2px 0 8px", fontSize: "11px", color: "#64748b" }}>
+                                Veja em tempo real onde o titular possui relacionamento próprio (
+                                <code>marketing_proprio</code>) e onde exige consentimento de oferta cruzada (
+                                <code>compartilhamento_grupo</code>).
+                              </p>
+                              <div style={{ display: "grid", gap: "8px" }}>
+                                {(
+                                  [
+                                    { tipo: "imobiliaria" as const, titulo: "Casa Nova Imobiliária" },
+                                    { tipo: "construtora" as const, titulo: "Construtora Nossa Casa" },
+                                    { tipo: "otica" as const, titulo: "Ótica do Grupo" },
+                                  ] as const
+                                ).map((emp) => {
+                                  const gEmp = dadosP.prospeccaoPorEmpresa?.[emp.tipo] ?? gov;
+                                  return (
+                                    <div
+                                      key={emp.tipo}
+                                      style={{
+                                        padding: "10px 12px",
+                                        borderRadius: "8px",
+                                        background: gEmp.permitida ? "#f0fdf4" : "#f8fafc",
+                                        border: `1px solid ${gEmp.permitida ? "#86efac" : "#cbd5e1"}`,
+                                      }}
+                                    >
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          justifyContent: "space-between",
+                                          alignItems: "center",
+                                          flexWrap: "wrap",
+                                          gap: "6px",
+                                        }}
+                                      >
+                                        <strong>{emp.titulo}</strong>
+                                        <span
+                                          style={{
+                                            fontSize: "11px",
+                                            fontWeight: 700,
+                                            color: gEmp.permitida ? "#065f46" : "#991b1b",
+                                          }}
+                                        >
+                                          {gEmp.permitida
+                                            ? "✓ Prospecção Permitida"
+                                            : `🔒 Bloqueada (${gEmp.bloqueios[0] ?? "LGPD"})`}
+                                        </span>
+                                      </div>
+                                      <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px" }}>
+                                        Relação:{" "}
+                                        <strong>
+                                          {gEmp.ofertaCruzada
+                                            ? "Oferta Cruzada (compartilhamento_grupo)"
+                                            : "Cliente Próprio (marketing_proprio)"}
+                                        </strong>{" "}
+                                        · {gEmp.consentimento.motivo}
+                                      </div>
+                                      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
+                                        <button
+                                          type="button"
+                                          disabled={atualizandoConsentimento}
+                                          onClick={() =>
+                                            atualizarConsentimentoCliente(
+                                              dadosP.pessoa.id,
+                                              gEmp.finalidadeExigida,
+                                              gEmp.consentimento.permitido ? "revogado" : "concedido",
+                                              gEmp.ofertaCruzada ? undefined : gEmp.empresaAlvoId,
+                                            )
+                                          }
+                                          style={{
+                                            padding: "3px 8px",
+                                            borderRadius: "6px",
+                                            border: "1px solid #94a3b8",
+                                            background: "#ffffff",
+                                            fontSize: "11px",
+                                            fontWeight: 600,
+                                            cursor: "pointer",
+                                          }}
+                                        >
+                                          {gEmp.consentimento.permitido ? "Revogar" : "Conceder"}{" "}
+                                          {gEmp.finalidadeExigida}
+                                        </button>
+                                        {empresaProspeccao !== emp.tipo && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setEmpresaProspeccao(emp.tipo)}
+                                            style={{
+                                              padding: "3px 8px",
+                                              borderRadius: "6px",
+                                              border: "1px solid #0284c7",
+                                              background: "#f0f9ff",
+                                              color: "#0369a1",
+                                              fontSize: "11px",
+                                              fontWeight: 600,
+                                              cursor: "pointer",
+                                            }}
+                                          >
+                                            Simular Prospecção por {emp.titulo}
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* TRILHA DE AUDITORIA DE CONSENTIMENTOS */}
+                            <div>
+                              <strong style={{ color: "#183b3d" }}>
+                                Trilha Auditável de Consentimentos ({dadosP.historicoConsentimentos?.length ?? 0})
+                              </strong>
+                              {dadosP.historicoConsentimentos && dadosP.historicoConsentimentos.length > 0 ? (
+                                <div style={{ display: "grid", gap: "6px", marginTop: "6px" }}>
+                                  {dadosP.historicoConsentimentos.slice(0, 8).map((c) => (
+                                    <div
+                                      key={c.id}
+                                      style={{
+                                        padding: "6px 10px",
+                                        borderRadius: "6px",
+                                        background: "#f8fafc",
+                                        border: "1px solid #e2e8f0",
+                                        fontSize: "11px",
+                                      }}
+                                    >
+                                      <strong>{c.finalidade}</strong>:{" "}
+                                      <span
+                                        style={{
+                                          color: c.situacao === "concedido" ? "#065f46" : "#991b1b",
+                                          fontWeight: 700,
+                                        }}
+                                      >
+                                        {c.situacao.toUpperCase()}
+                                      </span>{" "}
+                                      · Base: {c.baseLegal} · Canal: {c.canal} · Autor: {c.autor} (
+                                      {new Date(c.em).toLocaleString("pt-BR")})
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
+                                  Nenhum registro individual de consentimento gravado para este titular.
+                                </p>
+                              )}
                             </div>
                           </div>
                         )}
 
-                        {/* SEGMENTOS ATIVOS */}
-                        {dadosP.segmentos && dadosP.segmentos.length > 0 && (
-                          <div style={{ marginTop: "16px" }}>
-                            <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#496870" }}>
-                              Segmentações Ativas:
-                            </span>
-                            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
-                              {dadosP.segmentos.map((s) => (
-                                <span
-                                  key={s.id}
-                                  className="gestao-tag"
-                                  style={{ background: "#edf6f3", color: "#176a57", fontWeight: 600 }}
-                                >
-                                  {s.nome}
-                                </span>
-                              ))}
+                        {/* ABA 3: DECOMPOSIÇÃO EXPLICÁVEL DE SCORES 360 & PRÓXIMAS AÇÕES */}
+                        {abaFicha360 === "scores" && (
+                          <div style={{ marginTop: "14px", display: "grid", gap: "12px", fontSize: "0.82rem" }}>
+                            <div>
+                              <strong style={{ color: "#183b3d" }}>Scores Explicáveis Calculados pelo Motor 360</strong>
+                              <div style={{ display: "grid", gap: "8px", marginTop: "8px" }}>
+                                {(dadosP.scores ?? []).map((sc) => (
+                                  <div
+                                    key={sc.tipo}
+                                    style={{
+                                      padding: "8px 10px",
+                                      borderRadius: "8px",
+                                      background: "#f8fafc",
+                                      border: "1px solid #cbd5e1",
+                                    }}
+                                  >
+                                    <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>
+                                      <span>
+                                        {sc.tipo.replace(/_/g, " ").toUpperCase()} ({sc.faixa})
+                                      </span>
+                                      <span style={{ color: "#176a57" }}>{sc.valor} / 100 pts</span>
+                                    </div>
+                                    {sc.motivos && sc.motivos.length > 0 && (
+                                      <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px" }}>
+                                        Motivos: {sc.motivos.join(" · ")}
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            {dadosP.proximasAcoes && dadosP.proximasAcoes.length > 0 && (
+                              <div>
+                                <strong style={{ color: "#183b3d" }}>
+                                  Recomendações Justificadas & Status de Governança
+                                </strong>
+                                <div style={{ display: "grid", gap: "8px", marginTop: "6px" }}>
+                                  {dadosP.proximasAcoes.map((acao) => (
+                                    <div
+                                      key={`${acao.codigo}-${acao.empresaId}`}
+                                      style={{
+                                        padding: "8px 10px",
+                                        borderRadius: "8px",
+                                        background: acao.permitida ? "#f0fdf4" : "#fff1f2",
+                                        border: `1px solid ${acao.permitida ? "#86efac" : "#fecdd3"}`,
+                                      }}
+                                    >
+                                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                                        <strong>
+                                          {acao.titulo} ({acao.empresaNome})
+                                        </strong>
+                                        <span
+                                          style={{
+                                            fontWeight: 700,
+                                            color: acao.permitida ? "#059669" : "#be123c",
+                                          }}
+                                        >
+                                          {acao.permitida ? `Permitida (${acao.pontos} pts)` : "Bloqueada"}
+                                        </span>
+                                      </div>
+                                      {acao.motivos && acao.motivos.length > 0 && (
+                                        <ul style={{ margin: "4px 0 0 16px", padding: 0, fontSize: "11px" }}>
+                                          {acao.motivos.map((m) => (
+                                            <li key={m}>{m}</li>
+                                          ))}
+                                        </ul>
+                                      )}
+                                      {!acao.permitida && acao.bloqueios.length > 0 && (
+                                        <div style={{ color: "#be123c", fontSize: "11px", marginTop: "4px" }}>
+                                          Bloqueio: {acao.bloqueios.join(" · ")}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* ABA 4: LINHA DO TEMPO DE EVENTOS, CONTATOS ATIVOS & GRAFO FAMILIAR */}
+                        {abaFicha360 === "historico" && (
+                          <div style={{ marginTop: "14px", display: "grid", gap: "12px", fontSize: "0.82rem" }}>
+                            {dadosP.familia && dadosP.familia.length > 0 && (
+                              <div>
+                                <strong style={{ color: "#183b3d" }}>
+                                  Grafo Familiar & Domiciliar ({dadosP.familia.length})
+                                </strong>
+                                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
+                                  {dadosP.familia.map((fam) => (
+                                    <button
+                                      key={fam.pessoaId}
+                                      type="button"
+                                      onClick={() => {
+                                        setSelecionadoPessoaId(fam.pessoaId);
+                                        setAbaFicha360("governanca");
+                                      }}
+                                      style={{
+                                        padding: "5px 10px",
+                                        borderRadius: "8px",
+                                        background: "#f8fafc",
+                                        border: "1px solid #cbd5e1",
+                                        fontSize: "11px",
+                                        fontWeight: 600,
+                                        cursor: "pointer",
+                                      }}
+                                    >
+                                      <Users size={12} style={{ verticalAlign: "middle", marginRight: "4px" }} />
+                                      {fam.nome} ({fam.relacoes.join(", ")})
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            <div>
+                              <strong style={{ color: "#183b3d" }}>
+                                Linha do Tempo Auditável ({dadosP.linhaDoTempo?.length ?? 0} eventos)
+                              </strong>
+                              {dadosP.linhaDoTempo && dadosP.linhaDoTempo.length > 0 ? (
+                                <div style={{ display: "grid", gap: "6px", marginTop: "6px" }}>
+                                  {dadosP.linhaDoTempo.slice(0, 12).map((ev) => (
+                                    <div
+                                      key={ev.id}
+                                      style={{
+                                        padding: "7px 10px",
+                                        borderRadius: "8px",
+                                        background: ev.tipo === "contato_ativo" ? "#eff6ff" : "#f8fafc",
+                                        border: `1px solid ${ev.tipo === "contato_ativo" ? "#93c5fd" : "#e2e8f0"}`,
+                                        fontSize: "11px",
+                                      }}
+                                    >
+                                      <div style={{ display: "flex", justifyContent: "space-between", gap: "6px" }}>
+                                        <strong>
+                                          {ev.tipo.toUpperCase()} · {ev.empresaNome || ev.empresaTipo}
+                                        </strong>
+                                        <span style={{ color: "#64748b" }}>
+                                          {new Date(ev.ocorridoEm).toLocaleString("pt-BR")}
+                                        </span>
+                                      </div>
+                                      <div style={{ color: "#334155", marginTop: "2px" }}>
+                                        {ev.resumo || ev.referencia || ev.canal || "Evento registrado"}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
+                                  Nenhum evento registrado na linha do tempo.
+                                </p>
+                              )}
                             </div>
                           </div>
                         )}

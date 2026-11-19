@@ -1423,7 +1423,11 @@ export class ServicoCliente360 {
   }
 
   /** Perfil 360. Mascara CPF/telefone/e-mail sem `pessoas.ver_dados_completos` e registra quem abriu. */
-  async perfil(tenantId: string, pessoaIdPedido: string, opcoes: { completo: boolean; autor: string }) {
+  async perfil(
+    tenantId: string,
+    pessoaIdPedido: string,
+    opcoes: { completo: boolean; autor: string; empresaTipo?: TipoEmpresa },
+  ) {
     return this.armazem.transacao(tenantId, async (tx) => {
       const pessoaId = await this.canonica(tx, pessoaIdPedido);
       const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0];
@@ -1535,9 +1539,23 @@ export class ServicoCliente360 {
         scores: calc.scores,
         proximasAcoes: calc.acoes,
         prospeccao: avaliarGovernancaProspeccao(d, empresasConhecidas, this.agora(), {
-          empresaTipo: "imobiliaria",
+          empresaTipo: opcoes.empresaTipo ?? "imobiliaria",
           temTelefone: identidades.some((i) => i.tipo === "telefone" && !i.descartavel),
         }),
+        prospeccaoPorEmpresa: {
+          imobiliaria: avaliarGovernancaProspeccao(d, empresasConhecidas, this.agora(), {
+            empresaTipo: "imobiliaria",
+            temTelefone: identidades.some((i) => i.tipo === "telefone" && !i.descartavel),
+          }),
+          construtora: avaliarGovernancaProspeccao(d, empresasConhecidas, this.agora(), {
+            empresaTipo: "construtora",
+            temTelefone: identidades.some((i) => i.tipo === "telefone" && !i.descartavel),
+          }),
+          otica: avaliarGovernancaProspeccao(d, empresasConhecidas, this.agora(), {
+            empresaTipo: "otica",
+            temTelefone: identidades.some((i) => i.tipo === "telefone" && !i.descartavel),
+          }),
+        },
         segmentos: calc.segmentos.map((s) => ({ id: s.id, nome: s.nome })),
         familia,
         conflitos: conflitos.map(({ j, meu, outro }) => ({
@@ -2193,7 +2211,14 @@ export class ServicoCliente360 {
     opcoes?: {
       empresaTipo?: TipoEmpresa;
       termo?: string;
-      filtroGovernanca?: "todos" | "elegiveis" | "ouro" | "sem_consentimento" | "limite_contato";
+      filtroGovernanca?:
+        | "todos"
+        | "elegiveis"
+        | "ouro"
+        | "sem_consentimento"
+        | "limite_contato"
+        | "proprios"
+        | "oferta_cruzada";
       limite?: number;
     },
   ) {
@@ -2309,15 +2334,78 @@ export class ServicoCliente360 {
       const filtro = opcoes?.filtroGovernanca ?? "todos";
       const filtrados = avaliados.filter((item) => {
         if (filtro === "elegiveis") return item.prospeccao.permitida;
+        if (filtro === "proprios") return item.prospeccao.permitida && !item.prospeccao.ofertaCruzada;
+        if (filtro === "oferta_cruzada") return item.prospeccao.permitida && item.prospeccao.ofertaCruzada;
         if (filtro === "ouro") return item.qualidade >= 80;
         if (filtro === "sem_consentimento") return !item.prospeccao.consentimento.permitido;
         if (filtro === "limite_contato")
           return item.prospeccao.consentimento.permitido && !item.prospeccao.limiteContato.permitido;
         return true;
       });
+      const lotesMap = new Map<
+        string,
+        {
+          loteId: string;
+          executadoEm: string;
+          canal: string;
+          resumo: string;
+          totalDisparos: number;
+          destinatarios: { pessoaId: string; nome: string; qualidade: number }[];
+        }
+      >();
+      const ultimasAbordagens: {
+        eventoId: string;
+        pessoaId: string;
+        nome: string;
+        qualidade: number;
+        ocorridoEm: string;
+        canal: string;
+        referencia: string | null;
+        resumo: string | null;
+      }[] = [];
+      for (const p of candidatos) {
+        const d = dadosMapa.get(p.id);
+        if (!d) continue;
+        for (const ev of d.eventos) {
+          if (ev.tipo !== "contato_ativo") continue;
+          ultimasAbordagens.push({
+            eventoId: ev.id,
+            pessoaId: p.id,
+            nome: p.nome,
+            qualidade: p.qualidade,
+            ocorridoEm: ev.ocorridoEm,
+            canal: ev.canal ?? "contato_ativo",
+            referencia: ev.referencia,
+            resumo: ev.resumo,
+          });
+          if (ev.referencia?.startsWith("cadencia:")) {
+            const loteId = ev.referencia.slice("cadencia:".length);
+            const atual = lotesMap.get(loteId);
+            if (!atual) {
+              lotesMap.set(loteId, {
+                loteId,
+                executadoEm: ev.ocorridoEm,
+                canal: ev.canal ?? "cadencia_casito",
+                resumo: ev.resumo ?? "Lote de cadência autônoma auditada",
+                totalDisparos: 1,
+                destinatarios: [{ pessoaId: p.id, nome: p.nome, qualidade: p.qualidade }],
+              });
+            } else {
+              atual.totalDisparos++;
+              if (ev.ocorridoEm > atual.executadoEm) atual.executadoEm = ev.ocorridoEm;
+              if (!atual.destinatarios.some((x) => x.pessoaId === p.id)) {
+                atual.destinatarios.push({ pessoaId: p.id, nome: p.nome, qualidade: p.qualidade });
+              }
+            }
+          }
+        }
+      }
+      ultimasAbordagens.sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm));
+      const lotes = [...lotesMap.values()].sort((a, b) => b.executadoEm.localeCompare(a.executadoEm)).slice(0, 10);
 
       return {
         calculadoEm: agora.toISOString(),
+        empresaAlvoTipo: empresaTipo,
         politica: POLITICA_PADRAO,
         totaisBase: {
           pessoasAtivas: indicadores.pessoas,
@@ -2343,6 +2431,10 @@ export class ServicoCliente360 {
           retidosSemTelefone,
           contatosAtivos48h,
           contatosAtivos30d,
+        },
+        historicoCadencia: {
+          lotes,
+          ultimasAbordagens: ultimasAbordagens.slice(0, 12),
         },
         itens: filtrados.slice(0, opcoes?.limite ?? 100),
       };
@@ -2421,6 +2513,8 @@ export class ServicoCliente360 {
       tamanhoLote?: number;
       empresaTipo?: TipoEmpresa;
       canal?: string;
+      modo?: "simular" | "executar";
+      template?: "qualificacao_ouro" | "video_tour_1min" | "agendamento_visita" | "oferta_cruzada_grupo";
     },
     autor: string,
   ) {
@@ -2429,6 +2523,14 @@ export class ServicoCliente360 {
       const escopo = entrada.escopo ?? "ouro";
       const tamanhoLote = Math.min(25, Math.max(1, entrada.tamanhoLote ?? 25));
       const empresaTipo: TipoEmpresa = entrada.empresaTipo ?? "imobiliaria";
+      const modo = entrada.modo ?? "executar";
+      const template = entrada.template ?? "qualificacao_ouro";
+      const rotulosTemplate: Record<string, string> = {
+        qualificacao_ouro: "Qualificação consultiva Perfil Ouro + imóvel aderente",
+        video_tour_1min: "Envio de vídeo-tour de 1 minuto + convite de visita",
+        agendamento_visita: "Convite direto para agendamento de visita assistida",
+        oferta_cruzada_grupo: "Oferta cruzada autorizada entre empresas do Grupo Casa Nova",
+      };
 
       const recorte = await tx.pesquisarPessoas({
         qualidadeMin: escopo === "ouro" ? 80 : undefined,
@@ -2490,14 +2592,17 @@ export class ServicoCliente360 {
           .filter((r) => !r.anonimizadoEm)
           .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
         const registroAlvo = ativos.find((r) => r.empresaId === gov.empresaAlvoId) ?? ativos[0]!;
-        const eventoId = await this.inserirEvento(tx, tenantId, registroAlvo, {
-          tipo: "contato_ativo",
-          ocorridoEm: agora.toISOString(),
-          canal: entrada.canal ?? "cadencia_casito",
-          referencia: `cadencia:${loteId}`,
-          resumo: `Cadência autônoma Casito (${gov.empresaAlvoNome}) — ${gov.ofertaCruzada ? "oferta cruzada com compartilhamento_grupo" : "marketing_proprio"} · lote ${loteId.slice(0, 8)}`,
-        });
-        await this.registrarAcesso(tx, tenantId, pessoa.id, autor, "ferramenta_agente", false);
+        let eventoId = `simulado-${pessoa.id.slice(0, 8)}`;
+        if (modo === "executar") {
+          eventoId = await this.inserirEvento(tx, tenantId, registroAlvo, {
+            tipo: "contato_ativo",
+            ocorridoEm: agora.toISOString(),
+            canal: entrada.canal ?? "cadencia_casito",
+            referencia: `cadencia:${loteId}`,
+            resumo: `Cadência autônoma Casito (${gov.empresaAlvoNome}) · [${rotulosTemplate[template] ?? template}] — ${gov.ofertaCruzada ? "oferta cruzada com compartilhamento_grupo" : "marketing_proprio"} · lote ${loteId.slice(0, 8)}`,
+          });
+          await this.registrarAcesso(tx, tenantId, pessoa.id, autor, "ferramenta_agente", false);
+        }
         disparados.push({
           pessoaId: pessoa.id,
           nome: pessoa.nome,
@@ -2511,6 +2616,10 @@ export class ServicoCliente360 {
 
       return {
         loteId,
+        simulado: modo === "simular",
+        modo,
+        template,
+        empresaTipo,
         escopo,
         executadoEm: agora.toISOString(),
         autor,

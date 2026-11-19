@@ -262,7 +262,46 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
     });
     expect(diagInicial.totaisBase.pessoasAtivas).toBe(3);
     expect(diagInicial.governanca.elegiveisAgora).toBe(2);
+    expect(diagInicial.governanca.elegiveisMarketingProprio).toBe(1);
+    expect(diagInicial.governanca.elegiveisOfertaCruzada).toBe(1);
     expect(diagInicial.governanca.retidosSemConsentimento).toBe(1);
+
+    // Filtros de relacionamento próprio vs. oferta cruzada
+    const diagProprios = await admin.clientes.prospeccao.diagnostico({
+      empresaTipo: "imobiliaria",
+      filtroGovernanca: "proprios",
+    });
+    expect(diagProprios.itens).toHaveLength(1);
+    expect(diagProprios.itens[0]?.id).toBe(cliImobElegivel.pessoaId);
+
+    const diagCruzada = await admin.clientes.prospeccao.diagnostico({
+      empresaTipo: "imobiliaria",
+      filtroGovernanca: "oferta_cruzada",
+    });
+    expect(diagCruzada.itens).toHaveLength(1);
+    expect(diagCruzada.itens[0]?.id).toBe(cliOticaComGrupo.pessoaId);
+
+    // Matriz multiempresa na Ficha 360: cliente da Ótica sem compartilhamento_grupo é elegível na Ótica, mas bloqueado na Imobiliária e Construtora
+    const perfilOticaSemGrupo = await admin.clientes.perfil({
+      pessoaId: cliOticaSemGrupo.pessoaId,
+      empresaTipo: "imobiliaria",
+    });
+    expect(perfilOticaSemGrupo.prospeccaoPorEmpresa.otica.permitida).toBe(true);
+    expect(perfilOticaSemGrupo.prospeccaoPorEmpresa.otica.ofertaCruzada).toBe(false);
+    expect(perfilOticaSemGrupo.prospeccaoPorEmpresa.imobiliaria.permitida).toBe(false);
+    expect(perfilOticaSemGrupo.prospeccaoPorEmpresa.construtora.permitida).toBe(false);
+
+    // Simular lote (dry-run) não grava evento contato_ativo nem ativa quarentena
+    const simulacao = await admin.clientes.prospeccao.executarCadencia({
+      escopo: "todos_elegiveis",
+      tamanhoLote: 25,
+      empresaTipo: "imobiliaria",
+      canal: "cadencia_casito",
+      modo: "simular",
+      template: "video_tour_1min",
+    });
+    expect(simulacao.simulado).toBe(true);
+    expect(simulacao.disparadosCount).toBe(2);
 
     // Tentar abordar individualmente o cliente da Ótica sem compartilhamento_grupo deve falhar no servidor
     await expect(
@@ -292,6 +331,9 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
     });
     expect(diagPosCadencia.governanca.elegiveisAgora).toBe(0);
     expect(diagPosCadencia.governanca.retidosLimiteContato).toBe(2);
+    expect(diagPosCadencia.historicoCadencia.lotes).toHaveLength(1);
+    expect(diagPosCadencia.historicoCadencia.lotes[0]?.totalDisparos).toBe(2);
+    expect(diagPosCadencia.historicoCadencia.ultimasAbordagens).toHaveLength(2);
 
     // Tentar abordar novamente qualquer um dos 2 dentro das 48h deve ser bloqueado pelo servidor
     await expect(

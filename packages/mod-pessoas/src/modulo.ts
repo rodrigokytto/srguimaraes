@@ -325,15 +325,18 @@ export function criarModuloPessoas(config: ConfigPessoas) {
       await preparar(ctx.tenantId);
       return servico.painel(ctx.tenantId);
     }),
-    perfil: ler.input(z.object({ pessoaId: id })).query(async ({ ctx, input }) => {
-      await preparar(ctx.tenantId);
-      return regra(() =>
-        servico.perfil(ctx.tenantId, input.pessoaId, {
-          completo: tem(ctx, "pessoas.ver_dados_completos"),
-          autor: autor(ctx),
-        }),
-      );
-    }),
+    perfil: ler
+      .input(z.object({ pessoaId: id, empresaTipo: z.enum(TIPOS_EMPRESA).optional() }))
+      .query(async ({ ctx, input }) => {
+        await preparar(ctx.tenantId);
+        return regra(() =>
+          servico.perfil(ctx.tenantId, input.pessoaId, {
+            completo: tem(ctx, "pessoas.ver_dados_completos"),
+            autor: autor(ctx),
+            empresaTipo: input.empresaTipo,
+          }),
+        );
+      }),
     conflitos: ler
       .input(z.object({ limite: z.number().int().min(1).max(200).default(50) }).default({ limite: 50 }))
       .query(async ({ ctx, input }) => {
@@ -444,7 +447,15 @@ export function criarModuloPessoas(config: ConfigPessoas) {
               empresaTipo: z.enum(TIPOS_EMPRESA).default("imobiliaria"),
               termo: z.string().max(120).optional(),
               filtroGovernanca: z
-                .enum(["todos", "elegiveis", "ouro", "sem_consentimento", "limite_contato"])
+                .enum([
+                  "todos",
+                  "elegiveis",
+                  "ouro",
+                  "sem_consentimento",
+                  "limite_contato",
+                  "proprios",
+                  "oferta_cruzada",
+                ])
                 .default("todos"),
               limite: z.number().int().min(1).max(200).default(100),
             })
@@ -475,8 +486,19 @@ export function criarModuloPessoas(config: ConfigPessoas) {
               tamanhoLote: z.number().int().min(1).max(25).default(25),
               empresaTipo: z.enum(TIPOS_EMPRESA).default("imobiliaria"),
               canal: z.string().trim().min(2).max(60).default("cadencia_casito"),
+              modo: z.enum(["simular", "executar"]).default("executar"),
+              template: z
+                .enum(["qualificacao_ouro", "video_tour_1min", "agendamento_visita", "oferta_cruzada_grupo"])
+                .default("qualificacao_ouro"),
             })
-            .default({ escopo: "ouro", tamanhoLote: 25, empresaTipo: "imobiliaria", canal: "cadencia_casito" }),
+            .default({
+              escopo: "ouro",
+              tamanhoLote: 25,
+              empresaTipo: "imobiliaria",
+              canal: "cadencia_casito",
+              modo: "executar",
+              template: "qualificacao_ouro",
+            }),
         )
         .mutation(async ({ ctx, input }) => {
           await preparar(ctx.tenantId);
