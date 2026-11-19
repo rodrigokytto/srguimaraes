@@ -1615,38 +1615,6 @@ export async function registrarPortal(
       };
     });
 
-    // 7. Informe de Rendimentos Financeiros para IRPF
-    rotas.get("/api/cliente/informe-rendimentos", async () => {
-      return {
-        ok: true,
-        informe: {
-          anoBase: 2025,
-          exercicio: 2026,
-          beneficiario: "Carlos Eduardo Silveira",
-          cpf: "456.789.012-34",
-          fontePagadora: "Casa Nova Negócios Imobiliários Ltda - CNPJ: 14.285.912/0001-80",
-          totalAlugueisPagosCentavos: 2760000,
-          totalAlugueisPagosFormatado: "R$ 27.600,00",
-          codigoRendimentoDime: "31 - Pagamentos a Pessoas Jurídicas / Aluguéis",
-          meses: [
-            { mes: "01/2025", valorCentavos: 230000, data: "20/01/2025" },
-            { mes: "02/2025", valorCentavos: 230000, data: "20/02/2025" },
-            { mes: "03/2025", valorCentavos: 230000, data: "19/03/2025" },
-            { mes: "04/2025", valorCentavos: 230000, data: "20/04/2025" },
-            { mes: "05/2025", valorCentavos: 230000, data: "20/05/2025" },
-            { mes: "06/2025", valorCentavos: 230000, data: "18/06/2025" },
-            { mes: "07/2025", valorCentavos: 230000, data: "20/07/2025" },
-            { mes: "08/2025", valorCentavos: 230000, data: "20/08/2025" },
-            { mes: "09/2025", valorCentavos: 230000, data: "19/09/2025" },
-            { mes: "10/2025", valorCentavos: 230000, data: "20/10/2025" },
-            { mes: "11/2025", valorCentavos: 230000, data: "20/11/2025" },
-            { mes: "12/2025", valorCentavos: 230000, data: "19/12/2025" },
-          ],
-          emitidoEm: new Date().toLocaleDateString("pt-BR"),
-        },
-      };
-    });
-
     // 8. Ordens de Serviço e Manutenções Prediais (Resolve Casa Nova 360)
     rotas.get("/api/cliente/ordens-servico", async () => {
       return {
@@ -3585,6 +3553,7 @@ export async function registrarPortal(
           empresa: (body.empresa as any) || "construtora",
           statusConversa: "em_andamento",
           modoAtendimento: body.modo === "humano" ? "humano" : "ia_casito",
+          protocolo: `AT-${Date.now().toString(36).toUpperCase()}`,
           mensagens: [],
           ultimaMensagem: "",
           horarioUltimaMensagem: "",

@@ -289,6 +289,8 @@ export interface ConversaWhatsAppOficial {
   naoLidas: number;
   modoAtendimento: "ia_casito" | "humano";
   status?: string;
+  statusConversa?: string;
+  criadaEm?: string;
   empresa?: "casanova" | "construtora" | "resolve";
   corretorResponsavel?: string;
   protocolo: string;
