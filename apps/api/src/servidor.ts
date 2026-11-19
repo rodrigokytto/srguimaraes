@@ -3,8 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
-import { EVENTOS_IMOBILIARIA, gerarProtocolo, type Lead, reprocessarEventosPedidos } from "@plataforma/mod-imobiliaria";
-import { normalizarTelefoneBR } from "@plataforma/mod-pessoas";
+import { EVENTOS_IMOBILIARIA, reprocessarEventosPedidos } from "@plataforma/mod-imobiliaria";
 import {
   BarramentoOutbox,
   type ContextoPlataforma,
@@ -41,6 +40,7 @@ import {
   imobiliaria,
   integracoes,
   leiloes,
+  leitoresImobiliaria,
   moduloCrm,
   oauthMercadoLivre,
   pessoas,
@@ -49,6 +49,7 @@ import {
   registros,
   repositorioAcesso,
   segundoFator,
+  servicosIaLocal,
   usuarios,
 } from "./catalogo.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
@@ -73,7 +74,8 @@ import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
-import { distribuirLeadNaRoletaServidor, registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
+import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
+import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
@@ -86,7 +88,7 @@ import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
-import { registrarPortal } from "./portal.ts";
+import { lerTokenCliente, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
@@ -665,155 +667,157 @@ await registrarErpProtegido(app, sessaoVigente);
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);
-await registrarRotasPendenciasImobiliaria(app, {
-  sessaoEquipe: sessaoVigente,
-  salvarImovelNoRepositorio: async (imovelIa) => {
-    const site =
-      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
-      (await imobiliaria.repositorio.resolverSite("casanova"));
-    if (!site) return;
-    const agora = new Date();
-    const tipoMapeado =
-      imovelIa.tipo === "sobrado"
-        ? "sobrado"
-        : imovelIa.tipo === "apartamento"
-          ? "apartamento"
-          : imovelIa.tipo === "terreno"
-            ? "terreno"
-            : imovelIa.tipo === "comercial"
-              ? "sala_comercial"
-              : imovelIa.tipo === "chacara"
-                ? "chacara"
-                : "casa";
-    const finalidades: ("venda" | "aluguel")[] =
-      imovelIa.finalidade === "ambos"
-        ? ["venda", "aluguel"]
-        : imovelIa.finalidade === "locacao"
-          ? ["aluguel"]
-          : ["venda"];
-    const slug = `${imovelIa.codigo.toLowerCase()}-${imovelIa.bairro
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")}`;
-    const idUuid =
-      imovelIa.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(imovelIa.id)
-        ? imovelIa.id
-        : crypto.randomUUID();
-    await imobiliaria.repositorio.salvarImovel({
-      id: idUuid,
-      tenantId: site.tenantId,
-      empresaId: site.empresaId,
-      codigo: imovelIa.codigo,
-      slug,
-      status: "publicado",
-      tipo: tipoMapeado,
-      finalidades,
-      titulo: (imovelIa.titulo || `Imóvel ${imovelIa.codigo}`).slice(0, 120),
-      descricao: imovelIa.descricaoFormatada || "",
-      bairro: imovelIa.bairro || "Centro",
-      cidade: "Tangará da Serra",
-      uf: "MT",
-      enderecoPrivado: imovelIa.endereco || undefined,
-      precoVenda: typeof imovelIa.valorVenda === "number" ? imovelIa.valorVenda : undefined,
-      precoAluguel: typeof imovelIa.valorLocacao === "number" ? imovelIa.valorLocacao : undefined,
-      valorCondominio: typeof imovelIa.condominioMensal === "number" ? imovelIa.condominioMensal : undefined,
-      iptuAnual: typeof imovelIa.iptuAnual === "number" ? imovelIa.iptuAnual : undefined,
-      quartos: Number(imovelIa.quartos || 0),
-      suites: Number(imovelIa.suites || 0),
-      banheiros: Number(imovelIa.banheiros || 0),
-      vagas: Number(imovelIa.vagas || 0),
-      areaConstruida: imovelIa.areaConstruidaM2 || undefined,
-      areaTerreno: imovelIa.areaTotalM2 || undefined,
-      caracteristicas: Array.isArray(imovelIa.benfeitorias) ? imovelIa.benfeitorias.slice(0, 60) : [],
-      fotos: [],
-      destaque: true,
-      aceitaFinanciamento: true,
-      aceitaPermuta: false,
-      mcmv: Boolean(imovelIa.valorVenda && imovelIa.valorVenda <= 350000),
-      visualizacoes: 0,
-      criadoEm: agora,
-      atualizadoEm: agora,
-      publicadoEm: agora,
+await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
+
+/**
+ * Locação vista pela régua e pela DIMOB: contratos de locação, cobranças e baixas do portal (schema portal).
+ * Leitura pelo próprio repositório do módulo; nada é gravado aqui.
+ */
+async function carteiraLocacaoPortal(tenant: string, empresa: string): Promise<ContratoCarteira[]> {
+  type ContratoPortal = {
+    id: string;
+    clienteId: string;
+    referencia: string;
+    inicio: string;
+    locacaoOrigem?: { imovelId: string | null };
+  };
+  type CobrancaPortal = {
+    id: string;
+    clienteId: string;
+    contratoId?: string;
+    valorCentavos: number;
+    vencimento: string;
+    natureza: "receber" | "repasse";
+    classificacao?: string;
+    cancelada: boolean;
+  };
+  type MovimentoPortal = { cobrancaId: string; tipo: "liquidacao" | "estorno"; valorCentavos: number; data: string };
+  return portal.repositorio.transacao(tenant, async (tx) => {
+    const contratos = (await tx.listar<ContratoPortal>("contrato", empresa)).filter((c) => c.locacaoOrigem);
+    if (contratos.length === 0) return [];
+    const cobrancas = (await tx.listar<CobrancaPortal>("cobranca", empresa)).filter((c) => !c.cancelada);
+    const movimentos = await tx.listar<MovimentoPortal>("movimento", empresa);
+    const clientes = await tx.listar<{ id: string; nome: string }>("cliente", empresa);
+    const situacao = (c: CobrancaPortal) => {
+      const doc = movimentos.filter((m) => m.cobrancaId === c.id);
+      const liquidado = doc.reduce((s, m) => s + (m.tipo === "liquidacao" ? m.valorCentavos : -m.valorCentavos), 0);
+      const ultima = doc.filter((m) => m.tipo === "liquidacao").sort((a, b) => b.data.localeCompare(a.data))[0];
+      const pago = liquidado >= c.valorCentavos;
+      return {
+        id: c.id,
+        vencimento: c.vencimento,
+        valor: c.valorCentavos / 100,
+        pago,
+        pagoEm: pago ? (ultima?.data ?? null) : null,
+      };
+    };
+    const imoveisPorId = new Map<string, string>();
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    if (site?.tenantId === tenant)
+      for (const i of await imobiliaria.repositorio.listarImoveis(tenant, empresa)) imoveisPorId.set(i.id, i.codigo);
+    return contratos.map((c) => {
+      const doContrato = cobrancas.filter((x) => x.contratoId === c.id);
+      const taxaAdministracaoPorMes: Record<string, number> = {};
+      for (const t of doContrato.filter(
+        (x) => x.natureza === "receber" && (x.classificacao === "taxa" || x.classificacao === "comissao"),
+      )) {
+        const s = situacao(t);
+        if (s.pago && s.pagoEm)
+          taxaAdministracaoPorMes[s.pagoEm.slice(0, 7)] =
+            (taxaAdministracaoPorMes[s.pagoEm.slice(0, 7)] ?? 0) + s.valor;
+      }
+      const imovelId = c.locacaoOrigem?.imovelId ?? null;
+      return {
+        contratoId: c.id,
+        referencia: c.referencia,
+        inicio: c.inicio,
+        imovelId,
+        imovelCodigo: imovelId ? (imoveisPorId.get(imovelId) ?? null) : null,
+        locatarioNome: clientes.find((x) => x.id === c.clienteId)?.nome ?? "",
+        cobrancas: doContrato.filter((x) => x.natureza === "receber" && !x.classificacao).map(situacao),
+        repasses: doContrato.filter((x) => x.natureza === "repasse").map(situacao),
+        taxaAdministracaoPorMes,
+      };
     });
+  });
+}
+
+const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  imobiliaria: imobiliaria.repositorio,
+  usuarios: async (tenant, site) =>
+    (await usuarios.listar(tenant, site)).map((u) => ({
+      id: u.id,
+      nome: u.nome,
+      ativo: u.ativo,
+      permissoes: permissoesUsuario(u),
+    })),
+  crm: registros("crm"),
+  portal: portal.repositorio,
+  carteiraLocacao: carteiraLocacaoPortal,
+  sessaoCliente: async (req) => {
+    const s = await portal.validar(lerTokenCliente(req));
+    return s ? { tenant: s.tenant, empresa: s.empresa, clienteId: s.clienteId } : null;
   },
-  listarImoveisDoRepositorio: async () => {
-    const site =
-      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
-      (await imobiliaria.repositorio.resolverSite("casanova"));
-    if (!site) return [];
-    return imobiliaria.repositorio.listarImoveis(site.tenantId, site.empresaId);
+  arquivos: arquivosEstudioPrivados,
+  ia: {
+    transcrever: servicosIaLocal.disponiveis.transcricao
+      ? async (audio, nome) => {
+          const r = await servicosIaLocal.transcrever(audio, nome);
+          return { texto: r.texto, duracaoSegundos: r.duracaoSegundos };
+        }
+      : undefined,
+    embeddings: servicosIaLocal.disponiveis.embeddings ? (textos) => servicosIaLocal.embeddings(textos) : undefined,
+    leitorFotos: leitoresImobiliaria.fotos,
+    leitorDocumentos: leitoresImobiliaria.documentos,
   },
-  salvarLeadNoRepositorio: async (leadRoleta, mensagemExtra, emailCliente) => {
-    const site =
-      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
-      (await imobiliaria.repositorio.resolverSite("casanova"));
-    if (!site) return;
-    const agora = new Date();
-    const protocolo = gerarProtocolo("CN", agora);
-    const idLeadUuid =
-      leadRoleta.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(leadRoleta.id)
-        ? leadRoleta.id
-        : crypto.randomUUID();
-    await imobiliaria.repositorio.salvarLead({
-      id: idLeadUuid,
-      protocolo,
-      tenantId: site.tenantId,
-      empresaId: site.empresaId,
-      tipo: "contato",
-      status: "novo",
-      imovelId: null,
-      imovelCodigo: leadRoleta.imovelInteresseCodigo ?? null,
-      nome: leadRoleta.clienteNome,
-      telefone: leadRoleta.clienteTelefone,
-      email: emailCliente ?? null,
-      mensagem:
-        mensagemExtra ||
-        `Lead recebido via ${leadRoleta.origem} e distribuído na Roleta para ${leadRoleta.corretorAtribuidoNome}.`,
-      visita: null,
-      proposta: null,
-      encomenda: null,
-      anuncio: null,
-      consentimentoContato: true,
-      consentimentoGrupo: false,
-      origem: "portal",
-      utm: { origem: leadRoleta.origem },
-      responsavelId: leadRoleta.corretorAtribuidoId ?? null,
-      observacoesInternas: `Atribuído na Roleta ao corretor ${leadRoleta.corretorAtribuidoNome} (${leadRoleta.corretorAtribuidoId}).`,
-      criadoEm: agora,
-      atualizadoEm: agora,
-    });
-    return { id: idLeadUuid, protocolo };
+  push:
+    process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
+      ? {
+          chavePublica: process.env.VAPID_PUBLIC_KEY,
+          chavePrivada: process.env.VAPID_PRIVATE_KEY,
+          assunto: process.env.VAPID_SUBJECT ?? "mailto:tecnologia@kytto.com.br",
+        }
+      : null,
+  segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO,
+  aoReceberPedido: async (lead) => {
+    // Mesmo formato do pedido do site: Pessoas e CRM escutam para unificar o cliente e abrir a oportunidade.
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    await eventos.publicar(
+      EVENTOS_IMOBILIARIA.leadRecebido,
+      lead.tenantId,
+      {
+        leadId: lead.id,
+        empresaId: lead.empresaId,
+        empresaNome: site?.empresaId === lead.empresaId ? site.marca.nome : "",
+        tipo: lead.tipo,
+        imovelId: lead.imovelId,
+        imovelCodigo: lead.imovelCodigo,
+        nome: lead.nome,
+        telefone: lead.telefone,
+        email: lead.email,
+        consentimentoGrupo: lead.consentimentoGrupo,
+        origem: lead.origem,
+      },
+      { id: `pedido:${lead.id}` },
+    );
   },
-  ferramentasMcp: [
-    {
-      nome: "buscar_imoveis_acervo",
-      descricao: "Pesquisa imóveis publicados no acervo Casa Nova por bairro, tipo, preço e dormitórios.",
-      permissao: "imobiliaria.ler",
-      efeitoColateral: false,
-    },
-    {
-      nome: "buscar_imoveis_por_semelhanca",
-      descricao:
-        "Encontra imóveis equivalentes por embedding vetorial quando o filtro exato retorna poucos resultados.",
-      permissao: "imobiliaria.ler",
-      efeitoColateral: false,
-    },
-    {
-      nome: "consultar_roleta_leads_e_sla",
-      descricao: "Lista leads distribuídos na roleta, corretores online e SLA de primeira resposta.",
-      permissao: "crm.ler",
-      efeitoColateral: false,
-    },
-    {
-      nome: "consultar_regua_locacao_e_dimob",
-      descricao: "Lista contratos de locação ativos, status de cobrança D-5 a D+30, repasses Pix e DIMOB.",
-      permissao: "locacao.ler",
-      efeitoColateral: false,
-    },
-  ],
 });
+
+/** Todo pedido novo do site entra na roleta (o dos portais já chega distribuído). Só ids no log. */
+eventos.assinar<{ leadId: string; empresaId: string }>(EVENTOS_IMOBILIARIA.leadRecebido, async (evento) => {
+  if (!ativos.has("imobiliaria")) return;
+  const lead = await imobiliaria.repositorio.obterLead(evento.tenantId, evento.dados.leadId);
+  if (!lead || lead.responsavelId) return;
+  const chave = process.env.IMOB_SITE_PADRAO ?? "casanova";
+  const site = await imobiliaria.repositorio.resolverSite(chave);
+  if (!site || site.tenantId !== lead.tenantId || site.empresaId !== lead.empresaId) return;
+  await operacaoImobiliaria
+    .distribuir(lead.tenantId, lead.empresaId, chave, lead, lead.origem, null)
+    .catch((e: Error) => app.log.error({ evento: evento.id, erro: e.message }, "falha ao distribuir pedido na roleta"));
+});
+
 await registrarEvolucaoPlataformaRotas(app, {
   sessaoEquipe: sessaoVigente,
   repositorio: registros("leiloes"),
@@ -1167,136 +1171,9 @@ app.get("/canais/whatsapp/status", async (_req, reply) => {
   });
 });
 
-app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
-  "/integracoes/portais/leads/webhook",
-  async (req, reply) => {
-    try {
-      const b = (req.body as Record<string, unknown>) || {};
-      const chaveSite = req.query.site || (b.site as string) || process.env.IMOB_SITE_PADRAO || "casanova";
-      const site = await imobiliaria.repositorio.resolverSite(chaveSite);
-      if (!site) return reply.code(404).send({ erro: "Site imobiliário não encontrado." });
-
-      const nome = String(b.clientName || b.nome || b.name || "Lead Interessado").trim();
-      const telefoneBruto = String(b.clientPhoneNumber || b.telefone || b.phone || "").trim();
-      const telefone = normalizarTelefoneBR(telefoneBruto) || telefoneBruto || "(65) 99999-0000";
-      const email =
-        b.clientEmail || b.email
-          ? String(b.clientEmail || b.email)
-              .trim()
-              .toLowerCase()
-          : null;
-      const codigoImovel =
-        b.listingId || b.imovelCodigo || b.codigo
-          ? String(b.listingId || b.imovelCodigo || b.codigo)
-              .trim()
-              .toUpperCase()
-          : null;
-      const canalOrigem = String(b.origin || b.canal || b.origem || "portal").toLowerCase();
-      const mensagem = String(b.message || b.mensagem || `Lead recebido via ${canalOrigem}`).trim();
-
-      let imovelId: string | null = null;
-      let imovelCodigo: string | null = null;
-      if (codigoImovel) {
-        try {
-          const imv = await imobiliaria.repositorio.obterImovelPorChave(site.tenantId, site.empresaId, codigoImovel);
-          if (imv) {
-            imovelId = imv.id;
-            imovelCodigo = imv.codigo;
-          }
-        } catch {
-          imovelCodigo = codigoImovel;
-        }
-      }
-
-      const agora = new Date();
-      const leadId =
-        typeof b.leadId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.leadId)
-          ? b.leadId
-          : crypto.randomUUID();
-      const protocolo = gerarProtocolo(
-        (site.marca?.nomeCurto || "Casa Nova")
-          .split(/\s+/)
-          .map((parte) => parte.charAt(0))
-          .join("")
-          .toUpperCase()
-          .slice(0, 3)
-          .padEnd(2, "X"),
-        agora,
-      );
-
-      const distribuicaoRoleta = distribuirLeadNaRoletaServidor({
-        clienteNome: nome,
-        clienteTelefone: telefone,
-        origem: canalOrigem.toUpperCase(),
-        imovelInteresse: imovelCodigo || codigoImovel || "CS1042",
-      });
-
-      const novoLead: Lead = {
-        id: leadId,
-        protocolo,
-        tenantId: site.tenantId,
-        empresaId: site.empresaId,
-        tipo: "contato",
-        status: "novo",
-        imovelId,
-        imovelCodigo,
-        nome,
-        telefone,
-        email,
-        mensagem,
-        visita: null,
-        proposta: null,
-        encomenda: null,
-        anuncio: null,
-        consentimentoContato: true,
-        consentimentoGrupo: false,
-        origem: "portal",
-        utm: {
-          origem: canalOrigem,
-          campanha: String(b.campaign || b.campanha || "integracao_portal"),
-        },
-        responsavelId: distribuicaoRoleta.corretor.id,
-        observacoesInternas: `Recebido via Webhook de Portais (${canalOrigem.toUpperCase()}) em ${agora.toLocaleString("pt-BR")} e distribuído na Roleta para ${distribuicaoRoleta.corretor.nome}.`,
-        criadoEm: agora,
-        atualizadoEm: agora,
-      };
-
-      await imobiliaria.repositorio.salvarLead(novoLead);
-      try {
-        await eventos.publicar(EVENTOS_IMOBILIARIA.leadRecebido, site.tenantId, {
-          leadId: novoLead.id,
-          protocolo: novoLead.protocolo,
-          empresaId: site.empresaId,
-          empresaNome: site.marca?.nome || "Casa Nova Imóveis",
-          tipo: novoLead.tipo,
-          imovelId: novoLead.imovelId,
-          imovelCodigo: novoLead.imovelCodigo,
-          nome: novoLead.nome,
-          telefone: novoLead.telefone,
-          email: novoLead.email,
-          consentimentoGrupo: novoLead.consentimentoGrupo,
-          origem: novoLead.origem,
-        });
-      } catch (errEvento) {
-        req.log.warn({ erro: errEvento, leadId: novoLead.id }, "aviso ao publicar evento complementar de lead");
-      }
-
-      return reply.code(201).send({
-        sucesso: true,
-        protocolo: novoLead.protocolo,
-        leadId: novoLead.id,
-        origem: novoLead.origem,
-        corretorAtribuido: {
-          id: distribuicaoRoleta.corretor.id,
-          nome: distribuicaoRoleta.corretor.nome,
-          slaSegundos: distribuicaoRoleta.lead.slaSegundosRestantes,
-        },
-      });
-    } catch (err) {
-      req.log.error({ erro: err }, "falha ao processar lead de portal");
-      return reply.code(500).send({ erro: "Falha ao registrar lead." });
-    }
-  },
+// Webhook legado dos portais: mesma recepção assinada (HMAC) e distribuída pela roleta da operação.
+app.post("/integracoes/portais/leads/webhook", (req, reply) =>
+  operacaoImobiliaria.receberLeadPortal(req, reply, "Portal"),
 );
 
 // Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.

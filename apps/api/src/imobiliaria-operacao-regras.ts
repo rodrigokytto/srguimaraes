@@ -1,0 +1,489 @@
+/**
+ * Regras puras da operação da Imobiliária (roleta, roteiro, rateio, régua de locação, DIMOB e vistoria).
+ * Nada aqui acessa banco, rede ou relógio: quem chama passa os dados e o instante. Assim cada regra é
+ * testada isoladamente e as rotas (imobiliaria-operacao.ts) só cuidam de sessão, tenant e persistência.
+ */
+import { createHash } from "node:crypto";
+
+// ---------------------------------------------------------------------------------------------------------------
+// Roleta de leads
+// ---------------------------------------------------------------------------------------------------------------
+
+export type StatusCorretorRoleta = "online" | "em_visita" | "ocupado" | "pausa";
+export type TipoDistribuicao = "round_robin" | "menor_carga" | "especialidade";
+
+export interface RegrasRoleta {
+  tipoDistribuicao: TipoDistribuicao;
+  /** Prazo para o corretor aceitar/responder antes do transbordo. */
+  slaPrimeiraRespostaMinutos: number;
+  autoTransbordoAtivo: boolean;
+  /** Avisar o corretor por notificação no aparelho (Web Push). */
+  notificarCorretor: boolean;
+}
+
+export const REGRAS_ROLETA_PADRAO: RegrasRoleta = {
+  tipoDistribuicao: "round_robin",
+  slaPrimeiraRespostaMinutos: 5,
+  autoTransbordoAtivo: true,
+  notificarCorretor: true,
+};
+
+/** Configuração de cada corretor na roleta. O corretor é sempre um usuário real da plataforma. */
+export interface CorretorNaRoleta {
+  usuarioId: string;
+  nome: string;
+  participa: boolean;
+  status: StatusCorretorRoleta;
+  /** Bairros ou tipos em que o corretor é especialista (comparação sem acento e sem caixa). */
+  especialidades: string[];
+  /** Máximo de leads em atendimento ao mesmo tempo (0 = sem limite). */
+  limiteAtivos: number;
+}
+
+export interface LeadParaDistribuir {
+  bairro?: string | null;
+  tipoImovel?: string | null;
+}
+
+export interface EscolhaRoleta {
+  usuarioId: string;
+  motivo: string;
+}
+
+const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+/**
+ * Escolhe o corretor para um lead. Só entra quem participa, está online e não estourou o limite.
+ * - round_robin: o próximo depois do último atribuído (ordem estável por nome e id);
+ * - menor_carga: quem tem menos leads em atendimento (empate: round robin);
+ * - especialidade: entre os especialistas no bairro/tipo do lead, o de menor carga; sem especialista, menor carga.
+ */
+export function escolherCorretor(
+  regras: RegrasRoleta,
+  corretores: CorretorNaRoleta[],
+  carga: Record<string, number>,
+  lead: LeadParaDistribuir,
+  ultimoAtribuido: string | null,
+  excluir: readonly string[] = [],
+): EscolhaRoleta | null {
+  const elegiveis = corretores
+    .filter((c) => c.participa && c.status === "online" && !excluir.includes(c.usuarioId))
+    .filter((c) => c.limiteAtivos <= 0 || (carga[c.usuarioId] ?? 0) < c.limiteAtivos)
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR") || a.usuarioId.localeCompare(b.usuarioId));
+  if (elegiveis.length === 0) return null;
+
+  const proximoNaFila = (lista: CorretorNaRoleta[]) => {
+    const i = ultimoAtribuido ? lista.findIndex((c) => c.usuarioId === ultimoAtribuido) : -1;
+    if (i >= 0) return lista[(i + 1) % lista.length]!;
+    // O último atribuído saiu da lista: segue a ordem a partir do nome seguinte.
+    const ultimo = ultimoAtribuido ? corretores.find((c) => c.usuarioId === ultimoAtribuido) : undefined;
+    if (ultimo) return lista.find((c) => c.nome.localeCompare(ultimo.nome, "pt-BR") > 0) ?? lista[0]!;
+    return lista[0]!;
+  };
+  const menorCarga = (lista: CorretorNaRoleta[]) => {
+    const minimo = Math.min(...lista.map((c) => carga[c.usuarioId] ?? 0));
+    return proximoNaFila(lista.filter((c) => (carga[c.usuarioId] ?? 0) === minimo));
+  };
+
+  if (regras.tipoDistribuicao === "round_robin") {
+    const c = proximoNaFila(elegiveis);
+    return { usuarioId: c.usuarioId, motivo: "rodízio (próximo da fila)" };
+  }
+  if (regras.tipoDistribuicao === "especialidade") {
+    const alvos = [lead.bairro, lead.tipoImovel].filter((v): v is string => !!v?.trim()).map(normalizar);
+    const especialistas = elegiveis.filter((c) =>
+      c.especialidades.some((e) => alvos.some((a) => normalizar(e) === a || a.includes(normalizar(e)))),
+    );
+    if (especialistas.length > 0) {
+      const c = menorCarga(especialistas);
+      return { usuarioId: c.usuarioId, motivo: "especialista no bairro/tipo, com menor carga" };
+    }
+  }
+  const c = menorCarga(elegiveis);
+  return { usuarioId: c.usuarioId, motivo: "menor carga de atendimento" };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Roteiro de visitas
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface PontoGeo {
+  latitude: number;
+  longitude: number;
+}
+
+/** Distância em linha reta (fórmula de haversine), em quilômetros. */
+export function distanciaKm(a: PontoGeo, b: PontoGeo): number {
+  const r = 6371;
+  const rad = (g: number) => (g * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLon = rad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 2 * r * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * Ordena as paradas para o menor percurso a partir da origem (sem voltar): vizinho mais próximo seguido de 2-opt.
+ * Devolve os índices das paradas na ordem de visita. É exato o suficiente para até ~15 imóveis num dia.
+ */
+export function ordenarParadas(origem: PontoGeo, paradas: PontoGeo[]): number[] {
+  const n = paradas.length;
+  if (n <= 1) return paradas.map((_, i) => i);
+  const restantes = new Set(paradas.map((_, i) => i));
+  const ordem: number[] = [];
+  let atual = origem;
+  while (restantes.size > 0) {
+    let melhor = -1;
+    let melhorD = Number.POSITIVE_INFINITY;
+    for (const i of restantes) {
+      const d = distanciaKm(atual, paradas[i]!);
+      if (d < melhorD - 1e-9 || (Math.abs(d - melhorD) <= 1e-9 && i < melhor)) {
+        melhorD = d;
+        melhor = i;
+      }
+    }
+    ordem.push(melhor);
+    restantes.delete(melhor);
+    atual = paradas[melhor]!;
+  }
+  const custo = (o: number[]) =>
+    o.reduce((s, idx, k) => s + distanciaKm(k === 0 ? origem : paradas[o[k - 1]!]!, paradas[idx]!), 0);
+  let melhorou = true;
+  let melhorCusto = custo(ordem);
+  while (melhorou) {
+    melhorou = false;
+    for (let i = 0; i < n - 1; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const candidata = [...ordem.slice(0, i), ...ordem.slice(i, j + 1).reverse(), ...ordem.slice(j + 1)];
+        const c = custo(candidata);
+        if (c < melhorCusto - 1e-9) {
+          ordem.splice(0, n, ...candidata);
+          melhorCusto = c;
+          melhorou = true;
+        }
+      }
+    }
+  }
+  return ordem;
+}
+
+/** Fator de desvio das ruas sobre a linha reta e velocidade média urbana usados na estimativa de tempo. */
+export const PARAMETROS_DESLOCAMENTO = { fatorRuas: 1.3, velocidadeKmH: 25 } as const;
+
+export function estimarTrecho(a: PontoGeo, b: PontoGeo) {
+  const km = distanciaKm(a, b) * PARAMETROS_DESLOCAMENTO.fatorRuas;
+  return {
+    km: Math.round(km * 10) / 10,
+    minutos: Math.max(1, Math.round((km / PARAMETROS_DESLOCAMENTO.velocidadeKmH) * 60)),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rateio de comissão
+// ---------------------------------------------------------------------------------------------------------------
+
+export type PapelRateio = "Imobiliária" | "Corretor Captador" | "Corretor Vendedor" | "Parceiro Co-corretagem";
+
+export interface ParticipanteRateio {
+  papel: PapelRateio;
+  nome: string;
+  /** Percentual da comissão total (0–100). */
+  percentual: number;
+  usuarioId?: string;
+  parceiroId?: string;
+}
+
+export interface LinhaRateio extends ParticipanteRateio {
+  valorBruto: number;
+}
+
+export class ErroRegra extends Error {}
+
+const centavos = (v: number) => Math.round(v * 100);
+
+/** Divide a comissão em centavos; a sobra de arredondamento fica com a primeira linha (a imobiliária). */
+export function calcularRateio(valorNegocio: number, percentualComissao: number, participantes: ParticipanteRateio[]) {
+  if (!(valorNegocio > 0)) throw new ErroRegra("Informe o valor do negócio.");
+  if (!(percentualComissao > 0 && percentualComissao <= 100)) throw new ErroRegra("Informe o percentual da comissão.");
+  if (participantes.length === 0) throw new ErroRegra("Informe quem participa do rateio.");
+  for (const p of participantes) {
+    if (!p.nome?.trim()) throw new ErroRegra(`Informe o nome de quem recebe como ${p.papel}.`);
+    if (!(p.percentual > 0)) throw new ErroRegra(`Percentual inválido para ${p.nome}.`);
+  }
+  const soma = participantes.reduce((s, p) => s + p.percentual, 0);
+  if (Math.abs(soma - 100) > 0.001) throw new ErroRegra(`Os percentuais somam ${soma}%; precisam somar 100%.`);
+  const totalCentavos = centavos((valorNegocio * percentualComissao) / 100);
+  const linhas = participantes.map((p) => ({ ...p, centavos: Math.floor((totalCentavos * p.percentual) / 100) }));
+  const sobra = totalCentavos - linhas.reduce((s, l) => s + l.centavos, 0);
+  linhas[0]!.centavos += sobra;
+  return {
+    comissaoTotal: totalCentavos / 100,
+    linhas: linhas.map(({ centavos: c, ...l }): LinhaRateio => ({ ...l, valorBruto: c / 100 })),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Régua de cobrança da locação
+// ---------------------------------------------------------------------------------------------------------------
+
+export type EstagioRegua =
+  | "Em dia"
+  | "D-5 (Aviso Preventivo)"
+  | "D-0 (Vencimento Hoje)"
+  | "D+2 (Lembrete)"
+  | "D+5 (Multa)"
+  | "D+15 (Notificação)"
+  | "D+30 (Garantia/Sinistro)";
+
+const DIA_MS = 86_400_000;
+const dataLocal = (iso: string) =>
+  Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+
+/** Dias entre hoje e o vencimento (negativo = faltam dias; positivo = dias de atraso). */
+export function diasDoVencimento(vencimentoIso: string, hojeIso: string): number {
+  return Math.round((dataLocal(hojeIso) - dataLocal(vencimentoIso)) / DIA_MS);
+}
+
+export function estagioRegua(dias: number, pago: boolean): EstagioRegua {
+  if (pago) return "Em dia";
+  if (dias < -5) return "Em dia";
+  if (dias < 0) return "D-5 (Aviso Preventivo)";
+  if (dias === 0) return "D-0 (Vencimento Hoje)";
+  if (dias < 5) return "D+2 (Lembrete)";
+  if (dias < 15) return "D+5 (Multa)";
+  if (dias < 30) return "D+15 (Notificação)";
+  return "D+30 (Garantia/Sinistro)";
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Documentos (CPF/CNPJ)
+// ---------------------------------------------------------------------------------------------------------------
+
+export const somenteDigitos = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
+
+export function cpfValido(v: string): boolean {
+  const d = somenteDigitos(v);
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const dv = (base: string, peso: number) => {
+    const s = [...base].reduce((acc, n, i) => acc + Number(n) * (peso - i), 0);
+    const r = (s * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return dv(d.slice(0, 9), 10) === Number(d[9]) && dv(d.slice(0, 10), 11) === Number(d[10]);
+}
+
+export function cnpjValido(v: string): boolean {
+  const d = somenteDigitos(v);
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+  const dv = (base: string) => {
+    const pesos = base.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const s = [...base].reduce((acc, n, i) => acc + Number(n) * pesos[i]!, 0);
+    const r = s % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  return dv(d.slice(0, 12)) === Number(d[12]) && dv(d.slice(0, 13)) === Number(d[13]);
+}
+
+export const documentoValido = (v: string) => cpfValido(v) || cnpjValido(v);
+
+// ---------------------------------------------------------------------------------------------------------------
+// DIMOB (Declaração de Informações sobre Atividades Imobiliárias) — ficha de locação
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Leiaute de importação do PGD DIMOB (registros Header, R01, R02 e T9), campos de tamanho fixo:
+ * numéricos alinhados à direita com zeros, alfanuméricos à esquerda com brancos, valores sem vírgula
+ * (duas casas implícitas) e datas DDMMAAAA. Conferir a versão do leiaute no menu Ajuda › Instruções de
+ * importação do programa da Receita do ano de entrega antes de transmitir; a validação final é a do próprio PGD.
+ */
+export interface DeclaranteDimob {
+  cnpj: string;
+  nomeEmpresarial: string;
+  cpfResponsavel: string;
+  endereco: string;
+  uf: string;
+  /** Código do município na tabela da Receita (4 dígitos), não o código IBGE. */
+  codigoMunicipioRfb: string;
+  retificadora?: { recibo: string };
+}
+
+export interface LocacaoDimob {
+  /** Contrato (até 6 posições no leiaute). */
+  numeroContrato: string;
+  dataContrato: string; // AAAA-MM-DD
+  locador: { documento: string; nome: string };
+  locatario: { documento: string; nome: string };
+  /** 12 meses (janeiro = 0) com aluguel, comissão e imposto retido, em reais. */
+  meses: { aluguel: number; comissao: number; impostoRetido: number }[];
+  tipoImovel: "U" | "R";
+  enderecoImovel: string;
+  cep: string;
+  codigoMunicipioRfb: string;
+  uf: string;
+}
+
+export interface PendenciaDimob {
+  contrato: string;
+  campo: string;
+  problema: string;
+}
+
+const semAcento = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^\x20-\x7E]/g, " ")
+    .toUpperCase();
+const alfa = (v: string, tam: number) =>
+  semAcento(v ?? "")
+    .slice(0, tam)
+    .padEnd(tam, " ");
+const num = (v: string | number, tam: number) =>
+  String(v ?? "")
+    .replace(/\D/g, "")
+    .slice(-tam)
+    .padStart(tam, "0");
+const valor = (reais: number, tam = 14) => num(Math.round((reais ?? 0) * 100), tam);
+const dataDimob = (iso: string) => (iso ? `${iso.slice(8, 10)}${iso.slice(5, 7)}${iso.slice(0, 4)}` : "00000000");
+const docDimob = (d: string) => alfa(somenteDigitos(d), 14);
+
+export function validarDimob(declarante: DeclaranteDimob, ano: number, locacoes: LocacaoDimob[]): PendenciaDimob[] {
+  const p: PendenciaDimob[] = [];
+  const decl = (campo: string, problema: string) => p.push({ contrato: "declarante", campo, problema });
+  if (!cnpjValido(declarante.cnpj)) decl("cnpj", "CNPJ do declarante inválido.");
+  if (!declarante.nomeEmpresarial?.trim()) decl("nomeEmpresarial", "Informe o nome empresarial.");
+  if (!cpfValido(declarante.cpfResponsavel)) decl("cpfResponsavel", "CPF do responsável perante a RFB inválido.");
+  if (!/^\d{4}$/.test(declarante.codigoMunicipioRfb ?? ""))
+    decl("codigoMunicipioRfb", "Código do município (tabela RFB, 4 dígitos).");
+  if (!/^[A-Z]{2}$/.test(declarante.uf ?? "")) decl("uf", "UF do declarante.");
+  if (!(ano >= 2000 && ano <= 2100)) decl("ano", "Ano-calendário inválido.");
+  for (const l of locacoes) {
+    const c = l.numeroContrato || "(sem número)";
+    const erro = (campo: string, problema: string) => p.push({ contrato: c, campo, problema });
+    if (!l.numeroContrato?.trim()) erro("numeroContrato", "Contrato sem número.");
+    if (!documentoValido(l.locador.documento)) erro("locador.documento", "CPF/CNPJ do locador inválido ou ausente.");
+    if (!l.locador.nome?.trim()) erro("locador.nome", "Nome do locador ausente.");
+    if (!documentoValido(l.locatario.documento))
+      erro("locatario.documento", "CPF/CNPJ do locatário inválido ou ausente.");
+    if (!l.locatario.nome?.trim()) erro("locatario.nome", "Nome do locatário ausente.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(l.dataContrato ?? "")) erro("dataContrato", "Data do contrato ausente.");
+    if (l.meses.length !== 12) erro("meses", "São necessários os 12 meses do ano.");
+    if (!/^\d{8}$/.test(somenteDigitos(l.cep))) erro("cep", "CEP do imóvel ausente.");
+    if (!/^\d{4}$/.test(l.codigoMunicipioRfb ?? ""))
+      erro("codigoMunicipioRfb", "Código do município do imóvel (tabela RFB).");
+    if (!/^[A-Z]{2}$/.test(l.uf ?? "")) erro("uf", "UF do imóvel ausente.");
+    if (!l.enderecoImovel?.trim()) erro("enderecoImovel", "Endereço do imóvel ausente.");
+  }
+  return p;
+}
+
+/** Gera o arquivo de importação. Lança ErroRegra se houver pendências: o arquivo nunca sai com dado inventado. */
+export function gerarArquivoDimob(declarante: DeclaranteDimob, ano: number, locacoes: LocacaoDimob[]): string {
+  const pendencias = validarDimob(declarante, ano, locacoes);
+  if (pendencias.length > 0) throw new ErroRegra(`DIMOB com ${pendencias.length} pendência(s).`);
+  const cnpj = num(declarante.cnpj, 14);
+  const linhas: string[] = [];
+  linhas.push(`DIMOB${" ".repeat(369)}`);
+  linhas.push(
+    [
+      "R01",
+      cnpj,
+      num(ano, 4),
+      declarante.retificadora ? "1" : "0",
+      num(declarante.retificadora?.recibo ?? "", 10),
+      "0",
+      "00000000",
+      "00",
+      alfa(declarante.nomeEmpresarial, 60),
+      num(declarante.cpfResponsavel, 11),
+      alfa(declarante.endereco, 120),
+      alfa(declarante.uf, 2),
+      num(declarante.codigoMunicipioRfb, 4),
+      " ".repeat(20),
+      " ".repeat(10),
+    ].join(""),
+  );
+  locacoes.forEach((l, i) => {
+    linhas.push(
+      [
+        "R02",
+        cnpj,
+        num(ano, 4),
+        num(i + 1, 5),
+        docDimob(l.locador.documento),
+        alfa(l.locador.nome, 60),
+        docDimob(l.locatario.documento),
+        alfa(l.locatario.nome, 60),
+        alfa(l.numeroContrato, 6),
+        dataDimob(l.dataContrato),
+        ...l.meses.flatMap((m) => [valor(m.aluguel), valor(m.comissao), valor(m.impostoRetido)]),
+        l.tipoImovel,
+        alfa(l.enderecoImovel, 60),
+        num(l.cep, 8),
+        num(l.codigoMunicipioRfb, 4),
+        " ".repeat(20),
+        alfa(l.uf, 2),
+        " ".repeat(10),
+      ].join(""),
+    );
+  });
+  linhas.push(`T9${" ".repeat(100)}`);
+  return `${linhas.join("\r\n")}\r\n`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Vistoria
+// ---------------------------------------------------------------------------------------------------------------
+
+export const sha256 = (dados: string | Uint8Array) => createHash("sha256").update(dados).digest("hex");
+
+/** Conteúdo que é assinado: tudo o que descreve o estado do imóvel, sem as próprias assinaturas. */
+export function conteudoAssinavelVistoria(v: {
+  protocolo: string;
+  imovelCodigo: string;
+  tipoVistoria: string;
+  medidores: unknown;
+  chavesEntregues: unknown;
+  comodos: { nome: string; estadoGeral: string; observacoes: string; fotos: { hashSha256?: string }[] }[];
+}): string {
+  return JSON.stringify({
+    protocolo: v.protocolo,
+    imovel: v.imovelCodigo,
+    tipo: v.tipoVistoria,
+    medidores: v.medidores,
+    chaves: v.chavesEntregues,
+    comodos: v.comodos.map((c) => ({
+      nome: c.nome,
+      estado: c.estadoGeral,
+      obs: c.observacoes,
+      fotos: c.fotos.map((f) => f.hashSha256 ?? null),
+    })),
+  });
+}
+
+export interface DiferencaVistoria {
+  comodo: string;
+  entrada: string | null;
+  saida: string | null;
+  piorou: boolean;
+}
+
+const ORDEM_ESTADO = ["Novo", "Bom", "Regular", "Reparos Necessários", "Danificado"];
+
+/** Compara a vistoria de entrada com a de saída, cômodo a cômodo. */
+export function compararVistorias(
+  entrada: { comodos: { nome: string; estadoGeral: string }[] },
+  saida: { comodos: { nome: string; estadoGeral: string }[] },
+): DiferencaVistoria[] {
+  const nomes = [...new Set([...entrada.comodos.map((c) => c.nome), ...saida.comodos.map((c) => c.nome)])];
+  return nomes.map((nome) => {
+    const e = entrada.comodos.find((c) => c.nome === nome)?.estadoGeral ?? null;
+    const s = saida.comodos.find((c) => c.nome === nome)?.estadoGeral ?? null;
+    const piorou = !!e && !!s && ORDEM_ESTADO.indexOf(s) > ORDEM_ESTADO.indexOf(e);
+    return { comodo: nome, entrada: e, saida: s, piorou };
+  });
+}
+
+/** Protocolo sequencial por empresa e ano (ex.: VIST-2026-000123). */
+export const protocoloSequencial = (prefixo: string, ano: number, sequencial: number) =>
+  `${prefixo}-${ano}-${String(sequencial).padStart(6, "0")}`;

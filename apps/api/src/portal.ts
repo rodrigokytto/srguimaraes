@@ -139,6 +139,8 @@ import { listarMonitorFontes, salvarLeituraFonte } from "./monitor-fontes-credit
 const COOK = "nossacasa_cliente";
 const siteEntrada = z.string().min(2).max(120);
 const idEntrada = z.string().uuid();
+/** Token da sessão do cliente do portal (cookie ou Bearer), usado também pelas vistorias do cliente. */
+export const lerTokenCliente = (req: FastifyRequest) => cookie(req);
 const cookie = (req: FastifyRequest) => {
   const cookies = req.headers.cookie?.split(";").map((p) => p.trim()) || [];
   const encontrado = cookies.find((p) => p.startsWith(`${COOK}=`) || p.startsWith("casanova_cliente="));

@@ -141,8 +141,6 @@ const conexaoGrupo =
   process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL
     ? conectar(process.env.DATABASE_URL, opcoesPoolBanco())
     : null;
-process.env.IMOB_LEITOR_FOTOS ??= "ativo";
-process.env.IMOB_EMBEDDINGS ??= "1";
 export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
@@ -1294,6 +1292,21 @@ const strLeitorDocs =
 const chaveLeitorDocs = process.env.DOCUMENTOS_LEITOR_CHAVE || process.env.OPENAI_API_KEY || "chave_local";
 const configLeitorDocumentos = lerConfigLeitorImagem(strLeitorDocs, chaveLeitorDocs);
 const leitorDocumentos = configLeitorDocumentos ? criarLeitorImagem(configLeitorDocumentos) : null;
+
+/**
+ * Leitores de imagem da operação da Imobiliária: só ligam com configuração explícita no ambiente
+ * (IMOB_LEITOR_FOTOS e DOCUMENTOS_LEITOR = "vertex:…" ou "compativel:…"); sem padrão para provedor externo.
+ */
+const leitorExplicito = (texto: string | undefined, chave: string | undefined) => {
+  const cfg = texto?.includes(":") ? lerConfigLeitorImagem(texto, chave) : null;
+  return cfg ? criarLeitorImagem(cfg) : null;
+};
+export const leitoresImobiliaria = {
+  fotos: leitorExplicito(process.env.IMOB_LEITOR_FOTOS, process.env.IMOB_LEITOR_FOTOS_CHAVE),
+  documentos: leitorExplicito(process.env.DOCUMENTOS_LEITOR, process.env.DOCUMENTOS_LEITOR_CHAVE),
+};
+/** Embeddings, transcrição e moderação auto-hospedados (IA_EMBEDDINGS_URL, IA_TRANSCRICAO_URL…). */
+export const servicosIaLocal = ia.servicos;
 
 /** Certificado e-CNPJ A1 (ICP-Brasil) da imobiliária para o selo dos PDFs assinados; aberto uma vez e guardado. */
 let certificadoEmpresa: ReturnType<typeof carregarCertificado> | null | undefined;
