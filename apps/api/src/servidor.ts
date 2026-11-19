@@ -1615,10 +1615,13 @@ if (pastaSite && existsSync(pastaSite)) {
     if (caminho.startsWith("/assets/")) {
       return reply.code(404).header("cache-control", "no-store").send({ erro: "Asset não encontrado." });
     }
+    const paginaHtml = /^\/loja-resolve1\/?$/.test(caminho)
+      ? join(pastaSite, "loja-resolve1", "index.html")
+      : join(pastaSite, "index.html");
     return reply
       .type("text/html; charset=utf-8")
       .header("cache-control", "no-cache")
-      .send(await readFile(join(pastaSite, "index.html")));
+      .send(await readFile(paginaHtml));
   });
 }
 

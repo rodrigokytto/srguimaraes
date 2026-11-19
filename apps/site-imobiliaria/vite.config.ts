@@ -88,7 +88,10 @@ export default defineConfig(({ mode }) => ({
     sourcemap: mode !== "estatico",
     outDir: mode === "estatico" ? "dist-estatico" : "dist",
     rollupOptions: {
-      input: mode === "estatico" ? "index.html" : { principal: "index.html", offline: "campo-offline.html" },
+      input:
+        mode === "estatico"
+          ? "index.html"
+          : { principal: "index.html", resolveMinimalista: "loja-resolve1/index.html", offline: "campo-offline.html" },
     },
   },
 }));

@@ -76,6 +76,7 @@ import {
   type StatusOs,
 } from "../lib/resolveStorage";
 import { dispararWhatsappMultiplosDestinatarios, type RespostaEnvioMultiploWhats } from "../lib/whatsappResolve";
+import LojaResolveMinimalista from "./resolve-minimalista/LojaResolveMinimalista";
 
 export type { CategoriaResolve };
 
@@ -521,7 +522,7 @@ function converterItemCatalogoParaServico(it: ItemCatalogoFiscal): ServicoResolv
   };
 }
 
-export default function LojaResolvePublica() {
+export default function LojaResolvePublica({ minimalista = false }: { minimalista?: boolean } = {}) {
   const [servicosCatalogoDinamico, setServicosCatalogoDinamico] = useState<ServicoResolve[]>(carregarServicosCatalogo);
   // Estados de Cupom Promocional & Vantagens E-commerce
   const [cupomCodigoDigitado, setCupomCodigoDigitado] = useState<string>("");
@@ -636,29 +637,39 @@ export default function LojaResolvePublica() {
   });
   const [slotSelecionado, setSlotSelecionado] = useState<string>("08:00 às 10:00");
   const [catalogoGeral, setCatalogoGeral] = useState<ItemCatalogoFiscal[]>([]);
-  const [_carregandoCatalogo, setCarregandoCatalogo] = useState<boolean>(false);
+  const [carregandoCatalogo, setCarregandoCatalogo] = useState<boolean>(false);
+  const [erroCatalogo, setErroCatalogo] = useState(false);
+  const [tentativaCatalogo, setTentativaCatalogo] = useState(0);
   const [abaFiltroBusca, setAbaFiltroBusca] = useState<
     "todos" | "decks_marcenaria" | "resolve" | "engenharia" | "materiais" | "outros"
   >("todos");
 
   useEffect(() => {
+    const controle = new AbortController();
     setCarregandoCatalogo(true);
-    fetch("/dados/catalogo-resolve-completo-7500.json")
+    setErroCatalogo(false);
+    fetch("/dados/catalogo-resolve-completo-7500.json", {
+      signal: controle.signal,
+      cache: tentativaCatalogo > 0 ? "reload" : "default",
+    })
       .then((res) => {
         if (!res.ok) throw new Error("Catálogo não disponível");
         return res.json();
       })
       .then((dados: ItemCatalogoFiscal[]) => {
-        if (Array.isArray(dados)) {
-          setCatalogoGeral(dados);
-        }
-        setCarregandoCatalogo(false);
+        if (!Array.isArray(dados)) throw new Error("Formato do catálogo não disponível");
+        if (!controle.signal.aborted) setCatalogoGeral(dados);
       })
       .catch((err) => {
+        if (controle.signal.aborted) return;
         console.warn("Aviso ao carregar catálogo 7500:", err);
-        setCarregandoCatalogo(false);
+        setErroCatalogo(true);
+      })
+      .finally(() => {
+        if (!controle.signal.aborted) setCarregandoCatalogo(false);
       });
-  }, []);
+    return () => controle.abort();
+  }, [tentativaCatalogo]);
   const [tipoImovelAgendamento, setTipoImovelAgendamento] = useState<
     "Casa" | "Apartamento" | "Comércio" | "Condomínio" | "Rural"
   >("Casa");
@@ -931,7 +942,7 @@ export default function LojaResolvePublica() {
   const iniciarAgendamentoSacola = () => {
     if (resumoCalc.itensDetalhados.length === 0) return;
     const itensConvertidos = resumoCalc.itensDetalhados.map((it) => {
-      const srvOriginal = SERVICOS_RESOLVE.find((s) => s.id === it.id);
+      const srvOriginal = servicosDisponiveisParaCalculo.get(it.id);
       return {
         id: it.id,
         titulo: it.titulo,
@@ -1127,11 +1138,15 @@ export default function LojaResolvePublica() {
 
   // Calculadora Inteligente de Orçamentos TGA
   const [_calcTipoImovel, _setCalcTipoImovel] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
-  const [calcItens, setCalcItens] = useState<{ id: string; qtd: number }[]>([
-    { id: "srv-002", qtd: 1 }, // Chuveiro elétrico 220V
-    { id: "srv-024", qtd: 1 }, // Higienização de Ar Split
-    { id: "srv-006", qtd: 1 }, // Torneira/sifão
-  ]);
+  const [calcItens, setCalcItens] = useState<{ id: string; qtd: number }[]>(() =>
+    minimalista
+      ? []
+      : [
+          { id: "srv-002", qtd: 1 }, // Chuveiro elétrico 220V
+          { id: "srv-024", qtd: 1 }, // Higienização de Ar Split
+          { id: "srv-006", qtd: 1 }, // Torneira/sifão
+        ],
+  );
 
   const toggleCalcItem = (srvId: string) => {
     setCalcItens((prev) => {
@@ -1167,12 +1182,26 @@ export default function LojaResolvePublica() {
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
+  // Mantém os preços do catálogo SINAPI ao selecionar um resultado da busca minimalista.
+  const servicosDisponiveisParaCalculo = useMemo(() => {
+    const mapa = new Map(SERVICOS_RESOLVE.map((servico) => [servico.id, servico]));
+    if (minimalista) {
+      for (const item of catalogoGeral) {
+        const servico = converterItemCatalogoParaServico(item);
+        mapa.set(servico.id, servico);
+      }
+    }
+    return mapa;
+  }, [SERVICOS_RESOLVE, catalogoGeral, minimalista]);
+
   // Totais da calculadora
   const resumoCalc = useMemo(() => {
     let subtotal = 0;
     let minutosTotal = 0;
     const itensDetalhados = calcItens.map((it) => {
-      const srv = SERVICOS_RESOLVE.find((s) => s.id === it.id);
+      const srv = minimalista
+        ? servicosDisponiveisParaCalculo.get(it.id)
+        : SERVICOS_RESOLVE.find((s) => s.id === it.id);
       const precoUnit = srv?.preco ?? 0;
       const valorTotal = precoUnit * it.qtd;
       subtotal += valorTotal;
@@ -1199,7 +1228,7 @@ export default function LojaResolvePublica() {
       minutosTotal,
       itensDetalhados,
     };
-  }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento]);
+  }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento, minimalista, servicosDisponiveisParaCalculo]);
   const calcTotalComDescontoPix = resumoCalc.totalGeralPix;
 
   // Modal Pix Checkout
@@ -1403,6 +1432,7 @@ export default function LojaResolvePublica() {
   const [modalSacolaAberta, setModalSacolaAberta] = useState(false);
   const [dropdownAberto, setDropdownAberto] = useState(false);
 
+  // biome-ignore format: o markup legado mantém a indentação histórica para preservar o diff da página original.
   return (
     <div
       style={{
@@ -1425,6 +1455,25 @@ export default function LojaResolvePublica() {
           .resolve-h1 { font-size: 28px !important; }
         }
       `}</style>
+      {minimalista ? (
+        <LojaResolveMinimalista
+          servicos={servicosFiltrados}
+          busca={busca}
+          categoriaAtiva={categoriaAtiva}
+          calcItens={calcItens}
+          onBuscaChange={(valor) => setBusca(valor)}
+          onCategoriaChange={(categoria) => setCategoriaAtiva(categoria)}
+          onAlternarServico={(servico) => {
+            if (servicosDisponiveisParaCalculo.has(servico.id)) toggleCalcItem(servico.id);
+          }}
+          onVerOrcamento={() => setModalSacolaAberta(true)}
+          carregandoCatalogo={carregandoCatalogo}
+          erroCatalogo={erroCatalogo}
+          onTentarCatalogo={() => setTentativaCatalogo((atual) => atual + 1)}
+          servicoPodeSerAdicionado={(servico) => servicosDisponiveisParaCalculo.has(servico.id)}
+        />
+      ) : (
+        <>
       {/* BARRA SUPERIOR INSTITUCIONAL CASA NOVA */}
       <div
         style={{
@@ -4451,9 +4500,15 @@ export default function LojaResolvePublica() {
         </div>
       )}
 
+        </>
+      )}
+
       {/* 5. MODAL / DRAWER DA SACOLA DE ORÇAMENTOS CLEAN */}
       {modalSacolaAberta && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Resumo do orçamento"
           style={{
             position: "fixed",
             top: 0,
@@ -4678,7 +4733,9 @@ export default function LojaResolvePublica() {
                 type="button"
                 onClick={() => {
                   setModalSacolaAberta(false);
-                  const primeiroSrv = SERVICOS_RESOLVE.find((s) => s.id === calcItens[0]?.id) || SERVICOS_RESOLVE[0]!;
+                  const primeiroId = calcItens[0]?.id;
+                  const primeiroSrv =
+                    (primeiroId ? servicosDisponiveisParaCalculo.get(primeiroId) : undefined) || SERVICOS_RESOLVE[0]!;
                   abrirCheckoutPix(primeiroSrv);
                 }}
                 style={{
@@ -4699,6 +4756,8 @@ export default function LojaResolvePublica() {
         </div>
       )}
 
+      {!minimalista && (
+        <>
       {/* 6. RODAPÉ SÓBRIO & ELEGANTE */}
       <footer style={{ background: "#0f172a", color: "#cbd5e1", padding: "60px 20px 30px" }}>
         <div
@@ -4775,6 +4834,8 @@ export default function LojaResolvePublica() {
           <div>Kytto Sovereign Platform</div>
         </div>
       </footer>
+        </>
+      )}
 
       {/* MODAL DE AGENDAMENTO AUTÔNOMO MULTI-PASSOS */}
       {modalAgendamento && (
