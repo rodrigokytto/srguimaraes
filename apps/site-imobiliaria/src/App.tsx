@@ -127,6 +127,7 @@ const VistoriaImoveisApp = lazy(() => import("./plataforma/VistoriaImoveisApp"))
 const ParceriasImobiliarias = lazy(() => import("./plataforma/ParceriasImobiliarias"));
 const RoteiroVisitasOtimizado = lazy(() => import("./plataforma/RoteiroVisitasOtimizado"));
 const RateioComissoesPage = lazy(() => import("./plataforma/RateioComissoesPage"));
+const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
 const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
 const GovernancaIaConhecimentoLgpd = lazy(() => import("./plataforma/GovernancaIaConhecimentoLgpd"));
 const BuscaSemelhancaEmbeddings = lazy(() => import("./plataforma/BuscaSemelhancaEmbeddings"));
@@ -575,6 +576,30 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <RateioComissoesPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="locacao-regua-dimob"
+          element={
+            <Suspense fallback={espera}>
+              <LocacaoReguaDimobPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="dimob"
+          element={
+            <Suspense fallback={espera}>
+              <LocacaoReguaDimobPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="regua-cobranca"
+          element={
+            <Suspense fallback={espera}>
+              <LocacaoReguaDimobPage />
             </Suspense>
           }
         />
