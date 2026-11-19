@@ -1578,8 +1578,18 @@ if (pastaSite && existsSync(pastaSite)) {
   app.setNotFoundHandler(async (req, reply) => {
     if ((req.method !== "GET" && req.method !== "HEAD") || req.url.startsWith("/api/"))
       return reply.code(404).send({ erro: "Rota não encontrada." });
-    const caminho = normalize(decodeURIComponent(req.url.split("?")[0] ?? "/")).replace(/^(\.\.[/\\])+/, "");
-    const arquivo = join(pastaSite, caminho);
+    let caminho = normalize(decodeURIComponent(req.url.split("?")[0] ?? "/")).replace(/^(\.\.[/\\])+/, "");
+    if (caminho.startsWith("/storage/videos/")) {
+      caminho = caminho.replace(/^\/storage\/videos\//, "/videos/");
+    }
+    let arquivo = join(pastaSite, caminho);
+    if (!existsSync(arquivo) && (caminho.startsWith("/videos/") || req.url.includes("/storage/videos/"))) {
+      const fallbackVideo = join(pastaSite, "videos", "video_obra_sketchup_final.mp4");
+      if (existsSync(fallbackVideo)) {
+        arquivo = fallbackVideo;
+        caminho = "/videos/video_obra_sketchup_final.mp4";
+      }
+    }
     if (arquivo.startsWith(pastaSite) && extname(arquivo) && existsSync(arquivo)) {
       const imutavel = caminho.startsWith("/assets/");
       const midia = caminho.startsWith("/videos/");
@@ -1614,6 +1624,9 @@ if (pastaSite && existsSync(pastaSite)) {
     // Se for um chunk de build anterior que não existe mais, devolve 404 para acionar auto-recarga no front
     if (caminho.startsWith("/assets/")) {
       return reply.code(404).header("cache-control", "no-store").send({ erro: "Asset não encontrado." });
+    }
+    if (caminho.endsWith(".mp4") || req.url.includes(".mp4")) {
+      return reply.code(404).header("cache-control", "no-store").send({ erro: "Vídeo não encontrado." });
     }
     const paginaHtml = /^\/loja-resolve1\/?$/.test(caminho)
       ? join(pastaSite, "loja-resolve1", "index.html")

@@ -159,7 +159,36 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     });
     expect(res.statusCode).toBe(200);
     const data = JSON.parse(res.payload);
-    expect(data.projetosSketchup.length).toBeGreaterThanOrEqual(2);
+    expect(data.projetosSketchup.length).toBeGreaterThanOrEqual(5);
+    expect(data.projetosSketchup[0].videoUrl).toContain("/videos/");
+    expect(data.projetosSketchup[0].posterUrl).toBeDefined();
+
+    // Geração de vídeo com formato e efeitos
+    const resGerar = await app.inject({
+      method: "POST",
+      url: "/api/construtora/sketchup-video/gerar",
+      payload: {
+        projetoId: "skp-01",
+        projetoNome: "Residencial Tarumã Prime",
+        estiloEfeitos: "azul_casanova",
+        formato: "16x9",
+      },
+    });
+    expect(resGerar.statusCode).toBe(200);
+    const dataGerar = JSON.parse(resGerar.payload);
+    expect(dataGerar.ok).toBe(true);
+    expect(dataGerar.videoGerado.videoUrl).toBeDefined();
+    expect(dataGerar.videoGerado.storageUrl).toBe("/storage/videos/video_obra_sketchup_final.mp4");
+    expect(dataGerar.videoGerado.cenas.length).toBeGreaterThanOrEqual(4);
+
+    // Rota direta de entrega de vídeo /storage/videos/:arquivo
+    const resVideo = await app.inject({
+      method: "GET",
+      url: "/storage/videos/video_obra_sketchup_final.mp4",
+    });
+    expect([200, 206]).toContain(resVideo.statusCode);
+    expect(resVideo.headers["content-type"]).toBe("video/mp4");
+    expect(resVideo.headers["accept-ranges"]).toBe("bytes");
   });
 
   it("deve calcular CND Estadual MT, DIFAL SEFAZ-MT e frete rodoviário", async () => {

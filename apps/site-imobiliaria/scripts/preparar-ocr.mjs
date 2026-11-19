@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,3 +26,22 @@ if (
     .digest("hex") !== "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb"
 )
   throw Error("Modelo português diferente do arquivo homologado.");
+
+// Garantir aliases dos vídeos 3D da Construtora e SketchUp a partir dos masters oficiais
+const pastaVideos = join(raiz, "public/videos");
+try {
+  const masterFinal = join(pastaVideos, "CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4");
+  const masterTaruma = join(pastaVideos, "CasaNova_Tour_Longo_Completo_76s.mp4");
+  const masterBuritis = join(pastaVideos, "CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4");
+  if (existsSync(masterFinal)) {
+    copyFileSync(masterFinal, join(pastaVideos, "video_obra_sketchup_final.mp4"));
+  }
+  if (existsSync(masterTaruma)) {
+    copyFileSync(masterTaruma, join(pastaVideos, "obra_taruma_prime_sketchup.mp4"));
+  }
+  if (existsSync(masterBuritis)) {
+    copyFileSync(masterBuritis, join(pastaVideos, "obra_buritis_europa_sketchup.mp4"));
+  }
+} catch {
+  /* cópia de conveniência para build */
+}

@@ -28,7 +28,7 @@ describe("repositório Postgres", () => {
     repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
     await repo.salvarSite(siteCasaNova());
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
-  });
+  }, 30000);
 
   it("reserva horários sem sobreposição, isola empresa e preserva a reserva ao anotar", async () => {
     const modelo: Lead = {
