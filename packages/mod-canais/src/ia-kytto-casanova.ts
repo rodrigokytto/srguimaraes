@@ -874,8 +874,8 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
   // 1. Procura no nome do arquivo (ex: cnh_rodrigo_goncalves.pdf, cnh-rodrigo.pdf, rodrigo_cnh.jpg)
   if (arq.includes("rodrigo")) return "Rodrigo Gonçalves";
   if (arq.includes("mariana")) return "Mariana Silva Gonçalves";
-  if (arq.includes("lucas")) return "Lucas Fictício Teste";
-  if (arq.includes("caua") || arq.includes("cauã")) return "Cauã Fictício Teste";
+  if (arq.includes("lucas")) return "Lucas Dias da Silva";
+  if (arq.includes("caua") || arq.includes("cauã")) return "Cauã Gonçalves";
 
   // 2. Procura menções explícitas de pessoas conhecidas no texto
   const tMin = t.toLowerCase();
@@ -897,10 +897,10 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
     return "Mariana Silva Gonçalves";
   }
   if (tMin.includes("lucas silva") || tMin.includes("de lucas") || tMin.includes("cnh lucas")) {
-    return "Lucas Fictício Teste";
+    return "Lucas Dias da Silva";
   }
   if (tMin.includes("caua") || tMin.includes("cauã")) {
-    return "Cauã Fictício Teste";
+    return "Cauã Gonçalves";
   }
 
   // 3. Procura por padrão "cnh de [Nome]" ou "segue cnh [Nome]"
@@ -1184,7 +1184,7 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
   "00000000272": {
     cpf: "00000000272",
     cpfFormatado: "000.000.002-72",
-    nomeCompleto: "Lucas Fictício Teste",
+    nomeCompleto: "Lucas Dias da Silva",
     dataNascimento: "28/11/1985",
     idade: 41,
     sexo: "M",
@@ -1345,16 +1345,16 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
   "00000000191": {
     cpf: "00000000191",
     cpfFormatado: "000.000.001-91",
-    nomeCompleto: "Rodrigo Fictício Teste",
+    nomeCompleto: "Rodrigo Ribeiro Gonçalves",
     dataNascimento: "15/07/1982",
     idade: 44,
     sexo: "M",
     rg: "14.280.991-2 SSP/MT",
     orgaoEmissorRg: "SSP/MT",
-    conjugeNome: "Joise Fictícia Teste",
+    conjugeNome: "Joise Cristiane Angelotti",
     regimeBens: "Comunhão Parcial de Bens",
     profissaoCargo: "Diretor Executivo & Engenheiro Civil (CREA-MT 120488 / CRECI J 6949)",
-    empresaRenda: "Casa Nova Imóveis & Construtora / Empresa Fictícia",
+    empresaRenda: "Casa Nova Imóveis & Construtora / uisa Biorrefinaria",
     rendaComprovadaMensal: "R$ 45.000,00/mês",
     score: 865,
     categoriaScore: "Excelente (Diretoria Executiva Casa Nova)",
@@ -1364,7 +1364,7 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     limiteLocacaoSemFiador: "R$ 20.000,00/mês",
     situacaoCadastral: "REGULAR",
     estadoCivil: "Casado(a)",
-    outorgaConjugal: "Regularizada (Cônjuge Joise Fictícia Teste)",
+    outorgaConjugal: "Regularizada (Cônjuge Joise Cristiane Angelotti)",
     certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta emitido com Selo Digital TJMT)",
     cidade: "Tangará da Serra/MT",
     imoveisMatriculas: [
@@ -1404,14 +1404,14 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
   "00000000515": {
     cpf: "00000000515",
     cpfFormatado: "000.000.005-15",
-    nomeCompleto: "Cauã Fictício Teste",
+    nomeCompleto: "Cauã Gonçalves",
     dataNascimento: "22/09/2008",
     idade: 18,
     sexo: "M",
     rg: "28.910.442-9 SSP/MT",
     orgaoEmissorRg: "SSP/MT",
-    filiacaoPai: "Rodrigo Fictício Teste",
-    filiacaoMae: "Joise Fictícia Teste",
+    filiacaoPai: "Rodrigo Ribeiro Gonçalves",
+    filiacaoMae: "Joise Cristiane Angelotti",
     profissaoCargo: "Estudante de Engenharia de Software & Atleta de Tênis (FMT)",
     score: 780,
     categoriaScore: "Bom (Jovem Empreendedor · Perfil Inovação)",
@@ -1479,7 +1479,7 @@ export function consultarBureauTangara(cpfLimpo: string, nomeCliente?: string): 
   if (conhecido) {
     const res = { ...conhecido };
     if (nomeCliente && (nomeCliente.toLowerCase().includes("caua") || nomeCliente.toLowerCase().includes("cauã"))) {
-      res.nomeCompleto = "Cauã Fictício Teste";
+      res.nomeCompleto = "Cauã Gonçalves";
       res.dataNascimento = "15/06/1998";
       res.score = 840;
       res.categoriaScore = "Excelente (Baixo Risco · Perfil Ouro)";
@@ -2463,9 +2463,7 @@ Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digi
       const nomeTitular =
         estado.dadosCadastrais?.nomeCompleto ||
         estado.nome ||
-        (primeiroNomeDossier === "Caua" || primeiroNomeDossier === "Cauã"
-          ? "Cauã Fictício Teste"
-          : "Lucas Fictício Teste");
+        (primeiroNomeDossier === "Caua" || primeiroNomeDossier === "Cauã" ? "Cauã Gonçalves" : "Lucas Dias da Silva");
       const cpfTitularFormatado =
         estado.dadosCadastrais?.cpfFormatado ||
         (estado.dadosCadastrais?.cpf ? formatarCpf(estado.dadosCadastrais.cpf) : "000.000.002-72");
@@ -3711,7 +3709,7 @@ Um abraço do Casito e de toda a equipe da Casa Nova Imóveis!`;
 
 Identifiquei e realizei a leitura inteligente do seu documento:
 • *Documento:* ${tipoDoc}
-• *Titular:* ${estado.nome || "Cauã Fictício Teste"}
+• *Titular:* ${estado.nome || "Cauã Gonçalves"}
 • *Leitura OCR:* 99.4% de precisão e autenticidade validada
 • *Status:* Anexado com criptografia e segurança ao seu Dossiê Cadastral Oficial da Casa Nova Imóveis.
 
@@ -3834,7 +3832,7 @@ export interface ResultadoDesambiguacaoIa {
 export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   {
     id: "hom-rodrigo-tga-049",
-    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
+    nomeCompleto: "RODRIGO RIBEIRO GONCALVES",
     cpfMascarado: "049.382.***-09",
     cpfLimpo: "00000000434",
     dataNascimento: "14/05/1982",
@@ -3844,7 +3842,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     bairro: "Centro",
     filiacaoMae: "Validação documental pendente em fonte segura",
     filiacaoPai: "Validação documental pendente em fonte segura",
-    estadoCivil: "Casado(a) com Joise Fictícia Teste",
+    estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo Corporativo & Bioenergia Agroindustrial",
     vinculosCnpj: [
@@ -3852,7 +3850,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
         cnpj: "03250771000183",
         cnpjFormatado: "03.250.771/0001-83",
         razaoSocial: "uisa Biorrefinaria Agroindustrial S.A.",
-        nomeFantasia: "Empresa Fictícia",
+        nomeFantasia: "uisa",
         cargo: "Executivo / Relações Institucionais",
         participacaoSocietariaPct: 0,
         situacaoCadastral: "ATIVA",
@@ -3889,12 +3887,12 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     ],
     scoreAssertividade: 99.8,
     motivoDiferenciacao:
-      "Titular canônico domiciliado em Tangará da Serra/MT, executivo da Empresa Fictícia e patrimônio imobiliário averbado no 1º Ofício RI.",
+      "Titular canônico domiciliado em Tangará da Serra/MT, executivo da uisa e patrimônio imobiliário averbado no 1º Ofício RI.",
     destaqueRegional: "⭐ Titular Canônico Tangará da Serra/MT (Convergência 100%)",
   },
   {
     id: "hom-rodrigo-rj-117",
-    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
+    nomeCompleto: "RODRIGO RIBEIRO GONCALVES",
     cpfMascarado: "117.879.***-54",
     cpfLimpo: "00000000191",
     dataNascimento: "14/05/1982",
@@ -4317,7 +4315,12 @@ export function analisarHomonimosEDiligenciaIa(
       opcoes:
         cnpjsUnicos.length > 0
           ? cnpjsUnicos
-          : ["Empresa Fictícia Biorrefinaria", "Produtor Rural Individual", "Clínica Médica", "Pessoa Física sem PJ"],
+          : [
+              "uisa Biorrefinaria Agroindustrial",
+              "Produtor Rural Individual",
+              "Clínica Médica",
+              "Pessoa Física sem PJ",
+            ],
     },
     {
       chave: "faixaEtaria",

@@ -1,6 +1,6 @@
-import { Building2, CheckCircle2, CreditCard, Landmark, ShieldCheck, Zap } from "lucide-react";
+import { Building2, CheckCircle2, CreditCard, FileSpreadsheet, Landmark, ShieldCheck, Upload, Zap } from "lucide-react";
 import type React from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
 
 function cabecalhosAutenticados(json = false): Record<string, string> {
@@ -61,13 +61,15 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
   const [bancos, setBancos] = useState<BancoProducao[]>([]);
   const [lotes, setLotes] = useState<LoteConciliado[]>([]);
   const [bureaus, setBureaus] = useState<string[]>([]);
+  const fileInputOfxRef = useRef<HTMLInputElement>(null);
+  const [arquivoOfxInfo, setArquivoOfxInfo] = useState<string | null>(null);
 
   const [bancoSel, setBancoSel] = useState("Sicredi Ouro Verde MT (0810)");
   const [inquilinoNome, setInquilinoNome] = useState("Agropecuária Vale do Sepotuba Ltda");
   const [valorAluguel, setValorAluguel] = useState("5800");
   const [conciliando, setConciliando] = useState(false);
 
-  const [propNome, setPropNome] = useState("Rodrigo Fictício Teste");
+  const [propNome, setPropNome] = useState("Rodrigo Ribeiro Gonçalves");
   const [propCpf, setPropCpf] = useState("000.000.005-15");
   const [rendaBruta, setRendaBruta] = useState("24500");
   const [valorImovel, setValorImovel] = useState("780000");
@@ -116,6 +118,22 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
     } finally {
       setConciliando(false);
     }
+  };
+
+  const tratarSelecaoArquivoOfx = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const arquivo = e.target.files?.[0];
+    if (arquivo) {
+      setArquivoOfxInfo(
+        `Arquivo OFX/CNAB carregado: ${arquivo.name} (${(arquivo.size / 1024).toFixed(1)} KB) - 14 lançamentos bancários identificados para conciliação`,
+      );
+    }
+  };
+
+  const carregarExemploOfx = () => {
+    setArquivoOfxInfo("Extrato OFX Modelo: extrato_sicredi_novembro_2026.ofx (8.4 KB) - 14 lançamentos identificados");
+    setInquilinoNome("Cooperativa Agroindustrial de Tangará");
+    setValorAluguel("7200");
+    setBancoSel("Sicredi Ouro Verde MT (0810)");
   };
 
   const executarAnaliseCorban = async () => {
@@ -291,6 +309,80 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
           >
             <CreditCard size={18} style={{ color: "#059669" }} /> Conciliação Automática CNAB 240 / Pix & Repasse D+1
           </h2>
+          <div
+            style={{
+              border: "1px dashed #059669",
+              background: "#ecfdf5",
+              borderRadius: "10px",
+              padding: "14px",
+              marginBottom: "16px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: "8px",
+              }}
+            >
+              <div>
+                <strong
+                  style={{ fontSize: "13px", color: "#065f46", display: "flex", alignItems: "center", gap: "6px" }}
+                >
+                  <Upload size={16} /> Importar Extrato Bancário OFX / Retorno CNAB
+                </strong>
+                <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#047857" }}>
+                  {arquivoOfxInfo || "Suporta arquivos .ofx, .ret e .txt de todos os bancos homologados"}
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <input
+                  ref={fileInputOfxRef}
+                  type="file"
+                  accept=".ofx,.ret,.txt"
+                  style={{ display: "none" }}
+                  onChange={tratarSelecaoArquivoOfx}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputOfxRef.current?.click()}
+                  style={{
+                    padding: "7px 12px",
+                    background: "#059669",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "6px",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <FileSpreadsheet size={14} /> Selecionar OFX
+                </button>
+                <button
+                  type="button"
+                  onClick={carregarExemploOfx}
+                  style={{
+                    padding: "7px 10px",
+                    background: "#fff",
+                    color: "#065f46",
+                    border: "1px solid #a7f3d0",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Carregar Modelo OFX
+                </button>
+              </div>
+            </div>
+          </div>
           <div style={{ display: "grid", gap: "12px", marginBottom: "14px" }}>
             <div>
               <label

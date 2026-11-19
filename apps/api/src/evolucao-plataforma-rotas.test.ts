@@ -847,7 +847,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       method: "POST",
       url: "/api/atendimento/casito/conversar",
       payload: {
-        nomeCliente: "Lucas Fictício Teste",
+        nomeCliente: "Lucas Dias da Silva",
         telefoneCliente: "+5565999887766",
         mensagem: "Olá Casito! Tenho interesse no sobrado no Buritis",
       },
@@ -858,5 +858,101 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(body.resposta).toBeDefined();
     expect(body.resposta.length).toBeGreaterThan(10);
     expect(body.qualificacaoBant).toBeDefined();
+  });
+
+  it("24. Ótica: Captura de Foto/Upload, Gravação de Prontuário, OS, Descontos e Pedidos de Compra", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+
+    // 1. Analisar foto com base64 e nome do paciente
+    const resFoto = await app.inject({
+      method: "POST",
+      url: "/api/otica/receita/analisar-foto",
+      payload: {
+        imagemBase64: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP...",
+        nomeArquivo: "receita_oftalmo_dr_mendonca.jpg",
+        pacienteNome: "Mariana Souza Santos",
+      },
+    });
+    expect(resFoto.statusCode).toBe(200);
+    const bodyFoto = resFoto.json();
+    expect(bodyFoto.ok).toBe(true);
+    expect(bodyFoto.dadosExtraidos.pacienteNome).toBe("Mariana Souza Santos");
+    expect(bodyFoto.dadosExtraidos.olhoDireitoOD.esferico).toBe(-2.25);
+    expect(bodyFoto.hashAudit).toContain("SHA256:");
+
+    // 2. Gravar Prontuário
+    const resPront = await app.inject({
+      method: "POST",
+      url: "/api/otica/receita/gravar-prontuario",
+      payload: {
+        pacienteNome: "Mariana Souza Santos",
+        medicoOftalmologista: "Dr. Roberto Mendonça - CRM-MT 5421",
+        od: bodyFoto.dadosExtraidos.olhoDireitoOD,
+        oe: bodyFoto.dadosExtraidos.olhoEsquerdoOE,
+        dnpTotal: 62.5,
+      },
+    });
+    expect(resPront.statusCode).toBe(200);
+    const bodyPront = resPront.json();
+    expect(bodyPront.ok).toBe(true);
+    expect(bodyPront.protocolo).toContain("PRONT-OTICA-2026-");
+
+    // 3. Criar Ordem de Serviço (OS)
+    const resOs = await app.inject({
+      method: "POST",
+      url: "/api/otica/os/criar",
+      payload: {
+        pacienteNome: "Mariana Souza Santos",
+        armacaoModelo: "Armação Acetato Retrô Tartaruga - Ref. OT402",
+        lentesTipo: "Multifocal Digital Free-Form Policarbonato 1.59",
+        valorArmacao: 285.0,
+        valorLentes: 750.0,
+      },
+    });
+    expect(resOs.statusCode).toBe(200);
+    const bodyOs = resOs.json();
+    expect(bodyOs.ok).toBe(true);
+    expect(bodyOs.osNumero).toContain("OS-2026-OTICA-");
+    expect(bodyOs.ordemServico.valorTotal).toBe(1035.0);
+
+    // 4. Listar Prontuários e OSs
+    const resListar = await app.inject({
+      method: "GET",
+      url: "/api/otica/prontuarios-os",
+    });
+    expect(resListar.statusCode).toBe(200);
+    const bodyListar = resListar.json();
+    expect(bodyListar.prontuarios.length).toBeGreaterThanOrEqual(1);
+    expect(bodyListar.ordensServico.length).toBeGreaterThanOrEqual(1);
+
+    // 5. Aplicar Desconto e Emitir Pedido de Compra de Estoque
+    const resDesc = await app.inject({
+      method: "POST",
+      url: "/api/otica/estoque/aplicar-desconto",
+      payload: { modelo: "Ref. OT402", descontoPercentual: 25 },
+    });
+    expect(resDesc.statusCode).toBe(200);
+    expect(resDesc.json().status).toBe("promocao_ativa");
+
+    const resPc = await app.inject({
+      method: "POST",
+      url: "/api/otica/estoque/emitir-pedido-compra",
+      payload: { item: "Monofocal BlueCut (-1.50 a -2.50)", quantidade: 20 },
+    });
+    expect(resPc.statusCode).toBe(200);
+    expect(resPc.json().pedidoNumero).toContain("PC-2026-LENTES-");
+
+    // 6. Construtora: Upload de Projeto SketchUp
+    const resSkp = await app.inject({
+      method: "POST",
+      url: "/api/construtora/sketchup-video/upload",
+      payload: {
+        nome: "Edifício Comercial Tangará Tower",
+        arquivoOrigem: "tangara_tower_v1.skp",
+      },
+    });
+    expect(resSkp.statusCode).toBe(200);
+    expect(resSkp.json().projeto.arquivoOrigem).toBe("tangara_tower_v1.skp");
   });
 });

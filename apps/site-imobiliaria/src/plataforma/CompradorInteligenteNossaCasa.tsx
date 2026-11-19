@@ -3555,7 +3555,7 @@ export default function CompradorInteligenteCasaNova({
                           }}
                         >
                           <span style={{ fontSize: 12, fontWeight: 700, color: "#166534" }}>
-                            Rodrigo Fictício Teste
+                            Rodrigo Ribeiro Gonçalves
                           </span>
                           <span style={{ display: "block", fontSize: 11, color: "#15803d" }}>
                             Diretor Executivo de Tecnologia e Inovação

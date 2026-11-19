@@ -70,7 +70,7 @@ export const PainelEvidenciasSociaisENoticias: React.FC<PainelEvidenciasSociaisE
       seguidoresOuConexoes: "1.480+ conexões do setor sucroenergético",
       statusVerificacao: "VERIFICADO_EMAIL_CORP",
       resumoPerfil:
-        "Diretor Industrial na Empresa Fictícia (2023 - Presente), com 22 anos contínuos de carreira na companhia sucroenergética. Graduado em Engenharia Química pela UFMT com MBA em Gestão Agroindustrial pela FGV/USP.",
+        "Liderança Corporativa na uisa (2023 - Presente), com anos contínuos de carreira na companhia sucroenergética. Graduado em Engenharia com especialização em Gestão Agroindustrial.",
       destaquesPostagens: [
         {
           idPost: "lk-01",
@@ -176,8 +176,7 @@ export const PainelEvidenciasSociaisENoticias: React.FC<PainelEvidenciasSociaisE
       id: "not-01",
       veiculo: "Portal G1 Mato Grosso / TV Centro América",
       abrangencia: "ESTADUAL_MT",
-      titulo:
-        "Empresa Fictícia amplia parque fabril no Médio-Norte e bate recorde na cogeração sustentável de bioeletricidade",
+      titulo: "uisa amplia parque fabril no Médio-Norte e bate recorde na cogeração sustentável de bioeletricidade",
       subtitulo:
         "Investimento milionário na planta de etanol e biometano consolida o polo de Tangará da Serra na transição verde.",
       dataPublicacao: "14/08/2025",

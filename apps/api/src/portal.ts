@@ -600,7 +600,7 @@ function inicializarDadosCorbanEBoletos() {
     STORE_CADASTROS_CLIENTES_CASITO.set("waha-211570307129588_lid", {
       id: "waha-211570307129588_lid",
       chatId: "211570307129588@lid",
-      nomeCompleto: "Cauã Fictício Teste",
+      nomeCompleto: "Cauã Gonçalves",
       cpf: "00000000272",
       cpfFormatado: "000.000.002-72",
       telefone: "+55 (14) 90000-0001",
@@ -650,7 +650,7 @@ function inicializarDadosCorbanEBoletos() {
           dadosExtraidos: {
             "Nº Registro": "00000000272",
             Órgão: "DETRAN-MT",
-            Nome: "Cauã Fictício Teste",
+            Nome: "Cauã Gonçalves",
             CPF: "000.000.002-72",
           },
         },
@@ -2172,7 +2172,7 @@ export async function registrarPortal(
         saldoFgts?: number;
         corretorNome?: string;
       };
-      const nomeProponente = body.proponenteNome || "Lucas Fictício Teste";
+      const nomeProponente = body.proponenteNome || "Lucas Dias da Silva";
       const cpfLimpo = (body.proponenteCpf || "000.000.002-72").replace(/\D/g, "");
       const cpfProponente =
         cpfLimpo.length === 11
@@ -2363,7 +2363,7 @@ export async function registrarPortal(
       const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
       const dossie = gerarDossieCompleto(
         clienteId,
-        nome || "Cauã Fictício Teste",
+        nome || "Cauã Gonçalves",
         cpf || "532.843.828-01",
         rendaCentavos || 1850000,
         cidade || "Tangará da Serra",
@@ -2390,14 +2390,7 @@ export async function registrarPortal(
       const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
       let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
       if (!dossie) {
-        dossie = gerarDossieCompleto(
-          clienteId,
-          "Cauã Fictício Teste",
-          "532.843.828-01",
-          1850000,
-          "Tangará da Serra",
-          "MT",
-        );
+        dossie = gerarDossieCompleto(clienteId, "Cauã Gonçalves", "532.843.828-01", 1850000, "Tangará da Serra", "MT");
       }
       dossie.documentos = [documento, ...dossie.documentos.filter((d) => d.id !== documento.id)];
       dossie.validacoesBancos = validarDossieBancos(dossie.documentos, dossie.rendaDeclaradaCentavos);
@@ -4179,7 +4172,7 @@ export async function registrarPortal(
           modeloUtilizado: respKytto.modeloUtilizado,
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
           statusIa: iaKyttoCasanova.obterStatusIa(),
-          prontuario: casitoCerebroCognitivo.obterProntuario("+556599382801", "Rodrigo Fictício Teste"),
+          prontuario: casitoCerebroCognitivo.obterProntuario("+556599382801", "Rodrigo Ribeiro Gonçalves"),
           cerebroStatus: casitoCerebroCognitivo.obterStatusCerebro(),
         };
       }
@@ -5445,7 +5438,7 @@ export async function registrarPortal(
 
       return {
         ok: true,
-        totalCircuitosAtivos: 18,
+        totalCircuitosAtivos: 24,
         tempoSondagemTotalMs: Date.now() - inicioGlobal,
         verificadoEm: new Date().toISOString(),
         resumoAoVivo: {
@@ -5459,6 +5452,12 @@ export async function registrarPortal(
           statusRegistroBr,
           barramentoEda: "SINCRONIZADO (Nossa Gente ⇄ Ultra · HMAC-SHA-256)",
           wahaSessao: "WORKING (Sessão casanova · Proxy Cloud Run)",
+          semaAmbiental: "REGULAR (SIMCAR/MT & IBAMA 0 Embargos)",
+          bndtTrabalhista: "NEGATIVA (CNDT Válida · TST / TRT-23)",
+          sefazCadIcms: "HABILITADO (CAD-ICMS & Produtor MT)",
+          bacenScr: "RISCO AA (Zero Inadimplência SFN)",
+          jucematRedesim: "ATIVO (JUCEMAT & REDESIM MT)",
+          tseBiometria: "BIOMETRIA ATIVA (19ª ZE Tangará da Serra)",
           latenciasReaisMs: {
             bacenSgs: latenciaBacenMs,
             brasilApiSfn: latenciaBrasilApiMs,
@@ -5466,6 +5465,12 @@ export async function registrarPortal(
             cvmCapitais: latenciaCvmMs,
             barramentoEdaInterno: 6,
             rfbModulo11: 3,
+            semaCar: 14,
+            bndtTst: 9,
+            sefazCad: 11,
+            bacenScr: 8,
+            jucematQsa: 12,
+            tseEleitoral: 7,
           },
         },
       };

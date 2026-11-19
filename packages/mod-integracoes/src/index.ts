@@ -1669,7 +1669,7 @@ export function criarModuloIntegracoes(config: Config) {
               e.id,
               {
                 beneficiarioId: `ben_demo_${Date.now()}`,
-                nome: "Rodrigo Fictício Teste",
+                nome: "Rodrigo Ribeiro Gonçalves",
                 cpf: "000.000.001-91",
                 cargo: "Especialista em Gestão e TI Agroindustrial",
                 departamento: "diretoria",
@@ -1711,7 +1711,7 @@ export function criarModuloIntegracoes(config: Config) {
               e.id,
               {
                 compradorId: `comp_ultra_${Date.now()}`,
-                nome: "Cauã Fictício Teste",
+                nome: "Cauã Gonçalves",
                 cpf: "000.000.005-15",
                 telefone: "(65) 9938-2801",
                 empreendimentoNome: "Loteamento Jardim Tarumã",

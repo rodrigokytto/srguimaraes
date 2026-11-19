@@ -52,7 +52,7 @@ describe("Novas Fontes Integradas & Sincronização por Eventos Internos", () =>
     );
 
     expect(html).toContain("Barramento de Eventos Internos (EDA)");
-    expect(html).toContain("Diretório Interno RH / DP (Empresa Fictícia)");
+    expect(html).toContain("Nossa Gente RH / DP (uisa Biorrefinaria)");
     expect(html).toContain("Ultra Construtora ERP");
     expect(html).toContain("Kytto Enterprise EventBus");
     expect(html).toContain("Disparar Evento Interno Agora");

@@ -212,7 +212,7 @@ export default function PainelServidorWaha() {
   const [resultadoEnvio, setResultadoEnvio] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // Estados para Confirmação Oficial de Agendamento de Visita
-  const [agNome, setAgNome] = useState("Rodrigo Fictício Teste");
+  const [agNome, setAgNome] = useState("Rodrigo Ribeiro Gonçalves");
   const [agTelefone, setAgTelefone] = useState("065900000001");
   const [agImovel, setAgImovel] = useState("Casa Térrea de Alto Padrão no Jardim Tarumã (Cód: CS1042)");
   const [agEndereco, setAgEndereco] = useState("Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT");

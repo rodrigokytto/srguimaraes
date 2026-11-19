@@ -315,36 +315,33 @@ export const ModalDesambiguacaoHomonimosIa: React.FC<ModalDesambiguacaoHomonimos
                   <span>🏢</span> 3. Qual é o ramo ou vínculo empresarial (CNPJ)?
                 </span>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {[
-                    "Empresa Fictícia Biorrefinaria",
-                    "Produtor Rural / Fazenda",
-                    "Clínica Médica",
-                    "Tecnologia & Sistemas",
-                  ].map((cnpjRamo) => {
-                    const ativo = cnpjFiltro === cnpjRamo;
-                    return (
-                      <button
-                        key={cnpjRamo}
-                        type="button"
-                        onClick={() => setCnpjFiltro(ativo ? null : cnpjRamo)}
-                        style={{
-                          padding: "5px 10px",
-                          borderRadius: 8,
-                          fontSize: 11,
-                          fontWeight: 600,
-                          cursor: "pointer",
-                          transition: "all 0.15s ease",
-                          background: ativo ? "#059669" : "#0f172a",
-                          color: ativo ? "#ffffff" : "#cbd5e1",
-                          border: ativo ? "1px solid #34d399" : "1px solid #334155",
-                          boxShadow: ativo ? "0 2px 6px rgba(5, 150, 105, 0.4)" : "none",
-                        }}
-                      >
-                        {ativo ? "✓ " : ""}
-                        {cnpjRamo}
-                      </button>
-                    );
-                  })}
+                  {["uisa Biorrefinaria", "Produtor Rural / Fazenda", "Clínica Médica", "Tecnologia & Sistemas"].map(
+                    (cnpjRamo) => {
+                      const ativo = cnpjFiltro === cnpjRamo;
+                      return (
+                        <button
+                          key={cnpjRamo}
+                          type="button"
+                          onClick={() => setCnpjFiltro(ativo ? null : cnpjRamo)}
+                          style={{
+                            padding: "5px 10px",
+                            borderRadius: 8,
+                            fontSize: 11,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                            transition: "all 0.15s ease",
+                            background: ativo ? "#059669" : "#0f172a",
+                            color: ativo ? "#ffffff" : "#cbd5e1",
+                            border: ativo ? "1px solid #34d399" : "1px solid #334155",
+                            boxShadow: ativo ? "0 2px 6px rgba(5, 150, 105, 0.4)" : "none",
+                          }}
+                        >
+                          {ativo ? "✓ " : ""}
+                          {cnpjRamo}
+                        </button>
+                      );
+                    },
+                  )}
                 </div>
               </div>
 

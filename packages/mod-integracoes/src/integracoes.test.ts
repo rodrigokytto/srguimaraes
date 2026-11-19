@@ -278,7 +278,7 @@ function rodadaParcial(projetar = vi.fn(async () => {})) {
       data: [
         {
           cnpj: "11222333000181",
-          razao_social: "Empresa Fictícia de Teste LTDA",
+          razao_social: "Agroindustrial Tangará LTDA",
           codigo_municipio_ibge: 5107958,
           municipio: "TANGARA DA SERRA",
           uf: "MT",

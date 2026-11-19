@@ -67,7 +67,7 @@ export const PainelMotorAntifraudeEConsistencia: React.FC<PainelMotorAntifraudeE
       id: "conv-renda",
       eixo: "Capacidade Financeira & Renda Líquida",
       fontesAuditadas: [
-        "Diretório Interno / Empresa Fictícia (Diretor Industrial)",
+        "Nossa Gente / uisa Biorrefinaria (Gerente Corporativo)",
         "DIRPF RFB (Recibo 78.41.90.22.18-84)",
         "Extrato Analítico FGTS Caixa (CRF Ativa)",
         "Bacen Registrato SCR (Score Bacen)",
@@ -75,8 +75,8 @@ export const PainelMotorAntifraudeEConsistencia: React.FC<PainelMotorAntifraudeE
       statusConvergencia: "CONVERGENCIA_PLENA",
       grauConfiabilidade: 99.8,
       detalhesAuditados:
-        "Renda tributável de R$ 372.000,00 declarada na RFB confere com holerite funcional na Empresa Fictícia (vínculo de 22 anos) e limite SCR de pontualidade 100%.",
-      protocoloCruzamento: "CRUZ-REND-Empresa Fictícia-2026.441.902",
+        "Renda tributável declarada na RFB confere com holerite funcional na uisa Biorrefinaria e limite SCR de pontualidade 100%.",
+      protocoloCruzamento: "CRUZ-REND-UISA-2026.441.902",
     },
     {
       id: "conv-biometria",

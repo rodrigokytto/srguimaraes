@@ -388,16 +388,16 @@ export function GrafoRelacionamento360({
     const evtHoraAtual = ultimoEventoDespachado?.dataHora || "Tempo Real";
     listaNos.push({
       id: "barramento_eventos_internos",
-      rotulo: "EventBus Diretório Interno ⇄ Ultra",
-      subtitulo: `Sincronização por Evento Interno · ${evtHoraAtual}`,
+      rotulo: "EventBus EDA (Nossa Gente ⇄ Ultra)",
+      subtitulo: `Sincronização Assíncrona por Eventos Internos · HMAC-SHA-256 · ${evtHoraAtual}`,
       categoria: "profissional",
       tipoVinculo: "Barramento Desacoplado em Tempo Real",
-      nivelCerteza: "Auditado em Mídias Sociais (99.8%)",
+      nivelCerteza: "Notarial (100%)",
       statusLgpd: "Público / RFB",
       detalhes: ultimoEventoDespachado
-        ? `Evento \x27${ultimoEventoDespachado.tipo}\x27 entregue com sucesso entre Diretório Interno (RH) e Ultra (Operações). ID: ${ultimoEventoDespachado.id}. SHA-256: ${ultimoEventoDespachado.sha256}. Sincronização orientada a eventos internos com zero acoplamento de banco de dados!`
-        : "Barramento interno de integração reativa orientada a eventos entre os sistemas de RH (Diretório Interno) e Operações (Ultra). Despacha eventos com garantia de entrega e rastreabilidade SHA-256.",
-      fontePrimaria: "Barramento de Eventos Internos Kytto · Diretório Interno ⇄ Ultra",
+        ? `Evento '${ultimoEventoDespachado.tipo}' entregue com sucesso entre Nossa Gente (RH) e Ultra (Operações). ID: ${ultimoEventoDespachado.id}. SHA-256: ${ultimoEventoDespachado.sha256}. Sincronização assíncrona orientada a eventos internos com zero acoplamento de banco de dados!`
+        : "Barramento de Eventos Internos (EDA) de alta performance entre o sistema de Pessoas/Governança (Nossa Gente) e Operações/Engenharia (Ultra Construtora). Prioriza comunicação assíncrona orientada a eventos de domínio com idempotência e assinatura criptográfica HMAC-SHA-256.",
+      fontePrimaria: "Barramento de Eventos Internos Kytto · Nossa Gente ⇄ Ultra",
       documentoReferencia: ultimoEventoDespachado?.sha256
         ? `SHA-256: ${ultimoEventoDespachado.sha256.slice(0, 16)}...`
         : `Canal: nossagente.grafo.relacionamento_atualizado (${evtIdAtual})`,
@@ -410,7 +410,7 @@ export function GrafoRelacionamento360({
       para: "barramento_eventos_internos",
       tipo: "Sincronização EventBus",
       descricaoJuridica:
-        "Prioridade arquitetural de sincronização por eventos internos desacoplados entre Diretório Interno e Ultra",
+        "Diretriz de arquitetura: priorização mandatória de sincronização desacoplada por eventos internos entre Nossa Gente e Ultra",
       cor: "#10b981",
       bidirecional: true,
     });
@@ -1338,6 +1338,106 @@ export function GrafoRelacionamento360({
       descricaoJuridica: "Intermediação imobiliária e assessoria notarial plena sob CRECI J 6949",
       cor: "#0284c7",
       bidirecional: true,
+    });
+
+    // 14. CLUSTER BACEN SCR 3040 & REGISTRATO SFN
+    listaNos.push({
+      id: "no_bacen_scr",
+      rotulo: "BACEN SCR 3040 / Registrato",
+      subtitulo: "Risco AA · 0 Inadimplências SFN",
+      categoria: "bancario",
+      tipoVinculo: "Sistema de Informações de Crédito (SCR)",
+      nivelCerteza: "Bancário (BACEN SCR 100%)",
+      statusLgpd: "Público / RFB",
+      detalhes:
+        "Histórico analítico de operações de crédito e pontualidade no Sistema Financeiro Nacional via documento 3040 do BACEN. Classificação regulatória máxima AA com zero atrasos.",
+      fontePrimaria: "Banco Central do Brasil (DESIG / SCR)",
+      documentoReferencia: "Resolução CMN nº 4.571/2017",
+      linkVerificacao: "https://registrato.bcb.gov.br",
+      x: centroX - 120,
+      y: centroY + 170,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "no_bacen_scr",
+      tipo: "Adimplência SFN",
+      descricaoJuridica: "Classificação AA de risco prudencial e capacidade de pagamento atestada pelo BACEN",
+      cor: "#059669",
+    });
+
+    // 15. CLUSTER SEFAZ-MT CAD-ICMS & PRODUTOR RURAL
+    listaNos.push({
+      id: "no_sefaz_cad",
+      rotulo: "SEFAZ-MT CAD-ICMS & Produtor",
+      subtitulo: "Inscrição Estadual Habilitada · MT",
+      categoria: "rural",
+      tipoVinculo: "Cadastro de Contribuintes de ICMS",
+      nivelCerteza: "Oficial RFB/JUCEMAT (100%)",
+      statusLgpd: "Público / RFB",
+      detalhes:
+        "Regularidade cadastral e fiscal perante a Secretaria de Fazenda de Mato Grosso. Emissão regular de NF-e/NFP-e de produtor rural e ausência de restrições de trânsito agropecuário.",
+      fontePrimaria: "Secretaria de Fazenda do Estado de Mato Grosso (SEFAZ-MT)",
+      documentoReferencia: "Decreto Estadual MT nº 2.212/2014",
+      linkVerificacao: "https://www.sefaz.mt.gov.br/cadicms",
+      x: centroX - 280,
+      y: centroY + 170,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "no_sefaz_cad",
+      tipo: "Regularidade CAD-ICMS",
+      descricaoJuridica: "Inscrição estadual habilitada para operações agroindustriais e comerciais em MT",
+      cor: "#f59e0b",
+    });
+
+    // 16. CLUSTER JUCEMAT & REDESIM NACIONAL
+    listaNos.push({
+      id: "no_jucemat",
+      rotulo: "JUCEMAT & REDESIM Nacional",
+      subtitulo: "QSA & Atos Notariais Integrados",
+      categoria: "societario",
+      tipoVinculo: "Registro Público de Empresas Mercantis",
+      nivelCerteza: "Oficial RFB/JUCEMAT (100%)",
+      statusLgpd: "Público / RFB",
+      detalhes:
+        "Atos constitutivos, alterações contratuais e consolidação de quadros societários arquivados na Junta Comercial de MT e sincronizados com a REDESIM.",
+      fontePrimaria: "Junta Comercial do Estado de Mato Grosso & DREI",
+      documentoReferencia: "Lei Federal nº 8.934/1994",
+      linkVerificacao: "https://www.jucemat.mt.gov.br",
+      x: centroX - 190,
+      y: centroY - 60,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "no_jucemat",
+      tipo: "Atos Societários",
+      descricaoJuridica: "Poderes de representação e titularidade societária perante o Registro Mercantil",
+      cor: "#8b5cf6",
+    });
+
+    // 17. CLUSTER TSE / TRE-MT BIOMETRIA & QUITAÇÃO ELEITORAL
+    listaNos.push({
+      id: "no_tse_bio",
+      rotulo: "TSE / TRE-MT Biometria & Quitação",
+      subtitulo: "019ª ZE Tangará da Serra · Biometria Ativa",
+      categoria: "notarial",
+      tipoVinculo: "Justiça Eleitoral & Cidadania Plena",
+      nivelCerteza: "Notarial (100%)",
+      statusLgpd: "Público / RFB",
+      detalhes:
+        "Pleno exercício dos direitos políticos e identificação biométrica validada na 019ª Zona Eleitoral da Comarca de Tangará da Serra/MT.",
+      fontePrimaria: "Tribunal Regional Eleitoral de Mato Grosso (TRE-MT)",
+      documentoReferencia: "Código Eleitoral & Lei 13.444/2017",
+      linkVerificacao: "https://www.tse.jus.br",
+      x: centroX + 110,
+      y: centroY - 210,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "no_tse_bio",
+      tipo: "Quitação Eleitoral",
+      descricaoJuridica: "Capacidade civil e eleitoral plena atestada pela Justiça Eleitoral",
+      cor: "#06b6d4",
     });
 
     // CONEXÕES CRUZADAS ENTRE FAMÍLIA E PARCEIROS (REDE 360 REAL)

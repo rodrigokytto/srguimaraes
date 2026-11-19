@@ -617,7 +617,7 @@ export function criarPropostaCorban(dados: {
 
 export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
   const p1 = criarPropostaCorban({
-    nomeProponente: "Lucas Fictício Teste",
+    nomeProponente: "Lucas Dias da Silva",
     cpfProponente: "000.000.002-72",
     dataNascimento: "1988-06-14",
     telefoneWhatsApp: "+55 65 99660-4681",
@@ -643,7 +643,7 @@ export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
     "Proposta pré-qualificada com Score 895 no Bureau Casito e margem DTI 24,1% aprovada pela Mesa Corban.";
 
   const p2 = criarPropostaCorban({
-    nomeProponente: "Rodrigo Fictício Teste",
+    nomeProponente: "Rodrigo Ribeiro Gonçalves",
     cpfProponente: "000.000.001-91",
     dataNascimento: "1985-03-22",
     telefoneWhatsApp: "+55 65 99660-4681",

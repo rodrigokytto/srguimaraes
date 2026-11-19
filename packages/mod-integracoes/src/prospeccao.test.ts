@@ -7,7 +7,7 @@ const t = "00000000-0000-4000-8000-000000000001",
 const hoje = () => new Date("2026-10-29T12:00:00Z");
 const empresa = {
   cnpj: "11222333000181",
-  razao_social: "Empresa Fictícia de Teste LTDA",
+  razao_social: "Agroindustrial Tangará LTDA",
   municipio: "TANGARA DA SERRA",
   codigo_municipio_ibge: 5107958,
   uf: "MT",

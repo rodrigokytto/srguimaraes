@@ -30,7 +30,7 @@ export function PainelPesquisaAvancadaMulticanal({
   nomeCompleto,
   cidadePadrao = "Tangará da Serra",
   ufPadrao = "MT",
-  empresaPadrao = "Empresa Fictícia",
+  empresaPadrao = "uisa",
   cargoPadrao = "Executivo / Liderança",
   termoHobbyPadrao = "Ciclismo / Tênis",
   linkedinOficialUrl,
@@ -65,7 +65,7 @@ export function PainelPesquisaAvancadaMulticanal({
     const nomeLimpo = nome.trim() || nomeCompleto;
     const cid = cidade.trim() || "Tangará da Serra";
     const est = uf.trim() || "MT";
-    const emp = empresa.trim() || "Empresa Fictícia";
+    const emp = empresa.trim() || "uisa";
     const car = cargo.trim() || "Executivo";
     const ext = termoExtra.trim() || "";
 
@@ -369,7 +369,7 @@ export function PainelPesquisaAvancadaMulticanal({
               type="text"
               value={empresa}
               onChange={(e) => setEmpresa(e.target.value)}
-              placeholder="Ex: Empresa Fictícia, Casa Nova"
+              placeholder="Ex: uisa, Casa Nova"
               style={{
                 width: "100%",
                 padding: "5px 8px",

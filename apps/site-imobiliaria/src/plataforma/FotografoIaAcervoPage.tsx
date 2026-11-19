@@ -230,6 +230,7 @@ export const FotografoIaAcervoPage: React.FC = () => {
             <input
               type="file"
               accept="image/*"
+              capture="environment"
               onChange={handleUploadFoto}
               style={{ fontSize: "13px", color: "#475569" }}
             />

@@ -8865,7 +8865,7 @@ export default function ConsultaCpfPage() {
           >
             <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
               <span style={{ color: "#0f172a", fontWeight: 800, fontSize: 12 }}>
-                Fontes & Integrações Oficiais Ativas na Consulta 360° (18 Conectores):
+                Fontes & Integrações Oficiais Ativas na Consulta 360° (24 Conectores):
               </span>
               {[
                 { rotulo: "RFB Módulo 11 & SERPRO", cor: "#059669", bg: "#ecfdf5", borda: "#a7f3d0" },
@@ -8880,6 +8880,12 @@ export default function ConsultaCpfPage() {
                 { rotulo: "eSocial / FGTS (CRF) & INSS/CNIS", cor: "#6d28d9", bg: "#ede9fe", borda: "#ddd6fe" },
                 { rotulo: "NIC.br / Registro.br RDAP", cor: "#475569", bg: "#f8fafc", borda: "#cbd5e1" },
                 { rotulo: "Barramento EDA (Nossa Gente ⇄ Ultra)", cor: "#7e22ce", bg: "#f3e8ff", borda: "#e9d5ff" },
+                { rotulo: "SEMA-MT & IBAMA (SIMCAR CAR-MT)", cor: "#047857", bg: "#ecfdf5", borda: "#6ee7b7" },
+                { rotulo: "TST CNDT & TRT-23 (BNDT)", cor: "#0369a1", bg: "#f0f9ff", borda: "#7dd3fc" },
+                { rotulo: "SEFAZ-MT (CAD-ICMS & NF-e Produtor)", cor: "#b45309", bg: "#fffbeb", borda: "#fcd34d" },
+                { rotulo: "BACEN SCR 3040 (Registrato SFN)", cor: "#15803d", bg: "#f0fdf4", borda: "#86efac" },
+                { rotulo: "JUCEMAT & REDESIM (QSA & Atos)", cor: "#6b21a8", bg: "#faf5ff", borda: "#d8b4fe" },
+                { rotulo: "TSE Biometria & Quitação (019ª ZE)", cor: "#0e7490", bg: "#ecfeff", borda: "#67e8f9" },
               ].map((b) => (
                 <span
                   key={b.rotulo}
