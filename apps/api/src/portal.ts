@@ -3563,6 +3563,7 @@ export async function registrarPortal(
           id,
           clienteNome: body.clienteNome || "Cliente WhatsApp",
           telefone: body.telefone || id,
+          protocolo: `PROT-${Date.now()}`,
           chatId: `${telLimpo}@c.us`,
           empresa: (body.empresa as any) || "construtora",
           statusConversa: "em_andamento",

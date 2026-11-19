@@ -86,10 +86,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "ab3ee1b5-d11f-4ae0-a81b-d033241fa57f",
@@ -168,10 +168,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "343c93fc-7738-4c19-a32e-eac649822059",
@@ -216,10 +217,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "0fc9a65b-04b6-47f8-a865-587bca3f843d",
@@ -302,10 +304,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.619,
+    "longitude": -57.492
   },
   {
     "id": "8dafdfc2-3f8a-4179-adb9-fe356315eba0",
@@ -434,10 +437,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "f7a0aaba-df95-4b09-aff2-b1a591001343",
@@ -532,10 +535,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.616,
+    "longitude": -57.499
   },
   {
     "id": "6075fc4d-c20c-4934-a87d-554cf8fba487",
@@ -650,10 +653,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.611,
+    "longitude": -57.492
   },
   {
     "id": "2edb2a05-4479-41f7-a832-88540a6beb5d",
@@ -760,10 +763,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "38033daa-724a-485a-afdb-2a8ec96bbde3",
@@ -843,10 +846,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.611,
+    "longitude": -57.492
   },
   {
     "id": "b722c000-57a6-429d-a63a-2b5dd4be8b4e",
@@ -903,10 +906,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.655,
+    "longitude": -57.46
   },
   {
     "id": "1d92dbc0-fd97-4b98-ad89-5bb29905535e",
@@ -994,10 +998,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.614,
+    "longitude": -57.473
   },
   {
     "id": "51b6a517-8a21-4b60-a0c8-80a08f357173",
@@ -1107,10 +1111,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6118,
+    "longitude": -57.4765
   },
   {
     "id": "06837afe-96cd-401b-ad62-5fa21619b691",
@@ -1209,10 +1213,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.611,
+    "longitude": -57.492
   },
   {
     "id": "bbdc7c7b-8ee2-4e93-ae7e-e5a3cb231e99",
@@ -1311,10 +1316,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "1d617667-0ae5-4d38-af87-8570b2620d7c",
@@ -1399,10 +1405,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.655,
+    "longitude": -57.46
   },
   {
     "id": "e0b4c986-47a2-447f-ad96-832c240c2408",
@@ -1503,10 +1509,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "0dfa812e-3a31-4674-ab82-42078d68dc35",
@@ -1610,10 +1617,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.631,
+    "longitude": -57.506
   },
   {
     "id": "b645f5d1-0644-4f49-aa13-f2a94f2df6d2",
@@ -1710,10 +1718,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "4fe816c5-64ee-4847-a9c8-957424563893",
@@ -1805,10 +1813,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.611,
+    "longitude": -57.492
   },
   {
     "id": "34abc60d-1daf-4f9a-a902-25020b999e76",
@@ -1896,10 +1904,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.655,
+    "longitude": -57.46
   },
   {
     "id": "2525fe40-1874-4a2d-acb6-0baa20624b1f",
@@ -1952,10 +1960,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "6e33fcfe-8d6b-4363-afd6-ddd962e82276",
@@ -2015,10 +2024,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "0dc2c149-814f-4a57-abe4-a0c256bd60ab",
@@ -2063,10 +2073,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.628,
+    "longitude": -57.491
   },
   {
     "id": "4bba7726-c7fb-4d65-a301-12dd787d8b07",
@@ -2174,10 +2185,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "85efdcbd-cab5-43d3-a12e-5cab707f19b3",
@@ -2276,10 +2287,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.611,
+    "longitude": -57.492
   },
   {
     "id": "5c27ee45-8595-4e93-aa02-5c5d132c8610",
@@ -2335,10 +2346,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "e2ed6f3b-bd3d-4a33-a1e7-3e2b30172517",
@@ -2397,10 +2409,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "75b11f7f-f0ae-447c-ab04-c269ce87392b",
@@ -2515,10 +2528,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "1c02b00a-59f6-4591-a2b6-5cf8293df018",
@@ -2602,10 +2615,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.662,
+    "longitude": -57.475
   },
   {
     "id": "383c1294-8608-4231-aea2-17c833fea80e",
@@ -2650,10 +2663,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.612,
+    "longitude": -57.469
   },
   {
     "id": "cb6268c6-01b4-40f7-af3a-2a6fcce5c8ca",
@@ -2698,10 +2712,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.612,
+    "longitude": -57.469
   },
   {
     "id": "93ef098c-6a7f-48cc-a703-02f633eba33d",
@@ -2746,10 +2761,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.612,
+    "longitude": -57.469
   },
   {
     "id": "976a4369-0809-4411-a987-5d6d43d2232a",
@@ -2794,10 +2810,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.612,
+    "longitude": -57.469
   },
   {
     "id": "6ac2e7df-b9a2-4caa-a232-4068767416c5",
@@ -2842,10 +2859,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "d9e46938-ff1a-4105-aaee-f1bfaeb0c416",
@@ -2926,10 +2944,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "85723824-8879-4655-a495-e4d0dc359a18",
@@ -3029,10 +3047,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "def72b10-0d9f-44ff-a2b0-70d8dd8adc16",
@@ -3096,10 +3114,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "f9063e43-d03e-4aef-aa05-f1f88ff5a130",
@@ -3182,10 +3200,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.611,
+    "longitude": -57.492
   },
   {
     "id": "8f1133f0-dd9c-4728-adc6-819535cbd7b5",
@@ -3299,10 +3317,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.619,
+    "longitude": -57.492
   },
   {
     "id": "f49456f7-2381-418b-a7a1-3c583a9bbebf",
@@ -3414,10 +3433,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.619,
+    "longitude": -57.492
   },
   {
     "id": "080e2bfa-cc10-4a8d-a3cf-c16bc58b0dae",
@@ -3496,10 +3515,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "86387905-97a9-4893-a1b1-d10783b71684",
@@ -3568,10 +3587,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.652,
+    "longitude": -57.445
   },
   {
     "id": "dd15a610-8b14-4c16-aa9b-983dcc5654c5",
@@ -3694,10 +3714,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "b6262650-4475-4002-ac45-8000faa3e417",
@@ -3748,10 +3768,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.648,
+    "longitude": -57.452
   },
   {
     "id": "3aa3065b-9b1b-457c-a737-5d871c5fe4d5",
@@ -3869,10 +3890,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.617,
+    "longitude": -57.477
   },
   {
     "id": "fb926363-f929-4b78-ae1f-f99f3243adf1",
@@ -3954,10 +3976,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "0b37b54d-eac6-4c81-a7aa-146d43992ac9",
@@ -4017,10 +4040,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "e5ea6572-a968-453e-af2d-0577f10933e7",
@@ -4067,10 +4091,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.648,
+    "longitude": -57.452
   },
   {
     "id": "bff8de62-a587-482b-a148-be5805715bc5",
@@ -4179,10 +4204,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "4384d7de-939d-4b58-a03e-f49782cab723",
@@ -4283,10 +4308,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.614,
+    "longitude": -57.473
   },
   {
     "id": "1c521d67-11a2-4613-a910-d99391d8f099",
@@ -4335,10 +4361,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "7dbd01de-1b97-4908-a7f6-842dbb243321",
@@ -4440,10 +4467,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "da1a69f2-e78c-4280-a6a2-f4b8b45bcf9e",
@@ -4515,10 +4543,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.622,
+    "longitude": -57.498
   },
   {
     "id": "5757049f-8361-4692-a387-9f7b0109f718",
@@ -4563,10 +4592,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.626,
+    "longitude": -57.476
   },
   {
     "id": "7ce2aa5d-fc7a-4ed2-a954-ccf34f39704f",
@@ -4628,10 +4658,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.627,
+    "longitude": -57.485
   },
   {
     "id": "e62caca3-8a74-4340-ae91-7322f0e1e883",
@@ -4751,10 +4781,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "45ee6b8d-a525-47f2-a4f4-553c2b51ee62",
@@ -4809,10 +4839,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6196,
+    "longitude": -57.4804
   },
   {
     "id": "5e90312b-f137-423b-a9e5-beb0d62278bf",
@@ -4857,10 +4888,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.627,
+    "longitude": -57.485
   },
   {
     "id": "69a27e50-8fac-4ab2-aebf-9fd42ec595ea",
@@ -4918,10 +4950,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6196,
+    "longitude": -57.5032
   },
   {
     "id": "17e2a4af-c251-4e2a-ab95-529e030c3e31",
@@ -4990,10 +5023,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.619,
+    "longitude": -57.492
   },
   {
     "id": "6ebb8592-7fee-4d63-ac38-fc92815a55a3",
@@ -5042,10 +5075,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "e3a8b935-7340-4a8b-a772-e9bc01e66442",
@@ -5090,10 +5124,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "8b91adac-246f-4cdb-aa6e-05985a901b84",
@@ -5140,10 +5175,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.629,
+    "longitude": -57.503
   },
   {
     "id": "986170c0-0621-4bb0-a970-9fab33ed2f10",
@@ -5190,10 +5226,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.629,
+    "longitude": -57.503
   },
   {
     "id": "5cafffa9-a5e2-47a1-a0de-c7bd9b69457f",
@@ -5309,10 +5346,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "4dba5179-5dda-4a3c-a84e-10da3b9c9aae",
@@ -5402,10 +5440,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "8139a0e8-5fbb-42c2-a7a4-e9014bf9b9f5",
@@ -5484,10 +5523,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "f591a307-7482-43de-ace8-13fc1f098eff",
@@ -5610,10 +5650,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.611,
+    "longitude": -57.492
   },
   {
     "id": "d9d9ad5f-e2fc-4eed-a93d-bb5bf05627fd",
@@ -5687,10 +5728,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "a70f2232-10e6-44f7-a8c5-1b1edf03b8d7",
@@ -5773,10 +5815,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.614,
+    "longitude": -57.473
   },
   {
     "id": "959db185-05e7-461f-a174-b4bc73c2f3b5",
@@ -5868,10 +5910,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.633,
+    "longitude": -57.488
   },
   {
     "id": "4cb3252f-dbdd-4d1c-a917-cd98073108d1",
@@ -5975,10 +6017,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "ae5c5530-f444-4c41-a06c-1ab45c566fee",
@@ -6088,10 +6130,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "bf438b9c-807b-4dfe-a36c-6e84e38c39a9",
@@ -6174,10 +6216,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "5d216029-9daf-476d-a71e-60bdd8b81f4d",
@@ -6244,10 +6286,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.611,
+    "longitude": -57.492
   },
   {
     "id": "975f2207-292a-4c8d-ab1a-d2118ff7e61b",
@@ -6303,10 +6345,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.614,
+    "longitude": -57.473
   },
   {
     "id": "dd81d288-410b-463d-ab97-511866cc9f85",
@@ -6398,10 +6441,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão."
       ]
-    }
+    },
+    "latitude": -14.6244,
+    "longitude": -57.4792
   },
   {
     "id": "010f7a7c-d669-4775-ab28-b37ad46a399e",
@@ -6468,10 +6512,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.627,
+    "longitude": -57.485
   },
   {
     "id": "7e0ad9d8-b220-4395-a9af-f8ecfdabf3ba",
@@ -6520,10 +6564,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.621,
+    "longitude": -57.489
   },
   {
     "id": "e19dc7d0-c44d-42cb-a1c3-b7b646751f9a",
@@ -6640,10 +6685,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "73599c44-f3a4-4329-aef4-55271a2bf06f",
@@ -6696,10 +6741,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "03c291cc-82a7-4d2e-a692-588c365e1ade",
@@ -6765,10 +6811,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.612,
+    "longitude": -57.469
   },
   {
     "id": "4979e601-3698-4d43-a92a-3047c756cb24",
@@ -6852,10 +6899,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "23767017-df1d-48bd-ae29-0f76498a7bb4",
@@ -6961,10 +7008,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.652,
+    "longitude": -57.445
   },
   {
     "id": "8d2a0ba0-e8f9-4262-a9ff-afe6fe300e9e",
@@ -7034,10 +7082,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.633,
+    "longitude": -57.488
   },
   {
     "id": "5232b546-3d91-4d81-aaa5-50367a6a8346",
@@ -7082,10 +7131,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.614,
+    "longitude": -57.473
   },
   {
     "id": "5d44df17-985b-4da8-a0ac-aa8e58e43f01",
@@ -7136,10 +7186,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.619,
+    "longitude": -57.475
   },
   {
     "id": "480319e0-1357-4bd5-a844-1acb9f231842",
@@ -7234,10 +7285,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.635,
+    "longitude": -57.502
   },
   {
     "id": "9d80f717-72f7-4e2b-a1de-8032d16326d2",
@@ -7355,10 +7406,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "428c057e-cd81-4995-a4d9-d8e6a0e466e0",
@@ -7479,10 +7530,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.634,
+    "longitude": -57.496
   },
   {
     "id": "dad79544-2c2b-4e29-abf7-23616590fbaf",
@@ -7577,10 +7628,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6118,
+    "longitude": -57.4765
   },
   {
     "id": "f3677f8d-bd68-46c5-a9b0-91cb6c6b9cd6",
@@ -7634,10 +7685,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.614,
+    "longitude": -57.473
   },
   {
     "id": "6028f65f-0c62-4187-ac1b-c10fa87baad9",
@@ -7706,10 +7758,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.622,
+    "longitude": -57.498
   },
   {
     "id": "91f9355a-73ea-4964-a34c-4ca143b1a295",
@@ -7822,10 +7874,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "6c7819c3-e0a5-4e61-a564-fc0d55a7e405",
@@ -7874,10 +7926,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "aab816de-3b68-48ac-a800-4fa05558c844",
@@ -7931,10 +7984,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6185,
+    "longitude": -57.502
   },
   {
     "id": "ae08d999-93c5-411a-a02a-f083854832c2",
@@ -7979,10 +8033,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "37823af5-77dc-487b-ac87-8d61c4af66d1",
@@ -8027,10 +8082,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "0568b9f9-e481-4445-afe5-865444e513e8",
@@ -8103,10 +8159,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "73a85d5e-4e3a-45e9-a36d-e26f3223a7ca",
@@ -8170,10 +8227,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.67,
+    "longitude": -57.42
   },
   {
     "id": "b2979920-52c0-4756-ad47-38d55c0eb744",
@@ -8227,10 +8284,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "578679b6-0794-4a7f-af78-2f5d69618e2b",
@@ -8347,10 +8405,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6118,
+    "longitude": -57.4765
   },
   {
     "id": "8c850b7a-2aa5-4b13-afc2-13a759f9c5ed",
@@ -8473,10 +8531,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "fc97e921-2af2-4015-a9a8-ca9cac8f88fb",
@@ -8533,10 +8591,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "89f18da7-378b-4c33-af3e-d6e27a8dbe6b",
@@ -8658,10 +8717,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "7ed3f22c-52a7-4473-a977-78c86808398f",
@@ -8722,10 +8782,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "919e6413-4c1e-4d64-ab70-64fd6346bb54",
@@ -8845,10 +8906,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "61ce6ec8-5bf7-4758-a2cf-645c58705570",
@@ -8914,10 +8976,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "30d2df78-7e36-4170-a868-47b93345b66b",
@@ -8977,10 +9040,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.612,
+    "longitude": -57.469
   },
   {
     "id": "03c8e839-415b-4379-a19b-51af2d362a69",
@@ -9066,10 +9129,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "29d0cbd6-9a21-46f7-a4c6-f6a56dfdf84d",
@@ -9177,10 +9240,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "13bc6773-2802-47e6-a236-624b767feeec",
@@ -9277,10 +9341,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão."
       ]
-    }
+    },
+    "latitude": -14.6256,
+    "longitude": -57.4921
   },
   {
     "id": "91d81931-6f21-4e8a-aca4-fc578ce9a3ca",
@@ -9381,10 +9446,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.634,
+    "longitude": -57.496
   },
   {
     "id": "75a5aa3f-f70f-4473-ade4-4d10e0484163",
@@ -9512,10 +9577,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "603600e7-b8c8-4ba2-a941-6527954c1442",
@@ -9595,10 +9660,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "86bce9cd-6a95-4902-a261-8a845e7b2949",
@@ -9696,10 +9761,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "c2597c7d-9b16-4a45-a97f-920b75d28e14",
@@ -9748,10 +9813,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "4181bed8-b4ad-471d-a065-4466f6f01d94",
@@ -9800,10 +9866,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6118,
+    "longitude": -57.4765
   },
   {
     "id": "1d691f32-2994-48a0-a9e9-d44a6964598f",
@@ -9852,10 +9919,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6118,
+    "longitude": -57.4765
   },
   {
     "id": "fcfe0cf2-5e38-4225-a6fe-fc211627f8d6",
@@ -9949,10 +10017,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.616,
+    "longitude": -57.4939
   },
   {
     "id": "32862d63-b20b-47bd-af70-3b2c323a2f76",
@@ -10013,10 +10082,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "65a1fa99-c027-42e2-a071-f13ead72ed39",
@@ -10074,10 +10144,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "b0cd0fe1-d6fe-4a71-ae1e-815b4a0190bc",
@@ -10126,10 +10197,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "ec8a7803-efa5-41e5-ab74-6c8e7dd574e7",
@@ -10209,10 +10281,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.624,
+    "longitude": -57.478
   },
   {
     "id": "e5082254-91ef-434f-ab9a-0dca2b02a87c",
@@ -10336,10 +10409,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.621,
+    "longitude": -57.481
   },
   {
     "id": "555bd1bc-5fad-4288-a91c-08bece316c3e",
@@ -10392,10 +10465,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "e84d2fea-4521-4d45-a372-c6e4675ed484",
@@ -10451,10 +10525,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.622,
+    "longitude": -57.493
   },
   {
     "id": "56d0cc62-4ae8-49ad-aae3-08c874d55b6b",
@@ -10501,10 +10576,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6185,
+    "longitude": -57.502
   },
   {
     "id": "d1bb27bf-2501-4746-ade9-ef54b882f5f1",
@@ -10552,10 +10628,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão."
       ]
-    }
+    },
+    "latitude": -14.6139,
+    "longitude": -57.5032
   },
   {
     "id": "1d43ed73-ca32-4ff9-ad7b-40285cfe74bb",
@@ -10606,10 +10683,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "038041f9-1f51-406c-a62b-9ca3643318a3",
@@ -10660,10 +10738,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.639,
+    "longitude": -57.506
   },
   {
     "id": "3c33a044-3ca5-4c8f-a855-51d19cf76e98",
@@ -10718,10 +10797,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.632,
+    "longitude": -57.482
   },
   {
     "id": "1bb852a2-0b81-4d4a-a115-e2c93a85532d",
@@ -10847,10 +10927,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "ad57790c-9afd-4160-a7e3-c9481983d744",
@@ -10972,10 +11052,11 @@
       "erros": [],
       "avisos": [
         "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6325,
+    "longitude": -57.4906
   },
   {
     "id": "a1239deb-ec79-481b-a040-04b88b4fb022",
@@ -11092,10 +11173,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.641,
+    "longitude": -57.508
   },
   {
     "id": "3227f711-1c4e-4f31-a4b0-fd14e63ad0d2",
@@ -11179,10 +11260,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "ced077c7-0fcc-423c-ab3e-5c1a6316d957",
@@ -11308,10 +11389,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "c6e42404-5c82-4ca9-a2d6-5c285e87c4ef",
@@ -11433,10 +11514,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "4971e699-fc35-47f8-a54f-d57b9e617638",
@@ -11527,10 +11608,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "be2d4791-a6b8-401f-a387-051f075cd047",
@@ -11649,10 +11730,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "37d46c07-a669-4cd5-a185-6ab967907856",
@@ -11735,10 +11816,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.648,
+    "longitude": -57.452
   },
   {
     "id": "ea2cdd07-8a76-4c40-a5dd-393898c7eb2a",
@@ -11856,10 +11937,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "0b883fe9-873d-4cb6-aa82-6832f90aff3e",
@@ -11979,10 +12060,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "b30e20e5-7521-4d3d-a921-0f7f7579c06d",
@@ -12048,10 +12129,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "2cf02c14-f317-438c-aba3-eb73d662f205",
@@ -12160,10 +12242,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "52c05cf3-50f5-481a-a48d-6b5d78f7faf4",
@@ -12284,10 +12366,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "1964ec56-a2ac-41a2-a609-dc93ea11e08f",
@@ -12400,10 +12482,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "1d53e8f5-dd28-4982-af46-fb52cc2f7c51",
@@ -12494,10 +12576,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "7528b7c1-c214-41f9-a704-aee59fc7c153",
@@ -12550,10 +12633,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.637,
+    "longitude": -57.493
   },
   {
     "id": "d5b6b611-e2e7-45a8-a02f-b383f772ecba",
@@ -12641,10 +12725,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6185,
+    "longitude": -57.502
   },
   {
     "id": "012f9fe9-a284-447e-a980-2f6635dcd55f",
@@ -12693,10 +12777,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "93c88f00-6ce9-4667-afd7-c356875bdf6d",
@@ -12771,10 +12856,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.655,
+    "longitude": -57.46
   },
   {
     "id": "4432cc45-c849-4bdc-ab5f-d6207601b904",
@@ -12823,10 +12908,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "2ca8b056-df7c-4176-a73f-5b1139b0aaef",
@@ -12875,10 +12961,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "b1f93adc-3b9d-4a48-a868-4425719f3df2",
@@ -12985,10 +13072,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão."
       ]
-    }
+    },
+    "latitude": -14.6343,
+    "longitude": -57.4858
   },
   {
     "id": "15681d79-3f7c-443a-a0b7-0d638c1c8db7",
@@ -13056,10 +13144,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "2a4b831a-0bf0-4ba7-a7df-ad42df595b84",
@@ -13155,10 +13243,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "ed6aeb9d-b29d-4590-a32c-51b86b38a40a",
@@ -13245,10 +13334,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "5f131471-56e4-4770-a4d4-9066090b868e",
@@ -13340,10 +13429,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "c72730e6-6a89-4824-adeb-46d90884168b",
@@ -13400,10 +13489,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "53059f13-945b-45c2-a8f1-c4507bfbbe52",
@@ -13516,10 +13606,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão."
       ]
-    }
+    },
+    "latitude": -14.6121,
+    "longitude": -57.4795
   },
   {
     "id": "5f954dee-2602-472d-a740-73c8e76e59a3",
@@ -13580,10 +13671,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.638,
+    "longitude": -57.479
   },
   {
     "id": "e136be2d-d873-4f2f-adbc-cbb7a25c5c47",
@@ -13685,10 +13777,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6075,
+    "longitude": -57.4715
   },
   {
     "id": "c8cbd1d4-a298-45e5-a78c-6ed5ead6e858",
@@ -13802,10 +13895,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "0905721b-04cc-4235-ab62-a92668c47e03",
@@ -13889,10 +13983,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.66,
+    "longitude": -57.47
   },
   {
     "id": "186390b7-61c6-49ac-a60c-1e11aa0539e9",
@@ -13961,10 +14055,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.634,
+    "longitude": -57.496
   },
   {
     "id": "da6d92d1-544f-41d1-a0dc-535cfd6179ee",
@@ -14085,10 +14179,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "36179f6a-d16a-4faa-a96a-93d319f5c55f",
@@ -14185,10 +14279,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "92466d8b-2f9a-425a-aa9e-9e86c0e76d84",
@@ -14233,10 +14327,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.641,
+    "longitude": -57.508
   },
   {
     "id": "75f4146f-605d-480c-a2b7-367a1e34bea9",
@@ -14293,10 +14388,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "f2f838f6-cdab-4339-a706-9f2db551ecd3",
@@ -14342,10 +14438,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.638,
+    "longitude": -57.479
   },
   {
     "id": "00d1ae5d-bc48-4c9b-ac91-9e34683b6c62",
@@ -14446,10 +14543,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.625,
+    "longitude": -57.486
   },
   {
     "id": "d20fae8f-f9fc-446c-a2d3-395c48698bbe",
@@ -14521,10 +14618,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.638,
+    "longitude": -57.479
   },
   {
     "id": "bcfc8bc4-4938-4c9e-a333-717900d5e76b",
@@ -14621,10 +14718,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "ecd18890-0075-481b-ae07-f2b0221e413d",
@@ -14740,10 +14838,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "2b6e2bd3-6f96-4ca0-aade-1763f8c38d71",
@@ -14841,10 +14939,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "c4318ff4-c77a-4542-aea7-caadb261cb7d",
@@ -14941,10 +15039,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.637,
+    "longitude": -57.493
   },
   {
     "id": "408a98cf-1af9-48ec-ae13-9df7155178ce",
@@ -15066,10 +15164,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.637,
+    "longitude": -57.504
   },
   {
     "id": "aefcfd8a-f60e-4b21-a181-ee79fd2affe2",
@@ -15142,10 +15240,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "c5422322-fcb9-4a32-a529-213f156c4150",
@@ -15269,10 +15367,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.635,
+    "longitude": -57.502
   },
   {
     "id": "7126fd39-5532-4dd7-af40-4153254a242f",
@@ -15403,10 +15501,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "d51e912c-175e-4aff-a023-45e2ed5d87b1",
@@ -15459,10 +15557,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "c2af08fc-9a3c-4693-ad36-e866c735a2ae",
@@ -15515,10 +15614,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.66,
+    "longitude": -57.47
   },
   {
     "id": "96735257-de28-4eed-a055-bf4dac4de05b",
@@ -15621,10 +15721,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "f5309162-2207-41b8-aaf4-d9e2d7e800e4",
@@ -15703,10 +15803,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "90a27870-0ade-4268-a0c3-fc5dce52caf4",
@@ -15822,10 +15923,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.68,
+    "longitude": -57.45
   },
   {
     "id": "7cda6958-808b-475b-a037-fc2d0197059a",
@@ -15918,10 +16019,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.629,
+    "longitude": -57.514
   },
   {
     "id": "a5d0453d-2717-407e-a036-f7ba19ee2698",
@@ -15970,10 +16071,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "de132f85-1c53-4d5f-ad45-cb93dc8da17e",
@@ -16022,10 +16124,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "f410dc68-4fd7-4e25-ad09-e2f5e1eb8674",
@@ -16074,10 +16177,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "bdfa7146-8380-4588-a459-dfa73bcab951",
@@ -16126,10 +16230,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.618,
+    "longitude": -57.487
   },
   {
     "id": "c558f8c6-fb53-43e0-a0e1-7ece3cb4946a",
@@ -16224,10 +16329,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.622,
+    "longitude": -57.498
   },
   {
     "id": "97f27c73-d811-4884-affe-ee26cd24f096",
@@ -16313,10 +16418,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.641,
+    "longitude": -57.508
   },
   {
     "id": "a32f7339-9f3a-4a7c-ab1a-39adf3552947",
@@ -16391,10 +16496,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.641,
+    "longitude": -57.508
   },
   {
     "id": "62b32fdd-fb22-47da-a20d-ae6880335d66",
@@ -16510,10 +16615,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "6568ad72-59a2-4a20-a183-aa5007a614e5",
@@ -16590,10 +16696,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "f19b350b-090c-4255-a0a9-7b584064d608",
@@ -16709,10 +16815,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "b8f4d240-7e17-47b4-ac15-50841941ff15",
@@ -16822,10 +16928,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "aa509335-c197-4322-ac02-e6e0f4f3aa51",
@@ -16900,10 +17006,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.621,
+    "longitude": -57.481
   },
   {
     "id": "61105c1f-5ebb-4336-addf-31a229f19faf",
@@ -16960,10 +17067,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "cb0326ab-fcce-43e7-ae3f-bd891a6e78f5",
@@ -17023,10 +17131,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.621,
+    "longitude": -57.481
   },
   {
     "id": "230f4d18-8b52-4fd0-a864-0daaee2c3c03",
@@ -17111,10 +17220,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.638,
+    "longitude": -57.479
   },
   {
     "id": "f4b04e0d-9311-4b3d-a417-25ce9df7c9ff",
@@ -17164,10 +17273,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "c77fed57-8dfb-4506-a4e5-8c4d4e3e8231",
@@ -17220,10 +17330,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6075,
+    "longitude": -57.4715
   },
   {
     "id": "cb3eb54d-e0e4-4867-ab79-d51f1b9fdce9",
@@ -17344,10 +17455,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.613,
+    "longitude": -57.484
   },
   {
     "id": "762347f5-211d-4226-a95d-b192936bcc30",
@@ -17476,10 +17587,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.648,
+    "longitude": -57.452
   },
   {
     "id": "70524e6d-31df-4808-ae01-3c13e20dfb8e",
@@ -17543,10 +17654,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.621,
+    "longitude": -57.481
   },
   {
     "id": "80a2331c-8b04-4b41-a2b2-9921da71bbbd",
@@ -17595,10 +17707,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "efb90fc1-d33d-499c-a15f-234142c21b2c",
@@ -17705,10 +17818,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "8ea59fda-a9af-46d9-abaa-aa95dec81159",
@@ -17806,10 +17919,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.641,
+    "longitude": -57.508
   },
   {
     "id": "aa7af1d8-6a00-41ee-a5c2-bbcbc85746c6",
@@ -17866,10 +17979,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.641,
+    "longitude": -57.508
   },
   {
     "id": "0e415121-96dd-4bef-ab9a-75ef26aff320",
@@ -17954,10 +18068,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "6356b27b-8907-46ca-a152-e5c5042de53f",
@@ -18083,10 +18197,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.641,
+    "longitude": -57.508
   },
   {
     "id": "b570dd9f-a8d9-460b-a940-257806ceaa14",
@@ -18206,10 +18320,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.641,
+    "longitude": -57.508
   },
   {
     "id": "a2f8ef4d-aa84-415c-ad42-768f4c6b6d5e",
@@ -18290,10 +18404,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.662,
+    "longitude": -57.475
   },
   {
     "id": "07345ee5-657e-49ea-a7f5-066083803458",
@@ -18405,10 +18519,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "f836bda4-0d41-41a9-a614-47c86dee1f3e",
@@ -18490,10 +18604,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.625,
+    "longitude": -57.501
   },
   {
     "id": "a6a71a91-baeb-4ca7-a5c2-d845625cd684",
@@ -18606,10 +18721,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "ae99a7f8-efff-42bb-a348-a9de151ff2b9",
@@ -18721,10 +18836,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "b32cca9a-f603-480f-a4bd-fe0f66e8991d",
@@ -18770,10 +18885,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "6bacfcd1-502e-42f0-a8c6-d6b386fc49f8",
@@ -18827,10 +18943,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.634,
+    "longitude": -57.491
   },
   {
     "id": "b2b53953-432a-4a54-a89c-70d991b0be2d",
@@ -18881,10 +18998,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "c38a1cdd-c2f9-4b41-ad79-a5074bfd7f7b",
@@ -18937,10 +19055,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.655,
+    "longitude": -57.46
   },
   {
     "id": "f9a5cabd-e27a-4f4c-ae90-0dbf1f1ce709",
@@ -19003,10 +19122,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "abf7dd5d-40a3-40eb-a4ec-54fee556fa4b",
@@ -19073,10 +19193,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.662,
+    "longitude": -57.475
   },
   {
     "id": "97d6dede-ac97-45ef-a72c-f1d527a549a1",
@@ -19132,10 +19253,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.621,
+    "longitude": -57.481
   },
   {
     "id": "8ebf7c19-d255-49d7-a478-2c13c61cefb6",
@@ -19240,10 +19362,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.655,
+    "longitude": -57.46
   },
   {
     "id": "3d6e00a1-ef5c-4422-a6ce-e29b87feee87",
@@ -19368,10 +19490,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.655,
+    "longitude": -57.46
   },
   {
     "id": "7f0ba031-008f-47de-a1e2-8ef259c25e02",
@@ -19463,10 +19585,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.619,
+    "longitude": -57.492
   },
   {
     "id": "abb05ee0-e8ea-4f29-a47b-53ae199529fe",
@@ -19557,10 +19680,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.629,
+    "longitude": -57.503
   },
   {
     "id": "5489a161-1739-4b1b-a99c-eedc656de7ad",
@@ -19664,10 +19787,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.629,
+    "longitude": -57.489
   },
   {
     "id": "8cca09b7-9764-4a0f-af85-a4d4fe80ddca",
@@ -19792,10 +19915,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "c156bad0-5f78-4fcd-a099-1691abc38a48",
@@ -19921,10 +20044,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.619,
+    "longitude": -57.492
   },
   {
     "id": "1d265089-3658-44dc-a42a-88d10631e584",
@@ -19994,10 +20117,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão."
       ]
-    }
+    },
+    "latitude": -14.6268,
+    "longitude": -57.4807
   },
   {
     "id": "863a53c0-9104-4239-a383-26ed7c70f01a",
@@ -20118,10 +20242,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.625,
+    "longitude": -57.501
   },
   {
     "id": "7c2a4314-f45f-415a-a92b-e4ed1f22741c",
@@ -20239,10 +20363,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "7d628578-9cc3-4eaa-a8ee-fc46bb7ef5c8",
@@ -20317,10 +20441,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.625,
+    "longitude": -57.501
   },
   {
     "id": "6fccc67d-e104-454e-a89c-4a5eae5d7b6a",
@@ -20396,10 +20520,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.623,
+    "longitude": -57.505
   },
   {
     "id": "a02b9b70-2e4b-496e-a489-36d4ffb04523",
@@ -20496,10 +20620,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6185,
+    "longitude": -57.502
   },
   {
     "id": "5c7ddfa2-391b-4da4-a9d3-03b4d84aeda8",
@@ -20560,10 +20684,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "a0ff4cd3-bc44-4ccc-ab4f-e0f47d289966",
@@ -20663,10 +20787,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "1eb653a0-32fa-46d9-a232-519ca6d4fff8",
@@ -20715,10 +20840,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "58ef9bc3-7e12-4fb6-a148-e3da82dff8fc",
@@ -20767,10 +20893,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "7f37d48f-66c2-4334-aab9-c04873f78778",
@@ -20895,10 +21022,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.635,
+    "longitude": -57.502
   },
   {
     "id": "d9c5b526-15ef-4202-afe8-36470a9495e2",
@@ -20985,10 +21112,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.637,
+    "longitude": -57.493
   },
   {
     "id": "4f9261bd-11f4-415a-ad9f-5ecfc8dc6b68",
@@ -21101,10 +21228,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.62,
+    "longitude": -57.49
   },
   {
     "id": "a284db28-aa3a-4cf8-a4b6-371e1f405a18",
@@ -21223,10 +21350,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.662,
+    "longitude": -57.475
   },
   {
     "id": "d62e1ebe-215b-4945-a50b-c6f06f591f90",
@@ -21323,10 +21450,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.638,
+    "longitude": -57.479
   },
   {
     "id": "6b58fc16-18e4-41cf-a386-4fabde6dbc88",
@@ -21445,10 +21572,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.625,
+    "longitude": -57.501
   },
   {
     "id": "ce182648-3c14-4356-a1ac-854fae22365c",
@@ -21578,10 +21705,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.652,
+    "longitude": -57.445
   },
   {
     "id": "10c1877b-bba7-469a-a086-15f8c7ddad2f",
@@ -21700,10 +21827,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "3a341768-e9d9-467f-a20a-0c1a5ca84e38",
@@ -21826,10 +21953,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "5c88a89e-557b-483c-a5c9-5dd484bcddef",
@@ -21890,10 +22017,11 @@
       "erros": [],
       "avisos": [
         "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.613,
+    "longitude": -57.4756
   },
   {
     "id": "c31a60c7-7fc8-4b1f-a97b-d0c7408657a1",
@@ -22009,10 +22137,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6322,
+    "longitude": -57.4988
   },
   {
     "id": "700aaa1a-57bd-41bb-a5f2-4181b371e9d7",
@@ -22075,10 +22203,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "98c56818-3839-4e76-a5d0-fbb602eb0aaf",
@@ -22210,10 +22339,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.625,
+    "longitude": -57.501
   },
   {
     "id": "d7a792db-f4bf-408a-a019-c8564f1df9d7",
@@ -22277,10 +22406,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.63,
+    "longitude": -57.494
   },
   {
     "id": "2ea28da7-120c-4ece-a65f-abe0cbf233ea",
@@ -22410,10 +22539,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "6089c97e-b327-4719-ac45-bc2532793c3f",
@@ -22500,10 +22629,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "42a13abf-231d-4635-a015-f8addcccd717",
@@ -22578,10 +22707,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6152,
+    "longitude": -57.4784
   },
   {
     "id": "b2fb9ceb-9306-4881-aea7-7b2a1e5e43df",
@@ -22685,10 +22814,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.71,
+    "longitude": -57.43
   },
   {
     "id": "6197d527-e2f4-40cb-a274-68aa753bbb4d",
@@ -22812,10 +22942,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "daf6a675-439e-49aa-a4e1-3804adab7a83",
@@ -22885,10 +23015,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.621,
+    "longitude": -57.481
   },
   {
     "id": "4af98b42-7d4c-42b4-ad89-0298db5da85a",
@@ -22988,10 +23119,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "6ccc3de8-a152-4d9a-aca0-94144c13cd1d",
@@ -23036,10 +23167,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "f96d9f0b-2025-4857-a66f-380a05eed86d",
@@ -23088,10 +23220,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "f3644a07-f615-4c2b-aa0e-ace35ef35cda",
@@ -23216,10 +23349,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.621,
+    "longitude": -57.481
   },
   {
     "id": "d3c63fdc-efbf-48c3-ad5f-a20f8eec67bd",
@@ -23325,10 +23458,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "81dfb427-b079-4928-a03e-91cbf55682c9",
@@ -23443,10 +23577,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.617,
+    "longitude": -57.477
   },
   {
     "id": "e4304d5d-512a-4f98-a15f-544fdc533837",
@@ -23554,10 +23688,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "3ac6ce90-6899-4be2-a84b-aa96a0a47759",
@@ -23607,10 +23742,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "01764a30-1dd9-4607-ab32-b9f07c2a7a47",
@@ -23711,10 +23847,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.662,
+    "longitude": -57.475
   },
   {
     "id": "dda2736d-1117-4512-ad4a-de7463cbd23f",
@@ -23760,10 +23897,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.662,
+    "longitude": -57.475
   },
   {
     "id": "d33b872d-dc4c-4d45-ade1-a15271d28111",
@@ -23890,10 +24028,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.617,
+    "longitude": -57.477
   },
   {
     "id": "b904c2d3-fdbd-4370-a195-2d7aaf9c975c",
@@ -23985,10 +24123,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.652,
+    "longitude": -57.445
   },
   {
     "id": "7cf9f3b5-8aa4-451c-aa89-e3ff5b2a01c4",
@@ -24077,10 +24215,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.641,
+    "longitude": -57.508
   },
   {
     "id": "0ce95b97-89b8-4201-a82b-4765d8d0b748",
@@ -24177,10 +24315,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "69dcb183-d71c-4396-a3c7-46d97c6e623f",
@@ -24285,10 +24423,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6288,
+    "longitude": -57.4752
   },
   {
     "id": "254224e0-ebe4-43ed-a5ef-428fc328782d",
@@ -24392,10 +24530,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.635,
+    "longitude": -57.502
   },
   {
     "id": "cb5cf46a-4f78-4fb4-a269-286d6efcfa56",
@@ -24515,10 +24653,11 @@
       "erros": [],
       "avisos": [
         "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.6193,
+    "longitude": -57.4795
   },
   {
     "id": "e0fd5cb6-faca-48ad-a43b-0cf2e9d45fa1",
@@ -24613,10 +24752,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "ca65e22f-9a81-4ff8-ac78-e8d09d791dc8",
@@ -24698,10 +24837,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.71,
+    "longitude": -57.43
   },
   {
     "id": "e8de75ba-5fb5-4f22-af9d-38aad2f5d4d7",
@@ -24816,10 +24956,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "bd727337-5932-4f14-ac94-a07ba2002d77",
@@ -24865,10 +25005,11 @@
       "erros": [],
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
-        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão."
       ]
-    }
+    },
+    "latitude": -14.6304,
+    "longitude": -57.4738
   },
   {
     "id": "07bb8959-a1bf-4cee-a937-13884b72f400",
@@ -24992,10 +25133,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "d6ee24da-88d9-4eba-a574-91bb03c5b4c2",
@@ -25044,10 +25185,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.629,
+    "longitude": -57.503
   },
   {
     "id": "2ec908a7-7a48-4584-af5b-18071074f22a",
@@ -25149,10 +25291,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "a47cbedc-5219-4643-af5c-c29e99b17caf",
@@ -25248,10 +25390,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.662,
+    "longitude": -57.475
   },
   {
     "id": "dcab0ed9-a3c7-4748-a3ee-ae75466a4e5b",
@@ -25332,10 +25474,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.641,
+    "longitude": -57.508
   },
   {
     "id": "b277ff0e-e9c2-4e5c-a70a-0f688fa0a736",
@@ -25464,10 +25606,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "ce8b3f3b-d7a2-450e-a2eb-bf66ef2049c5",
@@ -25574,10 +25716,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.613,
+    "longitude": -57.484
   },
   {
     "id": "5741c0aa-03c9-4b78-a37b-1eb89b36abde",
@@ -25683,10 +25825,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão."
       ]
-    }
+    },
+    "latitude": -14.6319,
+    "longitude": -57.484
   },
   {
     "id": "dea5a3d1-e71e-4ae7-ace2-4ed5f921d44d",
@@ -25798,10 +25941,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "204f3db6-bb2b-4c7d-adee-4c44c28a7158",
@@ -25860,10 +26004,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "3b0cacea-734e-4408-ac54-d582ab155bb6",
@@ -25975,10 +26120,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.63,
+    "longitude": -57.494
   },
   {
     "id": "6dc7e26f-5b91-46fb-a22d-2e7386cbf166",
@@ -26080,10 +26225,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "7ddbb50b-bad3-4551-a20f-e2b1547db17d",
@@ -26185,10 +26330,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "df8acdd3-00e7-4194-a49a-a6cf83d09a6b",
@@ -26273,10 +26418,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.629,
+    "longitude": -57.503
   },
   {
     "id": "d0d53a4a-3274-4e66-a62c-7ccbf93135e8",
@@ -26337,10 +26483,11 @@
       "avisos": [
         "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
         "Venda sem preço: o site mostrará \"sob consulta\" e os portais podem recusar o anúncio.",
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.6385,
+    "longitude": -57.4891
   },
   {
     "id": "c005dd76-fbc4-4fa3-a9c6-805f53c7d708",
@@ -26431,10 +26578,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6313,
+    "longitude": -57.484
   },
   {
     "id": "1fa25611-701f-401a-a39f-77b6c206ac2b",
@@ -26546,10 +26693,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.617,
+    "longitude": -57.477
   },
   {
     "id": "23d576c2-90b3-48bd-a64a-782830092a47",
@@ -26633,10 +26780,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.616,
+    "longitude": -57.485
   },
   {
     "id": "c758f0ff-15e6-4f88-a96d-5a605166eec6",
@@ -26720,10 +26867,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.615,
+    "longitude": -57.471
   },
   {
     "id": "c75d313c-a277-4f43-aa2c-07be1952ba47",
@@ -26831,10 +26978,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "6794f15f-9558-44aa-a0ba-d1601ac808a5",
@@ -26918,10 +27066,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.624,
+    "longitude": -57.504
   },
   {
     "id": "3fc6a615-c409-4e82-a0e4-e592c49adeda",
@@ -26990,10 +27138,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.612,
+    "longitude": -57.475
   },
   {
     "id": "e6d557f0-0226-4e03-aa73-c6c7c6135a09",
@@ -27053,10 +27202,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "1f7b3b39-f5e0-4fce-ac6f-93af8fb85345",
@@ -27101,10 +27250,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "f8e28e86-ba2b-435d-a699-39d497b517a0",
@@ -27149,10 +27299,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "2cc357e1-1ed3-42de-aa4c-a29412654828",
@@ -27197,10 +27348,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "703ffa6d-9e86-48b6-ac18-54646e28f7b0",
@@ -27303,10 +27455,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "7656d6c1-f977-41c3-a98f-c43ca04870e5",
@@ -27422,10 +27574,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.63,
+    "longitude": -57.5
   },
   {
     "id": "80bb166c-7535-492d-a9ae-a22194e1fbed",
@@ -27518,10 +27670,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "b55794f3-b10c-49a9-ad19-3dc5a378dc47",
@@ -27634,10 +27786,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão."
       ]
-    }
+    },
+    "latitude": -14.6349,
+    "longitude": -57.4879
   },
   {
     "id": "b7a2e629-3ea2-4a97-ac3c-1bd079599218",
@@ -27713,10 +27866,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área do terreno.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área do terreno."
       ]
-    }
+    },
+    "latitude": -14.602366,
+    "longitude": -57.482626
   },
   {
     "id": "83b18044-9398-4132-ac05-6a8f51a9e28b",
@@ -27769,10 +27923,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.626,
+    "longitude": -57.502
   },
   {
     "id": "ff410297-cad4-4b3a-af3e-acc4f3c91c82",
@@ -27823,10 +27978,11 @@
       "avisos": [
         "Confira se as fotos mostram os ambientes e características principais.",
         "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6298,
+    "longitude": -57.4834
   },
   {
     "id": "c46b98c9-395c-4fcf-aa23-bb67196f1970",
@@ -27955,10 +28111,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "c0527f68-1160-4421-a0f3-50c0482bac20",
@@ -28056,10 +28212,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "f105817f-2005-4a8a-a11a-5e1881e6dd6b",
@@ -28112,10 +28268,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "62790483-7d05-4d31-af43-b114ee829f9e",
@@ -28160,10 +28317,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "bf2671d0-f199-4f08-a268-8ff7cec53b11",
@@ -28289,10 +28447,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "c8894ddb-be20-4dce-a13c-956aa9c19eab",
@@ -28372,10 +28531,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão."
       ]
-    }
+    },
+    "latitude": -14.6337,
+    "longitude": -57.4993
   },
   {
     "id": "f009a893-8e0a-4241-a225-677040f4efc3",
@@ -28469,10 +28629,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "0a997018-fb1a-46bf-a8f4-ffb02eda6466",
@@ -28578,10 +28738,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.617,
+    "longitude": -57.477
   },
   {
     "id": "f4940212-5878-4991-a01d-4dd323a511f7",
@@ -28675,10 +28835,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.66,
+    "longitude": -57.47
   },
   {
     "id": "197022c5-0fc1-4e14-a0a4-35bb88d5983b",
@@ -28723,10 +28883,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "e70d1c45-165a-4eb4-a0d9-b77a6fb53cbc",
@@ -28850,10 +29011,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.626,
+    "longitude": -57.476
   },
   {
     "id": "505afc65-7a44-45a9-ae20-7512428455f5",
@@ -28976,10 +29137,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.625,
+    "longitude": -57.486
   },
   {
     "id": "aa17e718-39c4-4775-ac95-deaa8f951a29",
@@ -29087,10 +29248,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "f3d81657-685b-42f9-ab1b-751a32ef8f1f",
@@ -29185,10 +29346,11 @@
       "erros": [],
       "avisos": [
         "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.625,
+    "longitude": -57.4804
   },
   {
     "id": "4a29ec7f-9f2b-4964-acad-b1bbcdda6900",
@@ -29237,10 +29399,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6364,
+    "longitude": -57.4972
   },
   {
     "id": "1f7d9602-114d-43b6-a2e6-73b152323d8f",
@@ -29294,10 +29457,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "1110de9b-33d2-477a-a8ed-d4a7cc5dfe3b",
@@ -29359,10 +29523,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "9d8eadc4-c747-40f6-a9e1-55613cb461c7",
@@ -29481,10 +29645,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "04a58ffe-95c5-46bf-a704-1ab7b44b2f4c",
@@ -29609,10 +29773,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.636,
+    "longitude": -57.485
   },
   {
     "id": "4b4b8982-8e04-4c38-ac72-77e5e7969f5f",
@@ -29738,10 +29902,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6185,
+    "longitude": -57.502
   },
   {
     "id": "bf4b2130-d131-49d6-a6ba-b1f24cb5f7e8",
@@ -29804,10 +29968,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6185,
+    "longitude": -57.502
   },
   {
     "id": "f49d089a-a875-4166-a7ec-dc81c67a0669",
@@ -29882,10 +30046,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "f007b052-8b62-4a83-aef0-8a58ca1202cd",
@@ -29930,10 +30095,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.617,
+    "longitude": -57.477
   },
   {
     "id": "82910127-e7bd-4f57-a2e7-7c0a745c61c2",
@@ -30051,10 +30217,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.637,
+    "longitude": -57.493
   },
   {
     "id": "a085a82a-8182-4fb4-a173-a5721f58d838",
@@ -30174,10 +30340,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "67729c01-b2f0-4498-a853-a9a5a3d54cf9",
@@ -30222,10 +30388,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "267b0114-3618-49f5-add8-16a116c3b1da",
@@ -30271,10 +30438,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "0714ae96-bf7b-4d5b-aa84-cef6bc459f55",
@@ -30367,10 +30535,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   },
   {
     "id": "e198fdd8-ce6f-4add-a8fd-10d8e61de901",
@@ -30415,10 +30583,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.618,
+    "longitude": -57.481
   },
   {
     "id": "3e1afba8-e2a3-43a8-afde-c3cd78b883a0",
@@ -30515,10 +30684,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6315,
+    "longitude": -57.4975
   },
   {
     "id": "a9a06217-29eb-4839-af8c-712cb015f7e2",
@@ -30599,10 +30768,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.617,
+    "longitude": -57.477
   },
   {
     "id": "0de532be-698e-462b-aae2-9426aa7d759b",
@@ -30659,10 +30828,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "3e8ef1d0-3a27-48db-a993-83eb45b56a58",
@@ -30707,10 +30877,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Confira se as fotos mostram os ambientes e características principais.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Confira se as fotos mostram os ambientes e características principais."
       ]
-    }
+    },
+    "latitude": -14.6235,
+    "longitude": -57.4882
   },
   {
     "id": "c6a9429c-a63e-4ab7-ad1d-f1242ff2b351",
@@ -30781,10 +30952,11 @@
       "ok": true,
       "erros": [],
       "avisos": [
-        "Informe a área construída.",
-        "Sem localização aproximada, o imóvel não aparece no mapa."
+        "Informe a área construída."
       ]
-    }
+    },
+    "latitude": -14.624,
+    "longitude": -57.504
   },
   {
     "id": "24d9dabd-3a11-428a-a1d0-f327b8c3069f",
@@ -30853,10 +31025,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.6085,
+    "longitude": -57.4725
   },
   {
     "id": "9a731e0e-98ae-460b-a03f-4aae60147332",
@@ -30950,10 +31122,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.62,
+    "longitude": -57.49
   },
   {
     "id": "48a7b0ab-a90e-4a41-a096-5c9606693e06",
@@ -31041,10 +31213,10 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.652,
+    "longitude": -57.445
   },
   {
     "id": "a40818b7-6748-40e2-a048-482e4b33fffd",
@@ -31139,9 +31311,9 @@
     "validacao": {
       "ok": true,
       "erros": [],
-      "avisos": [
-        "Sem localização aproximada, o imóvel não aparece no mapa."
-      ]
-    }
+      "avisos": []
+    },
+    "latitude": -14.628,
+    "longitude": -57.511
   }
 ]

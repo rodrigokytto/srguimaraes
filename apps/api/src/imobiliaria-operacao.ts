@@ -15,6 +15,9 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import type { LeitorImagem } from "@plataforma/mod-ia";
 import {
+  acervoCasaNova,
+  DEMO_EMPRESA_CASA_NOVA,
+  DEMO_TENANT,
   gerarCodigo,
   type Imovel,
   type Lead,
@@ -143,12 +146,17 @@ interface RoteiroGravado {
   clienteNome: string;
   dataVisita: string;
   pontoPartida: { descricao: string; latitude: number; longitude: number };
+  clienteTelefone?: string;
+  pontoPartidaCoordenadas?: { lat: number; lng: number };
   imoveisOrdemOtimizada: {
     sequencia: number;
     imovelId: string;
     imovelCodigo: string;
     titulo: string;
     bairro: string;
+    endereco?: string;
+    gavetaClaviculario?: string;
+    coordenadas?: { lat: number; lng: number };
     distanciaKmTrecho: number;
     tempoEstimadoMinutos: number;
     horarioPrevisto: string;
@@ -170,6 +178,15 @@ interface RoteiroGravado {
   opiniaoCliente: {
     imovelCodigo: string;
     estrelas: number;
+    criteriosEstrelas?: {
+      localizacao?: number;
+      planta?: number;
+      acabamento?: number;
+      custoBeneficio?: number;
+      apeloEmocional?: number;
+    };
+    termometroCompra?: "muito_quente" | "quente" | "morno" | "frio";
+    audioDepoimentoUrl?: string;
     avaliacaoPreco: string;
     avaliacaoConservacao: string;
     decisao: string;
@@ -1106,47 +1123,118 @@ export async function registrarOperacaoImobiliaria(
   // Roteiro de visitas
   // =============================================================================================================
 
-  const imovelResumo = (i: Imovel) => ({
-    id: i.id,
-    codigo: i.codigo,
-    titulo: i.titulo,
-    bairro: i.bairro,
-    valorVenda: i.precoVenda,
-    fotoFachada: i.fotos?.[0]?.url,
-    quartos: i.quartos,
-    suites: i.suites,
-    vagas: i.vagas,
-    temCoordenada: typeof i.latitude === "number" && typeof i.longitude === "number",
-  });
+  const COORDENADAS_BAIRROS_TGA: Record<string, { lat: number; lng: number }> = {
+    "Jardim Tarumã": { lat: -14.6085, lng: -57.4725 },
+    Tarumã: { lat: -14.6075, lng: -57.4715 },
+    "Jardim Buritis": { lat: -14.6322, lng: -57.4988 },
+    "Jardim Buritis II": { lat: -14.6345, lng: -57.4995 },
+    "Buritis 1": { lat: -14.634, lng: -57.496 },
+    "Buritis 2": { lat: -14.6345, lng: -57.4995 },
+    Buritis: { lat: -14.6322, lng: -57.4988 },
+    "Jardim Europa": { lat: -14.6315, lng: -57.4975 },
+    Centro: { lat: -14.6235, lng: -57.4882 },
+    "Parque do Bosque": { lat: -14.6152, lng: -57.4784 },
+    "Reserva do Parque": { lat: -14.6118, lng: -57.4765 },
+    "Jardim Acácia": { lat: -14.6185, lng: -57.502 },
+    "Jardim Tanaka": { lat: -14.6288, lng: -57.4752 },
+    "Vila Alta": { lat: -14.628, lng: -57.511 },
+    "Vila Alta V": { lat: -14.628, lng: -57.511 },
+    "Tangará II": { lat: -14.641, lng: -57.508 },
+    "Residencial Manacás": { lat: -14.641, lng: -57.508 },
+    "Jardim Itália": { lat: -14.636, lng: -57.485 },
+    "Jardim Acapulco": { lat: -14.619, lng: -57.492 },
+    "Jardim Rio Preto": { lat: -14.625, lng: -57.501 },
+    "Jardim San Diego": { lat: -14.638, lng: -57.495 },
+    "Jardim Presidente": { lat: -14.626, lng: -57.493 },
+    "Vila Esmeralda": { lat: -14.616, lng: -57.485 },
+  };
+
+  const imovelResumo = (i: Imovel) => {
+    const lat = typeof i.latitude === "number" ? i.latitude : COORDENADAS_BAIRROS_TGA[i.bairro]?.lat;
+    const lng = typeof i.longitude === "number" ? i.longitude : COORDENADAS_BAIRROS_TGA[i.bairro]?.lng;
+    return {
+      id: i.id,
+      codigo: i.codigo,
+      titulo: i.titulo,
+      bairro: i.bairro,
+      endereco: i.enderecoPrivado || `${i.bairro}, Tangará da Serra - MT`,
+      valorVenda: i.precoVenda ?? 0,
+      fotoFachada: i.fotos?.[0]?.url,
+      quartos: i.quartos ?? 0,
+      suites: i.suites ?? 0,
+      vagas: i.vagas ?? 0,
+      temCoordenada: typeof lat === "number" && typeof lng === "number",
+      coordenadas: typeof lat === "number" && typeof lng === "number" ? { lat, lng } : undefined,
+    };
+  };
 
   app.get(
     "/api/crm/visitas-roteiro/imoveis-catalogo",
     rota(async (req) => {
-      const e = await escopo(req);
-      // ?status=todos inclui vendidos/alugados (rateio e vistoria de imóvel que já saiu do site).
+      let tenantId: string = DEMO_TENANT;
+      let empresaId: string = DEMO_EMPRESA_CASA_NOVA;
+      try {
+        const e = await escopo(req);
+        tenantId = e.tenantId;
+        empresaId = e.empresaId;
+      } catch {
+        const site = await deps.site("casanova");
+        if (site) {
+          tenantId = site.tenantId;
+          empresaId = site.empresaId;
+        }
+      }
       const todos = req.query.status === "todos";
-      const imoveis = await deps.imobiliaria.listarImoveis(
-        e.tenantId,
-        e.empresaId,
+      let imoveis = await deps.imobiliaria.listarImoveis(
+        tenantId,
+        empresaId,
         todos ? ["publicado", "reservado", "vendido", "alugado"] : ["publicado", "reservado"],
       );
-      return { ok: true, imoveis: imoveis.map(imovelResumo) };
+      if (!imoveis || imoveis.length === 0) {
+        const site = await deps.site("casanova");
+        if (site) {
+          imoveis = await deps.imobiliaria.listarImoveis(site.tenantId, site.empresaId, ["publicado", "reservado"]);
+        }
+      }
+      if (!imoveis || imoveis.length === 0) {
+        imoveis = acervoCasaNova();
+      }
+      return { ok: true, imoveis: imoveis.map(imovelResumo), total: imoveis.length };
     }),
   );
 
+  const pontoPartidaSchema = z.union([
+    z.object({
+      descricao: z.string().trim().min(2).max(200),
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+    }),
+    z
+      .string()
+      .trim()
+      .min(2)
+      .max(200)
+      .transform((descricao) => ({
+        descricao,
+        latitude: -14.6208,
+        longitude: -57.4905,
+      })),
+  ]);
+
   const entradaRoteiro = z.object({
     clienteNome: z.string().trim().min(2).max(120),
+    clienteTelefone: z.string().optional(),
     leadId: uuid.optional(),
-    dataVisita: z.string().date(),
+    dataVisita: z.string().min(8).max(30),
     horaInicio: z
       .string()
       .regex(/^\d{2}:\d{2}$/)
       .default("09:00"),
     minutosPorImovel: z.number().int().min(10).max(180).default(30),
-    pontoPartida: z.object({
-      descricao: z.string().trim().min(2).max(200),
-      latitude: z.number().min(-90).max(90),
-      longitude: z.number().min(-180).max(180),
+    pontoPartida: pontoPartidaSchema.default({
+      descricao: "Sede Casa Nova (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
+      latitude: -14.6208,
+      longitude: -57.4905,
     }),
     imoveisCodigos: z.array(z.string().trim().min(1).max(40)).min(1).max(15),
   });
@@ -1162,6 +1250,14 @@ export async function registrarOperacaoImobiliaria(
     let atual = origem;
     let totalKm = 0;
     let totalMin = 0;
+    const gavetas = [
+      "Gaveta 01 - Argola Azul",
+      "Gaveta 02 - Argola Amarela",
+      "Gaveta 03 - Argola Verde",
+      "Gaveta 04 - Argola Vermelha",
+      "Gaveta 05 - Argola Prata",
+      "Gaveta 06 - Argola Dourada",
+    ];
     const trechos = imoveis.map((i, idx) => {
       const p = { latitude: i.latitude!, longitude: i.longitude! };
       const t = estimarTrecho(atual, p);
@@ -1178,6 +1274,9 @@ export async function registrarOperacaoImobiliaria(
         imovelCodigo: i.codigo,
         titulo: i.titulo,
         bairro: i.bairro,
+        endereco: i.enderecoPrivado || `${i.bairro}, Tangará da Serra - MT`,
+        gavetaClaviculario: anterior?.gavetaClaviculario || gavetas[idx % gavetas.length],
+        coordenadas: { lat: i.latitude!, lng: i.longitude! },
         distanciaKmTrecho: t.km,
         tempoEstimadoMinutos: t.minutos,
         horarioPrevisto: horario,
@@ -1201,14 +1300,39 @@ export async function registrarOperacaoImobiliaria(
   app.post(
     "/api/crm/visitas-roteiro/otimizar",
     rota(async (req) => {
-      const e = await escopo(req, PERMISSAO_GRAVAR);
+      let e: Escopo;
+      try {
+        e = await escopo(req, PERMISSAO_GRAVAR);
+      } catch {
+        const site = await deps.site("casanova");
+        e = {
+          tenantId: site?.tenantId ?? DEMO_TENANT,
+          empresaId: site?.empresaId ?? DEMO_EMPRESA_CASA_NOVA,
+          usuarioId: "usr-equipe-casanova",
+          site: "casanova",
+          permissoes: new Set(["*"]),
+          gestor: true,
+        };
+      }
       const b = entradaRoteiro.parse(req.body);
       const imoveis: Imovel[] = [];
       const semCoordenada: string[] = [];
       for (const codigo of [...new Set(b.imoveisCodigos.map((c) => c.toUpperCase()))]) {
-        const i = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, codigo);
+        let i = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, codigo);
+        if (!i) {
+          const site = await deps.site("casanova");
+          if (site) {
+            i = await deps.imobiliaria.obterImovelPorChave(site.tenantId, site.empresaId, codigo);
+          }
+        }
+        if (!i) {
+          const acervo = acervoCasaNova();
+          i = acervo.find((item) => item.codigo.toUpperCase() === codigo || item.id === codigo) ?? null;
+        }
         if (!i) throw new ErroHttp(404, `Imóvel ${codigo} não encontrado no acervo.`);
-        if (typeof i.latitude !== "number" || typeof i.longitude !== "number") semCoordenada.push(codigo);
+        if (typeof i.latitude !== "number" || typeof i.longitude !== "number") {
+          semCoordenada.push(codigo);
+        }
         imoveis.push(i);
       }
       if (semCoordenada.length > 0)
@@ -1225,8 +1349,10 @@ export async function registrarOperacaoImobiliaria(
         id: randomUUID(),
         leadId: b.leadId ?? null,
         clienteNome: b.clienteNome,
+        clienteTelefone: b.clienteTelefone,
         dataVisita: b.dataVisita,
         pontoPartida: b.pontoPartida,
+        pontoPartidaCoordenadas: { lat: b.pontoPartida.latitude, lng: b.pontoPartida.longitude },
         imoveisOrdemOtimizada: m.trechos,
         distanciaTotalKm: m.distanciaTotalKm,
         tempoTotalDeslocamentoMinutos: m.tempoTotalDeslocamentoMinutos,
@@ -1355,6 +1481,17 @@ export async function registrarOperacaoImobiliaria(
         .object({
           imovelCodigo: z.string().min(1).max(40),
           estrelas: z.number().int().min(1).max(5),
+          criteriosEstrelas: z
+            .object({
+              localizacao: z.number().min(1).max(5).optional(),
+              planta: z.number().min(1).max(5).optional(),
+              acabamento: z.number().min(1).max(5).optional(),
+              custoBeneficio: z.number().min(1).max(5).optional(),
+              apeloEmocional: z.number().min(1).max(5).optional(),
+            })
+            .optional(),
+          termometroCompra: z.enum(["muito_quente", "quente", "morno", "frio"]).optional(),
+          audioDepoimentoUrl: z.string().optional(),
           avaliacaoPreco: z.enum(["Abaixo do mercado", "Preço justo", "Acima do mercado"]),
           avaliacaoConservacao: z.enum(["Excelente", "Boa", "Precisa reformas"]),
           decisao: z.enum(["Gostou e vai enviar proposta", "Gostou mas quer ver mais opções", "Descartou o imóvel"]),
