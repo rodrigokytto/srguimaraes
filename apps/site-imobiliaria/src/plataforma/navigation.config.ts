@@ -103,6 +103,7 @@ export const NAV_SECTIONS: NavSection[] = [
     selo: "pedidos",
   },
   { label: "Funil de atendimento", icon: KanbanSquare, path: "/funil", permissao: "imobiliaria.ler" },
+  { label: "Painel da operação", icon: BarChart3, path: "/painel-imobiliaria", permissao: "imobiliaria.ler" },
   {
     label: "Roleta de leads",
     icon: RotateCcw,
@@ -750,6 +751,12 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/plataforma/vistorias", "/vistoria"],
   },
   {
+    label: "Garantias e reajustes",
+    icon: ShieldCheck,
+    path: "/locacao-garantias-reajustes",
+    permissao: "imobiliaria.ler",
+  },
+  {
     label: "Rateio de comissão & RPA",
     icon: PieChart,
     path: "/rateio-comissoes",
@@ -934,6 +941,11 @@ export const NAV_SECTIONS: NavSection[] = [
 export const INICIO_SECTIONS = ["Hoje"];
 
 export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] = [
+  {
+    label: "Operação e locação",
+    icon: BarChart3,
+    sections: ["Painel da operação", "Garantias e reajustes"],
+  },
   {
     label: "Atendimento",
     icon: Inbox,
@@ -1209,7 +1221,7 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
   {
     label: "Imobiliária",
     icon: Building2,
-    domains: ["Atendimento", "Acervo e publicação", "Gestão e mercado"],
+    domains: ["Atendimento", "Acervo e publicação", "Gestão e mercado", "Operação e locação"],
     inicial: "Pedidos",
   },
   { label: "Relacionamento", icon: Users, domains: ["Clientes", "Comercial e conversas"], inicial: "Cliente 360" },

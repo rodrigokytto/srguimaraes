@@ -128,6 +128,8 @@ const VistoriaImoveisApp = lazy(() => import("./plataforma/VistoriaImoveisApp"))
 const ParceriasImobiliarias = lazy(() => import("./plataforma/ParceriasImobiliarias"));
 const RoteiroVisitasOtimizado = lazy(() => import("./plataforma/RoteiroVisitasOtimizado"));
 const RateioComissoesPage = lazy(() => import("./plataforma/RateioComissoesPage"));
+const GarantiasReajustesLocacao = lazy(() => import("./plataforma/GarantiasReajustesLocacao"));
+const PainelOperacaoImobiliaria = lazy(() => import("./plataforma/PainelOperacaoImobiliaria"));
 const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
 const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
 const GovernancaIaConhecimentoLgpd = lazy(() => import("./plataforma/GovernancaIaConhecimentoLgpd"));
@@ -596,6 +598,22 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <RateioComissoesPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="locacao-garantias-reajustes"
+          element={
+            <Suspense fallback={espera}>
+              <GarantiasReajustesLocacao />
+            </Suspense>
+          }
+        />
+        <Route
+          path="painel-imobiliaria"
+          element={
+            <Suspense fallback={espera}>
+              <PainelOperacaoImobiliaria />
             </Suspense>
           }
         />

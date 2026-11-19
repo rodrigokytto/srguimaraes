@@ -1043,13 +1043,7 @@ export default function PortalCliente() {
                 aoAtualizar={carregar}
               />
             )}
-            {aba === "declaracao" && (
-              <PainelDeclaracaoQuitacaoAnual
-                clienteNome={painel.cliente.nome}
-                clienteCpf="456.789.012-34"
-                contratoRef={painel.contratos[0]?.referencia || "CON-2026-LOC-0142"}
-              />
-            )}
+            {aba === "declaracao" && <PainelDeclaracaoQuitacaoAnual clienteNome={painel.cliente.nome} />}
             {aba === "contratos" && (
               <section className="portal-card">
                 <h2>Seus contratos e documentos</h2>
@@ -1102,11 +1096,7 @@ export default function PortalCliente() {
               </section>
             )}
             {aba === "irpf" && (
-              <PainelInformeRendimentosIrpf
-                clienteNome={painel.cliente.nome}
-                clienteCpf="456.789.012-34"
-                papel={painel.cliente.papel}
-              />
+              <PainelInformeRendimentosIrpf clienteNome={painel.cliente.nome} papel={painel.cliente.papel} />
             )}
             {aba === "atendimento" && (
               <section className="portal-duas-colunas">

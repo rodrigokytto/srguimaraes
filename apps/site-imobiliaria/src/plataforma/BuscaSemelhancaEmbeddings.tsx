@@ -38,6 +38,7 @@ export function BuscaSemelhancaEmbeddings() {
     regimeSeparacaoAbsoluta: false,
     outorgaConjugalPresente: false,
     multaRescisoriaMeses: "",
+    leadId: "",
   });
   const [conferencia, setConferencia] = useState<{
     aprovadoGuardrails: boolean;
@@ -231,6 +232,10 @@ export function BuscaSemelhancaEmbeddings() {
               value={minuta.imovelCodigo}
               onChange={(e) => setMinuta({ ...minuta, imovelCodigo: e.target.value })}
             />
+          </label>
+          <label>
+            Pedido do funil (id, para a verificação PLD)
+            <input value={minuta.leadId} onChange={(e) => setMinuta({ ...minuta, leadId: e.target.value.trim() })} />
           </label>
           <label>
             Valor (R$)
