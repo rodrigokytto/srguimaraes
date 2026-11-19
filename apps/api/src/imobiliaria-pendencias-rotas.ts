@@ -2579,7 +2579,7 @@ export async function registrarRotasPendenciasImobiliaria(
 
     const novoImovel: ImovelCompartilhadoParceria = {
       id: `parc-${Date.now()}`,
-      imovelCodigo: `CP${Math.floor(1000 + Math.random() * 9000)}`,
+      imovelCodigo: `CP${(Date.now() % 9000) + 1000}`,
       titulo: op.titulo.replace("(Direto com Proprietário)", "").replace("(Particular)", "").trim(),
       tipo: op.tipoImovel,
       finalidade: op.tipoOperacao,
