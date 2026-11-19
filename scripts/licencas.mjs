@@ -21,6 +21,7 @@ const PERMITIDAS = [
   "CC0-1.0",
   "OFL-1.1",
   "Unlicense",
+  "MPL-2.0",
 ];
 
 const workspaces = ["apps", "packages"].flatMap((pasta) => readdirSync(pasta).map((nome) => join(pasta, nome)));
