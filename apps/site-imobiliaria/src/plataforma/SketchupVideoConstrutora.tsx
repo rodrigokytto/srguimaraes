@@ -211,15 +211,19 @@ export function SketchupVideoConstrutora() {
 
     try {
       const proj = projetos.find((p) => p.id === projetoSelecionado) || projetos[0];
+      const projId = proj?.id ?? projetoSelecionado;
+      const projNome = proj?.nome ?? "Projeto Obra Casa Nova";
+      const projNarracao = proj?.narracaoIa ?? "";
+      const projPoster = proj?.posterUrl ?? "/videos/fachada_sobrado.jpg";
       const res = await fetch("/api/construtora/sketchup-video/gerar", {
         method: "POST",
         headers: cabecalhosAutenticados(true),
         body: JSON.stringify({
-          projetoId: proj.id,
-          projetoNome: proj.nome,
+          projetoId: projId,
+          projetoNome: projNome,
           estiloEfeitos: estiloVisual,
           formato: formatoVideo,
-          narracaoTexto: narracaoTexto || proj.narracaoIa,
+          narracaoTexto: narracaoTexto || projNarracao,
         }),
       });
       const data = await res.json();
@@ -234,7 +238,7 @@ export function SketchupVideoConstrutora() {
           ? data.videoGerado
           : {
               id: `video-obra-${Date.now()}`,
-              titulo: `Vídeo da Obra: ${proj.nome}`,
+              titulo: `Vídeo da Obra: ${projNome}`,
               resolucao:
                 formatoVideo === "9x16"
                   ? "1080x1920 Full HD Vertical (60 FPS)"
@@ -247,7 +251,7 @@ export function SketchupVideoConstrutora() {
               videoUrl: "/videos/video_obra_sketchup_final.mp4",
               downloadUrl: "/videos/video_obra_sketchup_final.mp4",
               storageUrl: "/storage/videos/video_obra_sketchup_final.mp4",
-              posterUrl: proj.posterUrl || "/videos/fachada_sobrado.jpg",
+              posterUrl: projPoster,
               duracaoSegundos: 76,
               cenas: [
                 { segundo: 0, titulo: "Fachada 3D & Efeitos Azuis Casa Nova" },
@@ -317,7 +321,8 @@ export function SketchupVideoConstrutora() {
 
   const linkWhatsAppCompartilhar = () => {
     const proj = projetos.find((p) => p.id === projetoSelecionado) || projetos[0];
-    const texto = `Olá! Confira o vídeo realista 3D da obra da Construtora Casa Nova: *${proj.nome}*.\nAssista em: https://casanova.kytto.com.br/plataforma/sketchup-video-obras ou baixe o MP4 oficial em: https://casanova.kytto.com.br/videos/video_obra_sketchup_final.mp4`;
+    const nome = proj?.nome ?? "Sobrado Alto Padrão";
+    const texto = `Olá! Confira o vídeo realista 3D da obra da Construtora Casa Nova: *${nome}*.\nAssista em: https://casanova.kytto.com.br/plataforma/sketchup-video-obras ou baixe o MP4 oficial em: https://casanova.kytto.com.br/videos/video_obra_sketchup_final.mp4`;
     return `https://wa.me/5565996604681?text=${encodeURIComponent(texto)}`;
   };
 
