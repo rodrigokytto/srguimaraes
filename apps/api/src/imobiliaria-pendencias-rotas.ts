@@ -127,26 +127,48 @@ export interface CorretorParceiro {
   creci: string;
   telefone: string;
   email: string;
+  imobiliaria?: string;
   cidade: string;
   chavePix: string;
   taxaSplitPadrao: number; // ex: 50%
   imoveisEmParceria: number;
   vendasFechadas: number;
   status: "ativo" | "pendente_aprovacao" | "inativo";
+  avatarUrl?: string;
+  cadastradoEm?: string;
 }
 
 export interface ImovelCompartilhadoParceria {
   id: string;
   imovelCodigo: string;
   titulo: string;
+  tipo?: string; // Casa Térrea, Sobrado, Apartamento, Terreno/Lote, Comercial, Chácara/Sítio
+  finalidade?: "venda" | "locacao";
+  bairro?: string;
+  cidade?: string;
+  endereco?: string;
   valor: number;
+  percentualComissaoTotal?: number; // ex: 6%
   comissaoTotal: number;
   splitCaptadorPct: number;
   splitVendedorPct: number;
+  valorSplitCaptador?: number;
+  valorSplitVendedor?: number;
   corretorCaptador: string;
   corretorParceiroVendedor?: string;
-  status: "disponivel" | "proposta_em_analise" | "vendido_em_parceria";
+  fotos?: string[];
+  fotoCapa?: string;
+  descricao?: string;
+  regrasParceria?: string;
+  caracteristicas?: string[];
+  areaM2?: number;
+  quartos?: number;
+  suites?: number;
+  banheiros?: number;
+  vagas?: number;
+  status: "disponivel" | "proposta_em_analise" | "reservado_parceria" | "vendido_em_parceria" | "inativo";
   dataLiberacao: string;
+  atualizadoEm?: string;
 }
 
 export interface CorretorRoleta {
@@ -456,12 +478,43 @@ export function inicializarStoresPendencias() {
       id: "parc-1",
       imovelCodigo: "CS1042",
       titulo: "Casa Térrea no Jardim Tarumã com Piscina e Área Gourmet",
+      tipo: "Casa Térrea",
+      finalidade: "venda",
+      bairro: "Jardim Tarumã",
+      cidade: "Tangará da Serra/MT",
+      endereco: "Rua das Figueiras, 420 - Jardim Tarumã",
       valor: 850000,
+      percentualComissaoTotal: 6,
       comissaoTotal: 51000, // 6%
       splitCaptadorPct: 50,
       splitVendedorPct: 50,
+      valorSplitCaptador: 25500,
+      valorSplitVendedor: 25500,
       corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
       corretorParceiroVendedor: "Eduardo Meirelles (CRECI-MT 11452)",
+      fotos: [
+        "/videos/fachada_fabiano.jpg",
+        "/videos/acervo/fabiano/cena3_living.jpg",
+        "/videos/acervo/fabiano/cena4_gourmet_piscina.jpg",
+      ],
+      fotoCapa: "/videos/fachada_fabiano.jpg",
+      descricao:
+        "Excelente residência térrea em alvenaria convencional, piso porcelanato 84x84cm, sala de estar com pé-direito duplo de 4,5m integrada com cozinha gourmet churrasqueira a carvão, piscina aquecida em pastilha e deck molhado.",
+      regrasParceria:
+        "Exclusividade Casa Nova. Visitas com agendamento prévio de 24 horas via WhatsApp do captador. Chaves na imobiliária.",
+      caracteristicas: [
+        "3 Quartos (1 Suíte Master)",
+        "Piscina Aquecida",
+        "Área Gourmet",
+        "2 Vagas Cobertas",
+        "360 m² Terreno",
+        "195 m² Área Construída",
+      ],
+      areaM2: 360,
+      quartos: 3,
+      suites: 1,
+      banheiros: 3,
+      vagas: 2,
       status: "proposta_em_analise",
       dataLiberacao: "2026-11-10",
     });
@@ -469,13 +522,86 @@ export function inicializarStoresPendencias() {
       id: "parc-2",
       imovelCodigo: "SB2080",
       titulo: "Sobrado Moderno no Jardim Buritis / Europa com 3 Suítes",
-      valor: 1250000,
-      comissaoTotal: 75000, // 6%
+      tipo: "Sobrado",
+      finalidade: "venda",
+      bairro: "Jardim Buritis",
+      cidade: "Tangará da Serra/MT",
+      endereco: "Av. Brasil, 1850 - Jardim Buritis",
+      valor: 1280000,
+      percentualComissaoTotal: 6,
+      comissaoTotal: 76800, // 6%
       splitCaptadorPct: 50,
       splitVendedorPct: 50,
+      valorSplitCaptador: 38400,
+      valorSplitVendedor: 38400,
       corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
+      fotos: [
+        "/videos/fachada_sobrado.jpg",
+        "/videos/acervo/sobrado/cena3_living.jpg",
+        "/videos/acervo/sobrado/cena4_gourmet_piscina.jpg",
+      ],
+      fotoCapa: "/videos/fachada_sobrado.jpg",
+      descricao:
+        "Sobrado de alto padrão com fachada imponente em brises amadeirados e pele de vidro. 3 amplas suítes com closet, persianas elétricas integradas, usina fotovoltaica de 800 kWh/mês instalada e garagem para 3 veículos.",
+      regrasParceria:
+        "Aberto para co-corretagem irrestrita. Corretor parceiro com CRECI ativo tem autorização de envio de propostas diretas na plataforma.",
+      caracteristicas: [
+        "3 Suítes Plenas",
+        "Energia Solar Fotovoltaica",
+        "Piscina com Cascata",
+        "Pé-direito Duplo",
+        "420 m² Terreno",
+        "278 m² Área Construída",
+      ],
+      areaM2: 420,
+      quartos: 3,
+      suites: 3,
+      banheiros: 5,
+      vagas: 3,
       status: "disponivel",
       dataLiberacao: "2026-11-14",
+    });
+    STORE_IMOVEIS_PARCERIA.set("parc-3", {
+      id: "parc-3",
+      imovelCodigo: "AP3015",
+      titulo: "Apartamento Alto Padrão Residencial Buritis com Varanda Integrada",
+      tipo: "Apartamento",
+      finalidade: "venda",
+      bairro: "Jardim Buritis",
+      cidade: "Tangará da Serra/MT",
+      endereco: "Rua José Corsino, 950 - Edifício Buritis Tower",
+      valor: 690000,
+      percentualComissaoTotal: 6,
+      comissaoTotal: 41400,
+      splitCaptadorPct: 50,
+      splitVendedorPct: 50,
+      valorSplitCaptador: 20700,
+      valorSplitVendedor: 20700,
+      corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
+      fotos: [
+        "/videos/fachada_patricia.jpg",
+        "/videos/acervo/patricia/cena3_living.jpg",
+        "/videos/acervo/patricia/cena4_gourmet_piscina.jpg",
+      ],
+      fotoCapa: "/videos/fachada_patricia.jpg",
+      descricao:
+        "Apartamento contemporâneo semi-mobiliado, armários planejados em todos os cômodos, sacada gourmet integrada com churrasqueira ecológica e 2 vagas de garagem cobertas.",
+      regrasParceria:
+        "Co-corretagem 50/50 homologada. Agendamento com portaria liberado mediante envio de dados do cliente comprador.",
+      caracteristicas: [
+        "3 Quartos (1 Suíte)",
+        "Planejados Florense",
+        "Sacada Gourmet",
+        "2 Vagas Cobertas",
+        "118 m² Privativos",
+      ],
+      areaM2: 118,
+      quartos: 3,
+      suites: 1,
+      banheiros: 2,
+      vagas: 2,
+      status: "disponivel",
+      dataLiberacao: "2026-11-16",
     });
   }
 
@@ -1761,10 +1887,134 @@ export async function registrarRotasPendenciasImobiliaria(
   // =========================================================================
   app.get("/api/mercado/parcerias", async (req, reply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
+    const imoveis = Array.from(STORE_IMOVEIS_PARCERIA.values());
+    const corretores = Array.from(STORE_CORRETORES_PARCEIROS.values());
+
+    const vgvTotal = imoveis.reduce((acc, i) => acc + (i.valor || 0), 0);
+    const comissaoTotal = imoveis.reduce((acc, i) => acc + (i.comissaoTotal || 0), 0);
+    const vendasFechadas = corretores.reduce((acc, c) => acc + (c.vendasFechadas || 0), 0);
+
     return reply.send({
       ok: true,
-      corretores: Array.from(STORE_CORRETORES_PARCEIROS.values()),
-      imoveisCompartilhados: Array.from(STORE_IMOVEIS_PARCERIA.values()),
+      corretores,
+      imoveisCompartilhados: imoveis,
+      metricas: {
+        totalImoveis: imoveis.length,
+        vgvTotalEmParceria: vgvTotal,
+        comissaoTotalPotencial: comissaoTotal,
+        totalCorretoresHomologados: corretores.length,
+        vendasFechadas,
+      },
+    });
+  });
+
+  app.post("/api/mercado/parcerias/imoveis", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const b = req.body as Partial<ImovelCompartilhadoParceria>;
+    const valor = Number(b.valor) || 0;
+    const pctComissao = Number(b.percentualComissaoTotal) || 6;
+    const comissaoTotal = Math.round(valor * (pctComissao / 100));
+    const splitCaptadorPct = Number(b.splitCaptadorPct) || 50;
+    const splitVendedorPct = Number(b.splitVendedorPct) || 50;
+    const valorSplitCaptador = Math.round(comissaoTotal * (splitCaptadorPct / 100));
+    const valorSplitVendedor = Math.round(comissaoTotal * (splitVendedorPct / 100));
+
+    const fotos = Array.isArray(b.fotos) && b.fotos.length > 0 ? b.fotos : ["/videos/fachada_sobrado.jpg"];
+    const fotoCapa = b.fotoCapa || fotos[0] || "/videos/fachada_sobrado.jpg";
+
+    const novo: ImovelCompartilhadoParceria = {
+      id: `parc-${Date.now()}`,
+      imovelCodigo: (b.imovelCodigo || `CS${Math.floor(1000 + Math.random() * 9000)}`).trim().toUpperCase(),
+      titulo: b.titulo || "Imóvel Liberado para Parceria",
+      tipo: b.tipo || "Casa Térrea",
+      finalidade: b.finalidade || "venda",
+      bairro: b.bairro || "Jardim Tarumã",
+      cidade: b.cidade || "Tangará da Serra/MT",
+      endereco: b.endereco || "",
+      valor,
+      percentualComissaoTotal: pctComissao,
+      comissaoTotal,
+      splitCaptadorPct,
+      splitVendedorPct,
+      valorSplitCaptador,
+      valorSplitVendedor,
+      corretorCaptador: b.corretorCaptador || "Rodrigo Gonçalves (CRECI J 6949)",
+      corretorParceiroVendedor: b.corretorParceiroVendedor || "",
+      fotos,
+      fotoCapa,
+      descricao: b.descricao || "Excelente oportunidade em regime de co-corretagem.",
+      regrasParceria: b.regrasParceria || "Co-corretagem oficial regulada pelo Art. 728 do Código Civil.",
+      caracteristicas: b.caracteristicas || [],
+      areaM2: Number(b.areaM2) || 0,
+      quartos: Number(b.quartos) || 0,
+      suites: Number(b.suites) || 0,
+      banheiros: Number(b.banheiros) || 0,
+      vagas: Number(b.vagas) || 0,
+      status: b.status || "disponivel",
+      dataLiberacao: new Date().toISOString().split("T")[0] || "2026-11-19",
+    };
+
+    STORE_IMOVEIS_PARCERIA.set(novo.id, novo);
+    return reply.send({ ok: true, item: novo, mensagem: "Imóvel cadastrado na rede de parcerias com sucesso!" });
+  });
+
+  app.put("/api/mercado/parcerias/imoveis/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    const existente = STORE_IMOVEIS_PARCERIA.get(id);
+    if (!existente) {
+      return reply.status(404).send({ ok: false, erro: "Imóvel em parceria não localizado." });
+    }
+
+    const b = req.body as Partial<ImovelCompartilhadoParceria>;
+    const valor = b.valor !== undefined ? Number(b.valor) : existente.valor;
+    const pctComissao =
+      b.percentualComissaoTotal !== undefined
+        ? Number(b.percentualComissaoTotal)
+        : existente.percentualComissaoTotal || 6;
+    const comissaoTotal = Math.round(valor * (pctComissao / 100));
+    const splitCaptadorPct = b.splitCaptadorPct !== undefined ? Number(b.splitCaptadorPct) : existente.splitCaptadorPct;
+    const splitVendedorPct = b.splitVendedorPct !== undefined ? Number(b.splitVendedorPct) : existente.splitVendedorPct;
+    const valorSplitCaptador = Math.round(comissaoTotal * (splitCaptadorPct / 100));
+    const valorSplitVendedor = Math.round(comissaoTotal * (splitVendedorPct / 100));
+
+    const atualizado: ImovelCompartilhadoParceria = {
+      ...existente,
+      ...b,
+      valor,
+      percentualComissaoTotal: pctComissao,
+      comissaoTotal,
+      splitCaptadorPct,
+      splitVendedorPct,
+      valorSplitCaptador,
+      valorSplitVendedor,
+      atualizadoEm: new Date().toISOString(),
+    };
+
+    STORE_IMOVEIS_PARCERIA.set(id, atualizado);
+    return reply.send({ ok: true, item: atualizado, mensagem: "Imóvel em parceria atualizado com sucesso!" });
+  });
+
+  app.delete("/api/mercado/parcerias/imoveis/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    if (!STORE_IMOVEIS_PARCERIA.has(id)) {
+      return reply.status(404).send({ ok: false, erro: "Imóvel em parceria não localizado para exclusão." });
+    }
+    STORE_IMOVEIS_PARCERIA.delete(id);
+    return reply.send({ ok: true, idRemovido: id, mensagem: "Imóvel excluído da rede de parcerias com sucesso!" });
+  });
+
+  app.post("/api/mercado/parcerias/upload-foto", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const b = (req.body || {}) as { fotoBase64?: string; nome?: string };
+    if (!b.fotoBase64) {
+      return reply.status(400).send({ ok: false, erro: "Imagem não informada para upload." });
+    }
+    return reply.send({
+      ok: true,
+      url: b.fotoBase64,
+      mensagem: "Upload da foto processado com sucesso!",
     });
   });
 
@@ -1777,15 +2027,43 @@ export async function registrarRotasPendenciasImobiliaria(
       creci: b.creci || "CRECI-MT 0000",
       telefone: b.telefone || "+55 (65) 99999-0000",
       email: b.email || "corretor@parceiro.com.br",
+      imobiliaria: b.imobiliaria || "Corretor Autônomo Parceiro",
       cidade: b.cidade || "Tangará da Serra/MT",
       chavePix: b.chavePix || b.telefone || "",
       taxaSplitPadrao: b.taxaSplitPadrao || 50,
       imoveisEmParceria: 0,
       vendasFechadas: 0,
       status: "ativo",
+      cadastradoEm: new Date().toISOString().split("T")[0] || "2026-11-19",
     };
     STORE_CORRETORES_PARCEIROS.set(novo.id, novo);
     return reply.send({ ok: true, corretor: novo, mensagem: "Corretor parceiro homologado com sucesso!" });
+  });
+
+  app.put("/api/mercado/parcerias/corretores/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    const existente = STORE_CORRETORES_PARCEIROS.get(id);
+    if (!existente) {
+      return reply.status(404).send({ ok: false, erro: "Corretor parceiro não localizado." });
+    }
+    const b = req.body as Partial<CorretorParceiro>;
+    const atualizado: CorretorParceiro = {
+      ...existente,
+      ...b,
+    };
+    STORE_CORRETORES_PARCEIROS.set(id, atualizado);
+    return reply.send({ ok: true, corretor: atualizado, mensagem: "Corretor parceiro atualizado com sucesso!" });
+  });
+
+  app.delete("/api/mercado/parcerias/corretores/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { id } = req.params as { id: string };
+    if (!STORE_CORRETORES_PARCEIROS.has(id)) {
+      return reply.status(404).send({ ok: false, erro: "Corretor parceiro não localizado para exclusão." });
+    }
+    STORE_CORRETORES_PARCEIROS.delete(id);
+    return reply.send({ ok: true, idRemovido: id, mensagem: "Corretor parceiro removido com sucesso!" });
   });
 
   app.post("/api/mercado/parcerias/compartilhar-imovel", async (req, reply) => {
@@ -1800,6 +2078,10 @@ export async function registrarRotasPendenciasImobiliaria(
       splitCaptadorPct: b.splitCaptadorPct || 50,
       splitVendedorPct: b.splitVendedorPct || 50,
       corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
+      fotos: ["/videos/fachada_sobrado.jpg"],
+      fotoCapa: "/videos/fachada_sobrado.jpg",
+      bairro: "Jardim Tarumã",
+      cidade: "Tangará da Serra/MT",
       status: "disponivel",
       dataLiberacao: new Date().toISOString().split("T")[0] || "2026-11-17",
     };

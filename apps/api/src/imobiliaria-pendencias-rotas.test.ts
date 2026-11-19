@@ -202,21 +202,92 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(body.imoveisCompartilhados.length).toBeGreaterThanOrEqual(2);
     expect(body.imoveisCompartilhados[0].splitCaptadorPct).toBe(50);
     expect(body.imoveisCompartilhados[0].splitVendedorPct).toBe(50);
+    expect(body.metricas).toBeDefined();
+    expect(body.metricas.totalImoveis).toBeGreaterThanOrEqual(2);
+    expect(body.metricas.vgvTotalEmParceria).toBeGreaterThan(0);
 
-    // Compartilhar novo imóvel
-    const resComp = await app.inject({
+    // 1. Cadastrar novo imóvel completo em parceria com fotos e valores
+    const resCriarImovel = await app.inject({
       method: "POST",
-      url: "/api/mercado/parcerias/compartilhar-imovel",
+      url: "/api/mercado/parcerias/imoveis",
       payload: {
-        imovelCodigo: "AP2670",
+        imovelCodigo: "AP9900",
+        titulo: "Apartamento Luxo no Jardim Europa com Varanda Gourmet",
+        tipo: "Apartamento",
+        finalidade: "venda",
+        bairro: "Jardim Europa",
+        cidade: "Tangará da Serra/MT",
+        endereco: "Rua das Camélias, 100",
+        valor: 920000,
+        percentualComissaoTotal: 6,
+        splitCaptadorPct: 50,
+        splitVendedorPct: 50,
+        corretorCaptador: "Rodrigo Gonçalves (CRECI J 6949)",
+        fotos: ["/videos/fachada_patricia.jpg"],
+        fotoCapa: "/videos/fachada_patricia.jpg",
+        areaM2: 145,
+        quartos: 3,
+        suites: 2,
+        vagas: 2,
+        status: "disponivel",
+      },
+    });
+    expect(resCriarImovel.statusCode).toBe(200);
+    const bodyCriarImovel = JSON.parse(resCriarImovel.body);
+    expect(bodyCriarImovel.ok).toBe(true);
+    expect(bodyCriarImovel.item.imovelCodigo).toBe("AP9900");
+    expect(bodyCriarImovel.item.comissaoTotal).toBe(55200);
+    expect(bodyCriarImovel.item.valorSplitCaptador).toBe(27600);
+    expect(bodyCriarImovel.item.valorSplitVendedor).toBe(27600);
+    const imovelId = bodyCriarImovel.item.id;
+
+    // 2. Modificar / Editar imóvel em parceria (atualizar valor e status)
+    const resEditarImovel = await app.inject({
+      method: "PUT",
+      url: `/api/mercado/parcerias/imoveis/${imovelId}`,
+      payload: {
+        valor: 950000,
+        status: "proposta_em_analise",
+      },
+    });
+    expect(resEditarImovel.statusCode).toBe(200);
+    const bodyEditar = JSON.parse(resEditarImovel.body);
+    expect(bodyEditar.ok).toBe(true);
+    expect(bodyEditar.item.valor).toBe(950000);
+    expect(bodyEditar.item.status).toBe("proposta_em_analise");
+    expect(bodyEditar.item.comissaoTotal).toBe(57000);
+
+    // 3. Cadastrar Corretor Parceiro
+    const resCriarCorretor = await app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/corretores",
+      payload: {
+        nome: "Marcio Rezende",
+        creci: "CRECI-MT 18990",
+        telefone: "+55 (65) 99877-1122",
+        email: "marcio.rezende@corretor.com.br",
+        cidade: "Tangará da Serra/MT",
         splitCaptadorPct: 50,
         splitVendedorPct: 50,
       },
     });
-    expect(resComp.statusCode).toBe(200);
-    const bodyComp = JSON.parse(resComp.body);
-    expect(bodyComp.ok).toBe(true);
-    expect(bodyComp.item.imovelCodigo).toBe("AP2670");
+    expect(resCriarCorretor.statusCode).toBe(200);
+    const bodyCorretor = JSON.parse(resCriarCorretor.body);
+    const corretorId = bodyCorretor.corretor.id;
+
+    // 4. Excluir imóvel cadastrado
+    const resDeletarImovel = await app.inject({
+      method: "DELETE",
+      url: `/api/mercado/parcerias/imoveis/${imovelId}`,
+    });
+    expect(resDeletarImovel.statusCode).toBe(200);
+
+    // 5. Excluir corretor cadastrado
+    const resDeletarCorretor = await app.inject({
+      method: "DELETE",
+      url: `/api/mercado/parcerias/corretores/${corretorId}`,
+    });
+    expect(resDeletarCorretor.statusCode).toBe(200);
   });
 
   it("deve operar a roleta de distribuição de leads com SLA e servidor em tempo real", async () => {
