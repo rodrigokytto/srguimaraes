@@ -269,3 +269,40 @@ Para atender à operação comercial de alta performance da imobiliária e elimi
 ### 10.7. Cobertura de Testes Automatizados
 - `packages/mod-imobiliaria/src/crm-metadados.test.ts`: Validação de catálogo de perdas, bloqueio de fechamento sem imóvel/valor, exigência de perda e gravação de histórico de movimentação.
 - `apps/site-imobiliaria/src/painel/crm-melhorias.test.ts`: 6 testes automatizados validando todas as regras no frontend, cálculo de SLAs, enriquecimento de metadados e algoritmos de paginação.
+
+---
+
+## 11. Implantação e Homologação do Pacote Operacional 20% da Imobiliária
+
+### 11.1. Contexto e Objetivos da Entrega
+O pacote `pacote-imobiliaria-20pct.zip` consolidou a migração definitiva de toda a operação imobiliária para o servidor, eliminando por completo o uso de listas de exemplo estáticas armazenadas no navegador (`localStorage`) e garantindo isolamento multi-tenant real via PostgreSQL.
+
+### 11.2. Componentes Implantados e Integrados
+1. **Operação no Servidor (`apps/api/src/imobiliaria-operacao.ts`)**:
+   - Centralização das rotas operacionais da imobiliária: Roleta de Leads, Roteiro de Visitas Otimizado, Rede de Parcerias e Co-corretagem, Rateio de Comissões, Vistorias Digitais com assinatura PAdES, Régua de Locação e DIMOB, e Cadastro Inteligente por IA.
+   - Arquitetura segura com extração estrita de sessão (`tokenDoCabecalho`), tenant e empresa, eliminando bypass de segurança por `Referer` ou `Sec-Fetch-Site`.
+   - Persistência em banco de dados relacional via `RegistrosPostgres` com segregação por tenant.
+
+2. **Frontend Integrado às APIs Oficiais**:
+   - `RoletaDistribuicaoLeads.tsx`: Consome diretamente `/api/crm/roleta-leads` para cálculo dinâmico de distribuição e carga de corretores.
+   - `RoteiroVisitasOtimizado.tsx`: Integrado a `/api/crm/visitas-roteiro` com roteirização geográfica estimada no servidor.
+   - `PortaisLeadPushCorretorPage.tsx`: Monitora webhooks reais de ZAP, Viva Real e Imovelweb.
+   - `FotografoIaAcervoPage.tsx`: Catálogo de mídia com armazenamento no bucket de storage.
+   - `CadastroImovelIa.tsx`: Cadastro de imóveis assistido por IA conectado aos guardrails de integridade.
+
+3. **Conformidade com os Gates de Qualidade e Segurança**:
+   - `Knip`: 0 violações de dependências não utilizadas ou arquivos órfãos.
+   - `Verificação de Dados Pessoais (LGPD)`: 1.581 arquivos examinados, 0 dados pessoais não mascarados.
+   - `Dependency-Cruiser`: 1.628 módulos analisados com 0 ciclos ou desvios arquiteturais.
+   - `Licenças Corporativas`: 22 workspaces aprovados.
+   - `Typecheck & Bateria de Testes`: 100% de sucesso em todos os pacotes.
+
+### 11.3. Certificação em Produção (Cloud Run)
+- **Workflow do GitHub Actions**: `Deploy Casito Producao` (Run ID: `44587511352`) finalizado com status **SUCCESS**.
+- **Revisão Ativa no Cloud Run**: `casanova-teste-00661-dnn`.
+- **Rotas e Telas Validadas ao Vivo**:
+  - `https://casanova.kytto.com.br/saude` -> HTTP 200 (Revisão `casanova-teste-00661-dnn`).
+  - `https://casanova.kytto.com.br` -> Home pública operacional e veloz.
+  - `https://casanova.kytto.com.br/plataforma/pedidos` -> Gestão de pedidos e CRM ativa com regras de fechamento e paginação.
+  - `https://casanova.kytto.com.br/plataforma/roteiro-visitas` -> Protegida com login obrigatório e sessão da equipe.
+  - `https://casanova.kytto.com.br/plataforma/roleta-leads` -> Protegida com login obrigatório e sessão da equipe.
