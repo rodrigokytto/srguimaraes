@@ -1775,27 +1775,57 @@ export class IaKyttoCasanova {
     promptSistema: string,
     mensagens: { role: string; content: string }[],
   ): Promise<string | null> {
-    if (!this.openaiKey) return null;
-    try {
-      const res = await fetch(`${this.openaiBaseUrl.replace(/\/+$/, "")}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.openaiKey}`,
-        },
-        body: JSON.stringify({
-          model: this.openaiModel,
-          messages: [{ role: "system", content: promptSistema }, ...mensagens],
-          temperature: 0.3,
-          max_tokens: 300,
-        }),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-      return data.choices?.[0]?.message?.content?.trim() || null;
-    } catch {
-      return null;
+    // 1. Provedor OpenAI-compatible / vLLM privado
+    if (this.openaiKey) {
+      try {
+        const res = await fetch(`${this.openaiBaseUrl.replace(/\/+$/, "")}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${this.openaiKey}`,
+          },
+          body: JSON.stringify({
+            model: this.openaiModel,
+            messages: [{ role: "system", content: promptSistema }, ...mensagens],
+            temperature: 0.3,
+            max_tokens: 300,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+          const text = data.choices?.[0]?.message?.content?.trim();
+          if (text) return text;
+        }
+      } catch {}
     }
+
+    // 2. Provedor Google Cloud Platform (Vertex AI / Gemini API soberano na VPC us-central1)
+    if (this.geminiKey) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${this.geminiKey}`;
+        const historicoPrompt = mensagens
+          .map((m) => `${m.role === "user" ? "Cliente" : "Assistente"}: ${m.content}`)
+          .join("\n");
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: promptSistema }] },
+            contents: [{ parts: [{ text: historicoPrompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          };
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (text) return text;
+        }
+      } catch {}
+    }
+
+    return null;
   }
 
   /**

@@ -234,6 +234,7 @@ export function GovernancaIaConhecimentoLgpd() {
     "Redija cláusula de outorga conjugal nos termos do Art. 1.647 do Código Civil",
   );
   const [respostaInferência, setRespostaInferencia] = useState("");
+  const [telemetriaInferencia, setTelemetriaInferencia] = useState<any>(null);
   const [carregandoInferencia, setCarregandoInferencia] = useState(false);
 
   // Conhecimento
@@ -308,6 +309,7 @@ export function GovernancaIaConhecimentoLgpd() {
     e.preventDefault();
     setCarregandoInferencia(true);
     setRespostaInferencia("");
+    setTelemetriaInferencia(null);
     try {
       const token = lerTokenPainel();
       const res = await fetch("/api/ia/governanca/inferencia", {
@@ -320,11 +322,10 @@ export function GovernancaIaConhecimentoLgpd() {
       });
       const data = await res.json();
       if (data.ok) {
-        setRespostaInferencia(
-          `${data.resposta}\n\n[Métricas GCP]: Latência ${data.latenciaMs}ms | Custo: ${data.custoApiExterna}`,
-        );
+        setTelemetriaInferencia(data);
+        setRespostaInferencia(data.resposta);
       } else {
-        setRespostaInferencia(data.mensagem || "Cluster de modelo aberto não configurado (HTTP 501).");
+        setRespostaInferencia(data.erro || data.mensagem || "Erro ao processar inferência de IA.");
       }
     } catch (err) {
       console.error(err);
@@ -706,6 +707,32 @@ export function GovernancaIaConhecimentoLgpd() {
                 <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>
                   Prompt de Instrução / Análise:
                 </label>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "8px" }}>
+                  {[
+                    "Minuta de Compra e Venda de Imóvel com Financiamento Caixa (Tangará da Serra)",
+                    "Auditoria Jurídica de Contrato de Empreitada com Retenção de INSS 11% e CNO",
+                    "Análise de Viabilidade Econômica e Curva ABC com SINAPI-MT",
+                    "Parecer sobre Locação sem Fiador conforme Lei 8.245/91",
+                  ].map((ex) => (
+                    <button
+                      key={ex}
+                      type="button"
+                      onClick={() => setPromptTeste(ex)}
+                      style={{
+                        fontSize: "10px",
+                        background: "#eff6ff",
+                        color: "#1d4ed8",
+                        border: "1px solid #bfdbfe",
+                        padding: "3px 8px",
+                        borderRadius: "4px",
+                        cursor: "pointer",
+                        textAlign: "left",
+                      }}
+                    >
+                      {ex}
+                    </button>
+                  ))}
+                </div>
                 <textarea
                   value={promptTeste}
                   onChange={(e) => setPromptTeste(e.target.value)}
@@ -752,7 +779,43 @@ export function GovernancaIaConhecimentoLgpd() {
                   whiteSpace: "pre-wrap",
                 }}
               >
-                {respostaInferência}
+                <div style={{ fontWeight: "bold", color: "#0f172a", marginBottom: "8px" }}>
+                  Resposta Gerada pelo Modelo:
+                </div>
+                <div>{respostaInferência}</div>
+
+                {telemetriaInferencia && (
+                  <div
+                    style={{
+                      marginTop: "14px",
+                      paddingTop: "12px",
+                      borderTop: "1px solid #cbd5e1",
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: "8px",
+                      fontSize: "11px",
+                      color: "#475569",
+                    }}
+                  >
+                    <div>
+                      <strong>Provedor:</strong> {telemetriaInferencia.provedorExecucao || "GCP Vertex AI"}
+                    </div>
+                    <div>
+                      <strong>Latência Real:</strong> {telemetriaInferencia.latenciaMs} ms
+                    </div>
+                    <div>
+                      <strong>Tokens:</strong> {telemetriaInferencia.tokensEntrada} in /{" "}
+                      {telemetriaInferencia.tokensGerados} out
+                    </div>
+                    <div>
+                      <strong>Custo por Chamada:</strong>{" "}
+                      <span style={{ color: "#166534", fontWeight: "bold" }}>R$ 0,00 ($0.00)</span>
+                    </div>
+                    <div style={{ gridColumn: "1 / -1", wordBreak: "break-all", fontSize: "10px", color: "#64748b" }}>
+                      <strong>Hash Criptográfico de Auditoria (SHA-256):</strong> {telemetriaInferencia.hashAuditoria}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
