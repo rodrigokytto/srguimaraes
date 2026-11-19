@@ -3399,7 +3399,15 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/alternar-modo", async (req) => {
       await escopo(req);
       const { id } = req.params as { id: string };
-      const conv = STORE_CONVERSAS_WHATSAPP.get(id);
+      let conv = STORE_CONVERSAS_WHATSAPP.get(id);
+      if (!conv) {
+        for (const item of STORE_CONVERSAS_WHATSAPP.values()) {
+          if (item.chatId === id || item.telefone.replace(/\D/g, "") === id.replace(/\D/g, "")) {
+            conv = item;
+            break;
+          }
+        }
+      }
       if (!conv) throw new ErroPortal("Conversa não encontrada.", 404);
       const { modo } = (req.body || {}) as { modo: "ia_casito" | "humano" };
       conv.modoAtendimento = modo === "humano" ? "humano" : "ia_casito";
@@ -3466,19 +3474,35 @@ export async function registrarPortal(
         clienteNome: string;
         mensagemInicial?: string;
         imovelCodigo?: string;
+        modoAtendimento?: "humano" | "ia_casito";
+        empresa?: "casanova" | "construtora" | "resolve";
       };
-      const id = `conv-${Date.now().toString(36)}`;
-      const tel = body.telefone || "+55 65 99999-0000";
-      const nome = body.clienteNome || "Novo Cliente";
+
+      const telRaw = String(body.telefone || "").trim();
+      const telLimpo = telRaw.replace(/\D/g, "");
+      if (!telLimpo || telLimpo.length < 10) {
+        throw new ErroPortal("Telefone inválido. Informe o DDD e o número completo.", 400);
+      }
+
+      const destChatId = await resolverChatIdWaha(telRaw);
+      const telFormatado = formatarTelefoneBR(destChatId.split("@")[0] || telLimpo);
+      const nome = String(body.clienteNome || "").trim() || `Cliente (${telLimpo.slice(-4)})`;
+      const empresaAlvo: "casanova" | "construtora" | "resolve" =
+        body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "casanova";
+      const modo: "ia_casito" | "humano" = body.modoAtendimento === "humano" ? "humano" : "ia_casito";
       const horaAtual = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+      const textoInicial =
+        (body.mensagemInicial || "").trim() ||
+        (modo === "humano"
+          ? `Olá, ${nome}! Sou da equipe Casa Nova Imóveis. Como posso ajudar você hoje? 🏡✨`
+          : `Olá, ${nome}! 🏡✨ Eu sou o Casito da Casa Nova Imóveis. Como posso ajudar você a realizar seu sonho imobiliário hoje? 💙`);
 
       const primeiraMsg: MensagemWhatsAppOficial = {
         id: `m-${Date.now()}-1`,
-        remetente: "casito",
-        nomeRemetente: "Casito (IA Casa Nova)",
-        texto:
-          body.mensagemInicial ||
-          `Olá, ${nome}! 🏡✨ Eu sou o Casito da Casa Nova Imóveis. Como posso ajudar você a realizar seu sonho imobiliário hoje? 💙`,
+        remetente: modo === "humano" ? "corretor" : "casito",
+        nomeRemetente: modo === "humano" ? "Rodrigo Gonçalves (CRECI J 6949)" : "Casito (IA Casa Nova)",
+        texto: textoInicial,
         horario: horaAtual,
         dataHoraIso: new Date().toISOString(),
         statusEntrega: "entregue",
@@ -3486,24 +3510,88 @@ export async function registrarPortal(
         stickerNome: "Lar Doce Lar",
       };
 
-      const novaConv: ConversaWhatsAppOficial = {
-        id,
-        telefone: tel,
-        clienteNome: nome,
-        clienteAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop&crop=face",
-        imovelInteresse: body.imovelCodigo || "AP2670",
-        imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
-        ultimaMensagem: primeiraMsg.texto,
-        horarioUltimaMensagem: horaAtual,
-        naoLidas: 0,
-        modoAtendimento: "ia_casito",
-        corretorResponsavel: "Marcos Vinícius (CRECI 12.450)",
-        protocolo: `WPP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-        mensagens: [primeiraMsg],
-      };
+      const convId = `waha-${destChatId.replace(/[^a-zA-Z0-9]/g, "_")}`;
+      let conv = STORE_CONVERSAS_WHATSAPP.get(convId);
+      if (!conv) {
+        for (const item of STORE_CONVERSAS_WHATSAPP.values()) {
+          if (item.chatId === destChatId || item.telefone.replace(/\D/g, "") === telLimpo) {
+            conv = item;
+            break;
+          }
+        }
+      }
 
-      STORE_CONVERSAS_WHATSAPP.set(id, novaConv);
-      return { ok: true, conversa: novaConv, mensagem: "Atendimento WhatsApp iniciado com sucesso!" };
+      if (conv) {
+        conv.empresa = empresaAlvo;
+        conv.clienteNome = nome;
+        conv.telefone = telFormatado;
+        conv.chatId = destChatId;
+        conv.modoAtendimento = modo;
+        conv.ultimaMensagem = primeiraMsg.texto;
+        conv.horarioUltimaMensagem = horaAtual;
+        conv.naoLidas = 0;
+        conv.mensagens = [...(conv.mensagens || []), primeiraMsg];
+      } else {
+        conv = {
+          id: convId,
+          chatId: destChatId,
+          empresa: empresaAlvo,
+          telefone: telFormatado,
+          clienteNome: nome,
+          clienteAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop&crop=face",
+          imovelInteresse: body.imovelCodigo || "AP2670",
+          imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
+          ultimaMensagem: primeiraMsg.texto,
+          horarioUltimaMensagem: horaAtual,
+          naoLidas: 0,
+          modoAtendimento: modo,
+          corretorResponsavel: modo === "humano" ? "Rodrigo Gonçalves (CRECI J 6949)" : "Casito (IA Casa Nova)",
+          protocolo: `WPP-2026-${telLimpo.slice(-4)}`,
+          mensagens: [primeiraMsg],
+        };
+        STORE_CONVERSAS_WHATSAPP.set(convId, conv);
+      }
+
+      // Despacha no WhatsApp real do cliente via WAHA
+      let wamidReal = "";
+      let erroWaha = "";
+      try {
+        const resEnvio = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+          body: JSON.stringify({
+            session: WAHA_SESSAO_GCP,
+            chatId: destChatId,
+            text: primeiraMsg.texto,
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (resEnvio.ok) {
+          const dados = (await resEnvio.json()) as any;
+          wamidReal = dados?.id || dados?._serialized || "";
+        } else {
+          const errText = await resEnvio.text();
+          erroWaha = `Status ${resEnvio.status}: ${errText}`;
+          console.warn("WAHA HTTP erro ao iniciar conversa:", erroWaha);
+        }
+      } catch (e: any) {
+        erroWaha = e?.message || "Erro conexao WAHA";
+        console.warn("Falha ao despachar mensagem inicial no WAHA:", e);
+      }
+
+      if (modo === "humano") {
+        iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
+      } else {
+        iaKyttoCasanova.despausarIa(conv.telefone);
+      }
+
+      return {
+        ok: true,
+        conversa: conv,
+        wamid: wamidReal,
+        avisoEnvio: erroWaha ? `Atendimento criado no painel. Notificação: ${erroWaha}` : undefined,
+        mensagem: "Atendimento WhatsApp iniciado com sucesso!",
+      };
     });
 
     const CONFIG_WAHA_PADRAO = {

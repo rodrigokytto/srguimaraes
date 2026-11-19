@@ -1177,3 +1177,71 @@ it("não fabrica dossiê ou conformidade bancária em produção", async () => {
     await app.close();
   }
 });
+
+it("iniciar nova conversa no WhatsApp oficial salva na fila e define modo de atendimento", async () => {
+  const tenant = "t_casanova";
+  const empresa = "e_casanova";
+  const app = Fastify();
+  await registrarPortal(app, {
+    portal: new ServicoPortal(new RegistrosMemoria(), false),
+    producao: false,
+    habilitado: () => true,
+    resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: "casanova" } : null),
+    sessaoEquipe: async (h) =>
+      h === "Bearer equipe"
+        ? {
+            tenantId: tenant,
+            usuarioId: "admin",
+            site: "casanova",
+            permissoes: ["portal.gerenciar"],
+            expiraEm: Date.now() + 3600000,
+          }
+        : null,
+  });
+
+  try {
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/atendimento/whatsapp/conversas/iniciar",
+      headers: {
+        "x-portal-request": "1",
+        authorization: "Bearer equipe",
+      },
+      payload: {
+        clienteNome: "Rodrigo Gonçalves",
+        telefone: "65999998888",
+        mensagemInicial: "Olá, teste de início de conversa imobiliária.",
+        empresa: "casanova",
+        modoAtendimento: "ia_casito",
+      },
+    });
+
+    expect(r.statusCode).toBe(200);
+    const dados = JSON.parse(r.payload);
+    expect(dados.ok).toBe(true);
+    expect(dados.conversa).toBeDefined();
+    expect(dados.conversa.clienteNome).toBe("Rodrigo Gonçalves");
+    expect(dados.conversa.modoAtendimento).toBe("ia_casito");
+    expect(dados.conversa.empresa).toBe("casanova");
+    expect(dados.conversa.mensagens.length).toBeGreaterThan(0);
+    expect(dados.conversa.mensagens[0].texto).toBe("Olá, teste de início de conversa imobiliária.");
+
+    // Consulta conversa na listagem geral da fila
+    const rList = await app.inject({
+      method: "GET",
+      url: "/api/gestao-portal/atendimento/whatsapp/conversas?empresa=casanova",
+      headers: {
+        "x-portal-request": "1",
+        authorization: "Bearer equipe",
+      },
+    });
+    expect(rList.statusCode).toBe(200);
+    const lista = JSON.parse(rList.payload);
+    expect(lista.ok).toBe(true);
+    const encontrada = lista.conversas.find((c: any) => c.clienteNome === "Rodrigo Gonçalves");
+    expect(encontrada).toBeDefined();
+    expect(encontrada.empresa).toBe("casanova");
+  } finally {
+    await app.close();
+  }
+});

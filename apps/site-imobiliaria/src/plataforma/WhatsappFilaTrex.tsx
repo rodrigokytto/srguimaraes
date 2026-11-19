@@ -12,6 +12,7 @@ interface ConversaApi {
   naoLidas?: number;
   horarioUltimaMensagem?: string;
   ultimaMensagem?: string;
+  empresa?: "casanova" | "construtora" | "resolve";
   mensagens?: Array<{
     id: string;
     remetente: string;
@@ -335,6 +336,9 @@ export function WhatsappFilaTrex() {
   const [buscaBaseModal, setBuscaBaseModal] = useState("");
   const [empresaDestinoModal, setEmpresaDestinoModal] = useState<"casanova" | "construtora" | "resolve">("construtora");
   const [notificacaoRoteiro, setNotificacaoRoteiro] = useState<string | null>(null);
+  const [modoNovoAtendimento, setModoNovoAtendimento] = useState<"ia_casito" | "humano">("ia_casito");
+  const [iniciandoConversa, setIniciandoConversa] = useState(false);
+  const [erroNovaConversa, setErroNovaConversa] = useState<string | null>(null);
   const [modalMinutaContrato, setModalMinutaContrato] = useState(false);
   const [modalLaudoForenseAberto, setModalLaudoForenseAberto] = useState(false);
   const [modalLaboratorioCasito, setModalLaboratorioCasito] = useState(false);
@@ -467,13 +471,15 @@ export function WhatsappFilaTrex() {
               (c.mensagens as Array<{ remetente?: string; texto?: string }>)
                 ?.filter((m) => m.remetente !== "cliente")
                 ?.slice(-1)[0]?.texto || "",
-            empresa: /resolve|vazamento|conserto|reparo|encanador|eletricista|chuveiro|ar.?condicionado|pintor/i.test(
-              c.ultimaMensagem || "",
-            )
-              ? "resolve"
-              : /construir|construtora|obra|projeto|planta|terreno \+ construcao/i.test(c.ultimaMensagem || "")
-                ? "construtora"
-                : "casanova",
+            empresa:
+              c.empresa ||
+              (/resolve|vazamento|conserto|reparo|encanador|eletricista|chuveiro|ar.?condicionado|pintor/i.test(
+                c.ultimaMensagem || "",
+              )
+                ? "resolve"
+                : /construir|construtora|obra|projeto|planta|terreno \+ construcao/i.test(c.ultimaMensagem || "")
+                  ? "construtora"
+                  : "casanova"),
             mensagens: c.mensagens?.map((m) => ({
               id: m.id,
               remetente: m.remetente === "cliente" ? "cliente" : m.remetente === "corretor" ? "equipe" : "trex",
@@ -1201,6 +1207,18 @@ export function WhatsappFilaTrex() {
                       {item.ultimaRespostaIa}
                     </p>
                   )}
+
+                  {!item.ultimaMensagemCliente &&
+                    !item.ultimaRespostaIa &&
+                    item.mensagens &&
+                    item.mensagens.length > 0 && (
+                      <p className="wa-trex-card__msg">
+                        <b>
+                          {item.mensagens[item.mensagens.length - 1]?.remetente === "equipe" ? "Equipe:" : "Mensagem:"}
+                        </b>{" "}
+                        {item.mensagens[item.mensagens.length - 1]?.texto}
+                      </p>
+                    )}
 
                   <p className="wa-trex-card__meta">
                     Última mensagem:{" "}
@@ -2460,7 +2478,12 @@ export function WhatsappFilaTrex() {
             type="button"
             className="wa-drawer-backdrop"
             aria-label="Fechar modal"
-            onClick={() => setModalNovaConversa(false)}
+            onClick={() => {
+              if (!iniciandoConversa) {
+                setModalNovaConversa(false);
+                setErroNovaConversa(null);
+              }
+            }}
           />
           <div
             role="dialog"
@@ -2521,6 +2544,23 @@ export function WhatsappFilaTrex() {
                 <X size={18} />
               </button>
             </div>
+
+            {erroNovaConversa && (
+              <div
+                style={{
+                  padding: "10px 14px",
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  borderRadius: "8px",
+                  color: "#dc2626",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  marginBottom: "12px",
+                }}
+              >
+                ⚠️ {erroNovaConversa}
+              </div>
+            )}
 
             {/* Alternador de Modo: Clientes da Base vs Novo Contato */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "16px" }}>
@@ -2831,6 +2871,54 @@ export function WhatsappFilaTrex() {
                 <label style={{ fontSize: "12px", fontWeight: 700, color: "#374151" }} htmlFor="wa-nova-msg">
                   Mensagem Inicial no WhatsApp:
                 </label>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: "8px",
+                    marginBottom: "8px",
+                    marginTop: "4px",
+                  }}
+                >
+                  <button
+                    type="button"
+                    disabled={iniciandoConversa}
+                    onClick={() => setModoNovoAtendimento("ia_casito")}
+                    style={{
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: modoNovoAtendimento === "ia_casito" ? "2px solid #0284c7" : "1px solid #d1d5db",
+                      background: modoNovoAtendimento === "ia_casito" ? "#f0f9ff" : "#fff",
+                      color: modoNovoAtendimento === "ia_casito" ? "#0369a1" : "#4b5563",
+                      fontWeight: modoNovoAtendimento === "ia_casito" ? 700 : 500,
+                      fontSize: "12px",
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    🤖 Casito (IA Casa Nova)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={iniciandoConversa}
+                    onClick={() => setModoNovoAtendimento("humano")}
+                    style={{
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: modoNovoAtendimento === "humano" ? "2px solid #0284c7" : "1px solid #d1d5db",
+                      background: modoNovoAtendimento === "humano" ? "#f0f9ff" : "#fff",
+                      color: modoNovoAtendimento === "humano" ? "#0369a1" : "#4b5563",
+                      fontWeight: modoNovoAtendimento === "humano" ? 700 : 500,
+                      fontSize: "12px",
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    👤 Corretor / Staff
+                  </button>
+                </div>
+
                 <textarea
                   id="wa-nova-msg"
                   value={novoContatoMensagem}
@@ -2897,40 +2985,84 @@ export function WhatsappFilaTrex() {
                     type="button"
                     className="c360-btn primary wa-btn-nova"
                     style={{ background: "#16a34a", borderColor: "#16a34a", padding: "10px 18px", fontWeight: 800 }}
-                    onClick={() => {
-                      if (novoContatoNome && novoContatoTelefone) {
-                        const tel = novoContatoTelefone.replace(/\D/g, "");
-                        const novaSessao: ItemFilaTrex = {
-                          id: `sess-manual-${Date.now()}`,
-                          nome: novoContatoNome,
-                          telefone: tel,
-                          telefoneExibicao: tel ? `+55 (${tel.slice(2, 4)}) ${tel.slice(4)}` : novoContatoTelefone,
-                          status: "humano",
-                          assigned: true,
-                          isMine: true,
-                          precisaAtendente: false,
-                          handoffLabel: "novo atendimento",
+                    disabled={iniciandoConversa}
+                    onClick={async () => {
+                      const telLimpo = novoContatoTelefone.replace(/\D/g, "");
+                      if (!novoContatoNome.trim() || !telLimpo || telLimpo.length < 10) {
+                        setErroNovaConversa(
+                          "Por favor, preencha o Nome e um WhatsApp com DDD válido (ao menos 10 dígitos).",
+                        );
+                        return;
+                      }
+                      setIniciandoConversa(true);
+                      setErroNovaConversa(null);
+                      try {
+                        const token = lerTokenPainel();
+                        const authHeaders: Record<string, string> = {
+                          "Content-Type": "application/json",
+                          "x-portal-request": "1",
+                        };
+                        if (token) {
+                          authHeaders.authorization = `Bearer ${token}`;
+                        }
+                        const res = await fetch("/api/gestao-portal/atendimento/whatsapp/conversas/iniciar", {
+                          method: "POST",
+                          headers: authHeaders,
+                          body: JSON.stringify({
+                            clienteNome: novoContatoNome.trim(),
+                            telefone: telLimpo,
+                            mensagemInicial: novoContatoMensagem.trim() || undefined,
+                            empresa: empresaDestinoModal || empresaSelecionada,
+                            modoAtendimento: modoNovoAtendimento,
+                          }),
+                        });
+                        const json = await res.json().catch(() => null);
+                        if (!res.ok || !json?.ok || !json?.conversa) {
+                          setErroNovaConversa(json?.erro || json?.mensagem || "Falha ao iniciar conversa no WhatsApp.");
+                          return;
+                        }
+
+                        const convRetorno = json.conversa;
+                        const novoItem: ItemFilaTrex = {
+                          id: convRetorno.id,
+                          nome: convRetorno.clienteNome || novoContatoNome.trim() || "Cliente Casa Nova",
+                          telefone: convRetorno.telefone || telLimpo,
+                          telefoneExibicao:
+                            convRetorno.telefone || `+55 (${telLimpo.slice(0, 2)}) ${telLimpo.slice(2)}`,
+                          status: convRetorno.modoAtendimento === "humano" ? "humano" : "ia",
+                          assigned: convRetorno.modoAtendimento === "humano",
+                          isMine: convRetorno.modoAtendimento === "humano",
+                          precisaAtendente: convRetorno.modoAtendimento === "humano",
+                          handoffLabel:
+                            convRetorno.modoAtendimento === "humano" ? "atendente assumiu" : "em conversa com casito",
+                          handoffRequestedAt: convRetorno.horarioUltimaMensagem,
                           ultimaInteracaoEm: new Date().toISOString(),
                           ultimaMensagemCliente: "",
-                          ultimaRespostaIa: novoContatoMensagem,
-                          empresa: empresaDestinoModal,
-                          mensagens: novoContatoMensagem
-                            ? [
-                                {
-                                  id: `m-${Date.now()}`,
-                                  remetente: "equipe",
-                                  texto: novoContatoMensagem,
-                                  horario: new Date().toLocaleTimeString("pt-BR", {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  }),
-                                },
-                              ]
-                            : [],
+                          ultimaRespostaIa: convRetorno.ultimaMensagem || novoContatoMensagem,
+                          empresa: convRetorno.empresa || empresaDestinoModal || empresaSelecionada,
+                          mensagens: (convRetorno.mensagens || []).map((m: any) => ({
+                            id: m.id,
+                            remetente:
+                              m.remetente === "cliente" ? "cliente" : m.remetente === "corretor" ? "equipe" : "trex",
+                            texto: m.texto,
+                            horario: m.horario,
+                          })),
                         };
+
                         setEmpresaSelecionada(empresaDestinoModal);
-                        setItens((ant) => [novaSessao, ...ant]);
-                        setConversaAbertaId(novaSessao.id);
+                        setItens((ant) => [novoItem, ...ant.filter((i) => i.id !== novoItem.id)]);
+
+                        if (filtroStatus === "encerrado") {
+                          setFiltroStatus("em_andamento");
+                        }
+                        if (novoItem.status === "ia" && subFiltro === "equipe") {
+                          setSubFiltro("ia");
+                        } else if (novoItem.status === "humano" && subFiltro === "ia") {
+                          setSubFiltro("equipe");
+                        }
+
+                        setConversaAbertaId(novoItem.id);
+                        setAbaDrawer("chat");
                         if (novoContatoMensagem) {
                           setTextoResposta(novoContatoMensagem);
                         }
@@ -2938,12 +3070,23 @@ export function WhatsappFilaTrex() {
                         setNovoContatoNome("");
                         setNovoContatoTelefone("");
                         setNovoContatoMensagem("");
-                      } else {
-                        alert("Por favor, preencha o Nome e o WhatsApp do contato.");
+                        setErroNovaConversa(null);
+                        tocarSomAlerta();
+                        carregarFila();
+                      } catch (e: any) {
+                        setErroNovaConversa(e?.message || "Erro de conexão ao iniciar conversa.");
+                      } finally {
+                        setIniciandoConversa(false);
                       }
                     }}
                   >
-                    <Send size={15} /> Iniciar Conversa na Fila
+                    {iniciandoConversa ? (
+                      <>Iniciando...</>
+                    ) : (
+                      <>
+                        <Send size={15} /> Iniciar Conversa na Fila
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
