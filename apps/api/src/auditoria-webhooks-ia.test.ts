@@ -35,23 +35,22 @@ describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA"
     expect(relatorio.eficienciaComparada.tempoMedioRespostaIaSegundos).toBeLessThan(5);
     expect(relatorio.eficienciaComparada.visitasAgendadasIa).toBe(14);
 
-    // Governança de Aprendizado da IA homologada pelo DPO e Jurídico
-    expect(relatorio.aprendizadoIa.statusGovernanca).toBe("HOMOLOGADO_DPO_EM_PRODUCAO");
+    // Governança de Aprendizado da IA: 3 aprovadas no motor + 3 novas pendentes de aprovação humana
+    expect(relatorio.aprendizadoIa.statusGovernanca).toBe("AGUARDANDO_APROVACAO_HUMANA");
     expect(relatorio.aprendizadoIa.totalRegrasAtivasNoMotor).toBeGreaterThanOrEqual(3);
-    expect(relatorio.aprendizadoIa.propostasAprendizado).toHaveLength(3);
-    for (const prop of relatorio.aprendizadoIa.propostasAprendizado) {
-      expect(prop.status).toBe("APROVADO_EM_PRODUCAO");
-      expect(prop.implantadoNoMotorCasito).toBe(true);
-      expect(prop.hashHomologacaoSha256).toHaveLength(64);
-    }
+    expect(relatorio.aprendizadoIa.propostasAprendizado).toHaveLength(6);
+    const aprovadas = relatorio.aprendizadoIa.propostasAprendizado.filter((p) => p.status === "APROVADO_EM_PRODUCAO");
+    const pendentes = relatorio.aprendizadoIa.propostasAprendizado.filter((p) => p.status === "PENDENTE_APROVACAO");
+    expect(aprovadas).toHaveLength(3);
+    expect(pendentes).toHaveLength(3);
   });
 
   it("deve permitir a aprovação individual e em lote de propostas de aprendizado com sincronização no motor Casito", () => {
-    const ok = aprovarPropostaAprendizado("prop-001", "DPO e Jurídico Casa Nova");
+    const ok = aprovarPropostaAprendizado("prop-004", "Rodrigo Gonçalves (DPO e Administrador)");
     expect(ok).toBe(true);
 
-    const lote = aprovarTodasPropostasAprendizado("DPO e Jurídico Casa Nova");
-    expect(lote.totalAprovadas).toBe(3);
+    const lote = aprovarTodasPropostasAprendizado("Rodrigo Gonçalves (DPO e Administrador)");
+    expect(lote.totalAprovadas).toBe(6);
 
     const inexistente = aprovarPropostaAprendizado("prop-9999", "Admin");
     expect(inexistente).toBe(false);

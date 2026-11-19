@@ -157,6 +157,63 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
     hashHomologacaoSha256: "b0daef458211477b3fd80bd7e0fe33d1711ca0f8e232258744b4b405d3202887",
     implantadoNoMotorCasito: true,
   },
+  {
+    id: "prop-004",
+    categoria: "SERVICOS_RESOLVE",
+    demandaIdentificada:
+      "Clientes com agendamento ativo na Loja Resolve pública solicitando rastreamento telemétrico e deslocamento de viaturas em tempo real",
+    frequenciaOcorrencia24h: 9,
+    sugestaoRespostaAprimorada:
+      "Status em tempo real da sua Ordem de Serviço na Resolve Casa Nova: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://casanova.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
+    gatilhosPrincipais: ["rastreio", "rastreamento", "deslocamento", "onde está o técnico", "cadê a viatura"],
+    gatilhosContexto: ["resolve", "ordem de serviço", "protocolo", "viatura", "técnico", "mapa"],
+    citacaoNormativa: {
+      documentoId: "POP-RESOLVE-OPERACIONAL-V2",
+      titulo: "Procedimento Operacional Padrão de Despacho Telemétrico Resolve Tangará (Art. 5º)",
+      versao: "v2.0-DPO",
+      pagina: 5,
+    },
+    status: "PENDENTE_APROVACAO",
+    implantadoNoMotorCasito: false,
+  },
+  {
+    id: "prop-005",
+    categoria: "FINANCEIRO_CREDITO",
+    demandaIdentificada:
+      "Produtores rurais e microempreendedores individuais (MEI) de Tangará da Serra questionando comprovação de renda na Caixa sem holerite CLT",
+    frequenciaOcorrencia24h: 8,
+    sugestaoRespostaAprimorada:
+      "Para Produtores Rurais e MEI em Tangará da Serra, a Caixa Econômica Federal aceita comprovação de renda mediante Notas Fiscais Eletrônicas de Produtor (SEFAZ-MT dos últimos 12 meses) ou Declaração Anual MEI (DASN-SIMEI) acompanhada dos extratos bancários dos últimos 6 meses, com validação técnica direta pela Mesa de Crédito Corban Casa Nova.",
+    gatilhosPrincipais: ["produtor rural", "nota de produtor", "sefaz-mt", "mei", "dasn-simei", "autônomo"],
+    gatilhosContexto: ["caixa", "financiamento", "habitacional", "renda", "comprovação", "corban"],
+    citacaoNormativa: {
+      documentoId: "MANUAL-CORBAN-CAIXA-RURAL-MEI-2026",
+      titulo: "Diretriz Técnica Corban — Comprovação de Renda para Produtor Rural e MEI Caixa Habitacional MT",
+      versao: "v3.2-DPO",
+      pagina: 14,
+    },
+    status: "PENDENTE_APROVACAO",
+    implantadoNoMotorCasito: false,
+  },
+  {
+    id: "prop-006",
+    categoria: "OBRAS_CONSTRUTORA",
+    demandaIdentificada:
+      "Compradores de imóveis na planta solicitando relatórios fotográficos de evolução de obra, boletim de concretagem NBR 7212 e cronograma físico-financeiro",
+    frequenciaOcorrencia24h: 6,
+    sugestaoRespostaAprimorada:
+      "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://casanova.kytto.com.br/plataforma/portal-cliente.",
+    gatilhosPrincipais: ["evolução da obra", "fotos da obra", "andamento da construção", "concreto nbr"],
+    gatilhosContexto: ["construtora", "obra", "construção", "crea-mt", "portal do cliente", "cronograma"],
+    citacaoNormativa: {
+      documentoId: "DIRETRIZ-ENGENHARIA-OBRAS-CASA-NOVA-2026",
+      titulo: "Diretriz Técnica de Engenharia e Transparência de Obras Residenciais Casa Nova",
+      versao: "v1.8-DPO",
+      pagina: 7,
+    },
+    status: "PENDENTE_APROVACAO",
+    implantadoNoMotorCasito: false,
+  },
 ];
 
 export function GovernancaIaConhecimentoLgpd() {
