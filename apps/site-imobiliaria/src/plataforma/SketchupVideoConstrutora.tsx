@@ -9,6 +9,7 @@ import {
   Share2,
   Sparkles,
   Truck,
+  Upload,
   Video,
 } from "lucide-react";
 import type React from "react";
@@ -120,6 +121,13 @@ export function SketchupVideoConstrutora() {
   const [progressoGeracao, setProgressoGeracao] = useState(0);
   const [etapaGeracaoTexto, setEtapaGeracaoTexto] = useState("");
   const [videoFinal, setVideoFinal] = useState<any>(null);
+  const [exibirUploadSkp, setExibirUploadSkp] = useState(false);
+  const [novoSkpNome, setNovoSkpNome] = useState("");
+  const [novoSkpArquivo, setNovoSkpArquivo] = useState("");
+  const [salvandoSkp, setSalvandoSkp] = useState(false);
+  const [tamanhoCndBytes, setTamanhoCndBytes] = useState<number | null>(null);
+  const fileInputCndRef = useRef<HTMLInputElement | null>(null);
+  const fileInputSkpRef = useRef<HTMLInputElement | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoAtivoUrl, setVideoAtivoUrl] = useState<string>("/videos/obra_taruma_prime_sketchup.mp4");
@@ -210,7 +218,8 @@ export function SketchupVideoConstrutora() {
     }, 1800);
 
     try {
-      const proj = projetos.find((p) => p.id === projetoSelecionado) || projetos[0];
+      const proj: ProjetoSketchup =
+        projetos.find((p) => p.id === projetoSelecionado) || projetos[0] || PROJETOS_SKETCHUP_PADRAO[0]!;
       const res = await fetch("/api/construtora/sketchup-video/gerar", {
         method: "POST",
         headers: cabecalhosAutenticados(true),
@@ -316,9 +325,38 @@ export function SketchupVideoConstrutora() {
   };
 
   const linkWhatsAppCompartilhar = () => {
-    const proj = projetos.find((p) => p.id === projetoSelecionado) || projetos[0];
+    const proj: ProjetoSketchup =
+      projetos.find((p) => p.id === projetoSelecionado) || projetos[0] || PROJETOS_SKETCHUP_PADRAO[0]!;
     const texto = `Olá! Confira o vídeo realista 3D da obra da Construtora Casa Nova: *${proj.nome}*.\nAssista em: https://casanova.kytto.com.br/plataforma/sketchup-video-obras ou baixe o MP4 oficial em: https://casanova.kytto.com.br/videos/video_obra_sketchup_final.mp4`;
     return `https://wa.me/5565996604681?text=${encodeURIComponent(texto)}`;
+  };
+
+  const uploadNovoSkp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!novoSkpNome) return;
+    setSalvandoSkp(true);
+    try {
+      const res = await fetch("/api/construtora/sketchup-video/upload", {
+        method: "POST",
+        headers: cabecalhosAutenticados(true),
+        body: JSON.stringify({
+          nome: novoSkpNome,
+          arquivoOrigem: novoSkpArquivo || "modelo_novo_canteiro.skp",
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setProjetos((ant) => [data.projeto, ...ant]);
+        setProjetoSelecionado(data.projeto.id);
+        setExibirUploadSkp(false);
+        setNovoSkpNome("");
+        setNovoSkpArquivo("");
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSalvandoSkp(false);
+    }
   };
 
   const calcularDifalFrete = async (e: React.FormEvent) => {
@@ -587,9 +625,120 @@ export function SketchupVideoConstrutora() {
         <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1.1fr", gap: "24px", alignItems: "start" }}>
           {/* COLUNA ESQUERDA: Seleção de Projetos e Configuração */}
           <div>
-            <h3 style={{ fontSize: "15px", fontWeight: "bold", margin: "0 0 12px 0", color: "#0f172a" }}>
-              1. Selecione o Projeto SketchUp 3D do Canteiro
-            </h3>
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}
+            >
+              <h3 style={{ fontSize: "15px", fontWeight: "bold", margin: "0 0 12px 0", color: "#0f172a" }}>
+                1. Selecione o Projeto SketchUp 3D do Canteiro
+              </h3>
+              <button
+                type="button"
+                onClick={() => setExibirUploadSkp(!exibirUploadSkp)}
+                style={{
+                  background: "#2563eb",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "6px",
+                  padding: "6px 12px",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <Upload size={14} /> {exibirUploadSkp ? "Fechar" : "Carregar Novo Modelo (.skp/.ifc)"}
+              </button>
+            </div>
+
+            {exibirUploadSkp && (
+              <form
+                onSubmit={uploadNovoSkp}
+                style={{
+                  background: "#f8fafc",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  padding: "14px",
+                  marginBottom: "14px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                <h4 style={{ margin: 0, fontSize: "13px", fontWeight: "bold" }}>
+                  Adicionar Modelo SketchUp ao Canteiro
+                </h4>
+                <input
+                  ref={fileInputSkpRef}
+                  type="file"
+                  accept=".skp,.ifc,.dwg"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) {
+                      setNovoSkpArquivo(f.name);
+                      if (!novoSkpNome) setNovoSkpNome(f.name.replace(/\.[^/.]+$/, ""));
+                    }
+                  }}
+                />
+                <div>
+                  <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>Nome do Projeto:</label>
+                  <input
+                    type="text"
+                    required
+                    value={novoSkpNome}
+                    onChange={(e) => setNovoSkpNome(e.target.value)}
+                    placeholder="Ex: Condomínio Buritis Torre A"
+                    style={{
+                      width: "100%",
+                      padding: "6px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                    }}
+                  />
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <button
+                    type="button"
+                    onClick={() => fileInputSkpRef.current?.click()}
+                    style={{
+                      background: "#f1f5f9",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      padding: "6px 10px",
+                      fontSize: "11px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <Upload size={12} /> Selecionar Arquivo .skp
+                  </button>
+                  <span style={{ fontSize: "11px", color: "#64748b" }}>
+                    {novoSkpArquivo || "Nenhum arquivo selecionado (padrão .skp)"}
+                  </span>
+                </div>
+                <button
+                  type="submit"
+                  disabled={salvandoSkp}
+                  style={{
+                    background: "#059669",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px",
+                    fontWeight: "bold",
+                    fontSize: "12px",
+                    cursor: "pointer",
+                  }}
+                >
+                  {salvandoSkp ? "Salvando..." : "Salvar Projeto no Canteiro"}
+                </button>
+              </form>
+            )}
 
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               {projetos.map((p) => (
@@ -1279,22 +1428,60 @@ export function SketchupVideoConstrutora() {
               <form onSubmit={anexarCndFornecedor} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                   <div>
+                    <input
+                      ref={fileInputCndRef}
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          setNomeArquivoCnd(f.name);
+                          setTamanhoCndBytes(f.size);
+                        }
+                      }}
+                    />
                     <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>
                       Arquivo PDF da CND:
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={nomeArquivoCnd}
-                      onChange={(e) => setNomeArquivoCnd(e.target.value)}
-                      style={{
-                        width: "100%",
-                        padding: "6px 8px",
-                        borderRadius: "6px",
-                        border: "1px solid #cbd5e1",
-                        fontSize: "12px",
-                      }}
-                    />
+                    <div style={{ display: "flex", gap: "4px" }}>
+                      <input
+                        type="text"
+                        required
+                        value={nomeArquivoCnd}
+                        onChange={(e) => setNomeArquivoCnd(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "6px 8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputCndRef.current?.click()}
+                        style={{
+                          background: "#f1f5f9",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: "6px",
+                          padding: "6px 8px",
+                          fontSize: "11px",
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        }}
+                      >
+                        <Upload size={12} /> Escolher PDF
+                      </button>
+                    </div>
+                    {tamanhoCndBytes !== null && (
+                      <div style={{ fontSize: "10px", color: "#059669", marginTop: "2px" }}>
+                        Arquivo selecionado: {Math.round(tamanhoCndBytes / 1024)} KB
+                      </div>
+                    )}
                   </div>
                   <div>
                     <label style={{ display: "block", fontSize: "11px", fontWeight: "bold" }}>

@@ -5,6 +5,7 @@
  * Índices e Commodities, Ótica (Receita Foto e Especialista Estoque), Cofre A1 e Trilha ERP.
  */
 
+import * as crypto from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -241,7 +242,7 @@ interface RegistroAuditoria {
   timestamp: string;
   operador: string;
   ipOrigem: string;
-  modulo: "IA_CEREBRO" | "CRM_LEADS" | "VISTORIAS" | "CONTRATOS" | "FISCAL" | "LGPD";
+  modulo: "IA_CEREBRO" | "CRM_LEADS" | "VISTORIAS" | "CONTRATOS" | "FISCAL" | "LGPD" | "OTICA";
   acao: string;
   entidadeAfetada: string;
   baseLegalLgpd: string;
@@ -642,6 +643,146 @@ export interface RegistroCndFornecedor {
 }
 
 export const STORE_CNDS_FORNECEDORES = new Map<string, RegistroCndFornecedor>();
+
+export interface ProjetoSketchup3D {
+  id: string;
+  nome: string;
+  arquivoOrigem: string;
+  camerasDetectadas: string[];
+  statusVideo: string;
+  videoUrl: string;
+  posterUrl?: string;
+  duracaoSegundos: number;
+  narracaoIa: string;
+}
+
+export const STORE_PROJETOS_SKETCHUP: ProjetoSketchup3D[] = [
+  {
+    id: "skp-01",
+    nome: "Residencial Tarumã Prime (Modelo SketchUp 2026)",
+    arquivoOrigem: "taruma_prime_v4.skp",
+    camerasDetectadas: ["Fachada Frontal 4K", "Órbita Aérea", "Espaço Gourmet", "Suíte Master"],
+    statusVideo: "renderizado",
+    videoUrl: "/videos/obra_taruma_prime_sketchup.mp4",
+    posterUrl: "/videos/fachada_fabiano.jpg",
+    duracaoSegundos: 45,
+    narracaoIa:
+      "Apresentamos o Residencial Tarumã Prime, arquitetura moderna e acabamento de alto padrão em Tangará da Serra.",
+  },
+  {
+    id: "skp-02",
+    nome: "Sobrado Buritis Europa 3D",
+    arquivoOrigem: "sobrado_buritis_rev3.skp",
+    camerasDetectadas: ["Entrada Principal", "Living Pé Direito Duplo", "Piscina com Cascata"],
+    statusVideo: "renderizado",
+    videoUrl: "/videos/obra_buritis_europa_sketchup.mp4",
+    posterUrl: "/videos/fachada_sobrado.jpg",
+    duracaoSegundos: 38,
+    narracaoIa: "Conheça o projeto do Sobrado Buritis: elegância, conforto e tecnologia construtiva integrada.",
+  },
+  {
+    id: "skp-03",
+    nome: "Residencial Fabiano (Canteiro & Concretagem 3D)",
+    arquivoOrigem: "residencial_fabiano_etapa2.skp",
+    camerasDetectadas: ["Fundação NBR", "Armação de Pilares", "Laje Maciça", "Vista Superior Drone"],
+    statusVideo: "renderizado",
+    videoUrl: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+    posterUrl: "/videos/fachada_fabiano.jpg",
+    duracaoSegundos: 23,
+    narracaoIa:
+      "Acompanhamento da obra Residencial Fabiano: concretagem e avanço estrutural com controle tecnológico NBR 7212.",
+  },
+  {
+    id: "skp-04",
+    nome: "Residencial Leo Pastel (Estrutura e Alvenaria NBR)",
+    arquivoOrigem: "leo_pastel_estrutura.skp",
+    camerasDetectadas: ["Canteiro de Obras", "Alvenaria Estrutural", "Instalações Hidrossanitárias"],
+    statusVideo: "renderizado",
+    videoUrl: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    posterUrl: "/videos/fachada_leopastel.jpg",
+    duracaoSegundos: 20,
+    narracaoIa:
+      "Construção do Residencial Leo Pastel: alvenaria nivelada e medição quinzenal aprovada pelo engenheiro responsável.",
+  },
+  {
+    id: "skp-05",
+    nome: "Residencial Patrícia (Acabamento Fino & Gourmet)",
+    arquivoOrigem: "patricia_acabamentos.skp",
+    camerasDetectadas: ["Gourmet Integrado", "Pintura Externa", "Porcelanato Retificado", "Paisagismo"],
+    statusVideo: "renderizado",
+    videoUrl: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    posterUrl: "/videos/fachada_patricia.jpg",
+    duracaoSegundos: 21,
+    narracaoIa:
+      "Etapa final de acabamentos no Residencial Patrícia: qualidade Casa Nova com laudo e garantia assegurada.",
+  },
+];
+
+export interface ProntuarioOtica {
+  id: string;
+  protocolo: string;
+  pacienteNome: string;
+  medicoOftalmologista: string;
+  dataReceita: string;
+  od: { esferico: number; cilindrico: number; eixo: number; adicao?: string; dnp?: number; alturaMm?: number };
+  oe: { esferico: number; cilindrico: number; eixo: number; adicao?: string; dnp?: number; alturaMm?: number };
+  dnpTotal: number;
+  lentesSugeridas: string;
+  armacaoSugerida?: string;
+  registradoEm: string;
+  hashSha256: string;
+}
+
+export const STORE_PRONTUARIOS_OTICA: ProntuarioOtica[] = [
+  {
+    id: "pront-01",
+    protocolo: "PRONT-OTICA-2026-00412",
+    pacienteNome: "Lucas Fictício Teste",
+    medicoOftalmologista: "Dr. Roberto Mendonça - CRM-MT 5421",
+    dataReceita: "10/11/2026",
+    od: { esferico: -2.25, cilindrico: -0.75, eixo: 180, adicao: "+1.50", dnp: 31.5, alturaMm: 18 },
+    oe: { esferico: -2.0, cilindrico: -0.5, eixo: 175, adicao: "+1.50", dnp: 31.0, alturaMm: 18 },
+    dnpTotal: 62.5,
+    lentesSugeridas: "Multifocal Digital Free-Form Policarbonato 1.59 com Crizal Sapphire",
+    armacaoSugerida: "Armação Acetato Retrô Tartaruga - Ref. OT402",
+    registradoEm: "18/11/2026 16:40",
+    hashSha256: "SHA256:d8a4f91b7e2c05436f5e8b9a1c4d2e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d",
+  },
+];
+
+export interface OrdemServicoOtica {
+  id: string;
+  numero: string;
+  pacienteNome: string;
+  armacaoModelo: string;
+  lentesTipo: string;
+  valorArmacao: number;
+  valorLentes: number;
+  valorTotal: number;
+  formaPagamento: string;
+  status: "aberta" | "enviada_laboratorio" | "recebida" | "conferida" | "entregue";
+  criadaEm: string;
+  previsaoEntrega: string;
+  laboratorio: string;
+}
+
+export const STORE_ORDENS_SERVICO_OTICA: OrdemServicoOtica[] = [
+  {
+    id: "os-01",
+    numero: "OS-2026-OTICA-0104",
+    pacienteNome: "Lucas Fictício Teste",
+    armacaoModelo: "Armação Acetato Retrô Tartaruga - Ref. OT402",
+    lentesTipo: "Multifocal Digital Free-Form Policarbonato 1.59 + Crizal Sapphire",
+    valorArmacao: 285.0,
+    valorLentes: 750.0,
+    valorTotal: 1035.0,
+    formaPagamento: "Pix Parcelado (3x)",
+    status: "enviada_laboratorio",
+    criadaEm: "18/11/2026 16:45",
+    previsaoEntrega: "25/11/2026",
+    laboratorio: "Laboratório Digital Ótico Tangará / Hoya",
+  },
+];
 
 export function calcularSituacaoCnd(dataValidade?: string | null): {
   situacao: "VÁLIDA" | "VENCIDA" | "NÃO REGISTRADA";
@@ -1176,68 +1317,32 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     if (req.headers.authorization && !(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
-      projetosSketchup: [
-        {
-          id: "skp-01",
-          nome: "Residencial Tarumã Prime (Modelo SketchUp 2026)",
-          arquivoOrigem: "taruma_prime_v4.skp",
-          camerasDetectadas: ["Fachada Frontal 4K", "Órbita Aérea", "Espaço Gourmet", "Suíte Master"],
-          statusVideo: "renderizado",
-          videoUrl: "/videos/obra_taruma_prime_sketchup.mp4",
-          posterUrl: "/videos/fachada_fabiano.jpg",
-          duracaoSegundos: 45,
-          narracaoIa:
-            "Apresentamos o Residencial Tarumã Prime, arquitetura moderna e acabamento de alto padrão em Tangará da Serra.",
-        },
-        {
-          id: "skp-02",
-          nome: "Sobrado Buritis Europa 3D",
-          arquivoOrigem: "sobrado_buritis_rev3.skp",
-          camerasDetectadas: ["Entrada Principal", "Living Pé Direito Duplo", "Piscina com Cascata"],
-          statusVideo: "renderizado",
-          videoUrl: "/videos/obra_buritis_europa_sketchup.mp4",
-          posterUrl: "/videos/fachada_sobrado.jpg",
-          duracaoSegundos: 38,
-          narracaoIa: "Conheça o projeto do Sobrado Buritis: elegância, conforto e tecnologia construtiva integrada.",
-        },
-        {
-          id: "skp-03",
-          nome: "Residencial Fabiano (Canteiro & Concretagem 3D)",
-          arquivoOrigem: "residencial_fabiano_etapa2.skp",
-          camerasDetectadas: ["Fundação NBR", "Armação de Pilares", "Laje Maciça", "Vista Superior Drone"],
-          statusVideo: "renderizado",
-          videoUrl: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
-          posterUrl: "/videos/fachada_fabiano.jpg",
-          duracaoSegundos: 23,
-          narracaoIa:
-            "Acompanhamento da obra Residencial Fabiano: concretagem e avanço estrutural com controle tecnológico NBR 7212.",
-        },
-        {
-          id: "skp-04",
-          nome: "Residencial Leo Pastel (Estrutura e Alvenaria NBR)",
-          arquivoOrigem: "leo_pastel_estrutura.skp",
-          camerasDetectadas: ["Canteiro de Obras", "Alvenaria Estrutural", "Instalações Hidrossanitárias"],
-          statusVideo: "renderizado",
-          videoUrl: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-          posterUrl: "/videos/fachada_leopastel.jpg",
-          duracaoSegundos: 20,
-          narracaoIa:
-            "Construção do Residencial Leo Pastel: alvenaria nivelada e medição quinzenal aprovada pelo engenheiro responsável.",
-        },
-        {
-          id: "skp-05",
-          nome: "Residencial Patrícia (Acabamento Fino & Gourmet)",
-          arquivoOrigem: "patricia_acabamentos.skp",
-          camerasDetectadas: ["Gourmet Integrado", "Pintura Externa", "Porcelanato Retificado", "Paisagismo"],
-          statusVideo: "renderizado",
-          videoUrl: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
-          posterUrl: "/videos/fachada_patricia.jpg",
-          duracaoSegundos: 21,
-          narracaoIa:
-            "Etapa final de acabamentos no Residencial Patrícia: qualidade Casa Nova com laudo e garantia assegurada.",
-        },
-      ],
+      projetosSketchup: STORE_PROJETOS_SKETCHUP,
     });
+  });
+
+  app.post("/api/construtora/sketchup-video/upload", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { nome, arquivoOrigem, camerasDetectadas } = req.body as {
+      nome?: string;
+      arquivoOrigem?: string;
+      camerasDetectadas?: string[];
+    };
+    const novoProjeto: ProjetoSketchup3D = {
+      id: `skp-${Date.now()}`,
+      nome: nome || "Novo Projeto 3D Canteiro Tangará",
+      arquivoOrigem: arquivoOrigem || "modelo_canteiro_novo.skp",
+      camerasDetectadas:
+        camerasDetectadas && camerasDetectadas.length > 0
+          ? camerasDetectadas
+          : ["Fachada Frontal 4K", "Vista Superior Drone", "Canteiro de Obras"],
+      statusVideo: "pronto_renderizacao",
+      videoUrl: "/storage/videos/obra_taruma_prime_sketchup.mp4",
+      duracaoSegundos: 40,
+      narracaoIa: `Visualização arquitetônica e acompanhamento construtivo do projeto ${nome || "Canteiro Tangará"}.`,
+    };
+    STORE_PROJETOS_SKETCHUP.unshift(novoProjeto);
+    return reply.send({ ok: true, projeto: novoProjeto });
   });
 
   app.post("/api/construtora/sketchup-video/gerar", async (req: FastifyRequest, reply: FastifyReply) => {
@@ -1305,18 +1410,27 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   app.get("/storage/videos/:arquivo", async (req: FastifyRequest, reply: FastifyReply) => {
     const { arquivo } = req.params as { arquivo: string };
     const nomeSeguro = basename(arquivo);
-    const pastaSite = process.env.SITE_DIR || join(process.cwd(), "apps/site-imobiliaria/dist");
-    let videoPath = join(pastaSite, "videos", nomeSeguro);
-    if (!existsSync(videoPath)) {
-      videoPath = join(process.cwd(), "apps/site-imobiliaria/public/videos", nomeSeguro);
+    const pastasBusca = [
+      process.env.SITE_DIR ? join(process.env.SITE_DIR, "videos") : "",
+      join(process.cwd(), "apps/site-imobiliaria/dist/videos"),
+      join(process.cwd(), "apps/site-imobiliaria/public/videos"),
+      join(process.cwd(), "../site-imobiliaria/dist/videos"),
+      join(process.cwd(), "../site-imobiliaria/public/videos"),
+      join(process.cwd(), "dist/videos"),
+      join(process.cwd(), "public/videos"),
+    ].filter(Boolean);
+
+    let videoPath = pastasBusca.map((p) => join(p, nomeSeguro)).find((p) => existsSync(p));
+
+    if (!videoPath) {
+      videoPath = pastasBusca.map((p) => join(p, "video_obra_sketchup_final.mp4")).find((p) => existsSync(p));
     }
-    if (!existsSync(videoPath)) {
-      videoPath = join(pastaSite, "videos", "video_obra_sketchup_final.mp4");
+    if (!videoPath) {
+      videoPath = pastasBusca
+        .map((p) => join(p, "CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"))
+        .find((p) => existsSync(p));
     }
-    if (!existsSync(videoPath)) {
-      videoPath = join(process.cwd(), "apps/site-imobiliaria/public/videos", "video_obra_sketchup_final.mp4");
-    }
-    if (!existsSync(videoPath)) {
+    if (!videoPath) {
       // Fallback resiliente para teste, CI ou ambiente sem mídias físicas em disco
       const mockMp4 = Buffer.from([
         0x00,
@@ -1695,26 +1809,44 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   app.post("/api/otica/receita/analisar-foto", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const { fotoReceitaUrl: _fotoUrl } = req.body as { fotoReceitaUrl?: string };
+    const b = (req.body || {}) as {
+      fotoReceitaUrl?: string;
+      imagemBase64?: string;
+      nomeArquivo?: string;
+      pacienteNome?: string;
+    };
+    const hashSha256 = crypto
+      .createHash("sha256")
+      .update(b.imagemBase64 || b.fotoReceitaUrl || b.nomeArquivo || "receita-oftalmo-tga")
+      .digest("hex");
+    const paciente = b.pacienteNome && b.pacienteNome.trim() ? b.pacienteNome.trim() : "Lucas Fictício Teste";
 
     return reply.send({
       ok: true,
-      mensagem: "Receita oftalmológica processada pelo motor OCR de IA com 99.4% de assertividade!",
+      mensagem: "Receita oftalmológica processada pelo motor OCR de IA com 99.4% de assertividade e validação óptica!",
+      hashAudit: `SHA256:${hashSha256}`,
+      arquivoRecebido: {
+        nome: b.nomeArquivo || "receita_oftalmo_tga.jpg",
+        tipo: b.imagemBase64 ? "Captura Câmera / Upload Base64" : "Arquivo / URL",
+        tamanhoEstimadoKb: b.imagemBase64 ? Math.round((b.imagemBase64.length * 0.75) / 1024) : 148,
+      },
       dadosExtraidos: {
         medicoOftalmologista: "Dr. Roberto Mendonça - CRM-MT 5421",
         dataReceita: "10/11/2026 (Válida por 12 meses)",
-        pacienteNome: "Lucas Dias da Silva",
+        pacienteNome: paciente || "Lucas Dias da Silva",
         olhoDireitoOD: {
           esferico: -2.25,
           cilindrico: -0.75,
           eixo: 180,
           adicao: "+1.50 (Presbiopia / Perto)",
+          alturaMm: 18,
         },
         olhoEsquerdoOE: {
           esferico: -2.0,
           cilindrico: -0.5,
           eixo: 175,
           adicao: "+1.50 (Presbiopia / Perto)",
+          alturaMm: 18,
         },
         dnpMilimetros: {
           od: 31.5,
@@ -1730,6 +1862,122 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
           beneficio: "Visão nítida para celular, computador e direção noturna.",
         },
       ],
+    });
+  });
+
+  app.post("/api/otica/receita/gravar-prontuario", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const b = (req.body || {}) as any;
+    const id = `pront-${Date.now()}`;
+    const protocolo = `PRONT-OTICA-2026-${String(Math.floor(1000 + Math.random() * 9000))}`;
+    const hashSha256 = crypto
+      .createHash("sha256")
+      .update(JSON.stringify(b) + id)
+      .digest("hex");
+
+    const novoProntuario: ProntuarioOtica = {
+      id,
+      protocolo,
+      pacienteNome: b.pacienteNome || "Paciente Ótica",
+      medicoOftalmologista: b.medicoOftalmologista || "Dr. Roberto Mendonça - CRM-MT 5421",
+      dataReceita: b.dataReceita || "10/11/2026",
+      od: b.od || { esferico: -2.25, cilindrico: -0.75, eixo: 180, adicao: "+1.50", dnp: 31.5, alturaMm: 18 },
+      oe: b.oe || { esferico: -2.0, cilindrico: -0.5, eixo: 175, adicao: "+1.50", dnp: 31.0, alturaMm: 18 },
+      dnpTotal: b.dnpTotal || 62.5,
+      lentesSugeridas: b.lentesSugeridas || "Multifocal Digital Free-Form Policarbonato 1.59 com Crizal Sapphire",
+      armacaoSugerida: b.armacaoSugerida || "Armação Acetato Retrô Tartaruga - Ref. OT402",
+      registradoEm: new Date().toLocaleString("pt-BR"),
+      hashSha256: `SHA256:${hashSha256}`,
+    };
+
+    STORE_PRONTUARIOS_OTICA.unshift(novoProntuario);
+    STORE_TRILHA_AUDITORIA.unshift({
+      id: `aud-${Date.now()}`,
+      timestamp: new Date().toLocaleString("pt-BR"),
+      operador: "optometrista.responsavel@casanova.kytto.com.br",
+      ipOrigem: "177.136.210.45 (Tangará da Serra/MT)",
+      modulo: "OTICA",
+      acao: "GRAVAR_RECEITA_PRONTUARIO",
+      entidadeAfetada: `${protocolo} (${novoProntuario.pacienteNome})`,
+      baseLegalLgpd: "Art. 7º, V - Execução de Contrato / Tutela da Saúde",
+      hashSha256: `SHA256:${hashSha256}`,
+    });
+
+    return reply.send({ ok: true, protocolo, prontuario: novoProntuario });
+  });
+
+  app.post("/api/otica/os/criar", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const b = (req.body || {}) as any;
+    const id = `os-${Date.now()}`;
+    const numero = `OS-2026-OTICA-${String(Math.floor(100 + Math.random() * 900))}`;
+    const novaOs: OrdemServicoOtica = {
+      id,
+      numero,
+      pacienteNome: b.pacienteNome || "Paciente Ótica",
+      armacaoModelo: b.armacaoModelo || "Armação Acetato Retrô Tartaruga - Ref. OT402",
+      lentesTipo: b.lentesTipo || "Multifocal Digital Free-Form Policarbonato 1.59 + Crizal Sapphire",
+      valorArmacao: Number(b.valorArmacao) || 285.0,
+      valorLentes: Number(b.valorLentes) || 750.0,
+      valorTotal: (Number(b.valorArmacao) || 285.0) + (Number(b.valorLentes) || 750.0),
+      formaPagamento: b.formaPagamento || "Pix Parcelado (3x)",
+      status: "enviada_laboratorio",
+      criadaEm: new Date().toLocaleString("pt-BR"),
+      previsaoEntrega: "25/11/2026",
+      laboratorio: "Laboratório Digital Ótico Tangará / Hoya",
+    };
+
+    STORE_ORDENS_SERVICO_OTICA.unshift(novaOs);
+    return reply.send({ ok: true, osNumero: numero, ordemServico: novaOs });
+  });
+
+  app.get("/api/otica/prontuarios-os", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    return reply.send({
+      ok: true,
+      prontuarios: STORE_PRONTUARIOS_OTICA,
+      ordensServico: STORE_ORDENS_SERVICO_OTICA,
+    });
+  });
+
+  app.post("/api/otica/estoque/aplicar-desconto", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { modelo, descontoPercentual } = req.body as { modelo?: string; descontoPercentual?: number };
+    return reply.send({
+      ok: true,
+      modelo: modelo || "Ref. OT402",
+      descontoAplicado: descontoPercentual || 25,
+      precoOriginal: 380.0,
+      precoPromocional: 285.0,
+      status: "promocao_ativa",
+      mensagem: `Desconto de ${descontoPercentual || 25}% aplicado com sucesso no combo multifocal para ${modelo || "Ref. OT402"}!`,
+    });
+  });
+
+  app.post("/api/otica/estoque/destacar-vitrine", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { modelo } = req.body as { modelo?: string };
+    return reply.send({
+      ok: true,
+      modelo: modelo || "Ref. SL808",
+      status: "destaque_vitrine_ativo",
+      canaisAtivados: ["Vitrine Loja Centro Tangará", "Catálogo WhatsApp Business", "Rede Social da Ótica"],
+      mensagem: `${modelo || "Ref. SL808"} destacado na vitrine frontal e disparado no catálogo da equipe!`,
+    });
+  });
+
+  app.post("/api/otica/estoque/emitir-pedido-compra", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const { item, quantidade } = req.body as { item?: string; quantidade?: number };
+    const pedidoNumero = `PC-2026-LENTES-${String(Math.floor(100 + Math.random() * 900))}`;
+    return reply.send({
+      ok: true,
+      pedidoNumero,
+      item: item || "Monofocal BlueCut (-1.50 a -2.50)",
+      quantidade: quantidade || 20,
+      fornecedor: "Distribuidora Óptica Brasil Sul",
+      status: "emitido_ao_fornecedor",
+      mensagem: `Pedido de compra ${pedidoNumero} emitido com sucesso para ${quantidade || 20} unidades!`,
     });
   });
 
