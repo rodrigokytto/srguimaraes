@@ -771,6 +771,7 @@ await registrarRotasPendenciasImobiliaria(app, {
       criadoEm: agora,
       atualizadoEm: agora,
     });
+    return { id: idLeadUuid, protocolo };
   },
   ferramentasMcp: [
     {

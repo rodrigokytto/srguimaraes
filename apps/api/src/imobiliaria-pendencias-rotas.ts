@@ -842,7 +842,7 @@ export interface DependenciasPendenciasImobiliaria {
     lead: LeadRoleta,
     mensagem?: string,
     email?: string,
-  ) => Promise<{ id: string; protocolo: string } | undefined | undefined>;
+  ) => Promise<{ id: string; protocolo: string } | undefined | void>;
   ferramentasMcp?: {
     nome: string;
     descricao: string;
