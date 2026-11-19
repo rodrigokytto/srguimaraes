@@ -1,368 +1,357 @@
-import { CalendarClock, CheckCircle2, DollarSign, Download, Send } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { lerTokenPainel } from "../lib/api";
+import { baixar, chamar, dataBr, moeda } from "./operacao/api";
+import "./operacao/operacao.css";
+
+/**
+ * Locação: régua de cobrança e DIMOB a partir dos contratos, cobranças e baixas do Portal. A régua registra a
+ * ação com o texto pronto; o envio ao cliente sai pelo atendimento (Canais), que confere consentimento e o
+ * limite de contato do grupo. A DIMOB só é gerada quando não há pendência.
+ */
 
 interface ContratoRegua {
   id: string;
   contratoCodigo: string;
-  imovelCodigo: string;
+  imovelCodigo: string | null;
   locatarioNome: string;
-  locatarioCpf: string;
-  locatarioTelefone: string;
-  locadorNome: string;
-  locadorCpf: string;
-  locadorChavePix: string;
-  valorAluguel: number;
-  taxaAdmPct: number;
-  valorTaxaAdm: number;
-  valorRepasseLiquido: number;
-  diaVencimento: number;
-  diasAtrasoOuAntecedencia: number;
+  valorAluguel: number | null;
+  vencimento: string | null;
+  diasAtrasoOuAntecedencia: number | null;
   estagioRegua: string;
   statusCobranca: string;
   statusRepasseProprietario: string;
-  comprovanteRepassePixNsu?: string;
+  ultimasAcoes: { id: string; estagio: string; texto: string; em: string }[];
 }
+interface Pendencia {
+  contrato: string;
+  contratoId?: string;
+  campo: string;
+  problema: string;
+}
+
+const classeEstagio = (e: string) => (e === "Em dia" ? "bom" : e.startsWith("D-") ? "alerta" : "ruim");
 
 export function LocacaoReguaDimobPage() {
   const [contratos, setContratos] = useState<ContratoRegua[]>([]);
-  const [_carregando, setCarregando] = useState(true);
-  const [mensagem, setMensagem] = useState("");
-  const [processandoAcao, setProcessandoAcao] = useState(false);
+  const [carregado, setCarregado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [ano, setAno] = useState(new Date().getFullYear() - 1);
+  const [previa, setPrevia] = useState<{ contratos: number; pendencias: Pendencia[]; pronto: boolean } | null>(null);
+  const [declarante, setDeclarante] = useState({
+    cnpj: "",
+    nomeEmpresarial: "",
+    cpfResponsavel: "",
+    endereco: "",
+    uf: "MT",
+    codigoMunicipioRfb: "",
+  });
+  const [complemento, setComplemento] = useState<{ contratoId: string; dados: Record<string, string> } | null>(null);
 
-  const carregarContratos = useCallback(async () => {
-    try {
-      const res = await fetch("/api/locacao/regua-dimob/contratos", {
-        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-      });
-      const data = await res.json();
-      if (data.ok && data.contratos) {
-        setContratos(data.contratos);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setCarregando(false);
-    }
+  const carregar = useCallback(async () => {
+    const r = await chamar<{ contratos: ContratoRegua[] }>("/api/locacao/regua-dimob/contratos");
+    setCarregado(true);
+    if (!r.ok) return setErro(r.erro);
+    setContratos(r.dados.contratos);
   }, []);
-
   useEffect(() => {
-    carregarContratos();
-  }, [carregarContratos]);
+    void carregar();
+  }, [carregar]);
 
-  const dispararAcaoRegua = async (contratoId: string, acao: string) => {
-    setProcessandoAcao(true);
-    try {
-      const res = await fetch("/api/locacao/regua-dimob/disparar-acao", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
-        },
-        body: JSON.stringify({ contratoId, acao }),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        setMensagem(data.mensagem);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setProcessandoAcao(false);
-    }
+  const verPrevia = async () => {
+    const r = await chamar<{ contratos: number; pendencias: Pendencia[]; pronto: boolean }>(
+      `/api/locacao/regua-dimob/dimob-previa?ano=${ano}`,
+    );
+    if (!r.ok) return setErro(r.erro);
+    setErro(null);
+    setPrevia(r.dados);
   };
 
-  const repassarProprietario = async (contratoId: string) => {
-    setProcessandoAcao(true);
-    try {
-      const res = await fetch("/api/locacao/regua-dimob/repassar-proprietario", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
-        },
-        body: JSON.stringify({ contratoId }),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        setMensagem(data.mensagem);
-        setContratos((prev) => prev.map((c) => (c.id === contratoId ? data.contrato : c)));
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setProcessandoAcao(false);
+  const resultado = async (p: Promise<{ ok: boolean; erro?: string }>, msg: string) => {
+    const r = await p;
+    if (!r.ok) {
+      setErro(r.erro ?? "Falha.");
+      setAviso(null);
+      return false;
     }
-  };
-
-  const baixarDimobTxt = () => {
-    window.open(`/api/locacao/regua-dimob/dimob-txt?token=${encodeURIComponent(lerTokenPainel() || "")}`, "_blank");
+    setErro(null);
+    setAviso(msg);
+    return true;
   };
 
   return (
-    <div style={{ padding: "24px", maxWidth: "1280px", margin: "0 auto", fontFamily: "sans-serif" }}>
-      {/* Cabeçalho */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+    <div className="op-pagina">
+      <div className="op-topo">
         <div>
-          <h1
-            style={{
-              fontSize: "24px",
-              fontWeight: "bold",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              margin: 0,
-              color: "#0f172a",
+          <h1>Locação: régua de cobrança e DIMOB</h1>
+          <p>Lê os contratos, cobranças e baixas do Portal. Contratos e repasses são cadastrados e conciliados lá.</p>
+        </div>
+      </div>
+      {erro && <div className="op-aviso erro">{erro}</div>}
+      {aviso && !erro && <div className="op-aviso ok">{aviso}</div>}
+
+      <section className="op-cartao">
+        <h2>Régua de cobrança</h2>
+        {!carregado ? (
+          <div className="op-vazio">Carregando…</div>
+        ) : contratos.length === 0 ? (
+          <div className="op-vazio">Nenhum contrato de locação publicado no Portal.</div>
+        ) : (
+          <div className="op-tabela-rolagem">
+            <table className="op-tabela">
+              <thead>
+                <tr>
+                  <th>Contrato</th>
+                  <th>Locatário</th>
+                  <th className="op-num">Aluguel em aberto</th>
+                  <th>Vencimento</th>
+                  <th>Estágio</th>
+                  <th>Repasse</th>
+                  <th>Ações registradas</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {contratos.map((c) => (
+                  <tr key={c.id}>
+                    <td>
+                      {c.contratoCodigo}
+                      {c.imovelCodigo && <div className="op-vazio">{c.imovelCodigo}</div>}
+                    </td>
+                    <td>{c.locatarioNome}</td>
+                    <td className="op-num">{moeda(c.valorAluguel)}</td>
+                    <td>
+                      {dataBr(c.vencimento)}
+                      {c.diasAtrasoOuAntecedencia !== null && c.diasAtrasoOuAntecedencia > 0 && (
+                        <div>{c.diasAtrasoOuAntecedencia} dias de atraso</div>
+                      )}
+                    </td>
+                    <td>
+                      <span className={`op-selo ${classeEstagio(c.estagioRegua)}`}>{c.estagioRegua}</span>
+                    </td>
+                    <td>{c.statusRepasseProprietario === "a_repassar" ? "A repassar" : "Repassado"}</td>
+                    <td>
+                      {c.ultimasAcoes.length === 0
+                        ? "—"
+                        : c.ultimasAcoes.map((a) => (
+                            <div key={a.id} title={a.texto}>
+                              {a.estagio} · {dataBr(a.em)}
+                            </div>
+                          ))}
+                    </td>
+                    <td className="op-acoes">
+                      {c.valorAluguel !== null && (
+                        <button
+                          type="button"
+                          className="op-botao sec"
+                          onClick={async () => {
+                            const r = await chamar<{ acao: { texto: string } }>(
+                              "/api/locacao/regua-dimob/disparar-acao",
+                              { corpo: { contratoId: c.id } },
+                            );
+                            if (!r.ok) return setErro(r.erro);
+                            setErro(null);
+                            setAviso(`Ação registrada. Texto para o atendimento: "${r.dados.acao.texto}"`);
+                            await carregar();
+                          }}
+                        >
+                          Registrar ação
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="op-botao sec"
+                        onClick={() =>
+                          setComplemento({
+                            contratoId: c.id,
+                            dados: {
+                              numeroContrato: "",
+                              dataContrato: "",
+                              locadorDocumento: "",
+                              locadorNome: "",
+                              locatarioDocumento: "",
+                              locatarioNome: c.locatarioNome,
+                              tipoImovel: "U",
+                              enderecoImovel: "",
+                              cep: "",
+                              codigoMunicipioRfb: "",
+                              uf: "MT",
+                            },
+                          })
+                        }
+                      >
+                        Dados da DIMOB
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {complemento && (
+        <section className="op-cartao">
+          <h2>Dados da DIMOB do contrato</h2>
+          <form
+            className="op-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const d = complemento.dados;
+              void resultado(
+                chamar(`/api/locacao/dimob/contratos/${complemento.contratoId}`, {
+                  metodo: "PUT",
+                  corpo: {
+                    numeroContrato: d.numeroContrato,
+                    dataContrato: d.dataContrato,
+                    locador: { documento: d.locadorDocumento, nome: d.locadorNome },
+                    locatario: { documento: d.locatarioDocumento, nome: d.locatarioNome },
+                    tipoImovel: d.tipoImovel,
+                    enderecoImovel: d.enderecoImovel,
+                    cep: d.cep,
+                    codigoMunicipioRfb: d.codigoMunicipioRfb,
+                    uf: d.uf,
+                  },
+                }),
+                "Dados do contrato salvos.",
+              ).then((ok) => ok && setComplemento(null));
             }}
           >
-            <CalendarClock style={{ color: "#2563eb" }} />
-            Administração de Locação (Régua D-5 a D+30 & DIMOB RFB)
-          </h1>
-          <p style={{ color: "#64748b", margin: "4px 0 0 0", fontSize: "14px" }}>
-            Contratos reais da carteira de Tangará da Serra, cobrança automatizada via WhatsApp e exportação oficial
-            para a Receita Federal.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={baixarDimobTxt}
-          style={{
-            background: "#047857",
-            color: "#ffffff",
-            padding: "10px 16px",
-            borderRadius: "8px",
-            border: "none",
-            fontWeight: "600",
-            fontSize: "13px",
-            display: "flex",
-            alignItems: "center",
-            gap: "6px",
-            cursor: "pointer",
-          }}
-        >
-          <Download size={16} /> Exportar Arquivo DIMOB Oficial (.TXT)
-        </button>
-      </div>
-
-      {mensagem && (
-        <div
-          style={{
-            background: "#ecfdf5",
-            border: "1px solid #a7f3d0",
-            color: "#065f46",
-            padding: "12px 16px",
-            borderRadius: "8px",
-            marginBottom: "16px",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-          }}
-        >
-          <CheckCircle2 size={18} />
-          <span>{mensagem}</span>
-        </div>
+            {(
+              [
+                ["numeroContrato", "Nº do contrato (até 6)", "text"],
+                ["dataContrato", "Data do contrato", "date"],
+                ["locadorDocumento", "CPF/CNPJ do locador", "text"],
+                ["locadorNome", "Nome do locador", "text"],
+                ["locatarioDocumento", "CPF/CNPJ do locatário", "text"],
+                ["locatarioNome", "Nome do locatário", "text"],
+                ["enderecoImovel", "Endereço do imóvel", "text"],
+                ["cep", "CEP", "text"],
+                ["codigoMunicipioRfb", "Município (código RFB, 4 dígitos)", "text"],
+                ["uf", "UF", "text"],
+              ] as const
+            ).map(([campo, rotulo, tipo]) => (
+              <label key={campo}>
+                {rotulo}
+                <input
+                  required
+                  type={tipo}
+                  autoComplete="off"
+                  value={complemento.dados[campo] ?? ""}
+                  onChange={(e) =>
+                    setComplemento({ ...complemento, dados: { ...complemento.dados, [campo]: e.target.value } })
+                  }
+                />
+              </label>
+            ))}
+            <label>
+              Tipo do imóvel
+              <select
+                value={complemento.dados.tipoImovel}
+                onChange={(e) =>
+                  setComplemento({ ...complemento, dados: { ...complemento.dados, tipoImovel: e.target.value } })
+                }
+              >
+                <option value="U">Urbano</option>
+                <option value="R">Rural</option>
+              </select>
+            </label>
+            <div className="op-acoes">
+              <button type="submit" className="op-botao">
+                Salvar
+              </button>
+              <button type="button" className="op-botao sec" onClick={() => setComplemento(null)}>
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </section>
       )}
 
-      {/* Régua Visual Explicativa */}
-      <div
-        style={{
-          background: "#f8fafc",
-          padding: "16px",
-          borderRadius: "10px",
-          border: "1px solid #e2e8f0",
-          marginBottom: "24px",
-        }}
-      >
-        <h3 style={{ fontSize: "14px", fontWeight: "600", color: "#334155", margin: "0 0 12px 0" }}>
-          Fluxo da Régua Automatizada de Cobrança e Repasse
-        </h3>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(6, 1fr)",
-            gap: "8px",
-            fontSize: "11px",
-            textAlign: "center",
+      <section className="op-cartao">
+        <h2>DIMOB</h2>
+        <form
+          className="op-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void resultado(
+              chamar("/api/locacao/dimob/declarante", { metodo: "PUT", corpo: declarante }),
+              "Declarante salvo.",
+            );
           }}
         >
-          <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", padding: "8px", borderRadius: "6px" }}>
-            <div style={{ fontWeight: "bold", color: "#1d4ed8" }}>D-5 Preventivo</div>
-            <div style={{ color: "#64748b", marginTop: "2px" }}>Aviso WhatsApp com Pix copia-e-cola</div>
-          </div>
-          <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", padding: "8px", borderRadius: "6px" }}>
-            <div style={{ fontWeight: "bold", color: "#15803d" }}>D-0 Vencimento</div>
-            <div style={{ color: "#64748b", marginTop: "2px" }}>Boleto Febraban + QR Code</div>
-          </div>
-          <div style={{ background: "#fefce8", border: "1px solid #fef08a", padding: "8px", borderRadius: "6px" }}>
-            <div style={{ fontWeight: "bold", color: "#a16207" }}>D+2 Lembrete</div>
-            <div style={{ color: "#64748b", marginTop: "2px" }}>Tolerância amigável</div>
-          </div>
-          <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", padding: "8px", borderRadius: "6px" }}>
-            <div style={{ fontWeight: "bold", color: "#c2410c" }}>D+5 Mora</div>
-            <div style={{ color: "#64748b", marginTop: "2px" }}>Multa 2% + 1% juros pro-rata</div>
-          </div>
-          <div style={{ background: "#fef2f2", border: "1px solid #fecaca", padding: "8px", borderRadius: "6px" }}>
-            <div style={{ fontWeight: "bold", color: "#b91c1c" }}>D+15 Notificação</div>
-            <div style={{ color: "#64748b", marginTop: "2px" }}>Aviso extrajudicial cobrança</div>
-          </div>
-          <div style={{ background: "#faf5ff", border: "1px solid #e9d5ff", padding: "8px", borderRadius: "6px" }}>
-            <div style={{ fontWeight: "bold", color: "#7e22ce" }}>D+30 CredPago</div>
-            <div style={{ color: "#64748b", marginTop: "2px" }}>Acionamento de garantia / sinistro</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Tabela de Contratos na Régua */}
-      <div style={{ background: "#ffffff", borderRadius: "10px", border: "1px solid #e2e8f0", padding: "20px" }}>
-        <h2 style={{ fontSize: "16px", fontWeight: "600", marginBottom: "16px", color: "#1e293b" }}>
-          Contratos de Locação Ativos na Carteira
-        </h2>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          {contratos.map((c) => (
-            <div
-              key={c.id}
-              style={{ border: "1px solid #e2e8f0", borderRadius: "8px", padding: "16px", background: "#f8fafc" }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  marginBottom: "10px",
-                }}
-              >
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span
-                      style={{
-                        fontSize: "12px",
-                        fontWeight: "bold",
-                        background: "#e0f2fe",
-                        color: "#0369a1",
-                        padding: "2px 6px",
-                        borderRadius: "4px",
-                      }}
-                    >
-                      {c.contratoCodigo}
-                    </span>
-                    <span style={{ fontSize: "12px", color: "#64748b" }}>Imóvel: {c.imovelCodigo}</span>
-                  </div>
-                  <div style={{ fontSize: "14px", fontWeight: "bold", color: "#0f172a", marginTop: "4px" }}>
-                    Locatário: {c.locatarioNome} ({c.locatarioCpf})
-                  </div>
-                  <div style={{ fontSize: "12px", color: "#64748b" }}>
-                    Proprietário: {c.locadorNome} • Vencimento: todo dia {c.diaVencimento}
-                  </div>
-                </div>
-
-                <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: "16px", fontWeight: "bold", color: "#0f172a" }}>
-                    R$ {c.valorAluguel.toLocaleString("pt-BR")},00
-                  </div>
-                  <span
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: "bold",
-                      padding: "3px 8px",
-                      borderRadius: "6px",
-                      background: c.estagioRegua.includes("Aviso")
-                        ? "#eff6ff"
-                        : c.estagioRegua.includes("Multa")
-                          ? "#fef2f2"
-                          : "#f0fdf4",
-                      color: c.estagioRegua.includes("Aviso")
-                        ? "#1d4ed8"
-                        : c.estagioRegua.includes("Multa")
-                          ? "#b91c1c"
-                          : "#15803d",
-                    }}
-                  >
-                    {c.estagioRegua}
-                  </span>
-                </div>
-              </div>
-
-              {/* Informações Financeiras e Repasse */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
-                  gap: "8px",
-                  background: "#ffffff",
-                  padding: "10px",
-                  borderRadius: "6px",
-                  border: "1px solid #e2e8f0",
-                  fontSize: "12px",
-                  marginBottom: "12px",
-                }}
-              >
-                <div>
-                  Taxa Adm Casa Nova ({c.taxaAdmPct}%): <strong>R$ {c.valorTaxaAdm.toLocaleString("pt-BR")},00</strong>
-                </div>
-                <div>
-                  Repasse Líquido ao Dono:{" "}
-                  <strong style={{ color: "#16a34a" }}>R$ {c.valorRepasseLiquido.toLocaleString("pt-BR")},00</strong>
-                </div>
-                <div>
-                  Status Repasse:{" "}
-                  <strong style={{ color: c.statusRepasseProprietario === "repassado_pix" ? "#16a34a" : "#ea580c" }}>
-                    {c.statusRepasseProprietario === "repassado_pix" ? "Repassado via Pix ✓" : "Pendente de Repasse"}
-                  </strong>
-                </div>
-              </div>
-
-              {/* Botões de Ação na Régua */}
-              <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-                <button
-                  type="button"
-                  onClick={() => dispararAcaoRegua(c.id, "Aviso WhatsApp Vencimento")}
-                  disabled={processandoAcao}
-                  style={{
-                    padding: "6px 12px",
-                    background: "#eff6ff",
-                    color: "#1d4ed8",
-                    border: "1px solid #bfdbfe",
-                    borderRadius: "6px",
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    cursor: "pointer",
-                  }}
-                >
-                  <Send size={13} /> Enviar Aviso no WhatsApp
-                </button>
-
-                {c.statusRepasseProprietario !== "repassado_pix" && (
-                  <button
-                    type="button"
-                    onClick={() => repassarProprietario(c.id)}
-                    disabled={processandoAcao}
-                    style={{
-                      padding: "6px 12px",
-                      background: "#16a34a",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: "6px",
-                      fontSize: "12px",
-                      fontWeight: "600",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <DollarSign size={13} /> Repassar Pix ao Proprietário
-                  </button>
-                )}
-              </div>
-            </div>
+          {(
+            [
+              ["cnpj", "CNPJ do declarante"],
+              ["nomeEmpresarial", "Nome empresarial"],
+              ["cpfResponsavel", "CPF do responsável perante a RFB"],
+              ["endereco", "Endereço"],
+              ["uf", "UF"],
+              ["codigoMunicipioRfb", "Município (código RFB)"],
+            ] as const
+          ).map(([campo, rotulo]) => (
+            <label key={campo}>
+              {rotulo}
+              <input
+                required
+                autoComplete="off"
+                value={declarante[campo]}
+                onChange={(e) => setDeclarante({ ...declarante, [campo]: e.target.value })}
+              />
+            </label>
           ))}
+          <div className="op-acoes">
+            <button type="submit" className="op-botao sec">
+              Salvar declarante
+            </button>
+          </div>
+        </form>
+        <div className="op-form">
+          <label>
+            Ano-calendário
+            <input type="number" min={2000} max={2100} value={ano} onChange={(e) => setAno(Number(e.target.value))} />
+          </label>
+          <div className="op-acoes">
+            <button type="button" className="op-botao sec" onClick={() => void verPrevia()}>
+              Conferir pendências
+            </button>
+            <button
+              type="button"
+              className="op-botao"
+              onClick={async () => {
+                const r = await baixar(`/api/locacao/regua-dimob/dimob-txt?ano=${ano}`, `DIMOB_${ano}.txt`);
+                if (!r.ok) {
+                  setErro(r.erro);
+                  const pend = r.extra?.pendencias as Pendencia[] | undefined;
+                  if (pend) setPrevia({ contratos: previa?.contratos ?? 0, pendencias: pend, pronto: false });
+                } else
+                  setAviso(
+                    "Arquivo gerado. Importe no programa da DIMOB da Receita e confira a validação antes de transmitir.",
+                  );
+              }}
+            >
+              Gerar arquivo
+            </button>
+          </div>
         </div>
-      </div>
+        {previa && (
+          <div className={`op-aviso ${previa.pronto ? "ok" : "info"}`}>
+            {previa.contratos} contrato(s) com aluguel recebido em {ano}.{" "}
+            {previa.pronto ? "Sem pendências." : `${previa.pendencias.length} pendência(s):`}
+            {!previa.pronto && (
+              <ul>
+                {previa.pendencias.map((p) => (
+                  <li key={`${p.contrato}-${p.campo}`}>
+                    {p.contrato}: {p.problema}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
+
 export default LocacaoReguaDimobPage;

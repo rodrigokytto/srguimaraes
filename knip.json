@@ -24,7 +24,6 @@
         "src/components/ModalValidarComprovanteIa.tsx",
         "src/plataforma/CommandPaletteErpKytto.tsx",
         "src/plataforma/FichaCredito360.tsx",
-        "src/plataforma/LocacaoReguaDimobPage.tsx",
         "src/plataforma/RoletaLeadsPage.tsx"
       ],
       "ignoreDependencies": ["@plataforma/mod-fiscal"]
