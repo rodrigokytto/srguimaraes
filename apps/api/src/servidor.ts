@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
@@ -73,7 +74,10 @@ import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
-import { distribuirLeadNaRoletaServidor, registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
+import {
+  distribuirLeadNaRoletaServidor,
+  registrarRotasPendenciasImobiliariaProtegido,
+} from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
@@ -86,6 +90,7 @@ import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
+import { gravarPendencias, ligarPersistenciaPendencias, recarregarPendencias } from "./pendencias-persistencia.ts";
 import { registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
@@ -665,167 +670,195 @@ await registrarErpProtegido(app, sessaoVigente);
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);
-await registrarRotasPendenciasImobiliaria(app, {
-  sessaoEquipe: sessaoVigente,
-  salvarImovelNoRepositorio: async (imovelIa) => {
+// Pendências da imobiliária (roleta, vistorias, régua/DIMOB, rateio, parcerias, push): dados no banco
+// (schema crm, registros "pendencias_*"), recarregados a cada requisição. Antes ficavam só na memória.
+ligarPersistenciaPendencias({
+  repo: registros("crm"),
+  escopo: async () => {
     const site =
       (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
       (await imobiliaria.repositorio.resolverSite("casanova"));
-    if (!site) return;
-    const agora = new Date();
-    const tipoMapeado =
-      imovelIa.tipo === "sobrado"
-        ? "sobrado"
-        : imovelIa.tipo === "apartamento"
-          ? "apartamento"
-          : imovelIa.tipo === "terreno"
-            ? "terreno"
-            : imovelIa.tipo === "comercial"
-              ? "sala_comercial"
-              : imovelIa.tipo === "chacara"
-                ? "chacara"
-                : "casa";
-    const finalidades: ("venda" | "aluguel")[] =
-      imovelIa.finalidade === "ambos"
-        ? ["venda", "aluguel"]
-        : imovelIa.finalidade === "locacao"
-          ? ["aluguel"]
-          : ["venda"];
-    const slug = `${imovelIa.codigo.toLowerCase()}-${imovelIa.bairro
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")}`;
-    const idUuid =
-      imovelIa.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(imovelIa.id)
-        ? imovelIa.id
-        : crypto.randomUUID();
-    await imobiliaria.repositorio.salvarImovel({
-      id: idUuid,
-      tenantId: site.tenantId,
-      empresaId: site.empresaId,
-      codigo: imovelIa.codigo,
-      slug,
-      status: "publicado",
-      tipo: tipoMapeado,
-      finalidades,
-      titulo: (imovelIa.titulo || `Imóvel ${imovelIa.codigo}`).slice(0, 120),
-      descricao: imovelIa.descricaoFormatada || "",
-      bairro: imovelIa.bairro || "Centro",
-      cidade: "Tangará da Serra",
-      uf: "MT",
-      enderecoPrivado: imovelIa.endereco || undefined,
-      precoVenda: typeof imovelIa.valorVenda === "number" ? imovelIa.valorVenda : undefined,
-      precoAluguel: typeof imovelIa.valorLocacao === "number" ? imovelIa.valorLocacao : undefined,
-      valorCondominio: typeof imovelIa.condominioMensal === "number" ? imovelIa.condominioMensal : undefined,
-      iptuAnual: typeof imovelIa.iptuAnual === "number" ? imovelIa.iptuAnual : undefined,
-      quartos: Number(imovelIa.quartos || 0),
-      suites: Number(imovelIa.suites || 0),
-      banheiros: Number(imovelIa.banheiros || 0),
-      vagas: Number(imovelIa.vagas || 0),
-      areaConstruida: imovelIa.areaConstruidaM2 || undefined,
-      areaTerreno: imovelIa.areaTotalM2 || undefined,
-      caracteristicas: Array.isArray(imovelIa.benfeitorias) ? imovelIa.benfeitorias.slice(0, 60) : [],
-      fotos: [],
-      destaque: true,
-      aceitaFinanciamento: true,
-      aceitaPermuta: false,
-      mcmv: Boolean(imovelIa.valorVenda && imovelIa.valorVenda <= 350000),
-      visualizacoes: 0,
-      criadoEm: agora,
-      atualizadoEm: agora,
-      publicadoEm: agora,
-    });
+    return site ? { tenantId: site.tenantId, empresaId: site.empresaId } : null;
   },
-  listarImoveisDoRepositorio: async () => {
-    const site =
-      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
-      (await imobiliaria.repositorio.resolverSite("casanova"));
-    if (!site) return [];
-    return imobiliaria.repositorio.listarImoveis(site.tenantId, site.empresaId);
-  },
-  salvarLeadNoRepositorio: async (leadRoleta, mensagemExtra, emailCliente) => {
-    const site =
-      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
-      (await imobiliaria.repositorio.resolverSite("casanova"));
-    if (!site) return;
-    const agora = new Date();
-    const protocolo = gerarProtocolo("CN", agora);
-    const idLeadUuid =
-      leadRoleta.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(leadRoleta.id)
-        ? leadRoleta.id
-        : crypto.randomUUID();
-    await imobiliaria.repositorio.salvarLead({
-      id: idLeadUuid,
-      protocolo,
-      tenantId: site.tenantId,
-      empresaId: site.empresaId,
-      tipo: "contato",
-      status: "novo",
-      imovelId: null,
-      imovelCodigo: leadRoleta.imovelInteresseCodigo ?? null,
-      nome: leadRoleta.clienteNome,
-      telefone: leadRoleta.clienteTelefone,
-      email: emailCliente ?? null,
-      mensagem:
-        mensagemExtra ||
-        `Lead recebido via ${leadRoleta.origem} e distribuído na Roleta para ${leadRoleta.corretorAtribuidoNome}.`,
-      visita: null,
-      proposta: null,
-      encomenda: null,
-      anuncio: null,
-      consentimentoContato: true,
-      consentimentoGrupo: false,
-      origem: "portal",
-      utm: { origem: leadRoleta.origem },
-      responsavelId: leadRoleta.corretorAtribuidoId ?? null,
-      observacoesInternas: `Atribuído na Roleta ao corretor ${leadRoleta.corretorAtribuidoNome} (${leadRoleta.corretorAtribuidoId}).`,
-      criadoEm: agora,
-      atualizadoEm: agora,
-    });
-    return { id: idLeadUuid, protocolo };
-  },
-  ferramentasMcp: [
-    {
-      nome: "buscar_imoveis_acervo",
-      descricao: "Pesquisa imóveis publicados no acervo Casa Nova por bairro, tipo, preço e dormitórios.",
-      permissao: "imobiliaria.ler",
-      efeitoColateral: false,
-    },
-    {
-      nome: "buscar_imoveis_por_semelhanca",
-      descricao:
-        "Encontra imóveis equivalentes por embedding vetorial quando o filtro exato retorna poucos resultados.",
-      permissao: "imobiliaria.ler",
-      efeitoColateral: false,
-    },
-    {
-      nome: "consultar_roleta_leads_e_sla",
-      descricao: "Lista leads distribuídos na roleta, corretores online e SLA de primeira resposta.",
-      permissao: "crm.ler",
-      efeitoColateral: false,
-    },
-    {
-      nome: "consultar_regua_locacao_e_dimob",
-      descricao: "Lista contratos de locação ativos, status de cobrança D-5 a D+30, repasses Pix e DIMOB.",
-      permissao: "locacao.ler",
-      efeitoColateral: false,
-    },
-  ],
 });
-await registrarEvolucaoPlataformaRotas(app, {
-  sessaoEquipe: sessaoVigente,
-  repositorio: registros("leiloes"),
-  alertasEquipe: avisosEquipe,
-  situacaoCertificado: async (tenant) => (documentos.certificados ? documentos.certificados.situacao(tenant) : null),
-  escopoPadrao: async () => {
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
-    return {
-      tenantId: site?.tenantId ?? "00000000-0000-4000-8000-000000000001",
-      empresaId: site?.empresaId ?? "00000000-0000-4000-8000-000000000011",
-    };
+await registrarRotasPendenciasImobiliariaProtegido(
+  app,
+  sessaoVigente,
+  {
+    salvarImovelNoRepositorio: async (imovelIa) => {
+      const site =
+        (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
+        (await imobiliaria.repositorio.resolverSite("casanova"));
+      if (!site) return;
+      const agora = new Date();
+      const tipoMapeado =
+        imovelIa.tipo === "sobrado"
+          ? "sobrado"
+          : imovelIa.tipo === "apartamento"
+            ? "apartamento"
+            : imovelIa.tipo === "terreno"
+              ? "terreno"
+              : imovelIa.tipo === "comercial"
+                ? "sala_comercial"
+                : imovelIa.tipo === "chacara"
+                  ? "chacara"
+                  : "casa";
+      const finalidades: ("venda" | "aluguel")[] =
+        imovelIa.finalidade === "ambos"
+          ? ["venda", "aluguel"]
+          : imovelIa.finalidade === "locacao"
+            ? ["aluguel"]
+            : ["venda"];
+      const slug = `${imovelIa.codigo.toLowerCase()}-${imovelIa.bairro
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")}`;
+      const idUuid =
+        imovelIa.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(imovelIa.id)
+          ? imovelIa.id
+          : crypto.randomUUID();
+      await imobiliaria.repositorio.salvarImovel({
+        id: idUuid,
+        tenantId: site.tenantId,
+        empresaId: site.empresaId,
+        codigo: imovelIa.codigo,
+        slug,
+        // Rascunho: entra em Imóveis para conferência; vai ao site só quando alguém publica.
+        status: "rascunho",
+        tipo: tipoMapeado,
+        finalidades,
+        titulo: (imovelIa.titulo || `Imóvel ${imovelIa.codigo}`).slice(0, 120),
+        descricao: imovelIa.descricaoFormatada || "",
+        bairro: imovelIa.bairro || "Centro",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+        enderecoPrivado: imovelIa.endereco || undefined,
+        precoVenda: typeof imovelIa.valorVenda === "number" ? imovelIa.valorVenda : undefined,
+        precoAluguel: typeof imovelIa.valorLocacao === "number" ? imovelIa.valorLocacao : undefined,
+        valorCondominio: typeof imovelIa.condominioMensal === "number" ? imovelIa.condominioMensal : undefined,
+        iptuAnual: typeof imovelIa.iptuAnual === "number" ? imovelIa.iptuAnual : undefined,
+        quartos: Number(imovelIa.quartos || 0),
+        suites: Number(imovelIa.suites || 0),
+        banheiros: Number(imovelIa.banheiros || 0),
+        vagas: Number(imovelIa.vagas || 0),
+        areaConstruida: imovelIa.areaConstruidaM2 || undefined,
+        areaTerreno: imovelIa.areaTotalM2 || undefined,
+        caracteristicas: Array.isArray(imovelIa.benfeitorias) ? imovelIa.benfeitorias.slice(0, 60) : [],
+        fotos: [],
+        destaque: true,
+        aceitaFinanciamento: true,
+        aceitaPermuta: false,
+        mcmv: Boolean(imovelIa.valorVenda && imovelIa.valorVenda <= 350000),
+        visualizacoes: 0,
+        criadoEm: agora,
+        atualizadoEm: agora,
+        publicadoEm: agora,
+      });
+    },
+    listarImoveisDoRepositorio: async () => {
+      const site =
+        (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
+        (await imobiliaria.repositorio.resolverSite("casanova"));
+      if (!site) return [];
+      return imobiliaria.repositorio.listarImoveis(site.tenantId, site.empresaId);
+    },
+    salvarLeadNoRepositorio: async (leadRoleta, mensagemExtra, emailCliente) => {
+      const site =
+        (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")) ??
+        (await imobiliaria.repositorio.resolverSite("casanova"));
+      if (!site) return undefined;
+      const agora = new Date();
+      const protocolo = gerarProtocolo("CN", agora);
+      const idLeadUuid =
+        leadRoleta.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(leadRoleta.id)
+          ? leadRoleta.id
+          : crypto.randomUUID();
+      await imobiliaria.repositorio.salvarLead({
+        id: idLeadUuid,
+        protocolo,
+        tenantId: site.tenantId,
+        empresaId: site.empresaId,
+        tipo: "contato",
+        status: "novo",
+        imovelId: null,
+        imovelCodigo: leadRoleta.imovelInteresseCodigo ?? null,
+        nome: leadRoleta.clienteNome,
+        telefone: leadRoleta.clienteTelefone,
+        email: emailCliente ?? null,
+        mensagem:
+          mensagemExtra ||
+          (leadRoleta.corretorAtribuidoId
+            ? `Lead recebido via ${leadRoleta.origem} e distribuído na Roleta para ${leadRoleta.corretorAtribuidoNome}.`
+            : `Lead recebido via ${leadRoleta.origem}; aguardando corretor na Roleta.`),
+        visita: null,
+        proposta: null,
+        encomenda: null,
+        anuncio: null,
+        consentimentoContato: true,
+        consentimentoGrupo: false,
+        origem: "portal",
+        utm: { origem: leadRoleta.origem },
+        responsavelId: leadRoleta.corretorAtribuidoId ?? null,
+        observacoesInternas: leadRoleta.corretorAtribuidoId
+          ? `Atribuído na Roleta ao corretor ${leadRoleta.corretorAtribuidoNome} (${leadRoleta.corretorAtribuidoId}).`
+          : "Na fila da Roleta, sem corretor atribuído.",
+        criadoEm: agora,
+        atualizadoEm: agora,
+      });
+      return { id: idLeadUuid, protocolo };
+    },
+    ferramentasMcp: [
+      {
+        nome: "buscar_imoveis_acervo",
+        descricao: "Pesquisa imóveis publicados no acervo Casa Nova por bairro, tipo, preço e dormitórios.",
+        permissao: "imobiliaria.ler",
+        efeitoColateral: false,
+      },
+      {
+        nome: "buscar_imoveis_por_semelhanca",
+        descricao:
+          "Encontra imóveis equivalentes por embedding vetorial quando o filtro exato retorna poucos resultados.",
+        permissao: "imobiliaria.ler",
+        efeitoColateral: false,
+      },
+      {
+        nome: "consultar_roleta_leads_e_sla",
+        descricao: "Lista leads distribuídos na roleta, corretores online e SLA de primeira resposta.",
+        permissao: "crm.ler",
+        efeitoColateral: false,
+      },
+      {
+        nome: "consultar_regua_locacao_e_dimob",
+        descricao: "Lista contratos de locação ativos, status de cobrança D-5 a D+30, repasses Pix e DIMOB.",
+        permissao: "locacao.ler",
+        efeitoColateral: false,
+      },
+    ],
   },
+  { recarregar: recarregarPendencias, gravar: gravarPendencias },
+);
+// Rotas da evolução (IA, LGPD, construtora, ótica, ERP fiscal, MCP do ERP): todas da equipe. Algumas
+// (ex.: /api/erp/mcp/rpc) não conferiam a sessão; o gancho garante 401 sem login em todas.
+await app.register(async (rotasEvolucao) => {
+  rotasEvolucao.addHook("onRequest", async (req, reply) => {
+    if (!(await sessaoVigente(req.headers.authorization)))
+      return reply.code(401).send({ ok: false, erro: "Entre no painel da equipe." });
+  });
+  await registrarEvolucaoPlataformaRotas(rotasEvolucao, {
+    sessaoEquipe: sessaoVigente,
+    repositorio: registros("leiloes"),
+    alertasEquipe: avisosEquipe,
+    situacaoCertificado: async (tenant) => (documentos.certificados ? documentos.certificados.situacao(tenant) : null),
+    escopoPadrao: async () => {
+      const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+      return {
+        tenantId: site?.tenantId ?? "00000000-0000-4000-8000-000000000001",
+        empresaId: site?.empresaId ?? "00000000-0000-4000-8000-000000000011",
+      };
+    },
+  });
 });
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
@@ -1170,15 +1203,29 @@ app.get("/canais/whatsapp/status", async (_req, reply) => {
 app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
   "/integracoes/portais/leads/webhook",
   async (req, reply) => {
+    // Webhook público só com o segredo combinado com o portal (cabeçalho x-webhook-segredo ou ?segredo=).
+    const segredoPortais = process.env.PORTAIS_WEBHOOK_SEGREDO ?? "";
+    if (segredoPortais.length < 24)
+      return reply.code(503).send({ erro: "Webhook de portais desligado: configure PORTAIS_WEBHOOK_SEGREDO." });
+    const segredoRecebido = Buffer.from(
+      String(req.headers["x-webhook-segredo"] ?? (req.query as Record<string, string>).segredo ?? ""),
+    );
+    const segredoEsperado = Buffer.from(segredoPortais);
+    if (segredoRecebido.length !== segredoEsperado.length || !timingSafeEqual(segredoRecebido, segredoEsperado))
+      return reply.code(401).send({ erro: "Assinatura do webhook inválida." });
     try {
       const b = (req.body as Record<string, unknown>) || {};
       const chaveSite = req.query.site || (b.site as string) || process.env.IMOB_SITE_PADRAO || "casanova";
       const site = await imobiliaria.repositorio.resolverSite(chaveSite);
       if (!site) return reply.code(404).send({ erro: "Site imobiliário não encontrado." });
 
-      const nome = String(b.clientName || b.nome || b.name || "Lead Interessado").trim();
+      const nome = String(b.clientName || b.nome || b.name || "")
+        .trim()
+        .slice(0, 120);
       const telefoneBruto = String(b.clientPhoneNumber || b.telefone || b.phone || "").trim();
-      const telefone = normalizarTelefoneBR(telefoneBruto) || telefoneBruto || "(65) 99999-0000";
+      const telefone = normalizarTelefoneBR(telefoneBruto) || "";
+      // Sem nome ou telefone válido o lead não entra (antes virava "(65) 99999-0000").
+      if (!nome || !telefone) return reply.code(422).send({ erro: "Lead sem nome ou telefone válido." });
       const email =
         b.clientEmail || b.email
           ? String(b.clientEmail || b.email)
@@ -1255,8 +1302,8 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
           origem: canalOrigem,
           campanha: String(b.campaign || b.campanha || "integracao_portal"),
         },
-        responsavelId: distribuicaoRoleta.corretor.id,
-        observacoesInternas: `Recebido via Webhook de Portais (${canalOrigem.toUpperCase()}) em ${agora.toLocaleString("pt-BR")} e distribuído na Roleta para ${distribuicaoRoleta.corretor.nome}.`,
+        responsavelId: distribuicaoRoleta.corretor?.id ?? null,
+        observacoesInternas: `Recebido via Webhook de Portais (${canalOrigem.toUpperCase()}) em ${agora.toLocaleString("pt-BR")} e distribuído na Roleta para ${distribuicaoRoleta.corretor?.nome ?? "a equipe (sem corretor online)"}.`,
         criadoEm: agora,
         atualizadoEm: agora,
       };
@@ -1286,11 +1333,13 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
         protocolo: novoLead.protocolo,
         leadId: novoLead.id,
         origem: novoLead.origem,
-        corretorAtribuido: {
-          id: distribuicaoRoleta.corretor.id,
-          nome: distribuicaoRoleta.corretor.nome,
-          slaSegundos: distribuicaoRoleta.lead.slaSegundosRestantes,
-        },
+        corretorAtribuido: distribuicaoRoleta.corretor
+          ? {
+              id: distribuicaoRoleta.corretor.id,
+              nome: distribuicaoRoleta.corretor.nome,
+              slaSegundos: distribuicaoRoleta.lead.slaSegundosRestantes,
+            }
+          : null,
       });
     } catch (err) {
       req.log.error({ erro: err }, "falha ao processar lead de portal");

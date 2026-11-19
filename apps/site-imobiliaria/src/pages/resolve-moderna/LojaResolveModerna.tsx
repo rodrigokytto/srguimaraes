@@ -21,7 +21,7 @@ import {
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { ServicoResolve } from "../../lib/catalogoServicosStorage";
-import type { BairroTga } from "../LojaResolvePublica";
+import type { BairroTga } from "../../lib/cepsTangara";
 import { obterFotoServico } from "./fotosServicos";
 import "./LojaResolveModerna.css";
 

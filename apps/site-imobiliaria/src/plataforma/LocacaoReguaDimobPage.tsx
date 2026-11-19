@@ -95,8 +95,22 @@ export function LocacaoReguaDimobPage() {
     }
   };
 
-  const baixarDimobTxt = () => {
-    window.open(`/api/locacao/regua-dimob/dimob-txt?token=${encodeURIComponent(lerTokenPainel() || "")}`, "_blank");
+  // Planilha de conferência da DIMOB (CSV) com o login no cabeçalho, não na URL.
+  const baixarDimobTxt = async () => {
+    const res = await fetch("/api/locacao/regua-dimob/dimob-txt", {
+      headers: { authorization: `Bearer ${lerTokenPainel() ?? ""}` },
+    });
+    if (!res.ok) {
+      const dados = await res.json().catch(() => ({}));
+      setMensagem((dados as { erro?: string }).erro ?? "Não foi possível gerar a planilha da DIMOB.");
+      return;
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `DIMOB_conferencia_${new Date().getFullYear() - 1}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -116,7 +130,7 @@ export function LocacaoReguaDimobPage() {
             }}
           >
             <CalendarClock style={{ color: "#2563eb" }} />
-            Administração de Locação (Régua D-5 a D+30 & DIMOB RFB)
+            Administração de Locação (Régua D-5 a D+30 e conferência da DIMOB)
           </h1>
           <p style={{ color: "#64748b", margin: "4px 0 0 0", fontSize: "14px" }}>
             Contratos reais da carteira de Tangará da Serra, cobrança automatizada via WhatsApp e exportação oficial
@@ -140,7 +154,7 @@ export function LocacaoReguaDimobPage() {
             cursor: "pointer",
           }}
         >
-          <Download size={16} /> Exportar Arquivo DIMOB Oficial (.TXT)
+          <Download size={16} /> Planilha de conferência da DIMOB (.CSV)
         </button>
       </div>
 

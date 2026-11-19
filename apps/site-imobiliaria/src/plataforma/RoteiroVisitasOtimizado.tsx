@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { fetchPainel } from "../lib/fetch-painel";
 import { type CoordenadaTGA, MapaTangaraRealista } from "./MapaTangaraRealista";
 
 interface TrechoRoteiro {
@@ -178,7 +179,7 @@ export function RoteiroVisitasOtimizado() {
 
   const carregarCatalogo = useCallback(async () => {
     try {
-      const res = await fetch("/api/crm/visitas-roteiro/imoveis-catalogo");
+      const res = await fetchPainel("/api/crm/visitas-roteiro/imoveis-catalogo");
       const data = await res.json();
       if (data.ok && data.imoveis) {
         setCatalogo(data.imoveis);
@@ -195,7 +196,7 @@ export function RoteiroVisitasOtimizado() {
       const clienteAlvo = clienteOverride || clienteAtual;
 
       try {
-        const res = await fetch("/api/crm/visitas-roteiro/otimizar", {
+        const res = await fetchPainel("/api/crm/visitas-roteiro/otimizar", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -350,7 +351,7 @@ export function RoteiroVisitasOtimizado() {
     e.preventDefault();
     if (!roteiro) return;
     try {
-      const res = await fetch(`/api/crm/visitas-roteiro/${roteiro.id}/opiniao`, {
+      const res = await fetchPainel(`/api/crm/visitas-roteiro/${roteiro.id}/opiniao`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

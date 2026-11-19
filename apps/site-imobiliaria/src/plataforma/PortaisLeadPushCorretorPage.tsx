@@ -105,8 +105,11 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
         return;
       }
       const reg = await navigator.serviceWorker.ready;
-      const keyVapid =
-        vapidKey || "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
+      if (!vapidKey) {
+        setStatusPushMsg("Chave pública VAPID não configurada no servidor.");
+        return;
+      }
+      const keyVapid = vapidKey;
 
       let sub = await reg.pushManager.getSubscription();
       if (!sub) {
@@ -592,7 +595,7 @@ export const PortaisLeadPushCorretorPage: React.FC = () => {
               wordBreak: "break-all",
             }}
           >
-            <strong>Chave Pública VAPID:</strong> {vapidKey || "BEl62iUYgUivxIkv69yViEuiBIa..."}
+            <strong>Chave Pública VAPID:</strong> {vapidKey || "Não configurada no servidor"}
           </div>
           <div style={{ display: "grid", gap: "10px", marginBottom: "12px" }}>
             <div>
