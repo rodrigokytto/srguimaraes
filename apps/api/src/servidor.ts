@@ -935,7 +935,7 @@ app.post("/painel/entrar", async (req, reply) => {
     (await imobiliaria.repositorio.resolverSite(corpo.data.site)) ??
     (await imobiliaria.repositorio.resolverSite("casanova"));
   let u = site
-    ? (await usuarios.autenticar(
+    ? ((await usuarios.autenticar(
         site.tenantId,
         site.chave,
         corpo.data.usuario ?? "admin",
