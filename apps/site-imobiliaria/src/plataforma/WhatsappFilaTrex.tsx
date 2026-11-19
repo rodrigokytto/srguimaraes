@@ -1,4 +1,4 @@
-import { Bell, BellOff, Plus, RefreshCw, Send, X } from "lucide-react";
+import { Bell, BellOff, ExternalLink, PhoneCall, Plus, RefreshCw, Send, Sparkles, Users, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
 import "./whatsapp-fila.css";
@@ -61,6 +61,105 @@ function obterEmpresaInicial(): "casanova" | "construtora" | "resolve" {
   return "casanova";
 }
 
+export interface ClienteBaseWhatsapp {
+  id: string;
+  nome: string;
+  telefone: string;
+  telefoneFormatado: string;
+  empresa: "casanova" | "construtora" | "resolve";
+  perfil: string;
+  origem: string;
+}
+
+export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
+  {
+    id: "cli-lucas",
+    nome: "Lucas Dias da Silva",
+    telefone: "5565998773311",
+    telefoneFormatado: "+55 (65) 99877-3311",
+    empresa: "casanova",
+    perfil: "Família • Busca Casa Térrea Jardim Tarumã / Financiamento Caixa",
+    origem: "Roteiro de Visitas TGA / CRM",
+  },
+  {
+    id: "cli-rodrigo",
+    nome: "Rodrigo Ribeiro Gonçalves",
+    telefone: "5565999822430",
+    telefoneFormatado: "+55 (65) 99982-2430",
+    empresa: "construtora",
+    perfil: "Investidor / Médico • Busca Imóveis de Alto Padrão / Obras em Condomínio",
+    origem: "Casa Nova Construtora / Investimentos",
+  },
+  {
+    id: "cli-mariana",
+    nome: "Mariana Alencar Vieira",
+    telefone: "5565998124411",
+    telefoneFormatado: "+55 (65) 99812-4411",
+    empresa: "construtora",
+    perfil: "Engenheira • Busca Casas Novas e Sobrados em Buritis e Tarumã",
+    origem: "Roteiro de Visitas / Obras",
+  },
+  {
+    id: "cli-carlos",
+    nome: "Carlos Roberto Mendes",
+    telefone: "5565999012244",
+    telefoneFormatado: "+55 (65) 99901-2244",
+    empresa: "construtora",
+    perfil: "Empresário Agrícola • Imóveis Amplos com 4+ Vagas de Garagem",
+    origem: "CRM Construtora & Imobiliária",
+  },
+  {
+    id: "cli-marcos",
+    nome: "Marcos Paulo Ferreira",
+    telefone: "5565999012233",
+    telefoneFormatado: "+55 (65) 99901-2233",
+    empresa: "construtora",
+    perfil: "Comprador • Projeto Terreno + Construção Residencial Manacás",
+    origem: "Lead Construtora / Caixa",
+  },
+  {
+    id: "cli-camila",
+    nome: "Camila Siqueira Santos",
+    telefone: "5565998124455",
+    telefoneFormatado: "+55 (65) 99812-4455",
+    empresa: "resolve",
+    perfil: "Proprietária • Manutenção e Assistência Técnica Pós-Obra",
+    origem: "Resolve Já / Assistência",
+  },
+  {
+    id: "cli-gabriel",
+    nome: "Gabriel Antunes de Oliveira",
+    telefone: "5565996507788",
+    telefoneFormatado: "+55 (65) 99650-7788",
+    empresa: "casanova",
+    perfil: "Interessado • Apartamento Centro (Ed. Solar do Bosque)",
+    origem: "Portal Casa Nova / Plantão",
+  },
+];
+
+export const TEMPLATES_MENSAGENS = [
+  {
+    titulo: "📋 Pós-Visita Roteiro Tangará",
+    gerar: (nome: string) =>
+      `Olá ${nome || "Cliente"}! Tudo bem? Aqui é da Casa Nova Imóveis & Construtora (CRECI J 6949).\n\nFoi uma satisfação enorme apresentar os imóveis em nosso roteiro de visitas em Tangará da Serra! Ficou com alguma dúvida sobre documentação, análise de crédito na Caixa ou proposta oficial? Estamos à sua inteira disposição!`,
+  },
+  {
+    titulo: "🏗️ Obras & Lançamentos Construtora",
+    gerar: (nome: string) =>
+      `Olá ${nome || "Cliente"}! Tudo bem? Aqui é da Casa Nova Construtora. Temos novas opções de projetos residenciais e a modalidade Terreno + Construção financiada pela Caixa em Tangará da Serra. Gostaria de receber nossas plantas e memorial descritivo?`,
+  },
+  {
+    titulo: "💰 Simulação Financiamento Caixa",
+    gerar: (nome: string) =>
+      `Olá ${nome || "Cliente"}! Preparei uma estimativa de simulação de financiamento habitacional pela Caixa Econômica Federal com amortização na Tabela SAC e uso de FGTS. Gostaria de analisar os valores de entrada e parcela?`,
+  },
+  {
+    titulo: "🛠️ Assistência & Garantia (Resolve)",
+    gerar: (nome: string) =>
+      `Olá ${nome || "Cliente"}! Aqui é da equipe Resolve Casa Nova / Assistência Técnica. Gostaria de acompanhar o status da sua solicitação de manutenção predial e vistoria. Como podemos ajudar?`,
+  },
+];
+
 export function WhatsappFilaTrex() {
   const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "construtora" | "resolve">(
     obterEmpresaInicial,
@@ -89,6 +188,10 @@ export function WhatsappFilaTrex() {
   const [novoContatoNome, setNovoContatoNome] = useState("");
   const [novoContatoTelefone, setNovoContatoTelefone] = useState("");
   const [novoContatoMensagem, setNovoContatoMensagem] = useState("");
+  const [modoNovoContato, setModoNovoContato] = useState<"base" | "novo">("base");
+  const [buscaBaseModal, setBuscaBaseModal] = useState("");
+  const [empresaDestinoModal, setEmpresaDestinoModal] = useState<"casanova" | "construtora" | "resolve">("construtora");
+  const [notificacaoRoteiro, setNotificacaoRoteiro] = useState<string | null>(null);
   const [modalMinutaContrato, setModalMinutaContrato] = useState(false);
   const [modalLaudoForenseAberto, setModalLaudoForenseAberto] = useState(false);
   const [modalLaboratorioCasito, setModalLaboratorioCasito] = useState(false);
@@ -120,6 +223,67 @@ export function WhatsappFilaTrex() {
       // Ignora erro
     }
   }, [somAtivo]);
+
+  // Capturar parâmetros de URL (ex: ?empresa=construtora&cliente=...&telefone=...&mensagem=...&iniciar=1)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const paramEmpresa = params.get("empresa");
+    const paramCliente = params.get("cliente");
+    const paramTelefone = params.get("telefone");
+    const paramMensagem = params.get("mensagem");
+    const paramIniciar = params.get("iniciar");
+
+    if (paramEmpresa === "construtora" || paramEmpresa === "resolve") {
+      setEmpresaSelecionada(paramEmpresa);
+      setEmpresaDestinoModal(paramEmpresa);
+    }
+
+    if (paramIniciar === "1" || paramCliente || paramTelefone) {
+      const telLimpo = (paramTelefone || "").replace(/\D/g, "");
+      const nomeFinal = paramCliente || "Cliente Roteiro de Visitas";
+      const sessaoId = `sess-roteiro-${telLimpo || Date.now()}`;
+
+      const novaSessao: ItemFilaTrex = {
+        id: sessaoId,
+        nome: nomeFinal,
+        telefone: telLimpo,
+        telefoneExibicao: telLimpo ? `+55 (${telLimpo.slice(2, 4)}) ${telLimpo.slice(4)}` : "+55 (65) 99877-3311",
+        status: "humano",
+        assigned: true,
+        isMine: true,
+        precisaAtendente: false,
+        handoffLabel: "roteiro de visitas",
+        ultimaInteracaoEm: new Date().toISOString(),
+        ultimaMensagemCliente: "",
+        ultimaRespostaIa: paramMensagem || "Roteiro de Visitas Otimizado em Tangará da Serra",
+        empresa: paramEmpresa === "construtora" || paramEmpresa === "resolve" ? paramEmpresa : "construtora",
+        mensagens: paramMensagem
+          ? [
+              {
+                id: `m-roteiro-${Date.now()}`,
+                remetente: "equipe",
+                texto: paramMensagem,
+                horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+              },
+            ]
+          : [],
+      };
+
+      setItens((ant) => {
+        const existe = ant.some((i) => i.telefone === telLimpo || i.id === sessaoId);
+        return existe ? ant : [novaSessao, ...ant];
+      });
+
+      setConversaAbertaId(sessaoId);
+      if (paramMensagem) {
+        setTextoResposta(paramMensagem);
+      }
+      setNotificacaoRoteiro(
+        `✅ Conversa do roteiro de visitas iniciada com sucesso para ${nomeFinal} na fila da Construtora!`,
+      );
+    }
+  }, []);
 
   const carregarFila = useCallback(async () => {
     setCarregando(true);
@@ -176,7 +340,11 @@ export function WhatsappFilaTrex() {
             })),
           }));
 
-          setItens(() => itensCasaNova);
+          setItens((ant) => {
+            const idsNovos = new Set(itensCasaNova.map((i) => i.id));
+            const locais = ant.filter((i) => !idsNovos.has(i.id));
+            return [...itensCasaNova, ...locais];
+          });
         }
       }
     } catch (e) {
@@ -412,6 +580,33 @@ export function WhatsappFilaTrex() {
 
   return (
     <div className="wa-fila-pagina">
+      {notificacaoRoteiro && (
+        <div
+          style={{
+            background: "#f0fdf4",
+            border: "1px solid #86efac",
+            borderRadius: "10px",
+            padding: "12px 18px",
+            marginBottom: "16px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            color: "#166534",
+            fontWeight: 700,
+            fontSize: "14px",
+          }}
+        >
+          <span>{notificacaoRoteiro}</span>
+          <button
+            type="button"
+            onClick={() => setNotificacaoRoteiro(null)}
+            style={{ border: "none", background: "none", cursor: "pointer", color: "#166534" }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Topo Executivo com Seletor de Empresa */}
       {/* Topo Executivo com Seletor de Empresa e Logo Oficial do Casito */}
       <header className="wa-fila-topo">
@@ -1925,7 +2120,7 @@ export function WhatsappFilaTrex() {
         </div>
       )}
 
-      {/* Modal Nova Conversa */}
+      {/* Modal Nova Conversa Completa: Clientes da Base, Novos Contatos e Modelos Rápidos */}
       {modalNovaConversa && (
         <div className="wa-drawer-backdrop-wrap" style={{ alignItems: "center", justifyContent: "center" }}>
           <button
@@ -1940,134 +2135,484 @@ export function WhatsappFilaTrex() {
             style={{
               position: "relative",
               zIndex: 2,
-              width: "480px",
+              width: "560px",
+              maxWidth: "95vw",
+              maxHeight: "90vh",
+              overflowY: "auto",
               background: "#fff",
               borderRadius: "16px",
               padding: "24px",
               margin: "auto",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
             }}
           >
             <div
-              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "16px",
+                borderBottom: "1px solid #f1f5f9",
+                paddingBottom: "12px",
+              }}
             >
-              <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800 }}>➕ Iniciar Nova Conversa no WhatsApp</h3>
+              <div>
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: "18px",
+                    fontWeight: 800,
+                    color: "#0f172a",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <PhoneCall size={20} color="#16a34a" /> Iniciar Conversa no WhatsApp
+                </h3>
+                <span style={{ fontSize: "12px", color: "#64748b" }}>
+                  Canal Oficial • Construtora, Casa Nova Imóveis ou Resolve Já
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setModalNovaConversa(false)}
-                style={{ border: "none", background: "none", cursor: "pointer" }}
+                style={{
+                  border: "none",
+                  background: "#f1f5f9",
+                  borderRadius: "8px",
+                  padding: "6px",
+                  cursor: "pointer",
+                }}
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            {/* Alternador de Modo: Clientes da Base vs Novo Contato */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "16px" }}>
+              <button
+                type="button"
+                onClick={() => setModoNovoContato("base")}
+                style={{
+                  padding: "10px",
+                  borderRadius: "8px",
+                  border: modoNovoContato === "base" ? "2px solid #16a34a" : "1px solid #e2e8f0",
+                  background: modoNovoContato === "base" ? "#f0fdf4" : "#ffffff",
+                  color: modoNovoContato === "base" ? "#15803d" : "#64748b",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
+                  cursor: "pointer",
+                }}
+              >
+                <Users size={16} /> Clientes da Base (CRM / Visitas)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModoNovoContato("novo")}
+                style={{
+                  padding: "10px",
+                  borderRadius: "8px",
+                  border: modoNovoContato === "novo" ? "2px solid #16a34a" : "1px solid #e2e8f0",
+                  background: modoNovoContato === "novo" ? "#f0fdf4" : "#ffffff",
+                  color: modoNovoContato === "novo" ? "#15803d" : "#64748b",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
+                  cursor: "pointer",
+                }}
+              >
+                <Plus size={16} /> + Novo Número / Contato Externo
+              </button>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              {/* MODO 1: CLIENTES DA BASE */}
+              {modoNovoContato === "base" && (
+                <div>
+                  <label
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      color: "#374151",
+                      marginBottom: "6px",
+                      display: "block",
+                    }}
+                  >
+                    Selecione um Cliente Cadastrado na Base de Tangará da Serra:
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Filtrar por nome, telefone ou perfil..."
+                    value={buscaBaseModal}
+                    onChange={(e) => setBuscaBaseModal(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      marginBottom: "10px",
+                      fontSize: "13px",
+                    }}
+                  />
+                  <div
+                    style={{
+                      maxHeight: "170px",
+                      overflowY: "auto",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "8px",
+                      display: "flex",
+                      flexDirection: "column",
+                    }}
+                  >
+                    {CLIENTES_BASE_KYTTO.filter(
+                      (cli) =>
+                        cli.nome.toLowerCase().includes(buscaBaseModal.toLowerCase()) ||
+                        cli.telefone.includes(buscaBaseModal) ||
+                        cli.perfil.toLowerCase().includes(buscaBaseModal.toLowerCase()),
+                    ).map((cli) => {
+                      const selecionado = novoContatoTelefone === cli.telefone;
+                      return (
+                        <button
+                          type="button"
+                          key={cli.id}
+                          onClick={() => {
+                            setNovoContatoNome(cli.nome);
+                            setNovoContatoTelefone(cli.telefone);
+                            setEmpresaDestinoModal(cli.empresa);
+                            if (!novoContatoMensagem) {
+                              setNovoContatoMensagem(TEMPLATES_MENSAGENS[0]!.gerar(cli.nome));
+                            }
+                          }}
+                          style={{
+                            padding: "10px 12px",
+                            borderBottom: "1px solid #f1f5f9",
+                            background: selecionado ? "#f0fdf4" : "#ffffff",
+                            cursor: "pointer",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                          }}
+                        >
+                          <div>
+                            <div
+                              style={{ fontWeight: 700, fontSize: "13px", color: selecionado ? "#15803d" : "#0f172a" }}
+                            >
+                              {cli.nome}{" "}
+                              <span style={{ fontWeight: 400, color: "#64748b", fontSize: "12px" }}>
+                                ({cli.telefoneFormatado})
+                              </span>
+                            </div>
+                            <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>{cli.perfil}</div>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              padding: "2px 6px",
+                              borderRadius: "4px",
+                              background:
+                                cli.empresa === "construtora"
+                                  ? "#fef3c7"
+                                  : cli.empresa === "resolve"
+                                    ? "#ede9fe"
+                                    : "#e0f2fe",
+                              color:
+                                cli.empresa === "construtora"
+                                  ? "#b45309"
+                                  : cli.empresa === "resolve"
+                                    ? "#6d28d9"
+                                    : "#0369a1",
+                            }}
+                          >
+                            {cli.empresa === "construtora"
+                              ? "🏗️ Construtora"
+                              : cli.empresa === "resolve"
+                                ? "🛠️ Resolve"
+                                : "🏡 Imobiliária"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* MODO 2: DIGITAR NOVO CONTATO */}
+              {modoNovoContato === "novo" && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#374151" }} htmlFor="wa-novo-nome">
+                      Nome do Cliente / Contato:
+                    </label>
+                    <input
+                      id="wa-novo-nome"
+                      type="text"
+                      value={novoContatoNome}
+                      onChange={(e) => setNovoContatoNome(e.target.value)}
+                      placeholder="Ex: Pedro Henrique Silva"
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        marginTop: "4px",
+                        fontSize: "13px",
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#374151" }} htmlFor="wa-novo-tel">
+                      WhatsApp com DDD:
+                    </label>
+                    <input
+                      id="wa-novo-tel"
+                      type="text"
+                      value={novoContatoTelefone}
+                      onChange={(e) => setNovoContatoTelefone(e.target.value)}
+                      placeholder="Ex: 5565999814421"
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        marginTop: "4px",
+                        fontSize: "13px",
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* EMPRESA DE DESTINO DO ATENDIMENTO */}
               <div>
-                <label style={{ fontSize: "12px", fontWeight: 700, color: "#374151" }} htmlFor="wa-novo-nome">
-                  Nome do Contato:
+                <label
+                  style={{ fontSize: "12px", fontWeight: 700, color: "#374151", marginBottom: "4px", display: "block" }}
+                >
+                  Empresa / Fila de Atendimento:
                 </label>
-                <input
-                  id="wa-novo-nome"
-                  type="text"
-                  value={novoContatoNome}
-                  onChange={(e) => setNovoContatoNome(e.target.value)}
-                  placeholder="Ex: João da Silva"
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "8px",
-                    border: "1px solid #d1d5db",
-                    marginTop: "4px",
-                  }}
-                />
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button
+                    type="button"
+                    onClick={() => setEmpresaDestinoModal("construtora")}
+                    style={{
+                      flex: 1,
+                      padding: "8px",
+                      borderRadius: "6px",
+                      border: empresaDestinoModal === "construtora" ? "2px solid #d97706" : "1px solid #cbd5e1",
+                      background: empresaDestinoModal === "construtora" ? "#fffbeb" : "#ffffff",
+                      fontWeight: 700,
+                      fontSize: "12px",
+                      color: empresaDestinoModal === "construtora" ? "#b45309" : "#475569",
+                      cursor: "pointer",
+                    }}
+                  >
+                    🏗️ Construtora
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEmpresaDestinoModal("casanova")}
+                    style={{
+                      flex: 1,
+                      padding: "8px",
+                      borderRadius: "6px",
+                      border: empresaDestinoModal === "casanova" ? "2px solid #0284c7" : "1px solid #cbd5e1",
+                      background: empresaDestinoModal === "casanova" ? "#f0f9ff" : "#ffffff",
+                      fontWeight: 700,
+                      fontSize: "12px",
+                      color: empresaDestinoModal === "casanova" ? "#0369a1" : "#475569",
+                      cursor: "pointer",
+                    }}
+                  >
+                    🏡 Casa Nova Imóveis
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEmpresaDestinoModal("resolve")}
+                    style={{
+                      flex: 1,
+                      padding: "8px",
+                      borderRadius: "6px",
+                      border: empresaDestinoModal === "resolve" ? "2px solid #7c3aed" : "1px solid #cbd5e1",
+                      background: empresaDestinoModal === "resolve" ? "#f5f3ff" : "#ffffff",
+                      fontWeight: 700,
+                      fontSize: "12px",
+                      color: empresaDestinoModal === "resolve" ? "#6d28d9" : "#475569",
+                      cursor: "pointer",
+                    }}
+                  >
+                    🛠️ Resolve Já
+                  </button>
+                </div>
               </div>
 
+              {/* MODELOS RÁPIDOS DE MENSAGEM */}
               <div>
-                <label style={{ fontSize: "12px", fontWeight: 700, color: "#374151" }} htmlFor="wa-novo-tel">
-                  Telefone WhatsApp (com DDD):
-                </label>
-                <input
-                  id="wa-novo-tel"
-                  type="text"
-                  value={novoContatoTelefone}
-                  onChange={(e) => setNovoContatoTelefone(e.target.value)}
-                  placeholder="Ex: 5565999814421"
+                <label
                   style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "8px",
-                    border: "1px solid #d1d5db",
-                    marginTop: "4px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    color: "#374151",
+                    marginBottom: "6px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
                   }}
-                />
+                >
+                  <Sparkles size={14} color="#f59e0b" /> Modelos Rápidos de Mensagem:
+                </label>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                  {TEMPLATES_MENSAGENS.map((tpl) => (
+                    <button
+                      key={tpl.titulo}
+                      type="button"
+                      onClick={() => setNovoContatoMensagem(tpl.gerar(novoContatoNome))}
+                      style={{
+                        padding: "5px 10px",
+                        borderRadius: "6px",
+                        border: "1px solid #e2e8f0",
+                        background: "#f8fafc",
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        color: "#334155",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {tpl.titulo}
+                    </button>
+                  ))}
+                </div>
               </div>
 
+              {/* MENSAGEM INICIAL */}
               <div>
                 <label style={{ fontSize: "12px", fontWeight: 700, color: "#374151" }} htmlFor="wa-nova-msg">
-                  Mensagem Inicial:
+                  Mensagem Inicial no WhatsApp:
                 </label>
                 <textarea
                   id="wa-nova-msg"
                   value={novoContatoMensagem}
                   onChange={(e) => setNovoContatoMensagem(e.target.value)}
-                  placeholder="Olá! Sou da equipe Casa Nova Imóveis..."
+                  placeholder="Olá! Sou da equipe Casa Nova Imóveis & Construtora..."
                   style={{
                     width: "100%",
-                    height: "80px",
+                    height: "90px",
                     padding: "8px 12px",
                     borderRadius: "8px",
-                    border: "1px solid #d1d5db",
+                    border: "1px solid #cbd5e1",
                     marginTop: "4px",
+                    fontSize: "12px",
+                    lineHeight: "1.5",
                     resize: "none",
                   }}
                 />
               </div>
 
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "12px" }}>
+              {/* BOTÕES DE AÇÃO */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "8px",
+                  marginTop: "12px",
+                  borderTop: "1px solid #f1f5f9",
+                  paddingTop: "14px",
+                }}
+              >
                 <button type="button" className="c360-btn" onClick={() => setModalNovaConversa(false)}>
                   Cancelar
                 </button>
-                <button
-                  type="button"
-                  className="c360-btn primary wa-btn-nova"
-                  onClick={() => {
-                    if (novoContatoNome && novoContatoTelefone) {
-                      const novaSessao: ItemFilaTrex = {
-                        id: `sess-novo-${Date.now()}`,
-                        nome: novoContatoNome,
-                        telefone: novoContatoTelefone.replace(/\D/g, ""),
-                        telefoneExibicao: `***${novoContatoTelefone.slice(-4)}`,
-                        status: "humano",
-                        assigned: true,
-                        isMine: true,
-                        precisaAtendente: false,
-                        handoffLabel: "novo atendimento",
-                        ultimaInteracaoEm: new Date().toISOString(),
-                        ultimaMensagemCliente: "",
-                        ultimaRespostaIa: novoContatoMensagem,
-                        empresa: empresaSelecionada,
-                        mensagens: novoContatoMensagem
-                          ? [
-                              {
-                                id: `m-${Date.now()}`,
-                                remetente: "equipe",
-                                texto: novoContatoMensagem,
-                                horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-                              },
-                            ]
-                          : [],
-                      };
-                      setItens((ant) => [novaSessao, ...ant]);
-                      setConversaAbertaId(novaSessao.id);
-                      setModalNovaConversa(false);
-                      setNovoContatoNome("");
-                      setNovoContatoTelefone("");
-                      setNovoContatoMensagem("");
-                    }
-                  }}
-                >
-                  Iniciar Conversa
-                </button>
+
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button
+                    type="button"
+                    style={{
+                      padding: "10px 14px",
+                      borderRadius: "8px",
+                      border: "1px solid #bbf7d0",
+                      background: "#f0fdf4",
+                      color: "#166534",
+                      fontWeight: 700,
+                      fontSize: "13px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                    onClick={() => {
+                      if (novoContatoTelefone) {
+                        const tel = novoContatoTelefone.replace(/\D/g, "");
+                        const url = `https://wa.me/${tel}?text=${encodeURIComponent(novoContatoMensagem)}`;
+                        window.open(url, "_blank");
+                      }
+                    }}
+                  >
+                    <ExternalLink size={15} /> Abrir no Web
+                  </button>
+
+                  <button
+                    type="button"
+                    className="c360-btn primary wa-btn-nova"
+                    style={{ background: "#16a34a", borderColor: "#16a34a", padding: "10px 18px", fontWeight: 800 }}
+                    onClick={() => {
+                      if (novoContatoNome && novoContatoTelefone) {
+                        const tel = novoContatoTelefone.replace(/\D/g, "");
+                        const novaSessao: ItemFilaTrex = {
+                          id: `sess-manual-${Date.now()}`,
+                          nome: novoContatoNome,
+                          telefone: tel,
+                          telefoneExibicao: tel ? `+55 (${tel.slice(2, 4)}) ${tel.slice(4)}` : novoContatoTelefone,
+                          status: "humano",
+                          assigned: true,
+                          isMine: true,
+                          precisaAtendente: false,
+                          handoffLabel: "novo atendimento",
+                          ultimaInteracaoEm: new Date().toISOString(),
+                          ultimaMensagemCliente: "",
+                          ultimaRespostaIa: novoContatoMensagem,
+                          empresa: empresaDestinoModal,
+                          mensagens: novoContatoMensagem
+                            ? [
+                                {
+                                  id: `m-${Date.now()}`,
+                                  remetente: "equipe",
+                                  texto: novoContatoMensagem,
+                                  horario: new Date().toLocaleTimeString("pt-BR", {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  }),
+                                },
+                              ]
+                            : [],
+                        };
+                        setEmpresaSelecionada(empresaDestinoModal);
+                        setItens((ant) => [novaSessao, ...ant]);
+                        setConversaAbertaId(novaSessao.id);
+                        if (novoContatoMensagem) {
+                          setTextoResposta(novoContatoMensagem);
+                        }
+                        setModalNovaConversa(false);
+                        setNovoContatoNome("");
+                        setNovoContatoTelefone("");
+                        setNovoContatoMensagem("");
+                      } else {
+                        alert("Por favor, preencha o Nome e o WhatsApp do contato.");
+                      }
+                    }}
+                  >
+                    <Send size={15} /> Iniciar Conversa na Fila
+                  </button>
+                </div>
               </div>
             </div>
           </div>

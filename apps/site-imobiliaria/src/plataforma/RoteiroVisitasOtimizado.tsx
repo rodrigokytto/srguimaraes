@@ -411,8 +411,15 @@ export function RoteiroVisitasOtimizado() {
   const enviarWhatsApp = () => {
     if (!roteiro) return;
     const foneLimpo = roteiro.clienteTelefone.replace(/\D/g, "");
-    const url = `https://wa.me/${foneLimpo}?text=${encodeURIComponent(gerarTextoWhatsApp())}`;
-    window.open(url, "_blank");
+    const textoMsg = gerarTextoWhatsApp();
+    const query = new URLSearchParams({
+      empresa: "construtora",
+      cliente: roteiro.clienteNome,
+      telefone: foneLimpo,
+      mensagem: textoMsg,
+      iniciar: "1",
+    });
+    window.location.href = `/plataforma/whatsapp-fila?${query.toString()}`;
   };
 
   // Filtragem de catálogo no modal
@@ -1727,7 +1734,7 @@ export function RoteiroVisitasOtimizado() {
             style={{
               background: "#16a34a",
               color: "#ffffff",
-              padding: "12px 20px",
+              padding: "12px 24px",
               borderRadius: "8px",
               border: "none",
               fontWeight: 800,
@@ -1737,10 +1744,21 @@ export function RoteiroVisitasOtimizado() {
               alignItems: "center",
               gap: "8px",
               margin: "0 auto",
+              boxShadow: "0 4px 12px rgba(22, 163, 74, 0.3)",
             }}
           >
-            <Send size={18} /> Abrir WhatsApp & Disparar Mensagem Oficial
+            <Send size={18} /> Abrir Fila WhatsApp (Construtora) & Iniciar Conversa
           </button>
+          <div style={{ marginTop: "12px", textAlign: "center" }}>
+            <a
+              href={`https://wa.me/${roteiro.clienteTelefone.replace(/\D/g, "")}?text=${encodeURIComponent(gerarTextoWhatsApp())}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ fontSize: "12px", color: "#16a34a", textDecoration: "underline", fontWeight: 600 }}
+            >
+              Ou clique aqui para abrir diretamente no WhatsApp Web externo
+            </a>
+          </div>
         </div>
       )}
 
