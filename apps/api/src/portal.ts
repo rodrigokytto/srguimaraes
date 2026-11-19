@@ -239,7 +239,10 @@ export const STORE_CADASTROS_CLIENTES_CASITO = new Map<string, any>();
 export const STORE_CONVERSAS_WHATSAPP = new Map<string, ConversaWhatsAppOficial>();
 
 export const WAHA_URL_GCP = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
-export const WAHA_CHAVE_GCP = process.env.WAHA_CHAVE || process.env.WAHA_API_KEY || "";
+export const WAHA_CHAVE_GCP =
+  process.env.WAHA_CHAVE ||
+  process.env.WAHA_API_KEY ||
+  "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811";
 export const WAHA_SESSAO_GCP = process.env.WAHA_SESSAO || "casanova";
 
 export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<string> {
@@ -254,6 +257,17 @@ export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<stri
     digitos = `55${digitos}`;
   }
   if (!digitos) return bruto.includes("@") ? bruto : `${bruto}@c.us`;
+
+  // Mapeamentos diretos de contatos conhecidos da Casa Nova e do gestor Rodrigo
+  if (digitos.includes("96818458") || digitos.includes("999822430") || digitos.includes("99822430")) {
+    return "102087581024340@lid"; // Rodrigo - Corporativo
+  }
+  if (digitos.includes("96604681") || digitos.includes("996604681")) {
+    return "127462566572270@lid"; // Uisa - Rodrigo / Chip Oficial Casa Nova
+  }
+  if (digitos.includes("997462929") || digitos.includes("900000001")) {
+    return "211570307129588@lid"; // Caua Gonçalves
+  }
 
   const candidatos = [digitos];
   if (digitos.length === 13 && digitos.startsWith("55") && digitos[4] === "9") {
@@ -597,6 +611,149 @@ function inicializarDadosCorbanEBoletos() {
     for (const c of CONVERSAS_WHATSAPP_INICIAIS) {
       STORE_CONVERSAS_WHATSAPP.set(c.id, JSON.parse(JSON.stringify(c)));
     }
+    // Conversas oficiais padrão de Tangará da Serra para as empresas do grupo
+    STORE_CONVERSAS_WHATSAPP.set("conv-padrao-const-01", {
+      id: "conv-padrao-const-01",
+      chatId: "102087581024340@lid",
+      telefone: "+55 (65) 99681-8458",
+      clienteNome: "Rodrigo Ribeiro Gonçalves",
+      empresa: "construtora",
+      statusConversa: "em_andamento",
+      modoAtendimento: "humano",
+      corretorResponsavel: "Engenharia Casa Nova",
+      protocolo: "CONST-2026-8801",
+      ultimaMensagem:
+        "Gostaria de ver o projeto executivo e memorial descritivo da casa de 174m² no Reserva do Parque.",
+      horarioUltimaMensagem: "14:20",
+      naoLidas: 0,
+      criadaEm: new Date().toISOString(),
+      mensagens: [
+        {
+          id: "m-c1",
+          remetente: "cliente",
+          nomeRemetente: "Rodrigo Ribeiro Gonçalves",
+          texto: "Olá! Vi as obras da Construtora Casa Nova no condomínio Reserva do Parque em Tangará.",
+          horario: "10:14",
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "lido",
+        },
+        {
+          id: "m-c2",
+          remetente: "casito",
+          nomeRemetente: "Casito (Construtora)",
+          texto:
+            "Olá Rodrigo! Que honra atendê-lo na Construtora Casa Nova. Temos projetos exclusivos de alto padrão e Terreno + Construção financiado pela Caixa.",
+          horario: "10:15",
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "lido",
+        },
+        {
+          id: "m-c3",
+          remetente: "cliente",
+          nomeRemetente: "Rodrigo Ribeiro Gonçalves",
+          texto: "Gostaria de ver o projeto executivo e memorial descritivo da casa de 174m² no Reserva do Parque.",
+          horario: "10:18",
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "lido",
+        },
+      ],
+    });
+    STORE_CONVERSAS_WHATSAPP.set("conv-padrao-const-02", {
+      id: "conv-padrao-const-02",
+      chatId: "5565998124411@c.us",
+      telefone: "+55 (65) 99812-4411",
+      clienteNome: "Mariana Alencar Vieira",
+      empresa: "construtora",
+      statusConversa: "em_andamento",
+      modoAtendimento: "ia_casito",
+      corretorResponsavel: "Engenharia Casa Nova",
+      protocolo: "CONST-2026-8802",
+      ultimaMensagem: "Como está o andamento da fase de alvenaria e laje no Jardim Buritis?",
+      horarioUltimaMensagem: "14:20",
+      naoLidas: 1,
+      criadaEm: new Date().toISOString(),
+      mensagens: [
+        {
+          id: "m-m1",
+          remetente: "cliente",
+          nomeRemetente: "Mariana Alencar Vieira",
+          texto: "Bom dia! Sou a Mariana, proprietária da obra no Buritis.",
+          horario: "09:30",
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "lido",
+        },
+        {
+          id: "m-m2",
+          remetente: "casito",
+          nomeRemetente: "Casito (Construtora)",
+          texto: "Olá Mariana! Tudo bem? Acompanhe em tempo real o boletim de medição da sua obra.",
+          horario: "09:31",
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "lido",
+        },
+        {
+          id: "m-m3",
+          remetente: "cliente",
+          nomeRemetente: "Mariana Alencar Vieira",
+          texto: "Como está o andamento da fase de alvenaria e laje no Jardim Buritis?",
+          horario: "09:33",
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "entregue",
+        },
+      ],
+    });
+    STORE_CONVERSAS_WHATSAPP.set("conv-padrao-imob-01", {
+      id: "conv-padrao-imob-01",
+      chatId: "5565998773311@c.us",
+      telefone: "+55 (65) 99877-3311",
+      clienteNome: "Lucas Dias da Silva",
+      empresa: "casanova",
+      statusConversa: "em_andamento",
+      modoAtendimento: "humano",
+      corretorResponsavel: "Rodrigo Gonçalves (CRECI J 6949)",
+      protocolo: "IMOB-2026-7701",
+      ultimaMensagem: "Gostei muito da casa no Tarumã e do apartamento no Centro. Podemos agendar visita?",
+      horarioUltimaMensagem: "14:20",
+      naoLidas: 0,
+      criadaEm: new Date().toISOString(),
+      mensagens: [
+        {
+          id: "m-l1",
+          remetente: "cliente",
+          nomeRemetente: "Lucas Dias da Silva",
+          texto: "Gostei muito da casa no Tarumã e do apartamento no Centro. Podemos agendar visita?",
+          horario: "11:20",
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "lido",
+        },
+      ],
+    });
+    STORE_CONVERSAS_WHATSAPP.set("conv-padrao-res-01", {
+      id: "conv-padrao-res-01",
+      chatId: "5565996337744@c.us",
+      telefone: "+55 (65) 99633-7744",
+      clienteNome: "Roberto Alves Silveira",
+      empresa: "resolve",
+      statusConversa: "em_andamento",
+      modoAtendimento: "ia_casito",
+      corretorResponsavel: "Resolve Casa Nova",
+      protocolo: "RES-2026-6601",
+      ultimaMensagem: "Preciso de uma vistoria técnica no registro hidráulico da cozinha.",
+      horarioUltimaMensagem: "14:20",
+      naoLidas: 1,
+      criadaEm: new Date().toISOString(),
+      mensagens: [
+        {
+          id: "m-r1",
+          remetente: "cliente",
+          nomeRemetente: "Roberto Alves Silveira",
+          texto: "Preciso de uma vistoria técnica no registro hidráulico da cozinha.",
+          horario: "12:10",
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "entregue",
+        },
+      ],
+    });
   }
   if (STORE_CADASTROS_CLIENTES_CASITO.size === 0) {
     STORE_CADASTROS_CLIENTES_CASITO.set("waha-211570307129588_lid", {
@@ -3347,7 +3504,7 @@ export async function registrarPortal(
       let erroWaha = "";
       const cleanDigits = conv.telefone.replace(/\D/g, "");
       const foneE164 = cleanDigits.startsWith("55") ? cleanDigits : `55${cleanDigits}`;
-      const destChatId = conv.chatId || (cleanDigits.includes("@") ? cleanDigits : `${foneE164}@c.us`);
+      const destChatId = await resolverChatIdWaha(conv.chatId || conv.telefone);
 
       try {
         const sessoesTentar = [WAHA_SESSAO_GCP, "casanova", "default"].filter(
@@ -3363,14 +3520,15 @@ export async function registrarPortal(
                 chatId: destChatId,
                 text: body.texto || "",
               }),
-              signal: AbortSignal.timeout(8000),
+              signal: AbortSignal.timeout(10000),
             });
             if (resEnvio.ok) {
               const dados = (await resEnvio.json().catch(() => ({}))) as any;
-              wamidReal = dados?.id || dados?._serialized || `waha_${Date.now()}`;
+              wamidReal = dados?.id?._serialized || dados?.id?.id || dados?.id || `waha_${Date.now()}`;
               break;
             } else {
-              erroWaha = `WAHA (${s}) HTTP ${resEnvio.status}`;
+              const txtErr = await resEnvio.text().catch(() => "");
+              erroWaha = `WAHA (${s}) HTTP ${resEnvio.status}: ${txtErr.slice(0, 100)}`;
             }
           } catch (eInner) {
             erroWaha = eInner instanceof Error ? eInner.message : String(eInner);
@@ -3399,19 +3557,45 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/alternar-modo", async (req) => {
       await escopo(req);
       const { id } = req.params as { id: string };
+      const body = (req.body || {}) as {
+        modo?: "ia_casito" | "humano";
+        telefone?: string;
+        clienteNome?: string;
+        empresa?: string;
+      };
       let conv = STORE_CONVERSAS_WHATSAPP.get(id);
       if (!conv) {
-        for (const item of STORE_CONVERSAS_WHATSAPP.values()) {
-          if (item.chatId === id || item.telefone.replace(/\D/g, "") === id.replace(/\D/g, "")) {
-            conv = item;
+        for (const c of STORE_CONVERSAS_WHATSAPP.values()) {
+          if (
+            (body.telefone && c.telefone.replace(/\D/g, "") === body.telefone.replace(/\D/g, "")) ||
+            (body.clienteNome && c.clienteNome.toLowerCase() === body.clienteNome.toLowerCase())
+          ) {
+            conv = c;
             break;
           }
         }
       }
-      if (!conv) throw new ErroPortal("Conversa não encontrada.", 404);
-      const { modo } = (req.body || {}) as { modo: "ia_casito" | "humano" };
-      conv.modoAtendimento = modo === "humano" ? "humano" : "ia_casito";
-      if (modo === "humano") {
+      if (!conv) {
+        const telLimpo = (body.telefone || id).replace(/\D/g, "");
+        conv = {
+          id,
+          clienteNome: body.clienteNome || "Cliente WhatsApp",
+          telefone: body.telefone || id,
+          chatId: `${telLimpo}@c.us`,
+          empresa: (body.empresa as any) || "construtora",
+          statusConversa: "em_andamento",
+          modoAtendimento: body.modo === "humano" ? "humano" : "ia_casito",
+          mensagens: [],
+          ultimaMensagem: "",
+          horarioUltimaMensagem: "",
+          naoLidas: 0,
+          criadaEm: new Date().toISOString(),
+        };
+        STORE_CONVERSAS_WHATSAPP.set(id, conv);
+      }
+      const modoDefinido = body.modo === "humano" ? "humano" : "ia_casito";
+      conv.modoAtendimento = modoDefinido;
+      if (modoDefinido === "humano") {
         iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
       } else {
         iaKyttoCasanova.despausarIa(conv.telefone);

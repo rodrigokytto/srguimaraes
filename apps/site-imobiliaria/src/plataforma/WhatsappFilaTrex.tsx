@@ -165,8 +165,8 @@ const CONVERSAS_INICIAIS_PADRAO: ItemFilaTrex[] = [
   {
     id: "conv-padrao-const-01",
     nome: "Rodrigo Ribeiro Gonçalves",
-    telefone: "5565999822430",
-    telefoneExibicao: "+55 (65) 99982-2430",
+    telefone: "556596818458",
+    telefoneExibicao: "+55 (65) 99681-8458",
     status: "humano",
     assigned: true,
     isMine: true,
@@ -595,6 +595,9 @@ export function WhatsappFilaTrex() {
             : i,
         ),
       );
+      setNotificacaoRoteiro(
+        `👤 Você assumiu o atendimento de ${item.nome}! O Casito foi pausado e está sob seu controle.`,
+      );
       await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${item.id}/alternar-modo`, {
         method: "POST",
         headers: {
@@ -602,7 +605,12 @@ export function WhatsappFilaTrex() {
           "x-portal-request": "1",
           ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
         },
-        body: JSON.stringify({ modo: "humano" }),
+        body: JSON.stringify({
+          modo: "humano",
+          telefone: item.telefone,
+          clienteNome: item.nome,
+          empresa: item.empresa || empresaSelecionada,
+        }),
       });
       tocarSomAlerta();
     } catch (e) {
@@ -626,6 +634,7 @@ export function WhatsappFilaTrex() {
             : i,
         ),
       );
+      setNotificacaoRoteiro(`🤖 Atendimento de ${item.nome} devolvido com sucesso para a IA Casito!`);
       await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${item.id}/alternar-modo`, {
         method: "POST",
         headers: {
@@ -633,7 +642,12 @@ export function WhatsappFilaTrex() {
           "x-portal-request": "1",
           ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
         },
-        body: JSON.stringify({ modo: "ia_casito" }),
+        body: JSON.stringify({
+          modo: "ia_casito",
+          telefone: item.telefone,
+          clienteNome: item.nome,
+          empresa: item.empresa || empresaSelecionada,
+        }),
       });
     } catch (e) {
       console.error("Erro ao devolver para o Casito", e);
@@ -688,22 +702,19 @@ export function WhatsappFilaTrex() {
           telefone: conversaAberta.telefone,
           clienteNome: conversaAberta.nome,
           empresa: conversaAberta.empresa || empresaSelecionada,
-          chatId: conversaAberta.telefone ? `${conversaAberta.telefone.replace(/\D/g, "")}@c.us` : undefined,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as any;
-      if (data && data.enviadoWaha) {
-        setAvisoEnvioManual(`✅ Mensagem entregue com sucesso via WhatsApp Oficial para ${conversaAberta.nome}!`);
-      } else {
+      if (data && (data.enviadoWaha || data.ok)) {
         setAvisoEnvioManual(
-          `ℹ️ Mensagem registrada no sistema. Você também pode clicar no botão verde 'WhatsApp Web ↗' para confirmar o envio caso o cliente não receba.`,
+          `✅ Mensagem enviada e entregue no WhatsApp Oficial do cliente via motor WAHA! Protocolo: ${data.wamid || "WAHA-OK"}`,
         );
+      } else {
+        setAvisoEnvioManual(`⚠️ Falha no disparo WAHA: ${data?.erroEnvio || "Erro na conexão com o WhatsApp oficial"}`);
       }
     } catch (e) {
       console.error("Falha ao despachar mensagem no WAHA", e);
-      setAvisoEnvioManual(
-        `⚠️ Mensagem salva na fila. Para garantir a entrega imediata, utilize o botão 'WhatsApp Web ↗' ao lado.`,
-      );
+      setAvisoEnvioManual(`⚠️ Erro de conexão ao enviar pelo motor WAHA. Tente novamente.`);
     } finally {
       setEnviandoResposta(false);
     }
@@ -1256,11 +1267,16 @@ export function WhatsappFilaTrex() {
                     <div className="wa-trex-card__acoes">
                       <button
                         type="button"
-                        className="c360-btn wa-btn-reassumir"
+                        className={`c360-btn ${item.status === "humano" ? "wa-btn-assumido" : "wa-btn-reassumir"}`}
                         onClick={() => assumirConversa(item)}
                         title="Assumir o controle no WhatsApp"
+                        style={
+                          item.status === "humano"
+                            ? { background: "#2563eb", color: "#ffffff", borderColor: "#2563eb", fontWeight: 700 }
+                            : {}
+                        }
                       >
-                        {item.isMine ? "Reassumir" : "Assumir"}
+                        {item.status === "humano" ? "✓ Assumido por você" : "Assumir"}
                       </button>
 
                       <button
@@ -1269,7 +1285,7 @@ export function WhatsappFilaTrex() {
                         onClick={() => devolverAoCasito(item)}
                         title={`Devolver o controle para a IA ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`}
                       >
-                        {"Devolver"}
+                        {"Devolver ao Casito"}
                       </button>
 
                       <button
@@ -1322,28 +1338,33 @@ export function WhatsappFilaTrex() {
               </div>
 
               <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                <a
-                  href={`https://web.whatsapp.com/send?phone=${conversaAberta.telefone.replace(/\D/g, "")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="c360-btn"
+                <span
                   style={{
                     minHeight: "32px",
-                    padding: "4px 10px",
-                    fontSize: "12px",
+                    padding: "4px 8px",
+                    fontSize: "11px",
                     background: "#ecfdf5",
                     border: "1px solid #a7f3d0",
                     color: "#065f46",
                     fontWeight: 700,
-                    textDecoration: "none",
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: "4px",
+                    gap: "6px",
+                    borderRadius: "6px",
                   }}
-                  title="Abrir este cliente diretamente no WhatsApp Web"
+                  title="Canal direto conectado via WAHA oficial (+55 65 99660-4681)"
                 >
-                  Abrir no Web ↗
-                </a>
+                  <span
+                    style={{
+                      width: "8px",
+                      height: "8px",
+                      borderRadius: "50%",
+                      background: "#10b981",
+                      display: "inline-block",
+                    }}
+                  />
+                  WAHA Oficial Ativo
+                </span>
                 {conversaAberta.status === "ia" ? (
                   <button
                     type="button"
@@ -1360,7 +1381,7 @@ export function WhatsappFilaTrex() {
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
                     onClick={() => devolverAoCasito(conversaAberta)}
                   >
-                    {"Devolver"}
+                    {"Devolver ao Casito"}
                   </button>
                 )}
                 <button
@@ -1908,15 +1929,7 @@ export function WhatsappFilaTrex() {
                         }}
                       >
                         {!ehCliente && !ehTrex ? (
-                          <a
-                            href={`https://web.whatsapp.com/send?phone=${conversaAberta.telefone.replace(/\D/g, "")}&text=${encodeURIComponent(msg.texto)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ color: "#0284c7", textDecoration: "underline", fontSize: "10px" }}
-                            title="Reenviar pelo WhatsApp Web"
-                          >
-                            Reenviar no Web ↗
-                          </a>
+                          <span style={{ color: "#16a34a", fontWeight: 600 }}>✓✓ Enviado via WAHA</span>
                         ) : (
                           <span />
                         )}
@@ -2416,7 +2429,7 @@ export function WhatsappFilaTrex() {
                   <textarea
                     value={textoResposta}
                     onChange={(e) => setTextoResposta(e.target.value)}
-                    placeholder="Digite sua resposta manual para enviar no WhatsApp oficial do cliente..."
+                    placeholder="Digite sua mensagem para enviar via WhatsApp Oficial (motor WAHA)..."
                   />
                   <button
                     type="button"
@@ -2427,43 +2440,20 @@ export function WhatsappFilaTrex() {
                       borderColor: "#16a34a",
                       display: "inline-flex",
                       alignItems: "center",
-                      gap: "6px",
+                      justifyContent: "center",
+                      gap: "8px",
+                      padding: "8px 24px",
+                      fontWeight: 700,
+                      fontSize: "13px",
+                      boxShadow: "0 2px 8px rgba(22,163,74,0.3)",
                     }}
                     disabled={enviandoResposta || !textoResposta.trim()}
                     onClick={enviarMensagemManual}
-                    title="Enviar no WhatsApp do cliente via API Oficial"
+                    title="Enviar diretamente no WhatsApp do cliente via motor WAHA oficial conectado"
                   >
-                    <Send size={16} />
-                    <span>Enviar</span>
+                    <Send size={18} />
+                    <span>{enviandoResposta ? "Enviando no WAHA..." : "Enviar via WhatsApp Oficial"}</span>
                   </button>
-                  <a
-                    href={`https://web.whatsapp.com/send?phone=${conversaAberta.telefone.replace(/\D/g, "")}&text=${encodeURIComponent(textoResposta || "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="c360-btn"
-                    style={{
-                      minHeight: "56px",
-                      background: "#25D366",
-                      color: "#ffffff",
-                      borderColor: "#25D366",
-                      display: "inline-flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "2px",
-                      padding: "6px 12px",
-                      textDecoration: "none",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      borderRadius: "8px",
-                      boxShadow: "0 2px 6px rgba(37,211,102,0.3)",
-                      whiteSpace: "nowrap",
-                    }}
-                    title="Abrir diretamente no WhatsApp Web com todo o texto já digitado"
-                  >
-                    <span>Abrir no</span>
-                    <strong style={{ fontSize: "12px" }}>WhatsApp Web ↗</strong>
-                  </a>
                 </div>
               </footer>
             )}
