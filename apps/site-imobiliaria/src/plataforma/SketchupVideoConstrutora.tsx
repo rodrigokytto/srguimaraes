@@ -2962,3 +2962,5 @@ export function SketchupVideoConstrutora() {
     </div>
   );
 }
+
+export default SketchupVideoConstrutora;
