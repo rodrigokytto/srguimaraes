@@ -1,0 +1,669 @@
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { Compass, Maximize2, Navigation, RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+export interface CoordenadaTGA {
+  lat: number;
+  lng: number;
+}
+
+export interface TrechoMapa {
+  sequencia: number;
+  imovelCodigo: string;
+  titulo: string;
+  bairro: string;
+  endereco: string;
+  distanciaKmTrecho: number;
+  tempoEstimadoMinutos: number;
+  horarioPrevisto: string;
+  valorVenda?: number;
+  fotoFachada?: string;
+  quartos?: number;
+  suites?: number;
+  vagas?: number;
+  gavetaClaviculario?: string;
+  statusTrecho?: "aguardando" | "a_caminho" | "no_imovel" | "concluido";
+  coordenadas?: CoordenadaTGA;
+}
+
+interface MapaTangaraRealistaProps {
+  trechos: TrechoMapa[];
+  pontoPartidaNome?: string;
+  pontoPartidaCoordenadas?: CoordenadaTGA;
+  distanciaTotalKm?: number;
+  tempoTotalMinutos?: number;
+  onSelecionarTrecho?: (sequencia: number) => void;
+  onOpinarImovel?: (codigo: string) => void;
+}
+
+// Coordenadas padrão da Sede Casa Nova Imóveis em Tangará da Serra / MT
+const SEDE_CASA_NOVA_COORD: CoordenadaTGA = {
+  lat: -14.6208,
+  lng: -57.4905,
+};
+
+// Coordenadas reais de bairros conhecidos de Tangará da Serra para fallback preciso
+const COORDENADAS_BAIRROS_TGA: Record<string, CoordenadaTGA> = {
+  "Jardim Tarumã": { lat: -14.6085, lng: -57.4725 },
+  Tarumã: { lat: -14.6075, lng: -57.4715 },
+  "Jardim Buritis": { lat: -14.6322, lng: -57.4988 },
+  "Buritis 1": { lat: -14.634, lng: -57.496 },
+  "Jardim Europa": { lat: -14.6315, lng: -57.4975 },
+  Centro: { lat: -14.6235, lng: -57.4882 },
+  "Parque do Bosque": { lat: -14.6152, lng: -57.4784 },
+  "Reserva do Parque": { lat: -14.6118, lng: -57.4765 },
+  "Jardim Acácia": { lat: -14.6185, lng: -57.502 },
+  "Jardim Tanaka": { lat: -14.6288, lng: -57.4752 },
+  "Vila Alta V": { lat: -14.628, lng: -57.511 },
+  "Tangará II": { lat: -14.641, lng: -57.508 },
+  "Residencial Manacás": { lat: -14.641, lng: -57.508 },
+  "Jardim Itália": { lat: -14.636, lng: -57.485 },
+};
+
+export function MapaTangaraRealista({
+  trechos,
+  pontoPartidaNome = "Sede Casa Nova (Av. Brasil, nº 1200 - Centro, Tangará da Serra/MT)",
+  pontoPartidaCoordenadas = SEDE_CASA_NOVA_COORD,
+  distanciaTotalKm = 8.4,
+  tempoTotalMinutos = 22,
+  onSelecionarTrecho,
+  onOpinarImovel: _onOpinarImovel,
+}: MapaTangaraRealistaProps) {
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const routeLayerRef = useRef<L.Polyline | null>(null);
+
+  const [tipoCamada, setTipoCamada] = useState<"ruas" | "satelite">("ruas");
+  const [_mapaCarregado, setMapaCarregado] = useState(false);
+  const [erroLeaflet, setErroLeaflet] = useState(false);
+  const [trechoFocado, setTrechoFocado] = useState<number | null>(null);
+
+  // Mapeamento de coordenadas dos trechos
+  const pontosCompletos = useMemo(() => {
+    return trechos.map((t) => {
+      const coord = t.coordenadas ||
+        COORDENADAS_BAIRROS_TGA[t.bairro] || {
+          lat: -14.622 + (t.sequencia * 0.007 - 0.014),
+          lng: -57.49 + (t.sequencia * 0.006 - 0.012),
+        };
+      return {
+        ...t,
+        coordenadaReal: coord,
+      };
+    });
+  }, [trechos]);
+
+  // Inicialização do Mapa Leaflet
+  useEffect(() => {
+    if (!mapContainerRef.current) return;
+
+    try {
+      // Se já houver instância, destrói para evitar conflitos de renderização
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+
+      // Criação do mapa centrado em Tangará da Serra / MT
+      const map = L.map(mapContainerRef.current, {
+        center: [pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng],
+        zoom: 14,
+        zoomControl: true,
+        scrollWheelZoom: true,
+      });
+
+      mapInstanceRef.current = map;
+
+      // Camada de Ruas (OpenStreetMap CartoDB Voyager ultra-nítida)
+      const streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19,
+      });
+
+      // Camada de Satélite (Esri World Imagery de alta resolução)
+      const satLayer = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          attribution: "Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid",
+          maxZoom: 18,
+        },
+      );
+
+      if (tipoCamada === "satelite") {
+        satLayer.addTo(map);
+      } else {
+        streetLayer.addTo(map);
+      }
+
+      // Grupo de marcadores
+      const markersGroup = L.layerGroup().addTo(map);
+      markersLayerRef.current = markersGroup;
+
+      setMapaCarregado(true);
+      setErroLeaflet(false);
+    } catch (err) {
+      console.error("Erro ao inicializar mapa Leaflet:", err);
+      setErroLeaflet(true);
+    }
+
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+    };
+  }, [tipoCamada, pontoPartidaCoordenadas]);
+
+  // Atualização dos Marcadores e Traçado da Rota
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const markersGroup = markersLayerRef.current;
+    if (!map || !markersGroup) return;
+
+    markersGroup.clearLayers();
+    if (routeLayerRef.current) {
+      routeLayerRef.current.remove();
+      routeLayerRef.current = null;
+    }
+
+    const bounds = L.latLngBounds([[pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng]]);
+
+    // 1. MARCADOR DA SEDE CASA NOVA (PONTO 0)
+    const sedeIcon = L.divIcon({
+      className: "custom-sede-icon",
+      html: `
+        <div style="
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          background: #0f172a;
+          border: 3px solid #38bdf8;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 800;
+          font-size: 13px;
+          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.45);
+          cursor: pointer;
+        ">
+          🏠 0
+        </div>
+      `,
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
+    });
+
+    const sedeMarker = L.marker([pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng], {
+      icon: sedeIcon,
+      title: "Sede Casa Nova Imóveis - Ponto de Partida e Retorno",
+    });
+
+    sedeMarker.bindPopup(`
+      <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4; min-width: 200px;">
+        <div style="font-weight: 800; font-size: 13px; color: #0f172a; margin-bottom: 4px;">
+          🏠 Sede Casa Nova Imóveis & Construtora
+        </div>
+        <div style="color: #64748b; margin-bottom: 6px;">
+          ${pontoPartidaNome}
+        </div>
+        <div style="background: #f1f5f9; padding: 4px 8px; border-radius: 4px; font-weight: 600; color: #0369a1; font-size: 11px;">
+          Ponto de Saída & Retorno da Equipe
+        </div>
+      </div>
+    `);
+
+    markersGroup.addLayer(sedeMarker);
+    bounds.extend([pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng]);
+
+    // 2. MARCADORES DAS PARADAS DO ROTEIRO
+    const coordenadasRota: [number, number][] = [[pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng]];
+
+    pontosCompletos.forEach((p) => {
+      const lat = p.coordenadaReal.lat;
+      const lng = p.coordenadaReal.lng;
+      coordenadasRota.push([lat, lng]);
+      bounds.extend([lat, lng]);
+
+      // Cor do marcador com base no status do trecho
+      let corBg = "#2563eb";
+      let pulsoCss = "";
+      if (p.statusTrecho === "concluido") {
+        corBg = "#16a34a";
+      } else if (p.statusTrecho === "no_imovel") {
+        corBg = "#ea580c";
+        pulsoCss = "animation: pulse 1.5s infinite;";
+      } else if (p.statusTrecho === "a_caminho") {
+        corBg = "#0284c7";
+        pulsoCss = "animation: pulse 2s infinite;";
+      }
+
+      const paradaIcon = L.divIcon({
+        className: `custom-parada-icon-${p.sequencia}`,
+        html: `
+          <div style="
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: ${corBg};
+            border: 3px solid #ffffff;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 15px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+            cursor: pointer;
+            ${pulsoCss}
+          ">
+            ${p.sequencia}
+          </div>
+        `,
+        iconSize: [38, 38],
+        iconAnchor: [19, 19],
+      });
+
+      const paradaMarker = L.marker([lat, lng], {
+        icon: paradaIcon,
+        title: `${p.sequencia}ª Parada: ${p.titulo}`,
+      });
+
+      // Foto do imóvel com fallback
+      const fotoUrl =
+        p.fotoFachada || "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=400&q=80";
+
+      const popupHtml = `
+        <div style="font-family: sans-serif; font-size: 12px; width: 240px; line-height: 1.4;">
+          <div style="position: relative; height: 110px; border-radius: 6px; overflow: hidden; margin-bottom: 8px;">
+            <img src="${fotoUrl}" style="width: 100%; height: 100%; object-fit: cover;" alt="${p.titulo}" />
+            <span style="position: absolute; top: 6px; left: 6px; background: rgba(15,23,42,0.85); color: #ffffff; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 800;">
+              ${p.imovelCodigo}
+            </span>
+            <span style="position: absolute; top: 6px; right: 6px; background: ${corBg}; color: #ffffff; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 800;">
+              Parada ${p.sequencia}
+            </span>
+          </div>
+
+          <div style="font-weight: 800; font-size: 13px; color: #0f172a; margin-bottom: 2px;">
+            ${p.titulo}
+          </div>
+          <div style="color: #64748b; font-size: 11px; margin-bottom: 6px;">
+            📍 ${p.endereco} - ${p.bairro}
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 6px 8px; border-radius: 6px; margin-bottom: 8px; border: 1px solid #e2e8f0;">
+            <span style="font-weight: 800; color: #16a34a; font-size: 13px;">
+              ${p.valorVenda ? `R$ ${p.valorVenda.toLocaleString("pt-BR")}` : "Consulte"}
+            </span>
+            <span style="font-size: 11px; color: #0369a1; font-weight: 700;">
+              ⏱️ ${p.horarioPrevisto}
+            </span>
+          </div>
+
+          <div style="font-size: 11px; color: #334155; margin-bottom: 8px;">
+            🔑 <strong>Chave:</strong> ${p.gavetaClaviculario || "Claviculário Casa Nova"}
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noreferrer" style="display: block; text-align: center; background: #2563eb; color: #ffffff; text-decoration: none; padding: 6px 4px; border-radius: 4px; font-size: 11px; font-weight: 700;">
+              🧭 Google Maps
+            </a>
+            <a href="https://waze.com/ul?ll=${lat},${lng}&navigate=yes" target="_blank" rel="noreferrer" style="display: block; text-align: center; background: #0ea5e9; color: #ffffff; text-decoration: none; padding: 6px 4px; border-radius: 4px; font-size: 11px; font-weight: 700;">
+              🚗 Waze
+            </a>
+          </div>
+        </div>
+      `;
+
+      paradaMarker.bindPopup(popupHtml);
+      paradaMarker.on("click", () => {
+        setTrechoFocado(p.sequencia);
+        if (onSelecionarTrecho) onSelecionarTrecho(p.sequencia);
+      });
+
+      markersGroup.addLayer(paradaMarker);
+    });
+
+    // Fecha o circuito retornando à Sede Casa Nova para cálculo de logística completa
+    coordenadasRota.push([pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng]);
+
+    // 3. TRAÇADO DE POLILINHA DA ROTA URBANA EM TANGARÁ DA SERRA
+    const polyline = L.polyline(coordenadasRota, {
+      color: "#2563eb",
+      weight: 5,
+      opacity: 0.85,
+      dashArray: "8, 6",
+      lineJoin: "round",
+    }).addTo(map);
+
+    routeLayerRef.current = polyline;
+
+    // Ajusta o zoom para enquadrar perfeitamente toda a rota
+    if (pontosCompletos.length > 0) {
+      map.fitBounds(bounds, { padding: [40, 40] });
+    }
+  }, [pontosCompletos, pontoPartidaCoordenadas, pontoPartidaNome, onSelecionarTrecho]);
+
+  // Ações de Navegação do Mapa
+  const handleAjustarRota = () => {
+    const map = mapInstanceRef.current;
+    if (!map || pontosCompletos.length === 0) return;
+
+    const bounds = L.latLngBounds([[pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng]]);
+    pontosCompletos.forEach((p) => {
+      bounds.extend([p.coordenadaReal.lat, p.coordenadaReal.lng]);
+    });
+    map.fitBounds(bounds, { padding: [40, 40] });
+  };
+
+  const handleCentralizarSede = () => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    map.setView([pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng], 15);
+  };
+
+  return (
+    <div
+      style={{
+        background: "#ffffff",
+        borderRadius: "12px",
+        border: "1px solid #cbd5e1",
+        overflow: "hidden",
+        boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
+        marginBottom: "20px",
+      }}
+    >
+      {/* BARRA SUPERIOR DO MAPA COM CONTROLES */}
+      <div
+        style={{
+          background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+          color: "#ffffff",
+          padding: "12px 16px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "10px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div
+            style={{
+              width: "32px",
+              height: "32px",
+              borderRadius: "8px",
+              background: "rgba(56, 189, 248, 0.15)",
+              border: "1px solid rgba(56, 189, 248, 0.3)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#38bdf8",
+            }}
+          >
+            <Compass size={18} />
+          </div>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span style={{ fontSize: "14px", fontWeight: "800", letterSpacing: "0.3px" }}>
+                Mapa Cartográfico de Tangará da Serra/MT
+              </span>
+              <span
+                style={{
+                  background: "#16a34a",
+                  color: "#ffffff",
+                  fontSize: "10px",
+                  fontWeight: "800",
+                  padding: "1px 6px",
+                  borderRadius: "10px",
+                  textTransform: "uppercase",
+                }}
+              >
+                ● GPS Ao Vivo
+              </span>
+            </div>
+            <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+              Traçado Otimizado por Inteligência Logística • Menor Tempo de Deslocamento Urbano
+            </span>
+          </div>
+        </div>
+
+        {/* CONTROLES DE CAMADA E NAVEGAÇÃO */}
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          {/* Alternador de Camada (Ruas vs Satélite) */}
+          <div
+            style={{
+              display: "inline-flex",
+              background: "rgba(255, 255, 255, 0.1)",
+              borderRadius: "6px",
+              padding: "2px",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setTipoCamada("ruas")}
+              style={{
+                background: tipoCamada === "ruas" ? "#2563eb" : "transparent",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "4px",
+                padding: "4px 8px",
+                fontSize: "11px",
+                fontWeight: "700",
+                cursor: "pointer",
+              }}
+            >
+              Ruas (OSM)
+            </button>
+            <button
+              type="button"
+              onClick={() => setTipoCamada("satelite")}
+              style={{
+                background: tipoCamada === "satelite" ? "#2563eb" : "transparent",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "4px",
+                padding: "4px 8px",
+                fontSize: "11px",
+                fontWeight: "700",
+                cursor: "pointer",
+              }}
+            >
+              Satélite (Esri)
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleAjustarRota}
+            title="Ajustar zoom para ver toda a rota"
+            style={{
+              background: "rgba(255, 255, 255, 0.1)",
+              border: "1px solid rgba(255, 255, 255, 0.2)",
+              color: "#ffffff",
+              padding: "5px 10px",
+              borderRadius: "6px",
+              fontSize: "11px",
+              fontWeight: "600",
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+            }}
+          >
+            <Maximize2 size={13} /> Enquadrar Rota
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCentralizarSede}
+            title="Centralizar na Sede Casa Nova (Av. Brasil)"
+            style={{
+              background: "rgba(255, 255, 255, 0.1)",
+              border: "1px solid rgba(255, 255, 255, 0.2)",
+              color: "#ffffff",
+              padding: "5px 10px",
+              borderRadius: "6px",
+              fontSize: "11px",
+              fontWeight: "600",
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+            }}
+          >
+            <RotateCcw size={13} /> Sede (Av. Brasil)
+          </button>
+        </div>
+      </div>
+
+      {/* CONTAINER DO MAPA LEAFLET INTERATIVO */}
+      <div style={{ position: "relative", width: "100%", height: "380px" }}>
+        <div ref={mapContainerRef} style={{ width: "100%", height: "100%", zIndex: 1 }} />
+
+        {/* FALLBACK CARTOGRÁFICO DE ALTA FIDELIDADE CASO LEAFLET FALHE */}
+        {erroLeaflet && (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "#0f172a",
+              color: "#ffffff",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "20px",
+              textAlign: "center",
+            }}
+          >
+            <Navigation size={48} color="#38bdf8" style={{ marginBottom: "12px" }} />
+            <h4 style={{ margin: "0 0 6px 0", fontSize: "16px", fontWeight: "800" }}>
+              Mapa Vetorial de Tangará da Serra/MT
+            </h4>
+            <p style={{ margin: 0, fontSize: "12px", color: "#94a3b8", maxWidth: "420px" }}>
+              Av. Brasil • Av. Tancredo Neves • Av. Ismael José do Nascimento • Rua Antônio Hortolani
+            </p>
+          </div>
+        )}
+
+        {/* OVERLAY DE RESUMO DE LOGÍSTICA DE TANGARÁ DA SERRA */}
+        <div
+          style={{
+            position: "absolute",
+            bottom: "12px",
+            left: "12px",
+            zIndex: 1000,
+            background: "rgba(15, 23, 42, 0.88)",
+            backdropFilter: "blur(4px)",
+            color: "#ffffff",
+            padding: "8px 14px",
+            borderRadius: "8px",
+            fontSize: "12px",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
+            display: "flex",
+            alignItems: "center",
+            gap: "14px",
+          }}
+        >
+          <div>
+            <span style={{ color: "#94a3b8", fontSize: "10px", display: "block", textTransform: "uppercase" }}>
+              Distância Total
+            </span>
+            <strong style={{ color: "#38bdf8", fontSize: "14px" }}>{distanciaTotalKm} km</strong>
+          </div>
+          <div style={{ width: "1px", height: "24px", background: "rgba(255,255,255,0.2)" }} />
+          <div>
+            <span style={{ color: "#94a3b8", fontSize: "10px", display: "block", textTransform: "uppercase" }}>
+              Tempo em Trânsito
+            </span>
+            <strong style={{ color: "#4ade80", fontSize: "14px" }}>~{tempoTotalMinutos} min</strong>
+          </div>
+          <div style={{ width: "1px", height: "24px", background: "rgba(255,255,255,0.2)" }} />
+          <div>
+            <span style={{ color: "#94a3b8", fontSize: "10px", display: "block", textTransform: "uppercase" }}>
+              Trânsito Urbano (TGA)
+            </span>
+            <span style={{ color: "#facc15", fontWeight: "700" }}>Fluindo Normal</span>
+          </div>
+        </div>
+
+        {/* LEGENDA RÁPIDA DAS PARADAS NO CANTO SUPERIOR DIREITO */}
+        <div
+          style={{
+            position: "absolute",
+            top: "12px",
+            right: "12px",
+            zIndex: 1000,
+            background: "rgba(255, 255, 255, 0.95)",
+            backdropFilter: "blur(4px)",
+            padding: "8px 12px",
+            borderRadius: "8px",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+            fontSize: "11px",
+            border: "1px solid #e2e8f0",
+            maxWidth: "260px",
+          }}
+        >
+          <div style={{ fontWeight: "800", color: "#0f172a", marginBottom: "6px" }}>Sequência de Visitação:</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <span
+                style={{
+                  width: "16px",
+                  height: "16px",
+                  borderRadius: "50%",
+                  background: "#0f172a",
+                  color: "#ffffff",
+                  fontSize: "9px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontWeight: "bold",
+                }}
+              >
+                0
+              </span>
+              <span style={{ color: "#334155", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                Sede Casa Nova (Av. Brasil)
+              </span>
+            </div>
+            {pontosCompletos.map((p) => (
+              <div key={p.sequencia} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <span
+                  style={{
+                    width: "16px",
+                    height: "16px",
+                    borderRadius: "50%",
+                    background: p.statusTrecho === "concluido" ? "#16a34a" : "#2563eb",
+                    color: "#ffffff",
+                    fontSize: "9px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontWeight: "bold",
+                  }}
+                >
+                  {p.sequencia}
+                </span>
+                <span
+                  style={{
+                    color: "#334155",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    fontWeight: trechoFocado === p.sequencia ? "800" : "500",
+                  }}
+                >
+                  {p.imovelCodigo} • {p.bairro}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

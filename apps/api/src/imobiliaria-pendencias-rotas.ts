@@ -183,6 +183,10 @@ export interface RoteiroVisitaOtimizado {
   clienteTelefone: string;
   dataVisita: string;
   pontoPartida: string;
+  pontoPartidaCoordenadas?: {
+    lat: number;
+    lng: number;
+  };
   imoveisOrdemOtimizada: {
     sequencia: number;
     imovelCodigo: string;
@@ -199,6 +203,10 @@ export interface RoteiroVisitaOtimizado {
     vagas?: number;
     gavetaClaviculario?: string;
     statusTrecho?: "aguardando" | "a_caminho" | "no_imovel" | "concluido";
+    coordenadas?: {
+      lat: number;
+      lng: number;
+    };
     checklist?: {
       chavesRetiradas: boolean;
       proprietarioNotificado: boolean;
@@ -1964,6 +1972,10 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: number;
         vagas: number;
         gavetaClaviculario: string;
+        coordenadas: {
+          lat: number;
+          lng: number;
+        };
       }
     > = {
       CS1042: {
@@ -1978,6 +1990,7 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: 1,
         vagas: 2,
         gavetaClaviculario: "Gaveta B-04 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6085, lng: -57.4725 },
       },
       SB2080: {
         titulo: "Sobrado Moderno no Jardim Buritis / Europa",
@@ -1991,6 +2004,7 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: 3,
         vagas: 3,
         gavetaClaviculario: "Gaveta C-12 (Fechadura Digital biométrica)",
+        coordenadas: { lat: -14.6322, lng: -57.4988 },
       },
       AP2670: {
         titulo: "Apartamento Alto Padrão no Centro (Ed. Solar do Bosque)",
@@ -2004,6 +2018,7 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: 2,
         vagas: 2,
         gavetaClaviculario: "Portaria com zelador (Chave na recepção)",
+        coordenadas: { lat: -14.6235, lng: -57.4882 },
       },
       CS1190: {
         titulo: "Casa Térrea no Residencial Manacás",
@@ -2017,6 +2032,112 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: 2,
         vagas: 2,
         gavetaClaviculario: "Gaveta A-08 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.641, lng: -57.508 },
+      },
+      CA2555: {
+        titulo: "Casa de 174 m² na Reserva do Parque",
+        bairro: "Reserva do Parque",
+        endereco: "Alameda dos Ipês, nº 88",
+        kmTrecho: 3.2,
+        minTrecho: 7,
+        valorVenda: 1100000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/15d68fed1a235ff0e4c925b4e567f626.jpg",
+        quartos: 3,
+        suites: 2,
+        vagas: 2,
+        gavetaClaviculario: "Gaveta A-03 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6118, lng: -57.4765 },
+      },
+      CA2552: {
+        titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque",
+        bairro: "Parque do Bosque",
+        endereco: "Rua 26, nº 510",
+        kmTrecho: 2.8,
+        minTrecho: 6,
+        valorVenda: 950000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/5f2edad582189551ff3dc0e312e944ae.jpg",
+        quartos: 3,
+        suites: 1,
+        vagas: 2,
+        gavetaClaviculario: "Gaveta B-07 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6152, lng: -57.4784 },
+      },
+      CA2554: {
+        titulo: "Casa com 2 quartos e 1 suíte em Buritis 1",
+        bairro: "Buritis 1",
+        endereco: "Rua 28, nº 740",
+        kmTrecho: 3.5,
+        minTrecho: 8,
+        valorVenda: 640000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/590dadc10f042ae0e2776c70d1e7b972.jpg",
+        quartos: 2,
+        suites: 1,
+        vagas: 1,
+        gavetaClaviculario: "Gaveta C-05 (Chave na Casa Nova)",
+        coordenadas: { lat: -14.634, lng: -57.496 },
+      },
+      CA2538: {
+        titulo: "Casa de 1350 m² no Centro",
+        bairro: "Centro",
+        endereco: "Av. Brasil, nº 820",
+        kmTrecho: 1.2,
+        minTrecho: 3,
+        valorVenda: 1000000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/d26acc67ee5c31e61af3a7438e9e6071.jpg",
+        quartos: 4,
+        suites: 2,
+        vagas: 4,
+        gavetaClaviculario: "Gaveta A-01 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6215, lng: -57.4895 },
+      },
+      CA2537: {
+        titulo: "Casa de Alto Padrão no Jardim Acácia",
+        bairro: "Jardim Acácia",
+        endereco: "Rua 14, nº 230",
+        kmTrecho: 2.1,
+        minTrecho: 5,
+        valorVenda: 1650000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/409f7b980fa787615af984e2fd410fe5.jpg",
+        quartos: 4,
+        suites: 3,
+        vagas: 3,
+        gavetaClaviculario: "Gaveta C-11 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6185, lng: -57.502 },
+      },
+      CA2235: {
+        titulo: "Casa com 3 quartos no Parque do Bosque",
+        bairro: "Parque do Bosque",
+        endereco: "Rua 24, nº 180",
+        kmTrecho: 2.6,
+        minTrecho: 6,
+        valorVenda: 650000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/1984682597ba1ce5761284da15ddc4bd.jpg",
+        quartos: 3,
+        suites: 1,
+        vagas: 2,
+        gavetaClaviculario: "Gaveta A-05 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6145, lng: -57.4792 },
+      },
+      CA2526: {
+        titulo: "Casa com 2 quartos e 1 suíte em Tarumã",
+        bairro: "Tarumã",
+        endereco: "Rua das Palmeiras, nº 92",
+        kmTrecho: 3.9,
+        minTrecho: 9,
+        valorVenda: 360000,
+        fotoFachada:
+          "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/01e47c39172aeec10e8aed3c6978d1f8.jpg",
+        quartos: 2,
+        suites: 1,
+        vagas: 1,
+        gavetaClaviculario: "Gaveta B-02 (Claviculário Casa Nova)",
+        coordenadas: { lat: -14.6075, lng: -57.4715 },
       },
     };
 
@@ -2035,6 +2156,7 @@ export async function registrarRotasPendenciasImobiliaria(
         suites: 1,
         vagas: 1,
         gavetaClaviculario: "Recepção Central Casa Nova",
+        coordenadas: { lat: -14.622, lng: -57.49 },
       };
       totalKm += dados.kmTrecho;
       totalMin += dados.minTrecho + 30; // 30 minutos em cada imóvel
@@ -2056,6 +2178,7 @@ export async function registrarRotasPendenciasImobiliaria(
         vagas: dados.vagas,
         gavetaClaviculario: dados.gavetaClaviculario,
         statusTrecho: (idx === 0 ? "a_caminho" : "aguardando") as "a_caminho" | "aguardando",
+        coordenadas: dados.coordenadas,
         checklist: {
           chavesRetiradas: true,
           proprietarioNotificado: true,
@@ -2071,6 +2194,7 @@ export async function registrarRotasPendenciasImobiliaria(
       clienteTelefone: b.clienteTelefone || "+55 (65) 99877-3311",
       dataVisita: b.dataVisita || "2026-11-18",
       pontoPartida,
+      pontoPartidaCoordenadas: { lat: -14.6208, lng: -57.4905 },
       imoveisOrdemOtimizada: ordemOtimizada,
       distanciaTotalKm: Math.round(totalKm * 10) / 10,
       tempoTotalDeslocamentoMinutos: Math.round(totalMin),
@@ -2099,6 +2223,7 @@ export async function registrarRotasPendenciasImobiliaria(
           quartos: 3,
           suites: 1,
           vagas: 2,
+          coordenadas: { lat: -14.6085, lng: -57.4725 },
         },
         {
           codigo: "SB2080",
@@ -2110,6 +2235,7 @@ export async function registrarRotasPendenciasImobiliaria(
           quartos: 4,
           suites: 3,
           vagas: 3,
+          coordenadas: { lat: -14.6322, lng: -57.4988 },
         },
         {
           codigo: "AP2670",
@@ -2121,6 +2247,85 @@ export async function registrarRotasPendenciasImobiliaria(
           quartos: 3,
           suites: 2,
           vagas: 2,
+          coordenadas: { lat: -14.6235, lng: -57.4882 },
+        },
+        {
+          codigo: "CA2555",
+          titulo: "Casa de 174 m² na Reserva do Parque",
+          bairro: "Reserva do Parque",
+          endereco: "Alameda dos Ipês, nº 88",
+          valorVenda: 1100000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/15d68fed1a235ff0e4c925b4e567f626.jpg",
+          quartos: 3,
+          suites: 2,
+          vagas: 2,
+          coordenadas: { lat: -14.6118, lng: -57.4765 },
+        },
+        {
+          codigo: "CA2552",
+          titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque",
+          bairro: "Parque do Bosque",
+          endereco: "Rua 26, nº 510",
+          valorVenda: 950000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/5f2edad582189551ff3dc0e312e944ae.jpg",
+          quartos: 3,
+          suites: 1,
+          vagas: 2,
+          coordenadas: { lat: -14.6152, lng: -57.4784 },
+        },
+        {
+          codigo: "CA2554",
+          titulo: "Casa com 2 quartos e 1 suíte em Buritis 1",
+          bairro: "Buritis 1",
+          endereco: "Rua 28, nº 740",
+          valorVenda: 640000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/590dadc10f042ae0e2776c70d1e7b972.jpg",
+          quartos: 2,
+          suites: 1,
+          vagas: 1,
+          coordenadas: { lat: -14.634, lng: -57.496 },
+        },
+        {
+          codigo: "CA2538",
+          titulo: "Casa de 1350 m² no Centro",
+          bairro: "Centro",
+          endereco: "Av. Brasil, nº 820",
+          valorVenda: 1000000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/d26acc67ee5c31e61af3a7438e9e6071.jpg",
+          quartos: 4,
+          suites: 2,
+          vagas: 4,
+          coordenadas: { lat: -14.6215, lng: -57.4895 },
+        },
+        {
+          codigo: "CA2537",
+          titulo: "Casa de Alto Padrão no Jardim Acácia",
+          bairro: "Jardim Acácia",
+          endereco: "Rua 14, nº 230",
+          valorVenda: 1650000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/409f7b980fa787615af984e2fd410fe5.jpg",
+          quartos: 4,
+          suites: 3,
+          vagas: 3,
+          coordenadas: { lat: -14.6185, lng: -57.502 },
+        },
+        {
+          codigo: "CA2235",
+          titulo: "Casa com 3 quartos no Parque do Bosque",
+          bairro: "Parque do Bosque",
+          endereco: "Rua 24, nº 180",
+          valorVenda: 650000,
+          fotoFachada:
+            "https://storage.googleapis.com/gcp-projeto-casanova-casanova-fotos/casanova/1984682597ba1ce5761284da15ddc4bd.jpg",
+          quartos: 3,
+          suites: 1,
+          vagas: 2,
+          coordenadas: { lat: -14.6145, lng: -57.4792 },
         },
         {
           codigo: "CS1190",
@@ -2132,6 +2337,7 @@ export async function registrarRotasPendenciasImobiliaria(
           quartos: 3,
           suites: 2,
           vagas: 2,
+          coordenadas: { lat: -14.641, lng: -57.508 },
         },
       ],
     });
