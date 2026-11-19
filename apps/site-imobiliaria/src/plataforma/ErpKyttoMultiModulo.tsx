@@ -55,7 +55,6 @@ import FinanceiroRazao from "./financeiro/FinanceiroRazao";
 import PainelSincronizacaoEventosFinanceiro from "./financeiro/PainelSincronizacaoEventosFinanceiro";
 import ModalOrcamentoBalcaoWhatsappErpKytto from "./ModalOrcamentoBalcaoWhatsappErpKytto";
 import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
-import PainelAgendamentosBackofficeErpKytto from "./PainelAgendamentosBackofficeErpKytto";
 import PainelBarramentoEventosErpKytto from "./PainelBarramentoEventosErpKytto";
 import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
@@ -78,6 +77,7 @@ import PainelPatrimonioAtivosErpKytto from "./PainelPatrimonioAtivosErpKytto";
 import PainelPdvBalcaoOfflineErpKytto from "./PainelPdvBalcaoOfflineErpKytto";
 import PainelPropostasOrcamentosErpKytto from "./PainelPropostasOrcamentosErpKytto";
 import { PainelRazao3BasesMdrTesourariaErp } from "./PainelRazao3BasesMdrTesourariaErp";
+import PainelResolveEquipe from "./PainelResolveEquipe";
 import PainelRetencoesReinfErpKytto from "./PainelRetencoesReinfErpKytto";
 import PainelRhFolhaEsocialErpKytto from "./PainelRhFolhaEsocialErpKytto";
 import PainelServicosPrecosErpKytto from "./PainelServicosPrecosErpKytto";
@@ -2553,12 +2553,15 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* SUB-ABA: CENTRAL DE AGENDAMENTOS BACKOFFICE */}
           {areaAtiva === "resolve_servicos" && subAba === "agendamentos_central" && (
-            <PainelAgendamentosBackofficeErpKytto exibirToast={exibirToast} />
+            <PainelResolveEquipe abaInicial="ordens" />
           )}
 
           {/* SUB-ABA: GESTÃO E HOMOLOGAÇÃO DE PARCEIROS & PRESTADORES */}
           {areaAtiva === "resolve_servicos" && subAba === "parceiros_prestadores" && (
-            <PainelParceirosPrestadoresErpKytto exibirToast={exibirToast} />
+            <>
+              <PainelResolveEquipe abaInicial="credenciamentos" />
+              <PainelParceirosPrestadoresErpKytto exibirToast={exibirToast} />
+            </>
           )}
 
           {areaAtiva === "resolve_servicos" && subAba === "propostas_orcamentos" && (

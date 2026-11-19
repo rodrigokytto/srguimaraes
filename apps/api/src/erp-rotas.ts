@@ -524,10 +524,9 @@ export async function registrarErpProtegido(
         if (certificado && req.method !== "GET" && !s.permissoes.includes("acesso.gerenciar"))
           return reply.code(403).send({ erro: "Somente administrador gerencia certificado digital." });
       }
-      if (req.headers.authorization === "Bearer admin") {
-        const semIntegracao = ROTAS_ERP_SEM_INTEGRACAO.find((x) => x.metodo === req.method && x.rota.test(caminho));
-        if (semIntegracao) return reply.code(501).send({ erro: semIntegracao.mensagem });
-      }
+      // Vale para qualquer sessão: rota sem integração contratada nunca responde como se tivesse falado com o órgão.
+      const semIntegracao = ROTAS_ERP_SEM_INTEGRACAO.find((x) => x.metodo === req.method && x.rota.test(caminho));
+      if (semIntegracao) return reply.code(501).send({ erro: semIntegracao.mensagem });
     });
     await registrarErp(r);
   });
@@ -538,6 +537,12 @@ export async function registrarErpProtegido(
  * número, chave, protocolo ou peso sorteados. Até haver integração contratada, devolvem 501 e dizem onde fazer.
  */
 const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: string }> = [
+  ...["GET", "POST", "PUT"].map((metodo) => ({
+    metodo,
+    rota: /^\/api\/erp\/resolve\/ordens-servico(\/[^/]+)?$/,
+    mensagem:
+      "As ordens da Resolve agora ficam gravadas no servidor: use Resolve > Ordens (/api/resolve/equipe/ordens). Esta lista na memória foi desativada.",
+  })),
   {
     metodo: "GET",
     rota: /^\/api\/admin\/erp\/usina-concreto\/romaneios$/,

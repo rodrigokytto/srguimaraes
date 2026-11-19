@@ -19,6 +19,7 @@ import { reais } from "../lib/formato";
 import {
   type AgendamentoOsResolve,
   adicionarOrdemManualErp,
+  TECNICO_A_DEFINIR,
   TECNICOS_TANGARA,
   type TecnicoResolve,
 } from "../lib/resolveStorage";
@@ -123,7 +124,7 @@ export default function ModalAgendamentoAtendente({ aberto, aoFechar, aoSucesso 
   const [urgencia, _setUrgencia] = useState<"normal" | "urgente" | "imediato_24h">("normal");
 
   // Técnico e Viatura
-  const [tecnicoSelecionado, setTecnicoSelecionado] = useState<TecnicoResolve>(TECNICOS_TANGARA[0]!);
+  const [tecnicoSelecionado, setTecnicoSelecionado] = useState<TecnicoResolve>(TECNICO_A_DEFINIR);
 
   // Modalidade de Pagamento
   const [modalidadePagamento, setModalidadePagamento] = useState<

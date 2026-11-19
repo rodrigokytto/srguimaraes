@@ -1,0 +1,179 @@
+/**
+ * Resolve gravada no servidor. Substitui o que ficava no navegador (localStorage) e o protocolo sorteado.
+ * Público: abrir pedido, acompanhar (protocolo + 4 últimos dígitos do telefone), catálogo e credenciamento.
+ * Equipe: ordens, agenda, cobrança, pagamento, catálogo, técnicos e credenciamentos (login da plataforma).
+ */
+import { fetchPainel, SITE } from "./api";
+
+export type StatusOrdemResolve = "recebida" | "agendada" | "a_caminho" | "em_execucao" | "concluida" | "cancelada";
+export type FaixaHorario = "manha" | "tarde" | "noite";
+
+export const ROTULO_STATUS_RESOLVE: Record<StatusOrdemResolve, string> = {
+  recebida: "Recebida",
+  agendada: "Agendada",
+  a_caminho: "Técnico a caminho",
+  em_execucao: "Em execução",
+  concluida: "Concluída",
+  cancelada: "Cancelada",
+};
+export const ROTULO_FAIXA: Record<FaixaHorario, string> = { manha: "Manhã", tarde: "Tarde", noite: "Noite" };
+
+export interface ItemCatalogoResolve {
+  codigo: string;
+  nome: string;
+  categoria: string;
+  unidade: string;
+  precoCentavos: number;
+  duracaoMinutos: number;
+  garantiaDias: number;
+  referenciaSinapi: { codigo: string; mes: string; precoCentavos: number } | null;
+  ativo: boolean;
+}
+
+export interface OrdemResolve {
+  protocolo: string;
+  cliente: { nome: string; telefone: string; endereco: string; bairro: string; cidade: string };
+  itens: { codigo: string | null; nome: string; quantidade: number; precoUnitarioCentavos: number | null }[];
+  estimativaCentavos: number;
+  valorCombinadoCentavos: number | null;
+  preferencia: { data: string | null; faixa: FaixaHorario | null };
+  agendamento: {
+    data: string;
+    faixa: FaixaHorario;
+    tecnicoId: string;
+    tecnicoNome: string;
+    viatura: string | null;
+  } | null;
+  observacao: string;
+  status: StatusOrdemResolve;
+  cobranca: { link: string; registradaEm: string } | null;
+  pagamento: { confirmadoEm: string; forma: string; autor: string } | null;
+  origem: string;
+  historico: { em: string; status: string; texto: string; autor: string }[];
+  criadaEm: string;
+}
+
+export interface TecnicoResolve {
+  id: string;
+  nome: string;
+  telefone: string;
+  categorias: string[];
+  tipo: "proprio" | "parceiro";
+  ativo: boolean;
+}
+
+export interface CredenciamentoResolve {
+  id: string;
+  nome: string;
+  documento: string;
+  whatsapp: string;
+  cidade: string;
+  categorias: string[];
+  status: "em_analise" | "aprovado" | "recusado";
+  motivo: string | null;
+  criadoEm: string;
+}
+
+export interface AcompanhamentoResolve {
+  protocolo: string;
+  status: StatusOrdemResolve;
+  itens: { nome: string; quantidade: number; aOrcar: boolean }[];
+  estimativaCentavos: number;
+  valorCombinadoCentavos: number | null;
+  agendamento: { data: string; faixa: FaixaHorario; tecnico: string } | null;
+  cobranca: string | null;
+  pago: boolean;
+  linhaDoTempo: { em: string; status: string; texto: string }[];
+}
+
+async function publico<T>(caminho: string, corpo?: unknown): Promise<T> {
+  const r = await fetch(
+    caminho,
+    corpo === undefined
+      ? {}
+      : {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(corpo),
+        },
+  );
+  const json = (await r.json().catch(() => ({}))) as { erro?: string };
+  if (!r.ok) throw new Error(json.erro ?? "Não foi possível concluir agora. Tente pelo WhatsApp.");
+  return json as T;
+}
+
+export const resolvePublico = {
+  catalogo: () =>
+    publico<{ itens: ItemCatalogoResolve[] }>(`/api/publico/resolve/catalogo?site=${encodeURIComponent(SITE)}`),
+  abrirPedido: (dados: {
+    nome: string;
+    telefone: string;
+    endereco: string;
+    bairro: string;
+    cidade?: string;
+    servicos: { codigo: string | null; descricao: string; quantidade: number }[];
+    preferencia?: { data: string | null; faixa: FaixaHorario | null };
+    observacao?: string;
+    consentimento: true;
+  }) =>
+    publico<{ protocolo: string; status: StatusOrdemResolve; estimativaCentavos: number; aOrcar: boolean }>(
+      "/api/publico/resolve/ordens",
+      { site: SITE, ...dados },
+    ),
+  acompanhar: (protocolo: string, final4: string) =>
+    publico<AcompanhamentoResolve>("/api/publico/resolve/acompanhar", { site: SITE, protocolo, final4 }),
+  credenciamento: (dados: {
+    nome: string;
+    documento: string;
+    whatsapp: string;
+    cidade: string;
+    categorias: string[];
+    consentimento: true;
+  }) => publico<{ id: string; status: string }>("/api/publico/resolve/credenciamento", { site: SITE, ...dados }),
+};
+
+const P = "/api/resolve/equipe";
+const enviar = (metodo: string, corpo: unknown): RequestInit => ({ method: metodo, body: JSON.stringify(corpo) });
+
+export const resolveEquipe = {
+  ordens: (status?: StatusOrdemResolve) =>
+    fetchPainel<{ ordens: OrdemResolve[] }>(`${P}/ordens${status ? `?status=${status}` : ""}`),
+  abrir: (dados: Parameters<typeof resolvePublico.abrirPedido>[0]) =>
+    fetchPainel<OrdemResolve>(`${P}/ordens`, enviar("POST", dados)),
+  agendar: (
+    protocolo: string,
+    dados: {
+      data: string;
+      faixa: FaixaHorario;
+      tecnicoId: string;
+      viatura: string | null;
+      valorCombinadoCentavos: number | null;
+    },
+  ) => fetchPainel<{ ordem: OrdemResolve }>(`${P}/ordens/${protocolo}/agendar`, enviar("POST", dados)),
+  status: (protocolo: string, status: StatusOrdemResolve, nota = "") =>
+    fetchPainel<{ ordem: OrdemResolve }>(`${P}/ordens/${protocolo}/status`, enviar("POST", { status, nota })),
+  cobranca: (protocolo: string, link: string) =>
+    fetchPainel<{ ordem: OrdemResolve }>(`${P}/ordens/${protocolo}/cobranca`, enviar("POST", { link })),
+  pagamento: (protocolo: string, forma: string) =>
+    fetchPainel<{ ordem: OrdemResolve }>(`${P}/ordens/${protocolo}/pagamento`, enviar("POST", { forma })),
+  nota: (protocolo: string, texto: string) =>
+    fetchPainel<{ ordem: OrdemResolve }>(`${P}/ordens/${protocolo}/nota`, enviar("POST", { texto })),
+  catalogo: () => fetchPainel<{ itens: ItemCatalogoResolve[] }>(`${P}/catalogo`),
+  salvarItem: (
+    item: Omit<ItemCatalogoResolve, "referenciaSinapi"> & {
+      referenciaSinapi?: ItemCatalogoResolve["referenciaSinapi"];
+    },
+  ) => fetchPainel<{ item: ItemCatalogoResolve }>(`${P}/catalogo`, enviar("PUT", item)),
+  tecnicos: () => fetchPainel<{ tecnicos: TecnicoResolve[] }>(`${P}/tecnicos`),
+  salvarTecnico: (t: Partial<TecnicoResolve> & { nome: string; telefone: string; categorias: string[] }) =>
+    fetchPainel<{ tecnico: TecnicoResolve }>(`${P}/tecnicos`, enviar("PUT", t)),
+  credenciamentos: () => fetchPainel<{ pedidos: CredenciamentoResolve[] }>(`${P}/credenciamentos`),
+  decidir: (id: string, aprovar: boolean, motivo = "") =>
+    fetchPainel<{ pedido: CredenciamentoResolve }>(
+      `${P}/credenciamentos/${id}/decidir`,
+      enviar("POST", { aprovar, motivo }),
+    ),
+};
+
+export const reaisCentavos = (c: number | null) =>
+  c === null ? "a orçar" : (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

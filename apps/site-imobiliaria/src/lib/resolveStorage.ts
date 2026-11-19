@@ -147,64 +147,23 @@ export interface AgendamentoOsResolve {
 }
 
 /** Técnicos oficiais da Resolve Casa Nova homologados em Tangará da Serra */
-export const TECNICOS_TANGARA: TecnicoResolve[] = [
-  {
-    id: "tec-lucas",
-    matricula: "TEC-4482",
-    nome: "Lucas Silveira",
-    especialidade: "Marido de Aluguel Multitarefa & Montagem",
-    telefone: "(65) 99988-3321",
-    fotoUrl: "https://images.unsplash.com/photo-1540569014015-19a7be504e3a?w=150&auto=format&fit=crop&q=80",
-    veiculo: "Fiat Strada Endurance Branca",
-    placa: "QBM-4A12 (Tangará da Serra-MT)",
-    avaliacao: 4.98,
-    totalAtendimentos: 482,
-    bairrosFrequentes: ["Centro", "Vila Alta", "Jardim Europa", "Jardim Itália"],
-    statusDisponibilidade: "disponivel",
-  },
-  {
-    id: "tec-carlos",
-    matricula: "TEC-2091",
-    nome: "Carlos Eduardo Santos",
-    especialidade: "Eletricista NR-10 & Climatização Split",
-    telefone: "(65) 99988-3322",
-    fotoUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
-    veiculo: "Fiorino Refrigerada",
-    placa: "RAZ-7H90 (Tangará da Serra-MT)",
-    avaliacao: 4.95,
-    totalAtendimentos: 615,
-    bairrosFrequentes: ["Tarumã", "Jardim Dona Júlia", "Jardim São Paulo", "Centro"],
-    statusDisponibilidade: "disponivel",
-  },
-  {
-    id: "tec-marcio",
-    matricula: "TEC-3185",
-    nome: "Márcio Roberto Silva",
-    especialidade: "Encanador Especialista em Poços e Redes SAMAE",
-    telefone: "(65) 99988-3323",
-    fotoUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
-    veiculo: "Saveiro Robust com Guincho para Bomba Submersa",
-    placa: "QBO-3C45 (Tangará da Serra-MT)",
-    avaliacao: 4.92,
-    totalAtendimentos: 540,
-    bairrosFrequentes: ["Jardim Buritis", "Jardim Morada do Sol", "Vila Alta", "Zona Rural"],
-    statusDisponibilidade: "disponivel",
-  },
-  {
-    id: "tec-valdir",
-    matricula: "TEC-1044",
-    nome: "Valdir Fernandes",
-    especialidade: "Pintor Técnico, Textura Anti-Poeira & Drywall",
-    telefone: "(65) 99988-3324",
-    fotoUrl: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
-    veiculo: "Strada Trekking Cinza",
-    placa: "JZT-9D22 (Tangará da Serra-MT)",
-    avaliacao: 4.96,
-    totalAtendimentos: 390,
-    bairrosFrequentes: ["Jardim Shangri-lá", "Cidade Alta", "Parque das Gemas", "Jardim dos Ipês"],
-    statusDisponibilidade: "disponivel",
-  },
-];
+/** Técnico ainda não definido: a equipe escolhe no painel da Resolve (técnicos cadastrados no servidor). */
+export const TECNICO_A_DEFINIR: TecnicoResolve = {
+  id: "a-definir",
+  matricula: "",
+  nome: "A definir pela equipe",
+  especialidade: "",
+  telefone: "",
+  fotoUrl: "",
+  veiculo: "",
+  placa: "",
+  avaliacao: 0,
+  totalAtendimentos: 0,
+  bairrosFrequentes: [],
+  statusDisponibilidade: "disponivel",
+};
+/** Sem técnicos inventados: o cadastro real fica em Resolve > Técnicos (servidor). */
+export const TECNICOS_TANGARA: TecnicoResolve[] = [];
 
 export interface AssinaturaClub {
   id: string;
@@ -226,331 +185,14 @@ export interface AssinaturaClub {
 
 const STORAGE_KEY_CLUB = "resolve_casanova_club_assinaturas_v1";
 
-const ASSINATURAS_INICIAIS: AssinaturaClub[] = [
-  {
-    id: "club-1",
-    codigo: "CLUB-2026-101",
-    clienteNome: "Dr. Marcelo Castilho",
-    clienteTelefone: "(65) 99981-1244",
-    clienteEndereco: "Rua Antônio Hortolani, 480 - Jardim Europa",
-    bairro: "Jardim Europa",
-    planoId: "residencial_plus",
-    planoNome: "Residencial Plus (Revisão Periódica)",
-    valorMensal: 139.9,
-    visitasMensaisInclusas: 4,
-    visitasUtilizadasEsteMes: 1,
-    status: "ativa",
-    dataInicio: "2026-09-01",
-    proximoVencimento: "2026-12-01",
-    formaPagamento: "Pix Recorrente",
-  },
-  {
-    id: "club-2",
-    codigo: "CLUB-2026-102",
-    clienteNome: "Agropecuária & Rações Pantanal",
-    clienteTelefone: "(65) 99877-2290",
-    clienteEndereco: "Av. Brasil, 1420 - Centro",
-    bairro: "Centro",
-    planoId: "comercial_predial",
-    planoNome: "Comercial & Predial VIP 24h",
-    valorMensal: 299.9,
-    visitasMensaisInclusas: 10,
-    visitasUtilizadasEsteMes: 3,
-    status: "ativa",
-    dataInicio: "2026-08-15",
-    proximoVencimento: "2026-11-15",
-    formaPagamento: "Boleto Faturado",
-  },
-  {
-    id: "club-3",
-    codigo: "CLUB-2026-103",
-    clienteNome: "Helena Siqueira Meirelles",
-    clienteTelefone: "(65) 99923-8812",
-    clienteEndereco: "Rua 26, 310 - Tarumã",
-    bairro: "Tarumã",
-    planoId: "essencial_residencial",
-    planoNome: "Essencial Residencial",
-    valorMensal: 79.9,
-    visitasMensaisInclusas: 2,
-    visitasUtilizadasEsteMes: 0,
-    status: "ativa",
-    dataInicio: "2026-10-10",
-    proximoVencimento: "2026-12-10",
-    formaPagamento: "Cartão Crédito",
-  },
-];
+/** Sem assinantes de exemplo. */
+const ASSINATURAS_INICIAIS: AssinaturaClub[] = [];
 
 const CHAVE_LOCAL_ORDENS_SERVICO = "resolve_casanova_ordens_servico_v1";
 
 /** Ordens de serviço padrão iniciais para enriquecer a demonstração */
-const ORDENS_INICIAIS: AgendamentoOsResolve[] = [
-  {
-    id: "os-914",
-    protocolo: "CN-1811-6490",
-    numeroOs: "OS-2026-914",
-    clienteNome: "Cliente Agendamento Resolve",
-    clienteTelefone: "(14) 99746-****",
-    tipoImovel: "Casa",
-    cep: "78300-060",
-    bairro: "Centro Comercial",
-    endereco: "Avenida dos Manacás",
-    numero: "1937",
-    servicos: [
-      {
-        id: "torneira_sifao_registro",
-        titulo: "Conserto de Torneira Pingando, Sifão ou Registro",
-        categoria: "hidraulica",
-        precoUnitario: 150,
-        quantidade: 1,
-        tempoEstimadoMinutos: 60,
-      },
-    ],
-    descricaoDetalhada: "Agendamento confirmado via Loja Resolve Pública (Protocolo CN-1811-6490 / RES-382E5C).",
-    dataAgendada: "2026-11-19",
-    slotHorario: "08:00 às 10:00",
-    turno: "manha",
-    urgencia: "normal",
-    status: "tecnico_alocado",
-    historico: [
-      {
-        status: "agendado_online",
-        dataHora: "18/11/2026 12:54",
-        descricao: "Agendamento realizado na Loja Resolve Pública com confirmação enviada no WhatsApp oficial.",
-        responsavel: "Loja Resolve Casa Nova & Agente Casito",
-      },
-      {
-        status: "tecnico_alocado",
-        dataHora: "18/11/2026 12:55",
-        descricao: "Técnico homologado Lucas Silveira alocado para rota Centro Comercial (08:00 às 10:00).",
-        responsavel: "Coordenação Resolve Casa Nova",
-      },
-    ],
-    tecnicoAlocado: TECNICOS_TANGARA[0]!,
-    modalidadePagamento: "pix_integral",
-    valorServicos: 150,
-    taxaDeslocamento: 0,
-    descontoPix: 7.5,
-    valorTotal: 142.5,
-    valorSinalPago: 142.5,
-    valorSaldoPendente: 0,
-    pixTxid: "PIX-TGA-2026-914649",
-    pixStatus: "pago",
-    whatsappConfirmacaoEnviado: true,
-    whatsappConfirmacaoDataHora: "18/11/2026 13:38",
-    criadoEm: "2026-11-18T16:54:29Z",
-    atualizadoEm: "2026-11-18T17:38:00Z",
-  },
-  {
-    id: "os-101",
-    protocolo: "RES-2026-101",
-    numeroOs: "OS-2026-101",
-    clienteNome: "Dra. Beatriz Albuquerque",
-    clienteTelefone: "(65) 99812-4410",
-    clienteEmail: "beatriz.albuquerque@clinica.med.br",
-    tipoImovel: "Casa",
-    bairro: "Jardim Europa",
-    endereco: "Rua das Camélias",
-    numero: "420",
-    complemento: "Sobrado esquina com Av. Tancredo Neves",
-    pontoReferencia: "Próximo à Praça dos Pioneiros",
-    servicos: [
-      {
-        id: "diag_poco",
-        titulo: "Diagnóstico e Manutenção de Poço Artesiano & Bomba Submersa",
-        categoria: "poco_bomba",
-        precoUnitario: 380,
-        quantidade: 1,
-        tempoEstimadoMinutos: 120,
-      },
-    ],
-    descricaoDetalhada: "Bomba do poço parou de puxar água após oscilação de energia da Energisa.",
-    dataAgendada: new Date().toISOString().split("T")[0] || "2026-11-14",
-    slotHorario: "14:00 - 16:00",
-    turno: "tarde",
-    urgencia: "urgente",
-    status: "em_execucao",
-    historico: [
-      {
-        status: "agendado_online",
-        dataHora: "14/11/2026 09:15",
-        descricao: "Agendamento autônomo realizado pelo site com Pix confirmado.",
-        responsavel: "Sistema Autônomo Online",
-      },
-      {
-        status: "tecnico_alocado",
-        dataHora: "14/11/2026 09:16",
-        descricao: "Despacho inteligente alocou especialista em poços Márcio Roberto.",
-        responsavel: "Algoritmo de Roteirização Tangará",
-      },
-      {
-        status: "tecnico_a_caminho",
-        dataHora: "14/11/2026 13:40",
-        descricao: "Técnico saiu da base na Av. Brasil em direção ao Jardim Europa.",
-        responsavel: "Márcio Roberto (App Técnico)",
-      },
-      {
-        status: "no_local",
-        dataHora: "14/11/2026 13:58",
-        descricao: "Check-in realizado com GPS no local.",
-        responsavel: "Márcio Roberto (App Técnico)",
-      },
-      {
-        status: "em_execucao",
-        dataHora: "14/11/2026 14:05",
-        descricao: "Checklist de viatura validado e início dos testes elétricos no quadro da bomba.",
-        responsavel: "Márcio Roberto (App Técnico)",
-      },
-    ],
-    tecnicoAlocado: TECNICOS_TANGARA[2]!, // Márcio Roberto
-    modalidadePagamento: "pix_integral",
-    valorServicos: 380,
-    taxaDeslocamento: 0,
-    descontoPix: 19,
-    valorTotal: 361,
-    valorSinalPago: 361,
-    valorSaldoPendente: 0,
-    pixTxid: "PIX-TGA-2026-904128",
-    pixStatus: "pago",
-    criadoEm: "2026-11-14T09:15:00Z",
-    atualizadoEm: "2026-11-14T14:05:00Z",
-  },
-  {
-    id: "os-102",
-    protocolo: "RES-2026-102",
-    numeroOs: "OS-2026-102",
-    clienteNome: "Sr. Roberto Mantovani",
-    clienteTelefone: "(65) 99654-2231",
-    tipoImovel: "Comércio",
-    bairro: "Centro Comercial",
-    endereco: "Av. Brasil",
-    numero: "1580",
-    complemento: "Loja 02 - Ótica Tangará",
-    servicos: [
-      {
-        id: "higienizacao_split",
-        titulo: "Higienização Profunda com Bactericida Hospitalar para Ar Split",
-        categoria: "climatizacao",
-        precoUnitario: 160,
-        quantidade: 2,
-        tempoEstimadoMinutos: 90,
-      },
-    ],
-    descricaoDetalhada: "Dois aparelhos split 12k BTUs na loja comercial precisando de limpeza pesada.",
-    dataAgendada: new Date().toISOString().split("T")[0] || "2026-11-14",
-    slotHorario: "16:30 - 18:00",
-    turno: "tarde",
-    urgencia: "normal",
-    status: "tecnico_alocado",
-    historico: [
-      {
-        status: "agendado_online",
-        dataHora: "14/11/2026 11:30",
-        descricao: "Agendamento autônomo agendado pelo gestor da ótica.",
-        responsavel: "Sistema Autônomo Online",
-      },
-      {
-        status: "tecnico_alocado",
-        dataHora: "14/11/2026 11:31",
-        descricao: "Alocado especialista em climatização Carlos Eduardo.",
-        responsavel: "Algoritmo de Roteirização Tangará",
-      },
-    ],
-    tecnicoAlocado: TECNICOS_TANGARA[1]!, // Carlos Eduardo
-    modalidadePagamento: "pix_integral",
-    valorServicos: 320,
-    taxaDeslocamento: 0,
-    descontoPix: 16,
-    valorTotal: 304,
-    valorSinalPago: 304,
-    valorSaldoPendente: 0,
-    pixTxid: "PIX-TGA-2026-381920",
-    pixStatus: "pago",
-    criadoEm: "2026-11-14T11:30:00Z",
-    atualizadoEm: "2026-11-14T11:31:00Z",
-  },
-  {
-    id: "os-100",
-    protocolo: "RES-2026-100",
-    numeroOs: "OS-2026-100",
-    clienteNome: "Fernanda Costa",
-    clienteTelefone: "(65) 99933-7711",
-    tipoImovel: "Apartamento",
-    bairro: "Vila Alta",
-    endereco: "Rua 26",
-    numero: "755",
-    complemento: "Edifício Tangará Prime - Apto 402",
-    servicos: [
-      {
-        id: "instalar_chuveiro",
-        titulo: "Instalação de Chuveiro Elétrico + Fiação Segura",
-        categoria: "eletrica",
-        precoUnitario: 120,
-        quantidade: 1,
-        tempoEstimadoMinutos: 45,
-      },
-      {
-        id: "cortinas_quadros",
-        titulo: "Instalação de Cortinas, Persianas, Quadros e Espelhos",
-        categoria: "montagem",
-        precoUnitario: 95,
-        quantidade: 1,
-        tempoEstimadoMinutos: 60,
-      },
-    ],
-    dataAgendada: new Date().toISOString().split("T")[0] || "2026-11-14",
-    slotHorario: "10:00 - 12:00",
-    turno: "manha",
-    urgencia: "normal",
-    status: "concluido",
-    historico: [
-      {
-        status: "agendado_online",
-        dataHora: "14/11/2026 08:00",
-        descricao: "Agendamento autônomo matutino.",
-        responsavel: "Sistema Autônomo Online",
-      },
-      {
-        status: "tecnico_alocado",
-        dataHora: "14/11/2026 08:01",
-        descricao: "Alocado marido de aluguel Lucas Silveira.",
-        responsavel: "Algoritmo de Roteirização Tangará",
-      },
-      {
-        status: "concluido",
-        dataHora: "14/11/2026 11:45",
-        descricao: "Serviço finalizado com teste de aterramento e emissão do laudo técnico.",
-        responsavel: "Lucas Silveira (App Técnico)",
-      },
-    ],
-    tecnicoAlocado: TECNICOS_TANGARA[0]!, // Lucas Silveira
-    modalidadePagamento: "pix_integral",
-    valorServicos: 215,
-    taxaDeslocamento: 0,
-    descontoPix: 10.75,
-    valorTotal: 204.25,
-    valorSinalPago: 204.25,
-    valorSaldoPendente: 0,
-    pixTxid: "PIX-TGA-2026-104921",
-    pixStatus: "pago",
-    laudoTecnico: {
-      numeroLaudo: "LAUDO-2026-100",
-      concluidoEm: "14/11/2026 11:45",
-      parecerTecnico:
-        "Instalado chuveiro blindado Lorenzetti 220V com conector de porcelana antichama. Fiação testada e instalados 2 quadros decorativos com buchas Fischer.",
-      materiaisUtilizados: ["Conector bipolar de porcelana", "Fita autofusão", "Buchas SX-6 com parafusos zincados"],
-      garantiaDias: 90,
-      garantiaValidade: "12/02/2027",
-      assinaturaTecnico: "Lucas Silveira - Reg. CFT-MT 4482",
-    },
-    avaliacaoCliente: {
-      nota: 5,
-      comentario: "Excelente atendimento, muito limpo e educado!",
-      dataHora: "14/11/2026 12:00",
-    },
-    criadoEm: "2026-11-14T08:00:00Z",
-    atualizadoEm: "2026-11-14T11:45:00Z",
-  },
-];
+/** Sem ordens de exemplo: as ordens reais ficam no servidor (Resolve > Ordens). */
+const ORDENS_INICIAIS: AgendamentoOsResolve[] = [];
 
 let memoriaAssinaturas: AssinaturaClub[] = [...ASSINATURAS_INICIAIS];
 
@@ -637,7 +279,7 @@ export function carregarOrdensServico(): AgendamentoOsResolve[] {
       return ORDENS_INICIAIS;
     }
     const parsed = JSON.parse(salvo);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : ORDENS_INICIAIS;
+    return Array.isArray(parsed) ? parsed : ORDENS_INICIAIS;
   } catch (_e) {
     return ORDENS_INICIAIS;
   }
@@ -658,26 +300,8 @@ export function salvarOrdensServico(ordens: AgendamentoOsResolve[]): void {
 
 /** Sincroniza ordens de serviço com o backend da Resolve */
 export async function sincronizarOrdensServicoComBackend(): Promise<AgendamentoOsResolve[]> {
-  try {
-    const resp = await fetch("/api/erp/resolve/ordens-servico");
-    if (!resp.ok) return carregarOrdensServico();
-    const data = await resp.json();
-    if (data.sucesso && Array.isArray(data.ordens) && data.ordens.length > 0) {
-      const locais = carregarOrdensServico();
-      const mapa = new Map<string, AgendamentoOsResolve>();
-      for (const loc of locais) {
-        mapa.set(loc.id, loc);
-      }
-      for (const rem of data.ordens) {
-        mapa.set(rem.id, rem);
-      }
-      const unificadas = Array.from(mapa.values());
-      salvarOrdensServico(unificadas);
-      return unificadas;
-    }
-  } catch (_e) {
-    // Modo offline / fallback
-  }
+  // As ordens agora vivem no servidor (/api/resolve/equipe/ordens, tela Resolve > Ordens). Aqui só o que já estava
+  // neste navegador, sem exemplos.
   return carregarOrdensServico();
 }
 
@@ -685,23 +309,9 @@ export async function sincronizarOrdensServicoComBackend(): Promise<AgendamentoO
  * Algoritmo Autônomo de Despacho e Alocação Inteligente de Técnico
  * Escolhe o técnico ideal com base na categoria dos serviços e proximidade da rota
  */
-export function alocarTecnicoAutonomo(servicos: { categoria: string }[], _bairro: string): TecnicoResolve {
-  const categorias = servicos.map((s) => s.categoria);
-
-  // 1. Poço artesiano e bombas d'água -> Márcio Roberto
-  if (categorias.includes("poco_bomba")) {
-    return TECNICOS_TANGARA[2]!;
-  }
-  // 2. Climatização ou Elétrica pesada -> Carlos Eduardo
-  if (categorias.includes("climatizacao") || categorias.includes("eletrica")) {
-    return TECNICOS_TANGARA[1]!;
-  }
-  // 3. Pintura, texturas ou drywall -> Valdir Fernandes
-  if (categorias.includes("pintura") || categorias.includes("alvenaria") || categorias.includes("telhados_calhas")) {
-    return TECNICOS_TANGARA[3]!;
-  }
-  // 4. Marido de aluguel multitarefa, montagem, segurança, hidráulica básica -> Lucas Silveira
-  return TECNICOS_TANGARA[0]!;
+export function alocarTecnicoAutonomo(_servicos: { categoria: string }[], _bairro: string): TecnicoResolve {
+  // Sem alocação automática fictícia: quem define o técnico é a equipe, no agendamento.
+  return TECNICO_A_DEFINIR;
 }
 
 /** Identifica se um pedido recebido pertence ao Módulo Resolve Casa Nova */
@@ -789,9 +399,9 @@ export function criarAgendamentoAutonomo(dados: {
   taxaDeslocamento: number;
 }): AgendamentoOsResolve {
   const agora = new Date();
-  const protocoloNum = Math.floor(100000 + Math.random() * 900000);
-  const osNum = Math.floor(100 + Math.random() * 900);
   const idGerado = `os-${Date.now().toString(36)}`;
+  // Rascunho local (só neste navegador): o protocolo oficial RES-AAAA-NNNNNN é dado pelo servidor.
+  const codigoLocal = `LOCAL-${Date.now().toString(36).toUpperCase()}`;
 
   // Cálculo de valores
   const valorServicos = dados.servicos.reduce((acc, s) => acc + s.precoUnitario * s.quantidade, 0);
@@ -804,22 +414,15 @@ export function criarAgendamentoAutonomo(dados: {
   }
   let descontoPix = 0;
   let valorTotal = valorServicos + taxaUrgencia + taxaDeslocamento;
-  let valorSinalPago = 0;
+  const valorSinalPago = 0;
   let valorSaldoPendente = valorTotal;
-  let pixStatus: "pago" | "pendente" | "isento" = "pendente";
+  // Pagamento só fica "pago" quando a equipe confirma o recebimento (nunca na hora do pedido).
+  const pixStatus: "pago" | "pendente" | "isento" = "pendente";
 
   if (dados.modalidadePagamento === "pix_integral") {
     descontoPix = Number((valorTotal * 0.05).toFixed(2));
     valorTotal = Number((valorTotal - descontoPix).toFixed(2));
-    valorSinalPago = valorTotal;
-    valorSaldoPendente = 0;
-    pixStatus = "pago"; // Simulação de confirmação autônoma imediata
-  } else if (dados.modalidadePagamento === "sinal_pix_saldo_local") {
-    valorSinalPago = 30.0; // Sinal padrão
-    valorSaldoPendente = Math.max(0, valorTotal - valorSinalPago);
-    pixStatus = "pago";
-  } else {
-    pixStatus = "isento";
+    valorSaldoPendente = valorTotal;
   }
 
   // Alocação autônoma do técnico
@@ -827,8 +430,8 @@ export function criarAgendamentoAutonomo(dados: {
 
   const novaOs: AgendamentoOsResolve = {
     id: idGerado,
-    protocolo: `RES-2026-${protocoloNum}`,
-    numeroOs: `OS-2026-${osNum}`,
+    protocolo: codigoLocal,
+    numeroOs: codigoLocal,
     clienteNome: dados.clienteNome,
     clienteTelefone: dados.clienteTelefone,
     clienteEmail: dados.clienteEmail,
@@ -846,19 +449,13 @@ export function criarAgendamentoAutonomo(dados: {
     slotHorario: dados.slotHorario,
     turno: dados.turno,
     urgencia: dados.urgencia || "normal",
-    status: "tecnico_alocado",
+    status: "agendado_online",
     historico: [
       {
         status: "agendado_online",
         dataHora: agora.toLocaleString("pt-BR"),
-        descricao: "Agendamento autônomo recebido e confirmado via plataforma Resolve Casa Nova.",
-        responsavel: "Motor de Auto-Atendimento Online",
-      },
-      {
-        status: "tecnico_alocado",
-        dataHora: agora.toLocaleString("pt-BR"),
-        descricao: `Técnico homologado ${tecnicoAlocado.nome} (${tecnicoAlocado.especialidade}) alocado com sucesso. Viatura ${tecnicoAlocado.veiculo}.`,
-        responsavel: "Algoritmo de Roteirização Tangará da Serra",
+        descricao: "Pedido registrado. A equipe confirma data, técnico e valor.",
+        responsavel: "Resolve",
       },
     ],
     tecnicoAlocado,
@@ -870,7 +467,7 @@ export function criarAgendamentoAutonomo(dados: {
     valorTotal,
     valorSinalPago,
     valorSaldoPendente,
-    pixTxid: `PIX-TGA-${Date.now().toString().slice(-8)}`,
+    pixTxid: "",
     pixStatus,
     criadoEm: agora.toISOString(),
     atualizadoEm: agora.toISOString(),

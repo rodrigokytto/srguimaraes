@@ -13,8 +13,8 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
-import { api, SITE } from "../lib/api";
-import { ESPECIALIDADES_HOMOLOGADAS, salvarParceiroPrestador } from "../lib/parceirosPrestadoresStorage";
+import { ESPECIALIDADES_HOMOLOGADAS } from "../lib/parceirosPrestadoresStorage";
+import { resolvePublico } from "../lib/resolveApi";
 import { normalizarTelefoneWhats } from "../lib/whatsappResolve";
 
 interface ModalCadastroParceiroPrestadorProps {
@@ -42,7 +42,7 @@ export default function ModalCadastroParceiroPrestador({
   const [especialidades, setEspecialidades] = useState<string[]>(["Eletricista Residencial / Predial (NR-10)"]);
 
   // Mobilidade e Recursos
-  const [possuiVeiculo, setPossuiVeiculo] = useState(true);
+  const [_possuiVeiculo, setPossuiVeiculo] = useState(true);
   const [tipoVeiculo, setTipoVeiculo] = useState<"moto" | "carro" | "utilitario" | "nenhum">("carro");
   const [possuiFerramentas, setPossuiFerramentas] = useState<"completas" | "parciais" | "nenhuma">("completas");
   const [anosExperiencia, setAnosExperiencia] = useState(5);
@@ -83,67 +83,17 @@ export default function ModalCadastroParceiroPrestador({
 
     setSalvando(true);
     try {
-      const novoLocal = salvarParceiroPrestador({
-        tipoPessoa,
-        nomeCompleto: nomeCompleto.trim(),
-        cpfCnpj: cpfCnpj.trim(),
-        razaoSocial: razaoSocial.trim() || undefined,
+      // Pedido de credenciamento gravado no servidor; a equipe aprova no painel e o parceiro passa a usar o login
+      // da plataforma. Nada de senha padrão nem cadastro só no navegador.
+      const r = await resolvePublico.credenciamento({
+        nome: (razaoSocial.trim() || nomeCompleto.trim()).slice(0, 120),
+        documento: cpfCnpj.trim(),
         whatsapp: normalizarTelefoneWhats(whatsapp),
-        email: email.trim(),
-        especialidades,
-        bairrosAtendimento,
-        possuiVeiculo,
-        tipoVeiculo,
-        possuiFerramentas,
-        anosExperiencia: Number(anosExperiencia) || 1,
-        chavePix: chavePix.trim() || whatsapp.trim(),
-        tipoChavePix,
-        descricaoExperiencia: descricaoExperiencia.trim() || undefined,
+        cidade: "Tangará da Serra",
+        categorias: especialidades,
+        consentimento: true,
       });
-
-      // Vai para o atendimento da equipe (canal público do site, com consentimento). CPF/CNPJ e chave Pix não
-      // seguem no texto: a equipe pede os documentos no credenciamento.
-      const r = await api.imobiliaria.publico.enviarPedido.mutate({
-        site: SITE,
-        tipo: "contato",
-        nome: nomeCompleto.trim(),
-        telefone: whatsapp.trim(),
-        ...(email.trim() ? { email: email.trim() } : {}),
-        mensagem: [
-          `Cadastro de parceiro prestador (Resolve) · ${tipoPessoa.toUpperCase()}${razaoSocial.trim() ? ` · ${razaoSocial.trim()}` : ""}`,
-          `Especialidades: ${especialidades.join(", ")}`,
-          `Bairros: ${bairrosAtendimento.join(", ")}`,
-          `Experiência: ${anosExperiencia} anos · Veículo: ${possuiVeiculo ? tipoVeiculo : "não"} · Ferramentas: ${possuiFerramentas}`,
-          descricaoExperiencia.trim() ? `Sobre: ${descricaoExperiencia.trim()}` : "",
-        ]
-          .filter(Boolean)
-          .join("\n")
-          .slice(0, 2000),
-        consentimentoContato: true,
-      });
-      const protocoloFinal = r.protocolo || novoLocal.protocolo;
-      fetch("/api/erp/resolve/whatsapp/enviar-confirmacao", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          osId: novoLocal.id,
-          numeroOs: protocoloFinal,
-          protocolo: protocoloFinal,
-          clienteNome: nomeCompleto.trim(),
-          telefone: normalizarTelefoneWhats(whatsapp),
-          mensagem: [
-            `👷 *CREDENCIAMENTO DE PARCEIRO RESOLVE CASA NOVA*`,
-            ``,
-            `Olá, *${nomeCompleto.trim()}*! Seu cadastro de Prestador Parceiro foi recebido com sucesso.`,
-            `🔖 *Protocolo:* *${protocoloFinal}*`,
-            `🛠️ *Especialidades:* ${especialidades.join(", ")}`,
-            ``,
-            `🔐 *Acesso ao Portal do Parceiro:*`,
-            `Acesse https://casanova.kytto.com.br/loja-resolve?parceiro=1 com seu WhatsApp e a senha inicial *123456* para visualizar Ordens de Serviço, Peças do Almoxarifado e Repasses Pix.`,
-          ].join("\n"),
-        }),
-      }).catch(() => {});
-
+      const protocoloFinal = r.id;
       const cadastrado = { nomeCompleto: nomeCompleto.trim(), protocolo: protocoloFinal };
       setParceiroCadastrado(cadastrado);
       if (aoSucesso) aoSucesso(cadastrado);

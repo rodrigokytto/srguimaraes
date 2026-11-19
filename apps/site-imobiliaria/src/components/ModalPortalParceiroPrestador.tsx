@@ -86,7 +86,7 @@ export default function ModalPortalParceiroPrestador({
 
   // Campos do formulário de login
   const [loginCelular, setLoginCelular] = useState("");
-  const [loginSenha, setLoginSenha] = useState("123456");
+  const [loginSenha, setLoginSenha] = useState("");
   const [erroLogin, setErroLogin] = useState<string | null>(null);
 
   // Aba ativa do portal prestador
@@ -420,28 +420,24 @@ export default function ModalPortalParceiroPrestador({
     }
     const res = autenticarUsuarioPortal(loginCelular, loginSenha);
     if (!res) {
-      setErroLogin("Credenciais inválidas. Use seu celular ou admin e a senha padrão 123456.");
+      setErroLogin(
+        "O portal do parceiro usa o login da plataforma (/painel), liberado quando a equipe aprova o credenciamento.",
+      );
       return;
     }
     setSessao(res);
     exibirToast(`Bem-vindo, ${res.nome}!`);
   };
 
-  const handleEntrarAtalho = (celularOuUser: string, _nomeLabel: string) => {
-    setLoginCelular(celularOuUser);
-    setLoginSenha("123456");
-    const res = autenticarUsuarioPortal(celularOuUser, "123456");
-    if (res) {
-      setSessao(res);
-      exibirToast(`Logado com sucesso: ${res.nome}`);
-    }
+  const handleEntrarAtalho = (_celularOuUser: string, _nomeLabel: string) => {
+    setErroLogin("Atalhos de acesso foram removidos: entre pelo login da plataforma (/painel).");
   };
 
   const handleSair = () => {
     encerrarSessaoPortal();
     setSessao(null);
     setLoginCelular("");
-    setLoginSenha("123456");
+    setLoginSenha("");
     exibirToast("Sessão finalizada.");
   };
 
@@ -810,7 +806,7 @@ export default function ModalPortalParceiroPrestador({
                     <input
                       type="password"
                       required
-                      placeholder="Senha (Padrão: 123456)"
+                      placeholder="Senha"
                       value={loginSenha}
                       onChange={(e) => setLoginSenha(e.target.value)}
                       style={{
@@ -825,7 +821,7 @@ export default function ModalPortalParceiroPrestador({
                     />
                   </div>
                   <div style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
-                    Senha padrão inicial configurada: <strong>123456</strong>
+                    O acesso é o login da plataforma, liberado na aprovação do credenciamento.
                   </div>
                 </div>
 
