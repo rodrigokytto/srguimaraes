@@ -679,7 +679,13 @@ async function carteiraLocacaoPortal(tenant: string, empresa: string): Promise<C
     clienteId: string;
     referencia: string;
     inicio: string;
-    locacaoOrigem?: { imovelId: string | null };
+    locacaoOrigem?: {
+      imovelId: string | null;
+      valorAluguelCentavos: number | null;
+      indice: "IGPM" | "IPCA" | "FIXO" | null;
+      mesReajuste: number | null;
+      fim: string | null;
+    };
   };
   type CobrancaPortal = {
     id: string;
@@ -705,6 +711,7 @@ async function carteiraLocacaoPortal(tenant: string, empresa: string): Promise<C
       const pago = liquidado >= c.valorCentavos;
       return {
         id: c.id,
+        clienteId: c.clienteId,
         vencimento: c.vencimento,
         valor: c.valorCentavos / 100,
         pago,
@@ -737,9 +744,40 @@ async function carteiraLocacaoPortal(tenant: string, empresa: string): Promise<C
         cobrancas: doContrato.filter((x) => x.natureza === "receber" && !x.classificacao).map(situacao),
         repasses: doContrato.filter((x) => x.natureza === "repasse").map(situacao),
         taxaAdministracaoPorMes,
+        termos: {
+          aluguelCentavos: c.locacaoOrigem?.valorAluguelCentavos ?? null,
+          indice: c.locacaoOrigem?.indice ?? null,
+          mesReajuste: c.locacaoOrigem?.mesReajuste ?? null,
+          fim: c.locacaoOrigem?.fim ?? null,
+        },
       };
     });
   });
+}
+
+/**
+ * Variação mensal (%) do IGP-M (SGS 189) ou do IPCA (SGS 433) no Banco Central, por mês "AAAA-MM".
+ * Cache de 6 h por consulta; erro de rede sobe para a tela, que mostra "tente mais tarde".
+ */
+const cacheIndices = new Map<string, { em: number; dados: Record<string, number> }>();
+async function variacoesIndiceBcb(indice: "IGPM" | "IPCA", de: string, ate: string): Promise<Record<string, number>> {
+  const chave = `${indice}:${de}:${ate}`;
+  const guardado = cacheIndices.get(chave);
+  if (guardado && Date.now() - guardado.em < 6 * 3_600_000) return guardado.dados;
+  const serie = indice === "IGPM" ? 189 : 433;
+  const fimMes = new Date(Date.UTC(Number(ate.slice(0, 4)), Number(ate.slice(5, 7)), 0)).getUTCDate();
+  const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${serie}/dados?formato=json&dataInicial=01/${de.slice(5, 7)}/${de.slice(0, 4)}&dataFinal=${fimMes}/${ate.slice(5, 7)}/${ate.slice(0, 4)}`;
+  const r = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+  if (!r.ok) throw new Error(`Banco Central respondeu ${r.status}`);
+  const linhas = (await r.json()) as { data: string; valor: string }[];
+  const dados: Record<string, number> = {};
+  for (const l of linhas) {
+    const [, mes, ano] = l.data.split("/");
+    const v = Number(l.valor.replace(",", "."));
+    if (ano && mes && Number.isFinite(v)) dados[`${ano}-${mes}`] = v;
+  }
+  cacheIndices.set(chave, { em: Date.now(), dados });
+  return dados;
 }
 
 const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
@@ -781,6 +819,11 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
         }
       : null,
   segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO,
+  variacoesIndice: variacoesIndiceBcb,
+  alertasPld: async (tenant, empresa, leadId) =>
+    (
+      await imobiliaria.repositorio.listarSugestoes(tenant, empresa, { status: ["pendente"], agente: ["compliance"] })
+    ).filter((x) => x.leadId === leadId).length,
   aoReceberPedido: async (lead) => {
     // Mesmo formato do pedido do site: Pessoas e CRM escutam para unificar o cliente e abrir a oportunidade.
     const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");

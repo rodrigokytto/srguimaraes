@@ -487,3 +487,99 @@ export function compararVistorias(
 /** Protocolo sequencial por empresa e ano (ex.: VIST-2026-000123). */
 export const protocoloSequencial = (prefixo: string, ano: number, sequencial: number) =>
   `${prefixo}-${ano}-${String(sequencial).padStart(6, "0")}`;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Reajuste anual do aluguel (IGP-M ou IPCA, séries do Banco Central)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Séries do SGS do Banco Central com a variação mensal (%) de cada índice. */
+export const SERIES_INDICE = { IGPM: 189, IPCA: 433 } as const;
+export type IndiceReajuste = keyof typeof SERIES_INDICE;
+
+/** Os 12 meses ("AAAA-MM") que compõem o reajuste de um aniversário: do 12º ao 1º mês antes dele. */
+export function mesesDoReajuste(anoAniversario: number, mesAniversario: number): string[] {
+  return Array.from({ length: 12 }, (_, k) => {
+    const d = new Date(Date.UTC(anoAniversario, mesAniversario - 1 - 12 + k, 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
+export interface CalculoReajuste {
+  meses: string[];
+  faltando: string[];
+  acumuladoPct: number | null;
+  fator: number | null;
+}
+
+/**
+ * Acumula as variações mensais publicadas. Se faltar algum mês da janela (índice ainda não divulgado),
+ * não calcula: devolve os meses faltando para a tela mostrar "aguardando índice".
+ */
+export function calcularReajuste(
+  variacoes: Record<string, number>,
+  anoAniversario: number,
+  mesAniversario: number,
+): CalculoReajuste {
+  const meses = mesesDoReajuste(anoAniversario, mesAniversario);
+  const faltando = meses.filter((m) => typeof variacoes[m] !== "number");
+  if (faltando.length > 0) return { meses, faltando, acumuladoPct: null, fator: null };
+  const fator = meses.reduce((f, m) => f * (1 + variacoes[m]! / 100), 1);
+  return { meses, faltando, acumuladoPct: Math.round((fator - 1) * 1_000_000) / 10_000, fator };
+}
+
+/** Novo aluguel em centavos. Índice negativo acumulado não reduz o aluguel salvo se o contrato prever. */
+export function aplicarReajuste(aluguelCentavos: number, fator: number, permiteReducao = false): number {
+  const novo = Math.round(aluguelCentavos * fator);
+  return permiteReducao ? novo : Math.max(aluguelCentavos, novo);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Garantias da locação e seguro contra incêndio
+// ---------------------------------------------------------------------------------------------------------------
+
+export type TipoGarantia = "seguro_incendio" | "seguro_fianca" | "caucao" | "fiador" | "titulo_capitalizacao";
+export const GARANTIAS_LOCATICIAS: readonly TipoGarantia[] = [
+  "seguro_fianca",
+  "caucao",
+  "fiador",
+  "titulo_capitalizacao",
+];
+
+export interface GarantiaResumo {
+  tipo: TipoGarantia;
+  ativa: boolean;
+  fimVigencia: string | null;
+}
+
+export type SituacaoGarantia = "vigente" | "vence_em_30_dias" | "vencida" | "sem_vigencia";
+
+export function situacaoGarantia(fimVigencia: string | null, hojeIso: string): SituacaoGarantia {
+  if (!fimVigencia) return "sem_vigencia";
+  const dias = diasDoVencimento(fimVigencia, hojeIso);
+  if (dias > 0) return "vencida";
+  if (dias >= -30) return "vence_em_30_dias";
+  return "vigente";
+}
+
+/**
+ * Pendências da carteira de garantias de um contrato:
+ * - mais de uma modalidade de garantia locatícia ativa (Lei 8.245/91, art. 37, parágrafo único);
+ * - sem seguro contra incêndio ativo (o contrato define quem paga; a imobiliária acompanha a apólice);
+ * - garantia vencida ou vencendo em até 30 dias.
+ */
+export function pendenciasGarantias(garantias: GarantiaResumo[], hojeIso: string): string[] {
+  const ativas = garantias.filter((g) => g.ativa);
+  const p: string[] = [];
+  const locaticias = ativas.filter((g) => GARANTIAS_LOCATICIAS.includes(g.tipo));
+  if (new Set(locaticias.map((g) => g.tipo)).size > 1)
+    p.push(
+      "Mais de uma modalidade de garantia locatícia ativa (vedado pelo art. 37, parágrafo único, da Lei 8.245/91).",
+    );
+  if (!ativas.some((g) => g.tipo === "seguro_incendio")) p.push("Sem seguro contra incêndio ativo.");
+  for (const g of ativas) {
+    const s = situacaoGarantia(g.fimVigencia, hojeIso);
+    if (s === "vencida") p.push(`${g.tipo.replace("_", " ")} vencida em ${g.fimVigencia}.`);
+    if (s === "vence_em_30_dias") p.push(`${g.tipo.replace("_", " ")} vence em ${g.fimVigencia}.`);
+  }
+  return p;
+}

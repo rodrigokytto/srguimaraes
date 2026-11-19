@@ -27,6 +27,7 @@ import * as webpush from "web-push";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import type { ArquivosEstudio } from "./estudio-arquivos.ts";
+import { registrarLocacaoImobiliaria } from "./imobiliaria-locacao.ts";
 import {
   type CorretorNaRoleta,
   calcularRateio,
@@ -49,6 +50,7 @@ import {
   somenteDigitos,
   validarDimob,
 } from "./imobiliaria-operacao-regras.ts";
+import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-operacao-tipos.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Dependências
@@ -59,22 +61,6 @@ export interface UsuarioEquipe {
   nome: string;
   ativo: boolean;
   permissoes: string[];
-}
-
-/** Locação vista pela régua e pela DIMOB, montada a partir do portal (contratos, cobranças e baixas). */
-export interface ContratoCarteira {
-  contratoId: string;
-  referencia: string;
-  inicio: string;
-  imovelId: string | null;
-  imovelCodigo: string | null;
-  locatarioNome: string;
-  /** Cobranças de aluguel (natureza "receber"). */
-  cobrancas: { id: string; vencimento: string; valor: number; pago: boolean; pagoEm: string | null }[];
-  /** Repasses ao proprietário (natureza "repasse"). */
-  repasses: { id: string; vencimento: string; valor: number; pago: boolean; pagoEm: string | null }[];
-  /** Taxa de administração cobrada no período, por mês "AAAA-MM", em reais. */
-  taxaAdministracaoPorMes: Record<string, number>;
 }
 
 export interface DependenciasOperacaoImobiliaria {
@@ -104,20 +90,13 @@ export interface DependenciasOperacaoImobiliaria {
   segredoWebhookPortais?: string;
   /** Sessão do cliente do Portal (locatário/proprietário), para ver, contestar e assinar a própria vistoria. */
   sessaoCliente?: (req: FastifyRequest) => Promise<{ tenant: string; empresa: string; clienteId: string } | null>;
+  /** Variações mensais (%) de um índice do Banco Central entre dois meses "AAAA-MM" (inclusive). */
+  variacoesIndice?: (indice: "IGPM" | "IPCA", de: string, ate: string) => Promise<Record<string, number>>;
   /** Avisa os demais módulos de um pedido novo recebido pelos portais (evento imobiliaria.lead.recebido). */
   aoReceberPedido?: (lead: Lead) => Promise<void>;
-  /** Alertas PLD/COAF abertos para as partes da minuta (Guardião PLD). */
-  alertasPld?: (tenant: string, empresa: string, nomes: string[]) => Promise<number>;
+  /** Alertas PLD/COAF pendentes do Guardião PLD para o pedido (lead) da minuta. */
+  alertasPld?: (tenant: string, empresa: string, leadId: string) => Promise<number>;
   agora?: () => Date;
-}
-
-interface Escopo {
-  tenantId: string;
-  empresaId: string;
-  usuarioId: string;
-  site: string;
-  permissoes: ReadonlySet<string>;
-  gestor: boolean;
 }
 
 export interface InscricaoPush {
@@ -373,16 +352,6 @@ const PERMISSAO_LER = "imobiliaria.lead.ler";
 const PERMISSAO_GRAVAR = "imobiliaria.lead.gravar";
 const ehGestor = (p: ReadonlySet<string>) => p.has("*") || p.has("acesso.gerenciar") || p.has("agenda.equipe.ler");
 
-class ErroHttp extends Error {
-  constructor(
-    readonly status: number,
-    mensagem: string,
-    readonly extra: Record<string, unknown> = {},
-  ) {
-    super(mensagem);
-  }
-}
-
 const uuid = z.string().uuid();
 const iso = (d: Date) => d.toISOString();
 
@@ -547,6 +516,8 @@ export function extrairDadosImovelTexto(original: string): DadosExtraidos {
 // ---------------------------------------------------------------------------------------------------------------
 // Rotas
 // ---------------------------------------------------------------------------------------------------------------
+
+export type { ContratoCarteira } from "./imobiliaria-operacao-tipos.ts";
 
 export async function registrarOperacaoImobiliaria(
   app: FastifyInstance,
@@ -2277,6 +2248,19 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
     return deps.carteiraLocacao(e.tenantId, e.empresaId);
   }
 
+  registrarLocacaoImobiliaria(app, {
+    escopo,
+    exigirGestor,
+    rota,
+    portal: deps.portal,
+    carteira,
+    carteiraDoTenant: deps.carteiraLocacao,
+    arquivos: deps.arquivos,
+    variacoesIndice: deps.variacoesIndice,
+    sessaoCliente: deps.sessaoCliente,
+    agora,
+  });
+
   app.get(
     "/api/locacao/regua-dimob/contratos",
     rota(async (req) => {
@@ -2968,6 +2952,8 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
           regimeSeparacaoAbsoluta: z.boolean().default(false),
           outorgaConjugalPresente: z.boolean().optional(),
           multaRescisoriaMeses: z.number().min(0).max(24).optional(),
+          /** Pedido do funil a que a minuta pertence: liga a verificação ao Guardião PLD. */
+          leadId: uuid.optional(),
         })
         .parse(req.body);
       const alertas: { codigo: string; severidade: "bloqueio" | "alerta" | "conformidade"; mensagem: string }[] = [];
@@ -2999,21 +2985,24 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
             "Multa acima de 3 aluguéis tende a ser reduzida em juízo; a cobrança é proporcional ao prazo restante (Lei 8.245/91, art. 4º).",
         });
       let pld: "sem_alerta" | "alerta_aberto" | "nao_verificado" = "nao_verificado";
-      if (deps.alertasPld) {
-        const n = await deps.alertasPld(e.tenantId, e.empresaId, [b.locadorOuVendedor, b.locatarioOuComprador]);
-        pld = n > 0 ? "alerta_aberto" : "sem_alerta";
+      if (b.leadId) {
+        const lead = await deps.imobiliaria.obterLead(e.tenantId, b.leadId);
+        if (!lead || lead.empresaId !== e.empresaId) throw new ErroHttp(404, "Pedido do funil não encontrado.");
+        if (deps.alertasPld)
+          pld = (await deps.alertasPld(e.tenantId, e.empresaId, b.leadId)) > 0 ? "alerta_aberto" : "sem_alerta";
       }
       if (pld === "alerta_aberto")
         alertas.push({
           codigo: "PLD_COAF_ALERTA_ABERTO",
           severidade: "bloqueio",
-          mensagem: "Há alerta PLD/COAF aberto para uma das partes. Resolva no Guardião PLD antes de emitir a minuta.",
+          mensagem:
+            "O Guardião PLD tem alerta pendente para este pedido. O responsável por PLD precisa decidir (Siscoaf) antes de emitir a minuta.",
         });
       else if (pld === "nao_verificado")
         alertas.push({
           codigo: "PLD_COAF_NAO_VERIFICADO",
-          severidade: "alerta",
-          mensagem: "A verificação PLD/COAF das partes não está ligada a esta tela; confira no Guardião PLD.",
+          severidade: b.tipoMinuta === "compra_venda" ? "bloqueio" : "alerta",
+          mensagem: "Vincule a minuta ao pedido do funil para conferir os alertas do Guardião PLD.",
         });
       return {
         ok: true,
@@ -3058,6 +3047,98 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
       consultadoEm: iso(agora()),
     };
   }
+
+  /** Painel da gestão: números da operação lidos do banco, sem estimativa. */
+  app.get(
+    "/api/imobiliaria/painel-operacao",
+    rota(async (req) => {
+      const e = await escopo(req);
+      exigirGestor(e);
+      const momento = agora();
+      const hoje = iso(momento).slice(0, 10);
+      const desde = iso(new Date(momento.getTime() - 30 * 86_400_000));
+      const { distribuicoes, rateios } = await lerTipos<{
+        distribuicoes: DistribuicaoRoleta[];
+        rateios: RateioGravado[];
+      }>(deps.crm, e.tenantId, e.empresaId, { distribuicoes: "roleta_distribuicao", rateios: "rateio_comissao" });
+      const { vistorias, garantias } = await deps.portal.transacao(e.tenantId, async (tx) => ({
+        vistorias: await tx.listar<VistoriaGravada>("vistoria", e.empresaId),
+        garantias: await tx.listar<{ contratoId: string; tipo: string; ativa: boolean; fimVigencia: string | null }>(
+          "garantia_locacao",
+          e.empresaId,
+        ),
+      }));
+      const usuarios = await deps.usuarios(e.tenantId, e.site);
+      const nome = (id: string) => usuarios.find((u) => u.id === id)?.nome ?? id;
+      const recentes = distribuicoes.filter((d) => d.recebidoEm >= desde);
+      const respondidos = recentes.filter((d) => d.primeiraRespostaEm);
+      const noPrazo = respondidos.filter((d) => {
+        const ultima = d.tentativas.at(-1);
+        return ultima && d.prazoResposta && d.primeiraRespostaEm! <= d.prazoResposta;
+      });
+      const porCorretor = new Map<string, number[]>();
+      for (const d of respondidos) {
+        const ultima = d.tentativas.at(-1);
+        if (!ultima || !d.corretorAtribuidoId) continue;
+        const seg = (Date.parse(d.primeiraRespostaEm!) - Date.parse(ultima.em)) / 1000;
+        porCorretor.set(d.corretorAtribuidoId, [...(porCorretor.get(d.corretorAtribuidoId) ?? []), seg]);
+      }
+      const porOrigem = recentes.reduce<Record<string, number>>((acc, d) => {
+        acc[d.origem] = (acc[d.origem] ?? 0) + 1;
+        return acc;
+      }, {});
+      const contratos = deps.carteiraLocacao ? await deps.carteiraLocacao(e.tenantId, e.empresaId) : null;
+      const emAtraso = contratos?.flatMap((k) => k.cobrancas).filter((x) => !x.pago && x.vencimento < hoje) ?? [];
+      const repassesAbertos = contratos?.flatMap((k) => k.repasses).filter((x) => !x.pago) ?? [];
+      const contratosSemSeguro =
+        contratos?.filter(
+          (k) => !garantias.some((g) => g.contratoId === k.contratoId && g.ativa && g.tipo === "seguro_incendio"),
+        ).length ?? null;
+      const garantiasVencendo = garantias.filter(
+        (g) =>
+          g.ativa && g.fimVigencia && g.fimVigencia <= iso(new Date(momento.getTime() + 30 * 86_400_000)).slice(0, 10),
+      ).length;
+      const linhasPendentes = rateios.flatMap((r) => r.split).filter((l) => l.statusPagamento === "pendente");
+      return {
+        ok: true,
+        periodoDias: 30,
+        atendimento: {
+          pedidosNaRoleta: recentes.length,
+          porOrigem,
+          aguardandoCorretor: recentes.filter((d) => d.status === "aguardando_atribuicao").length,
+          transbordados: recentes.filter((d) => d.tentativas.length > 1).length,
+          respondidosNoPrazoPct: respondidos.length ? Math.round((noPrazo.length / respondidos.length) * 100) : null,
+          primeiraRespostaPorCorretor: [...porCorretor.entries()].map(([id, tempos]) => ({
+            corretor: nome(id),
+            atendimentos: tempos.length,
+            mediaMinutos: Math.round(tempos.reduce((t, x) => t + x, 0) / tempos.length / 60),
+          })),
+        },
+        vistorias: {
+          emAndamento: vistorias.filter((v) => v.status === "em_andamento").length,
+          aguardandoAssinatura: vistorias.filter((v) => v.status === "concluida").length,
+          contestadas: vistorias.filter((v) => v.status === "contestada").length,
+          assinadas: vistorias.filter((v) => v.status === "assinada").length,
+        },
+        locacao: contratos
+          ? {
+              contratos: contratos.length,
+              cobrancasEmAtraso: emAtraso.length,
+              valorEmAtraso: Math.round(emAtraso.reduce((t, x) => t + x.valor, 0) * 100) / 100,
+              repassesAFazer: repassesAbertos.length,
+              valorRepassesAFazer: Math.round(repassesAbertos.reduce((t, x) => t + x.valor, 0) * 100) / 100,
+              contratosSemSeguroIncendio: contratosSemSeguro,
+              garantiasVencendoEm30Dias: garantiasVencendo,
+            }
+          : null,
+        comissoes: {
+          pagamentosPendentes: linhasPendentes.length,
+          valorPendente: Math.round(linhasPendentes.reduce((t, l) => t + l.valorBruto, 0) * 100) / 100,
+        },
+        consultadoEm: iso(momento),
+      };
+    }),
+  );
 
   app.get(
     "/api/mcp/manifest",

@@ -196,6 +196,19 @@ async function montar(
       pushes.push({ usuarioId: i.usuarioId, payload });
     },
     segredoWebhookPortais: "segredo-de-teste",
+    variacoesIndice: async (indice) => {
+      const v: Record<string, number> = {};
+      for (let k = 0; k < 24; k++) {
+        const d = new Date(Date.UTC(2025, k, 1));
+        const mes = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+        if (mes <= "2026-09") v[mes] = indice === "IGPM" ? 0.5 : 0.3;
+      }
+      return v;
+    },
+    alertasPld: async (tenant, empresa, leadId) =>
+      (await repo.listarSugestoes(tenant, empresa, { status: ["pendente"], agente: ["compliance"] })).filter(
+        (x) => x.leadId === leadId,
+      ).length,
     sessaoCliente: async (req) =>
       req.headers["x-cliente"] === "c1" ? { tenant: TENANT_A, empresa: EMPRESA_A, clienteId: "c1" } : null,
     agora: () => AGORA,
@@ -1040,5 +1053,279 @@ describe("minutas", () => {
     ).json();
     expect(r.aprovadoGuardrails).toBe(false);
     expect(r.verificacaoPld).toBe("nao_verificado");
+  });
+});
+
+describe("locação: garantias, reajuste e informe do proprietário", () => {
+  const contrato = (extra: Partial<ContratoCarteira> = {}): ContratoCarteira => ({
+    contratoId: randomUUID(),
+    referencia: "LOC-90",
+    inicio: "2024-10-05",
+    imovelId: null,
+    imovelCodigo: null,
+    locatarioNome: faker.person.fullName(),
+    cobrancas: [],
+    repasses: [],
+    taxaAdministracaoPorMes: {},
+    termos: { aluguelCentavos: 200_000, indice: "IGPM", mesReajuste: 10, fim: null },
+    ...extra,
+  });
+
+  it("garantias: registra, aponta dupla garantia e falta de seguro incêndio, anexa apólice em PDF", async () => {
+    const m = await montar();
+    const k = contrato();
+    m.carteira.push(k);
+    for (const tipo of ["fiador", "caucao"])
+      expect(
+        (
+          await m.app.inject({
+            method: "POST",
+            url: "/api/locacao/garantias",
+            headers: como("anaA"),
+            payload: { contratoId: k.contratoId, tipo, seguradoraOuGarante: "Garante" },
+          })
+        ).statusCode,
+      ).toBe(200);
+    let lista = (await m.app.inject({ method: "GET", url: "/api/locacao/garantias", headers: como("anaA") })).json();
+    expect(lista.contratos[0].pendencias.join(" ")).toMatch(/art\. 37/);
+    expect(lista.contratos[0].pendencias.join(" ")).toMatch(/incêndio/);
+    const seguro = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/locacao/garantias",
+        headers: como("anaA"),
+        payload: {
+          contratoId: k.contratoId,
+          tipo: "seguro_incendio",
+          seguradoraOuGarante: "Seguradora X",
+          numeroApolice: "123",
+          inicioVigencia: "2026-01-01",
+          fimVigencia: "2026-12-01",
+        },
+      })
+    ).json().garantia;
+    const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(200, 32)]);
+    expect(
+      (
+        await m.app.inject({
+          method: "POST",
+          url: `/api/locacao/garantias/${seguro.id}/apolice`,
+          headers: como("anaA"),
+          payload: { arquivoBase64: Buffer.alloc(200, 1).toString("base64"), nome: "a.pdf" },
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await m.app.inject({
+          method: "POST",
+          url: `/api/locacao/garantias/${seguro.id}/apolice`,
+          headers: como("anaA"),
+          payload: { arquivoBase64: pdf.toString("base64"), nome: "apolice.pdf" },
+        })
+      ).statusCode,
+    ).toBe(200);
+    const baixada = await m.app.inject({
+      method: "GET",
+      url: `/api/locacao/garantias/${seguro.id}/apolice`,
+      headers: como("anaA"),
+    });
+    expect(Buffer.from(baixada.rawPayload).equals(pdf)).toBe(true);
+    lista = (await m.app.inject({ method: "GET", url: "/api/locacao/garantias", headers: como("anaA") })).json();
+    expect(lista.contratos[0].pendencias.join(" ")).not.toMatch(/Sem seguro/);
+    expect(lista.contratos[0].pendencias.join(" ")).toMatch(/vence em 2026-12-01/);
+    expect(
+      (
+        await m.app.inject({
+          method: "POST",
+          url: "/api/locacao/garantias",
+          headers: como("anaA"),
+          payload: { contratoId: randomUUID(), tipo: "fiador", seguradoraOuGarante: "Garante" },
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
+  it("reajuste: calcula pelo índice, aguarda índice faltante, registra e gera carta", async () => {
+    const m = await montar();
+    const k = contrato();
+    m.carteira.push(k, contrato({ termos: { aluguelCentavos: 150_000, indice: "FIXO", mesReajuste: 10, fim: null } }));
+    const r = (
+      await m.app.inject({ method: "GET", url: "/api/locacao/reajustes?ano=2026&mes=10", headers: como("gestorA") })
+    ).json();
+    expect(r.itens).toHaveLength(1);
+    expect(r.itens[0].acumuladoPct).toBeCloseTo(6.1678, 3);
+    expect(r.itens[0].novoAluguelCentavos).toBe(212_336);
+    const reg = await m.app.inject({
+      method: "POST",
+      url: `/api/locacao/reajustes/${k.contratoId}/registrar`,
+      headers: como("gestorA"),
+      payload: { ano: 2026, mes: 10 },
+    });
+    expect(reg.statusCode).toBe(200);
+    expect(
+      (
+        await m.app.inject({
+          method: "POST",
+          url: `/api/locacao/reajustes/${k.contratoId}/registrar`,
+          headers: como("gestorA"),
+          payload: { ano: 2026, mes: 10 },
+        })
+      ).statusCode,
+    ).toBe(409);
+    const carta = await m.app.inject({
+      method: "GET",
+      url: `/api/locacao/reajustes/${k.contratoId}/carta?ano=2026&mes=10`,
+      headers: como("anaA"),
+    });
+    expect(carta.body).toMatch(/R\$\s?2\.123,36/);
+    // Outubro de 2027: setembro/2027 ainda não divulgado no mock.
+    m.carteira[0] = { ...k, inicio: "2024-10-05" };
+    const futuro = (
+      await m.app.inject({ method: "GET", url: "/api/locacao/reajustes?ano=2027&mes=10", headers: como("gestorA") })
+    ).json();
+    expect(futuro.itens[0].novoAluguelCentavos).toBeNull();
+    expect(futuro.itens[0].mesesFaltando.length).toBeGreaterThan(0);
+  });
+
+  it("informe de rendimentos: proprietário vê só os próprios repasses pagos no ano", async () => {
+    const m = await montar();
+    m.carteira.push(
+      contrato({
+        repasses: [
+          {
+            id: randomUUID(),
+            clienteId: "c1",
+            vencimento: "2025-03-15",
+            valor: 1620,
+            pago: true,
+            pagoEm: "2025-03-16",
+          },
+          { id: randomUUID(), clienteId: "c1", vencimento: "2025-04-15", valor: 1620, pago: false, pagoEm: null },
+          { id: randomUUID(), clienteId: "c2", vencimento: "2025-03-15", valor: 999, pago: true, pagoEm: "2025-03-16" },
+        ],
+        taxaAdministracaoPorMes: { "2025-03": 180 },
+      }),
+    );
+    expect((await m.app.inject({ method: "GET", url: "/api/cliente/informe-rendimentos?ano=2025" })).statusCode).toBe(
+      401,
+    );
+    const r = (
+      await m.app.inject({
+        method: "GET",
+        url: "/api/cliente/informe-rendimentos?ano=2025",
+        headers: { "x-cliente": "c1" },
+      })
+    ).json();
+    expect(r.informe.totalRepasses).toBe(1620);
+    expect(r.informe.contratos[0].meses[2]).toMatchObject({ repasseLiquido: 1620, taxaAdministracao: 180 });
+  });
+
+  it("locatário: aluguéis pagos no informe e quitação anual só sem débito no ano", async () => {
+    const m = await montar();
+    const k = contrato({
+      cobrancas: [
+        { id: randomUUID(), clienteId: "c1", vencimento: "2025-05-10", valor: 1800, pago: true, pagoEm: "2025-05-09" },
+        { id: randomUUID(), clienteId: "c1", vencimento: "2025-06-10", valor: 1800, pago: false, pagoEm: null },
+      ],
+    });
+    m.carteira.push(k);
+    const inf = (
+      await m.app.inject({
+        method: "GET",
+        url: "/api/cliente/informe-rendimentos?ano=2025",
+        headers: { "x-cliente": "c1" },
+      })
+    ).json();
+    expect(inf.informe.totalAlugueisPagos).toBe(1800);
+    let q = (
+      await m.app.inject({ method: "GET", url: "/api/cliente/quitacao-anual?ano=2025", headers: { "x-cliente": "c1" } })
+    ).json();
+    expect(q.quitado).toBe(false);
+    expect(q.emAberto).toHaveLength(1);
+    k.cobrancas[1] = { ...k.cobrancas[1]!, pago: true, pagoEm: "2025-06-10" };
+    q = (
+      await m.app.inject({ method: "GET", url: "/api/cliente/quitacao-anual?ano=2025", headers: { "x-cliente": "c1" } })
+    ).json();
+    expect(q.quitado).toBe(true);
+  });
+
+  it("painel da operação só para a gestão, com números do banco", async () => {
+    const m = await montar();
+    m.carteira.push(
+      contrato({ cobrancas: [{ id: randomUUID(), vencimento: "2026-11-01", valor: 2000, pago: false, pagoEm: null }] }),
+    );
+    expect(
+      (await m.app.inject({ method: "GET", url: "/api/imobiliaria/painel-operacao", headers: como("anaA") }))
+        .statusCode,
+    ).toBe(403);
+    const p = (
+      await m.app.inject({ method: "GET", url: "/api/imobiliaria/painel-operacao", headers: como("gestorA") })
+    ).json();
+    expect(p.locacao).toMatchObject({
+      contratos: 1,
+      cobrancasEmAtraso: 1,
+      valorEmAtraso: 2000,
+      contratosSemSeguroIncendio: 1,
+    });
+  });
+
+  it("minuta de venda bloqueia com alerta PLD pendente do pedido e sem vínculo ao pedido", async () => {
+    const m = await montar();
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    const corpo = {
+      tipoMinuta: "compra_venda",
+      locadorOuVendedor: "Vendedor Teste",
+      locatarioOuComprador: "Comprador Teste",
+      imovelCodigo: "X1",
+      valorPrincipal: 500000,
+    };
+    const sem = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/contratos/minutas-ia/validar-guardrails",
+        headers: como("anaA"),
+        payload: corpo,
+      })
+    ).json();
+    expect(sem.aprovadoGuardrails).toBe(false);
+    const ok = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/contratos/minutas-ia/validar-guardrails",
+        headers: como("anaA"),
+        payload: { ...corpo, leadId: l.id },
+      })
+    ).json();
+    expect(ok.verificacaoPld).toBe("sem_alerta");
+    await m.repo.salvarSugestao({
+      id: randomUUID(),
+      tenantId: TENANT_A,
+      empresaId: EMPRESA_A,
+      agente: "compliance",
+      tipo: "alerta",
+      chave: `pld:${l.id}`,
+      imovelId: null,
+      imovelCodigo: null,
+      leadId: l.id,
+      titulo: "PLD",
+      detalhe: "analisar",
+      proposta: { fundamento: "Res. COFECI 1.336/2014", mensagem: "x" },
+      origem: "regra",
+      status: "pendente",
+      criadoEm: AGORA,
+      decididoEm: null,
+      decididoPor: null,
+    } as never);
+    const bloqueado = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/contratos/minutas-ia/validar-guardrails",
+        headers: como("anaA"),
+        payload: { ...corpo, leadId: l.id },
+      })
+    ).json();
+    expect(bloqueado.verificacaoPld).toBe("alerta_aberto");
+    expect(bloqueado.aprovadoGuardrails).toBe(false);
   });
 });

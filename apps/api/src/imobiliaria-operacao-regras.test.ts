@@ -1,8 +1,10 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
 import {
+  aplicarReajuste,
   type CorretorNaRoleta,
   calcularRateio,
+  calcularReajuste,
   cnpjValido,
   compararVistorias,
   cpfValido,
@@ -15,9 +17,12 @@ import {
   estimarTrecho,
   gerarArquivoDimob,
   type LocacaoDimob,
+  mesesDoReajuste,
   ordenarParadas,
+  pendenciasGarantias,
   protocoloSequencial,
   REGRAS_ROLETA_PADRAO,
+  situacaoGarantia,
   validarDimob,
 } from "./imobiliaria-operacao-regras.ts";
 
@@ -248,5 +253,46 @@ describe("vistoria", () => {
   });
   it("monta protocolo sequencial", () => {
     expect(protocoloSequencial("VIST", 2026, 42)).toBe("VIST-2026-000042");
+  });
+});
+
+describe("reajuste anual", () => {
+  it("usa os 12 meses anteriores ao aniversário", () => {
+    const m = mesesDoReajuste(2026, 3);
+    expect(m[0]).toBe("2025-03");
+    expect(m.at(-1)).toBe("2026-02");
+  });
+  it("acumula as variações e não calcula com mês faltando", () => {
+    const v: Record<string, number> = {};
+    for (const mes of mesesDoReajuste(2026, 3)) v[mes] = 0.5;
+    const r = calcularReajuste(v, 2026, 3);
+    expect(r.acumuladoPct).toBeCloseTo(6.1678, 3);
+    expect(aplicarReajuste(200_000, r.fator!)).toBe(212_336);
+    delete v["2026-02"];
+    expect(calcularReajuste(v, 2026, 3)).toMatchObject({ faltando: ["2026-02"], fator: null });
+  });
+  it("não reduz o aluguel com índice negativo, salvo cláusula", () => {
+    expect(aplicarReajuste(100_000, 0.98)).toBe(100_000);
+    expect(aplicarReajuste(100_000, 0.98, true)).toBe(98_000);
+  });
+});
+
+describe("garantias", () => {
+  it("aponta dupla garantia, falta de seguro incêndio e vencimentos", () => {
+    const p = pendenciasGarantias(
+      [
+        { tipo: "fiador", ativa: true, fimVigencia: null },
+        { tipo: "caucao", ativa: true, fimVigencia: null },
+        { tipo: "seguro_fianca", ativa: false, fimVigencia: "2026-01-01" },
+      ],
+      "2026-11-19",
+    );
+    expect(p.join(" ")).toMatch(/art\. 37/);
+    expect(p.join(" ")).toMatch(/incêndio/);
+    expect(situacaoGarantia("2026-12-01", "2026-11-19")).toBe("vence_em_30_dias");
+    expect(situacaoGarantia("2026-11-01", "2026-11-19")).toBe("vencida");
+    expect(
+      pendenciasGarantias([{ tipo: "seguro_incendio", ativa: true, fimVigencia: "2027-11-01" }], "2026-11-19"),
+    ).toEqual([]);
   });
 });
