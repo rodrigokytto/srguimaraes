@@ -339,7 +339,7 @@ export default function PainelVistoriaLocacao() {
     const canvas = canvasRef.current;
     const assinaturaBase64 = canvas && temAssinatura ? canvas.toDataURL("image/png") : undefined;
 
-    const novoProtocolo = `VIST-2026-TGA-${Math.floor(1000 + Math.random() * 9000)}`;
+    const novoProtocolo = `VIST-2026-TGA-${(Date.now() % 9000) + 1000}`;
 
     const nova: VistoriaItem = {
       id: `vis-${Date.now()}`,

@@ -150,7 +150,7 @@ function extrairImovelLocalmente(
 
   return {
     id: `imv-${Date.now()}`,
-    codigo: `CS${Math.floor(1000 + Math.random() * 8999)}`,
+    codigo: `CS${(Date.now() % 8999) + 1000}`,
     titulo,
     tipo,
     finalidade: valorLocacao && !valorVenda ? "locacao" : valorLocacao && valorVenda ? "ambos" : "venda",
