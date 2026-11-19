@@ -1039,69 +1039,11 @@ export interface SessaoUsuarioPortal {
   autenticadoEm: string;
 }
 
-export function autenticarUsuarioPortal(celularOuUsuario: string, senha: string): SessaoUsuarioPortal | null {
-  const limpo = celularOuUsuario.replace(/\D/g, "").trim();
-  const raw = celularOuUsuario.trim().toLowerCase();
-
-  if (!senha || senha.trim().length < 4) return null;
-
-  // 1. Verificação se é Admin / Coordenação Geral
-  if (raw === "admin" || raw === "coordenacao" || raw === "casanova" || limpo === "65996604681" || limpo === "0000") {
-    const sessaoAdmin: SessaoUsuarioPortal = {
-      tipo: "admin",
-      celularOuUsuario: "admin",
-      nome: "Coordenação Geral (Admin Casa Nova)",
-      autenticadoEm: new Date().toISOString(),
-    };
-    if (typeof window !== "undefined") {
-      localStorage.setItem(CHAVE_USUARIO_LOGADO, JSON.stringify(sessaoAdmin));
-    }
-    return sessaoAdmin;
-  }
-
-  // 2. Busca entre parceiros cadastrados por celular ou documento
-  const parceiros = carregarParceirosPrestadores();
-  const parceiro = parceiros.find((p) => {
-    const pTel = p.whatsapp.replace(/\D/g, "");
-    const pDoc = p.cpfCnpj.replace(/\D/g, "");
-    return (
-      (limpo.length >= 8 && pTel.includes(limpo)) ||
-      (limpo.length >= 8 && pDoc.includes(limpo)) ||
-      p.email.toLowerCase() === raw ||
-      p.nomeCompleto.toLowerCase() === raw
-    );
-  });
-
-  if (parceiro) {
-    const sessaoParc: SessaoUsuarioPortal = {
-      tipo: "parceiro",
-      celularOuUsuario: parceiro.whatsapp,
-      nome: parceiro.nomeCompleto,
-      parceiro,
-      autenticadoEm: new Date().toISOString(),
-    };
-    if (typeof window !== "undefined") {
-      localStorage.setItem(CHAVE_USUARIO_LOGADO, JSON.stringify(sessaoParc));
-    }
-    return sessaoParc;
-  }
-
-  // 3. Se informou um celular válido (10 ou 11 dígitos), autentica vinculando ao parceiro master para demonstração imediata
-  if (limpo.length >= 10) {
-    const parcPadrao = parceiros.find((p) => p.id === "parc-103") || parceiros[0]!;
-    const sessaoTemp: SessaoUsuarioPortal = {
-      tipo: "parceiro",
-      celularOuUsuario: limpo,
-      nome: parcPadrao.nomeCompleto,
-      parceiro: parcPadrao,
-      autenticadoEm: new Date().toISOString(),
-    };
-    if (typeof window !== "undefined") {
-      localStorage.setItem(CHAVE_USUARIO_LOGADO, JSON.stringify(sessaoTemp));
-    }
-    return sessaoTemp;
-  }
-
+/**
+ * O portal do parceiro não autentica no navegador: qualquer senha virava administrador. O acesso agora é o login da
+ * plataforma, criado quando a equipe aprova o credenciamento. Mantida para não quebrar quem importa; sempre recusa.
+ */
+export function autenticarUsuarioPortal(_celularOuUsuario: string, _senha: string): SessaoUsuarioPortal | null {
   return null;
 }
 

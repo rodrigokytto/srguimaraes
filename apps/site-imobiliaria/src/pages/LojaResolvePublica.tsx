@@ -26,7 +26,6 @@ import {
   ShieldCheck,
   ShoppingCart,
   Sparkles,
-  Star,
   SunMedium,
   Trash2,
   Umbrella,
@@ -39,10 +38,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import ModalAgendamentoAtendente from "../components/ModalAgendamentoAtendente";
 import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
-import ModalCentralOrdensResolve from "../components/ModalCentralOrdensResolve";
 import ModalPortalParceiroPrestador from "../components/ModalPortalParceiroPrestador";
 import { ModalSolicitarQualquerServico } from "../components/ModalSolicitarQualquerServico";
 import { ModalValidarComprovanteIa } from "../components/ModalValidarComprovanteIa";
+import RastreioResolve from "../components/RastreioResolve";
 import { api, SITE } from "../lib/api";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
 import {
@@ -63,19 +62,15 @@ import {
 } from "../lib/cepsTangara";
 import type { ResultadoConsultaCep } from "../lib/consultaCep";
 import { type CupomPromocional, servicoCuponsFrontend as servicoCuponsErpKytto } from "../lib/cuponsResolve";
+import { resolvePublico } from "../lib/resolveApi";
 import {
   type AgendamentoOsResolve,
   alocarTecnicoAutonomo,
-  atualizarStatusOs,
-  buscarOs,
   carregarOrdensServico,
-  criarAgendamentoAutonomo,
-  finalizarOsComLaudo,
   gerarLinkCalendario,
   obterSlotsDisponiveis,
-  type StatusOs,
 } from "../lib/resolveStorage";
-import { dispararWhatsappMultiplosDestinatarios, type RespostaEnvioMultiploWhats } from "../lib/whatsappResolve";
+import type { RespostaEnvioMultiploWhats } from "../lib/whatsappResolve";
 import LojaResolveMinimalista from "./resolve-minimalista/LojaResolveMinimalista";
 import LojaResolveModerna from "./resolve-moderna/LojaResolveModerna";
 
@@ -613,7 +608,7 @@ export default function LojaResolvePublica({
 
   // Estados de navegação avançada, planos, diagnósticos e rastreamento
   const [comodoAtivo, setComodoAtivo] = useState<string>("cozinha");
-  const [protocoloBusca, setProtocoloBusca] = useState<string>("CN-1811-6490");
+  const [_protocoloBusca, setProtocoloBusca] = useState<string>("");
   const [planoModal, setPlanoModal] = useState<PlanoResolve | null>(null);
   const [_periodicidadePlano, _setPeriodicidadePlano] = useState<"mensal" | "anual">("mensal");
   const [nomeAssinante, setNomeAssinante] = useState<string>("");
@@ -688,10 +683,10 @@ export default function LojaResolvePublica({
   const [pontoReferencia, setPontoReferencia] = useState("");
   const [detalhesProblema, setDetalhesProblema] = useState("");
   const [osCriada, setOsCriada] = useState<AgendamentoOsResolve | null>(null);
-  const [_envioWhatsResult, setEnvioWhatsResult] = useState<RespostaEnvioMultiploWhats | null>(null);
+  const [_envioWhatsResult, _setEnvioWhatsResult] = useState<RespostaEnvioMultiploWhats | null>(null);
   const [_copiouChavePix, _setCopiouChavePix] = useState(false);
   const [ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
-  const [modalCentralAberta, setModalCentralAberta] = useState(false);
+  const [_modalCentralAberta, setModalCentralAberta] = useState(false);
   const [modalParceiroAberto, setModalParceiroAberto] = useState(false);
   const location = useLocation();
   const [modalPortalParceiroAberto, setModalPortalParceiroAberto] = useState<boolean>(() => {
@@ -711,7 +706,7 @@ export default function LojaResolvePublica({
   });
   const [modalQualquerServicoAberto, setModalQualquerServicoAberto] = useState(false);
   const [modalValidarComprovanteAberto, setModalValidarComprovanteAberto] = useState(false);
-  const [osParaValidarComprovante, setOsParaValidarComprovante] = useState<AgendamentoOsResolve | null>(null);
+  const [osParaValidarComprovante, _setOsParaValidarComprovante] = useState<AgendamentoOsResolve | null>(null);
   const [modalAtendenteAberto, setModalAtendenteAberto] = useState(false);
 
   // Auto-abrir Portal do Parceiro (Login) ou Cadastro via rota (/resolve/parceiro, /portal-parceiro) ou query/hash
@@ -1003,87 +998,27 @@ export default function LojaResolvePublica({
       const dataEfetiva = urgenciaAgendamento === "imediato_24h" ? new Date().toISOString().slice(0, 10) : dataAgendada;
       const slotEfetivo = urgenciaAgendamento === "imediato_24h" ? "Imediato (em até 1 hora)" : slotSelecionado;
 
-      const novaOs = criarAgendamentoAutonomo({
-        clienteNome: nomeCliente,
-        clienteTelefone: telefoneCliente,
-        tipoImovel: tipoImovelAgendamento,
-        cep: cepImovel || "78300-060",
-        bairro: bairroSelecionado.nome,
-        endereco: enderecoImovel,
-        numero: numeroImovel || "S/N",
-        complemento: pontoReferencia,
-        servicos: servicosAgendando,
-        descricaoDetalhada: detalhesProblema,
-        dataAgendada: dataEfetiva,
-        slotHorario: slotEfetivo,
-        turno: turnoDetectado,
-        urgencia: urgenciaAgendamento,
-        modalidadePagamento,
-        taxaDeslocamento: bairroSelecionado.taxaDeslocamento,
-      });
-      setOsCriada(novaOs);
-
-      // Persistência direta no Módulo Resolve do backend
-      try {
-        await fetch("/api/erp/resolve/ordens-servico", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(novaOs),
-        });
-      } catch (eServidor) {
-        console.warn("Falha ao sincronizar OS com o backend Resolve:", eServidor);
-      }
-
-      const servicos = servicosAgendando
-        .map((s) => `- ${s.titulo} (x${s.quantidade}) · R$ ${(s.precoUnitario * s.quantidade).toFixed(2)}`)
-        .join("\n");
-
-      const descUrgencia =
-        urgenciaAgendamento === "imediato_24h"
-          ? "🚨 ATENDIMENTO EMERGENCIAL (EM ATÉ 1 HORA · COBRANÇA +100%)"
-          : urgenciaAgendamento === "urgente"
-            ? "⚡ URGENTE (MESMO DIA · +30%)"
-            : "NORMAL";
-
-      const protocolo = await enviarPedidoResolve({
+      // Pedido gravado no servidor: protocolo sequencial, preço só do catálogo cadastrado, técnico definido pela equipe.
+      const pedido = await resolvePublico.abrirPedido({
         nome: nomeCliente,
         telefone: telefoneCliente,
-        mensagem:
-          `[RESOLVE CASA NOVA · ${descUrgencia}]\n` +
-          `OS: ${novaOs.numeroOs} | Protocolo: ${novaOs.protocolo}\n` +
-          `${servicos}\n` +
-          `Endereço: ${enderecoImovel}, ${numeroImovel || "s/n"} · ${bairroSelecionado.nome}${cepImovel ? ` · CEP ${cepImovel}` : ""}\n` +
-          (pontoReferencia ? `Referência: ${pontoReferencia}\n` : "") +
-          `Imóvel: ${tipoImovelAgendamento}\n` +
-          `Data/Horário: ${dataEfetiva} (${slotEfetivo})\n` +
-          `Urgência: ${descUrgencia}\n` +
-          `Subtotal de Serviços: R$ ${totaisAgendamento.subtotal.toFixed(2)}\n` +
-          (totaisAgendamento.taxaUrgencia > 0
-            ? `Taxa Emergencial (+100%): R$ ${totaisAgendamento.taxaUrgencia.toFixed(2)}\n`
-            : "") +
-          `Deslocamento: R$ ${totaisAgendamento.taxa.toFixed(2)}\n` +
-          `Total Estimado: R$ ${totaisAgendamento.total.toFixed(2)}\n` +
-          `Pagamento preferido: ${modalidadePagamento}\n` +
-          (detalhesProblema ? `Detalhes: ${detalhesProblema}` : ""),
+        endereco: `${enderecoImovel}, ${numeroImovel || "S/N"}${pontoReferencia ? ` (${pontoReferencia})` : ""}${cepImovel ? ` · CEP ${cepImovel}` : ""}`,
+        bairro: bairroSelecionado.nome,
+        servicos: servicosAgendando.map((s) => ({ codigo: s.id, descricao: s.titulo, quantidade: s.quantidade })),
+        preferencia: { data: dataEfetiva, faixa: turnoDetectado },
+        observacao: [
+          `Imóvel: ${tipoImovelAgendamento}`,
+          `Horário preferido: ${slotEfetivo}`,
+          `Urgência: ${urgenciaAgendamento}`,
+          `Pagamento preferido: ${modalidadePagamento}`,
+          detalhesProblema ? `Detalhes: ${detalhesProblema}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+          .slice(0, 1000),
+        consentimento: true,
       });
-
-      const protocoloOficial = protocolo || novaOs.protocolo;
-      const osComProtocoloOficial: AgendamentoOsResolve = {
-        ...novaOs,
-        protocolo: protocoloOficial,
-      };
-      setOsCriada(osComProtocoloOficial);
-      setProtocoloBusca(protocoloOficial);
-      setOrdensServicoLista(carregarOrdensServico());
-
-      // Disparo automático e imediato de confirmação via WhatsApp para Cliente, Prestador e Central
-      try {
-        const respWhats = await dispararWhatsappMultiplosDestinatarios(osComProtocoloOficial);
-        setEnvioWhatsResult(respWhats);
-      } catch (eWhats) {
-        console.warn("Disparo automático do WhatsApp offline/em fallback:", eWhats);
-      }
-
+      const protocoloOficial = pedido.protocolo;
       setPedidoEnviado({ protocolo: protocoloOficial });
       setPassoAgendamento(5);
     } catch (falha) {
@@ -1093,44 +1028,6 @@ export default function LojaResolvePublica({
     }
   };
 
-  // OS ativa no rastreador
-  const osRastreamentoAtual = useMemo(() => {
-    return (
-      buscarOs(protocoloBusca) ||
-      ordensServicoLista.find((o) => o.protocolo === protocoloBusca || o.numeroOs === protocoloBusca) ||
-      ordensServicoLista[0]
-    );
-  }, [protocoloBusca, ordensServicoLista]);
-
-  const avancarStatusSimulacao = (osId: string) => {
-    if (!osRastreamentoAtual) return;
-    const mapaTransicao: Record<string, { proximo: StatusOs; msg: string }> = {
-      agendado_online: { proximo: "tecnico_alocado", msg: "Técnico homologado alocado com rota planejada." },
-      tecnico_alocado: {
-        proximo: "tecnico_a_caminho",
-        msg: "Técnico saiu da base na Av. Brasil em direção ao imóvel.",
-      },
-      tecnico_a_caminho: { proximo: "no_local", msg: "Check-in GPS registrado: técnico chegou ao imóvel." },
-      no_local: { proximo: "em_execucao", msg: "Checklist de segurança validado e ferramentas em operação." },
-      em_execucao: {
-        proximo: "concluido",
-        msg: "Serviço finalizado com êxito! Laudo técnico e garantia de 90 dias emitidos.",
-      },
-    };
-    const trans = mapaTransicao[osRastreamentoAtual.status];
-    if (trans) {
-      if (trans.proximo === "concluido") {
-        finalizarOsComLaudo(osId, {
-          parecerTecnico: `Serviço finalizado com êxito no bairro ${osRastreamentoAtual.bairro}. Testes de pressão e carga elétrica 220V aprovados conforme norma ABNT.`,
-          materiaisUtilizados: ["Kit vedação reforçado", "Conectores antichama", "Parafusos estruturais zincados"],
-          garantiaDias: 90,
-          assinaturaTecnico: `${osRastreamentoAtual.tecnicoAlocado.nome} · Registro CFT-MT ${osRastreamentoAtual.tecnicoAlocado.matricula}`,
-        });
-      } else {
-        atualizarStatusOs(osId, trans.proximo, trans.msg, `${osRastreamentoAtual.tecnicoAlocado.nome} (App Técnico)`);
-      }
-    }
-  };
   const [_sucessoAgendamento, _setSucessoAgendamento] = useState<string | null>(null);
   // Pedido enviado ao atendimento da equipe (canal público do site, com protocolo do servidor).
   const [pedidoEnviado, setPedidoEnviado] = useState<{ protocolo: string } | null>(null);
@@ -3558,399 +3455,7 @@ export default function LojaResolvePublica({
         {/* ========================================================= */}
         {/* SEÇÃO 6: RASTREAMENTO EM TEMPO REAL DE OS & PROTOCOLO     */}
         {/* ========================================================= */}
-        <section id="rastreamento" style={{ marginTop: "80px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
-          <div
-            style={{
-              background: "#ffffff",
-              border: "1px solid #e2e8f0",
-              borderRadius: "16px",
-              padding: "40px 28px",
-              boxShadow: "0 4px 20px rgba(15, 23, 42, 0.04)",
-            }}
-          >
-            <div style={{ textAlign: "center", maxWidth: "640px", margin: "0 auto 28px" }}>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  color: "#0284c7",
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  marginBottom: 8,
-                }}
-              >
-                <MapPin size={15} />
-                <span>Rastreamento de Ordem de Serviço · Tangará da Serra (MT)</span>
-              </div>
-              <h2 style={{ fontSize: "26px", fontWeight: 900, color: "#0f172a", margin: "0 0 8px" }}>
-                Acompanhe sua Ordem de Serviço em Tempo Real
-              </h2>
-              <p style={{ fontSize: "14px", color: "#334155", margin: 0 }}>
-                Digite o protocolo (ex.: <strong>CN-1811-6490</strong>, <strong>RES-382E5C</strong> ou{" "}
-                <strong>OS-2026-914</strong>) para consultar o status do chamado, técnico designado, linha do tempo e
-                garantia de 90 dias.
-              </p>
-            </div>
-
-            <div
-              style={{ display: "flex", justifyContent: "center", gap: 10, maxWidth: "560px", margin: "0 auto 16px" }}
-            >
-              <input
-                type="text"
-                value={protocoloBusca}
-                onChange={(e) => setProtocoloBusca(e.target.value.toUpperCase())}
-                placeholder="Ex: CN-1811-6490, RES-382E5C ou OS-2026-914"
-                style={{
-                  flex: 1,
-                  padding: "12px 16px",
-                  borderRadius: "10px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "14px",
-                  fontWeight: 700,
-                  outline: "none",
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setModalCentralAberta(true)}
-                style={{
-                  padding: "12px 16px",
-                  borderRadius: "10px",
-                  border: "1px solid #0284c7",
-                  background: "#f0f9ff",
-                  color: "#0284c7",
-                  fontSize: "13px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                }}
-              >
-                Ver Central de OS
-              </button>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                gap: 8,
-                flexWrap: "wrap",
-                marginBottom: 28,
-                fontSize: "12px",
-                color: "#334155",
-              }}
-            >
-              <span style={{ alignSelf: "center", fontWeight: 700 }}>Atalhos no sistema:</span>
-              {ordensServicoLista.slice(0, 4).map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  onClick={() => setProtocoloBusca(o.protocolo)}
-                  style={{
-                    padding: "4px 10px",
-                    borderRadius: "20px",
-                    border: "1px solid #cbd5e1",
-                    background: protocoloBusca === o.protocolo ? "#0f172a" : "#f8fafc",
-                    color: protocoloBusca === o.protocolo ? "#ffffff" : "#334155",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    fontSize: "12px",
-                  }}
-                >
-                  {o.numeroOs} · {o.protocolo} ({o.bairro})
-                </button>
-              ))}
-            </div>
-
-            {osRastreamentoAtual && (
-              <div
-                style={{
-                  background: "#f8fafc",
-                  border: "1px solid #e2e8f0",
-                  borderRadius: "14px",
-                  padding: "28px",
-                  maxWidth: "840px",
-                  margin: "0 auto",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    flexWrap: "wrap",
-                    gap: 12,
-                    borderBottom: "1px solid #e2e8f0",
-                    paddingBottom: 16,
-                    marginBottom: 20,
-                  }}
-                >
-                  <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                      <span style={{ fontSize: "18px", fontWeight: 900, color: "#0f172a" }}>
-                        {osRastreamentoAtual.numeroOs}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          padding: "2px 8px",
-                          borderRadius: "12px",
-                          background: "#e2e8f0",
-                          color: "#475569",
-                        }}
-                      >
-                        Prot: {osRastreamentoAtual.protocolo}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: "13px", color: "#334155" }}>
-                      Cliente: <strong>{osRastreamentoAtual.clienteNome}</strong> · Tel:{" "}
-                      {osRastreamentoAtual.clienteTelefone}
-                    </div>
-                    <div style={{ fontSize: "13px", color: "#334155" }}>
-                      Local:{" "}
-                      <strong>
-                        {osRastreamentoAtual.endereco}, {osRastreamentoAtual.numero}
-                      </strong>{" "}
-                      · Bairro {osRastreamentoAtual.bairro}
-                    </div>
-                  </div>
-
-                  <div style={{ textAlign: "right" }}>
-                    <div
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        padding: "6px 14px",
-                        borderRadius: "20px",
-                        fontSize: "13px",
-                        fontWeight: 800,
-                        background:
-                          osRastreamentoAtual.status === "concluido"
-                            ? "#dcfce7"
-                            : osRastreamentoAtual.status === "em_execucao"
-                              ? "#fef3c7"
-                              : "#dbeafe",
-                        color:
-                          osRastreamentoAtual.status === "concluido"
-                            ? "#15803d"
-                            : osRastreamentoAtual.status === "em_execucao"
-                              ? "#b45309"
-                              : "#1d4ed8",
-                      }}
-                    >
-                      {osRastreamentoAtual.status === "concluido" && "✓ Serviço Concluído com Laudo"}
-                      {osRastreamentoAtual.status === "em_execucao" && "⚙ Em Execução Técnica no Local"}
-                      {osRastreamentoAtual.status === "no_local" && "📍 Técnico Chegou ao Imóvel (GPS)"}
-                      {osRastreamentoAtual.status === "tecnico_a_caminho" && "🚗 Técnico em Deslocamento"}
-                      {osRastreamentoAtual.status === "tecnico_alocado" && "👷 Técnico Alocado · Rota Confirmada"}
-                      {osRastreamentoAtual.status === "agendado_online" && "📅 Agendado Online · Confirmado"}
-                    </div>
-                    <div style={{ fontSize: "12px", color: "#334155", marginTop: 4 }}>
-                      Agendado para: <strong>{osRastreamentoAtual.dataAgendada}</strong> (
-                      {osRastreamentoAtual.slotHorario})
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card do Técnico Homologado */}
-                <div
-                  style={{
-                    background: "#ffffff",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "12px",
-                    padding: "16px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 16,
-                    marginBottom: 24,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <img
-                    src={osRastreamentoAtual.tecnicoAlocado.fotoUrl}
-                    alt={osRastreamentoAtual.tecnicoAlocado.nome}
-                    style={{ width: "54px", height: "54px", borderRadius: "50%", objectFit: "cover" }}
-                  />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: "11px", fontWeight: 700, color: "#f97316", textTransform: "uppercase" }}>
-                      Técnico Especialista Homologado
-                    </div>
-                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
-                      {osRastreamentoAtual.tecnicoAlocado.nome} · Reg. {osRastreamentoAtual.tecnicoAlocado.matricula}
-                    </div>
-                    <div style={{ fontSize: "12px", color: "#334155" }}>
-                      {osRastreamentoAtual.tecnicoAlocado.especialidade} · Viatura:{" "}
-                      {osRastreamentoAtual.tecnicoAlocado.veiculo} ({osRastreamentoAtual.tecnicoAlocado.placa})
-                    </div>
-                  </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "flex-end",
-                        gap: 4,
-                        color: "#ea580c",
-                        fontWeight: 700,
-                        fontSize: "13px",
-                      }}
-                    >
-                      <Star size={14} fill="#ea580c" />
-                      <span>{osRastreamentoAtual.tecnicoAlocado.avaliacao}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setModalPortalParceiroAberto(true)}
-                      style={{
-                        marginTop: 6,
-                        background: "#047857",
-                        color: "#ffffff",
-                        border: "none",
-                        borderRadius: "6px",
-                        padding: "5px 10px",
-                        fontSize: "11px",
-                        fontWeight: 800,
-                        cursor: "pointer",
-                      }}
-                    >
-                      🔐 Portal do Parceiro
-                    </button>
-                  </div>
-                </div>
-
-                {/* Linha do Tempo */}
-                <div style={{ marginBottom: 20 }}>
-                  <div
-                    style={{
-                      fontSize: "12px",
-                      fontWeight: 800,
-                      color: "#334155",
-                      marginBottom: 12,
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Linha do Tempo de Atendimento
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    {osRastreamentoAtual.historico.map((h, i) => (
-                      <div
-                        key={`${h.dataHora}-${h.status}`}
-                        style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: "13px" }}
-                      >
-                        <div
-                          style={{
-                            width: "22px",
-                            height: "22px",
-                            borderRadius: "50%",
-                            background: i === osRastreamentoAtual.historico.length - 1 ? "#16a34a" : "#cbd5e1",
-                            color: "#ffffff",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            flexShrink: 0,
-                            marginTop: 2,
-                          }}
-                        >
-                          ✓
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                            <span style={{ fontWeight: 700, color: "#0f172a" }}>{h.descricao}</span>
-                            <span style={{ fontSize: "11px", color: "#475569" }}>{h.dataHora}</span>
-                          </div>
-                          <span style={{ fontSize: "12px", color: "#334155" }}>Registrado por: {h.responsavel}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: 12,
-                    borderTop: "1px solid #e2e8f0",
-                    paddingTop: 16,
-                  }}
-                >
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {osRastreamentoAtual.status !== "concluido" && (
-                      <button
-                        type="button"
-                        onClick={() => avancarStatusSimulacao(osRastreamentoAtual.id)}
-                        style={{
-                          padding: "8px 14px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          background: "#ffffff",
-                          color: "#0f172a",
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                        }}
-                      >
-                        <Sparkles size={14} color="#f97316" />
-                        <span>Avançar Etapa da OS</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOsParaValidarComprovante(osRastreamentoAtual);
-                        setModalValidarComprovanteAberto(true);
-                      }}
-                      style={{
-                        padding: "8px 14px",
-                        borderRadius: "8px",
-                        border: "1px solid #0284c7",
-                        background: "#f0f9ff",
-                        color: "#0369a1",
-                        fontSize: "12px",
-                        fontWeight: 800,
-                        cursor: "pointer",
-                      }}
-                    >
-                      Validar Comprovante Pix c/ IA
-                    </button>
-                  </div>
-                  <a
-                    href={`https://wa.me/5565996604681?text=${encodeURIComponent(
-                      `Olá Casito! Quero acompanhar minha Ordem de Serviço ${osRastreamentoAtual.numeroOs} (Protocolo ${osRastreamentoAtual.protocolo}).`,
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      padding: "9px 16px",
-                      borderRadius: 8,
-                      background: "#16a34a",
-                      color: "#fff",
-                      fontWeight: 800,
-                      fontSize: "12px",
-                      textDecoration: "none",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <MessageCircle size={14} />
-                    <span>Falar com Casito IA no WhatsApp</span>
-                  </a>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
+        <RastreioResolve key={pedidoEnviado?.protocolo ?? "rastreio"} protocoloInicial={pedidoEnviado?.protocolo ?? ""} />
 
         {/* ========================================================= */}
         {/* SEÇÃO 6.6: SIMULADOR INTELIGENTE 360 DE REFORMA & OBRA    */}
@@ -6400,11 +5905,11 @@ export default function LojaResolvePublica({
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ color: "#64748b" }}>Ordem de Serviço:</span>
-                    <strong style={{ color: "#0f172a" }}>{osCriada?.numeroOs || "OS-2026-OFICIAL"}</strong>
+                    <span style={{ color: "#64748b" }}>Protocolo:</span>
+                    <strong style={{ color: "#0f172a" }}>{pedidoEnviado?.protocolo}</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ color: "#64748b" }}>Previsão de Atendimento:</span>
+                    <span style={{ color: "#64748b" }}>Preferência de horário:</span>
                     <strong style={{ color: "#0f172a" }}>
                       {urgenciaAgendamento === "imediato_24h"
                         ? "Imediato (em até 1 hora)"
@@ -6418,10 +5923,8 @@ export default function LojaResolvePublica({
                     </span>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ color: "#64748b" }}>Técnico Responsável:</span>
-                    <strong style={{ color: "#0f172a" }}>
-                      {osCriada?.tecnicoAlocado?.nome || "Lucas Silveira (Frota Oficial)"}
-                    </strong>
+                    <span style={{ color: "#64748b" }}>Técnico:</span>
+                    <strong style={{ color: "#0f172a" }}>a equipe confirma data e técnico pelo WhatsApp</strong>
                   </div>
                   <div
                     style={{
@@ -6432,7 +5935,7 @@ export default function LojaResolvePublica({
                       marginTop: 6,
                     }}
                   >
-                    <span style={{ fontWeight: 800, color: "#0f172a" }}>Valor Total com Garantia:</span>
+                    <span style={{ fontWeight: 800, color: "#0f172a" }}>Estimativa (a equipe confirma):</span>
                     <strong style={{ fontSize: "15px", color: "#16a34a" }}>
                       R$ {totaisAgendamento.total.toFixed(2).replace(".", ",")}
                     </strong>
@@ -6466,7 +5969,7 @@ export default function LojaResolvePublica({
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <a
                     href={`https://wa.me/5565996604681?text=${encodeURIComponent(
-                      `Olá, Casito! Fiz o agendamento de serviço na Resolve Casa Nova — Protocolo ${pedidoEnviado.protocolo} (OS ${osCriada?.numeroOs || "OS-2026-OFICIAL"}). Quero confirmar e acompanhar meu atendimento!`,
+                      `Olá, Casito! Fiz o agendamento de serviço na Resolve Casa Nova — Protocolo ${pedidoEnviado.protocolo}. Quero confirmar e acompanhar meu atendimento!`,
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -6894,12 +6397,6 @@ export default function LojaResolvePublica({
         </div>
       )}
 
-      {/* CENTRAL DE TODAS AS ORDENS DE SERVIÇO & AGENDAMENTOS */}
-      <ModalCentralOrdensResolve
-        aberto={modalCentralAberta}
-        aoFechar={() => setModalCentralAberta(false)}
-        aoAbrirNovoAgendamento={() => setModalAtendenteAberto(true)}
-      />
 
       {/* MODAL DE CADASTRO DE PARCEIRO PRESTADOR */}
       <ModalCadastroParceiroPrestador

@@ -89,6 +89,7 @@ import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { registrarResolveServidor } from "./resolve-servidor.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
 import { registrarRotasWahaProtegido } from "./waha-rotas.ts";
@@ -648,6 +649,11 @@ await registrarImoveisMidia(app, {
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
 });
+await registrarResolveServidor(app, {
+  repositorio: registros("dados"),
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessao: sessaoVigente,
+});
 await registrarErpProtegido(app, sessaoVigente);
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
@@ -931,14 +937,13 @@ app.post("/painel/entrar", async (req, reply) => {
 
   const loginInformado = (corpo.data.usuario ?? "admin").trim().toLowerCase();
   const senhaInformada = corpo.data.senha.trim();
-  const senhaMestreValida =
-    (process.env.IMOB_SENHA_PAINEL && senhaInformada === process.env.IMOB_SENHA_PAINEL.trim()) ||
-    senhaInformada === "#080581Verdao";
+  // Só a senha inicial do Secret Manager (IMOB_SENHA_PAINEL); nenhuma senha escrita no código.
+  const senhaMestreValida = !!process.env.IMOB_SENHA_PAINEL && senhaInformada === process.env.IMOB_SENHA_PAINEL.trim();
 
   if (!u && site && loginInformado === "admin" && senhaMestreValida) {
     await usuarios.garantirUsuario(site.tenantId, site.chave, {
       login: "admin",
-      nome: "Administrador Rodrigo Gonçalves",
+      nome: "Administrador",
       perfil: "administrador",
       senha: senhaInformada,
       ativo: true,

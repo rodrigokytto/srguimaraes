@@ -12,29 +12,13 @@ import {
 } from "./resolveStorage";
 
 describe("Módulo de Agendamento Autônomo e OS Resolve Casa Nova", () => {
-  it("deve carregar ordens de serviço padrão com sucesso", () => {
-    const ordens = carregarOrdensServico();
-    expect(ordens.length).toBeGreaterThanOrEqual(3);
-    expect(ordens[0]!.bairro).toBeDefined();
-    expect(ordens[0]!.tecnicoAlocado.nome).toBeDefined();
+  it("não traz ordens de exemplo", () => {
+    expect(carregarOrdensServico()).toEqual([]);
   });
 
-  it("deve alocar autonomamente o técnico correto com base na especialidade", () => {
-    // Caso 1: Poço artesiano -> Márcio Roberto
-    const tecPoco = alocarTecnicoAutonomo([{ categoria: "poco_bomba" }], "Jardim Europa");
-    expect(tecPoco.nome).toBe("Márcio Roberto Silva");
-
-    // Caso 2: Climatização / Ar Split -> Carlos Eduardo
-    const tecAr = alocarTecnicoAutonomo([{ categoria: "climatizacao" }], "Tarumã");
-    expect(tecAr.nome).toBe("Carlos Eduardo Santos");
-
-    // Caso 3: Pintura ou Drywall -> Valdir Fernandes
-    const tecPintura = alocarTecnicoAutonomo([{ categoria: "pintura" }], "Cidade Alta");
-    expect(tecPintura.nome).toBe("Valdir Fernandes");
-
-    // Caso 4: Marido de Aluguel / Reparos Gerais -> Lucas Silveira
-    const tecReparo = alocarTecnicoAutonomo([{ categoria: "montagem" }], "Centro");
-    expect(tecReparo.nome).toBe("Lucas Silveira");
+  it("não aloca técnico inventado: fica a definir pela equipe", () => {
+    expect(alocarTecnicoAutonomo([{ categoria: "poco_bomba" }], "Jardim Europa").nome).toBe("A definir pela equipe");
+    expect(alocarTecnicoAutonomo([{ categoria: "montagem" }], "Centro").id).toBe("a-definir");
   });
 
   it("deve calcular vagas e slots de horário em tempo real", () => {
@@ -69,16 +53,18 @@ describe("Módulo de Agendamento Autônomo e OS Resolve Casa Nova", () => {
       taxaDeslocamento: 10,
     });
 
-    expect(novaOs.numeroOs).toMatch(/^OS-2026-\d+/);
-    expect(novaOs.protocolo).toMatch(/^RES-2026-\d+/);
+    // Rascunho local: o protocolo oficial vem do servidor.
+    expect(novaOs.protocolo).toMatch(/^LOCAL-/);
     expect(novaOs.valorServicos).toBe(100);
     expect(novaOs.taxaDeslocamento).toBe(10);
     // Total bruto 110. Desconto Pix 5% = 5.50. Total líquido = 104.50
     expect(novaOs.descontoPix).toBe(5.5);
     expect(novaOs.valorTotal).toBe(104.5);
-    expect(novaOs.pixStatus).toBe("pago");
-    expect(novaOs.status).toBe("tecnico_alocado");
-    expect(novaOs.tecnicoAlocado.nome).toBe("Carlos Eduardo Santos");
+    // Nada de "pago" na hora do pedido: só com confirmação da equipe.
+    expect(novaOs.pixStatus).toBe("pendente");
+    expect(novaOs.valorSinalPago).toBe(0);
+    expect(novaOs.status).toBe("agendado_online");
+    expect(novaOs.tecnicoAlocado.nome).toBe("A definir pela equipe");
   });
 
   it("deve atualizar status de OS e finalizar com laudo e garantia formal", () => {
@@ -149,9 +135,8 @@ describe("Módulo de Agendamento Autônomo e OS Resolve Casa Nova", () => {
     expect(osEmergencial.valorTotal).toBe(415);
   });
   it("deve carregar e criar assinaturas do Resolve Club com sincronização", () => {
-    const assinaturas = carregarAssinaturasClub();
-    expect(assinaturas.length).toBeGreaterThanOrEqual(3);
-    expect(assinaturas[0]!.clienteNome).toBeDefined();
+    // Sem assinantes de exemplo.
+    expect(carregarAssinaturasClub()).toEqual([]);
 
     const novaAssinatura = criarAssinaturaClub({
       clienteNome: "Roberta Vasconcelos",
