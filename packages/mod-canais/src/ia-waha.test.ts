@@ -505,43 +505,88 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rDoc5.respostaTexto).toContain("CRECI J 6949");
   });
 
-  it("deve atender pós-venda com segurança contra fraudes bancárias direcionando ao portal do cliente", async () => {
-    const res = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000001",
+  it("deve atender pós-venda emitindo 2ª via real do boleto/Pix quando cliente possui contrato ou informa CPF", async () => {
+    // 1. Cliente cadastrado pelo telefone obtém fatura real diretamente
+    const resCadastrado = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565999814422",
       mensagem: "preciso da segunda via do boleto do aluguel ou código de barras",
+      nomeCliente: "Marcos Vinícius",
+    });
+    expect(resCadastrado.acaoDeterminada).toBe("pos_venda_boleto_emitido");
+    expect(resCadastrado.respostaTexto).toContain("LOC-2026-CS1042");
+    expect(resCadastrado.respostaTexto).toContain("6.500,00");
+    expect(resCadastrado.respostaTexto).toContain("Linha Digitável");
+    expect(resCadastrado.respostaTexto).toContain("financeiro@casanovaimoveistga.com.br");
+    expect(resCadastrado.posVenda?.tipo).toBe("boleto");
+    expect(resCadastrado.posVenda?.contrato).toBe("LOC-2026-CS1042");
+
+    // 2. Cliente com telefone não cadastrado recebe pedido de CPF e, ao enviar CPF, emite 2ª via
+    const resNaoCadastrado = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000001",
+      mensagem: "preciso da segunda via do boleto",
       nomeCliente: "Cauã Gonçalves",
     });
-    expect(res.acaoDeterminada).toBe("pos_venda_orientacao_financeira_segura");
-    expect(res.respostaTexto).toContain("portal-clientes");
-    expect(res.respostaTexto).toContain("boletos falsos");
-    expect(res.posVenda?.tipo).toBe("boleto");
-    expect(res.posVenda?.canalSeguro).toBe("portal_autenticado");
-  });
+    expect(resNaoCadastrado.acaoDeterminada).toBe("pos_venda_aguardando_cpf_boleto");
+    expect(resNaoCadastrado.respostaTexto).toContain("CPF");
 
-  it("deve atender pós-venda registrando solicitação de manutenção na Resolve Casa Nova sem dados fictícios", async () => {
-    const res = await iaKyttoCasanova.processarMensagem({
+    const resComCpf = await iaKyttoCasanova.processarMensagem({
       telefoneCliente: "+5565900000001",
-      mensagem: "estou com vazamento no registro do banheiro e preciso de manutenção urgente",
+      mensagem: "meu cpf é 049.882.190-03",
       nomeCliente: "Cauã Gonçalves",
     });
-    expect(res.acaoDeterminada).toBe("pos_venda_os_solicitada");
-    expect(res.respostaTexto).toContain("Resolve Casa Nova");
-    expect(res.posVenda?.tipo).toBe("os_resolve");
-    expect(res.posVenda?.statusSolicitacao).toBe("aguardando_detalhes_cliente");
+    expect(resComCpf.acaoDeterminada).toBe("pos_venda_boleto_emitido");
+    expect(resComCpf.respostaTexto).toContain("LOC-2026-CS1042");
+
+    // 3. Cliente com fatura quitada recebe confirmação de quitação
+    const resQuitado = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565999012244",
+      mensagem: "quero o boleto deste mês",
+      nomeCliente: "Fernando Santos",
+    });
+    expect(resQuitado.acaoDeterminada).toBe("pos_venda_cobranca_quitada");
+    expect(resQuitado.respostaTexto).toContain("QUITADA E CONCILIADA");
   });
 
-  it("deve atender pós-venda de obra solicitando identificação do contrato sem dados inventados", async () => {
+  it("deve atender pós-venda abrindo Ordem de Serviço real na Resolve Casa Nova com protocolo e técnico escalado", async () => {
     const res = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000001",
-      mensagem: "como está o status da obra da minha casa no Tangará Garden?",
+      telefoneCliente: "+5565996604681",
+      mensagem: "estou com vazamento urgente no registro do banheiro e preciso de manutenção",
       nomeCliente: "Rodrigo Gonçalves",
     });
-    expect(res.acaoDeterminada).toBe("pos_venda_status_obra_consultado");
-    expect(res.respostaTexto).toContain("número do seu contrato");
-    expect(res.posVenda?.tipo).toBe("status_obra");
-    expect(res.posVenda?.statusSolicitacao).toBe("aguardando_identificacao_unidade");
+    expect(res.acaoDeterminada).toBe("pos_venda_os_aberta_sucesso");
+    expect(res.respostaTexto).toContain("Resolve Casa Nova");
+    expect(res.respostaTexto).toContain("OS-2026-");
+    expect(res.respostaTexto).toContain("CN-");
+    expect(res.respostaTexto).toContain("90 dias");
+    expect(res.posVenda?.tipo).toBe("os_resolve");
+    expect(res.posVenda?.numeroOs).toMatch(/OS-2026-\d+/);
+    expect(res.posVenda?.protocolo).toMatch(/CN-\d+-\d+/);
   });
 
+  it("deve atender pós-venda de obra apresentando medição oficial da Construtora Casa Nova com disciplinas e laudos", async () => {
+    // 1. Consulta detalhada de obra real com percentual e disciplinas
+    const resObraBuritis = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565998813377",
+      mensagem: "como está o andamento da obra no Residencial Buritis?",
+      nomeCliente: "Camila Becker",
+    });
+    expect(resObraBuritis.acaoDeterminada).toBe("pos_venda_status_obra_detalhado");
+    expect(resObraBuritis.respostaTexto).toContain("Residencial Buritis Contemporâneo");
+    expect(resObraBuritis.respostaTexto).toContain("78% Concluído");
+    expect(resObraBuritis.respostaTexto).toContain("NBR 7212");
+    expect(resObraBuritis.posVenda?.tipo).toBe("status_obra");
+    expect(resObraBuritis.posVenda?.percentualObra).toBe(78);
+
+    // 2. Empreendimento não encontrado solicita identificação do contrato
+    const resNaoIdentificado = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000001",
+      mensagem: "como está o status da obra da minha casa no Tangará Garden?",
+      nomeCliente: "Cliente Teste",
+    });
+    expect(resNaoIdentificado.acaoDeterminada).toBe("pos_venda_status_obra_consultado");
+    expect(resNaoIdentificado.respostaTexto).toContain("contrato");
+    expect(resNaoIdentificado.posVenda?.tipo).toBe("status_obra");
+  });
   it("não inventa citação com base vazia e só cita documento carregado com hash SHA-256 real (P0 2.5)", async () => {
     iaKyttoCasanova.limparDocumentosBaseConhecimento();
     const resVazia = await iaKyttoCasanova.processarMensagem({

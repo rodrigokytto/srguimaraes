@@ -14,6 +14,7 @@ import {
   Sliders,
   Sparkles,
   Truck,
+  Upload,
   UploadCloud,
   Video,
   Volume2,
@@ -322,6 +323,8 @@ export function SketchupVideoConstrutora() {
   const [chaveCnd16, setChaveCnd16] = useState("MT2026CND9988776");
   const [anexandoCnd, setAnexandoCnd] = useState(false);
   const [feedbackCnd, setFeedbackCnd] = useState("");
+  const [tamanhoCndBytes, setTamanhoCndBytes] = useState<number | null>(null);
+  const fileInputCndRef = useRef<HTMLInputElement>(null);
 
   // Índices & Commodities
   const [indices, setIndices] = useState<{
@@ -405,7 +408,7 @@ export function SketchupVideoConstrutora() {
     void carregarDados();
   }, [carregarDados]);
 
-  const projetoAtual = projetos.find((p) => p.id === projetoSelecionado) || projetos[0];
+  const projetoAtual = projetos.find((p) => p.id === projetoSelecionado) || projetos[0] || PROJETOS_SKETCHUP_PADRAO[0]!;
 
   const handleGerarVideo = async () => {
     setGerandoVideo(true);

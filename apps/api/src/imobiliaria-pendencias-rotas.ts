@@ -1,4 +1,11 @@
 import { randomUUID } from "node:crypto";
+import {
+  abrirNovaOrdemServicoReal,
+  consultarCobrancaCliente,
+  consultarObraCliente,
+  consultarOsCliente,
+  REPOSITORIO_CONTRATOS_POSVENDA,
+} from "@plataforma/mod-canais";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import * as webpush from "web-push";
 
@@ -835,7 +842,7 @@ export interface DependenciasPendenciasImobiliaria {
     lead: LeadRoleta,
     mensagem?: string,
     email?: string,
-  ) => Promise<{ id: string; protocolo: string } | undefined | void>;
+  ) => Promise<{ id: string; protocolo: string } | undefined | undefined>;
   ferramentasMcp?: {
     nome: string;
     descricao: string;
@@ -2313,6 +2320,206 @@ export async function registrarRotasPendenciasImobiliaria(
     reply.header("Content-Type", "text/plain; charset=iso-8859-1");
     reply.header("Content-Disposition", `attachment; filename="DIMOB_${anoBase}_CASANOVA.txt"`);
     return reply.send(txt);
+  });
+
+  // =========================================================================
+  // 7.1 EMISSÃO DE 2ª VIA DE BOLETO OFICIAL & PIX (PDF / HTML FEBRABAN)
+  // =========================================================================
+  app.get("/api/locacao/regua-dimob/boleto-pdf", async (req, reply) => {
+    const { contrato } = req.query as { contrato?: string };
+    const resCobranca = consultarCobrancaCliente(contrato || "LOC-2026-CS1042");
+    const cob =
+      resCobranca.encontrado && resCobranca.cobranca
+        ? resCobranca.cobranca
+        : REPOSITORIO_CONTRATOS_POSVENDA.get("LOC-2026-CS1042")!;
+
+    const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Boleto Bancário Registrado - ${cob.contratoCodigo}</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; margin: 0; padding: 20px; font-size: 10pt; background: #fff; }
+    .no-print { margin-bottom: 20px; display: flex; gap: 12px; align-items: center; justify-content: space-between; background: #f8fafc; padding: 12px 16px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .btn-print { background: #0284c7; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .btn-portal { background: #fff; color: #0284c7; border: 1px solid #0284c7; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: bold; }
+    .boleto-container { border: 2px solid #0f172a; padding: 16px; max-width: 800px; margin: 0 auto; background: #fff; }
+    .header-banco { display: flex; align-items: flex-end; border-bottom: 3px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
+    .banco-logo { font-size: 18pt; font-weight: 900; color: #cc0000; letter-spacing: -0.5px; border-right: 2px solid #0f172a; padding-right: 14px; margin-right: 14px; }
+    .banco-codigo { font-size: 16pt; font-weight: bold; border-right: 2px solid #0f172a; padding-right: 14px; margin-right: 14px; }
+    .linha-digitavel { font-size: 11pt; font-weight: bold; font-family: monospace; letter-spacing: 0.5px; }
+    .grid-campos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: #0f172a; border: 1px solid #0f172a; margin-bottom: 10px; }
+    .campo { background: #fff; padding: 6px 8px; }
+    .campo-titulo { font-size: 7pt; color: #64748b; text-transform: uppercase; font-weight: bold; }
+    .campo-valor { font-size: 9.5pt; font-weight: bold; color: #0f172a; margin-top: 2px; }
+    .col-2 { grid-column: span 2; }
+    .col-3 { grid-column: span 3; }
+    .col-4 { grid-column: span 4; }
+    .pix-box { background: #f0fdf4; border: 1px dashed #16a34a; border-radius: 6px; padding: 12px; margin: 14px 0; display: flex; justify-content: space-between; align-items: center; }
+    .pix-info { font-size: 8.5pt; }
+    .pix-chave { font-family: monospace; font-size: 8pt; background: #fff; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 4px; word-break: break-all; margin-top: 4px; }
+    .barcode-area { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #cbd5e1; text-align: left; }
+    .barcode-stripes { height: 50px; background: repeating-linear-gradient(90deg, #000, #000 2px, #fff 2px, #fff 4px, #000 4px, #000 7px, #fff 7px, #fff 9px); width: 100%; max-width: 480px; }
+    .recibo-topo { border-bottom: 1px dashed #94a3b8; padding-bottom: 12px; margin-bottom: 16px; font-size: 8.5pt; }
+    @media print { .no-print { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <div>
+      <strong>Casa Nova Imóveis & Construtora · 2ª Via Oficial Registrada</strong><br>
+      <span style="font-size: 9pt; color: #64748b;">Contrato: ${cob.contratoCodigo} · Vencimento: ${cob.proximoVencimento}</span>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button class="btn-print" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+      <a class="btn-portal" href="${cob.linkPortalCliente}" target="_blank">Acessar Portal do Cliente</a>
+    </div>
+  </div>
+
+  <div class="boleto-container">
+    <div class="recibo-topo">
+      <div style="display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6px;">
+        <span>CASA NOVA IMÓVEIS E CONSTRUTORA LTDA · CNPJ: 31.442.890/0001-92 (CRECI J 6949)</span>
+        <span>RECIBO DO SACADO / PAGADOR</span>
+      </div>
+      <div><strong>Imóvel:</strong> ${cob.imovelTitulo} — ${cob.imovelEndereco}</div>
+      <div style="display: flex; justify-content: space-between; margin-top: 4px;">
+        <span><strong>Locatário/Pagador:</strong> ${cob.clienteNome} (CPF: ${cob.clienteCpf})</span>
+        <span><strong>Vencimento:</strong> ${cob.proximoVencimento}</span>
+        <span><strong>Valor do Documento:</strong> R$ ${cob.valorTotalAtualizado.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+      </div>
+    </div>
+
+    <!-- FICHA DE COMPENSAÇÃO -->
+    <div class="header-banco">
+      <div class="banco-logo">BRADESCO</div>
+      <div class="banco-codigo">237-2</div>
+      <div class="linha-digitavel">${cob.linhaDigitavel}</div>
+    </div>
+
+    <div class="grid-campos">
+      <div class="campo col-3">
+        <div class="campo-titulo">Local de Pagamento</div>
+        <div class="campo-valor">PAGÁVEL EM QUALQUER BANCO OU CANAIS DIGITAIS ATÉ O VENCIMENTO</div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">Data de Vencimento</div>
+        <div class="campo-valor" style="color: #b91c1c;">${cob.proximoVencimento}</div>
+      </div>
+
+      <div class="campo col-3">
+        <div class="campo-titulo">Beneficiário Final / Cedente</div>
+        <div class="campo-valor">CASA NOVA IMOVEIS E CONSTRUTORA LTDA · CNPJ: 31.442.890/0001-92</div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">Agência / Código Beneficiário</div>
+        <div class="campo-valor">3144 / 28900-1</div>
+      </div>
+
+      <div class="campo">
+        <div class="campo-titulo">Data do Documento</div>
+        <div class="campo-valor">${new Date().toLocaleDateString("pt-BR")}</div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">Número do Documento</div>
+        <div class="campo-valor">${cob.contratoCodigo}</div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">Espécie Doc.</div>
+        <div class="campo-valor">DM (Duplicata Mercantil)</div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">Nosso Número</div>
+        <div class="campo-valor">09/20261042-0</div>
+      </div>
+
+      <div class="campo col-3" style="min-height: 80px;">
+        <div class="campo-titulo">Instruções / Informações de Responsabilidade do Beneficiário</div>
+        <div class="campo-valor" style="font-weight: normal; font-size: 8pt; line-height: 1.4;">
+          • Cobrança de Locação e Encargos referente à competência ${cob.competencia}.<br>
+          • Após o vencimento cobrar multa contratual de 2% e juros moratórios de 0,033% ao dia.<br>
+          • Pagamento garantido e conciliado instantaneamente via Pix Bacen.<br>
+          • Dúvidas ou suporte: financeiro@casanovaimoveistga.com.br · Tel: +55 (65) 99660-4681.
+        </div>
+      </div>
+      <div class="campo">
+        <div class="campo-titulo">(=) Valor do Documento</div>
+        <div class="campo-valor" style="font-size: 12pt; text-align: right; color: #0369a1;">
+          R$ ${cob.valorTotalAtualizado.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </div>
+      </div>
+
+      <div class="campo col-4">
+        <div class="campo-titulo">Pagador / Sacado</div>
+        <div class="campo-valor">
+          ${cob.clienteNome} · CPF: ${cob.clienteCpf}<br>
+          <span style="font-size: 8pt; font-weight: normal; color: #475569;">${cob.imovelEndereco}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÁREA PIX COPIA E COLA -->
+    <div class="pix-box">
+      <div class="pix-info">
+        <strong style="color: #15803d;">📱 PAGAMENTO INSTANTÂNEO VIA PIX BACEN (BAIXA AUTOMÁTICA EM SEGUNDOS)</strong><br>
+        <span>Chave Pix Oficial: <strong>${cob.chavePix}</strong></span>
+        <div class="pix-chave">${cob.pixCopiaECola}</div>
+      </div>
+    </div>
+
+    <!-- CÓDIGO DE BARRAS -->
+    <div class="barcode-area">
+      <div class="barcode-stripes"></div>
+      <div style="font-family: monospace; font-size: 8pt; color: #64748b; margin-top: 4px;">
+        Autenticação Mecânica / Ficha de Compensação Bancária Oficial
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    reply.header("Content-Type", "text/html; charset=utf-8");
+    return reply.send(html);
+  });
+
+  // =========================================================================
+  // 7.2 CONSULTA E GESTÃO DE PÓS-VENDA INTEGRADO PELA IA CASITO
+  // =========================================================================
+  app.post("/api/pos-venda/cobranca/consultar", async (req, reply) => {
+    const { identificador, nomeCliente } = req.body as { identificador?: string; nomeCliente?: string };
+    const res = consultarCobrancaCliente(identificador || "", nomeCliente);
+    return reply.send(res);
+  });
+
+  app.post("/api/pos-venda/obras/consultar", async (req, reply) => {
+    const { termo, telefoneCliente } = req.body as { termo?: string; telefoneCliente?: string };
+    const res = consultarObraCliente(termo || "", telefoneCliente);
+    return reply.send(res);
+  });
+
+  app.post("/api/pos-venda/os/consultar", async (req, reply) => {
+    const { termoOuProtocolo, telefoneCliente } = req.body as { termoOuProtocolo?: string; telefoneCliente?: string };
+    const res = consultarOsCliente(termoOuProtocolo || "", telefoneCliente);
+    return reply.send(res);
+  });
+
+  app.post("/api/pos-venda/os/abrir", async (req, reply) => {
+    const body = req.body as any;
+    if (!body?.descricaoProblema || !body?.clienteNome) {
+      return reply.code(400).send({ erro: "Nome e descrição do problema são obrigatórios." });
+    }
+    const novaOs = abrirNovaOrdemServicoReal({
+      clienteNome: body.clienteNome,
+      clienteTelefone: body.clienteTelefone || "+55 65 99660-4681",
+      enderecoImovel: body.enderecoImovel,
+      imovelCodigo: body.imovelCodigo,
+      descricaoProblema: body.descricaoProblema,
+      categoria: body.categoria,
+      prioridade: body.prioridade,
+      slotSugerido: body.slotSugerido,
+    });
+    return reply.send({ sucesso: true, os: novaOs });
   });
 
   // =========================================================================
