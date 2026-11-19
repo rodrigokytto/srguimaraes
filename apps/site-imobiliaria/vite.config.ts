@@ -91,7 +91,12 @@ export default defineConfig(({ mode }) => ({
       input:
         mode === "estatico"
           ? "index.html"
-          : { principal: "index.html", resolveMinimalista: "loja-resolve1/index.html", offline: "campo-offline.html" },
+          : {
+              principal: "index.html",
+              resolveMinimalista: "loja-resolve1/index.html",
+              resolveModerna: "loja-resolve2/index.html",
+              offline: "campo-offline.html",
+            },
     },
   },
 }));

@@ -15,6 +15,7 @@ import { Busca } from "./pages/Busca";
 const PortalFornecedor = lazy(() => import("./pages/PortalFornecedor"));
 const LojaResolvePublica = lazy(() => import("./pages/LojaResolvePublica"));
 const LojaResolveAlternativa = lazy(() => import("./pages/LojaResolveAlternativa"));
+const LojaResolveModernaPage = lazy(() => import("./pages/LojaResolveModernaPage"));
 const AppTecnicoMobilidade = lazy(() => import("./pages/AppTecnicoMobilidade"));
 const SelecaoPrivada = lazy(() => import("./pages/SelecaoPrivada"));
 const CaptacaoCorretor = lazy(() => import("./plataforma/CaptacaoCorretor"));
@@ -275,6 +276,16 @@ export function App() {
           </Suspense>
         }
       />
+      <Route
+        path="/loja-resolve2"
+        element={
+          <Suspense fallback={espera}>
+            <LojaResolveModernaPage />
+          </Suspense>
+        }
+      />
+      <Route path="/resolve2" element={<Navigate to="/loja-resolve2" replace />} />
+      <Route path="/loja2" element={<Navigate to="/loja-resolve2" replace />} />
       <Route path="/loja" element={<Navigate to="/loja-resolve" replace />} />
       <Route path="/resolve" element={<Navigate to="/loja-resolve" replace />} />
       <Route path="/resolve-casanova" element={<Navigate to="/loja-resolve" replace />} />

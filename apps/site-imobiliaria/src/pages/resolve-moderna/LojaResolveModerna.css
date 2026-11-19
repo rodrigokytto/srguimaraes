@@ -1,0 +1,863 @@
+/* ==========================================================================
+   LOJA RESOLVE MODERNA (RESOLVE 2) · ESTILO QUINTOANDAR / AIRBNB
+   Paleta: Verde Floresta Resolve (#1b4d3e, #245749), Neutros Quentes (#f8fafc)
+   Design: Cards com fotos em alta definição, barra flutuante, carrossel de pills
+   ========================================================================== */
+
+:root {
+  --resolve-cor-primaria: #1b4d3e;
+  --resolve-cor-primaria-hover: #14382d;
+  --resolve-cor-primaria-suave: #eef7f3;
+  --resolve-cor-destaque: #d97706;
+  --resolve-cor-sucesso: #16a34a;
+  --resolve-cor-fundo: #f8fafc;
+  --resolve-cor-card: #ffffff;
+  --resolve-cor-borda: #e2e8f0;
+  --resolve-cor-borda-hover: #cbd5e1;
+  --resolve-cor-texto: #0f172a;
+  --resolve-cor-texto-mutado: #64748b;
+  --resolve-cor-texto-claro: #94a3b8;
+  --resolve-sombra-suave: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  --resolve-sombra-hover: 0 12px 30px -4px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+  --resolve-raio-card: 18px;
+  --resolve-raio-pill: 9999px;
+  --resolve-fonte:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.resolve-moderna {
+  font-family: var(--resolve-fonte);
+  background-color: var(--resolve-cor-fundo);
+  color: var(--resolve-cor-texto);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --------------------------------------------------------------------------
+   1. BARRA SUPERIOR DE VERSÕES & CABEÇALHO MODERNO
+   -------------------------------------------------------------------------- */
+.resolve-moderna__topbar {
+  background: #0f172a;
+  color: #94a3b8;
+  font-size: 12.5px;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.resolve-moderna__topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  color: #e2e8f0;
+}
+
+.resolve-moderna__topbar-tag {
+  background: rgba(36, 87, 73, 0.4);
+  color: #6ee7b7;
+  border: 1px solid rgba(110, 231, 183, 0.3);
+  padding: 2px 8px;
+  border-radius: var(--resolve-raio-pill);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.resolve-moderna__topbar-switch {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.resolve-moderna__topbar-switch a {
+  color: #94a3b8;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.resolve-moderna__topbar-switch a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.resolve-moderna__header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--resolve-cor-borda);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.resolve-moderna__header-esquerda {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.resolve-moderna__marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.resolve-moderna__marca img {
+  height: 38px;
+  width: auto;
+  object-fit: contain;
+}
+
+.resolve-moderna__local-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--resolve-cor-primaria-suave);
+  color: var(--resolve-cor-primaria);
+  padding: 6px 14px;
+  border-radius: var(--resolve-raio-pill);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid rgba(27, 77, 62, 0.12);
+}
+
+.resolve-moderna__nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.resolve-moderna__nav a {
+  color: var(--resolve-cor-texto);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.resolve-moderna__nav a:hover {
+  color: var(--resolve-cor-primaria);
+}
+
+.resolve-moderna__header-cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--resolve-cor-primaria);
+  color: #ffffff;
+  border: none;
+  padding: 9px 18px;
+  border-radius: var(--resolve-raio-pill);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(27, 77, 62, 0.2);
+}
+
+.resolve-moderna__header-cart:hover {
+  background: var(--resolve-cor-primaria-hover);
+  transform: translateY(-1px);
+}
+
+.resolve-moderna__header-badge {
+  background: #ffffff;
+  color: var(--resolve-cor-primaria);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: var(--resolve-raio-pill);
+}
+
+/* --------------------------------------------------------------------------
+   2. HERO AIRBNB / QUINTOANDAR
+   -------------------------------------------------------------------------- */
+.resolve-moderna__hero {
+  padding: 48px 24px 32px;
+  text-align: center;
+  max-width: 1080px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.resolve-moderna__hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--resolve-cor-primaria);
+  background: var(--resolve-cor-primaria-suave);
+  padding: 4px 14px;
+  border-radius: var(--resolve-raio-pill);
+  margin-bottom: 16px;
+}
+
+.resolve-moderna__hero-titulo {
+  font-size: clamp(28px, 4.5vw, 46px);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.8px;
+  color: var(--resolve-cor-texto);
+  margin: 0 0 14px;
+}
+
+.resolve-moderna__hero-subtitulo {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--resolve-cor-texto-mutado);
+  line-height: 1.55;
+  max-width: 720px;
+  margin: 0 auto 36px;
+}
+
+/* --------------------------------------------------------------------------
+   3. BARRA FLUTUANTE DE PESQUISA & FILTRO (ESTILO AIRBNB)
+   -------------------------------------------------------------------------- */
+.resolve-moderna__searchbar-wrapper {
+  max-width: 860px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.resolve-moderna__searchbar {
+  background: #ffffff;
+  border: 1px solid var(--resolve-cor-borda);
+  border-radius: 24px;
+  padding: 8px 12px 8px 20px;
+  display: grid;
+  grid-template-columns: 1.6fr 1.2fr 1.2fr auto;
+  gap: 12px;
+  align-items: center;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  transition: all 0.25s ease;
+}
+
+.resolve-moderna__searchbar:focus-within {
+  border-color: var(--resolve-cor-primaria);
+  box-shadow: 0 14px 36px rgba(27, 77, 62, 0.14);
+}
+
+.resolve-moderna__search-bloco {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  position: relative;
+}
+
+.resolve-moderna__search-bloco:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: 15%;
+  height: 70%;
+  width: 1px;
+  background: var(--resolve-cor-borda);
+}
+
+.resolve-moderna__search-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--resolve-cor-texto-mutado);
+  margin-bottom: 2px;
+}
+
+.resolve-moderna__search-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resolve-moderna__search-input-wrap input,
+.resolve-moderna__search-input-wrap select {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--resolve-cor-texto);
+  outline: none;
+  padding: 4px 0;
+  font-family: inherit;
+}
+
+.resolve-moderna__search-input-wrap input::placeholder {
+  color: var(--resolve-cor-texto-claro);
+  font-weight: 400;
+}
+
+.resolve-moderna__search-btn {
+  background: var(--resolve-cor-primaria);
+  color: #ffffff;
+  border: none;
+  padding: 12px 22px;
+  border-radius: var(--resolve-raio-pill);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.resolve-moderna__search-btn:hover {
+  background: var(--resolve-cor-primaria-hover);
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   4. CARROSSEL DE CATEGORIAS EM PILLS (ESTILO AIRBNB)
+   -------------------------------------------------------------------------- */
+.resolve-moderna__categorias-container {
+  max-width: 1280px;
+  margin: 32px auto 0;
+  padding: 0 24px;
+  width: 100%;
+}
+
+.resolve-moderna__categorias-scroll {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--resolve-cor-borda) transparent;
+}
+
+.resolve-moderna__categorias-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+
+.resolve-moderna__categorias-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--resolve-cor-borda);
+  border-radius: 4px;
+}
+
+.resolve-moderna__cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  color: var(--resolve-cor-texto);
+  border: 1px solid var(--resolve-cor-borda);
+  padding: 8px 18px;
+  border-radius: var(--resolve-raio-pill);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.resolve-moderna__cat-pill:hover {
+  border-color: var(--resolve-cor-primaria);
+  color: var(--resolve-cor-primaria);
+  background: var(--resolve-cor-primaria-suave);
+}
+
+.resolve-moderna__cat-pill--ativa {
+  background: var(--resolve-cor-primaria) !important;
+  color: #ffffff !important;
+  border-color: var(--resolve-cor-primaria) !important;
+  box-shadow: 0 4px 12px rgba(27, 77, 62, 0.25);
+}
+
+.resolve-moderna__cat-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.resolve-moderna__cat-pill--ativa .resolve-moderna__cat-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   5. CATÁLOGO / GRADE DE CARDS ESTILO QUINTOANDAR / AIRBNB
+   -------------------------------------------------------------------------- */
+.resolve-moderna__catalogo {
+  max-width: 1280px;
+  margin: 32px auto 60px;
+  padding: 0 24px;
+  width: 100%;
+}
+
+.resolve-moderna__catalogo-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--resolve-cor-borda);
+  padding-bottom: 14px;
+}
+
+.resolve-moderna__catalogo-titulo {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  margin: 0 0 4px;
+}
+
+.resolve-moderna__catalogo-sub {
+  font-size: 14px;
+  color: var(--resolve-cor-texto-mutado);
+  margin: 0;
+}
+
+.resolve-moderna__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 28px;
+}
+
+/* CARD INDIVIDUAL */
+.resolve-moderna__card {
+  background: var(--resolve-cor-card);
+  border: 1px solid var(--resolve-cor-borda);
+  border-radius: var(--resolve-raio-card);
+  overflow: hidden;
+  box-shadow: var(--resolve-sombra-suave);
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+.resolve-moderna__card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--resolve-sombra-hover);
+  border-color: var(--resolve-cor-borda-hover);
+}
+
+/* FOTO DO CARD (16:10) */
+.resolve-moderna__card-midia {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.resolve-moderna__card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.resolve-moderna__card:hover .resolve-moderna__card-img {
+  transform: scale(1.05);
+}
+
+/* BADGES SOBRE A FOTO */
+.resolve-moderna__card-badge-categoria {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  color: var(--resolve-cor-texto);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--resolve-raio-pill);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.resolve-moderna__card-badge-garantia {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(27, 77, 62, 0.9);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: var(--resolve-raio-pill);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* CORPO DO CARD */
+.resolve-moderna__card-corpo {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.resolve-moderna__card-titulo {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--resolve-cor-texto);
+  margin: 0 0 8px;
+}
+
+.resolve-moderna__card-descricao {
+  font-size: 13.5px;
+  color: var(--resolve-cor-texto-mutado);
+  line-height: 1.5;
+  margin: 0 0 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ITENS INCLUSOS */
+.resolve-moderna__card-incluso {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed var(--resolve-cor-borda);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.resolve-moderna__card-item-incluso {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.resolve-moderna__card-item-incluso svg {
+  color: var(--resolve-cor-sucesso);
+  flex-shrink: 0;
+}
+
+/* RODAPÉ DO CARD (PREÇO + BOTÃO) */
+.resolve-moderna__card-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--resolve-cor-borda);
+}
+
+.resolve-moderna__card-preco-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.resolve-moderna__card-preco-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--resolve-cor-texto-mutado);
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.resolve-moderna__card-preco-valor {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--resolve-cor-primaria);
+  line-height: 1.2;
+}
+
+.resolve-moderna__card-preco-unidade {
+  font-size: 11px;
+  color: var(--resolve-cor-texto-mutado);
+  font-weight: 500;
+}
+
+/* BOTÃO DE ADIÇÃO (ESTILO QUINTOANDAR) */
+.resolve-moderna__card-btn {
+  background: #ffffff;
+  color: var(--resolve-cor-primaria);
+  border: 1.5px solid var(--resolve-cor-primaria);
+  padding: 8px 16px;
+  border-radius: var(--resolve-raio-pill);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.resolve-moderna__card-btn:hover {
+  background: var(--resolve-cor-primaria-suave);
+  transform: translateY(-1px);
+}
+
+.resolve-moderna__card-btn--selecionado {
+  background: var(--resolve-cor-primaria) !important;
+  color: #ffffff !important;
+  border-color: var(--resolve-cor-primaria) !important;
+  box-shadow: 0 4px 12px rgba(27, 77, 62, 0.25);
+}
+
+/* --------------------------------------------------------------------------
+   6. SEÇÃO "COMO FUNCIONA A RESOLVE" (3 PASSOS QUINTOANDAR)
+   -------------------------------------------------------------------------- */
+.resolve-moderna__como-funciona {
+  background: #ffffff;
+  border-top: 1px solid var(--resolve-cor-borda);
+  border-bottom: 1px solid var(--resolve-cor-borda);
+  padding: 60px 24px;
+  margin: 40px 0;
+}
+
+.resolve-moderna__como-funciona-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.resolve-moderna__como-funciona-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 32px;
+  margin-top: 40px;
+  text-align: left;
+}
+
+.resolve-moderna__passo-card {
+  background: var(--resolve-cor-fundo);
+  border: 1px solid var(--resolve-cor-borda);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.resolve-moderna__passo-numero {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--resolve-cor-primaria);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+  margin-bottom: 16px;
+}
+
+.resolve-moderna__passo-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.resolve-moderna__passo-card p {
+  font-size: 14px;
+  color: var(--resolve-cor-texto-mutado);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   7. FLOATING DOCK / BARRA INFERIOR DE ORÇAMENTO (STICKY CART)
+   -------------------------------------------------------------------------- */
+.resolve-moderna__floating-dock {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  background: #0f172a;
+  color: #ffffff;
+  border-radius: var(--resolve-raio-pill);
+  padding: 10px 14px 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  animation: slideUpDock 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  max-width: 90vw;
+}
+
+@keyframes slideUpDock {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 40px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.resolve-moderna__dock-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.resolve-moderna__dock-count {
+  background: var(--resolve-cor-primaria);
+  color: #ffffff;
+  padding: 3px 10px;
+  border-radius: var(--resolve-raio-pill);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.resolve-moderna__dock-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.resolve-moderna__dock-valor {
+  font-weight: 700;
+  color: #6ee7b7;
+}
+
+.resolve-moderna__dock-btn {
+  background: #10b981;
+  color: #ffffff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: var(--resolve-raio-pill);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.resolve-moderna__dock-btn:hover {
+  background: #059669;
+  transform: scale(1.02);
+}
+
+/* --------------------------------------------------------------------------
+   8. RODAPÉ REFINADO
+   -------------------------------------------------------------------------- */
+.resolve-moderna__footer {
+  margin-top: auto;
+  background: #ffffff;
+  border-top: 1px solid var(--resolve-cor-borda);
+  padding: 48px 24px 32px;
+}
+
+.resolve-moderna__footer-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.resolve-moderna__footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.resolve-moderna__footer-marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.resolve-moderna__footer-marca img {
+  height: 32px;
+  width: auto;
+}
+
+.resolve-moderna__footer-links-versoes {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13.5px;
+  flex-wrap: wrap;
+}
+
+.resolve-moderna__footer-links-versoes a {
+  color: var(--resolve-cor-primaria);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.resolve-moderna__footer-links-versoes a:hover {
+  text-decoration: underline;
+}
+
+.resolve-moderna__footer-bottom {
+  border-top: 1px solid var(--resolve-cor-borda);
+  padding-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--resolve-cor-texto-mutado);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   9. RESPONSIVIDADE (MOBILE & TABLET)
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .resolve-moderna__topbar {
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .resolve-moderna__header {
+    padding: 12px 16px;
+  }
+  .resolve-moderna__nav {
+    display: none;
+  }
+  .resolve-moderna__searchbar {
+    grid-template-columns: 1fr;
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .resolve-moderna__search-bloco:not(:last-child)::after {
+    display: none;
+  }
+  .resolve-moderna__search-bloco {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--resolve-cor-borda);
+  }
+  .resolve-moderna__search-btn {
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .resolve-moderna__floating-dock {
+    width: calc(100% - 32px);
+    justify-content: space-between;
+    bottom: 16px;
+    padding: 8px 12px;
+  }
+}

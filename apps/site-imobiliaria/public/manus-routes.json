@@ -11,6 +11,7 @@
     { "path": "/privacidade", "title": "Privacidade" },
     { "path": "/loja-resolve", "title": "Loja Resolve" },
     { "path": "/loja-resolve1", "title": "Loja Resolve — versão minimalista" },
+    { "path": "/loja-resolve2", "title": "Loja Resolve — versão moderna" },
     { "path": "/painel", "title": "Painel" },
     { "path": "/painel/indicadores", "title": "Indicadores" },
     { "path": "/painel/funil", "title": "Funil" },

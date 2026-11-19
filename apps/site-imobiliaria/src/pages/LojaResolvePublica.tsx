@@ -77,6 +77,7 @@ import {
 } from "../lib/resolveStorage";
 import { dispararWhatsappMultiplosDestinatarios, type RespostaEnvioMultiploWhats } from "../lib/whatsappResolve";
 import LojaResolveMinimalista from "./resolve-minimalista/LojaResolveMinimalista";
+import LojaResolveModerna from "./resolve-moderna/LojaResolveModerna";
 
 export type { CategoriaResolve };
 
@@ -522,7 +523,14 @@ function converterItemCatalogoParaServico(it: ItemCatalogoFiscal): ServicoResolv
   };
 }
 
-export default function LojaResolvePublica({ minimalista = false }: { minimalista?: boolean } = {}) {
+export default function LojaResolvePublica({
+  minimalista = false,
+  moderna = false,
+}: {
+  minimalista?: boolean;
+  moderna?: boolean;
+} = {}) {
+  const ehSimplificada = minimalista || moderna;
   const [servicosCatalogoDinamico, setServicosCatalogoDinamico] = useState<ServicoResolve[]>(carregarServicosCatalogo);
   // Estados de Cupom Promocional & Vantagens E-commerce
   const [cupomCodigoDigitado, setCupomCodigoDigitado] = useState<string>("");
@@ -1152,7 +1160,7 @@ export default function LojaResolvePublica({ minimalista = false }: { minimalist
   // Calculadora Inteligente de Orçamentos TGA
   const [_calcTipoImovel, _setCalcTipoImovel] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
   const [calcItens, setCalcItens] = useState<{ id: string; qtd: number }[]>(() =>
-    minimalista
+    ehSimplificada
       ? []
       : [
           { id: "srv-002", qtd: 1 }, // Chuveiro elétrico 220V
@@ -1198,21 +1206,21 @@ export default function LojaResolvePublica({ minimalista = false }: { minimalist
   // Mantém os preços do catálogo SINAPI ao selecionar um resultado da busca minimalista.
   const servicosDisponiveisParaCalculo = useMemo(() => {
     const mapa = new Map(SERVICOS_RESOLVE.map((servico) => [servico.id, servico]));
-    if (minimalista) {
+    if (ehSimplificada) {
       for (const item of catalogoGeral) {
         const servico = converterItemCatalogoParaServico(item);
         mapa.set(servico.id, servico);
       }
     }
     return mapa;
-  }, [SERVICOS_RESOLVE, catalogoGeral, minimalista]);
+  }, [SERVICOS_RESOLVE, catalogoGeral, ehSimplificada]);
 
   // Totais da calculadora
   const resumoCalc = useMemo(() => {
     let subtotal = 0;
     let minutosTotal = 0;
     const itensDetalhados = calcItens.map((it) => {
-      const srv = minimalista
+      const srv = ehSimplificada
         ? servicosDisponiveisParaCalculo.get(it.id)
         : SERVICOS_RESOLVE.find((s) => s.id === it.id);
       const precoUnit = srv?.preco ?? 0;
@@ -1241,8 +1249,8 @@ export default function LojaResolvePublica({ minimalista = false }: { minimalist
       minutosTotal,
       itensDetalhados,
     };
-  }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento, minimalista, servicosDisponiveisParaCalculo]);
-  const calcTotalComDescontoPix = resumoCalc.totalGeralPix;
+  }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento, ehSimplificada, servicosDisponiveisParaCalculo]);
+  const _calcTotalComDescontoPix = resumoCalc.totalGeralPix;
 
   // Modal Pix Checkout
   const abrirCheckoutPix = (srv: ServicoResolve) => {
@@ -1474,6 +1482,26 @@ export default function LojaResolvePublica({ minimalista = false }: { minimalist
           busca={busca}
           categoriaAtiva={categoriaAtiva}
           calcItens={calcItens}
+          onBuscaChange={(valor) => setBusca(valor)}
+          onCategoriaChange={(categoria) => setCategoriaAtiva(categoria)}
+          onAlternarServico={(servico) => {
+            if (servicosDisponiveisParaCalculo.has(servico.id)) toggleCalcItem(servico.id);
+          }}
+          onVerOrcamento={() => setModalSacolaAberta(true)}
+          carregandoCatalogo={carregandoCatalogo}
+          erroCatalogo={erroCatalogo}
+          onTentarCatalogo={() => setTentativaCatalogo((atual) => atual + 1)}
+          servicoPodeSerAdicionado={(servico) => servicosDisponiveisParaCalculo.has(servico.id)}
+        />
+      ) : moderna ? (
+        <LojaResolveModerna
+          servicos={servicosFiltrados}
+          busca={busca}
+          categoriaAtiva={categoriaAtiva}
+          calcItens={calcItens}
+          bairros={BAIRROS_TANGARA}
+          bairroSelecionado={bairroSelecionado}
+          onBairroChange={(bairroId) => setBairroSelecionadoId(bairroId)}
           onBuscaChange={(valor) => setBusca(valor)}
           onCategoriaChange={(categoria) => setCategoriaAtiva(categoria)}
           onAlternarServico={(servico) => {
@@ -4769,7 +4797,7 @@ export default function LojaResolvePublica({ minimalista = false }: { minimalist
         </div>
       )}
 
-      {!minimalista && (
+      {!minimalista && !moderna && (
         <>
       {/* 6. RODAPÉ SÓBRIO & ELEGANTE */}
       <footer style={{ background: "#0f172a", color: "#cbd5e1", padding: "60px 20px 30px" }}>

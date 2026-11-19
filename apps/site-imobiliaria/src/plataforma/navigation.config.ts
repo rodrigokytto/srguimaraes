@@ -360,6 +360,8 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: [
       "/loja",
       "/loja-publica",
+      "/loja-resolve1",
+      "/loja-resolve2",
       "/portal-parceiro",
       "/resolve-casanova",
       "/resolve_casanova",

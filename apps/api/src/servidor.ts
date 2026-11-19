@@ -1617,7 +1617,9 @@ if (pastaSite && existsSync(pastaSite)) {
     }
     const paginaHtml = /^\/loja-resolve1\/?$/.test(caminho)
       ? join(pastaSite, "loja-resolve1", "index.html")
-      : join(pastaSite, "index.html");
+      : /^\/loja-resolve2\/?$/.test(caminho)
+        ? join(pastaSite, "loja-resolve2", "index.html")
+        : join(pastaSite, "index.html");
     return reply
       .type("text/html; charset=utf-8")
       .header("cache-control", "no-cache")
