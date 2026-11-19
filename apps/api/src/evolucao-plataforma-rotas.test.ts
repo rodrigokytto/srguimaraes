@@ -1123,6 +1123,72 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(body.portaisNotificados).toContain("ZAP Imóveis");
     expect(body.portaisNotificados).toContain("VivaReal");
   });
+
+  it("27. Inteligência Competitiva: Radar de Brechas e Quedas de Preço de Concorrentes em Tangará", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/inteligencia/competitiva/radar-brechas",
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.totalConcorrentesMonitorados).toBe(28);
+    expect(body.totalImoveisMapeados).toBe(2275);
+    expect(body.matrizVantagemCompetitiva.length).toBeGreaterThanOrEqual(5);
+    expect(body.quedasDePrecoDetectadas.length).toBeGreaterThanOrEqual(2);
+    expect(body.imoveisEncalhadosConcorrencia.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("28. Inteligência Competitiva: Acolhimento e Ação de Capturar Brecha para Corretor", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/inteligencia/competitiva/capturar-brecha",
+      payload: {
+        brechaId: "enc-01",
+        corretorId: "Rodrigo Gonçalves",
+        estrategia: "Tour 3D + Crédito Caixa Express",
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.protocolo).toContain("BRECHA-TGA-");
+    expect(body.detalhes.corretorResponsavel).toContain("Rodrigo Gonçalves");
+  });
+
+  it("29. Conexão Ativa & Performance: Barramento de Eventos e Cockpit 360", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/plataforma/conexao-ativa/status",
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.cockpitStatus).toBe("OPERACIONAL_100_PORCENTO");
+    expect(body.subSistemas.length).toBeGreaterThanOrEqual(5);
+    expect(body.metricasPerformance.cacheHitRatePct).toBeGreaterThan(90);
+    expect(body.eventosRecentes.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("30. Performance: Limpeza e Pré-aquecimento de Cache e Índices", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/plataforma/conexao-ativa/otimizar-performance",
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.novosCachesPreAquecidos.length).toBeGreaterThanOrEqual(3);
+    expect(body.ganhoLatenciaPct).toBeGreaterThan(20);
+  });
 });
 
 describe("DIFAL e INCC da construtora", () => {
