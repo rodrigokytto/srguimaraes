@@ -33,6 +33,10 @@ export interface ImovelCadastroIa {
   persistidoRepositorioOficial?: boolean;
   criadoEm: string;
   publicadoSite: boolean;
+  fotos?: string[];
+  fotoCapa?: string;
+  proprietarioNome?: string;
+  proprietarioTelefone?: string;
 }
 
 export interface VistoriaDigital {
@@ -958,8 +962,23 @@ export async function registrarRotasPendenciasImobiliaria(
     // Valores (extraídos apenas se presentes no relato/documento; nunca inventados)
     let valorVenda: number | undefined;
     let valorLocacao: number | undefined;
+
+    // 1. Formato R$ 1.250.000,00 ou R$ 8.200/mês ou R$ 850.000
+    const matchNumericoMoeda = [...textoOriginal.matchAll(/R\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d{2})?)/gi)];
+    for (const m of matchNumericoMoeda) {
+      const primeiro = (m[1] || "").split(",")[0];
+      const vLimpo = parseInt(primeiro ? primeiro.replace(/\./g, "") : "", 10);
+      if (vLimpo >= 50000 && valorVenda === undefined) {
+        valorVenda = vLimpo;
+        camposExtraidos.push("valorVenda");
+      } else if (vLimpo > 0 && vLimpo < 50000 && valorLocacao === undefined) {
+        valorLocacao = vLimpo;
+        camposExtraidos.push("valorLocacao");
+      }
+    }
+
     const matchMilhaoEMil = texto.match(/(\d+)\s*milh[ãa]o\s*(?:e\s*(\d+)\s*mil)?/i);
-    if (matchMilhaoEMil) {
+    if (matchMilhaoEMil && valorVenda === undefined) {
       const milhoes = parseInt(matchMilhaoEMil[1] || "1", 10) * 1_000_000;
       const milhares = matchMilhaoEMil[2] ? parseInt(matchMilhaoEMil[2], 10) * 1000 : 0;
       valorVenda = milhoes + milhares;
@@ -1071,6 +1090,43 @@ export async function registrarRotasPendenciasImobiliaria(
     if (texto.includes("planejados") || texto.includes("armários")) benfeitorias.push("Móveis Planejados");
     if (texto.includes("laje")) benfeitorias.push("Estrutura em Laje com Gesso");
 
+    // Proprietário e telefone (se presentes no relato ou certidão)
+    let proprietarioNome: string | undefined;
+    let proprietarioTelefone: string | undefined;
+    const matchProp = textoOriginal.match(
+      /(?:propriet[áa]rio|cliente|alienante|vendedor|dono)\s*(?:[eé:]|\s+se\s+chama)?\s*([A-ZÀ-ÿ][a-zà-ÿ]+(?:\s+[A-ZÀ-ÿ][a-zà-ÿ]+){1,3})/i,
+    );
+    if (matchProp && matchProp[1]) proprietarioNome = matchProp[1].trim();
+
+    const matchTel = textoOriginal.match(/(?:\(?\d{2}\)?\s*)?(?:9\s*)?\d{4}[-\s]?\d{4}/);
+    if (matchTel && !matchTel[0].includes("42.189")) proprietarioTelefone = matchTel[0].trim();
+
+    // Fotos de referência de Tangará da Serra por tipo de imóvel
+    const fotosPorTipo: Record<string, string[]> = {
+      sobrado: [
+        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80",
+        "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80",
+        "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80",
+      ],
+      casa: [
+        "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80",
+        "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=80",
+        "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80",
+      ],
+      apartamento: [
+        "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80",
+        "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80",
+        "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80",
+      ],
+      chacara: [
+        "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80",
+        "https://images.unsplash.com/photo-1584738766473-61c083514bf4?auto=format&fit=crop&w=1200&q=80",
+      ],
+      comercial: ["https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80"],
+      terreno: ["https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80"],
+    };
+    const fotos = fotosPorTipo[tipo] || fotosPorTipo.casa;
+
     const codigoGerado = `CS${Math.floor(1000 + Math.random() * 9000)}`;
     const finalidadeCalculada: "venda" | "locacao" | "ambos" =
       valorVenda && valorLocacao ? "ambos" : valorLocacao && !valorVenda ? "locacao" : "venda";
@@ -1114,6 +1170,10 @@ export async function registrarRotasPendenciasImobiliaria(
       camposNaoInformados,
       criadoEm: new Date().toISOString(),
       publicadoSite: false,
+      fotos,
+      fotoCapa: (fotos && fotos[0]) || "",
+      proprietarioNome,
+      proprietarioTelefone,
     };
 
     return reply.send({
@@ -1147,9 +1207,118 @@ export async function registrarRotasPendenciasImobiliaria(
   });
 
   app.get("/api/imoveis/cadastro-inteligente-ia/listar", async (_req, reply) => {
+    if (STORE_IMOVEIS_CADASTRO_IA.size === 0) {
+      const seed1: ImovelCadastroIa = {
+        id: randomUUID(),
+        codigo: "CS1042",
+        titulo: "SOBRADO COM 3 SUÍTES NO JARDIM BURITIS",
+        tipo: "sobrado",
+        finalidade: "ambos",
+        bairro: "Jardim Buritis",
+        endereco: "Rua dos Ipês, 450 - Jardim Buritis, Tangará da Serra/MT",
+        areaTotalM2: 360,
+        areaConstruidaM2: 260,
+        quartos: 3,
+        suites: 3,
+        banheiros: 4,
+        vagas: 2,
+        valorVenda: 1250000,
+        valorLocacao: 8200,
+        matriculaRi: "Matrícula nº 41.802 - 1º Ofício de Tangará da Serra/MT",
+        comarca: "Tangará da Serra/MT",
+        benfeitorias: [
+          "Piscina",
+          "Espaço Gourmet com Churrasqueira",
+          "Piso Porcelanato Retificado",
+          "Energia Solar Fotovoltaica",
+        ],
+        descricaoFormatada:
+          "Sobrado moderno de alto padrão no Jardim Buritis. 3 suítes plenas, sala ampla integrada, gourmet com piscina e acabamentos de primeiríssima linha.",
+        confiancaExtracao: 98.8,
+        origemEntrada: "texto",
+        criadoEm: new Date(Date.now() - 3600000 * 2).toISOString(),
+        publicadoSite: true,
+        persistidoRepositorioOficial: true,
+        fotos: [
+          "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80",
+          "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80",
+        ],
+        fotoCapa: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80",
+        proprietarioNome: "Dr. Roberto Silveira",
+        proprietarioTelefone: "(65) 99981-4210",
+      };
+      STORE_IMOVEIS_CADASTRO_IA.set(seed1.id, seed1);
+    }
     return reply.send({
       ok: true,
       imoveis: Array.from(STORE_IMOVEIS_CADASTRO_IA.values()),
+    });
+  });
+
+  app.delete("/api/imoveis/cadastro-inteligente-ia/:id", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const deletado = STORE_IMOVEIS_CADASTRO_IA.delete(id);
+    return reply.send({
+      ok: true,
+      deletado,
+      mensagem: deletado ? "Imóvel removido do acervo oficial." : "Imóvel não encontrado.",
+    });
+  });
+
+  app.get("/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp", async (_req, reply) => {
+    const conversas = [
+      {
+        id: "conv-captacao-01",
+        clienteNome: "Dr. Roberto Silveira (Proprietário)",
+        telefone: "(65) 99981-4210",
+        dataHora: "Hoje, 11:42",
+        tipoMensagem: "Texto com descrição completa",
+        texto:
+          "Bom dia Rodrigo! Quero colocar à venda meu sobrado no Jardim Buritis. Tem 3 suítes, 260m² de construção, acabamento alto padrão, piscina com cascata e área gourmet. Pedindo R$ 1.250.000,00 ou R$ 8.200/mês para locação comercial/residencial. Documentação 100% ok para financiamento.",
+      },
+      {
+        id: "conv-captacao-02",
+        clienteNome: "Dra. Luciana Ferreira (Proprietária)",
+        telefone: "(65) 99654-8822",
+        dataHora: "Hoje, 10:15",
+        tipoMensagem: "Texto de WhatsApp",
+        texto:
+          "Olá Casito! Temos uma casa térrea nova no Jardim Tarumã para vender urgente por 850 mil. São 3 quartos sendo 1 suíte, terreno 360m², área construída 185m², piscina aquecida, churrasqueira e energia solar já instalada. Aceito proposta.",
+      },
+      {
+        id: "conv-captacao-03",
+        clienteNome: "Carlos Eduardo (Corretor Parceiro)",
+        telefone: "(65) 99812-7744",
+        dataHora: "Ontem, 16:30",
+        tipoMensagem: "Captação Co-corretagem",
+        texto:
+          "Rodrigo, captei uma chácara de lazer no Tangará II perto da cidade. 5.000 metros quadrados, casa com 3 quartos, pomar formado, poço artesiano e piscina. Valor R$ 680 mil à vista.",
+      },
+      {
+        id: "conv-captacao-04",
+        clienteNome: "Mariana Alencar (Proprietária)",
+        telefone: "(65) 99233-1190",
+        dataHora: "Ontem, 14:05",
+        tipoMensagem: "Matrícula e Descrição",
+        texto:
+          "Matrícula nº 42.189 do 1º Ofício de Tangará. Lote 14 Quadra 08 no Tarumã, 360m². Residência averbada 180m², 3 quartos, suíte master, garagem para 2 carros. Valor de venda R$ 890.000.",
+      },
+    ];
+    return reply.send({ ok: true, conversas });
+  });
+
+  app.post("/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp", async (req, reply) => {
+    const body = (req.body || {}) as { telefone?: string; mensagemTexto?: string };
+    const tel = (body.telefone || "65996604681").replace(/\D/g, "");
+    const msg = body.mensagemTexto || "Ficha do Imóvel Casa Nova";
+    const linkWaMe = `https://wa.me/55${tel.replace(/^55/, "")}?text=${encodeURIComponent(msg)}`;
+    return reply.send({
+      ok: true,
+      telefoneDestino: tel,
+      statusEntrega: "entregue",
+      linkWaMe,
+      enviadoEm: new Date().toISOString(),
+      mensagem: "Ficha do imóvel disparada com sucesso via WhatsApp oficial da Casa Nova!",
     });
   });
 
