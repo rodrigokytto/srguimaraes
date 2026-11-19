@@ -27,6 +27,7 @@ test("cupom real cria, salva, recarrega, modifica, duplica editando, pausa e exc
   await dialog.getByLabel("Valor do desconto", { exact: true }).fill("10");
   await dialog.getByLabel("Status", { exact: true }).selectOption("ativo");
   const tamanho = await dialog.boundingBox();
+  await page.screenshot({ path: test.info().outputPath("cupons-cadastro-completo.png"), fullPage: false });
   expect(tamanho).toBeTruthy();
   expect(tamanho!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
@@ -98,6 +99,8 @@ test("frete real salva cobertura e tarifas, modifica, duplica em rascunho e excl
   await valorFixo.fill("");
   await valorFixo.pressSequentially("15,90");
   await expect(valorFixo).toHaveValue("15,90");
+  await valorFixo.evaluate((campo) => campo.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: test.info().outputPath("fretes-edicao-tarifa.png"), fullPage: false });
   await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(linha).toContainText("15,90");
   await linha.getByRole("button", { name: "Ativar", exact: true }).click();
@@ -162,6 +165,10 @@ test("base de Tangará importa 28 bairros e quatro distritos somente como rascun
     expect(f.coberturaConferida).toBe(false);
     expect(f.faixasCep).toEqual([]);
   }
+  await page.screenshot({ path: test.info().outputPath("tangara-importacao-32-rascunhos.png"), fullPage: false });
+  await dialog.getByRole("button", { name: "Fechar", exact: true }).last().click();
+  await painel.getByRole("columnheader", { name: "Código / nome", exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: test.info().outputPath("tangara-tabela-regional.png"), fullPage: false });
 });
 
 test("simulação pública consulta cupom cadastrado, não presume identidade nem consome usos", async ({

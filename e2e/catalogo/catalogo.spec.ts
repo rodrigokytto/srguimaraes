@@ -49,6 +49,7 @@ test("novo item persiste, edita, duplica somente ao salvar e exclui com confirma
   await modal.getByRole("tab", { name: "Características & Serviço", exact: true }).click();
   await expect(modal.getByLabel("Características", { exact: true })).toHaveValue("Cor: branca");
   await modal.getByLabel("Características", { exact: true }).fill("Cor: cinza");
+  await page.screenshot({ path: test.info().outputPath("catalogo-duplicacao-editavel.png"), fullPage: false });
   await expect(catalogo.getByRole("row").filter({ hasText: `${sku}-COPIA` })).toHaveCount(0);
   await modal.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(modal).toBeHidden();
@@ -79,6 +80,7 @@ test("serviço novo salva em rascunho com NFSe e sem estoque", async ({ page }) 
   await modal.getByRole("tab", { name: "Fiscal & Tributário", exact: true }).click();
   await expect(modal.getByLabel("Documento fiscal", { exact: true })).toHaveValue("nfse");
   await expect(modal.getByLabel("NCM", { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("catalogo-fiscal-servico.png"), fullPage: false });
   await modal.getByRole("tab", { name: "Comercial & Estoque", exact: true }).click();
   await expect(modal.getByLabel("Controlar estoque", { exact: true })).toBeDisabled();
   await expect(modal.getByLabel("Controlar estoque", { exact: true })).not.toBeChecked();
@@ -123,6 +125,7 @@ test("vitrine recebe projeção comercial sem dados fiscais privados", async ({ 
   await page.goto("/loja-resolve");
   await expect(page.getByText(dados.nome, { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Catálogo ERP", { exact: true }).first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("vitrine-catalogo-real.png"), fullPage: false });
 });
 
 test("PDV consulta catálogo real, bloqueia pendências e nunca fabrica autorização fiscal", async ({
@@ -176,6 +179,7 @@ test("PDV consulta catálogo real, bloqueia pendências e nunca fabrica autoriza
   await page.getByRole("button", { name: "FINALIZAR VENDA (EMISSÃO INDISPONÍVEL)", exact: true }).click();
   await expect(page.getByText(/Emissão fiscal indisponível: depende de provedor homologado/)).toBeVisible();
   await expect(page.getByText("Nenhuma emissão real registrada neste PDV.", { exact: true })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("pdv-emissao-bloqueada.png"), fullPage: false });
   const consulta = await request.get("http://localhost:3128/api/erp/loja/catalogo", {
     headers: { authorization: `Bearer ${token}` },
   });

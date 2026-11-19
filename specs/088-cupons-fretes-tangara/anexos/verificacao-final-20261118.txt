@@ -1,0 +1,14 @@
+Extrato da execução pnpm verificar de 18/11/2026 22:23 UTC, código 49c7cd0.
+Sem repetição ou alteração da saída; omitidos logs não pertinentes.
+
+@plataforma/api:test: > vitest run --passWithNoTests --maxWorkers=2 --minWorkers=1
+@plataforma/site-imobiliaria:test:  Test Files  34 passed (34)
+@plataforma/site-imobiliaria:test:       Tests  187 passed (187)
+@plataforma/api:test:  Test Files  107 passed | 1 skipped (108)
+@plataforma/api:test:       Tests  607 passed | 23 skipped (630)
+ Tasks:    44 successful, 44 total
+Cached:    41 cached, 44 total
+  Time:    3m24.643s 
+✔ no dependency violations found (1619 modules, 5352 dependencies cruised)
+✓ Licenças conferidas em 22 workspaces.
+[LGPD / Dados Pessoais] Verificados 1567 arquivos: 0 dados pessoais reais ou marcas externas.

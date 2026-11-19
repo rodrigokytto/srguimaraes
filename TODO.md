@@ -72,3 +72,7 @@
 - [x] Cupons: incluir, consultar, editar/modificar, salvar, cancelar, duplicar, ativar/pausar e excluir com confirmação; cadastro completo de código, desconto, validade e regras, persistência por empresa/tenant, controle de versão e auditoria sem mocks.
 - [x] Entregas: mapear Tangará da Serra–MT por regiões/bairros, tabela completa de frete com cobertura, tarifas, modalidade, distância/peso, prazo/janelas, veículo, vigência e fonte, CRUD, duplicação e exclusão confirmada; regiões editáveis, tarifas null até configuração, sem presumir CEP/rota.
 - [x] Validar backend, interfaces e consumidores com testes locais; adicionar ao PR #252, sem self-merge/deploy, CI e aprovação humana pendentes. Verificação global e envio remoto comprovados em specs/088-cupons-fretes-tangara/evidencias.md.
+
+## PRD e evidências — solicitação de 18/11/2026
+
+- [x] Consolidar PRD do catálogo, cupons e fretes e trazer evidências reais de testes/telas ao PR #252, sem declarar publicação ou aprovação humana. PRD, 20 capturas, logs, PDFs e matriz de rastreabilidade preparados e validados.

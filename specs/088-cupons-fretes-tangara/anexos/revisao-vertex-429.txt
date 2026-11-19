@@ -1,0 +1,7 @@
+Consulta em 19/11/2026 00:28 UTC. Revisão remota, não teste local.
+https://github.com/rrodrigogon-byte/Imob_facil/actions/runs/44412324494
+
+revisar	UNKNOWN STEP	2026-11-18T22:31:49.7938163Z Etapa: inferência no Vertex (4 lote(s), 51 arquivo(s)).
+revisar	UNKNOWN STEP	2026-11-18T22:31:51.3434984Z Vertex recusou a solicitação (HTTP 429).
+revisar	UNKNOWN STEP	2026-11-18T22:31:51.3436347Z Revisão não concluída. Confira autenticação, limites do PR e disponibilidade do Vertex; nenhum token ou conteúdo será registrado.
+revisar	UNKNOWN STEP	2026-11-18T22:32:19.2506204Z ##[error]Process completed with exit code 1.
