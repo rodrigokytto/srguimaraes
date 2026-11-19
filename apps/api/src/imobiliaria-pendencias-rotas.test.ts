@@ -382,6 +382,44 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(bodyDist.ok).toBe(true);
     expect(bodyDist.lead.corretorAtribuidoNome).toBeDefined();
     expect(bodyDist.lead.slaSegundosRestantes).toBe(300); // 5 min
+
+    // 3. Enviar mensagem pelo WhatsApp Integrado (WAHA)
+    const resZap = await app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/enviar-whatsapp",
+      payload: {
+        leadId: bodyDist.lead.id,
+        telefone: "+55 (65) 99988-7766",
+        mensagem: "Olá Juliana! Sou especialista da Casa Nova Imóveis...",
+        corretorNome: bodyDist.lead.corretorAtribuidoNome,
+      },
+    });
+    expect(resZap.statusCode).toBe(200);
+    const bodyZap = JSON.parse(resZap.body);
+    expect(bodyZap.ok).toBe(true);
+    expect(bodyZap.wamid).toBeDefined();
+
+    // 4. Reatribuir lead para outro corretor
+    const resReatrib = await app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/reatribuir",
+      payload: {
+        leadId: bodyDist.lead.id,
+        novoCorretorId: "c2",
+      },
+    });
+    expect(resReatrib.statusCode).toBe(200);
+    const bodyReatrib = JSON.parse(resReatrib.body);
+    expect(bodyReatrib.ok).toBe(true);
+    expect(bodyReatrib.lead.corretorAtribuidoId).toBe("c2");
+
+    // 5. Excluir lead
+    const resDelLead = await app.inject({
+      method: "DELETE",
+      url: `/api/crm/roleta-leads/leads/${bodyDist.lead.id}`,
+    });
+    expect(resDelLead.statusCode).toBe(200);
+    expect(JSON.parse(resDelLead.body).ok).toBe(true);
   });
 
   it("deve otimizar roteiro de visitas com cálculo de rota e registrar opinião pós-visita", async () => {

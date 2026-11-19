@@ -1293,7 +1293,7 @@ export interface DependenciasPendenciasImobiliaria {
     lead: LeadRoleta,
     mensagem?: string,
     email?: string,
-  ) => Promise<{ id: string; protocolo: string } | undefined | void>;
+  ) => Promise<{ id: string; protocolo: string } | undefined | undefined>;
   ferramentasMcp?: {
     nome: string;
     descricao: string;
@@ -2972,6 +2972,78 @@ export async function registrarRotasPendenciasImobiliaria(
     if (!c) return reply.code(404).send({ ok: false, erro: "Corretor não encontrado." });
     c.status = status;
     return reply.send({ ok: true, corretor: c });
+  });
+
+  app.post("/api/crm/roleta-leads/enviar-whatsapp", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const roleta = STORE_ROLETAS_LEADS.get("principal")!;
+    const { leadId, telefone, mensagem } = (req.body || {}) as {
+      leadId?: string;
+      telefone: string;
+      mensagem: string;
+      corretorId?: string;
+      corretorNome?: string;
+    };
+
+    if (!telefone || !mensagem) {
+      return reply.code(400).send({ ok: false, erro: "Telefone e mensagem são obrigatórios." });
+    }
+
+    const resultadoWaha = await enviarMensagemWahaServidor(telefone, mensagem);
+
+    // Se houver lead na roleta, atualiza a primeira resposta e para o SLA
+    if (leadId) {
+      const lead = roleta.leads.find((l) => l.id === leadId);
+      if (lead) {
+        lead.primeiraRespostaEm = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        lead.status = "em_atendimento";
+      }
+    }
+
+    return reply.send({
+      ok: true,
+      wamid: resultadoWaha.wamid || `waha_${Date.now()}`,
+      mensagem: "Mensagem enviada com sucesso pelo WhatsApp Integrado (WAHA Casa Nova)!",
+      disparadoEm: new Date().toISOString(),
+    });
+  });
+
+  app.post("/api/crm/roleta-leads/reatribuir", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const roleta = STORE_ROLETAS_LEADS.get("principal")!;
+    const { leadId, novoCorretorId } = (req.body || {}) as {
+      leadId: string;
+      novoCorretorId: string;
+    };
+    const lead = roleta.leads.find((l) => l.id === leadId);
+    if (!lead) return reply.code(404).send({ ok: false, erro: "Lead não encontrado." });
+    const corretor = roleta.corretores.find((c) => c.id === novoCorretorId);
+    if (!corretor) return reply.code(404).send({ ok: false, erro: "Corretor de destino não encontrado." });
+    lead.corretorAtribuidoId = corretor.id;
+    lead.corretorAtribuidoNome = corretor.nome;
+    return reply.send({ ok: true, lead, corretor, mensagem: `Lead reatribuído com sucesso para ${corretor.nome}!` });
+  });
+
+  app.delete("/api/crm/roleta-leads/leads/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const roleta = STORE_ROLETAS_LEADS.get("principal")!;
+    const { id } = req.params as { id: string };
+    const idx = roleta.leads.findIndex((l) => l.id === id);
+    if (idx >= 0) {
+      roleta.leads.splice(idx, 1);
+    }
+    return reply.send({ ok: true, mensagem: "Lead removido com sucesso." });
+  });
+
+  app.delete("/api/crm/roleta-leads/corretores/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const roleta = STORE_ROLETAS_LEADS.get("principal")!;
+    const { id } = req.params as { id: string };
+    const idx = roleta.corretores.findIndex((c) => c.id === id);
+    if (idx >= 0) {
+      roleta.corretores.splice(idx, 1);
+    }
+    return reply.send({ ok: true, mensagem: "Corretor removido da roleta.", corretores: roleta.corretores });
   });
 
   // =========================================================================

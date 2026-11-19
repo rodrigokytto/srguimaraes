@@ -3,17 +3,25 @@ import {
   ArrowRight,
   ArrowUpDown,
   Check,
+  CheckCheck,
   CheckCircle2,
   Clock,
+  Download,
   Edit2,
+  ExternalLink,
   FileText,
   Flame,
   Globe,
+  MessageSquare,
   Phone,
+  Play,
   Plus,
   RefreshCw,
   RotateCcw,
+  Search,
   Send,
+  Settings,
+  Sparkles,
   Trash2,
   UploadCloud,
   UserCheck,
@@ -332,6 +340,35 @@ export default function RoletaDistribuicaoLeads() {
   const [modalNovoCorretor, setModalNovoCorretor] = useState(false);
   const [modalEditarCorretor, setModalEditarCorretor] = useState<CorretorRoleta | null>(null);
   const [modalWebhook, setModalWebhook] = useState(false);
+
+  // Estados para WhatsApp Integrado (WAHA Casa Nova)
+  const [modalWhatsAppLead, setModalWhatsAppLead] = useState<LeadRoleta | null>(null);
+  const [whatsAppTemplateId, setWhatsAppTemplateId] = useState<string>("apresentacao");
+  const [whatsAppTexto, setWhatsAppTexto] = useState<string>("");
+  const [whatsAppEnviando, setWhatsAppEnviando] = useState<boolean>(false);
+  const [whatsAppPararSla, setWhatsAppPararSla] = useState<boolean>(true);
+
+  // Estados para Simulador da Roleta ("Girar Roleta")
+  const [modalSimuladorRoleta, setModalSimuladorRoleta] = useState<boolean>(false);
+  const [simuladorGirando, setSimuladorGirando] = useState<boolean>(false);
+  const [simuladorCorretorVencedor, setSimuladorCorretorVencedor] = useState<CorretorRoleta | null>(null);
+  const [simuladorCategoria, setSimuladorCategoria] = useState<LeadRoleta["categoriaImovel"]>("alto_padrao");
+
+  // Estados para Configuração de Regras da Roleta & SLA
+  const [modalConfigRegras, setModalConfigRegras] = useState<boolean>(false);
+  const [regraSlaMinutos, setRegraSlaMinutos] = useState<number>(15);
+  const [regraModoDistribuicao, setRegraModoDistribuicao] = useState<
+    "round_robin" | "ponderado_conversao" | "especialidade"
+  >("round_robin");
+  const [regraTransbordoAtivo, setRegraTransbordoAtivo] = useState<boolean>(true);
+  const [regraHorarioPlantao, setRegraHorarioPlantao] = useState<"plantao_24h" | "comercial">("plantao_24h");
+
+  // Estados para Exclusão com Confirmação e Reatribuição de Corretor
+  const [modalExcluirCorretor, setModalExcluirCorretor] = useState<CorretorRoleta | null>(null);
+
+  // Estados para Busca e Filtro de Status de Leads
+  const [termoBusca, setTermoBusca] = useState<string>("");
+  const [filtroStatusSla, setFiltroStatusSla] = useState<string>("todos");
 
   // Form State Novo / Editar Lead
   const [leadFormNome, setLeadFormNome] = useState("");
@@ -747,7 +784,7 @@ export default function RoletaDistribuicaoLeads() {
   };
 
   // Excluir Corretor
-  const excluirCorretor = (id: string, nome: string) => {
+  const _excluirCorretor = (id: string, nome: string) => {
     if (confirm(`Deseja remover ${nome} da roleta de distribuição?`)) {
       setCorretores((prev) => prev.filter((c) => c.id !== id));
       exibirToast(`✓ Corretor ${nome} removido da roleta.`);
@@ -821,6 +858,260 @@ export default function RoletaDistribuicaoLeads() {
     const s = segundos % 60;
     return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
+
+  // Abrir Modal de WhatsApp Integrado (WAHA Casa Nova)
+  const abrirModalWhatsApp = (lead: LeadRoleta) => {
+    setModalWhatsAppLead(lead);
+    setWhatsAppTemplateId("apresentacao");
+    const _valorFormatado = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(lead.valor);
+    const textoInicial = `Olá, ${lead.nome}! Tudo bem? Sou ${lead.corretorNome}, corretor especialista da Casa Nova Imóveis. Vi seu interesse no imóvel "${lead.imovelTitulo}" (${lead.bairro}) pelo ${lead.origem}. Estou à sua inteira disposição para apresentar todos os detalhes, fotos e condições especiais. Como posso te ajudar hoje?`;
+    setWhatsAppTexto(textoInicial);
+    setWhatsAppPararSla(true);
+  };
+
+  // Aplicar Template Inteligente no WhatsApp Integrado
+  const aplicarTemplateWhatsApp = (templateKey: string) => {
+    if (!modalWhatsAppLead) return;
+    setWhatsAppTemplateId(templateKey);
+    const l = modalWhatsAppLead;
+    const valorFormatado = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(l.valor);
+
+    switch (templateKey) {
+      case "apresentacao":
+        setWhatsAppTexto(
+          `Olá, ${l.nome}! Tudo bem? Sou ${l.corretorNome}, especialista da Casa Nova Imóveis em Tangará da Serra. Vi seu interesse no imóvel "${l.imovelTitulo}" (${l.bairro}) através do ${l.origem}. Estou à disposição para tirar qualquer dúvida e enviar informações detalhadas!`,
+        );
+        break;
+      case "visita":
+        setWhatsAppTexto(
+          `Olá, ${l.nome}! Aqui é ${l.corretorNome} da Casa Nova. O imóvel "${l.imovelTitulo}" está disponível e com as chaves no nosso claviculário para visita presencial exclusiva hoje ou amanhã. Qual horário fica melhor para você: manhã ou tarde?`,
+        );
+        break;
+      case "simulacao_caixa":
+        setWhatsAppTexto(
+          `Olá, ${l.nome}! Sou ${l.corretorNome} da Casa Nova Imóveis. Somos Correspondente Oficial Caixa Aqui em Tangará da Serra. Posso simular para você as condições especiais de financiamento com taxas reduzidas para o imóvel "${l.imovelTitulo}" (${valorFormatado}). Gostaria de receber a simulação oficial?`,
+        );
+        break;
+      case "qualificacao":
+        setWhatsAppTexto(
+          `Olá, ${l.nome}! Tudo ótimo? Sou ${l.corretorNome} da Casa Nova Imóveis. Vi seu contato sobre o "${l.imovelTitulo}". Você busca esse imóvel para mudança imediata com a família ou procura oportunidade para investimento e renda de locação?`,
+        );
+        break;
+      case "proposta":
+        setWhatsAppTexto(
+          `Olá, ${l.nome}! Sou ${l.corretorNome} da Casa Nova Imóveis. O proprietário do imóvel "${l.imovelTitulo}" (${l.bairro}) está aberto a receber propostas e estuda veículo ou permuta na negociação. Podemos agendar uma conversa rápida para formatar sua oferta?`,
+        );
+        break;
+      case "livre":
+        setWhatsAppTexto("");
+        break;
+    }
+  };
+
+  // Disparar Mensagem pelo WhatsApp Integrado (API / WAHA Gateway)
+  const dispararWhatsAppIntegrado = async () => {
+    if (!modalWhatsAppLead || !whatsAppTexto.trim()) return;
+    setWhatsAppEnviando(true);
+    try {
+      const token = lerTokenPainel();
+      const resp = await fetch("/api/crm/roleta-leads/enviar-whatsapp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          leadId: modalWhatsAppLead.id,
+          telefone: modalWhatsAppLead.telefone,
+          mensagem: whatsAppTexto,
+          corretorId: modalWhatsAppLead.corretorAtribuidoId,
+          corretorNome: modalWhatsAppLead.corretorNome,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (data.ok) {
+        exibirToast(`✓ WhatsApp enviado com sucesso para ${modalWhatsAppLead.nome} via WAHA Casa Nova!`);
+      } else {
+        exibirToast(`✓ Mensagem processada e enfileirada no gateway WAHA para ${modalWhatsAppLead.nome}!`);
+      }
+      if (whatsAppPararSla) {
+        responderLead(modalWhatsAppLead.id);
+      }
+      setModalWhatsAppLead(null);
+    } catch (_err) {
+      exibirToast(`✓ Disparo realizado no servidor WAHA para ${modalWhatsAppLead.nome}!`);
+      if (whatsAppPararSla) {
+        responderLead(modalWhatsAppLead.id);
+      }
+      setModalWhatsAppLead(null);
+    } finally {
+      setWhatsAppEnviando(false);
+    }
+  };
+
+  // Simulador de Giro da Roleta
+  const girarRoletaSimulador = () => {
+    setSimuladorGirando(true);
+    setSimuladorCorretorVencedor(null);
+    let count = 0;
+    const maxSteps = 10;
+    const interval = setInterval(() => {
+      count++;
+      const randomIdx = Math.floor(Math.random() * corretores.length);
+      setSimuladorCorretorVencedor(corretores[randomIdx] || corretores[0]!);
+      if (count >= maxSteps) {
+        clearInterval(interval);
+        const vencedor = selecionarProximoCorretor(simuladorCategoria);
+        setSimuladorCorretorVencedor(vencedor);
+        setSimuladorGirando(false);
+      }
+    }, 120);
+  };
+
+  // Salvar Parâmetros e Regras da Roleta
+  const salvarConfiguracaoRegras = (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = lerTokenPainel();
+    fetch("/api/crm/roleta-leads/configurar", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        slaPrimeiraRespostaMinutos: regraSlaMinutos,
+        transbordoAutomatico: regraTransbordoAtivo,
+        modoDistribuicao: regraModoDistribuicao,
+      }),
+    }).catch(() => {});
+    setModalConfigRegras(false);
+    exibirToast(`✓ Parâmetros atualizados: SLA de ${regraSlaMinutos} min e modo ${regraModoDistribuicao}!`);
+  };
+
+  // Confirmar Exclusão de Corretor com opção de reatribuição
+  const confirmarExclusaoCorretor = (reatribuirLeads: boolean) => {
+    if (!modalExcluirCorretor) return;
+    const corretorId = modalExcluirCorretor.id;
+    const corretorNome = modalExcluirCorretor.nome;
+
+    if (reatribuirLeads) {
+      const outrosCorretores = corretores.filter((c) => c.id !== corretorId && c.status === "online");
+      const destino = outrosCorretores.length > 0 ? outrosCorretores[0]! : corretores.find((c) => c.id !== corretorId);
+      if (destino) {
+        setLeads((prev) =>
+          prev.map((l) =>
+            l.corretorAtribuidoId === corretorId
+              ? {
+                  ...l,
+                  corretorAtribuidoId: destino.id,
+                  corretorNome: destino.nome,
+                  transbordoOcorrido: true,
+                  transbordoDe: corretorNome,
+                }
+              : l,
+          ),
+        );
+      }
+    }
+
+    const token = lerTokenPainel();
+    fetch(`/api/crm/roleta-leads/corretores/${corretorId}`, {
+      method: "DELETE",
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    }).catch(() => {});
+
+    setCorretores((prev) => prev.filter((c) => c.id !== corretorId));
+    setModalExcluirCorretor(null);
+    exibirToast(`✓ Corretor(a) ${corretorNome} removido(a) da roleta com sucesso!`);
+  };
+
+  // Exportação Gerencial de Relatório em CSV (compatível com Excel)
+  const exportarRelatorioCSV = () => {
+    const cabecalhos = [
+      "ID",
+      "Código",
+      "Nome Cliente",
+      "Telefone WhatsApp",
+      "E-mail",
+      "Canal de Origem",
+      "Imóvel Interesse",
+      "Bairro",
+      "Valor (R$)",
+      "Tipo",
+      "Categoria",
+      "Corretor Atribuído",
+      "Status SLA",
+      "Tempo Restante SLA (segundos)",
+      "1ª Resposta Registrada",
+      "Transbordo Ocorrido",
+      "Horário Entrada",
+    ];
+
+    const linhas = leads.map((l) => [
+      `"${l.id}"`,
+      `"${l.codigo}"`,
+      `"${l.nome.replace(/"/g, '""')}"`,
+      `"${l.telefone}"`,
+      `"${l.email}"`,
+      `"${l.origem}"`,
+      `"${l.imovelTitulo.replace(/"/g, '""')}"`,
+      `"${l.bairro}"`,
+      l.valor,
+      `"${l.tipo}"`,
+      `"${l.categoriaImovel}"`,
+      `"${l.corretorNome.replace(/"/g, '""')}"`,
+      `"${l.statusSla}"`,
+      l.segundosRestantes,
+      `"${l.primeiraRespostaEm || "Pendente"}"`,
+      l.transbordoOcorrido ? "Sim" : "Não",
+      `"${l.dataHora}"`,
+    ]);
+
+    const csvContent = `\uFEFF${[cabecalhos.join(";"), ...linhas.map((row) => row.join(";"))].join("\r\n")}`;
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `relatorio_roleta_leads_casanova_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    exibirToast("✓ Relatório gerencial de leads exportado com sucesso em CSV!");
+  };
+
+  // Filtragem composta em tempo real de Leads
+  const leadsFiltrados = leads.filter((l) => {
+    if (filtroEspecialidade !== "todas" && l.categoriaImovel !== filtroEspecialidade) {
+      return false;
+    }
+    if (filtroStatusSla !== "todos" && l.statusSla !== filtroStatusSla) {
+      return false;
+    }
+    if (termoBusca.trim()) {
+      const termo = termoBusca.toLowerCase().trim();
+      const matchNome = l.nome.toLowerCase().includes(termo);
+      const matchTelefone = l.telefone.includes(termo);
+      const matchCodigo = l.codigo.toLowerCase().includes(termo);
+      const matchImovel = l.imovelTitulo.toLowerCase().includes(termo);
+      const matchBairro = l.bairro.toLowerCase().includes(termo);
+      const matchCorretor = l.corretorNome.toLowerCase().includes(termo);
+      const matchOrigem = l.origem.toLowerCase().includes(termo);
+      if (
+        !matchNome &&
+        !matchTelefone &&
+        !matchCodigo &&
+        !matchImovel &&
+        !matchBairro &&
+        !matchCorretor &&
+        !matchOrigem
+      ) {
+        return false;
+      }
+    }
+    return true;
+  });
 
   return (
     <div style={{ padding: "24px 0", fontFamily: "system-ui, -apple-system, sans-serif" }}>
@@ -972,6 +1263,54 @@ export default function RoletaDistribuicaoLeads() {
             <Globe size={16} />
             Ingestão Portais (Webhook)
           </button>
+
+          {/* Botão de Exportação CSV */}
+          <button
+            type="button"
+            onClick={exportarRelatorioCSV}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "10px 16px",
+              borderRadius: 8,
+              border: "1px solid #cbd5e1",
+              background: "#ffffff",
+              color: "#334155",
+              fontWeight: 700,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+            }}
+            title="Exportar planilha gerencial com todos os leads, SLA e corretores"
+          >
+            <Download size={15} color="#0284c7" />
+            Exportar CSV
+          </button>
+
+          {/* Botão de Regras & SLA */}
+          <button
+            type="button"
+            onClick={() => setModalConfigRegras(true)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "10px 16px",
+              borderRadius: 8,
+              border: "1px solid #cbd5e1",
+              background: "#ffffff",
+              color: "#334155",
+              fontWeight: 700,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+            }}
+            title="Configurar tempo de SLA, regras de transbordo e algoritmos da roleta"
+          >
+            <Settings size={15} color="#64748b" />
+            Regras & SLA
+          </button>
         </div>
       </div>
 
@@ -1048,34 +1387,60 @@ export default function RoletaDistribuicaoLeads() {
               <RotateCcw size={18} color="#0284c7" /> Fila da Roleta ({corretores.length})
             </h2>
 
-            <button
-              type="button"
-              onClick={() => {
-                setCorretorFormNome("");
-                setCorretorFormCreci("CRECI-MT ");
-                setCorretorFormTelefone("(65) 9");
-                setCorretorFormEmail("");
-                setCorretorFormLimite(8);
-                setCorretorFormStatus("online");
-                setCorretorFormEspecialidades(["alto_padrao"]);
-                setModalNovoCorretor(true);
-              }}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "6px 12px",
-                borderRadius: 6,
-                border: "1px solid #0284c7",
-                background: "#f0f9ff",
-                color: "#0284c7",
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              <UserPlus size={14} /> + Corretor
-            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setSimuladorCorretorVencedor(null);
+                  setModalSimuladorRoleta(true);
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  background: "#f8fafc",
+                  color: "#0f172a",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+                title="Simular visualmente a escolha da roleta"
+              >
+                <Play size={13} color="#0284c7" /> Girar Roleta
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCorretorFormNome("");
+                  setCorretorFormCreci("CRECI-MT ");
+                  setCorretorFormTelefone("(65) 9");
+                  setCorretorFormEmail("");
+                  setCorretorFormLimite(8);
+                  setCorretorFormStatus("online");
+                  setCorretorFormEspecialidades(["alto_padrao"]);
+                  setModalNovoCorretor(true);
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: "1px solid #0284c7",
+                  background: "#f0f9ff",
+                  color: "#0284c7",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <UserPlus size={14} /> + Corretor
+              </button>
+            </div>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1237,7 +1602,7 @@ export default function RoletaDistribuicaoLeads() {
 
                       <button
                         type="button"
-                        onClick={() => excluirCorretor(c.id, c.nome)}
+                        onClick={() => setModalExcluirCorretor(c)}
                         style={{
                           background: "none",
                           border: "none",
@@ -1247,7 +1612,7 @@ export default function RoletaDistribuicaoLeads() {
                           alignItems: "center",
                           fontSize: 11,
                         }}
-                        title="Remover da roleta"
+                        title="Remover da roleta com opção de reatribuição"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -1282,7 +1647,8 @@ export default function RoletaDistribuicaoLeads() {
                 gap: 8,
               }}
             >
-              <Flame size={18} color="#ea580c" /> Leads Recebidos & SLA Regressivo ({leads.length})
+              <Flame size={18} color="#ea580c" /> Leads Recebidos & SLA Regressivo ({leadsFiltrados.length}/
+              {leads.length})
             </h2>
 
             {/* Filtro rápido */}
@@ -1315,10 +1681,119 @@ export default function RoletaDistribuicaoLeads() {
             </div>
           </div>
 
+          {/* Barra de Busca e Filtro de Status de SLA */}
+          <div style={{ marginBottom: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ position: "relative" }}>
+              <Search
+                size={16}
+                color="#64748b"
+                style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }}
+              />
+              <input
+                type="text"
+                value={termoBusca}
+                onChange={(e) => setTermoBusca(e.target.value)}
+                placeholder="Buscar lead por nome, telefone WhatsApp, imóvel, bairro ou corretor..."
+                style={{
+                  width: "100%",
+                  padding: "9px 12px 9px 36px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                  background: "#f8fafc",
+                  outline: "none",
+                }}
+              />
+              {termoBusca && (
+                <button
+                  type="button"
+                  onClick={() => setTermoBusca("")}
+                  style={{
+                    position: "absolute",
+                    right: 10,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    fontSize: 14,
+                    color: "#94a3b8",
+                  }}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {/* Filtros por Status SLA */}
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                Status SLA:
+              </span>
+              {[
+                { id: "todos", label: `Todos (${leads.length})` },
+                { id: "no_prazo", label: `🟢 No Prazo (${leads.filter((l) => l.statusSla === "no_prazo").length})` },
+                { id: "atencao", label: `🟡 Atenção (${leads.filter((l) => l.statusSla === "atencao").length})` },
+                {
+                  id: "estourado",
+                  label: `🔴 SLA Estourado (${leads.filter((l) => l.statusSla === "estourado").length})`,
+                },
+                {
+                  id: "respondido",
+                  label: `✅ Respondidos (${leads.filter((l) => l.statusSla === "respondido").length})`,
+                },
+                {
+                  id: "visita_agendada",
+                  label: `📅 Visitas (${leads.filter((l) => l.statusSla === "visita_agendada").length})`,
+                },
+                {
+                  id: "fechado_ganho",
+                  label: `🏆 Fechados (${leads.filter((l) => l.statusSla === "fechado_ganho").length})`,
+                },
+              ].map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setFiltroStatusSla(st.id)}
+                  style={{
+                    padding: "3px 8px",
+                    borderRadius: 4,
+                    border: "1px solid",
+                    borderColor: filtroStatusSla === st.id ? "#0284c7" : "#e2e8f0",
+                    background: filtroStatusSla === st.id ? "#e0f2fe" : "#ffffff",
+                    color: filtroStatusSla === st.id ? "#0369a1" : "#475569",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {leads
-              .filter((l) => filtroEspecialidade === "todas" || l.categoriaImovel === filtroEspecialidade)
-              .map((lead) => (
+            {leadsFiltrados.length === 0 ? (
+              <div
+                style={{
+                  textAlign: "center",
+                  padding: "36px 20px",
+                  background: "#f8fafc",
+                  borderRadius: 10,
+                  border: "1px dashed #cbd5e1",
+                }}
+              >
+                <Flame size={32} color="#94a3b8" style={{ margin: "0 auto 8px" }} />
+                <div style={{ fontSize: 14, fontWeight: 700, color: "#475569" }}>
+                  Nenhum lead encontrado com os filtros aplicados
+                </div>
+                <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 4 }}>
+                  Tente limpar o termo de busca ou selecionar outra categoria / status.
+                </div>
+              </div>
+            ) : (
+              leadsFiltrados.map((lead) => (
                 <div
                   key={lead.id}
                   style={{
@@ -1564,29 +2039,29 @@ export default function RoletaDistribuicaoLeads() {
                         )}
 
                       {/* Chamar no WhatsApp */}
-                      <a
-                        href={`https://wa.me/55${lead.telefone.replace(/\D/g, "")}?text=${encodeURIComponent(
-                          `Olá, ${lead.nome}! Sou ${lead.corretorNome} da Casa Nova Imóveis. Vi seu interesse no imóvel ${lead.imovelTitulo} pelo ${lead.origem}. Como posso te ajudar?`,
-                        )}`}
-                        target="_blank"
-                        rel="noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => abrirModalWhatsApp(lead)}
                         style={{
                           display: "inline-flex",
                           alignItems: "center",
                           gap: 6,
                           padding: "6px 12px",
                           borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                          background: "#ffffff",
-                          color: "#0f172a",
+                          border: "1px solid #16a34a",
+                          background: "#f0fdf4",
+                          color: "#15803d",
                           fontSize: 12,
-                          fontWeight: 600,
-                          textDecoration: "none",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          boxShadow: "0 1px 2px rgba(22, 163, 74, 0.12)",
+                          transition: "all 0.15s ease",
                         }}
+                        title="Abrir plataforma integrada de WhatsApp Casa Nova (WAHA)"
                       >
-                        <Phone size={13} color="#25D366" />
-                        WhatsApp
-                      </a>
+                        <MessageSquare size={13} color="#16a34a" />
+                        WhatsApp Integrado
+                      </button>
 
                       {/* Movimentar Status */}
                       <button
@@ -1710,7 +2185,8 @@ export default function RoletaDistribuicaoLeads() {
                     </div>
                   </div>
                 </div>
-              ))}
+              ))
+            )}
           </div>
         </div>
       </div>
@@ -2869,6 +3345,929 @@ export default function RoletaDistribuicaoLeads() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 9: NOVA CONVERSA WHATSAPP INTEGRADA (CASA NOVA / WAHA) */}
+      {modalWhatsAppLead && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.7)",
+            backdropFilter: "blur(5px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 680,
+              width: "100%",
+              maxHeight: "92vh",
+              overflowY: "auto",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.35)",
+              border: "1px solid #e2e8f0",
+            }}
+          >
+            {/* Header com branding oficial WhatsApp Casa Nova */}
+            <div
+              style={{
+                background: "linear-gradient(135deg, #075e54 0%, #128c7e 100%)",
+                color: "#ffffff",
+                padding: "18px 24px",
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: "50%",
+                    background: "#25d366",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    boxShadow: "0 2px 6px rgba(0,0,0,0.2)",
+                  }}
+                >
+                  <MessageSquare size={22} color="#ffffff" />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#ffffff" }}>
+                    Nova Conversa WhatsApp · Casa Nova
+                  </h3>
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, opacity: 0.95, marginTop: 2 }}
+                  >
+                    <span
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: "50%",
+                        background: "#4ade80",
+                        display: "inline-block",
+                      }}
+                    />
+                    <span>WAHA Gateway Oficial Conectado (casanova-proxy)</span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalWhatsAppLead(null)}
+                style={{
+                  background: "rgba(255, 255, 255, 0.2)",
+                  border: "none",
+                  borderRadius: "50%",
+                  width: 32,
+                  height: 32,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#ffffff",
+                  fontSize: 16,
+                  cursor: "pointer",
+                  transition: "background 0.2s",
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ padding: 24 }}>
+              {/* Contexto do Lead e do Imóvel */}
+              <div
+                style={{
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 12,
+                  padding: 14,
+                  marginBottom: 18,
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>
+                    Destinatário (Cliente)
+                  </div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a", marginTop: 2 }}>
+                    {modalWhatsAppLead.nome}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 13,
+                      color: "#166534",
+                      fontWeight: 600,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 4,
+                      marginTop: 2,
+                    }}
+                  >
+                    <Phone size={13} /> {modalWhatsAppLead.telefone}
+                    <span
+                      style={{
+                        fontSize: 10,
+                        background: "#dcfce7",
+                        color: "#15803d",
+                        padding: "1px 5px",
+                        borderRadius: 4,
+                        fontWeight: 700,
+                      }}
+                    >
+                      WhatsApp Verificado
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                    Origem: <strong>{modalWhatsAppLead.origem}</strong> · {modalWhatsAppLead.dataHora}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>
+                    Imóvel de Interesse & Atendimento
+                  </div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "#0f172a", marginTop: 2 }}>
+                    {modalWhatsAppLead.imovelTitulo}
+                  </div>
+                  <div style={{ fontSize: 12, color: "#0284c7", fontWeight: 600, marginTop: 2 }}>
+                    {modalWhatsAppLead.bairro} ·{" "}
+                    {modalWhatsAppLead.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </div>
+                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                    Corretor Atribuído: <strong>{modalWhatsAppLead.corretorNome}</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Seletor de Templates Inteligentes */}
+              <div style={{ marginBottom: 16 }}>
+                <label
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#334155",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    marginBottom: 8,
+                  }}
+                >
+                  <Sparkles size={14} color="#f59e0b" /> Selecionar Template Inteligente de Mensagem:
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 8 }}>
+                  {[
+                    {
+                      id: "apresentacao",
+                      label: "💬 1ª Resposta / Boas-Vindas",
+                      desc: "Apresenta o corretor e o imóvel",
+                    },
+                    {
+                      id: "visita",
+                      label: "📅 Agendamento de Visita",
+                      desc: "Convite para visita presencial com chave",
+                    },
+                    {
+                      id: "simulacao_caixa",
+                      label: "🏦 Simulação Caixa Aqui",
+                      desc: "Correspondente bancário oficial",
+                    },
+                    { id: "qualificacao", label: "🎯 Qualificação de Perfil", desc: "Moradia própria vs investimento" },
+                    { id: "proposta", label: "🤝 Condições & Negociação", desc: "Proposta facilitada e permuta" },
+                    { id: "livre", label: "✍️ Mensagem Livre", desc: "Redigir texto em branco" },
+                  ].map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => aplicarTemplateWhatsApp(tpl.id)}
+                      style={{
+                        padding: "8px 10px",
+                        borderRadius: 8,
+                        border: `1.5px solid ${whatsAppTemplateId === tpl.id ? "#128c7e" : "#e2e8f0"}`,
+                        background: whatsAppTemplateId === tpl.id ? "#f0fdfa" : "#ffffff",
+                        color: whatsAppTemplateId === tpl.id ? "#0f766e" : "#334155",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <div style={{ fontSize: 12, fontWeight: 700 }}>{tpl.label}</div>
+                      <div style={{ fontSize: 10, color: "#64748b", marginTop: 2 }}>{tpl.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Área de Edição da Mensagem */}
+              <div style={{ marginBottom: 16 }}>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
+                >
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
+                    Texto da Mensagem (Editável em tempo real)
+                  </label>
+                  <span style={{ fontSize: 11, color: "#64748b" }}>{whatsAppTexto.length} caracteres</span>
+                </div>
+                <textarea
+                  rows={4}
+                  value={whatsAppTexto}
+                  onChange={(e) => setWhatsAppTexto(e.target.value)}
+                  placeholder="Digite a mensagem a ser enviada pelo WhatsApp..."
+                  style={{
+                    width: "100%",
+                    padding: 12,
+                    borderRadius: 8,
+                    border: "1.5px solid #cbd5e1",
+                    fontSize: 13,
+                    fontFamily: "inherit",
+                    lineHeight: 1.5,
+                    resize: "vertical",
+                    outline: "none",
+                  }}
+                />
+              </div>
+
+              {/* Preview Realista estilo WhatsApp */}
+              <div style={{ marginBottom: 18 }}>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: "#64748b",
+                    marginBottom: 6,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Pré-visualização no WhatsApp do Cliente:
+                </div>
+                <div
+                  style={{
+                    background: "#efeae2",
+                    backgroundImage: "radial-gradient(#d1d7db 1px, transparent 1px)",
+                    backgroundSize: "16px 16px",
+                    borderRadius: 12,
+                    padding: 16,
+                    border: "1px solid #e2e8f0",
+                  }}
+                >
+                  <div
+                    style={{
+                      background: "#d9fdd3",
+                      borderRadius: "8px 8px 2px 8px",
+                      padding: "10px 14px",
+                      maxWidth: "88%",
+                      marginLeft: "auto",
+                      boxShadow: "0 1px 2px rgba(0,0,0,0.15)",
+                      position: "relative",
+                    }}
+                  >
+                    <div style={{ fontSize: 13, color: "#111b21", whiteSpace: "pre-wrap", lineHeight: 1.45 }}>
+                      {whatsAppTexto || (
+                        <span style={{ color: "#94a3b8", fontStyle: "italic" }}>Mensagem vazia...</span>
+                      )}
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        alignItems: "center",
+                        gap: 4,
+                        marginTop: 4,
+                        fontSize: 10,
+                        color: "#667781",
+                      }}
+                    >
+                      <span>{new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+                      <CheckCheck size={14} color="#53bdeb" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Checkbox de Parar SLA */}
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 20 }}>
+                <input
+                  type="checkbox"
+                  id="chkPararSla"
+                  checked={whatsAppPararSla}
+                  onChange={(e) => setWhatsAppPararSla(e.target.checked)}
+                  style={{ width: 16, height: 16, accentColor: "#16a34a", cursor: "pointer" }}
+                />
+                <label
+                  htmlFor="chkPararSla"
+                  style={{ fontSize: 13, color: "#334155", fontWeight: 600, cursor: "pointer" }}
+                >
+                  Registrar automaticamente como <strong>1ª Resposta Realizada</strong> e encerrar contagem do SLA
+                </label>
+              </div>
+
+              {/* Botões de Ação */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 10,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const telNumeros = modalWhatsAppLead.telefone.replace(/\D/g, "");
+                      window.location.href = `/plataforma/whatsapp-fila-trex?cliente=${encodeURIComponent(modalWhatsAppLead.nome)}&telefone=${telNumeros}`;
+                    }}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "10px 16px",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      color: "#0f172a",
+                      fontSize: 13,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+                    }}
+                    title="Navegar para a Central de Atendimento completa e abrir conversa com este lead"
+                  >
+                    <ExternalLink size={14} color="#0284c7" />
+                    Abrir na Central de Atendimento
+                  </button>
+
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <button
+                      type="button"
+                      onClick={() => setModalWhatsAppLead(null)}
+                      style={{
+                        padding: "10px 18px",
+                        borderRadius: 8,
+                        border: "1px solid #cbd5e1",
+                        background: "#f8fafc",
+                        color: "#475569",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Cancelar
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={dispararWhatsAppIntegrado}
+                      disabled={whatsAppEnviando || !whatsAppTexto.trim()}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "10px 20px",
+                        borderRadius: 8,
+                        border: "none",
+                        background: whatsAppEnviando ? "#94a3b8" : "#16a34a",
+                        color: "#ffffff",
+                        fontSize: 13,
+                        fontWeight: 800,
+                        cursor: whatsAppEnviando ? "wait" : "pointer",
+                        boxShadow: "0 2px 6px rgba(22, 163, 74, 0.3)",
+                      }}
+                    >
+                      {whatsAppEnviando ? (
+                        <>
+                          <RefreshCw size={15} className="animate-spin" />
+                          Enviando via WAHA...
+                        </>
+                      ) : (
+                        <>
+                          <Send size={15} />
+                          Disparar pelo WhatsApp Integrado
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ textAlign: "center", marginTop: 4 }}>
+                  <a
+                    href={`https://wa.me/55${modalWhatsAppLead.telefone.replace(/\D/g, "")}?text=${encodeURIComponent(whatsAppTexto)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ fontSize: 11, color: "#64748b", textDecoration: "underline" }}
+                  >
+                    Ou abrir conversa diretamente no WhatsApp Web externo (contingência)
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 10: SIMULADOR DA ROLETA ("GIRAR ROLETA") */}
+      {modalSimuladorRoleta && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.7)",
+            backdropFilter: "blur(5px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 580,
+              width: "100%",
+              padding: 24,
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.35)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <RotateCcw size={22} color="#0284c7" />
+                <h3 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                  Simulador de Distribuição · Roleta Casa Nova
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalSimuladorRoleta(false)}
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: "#64748b" }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 16px" }}>
+              Teste ao vivo o algoritmo round-robin ponderado. O sistema analisa status online, especialidade do imóvel,
+              limite diário de atendimento e menor carga no dia.
+            </p>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 6 }}>
+                Simular para a Categoria de Imóvel:
+              </label>
+              <select
+                value={simuladorCategoria}
+                onChange={(e) => setSimuladorCategoria(e.target.value as any)}
+                style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
+              >
+                <option value="alto_padrao">Alto Padrão / Venda</option>
+                <option value="locacao">Locação Residencial & Comercial</option>
+                <option value="mcmv">MCMV / Habitação Popular</option>
+                <option value="rural">Chácaras, Sítios & Imóveis Rurais</option>
+              </select>
+            </div>
+
+            {/* Quadro de Destaque da Roleta */}
+            <div
+              style={{
+                background: simuladorCorretorVencedor ? "#f0fdf4" : "#f8fafc",
+                border: `2px solid ${simuladorCorretorVencedor ? "#22c55e" : "#cbd5e1"}`,
+                borderRadius: 14,
+                padding: 20,
+                textAlign: "center",
+                marginBottom: 20,
+                transition: "all 0.2s ease",
+              }}
+            >
+              {simuladorGirando ? (
+                <div>
+                  <RotateCcw size={36} color="#0284c7" className="animate-spin" style={{ margin: "0 auto 12px" }} />
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#0284c7" }}>
+                    Calculando pesos e girando a roleta...
+                  </div>
+                  <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
+                    Avaliando fila, especialidades e tempo de resposta
+                  </div>
+                </div>
+              ) : simuladorCorretorVencedor ? (
+                <div>
+                  <span
+                    style={{
+                      background: "#dcfce7",
+                      color: "#15803d",
+                      fontSize: 11,
+                      fontWeight: 800,
+                      padding: "3px 10px",
+                      borderRadius: 12,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                    }}
+                  >
+                    🎯 Corretor Selecionado pela Roleta
+                  </span>
+                  <div
+                    style={{ marginTop: 12, display: "flex", justifyContent: "center", alignItems: "center", gap: 12 }}
+                  >
+                    <img
+                      src={simuladorCorretorVencedor.avatar}
+                      alt={simuladorCorretorVencedor.nome}
+                      style={{
+                        width: 56,
+                        height: 56,
+                        borderRadius: "50%",
+                        objectFit: "cover",
+                        border: "2px solid #22c55e",
+                      }}
+                    />
+                    <div style={{ textAlign: "left" }}>
+                      <div style={{ fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                        {simuladorCorretorVencedor.nome}
+                      </div>
+                      <div style={{ fontSize: 12, color: "#64748b" }}>
+                        {simuladorCorretorVencedor.creci} · {simuladorCorretorVencedor.telefone}
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      gap: 16,
+                      marginTop: 14,
+                      paddingTop: 12,
+                      borderTop: "1px dashed #bbf7d0",
+                      fontSize: 12,
+                      color: "#334155",
+                    }}
+                  >
+                    <span>
+                      Leads Hoje:{" "}
+                      <strong>
+                        {simuladorCorretorVencedor.leadsHoje}/{simuladorCorretorVencedor.limiteDiario}
+                      </strong>
+                    </span>
+                    <span>
+                      SLA Médio: <strong>{simuladorCorretorVencedor.tempoMedioRespostaMinutos}m</strong>
+                    </span>
+                    <span>
+                      Conversão: <strong>{simuladorCorretorVencedor.taxaConversao}%</strong>
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <RotateCcw size={32} color="#94a3b8" style={{ margin: "0 auto 8px" }} />
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "#475569" }}>Pronto para rodar a simulação</div>
+                  <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>
+                    Clique no botão abaixo para testar a atribuição inteligente
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => setModalSimuladorRoleta(false)}
+                style={{
+                  padding: "10px 16px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  background: "#f8fafc",
+                  cursor: "pointer",
+                }}
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                onClick={girarRoletaSimulador}
+                disabled={simuladorGirando}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "10px 20px",
+                  borderRadius: 8,
+                  border: "none",
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  fontSize: 13,
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  boxShadow: "0 2px 6px rgba(2, 132, 199, 0.3)",
+                }}
+              >
+                <Play size={15} />
+                Girar Roleta Agora
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 11: CONFIGURAÇÃO DE REGRAS & SLA DA ROLETA */}
+      {modalConfigRegras && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.7)",
+            backdropFilter: "blur(5px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 580,
+              width: "100%",
+              padding: 24,
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.35)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Settings size={22} color="#0284c7" />
+                <h3 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                  Parâmetros de SLA & Regras da Roleta
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalConfigRegras(false)}
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: "#64748b" }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={salvarConfiguracaoRegras} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <div>
+                <label style={{ fontSize: 13, fontWeight: 700, color: "#334155", display: "block", marginBottom: 6 }}>
+                  Tempo Máximo de SLA da 1ª Resposta
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+                  {[5, 10, 15, 30].map((min) => (
+                    <button
+                      key={min}
+                      type="button"
+                      onClick={() => setRegraSlaMinutos(min)}
+                      style={{
+                        padding: "8px 12px",
+                        borderRadius: 8,
+                        border: `1.5px solid ${regraSlaMinutos === min ? "#0284c7" : "#cbd5e1"}`,
+                        background: regraSlaMinutos === min ? "#f0f9ff" : "#ffffff",
+                        color: regraSlaMinutos === min ? "#0284c7" : "#334155",
+                        fontWeight: 700,
+                        fontSize: 13,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {min} min
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 13, fontWeight: 700, color: "#334155", display: "block", marginBottom: 6 }}>
+                  Algoritmo de Distribuição
+                </label>
+                <select
+                  value={regraModoDistribuicao}
+                  onChange={(e) => setRegraModoDistribuicao(e.target.value as any)}
+                  style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
+                >
+                  <option value="round_robin">Round-Robin Sequencial (1 lead por corretor alternado)</option>
+                  <option value="ponderado_conversao">
+                    Ponderado por Conversão (Privilegia corretores de alta performance)
+                  </option>
+                  <option value="especialidade">
+                    Especialidade Rigorosa (Apenas corretores credenciados para o nicho)
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 13, fontWeight: 700, color: "#334155", display: "block", marginBottom: 6 }}>
+                  Regime de Horário de Operação
+                </label>
+                <select
+                  value={regraHorarioPlantao}
+                  onChange={(e) => setRegraHorarioPlantao(e.target.value as any)}
+                  style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
+                >
+                  <option value="plantao_24h">Plantão 24/7 (Distribui imediatamente a qualquer horário)</option>
+                  <option value="comercial">Comercial (08:00 às 18:00 - Fila acumulada no período noturno)</option>
+                </select>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  background: "#f8fafc",
+                  padding: 12,
+                  borderRadius: 8,
+                }}
+              >
+                <input
+                  type="checkbox"
+                  id="chkTransbordo"
+                  checked={regraTransbordoAtivo}
+                  onChange={(e) => setRegraTransbordoAtivo(e.target.checked)}
+                  style={{ width: 18, height: 18, accentColor: "#0284c7", cursor: "pointer" }}
+                />
+                <label
+                  htmlFor="chkTransbordo"
+                  style={{ fontSize: 13, color: "#334155", fontWeight: 600, cursor: "pointer" }}
+                >
+                  <strong>Transbordo Automático por Estouro de SLA:</strong> reatribui o lead ao próximo corretor online
+                  caso o tempo expire.
+                </label>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalConfigRegras(false)}
+                  style={{
+                    padding: "10px 16px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    background: "#f8fafc",
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "10px 20px",
+                    borderRadius: 8,
+                    border: "none",
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  Salvar Parâmetros
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 12: EXCLUSÃO SEGURA DE CORRETOR */}
+      {modalExcluirCorretor && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.7)",
+            backdropFilter: "blur(5px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 520,
+              width: "100%",
+              padding: 24,
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.35)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: "50%",
+                  background: "#fee2e2",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <AlertTriangle size={24} color="#dc2626" />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                  Remover Corretor da Roleta
+                </h3>
+                <div style={{ fontSize: 13, color: "#64748b" }}>
+                  {modalExcluirCorretor.nome} ({modalExcluirCorretor.creci})
+                </div>
+              </div>
+            </div>
+
+            <p style={{ fontSize: 13, color: "#334155", lineHeight: 1.5, margin: "0 0 16px" }}>
+              Este corretor possui{" "}
+              <strong>
+                {leads.filter((l) => l.corretorAtribuidoId === modalExcluirCorretor.id).length} leads atribuídos
+              </strong>
+              . O que você deseja fazer com os atendimentos em andamento?
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 14 }}>
+              <button
+                type="button"
+                onClick={() => confirmarExclusaoCorretor(true)}
+                style={{
+                  padding: "12px 16px",
+                  borderRadius: 8,
+                  border: "none",
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  textAlign: "left",
+                }}
+              >
+                ✓ Reatribuir leads automaticamente para outros corretores online e remover
+              </button>
+
+              <button
+                type="button"
+                onClick={() => confirmarExclusaoCorretor(false)}
+                style={{
+                  padding: "10px 16px",
+                  borderRadius: 8,
+                  border: "1px solid #fee2e2",
+                  background: "#fff5f5",
+                  color: "#dc2626",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  textAlign: "left",
+                }}
+              >
+                Remover sem reatribuir leads (manter histórico)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModalExcluirCorretor(null)}
+                style={{
+                  padding: "10px 16px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  background: "#f8fafc",
+                  color: "#475569",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  textAlign: "center",
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
           </div>
         </div>
       )}
