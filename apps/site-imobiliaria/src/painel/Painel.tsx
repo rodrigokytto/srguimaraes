@@ -2,9 +2,11 @@ import {
   BarChart3,
   Building2,
   CalendarDays,
+  ClipboardCheck,
   ExternalLink,
   Eye,
   EyeOff,
+  FileCheck,
   FileInput,
   Inbox,
   KanbanSquare,
@@ -14,6 +16,8 @@ import {
   Menu,
   Plus,
   PlusCircle,
+  RefreshCw,
+  Smartphone,
   Users,
   X,
 } from "lucide-react";
@@ -87,6 +91,12 @@ export function Painel() {
           <ItemMenu para="/painel/captacao" icone={<Plus aria-hidden="true" />}>
             Nova captação (Celular)
           </ItemMenu>
+          <ItemMenu para="/painel/checklist-visita" icone={<ClipboardCheck aria-hidden="true" />} badge="Em campo">
+            Checklist de Visita
+          </ItemMenu>
+          <ItemMenu para="/painel/vistoria-locacao" icone={<FileCheck aria-hidden="true" />} badge="Locação">
+            Vistorias (Entrada & Saída)
+          </ItemMenu>
           <ItemMenu para="/painel/agenda" icone={<CalendarDays aria-hidden="true" />}>
             Agenda de visitas
           </ItemMenu>
@@ -98,6 +108,12 @@ export function Painel() {
           </ItemMenu>
           <ItemMenu para="/painel/clientes" icone={<Users aria-hidden="true" />}>
             Clientes e contatos
+          </ItemMenu>
+          <ItemMenu para="/painel/aplicativo" icone={<Smartphone aria-hidden="true" />} badge="APK / PWA">
+            Instalar App (APK / PWA)
+          </ItemMenu>
+          <ItemMenu para="/plataforma/roleta-leads" icone={<RefreshCw aria-hidden="true" />} badge="WhatsApp">
+            Roleta de Leads & SLA
           </ItemMenu>
           <ItemMenu para="/painel/indicadores" icone={<BarChart3 aria-hidden="true" />}>
             Indicadores
@@ -127,16 +143,37 @@ function ItemMenu({
   icone,
   children,
   fim,
+  badge,
 }: {
   para: string;
   icone: ReactNode;
   children: ReactNode;
   fim?: boolean;
+  badge?: string;
 }) {
   return (
     <NavLink to={para} end={fim} className={({ isActive }) => (isActive ? "ativo" : "")}>
       {icone}
-      <span>{children}</span>
+      <span
+        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", gap: "6px" }}
+      >
+        <span>{children}</span>
+        {badge && (
+          <span
+            style={{
+              fontSize: "10px",
+              fontWeight: 700,
+              padding: "1px 6px",
+              borderRadius: "4px",
+              background: "rgba(255, 255, 255, 0.18)",
+              color: "#ffffff",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {badge}
+          </span>
+        )}
+      </span>
     </NavLink>
   );
 }

@@ -157,6 +157,37 @@ O módulo de Roleta de Distribuição de Leads da Casa Nova Imóveis (`/platafor
 
 ---
 
+#### 4.1.4. Painel do Corretor Expandido: Instalação de APK (Samsung Galaxy Tab) / PWA, Checklist de Visita e Vistoria de Locação & Devolução
+- **Rotas Oficiais da Aplicação:**
+  - `https://casanova.kytto.com.br/painel` — Central de Trabalho do Corretor e Gestão da Operação
+  - `https://casanova.kytto.com.br/painel/aplicativo` — Instalação Direta do App (APK Android Samsung Galaxy Tab v3.2 & PWA com 1 Toque)
+  - `https://casanova.kytto.com.br/painel/checklist-visita` — Checklist Presencial de Visitas com Percepção do Cliente e Rubrica Touch
+  - `https://casanova.kytto.com.br/painel/vistoria-locacao` — Vistoria Digital de Locação (Entrada & Devolução de Chaves) e Laudos A4
+- **Funcionalidades e Recursos Integrados:**
+  1. *Instalação Direta do Aplicativo Móvel (APK & PWA):*
+     - Download direto do arquivo APK oficial `CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk` (21 MB, build otimizada para tablets Samsung Galaxy Tab A7/A8/A9/S6 Lite/S9 com S-Pen e smartphones Android 10+).
+     - Instalação nativa PWA com 1 toque através do evento `beforeinstallprompt`, sem dependência de lojas de aplicativos.
+     - QR Code vetorial para leitura imediata pela câmera do dispositivo móvel.
+     - Operação 100% Offline-First para cadastro e perícia em campo em áreas sem sinal de celular (subsolos, fazendas e condomínios).
+  2. *Checklist Completo de Visita Imobiliária Presencial:*
+     - Identificação de imóvel e cliente visitante com histórico do acervo de Tangará da Serra.
+     - Checagem Pré-Visita: chaves no claviculário da imobiliária (com identificação da gaveta), notificação do proprietário via WhatsApp, imóvel arejado e ficha técnica em mãos.
+     - Inspeção Física dos Cômodos durante o Tour com classificação imediata (Impecável, Bom Estado, Pequenos Detalhes, Precisa Reparo) e anotações.
+     - Avaliação com 4 critérios de 1 a 5 estrelas (Localização, Espaço/Planta, Acabamento, Custo-Benefício).
+     - Termômetro de Compra / Locação (Muito Quente, Quente, Morno, Frio) e decisão preliminar do cliente.
+     - Parecer operacional do corretor e seleção de próximos passos (Simulação Caixa Aqui, Minuta de Proposta, 2ª Visita, Loja Resolve).
+     - Canvas de assinatura touch na tela para rubrica do visitante com caneta S-Pen ou dedo.
+     - Disparo automatizado de mensagem de agradecimento formatada para o WhatsApp do visitante e emissão de ficha A4 para impressão.
+  3. *Módulo de Vistoria de Locação & Devolução de Chaves:*
+     - Alternância instantânea entre Vistoria de Entrada (Início de Locação) e Vistoria de Devolução (Rescisão Contratual / Saída).
+     - Registro pericial de medidores de consumo: Energisa MT (UC, Leitura kWh) e Samae/Águas de Tangará (Hidrômetro, Leitura m³).
+     - Controle quantitativo de chaves e controles de portão eletrônico.
+     - Inspeção cômodo a cômodo (paredes, pintura, piso, vidros, elétrica, hidráulica) e fotos comprobatórias com carimbo pericial indelével.
+     - Na Devolução: conferência de obrigações contratuais conforme Art. 23, III da Lei do Inquilinato (pintura na cor original, lâmpadas, furos fechados, quitação Energisa e Samae, orçamento de reparos com encaminhamento à Loja Resolve).
+     - Coleta de assinatura digital das partes e geração do Laudo Pericial Oficial A4 com carimbo de tempo ICP-Brasil.
+
+---
+
 ### 4.2. Módulo 2: Construtora, Canteiro de Obras & Estúdio 3D
 
 #### 4.2.1. Monitor de Commodities e Índices Oficiais (Tarefa 12)
@@ -274,6 +305,25 @@ Conforme diretriz mandatória de compliance e arquitetura do sistema:
 
 
 ---
+
+### POP-05: Instalação do Aplicativo do Corretor (APK v3.2 & PWA), Execução de Checklist de Visita e Emissão de Laudo de Vistoria de Locação/Devolução
+1. **Instalação do Aplicativo no Tablet Samsung Galaxy / Celular:**
+   - Acesse `https://casanova.kytto.com.br/painel/aplicativo` pelo navegador do aparelho.
+   - Para APK Android: clique em "Baixar APK Corretor (v3.2)", permita a instalação da fonte segura nas configurações do Android e abra o app.
+   - Para PWA (Chrome/Safari): clique em "Instalar PWA no Dispositivo" para criar o atalho com tela cheia e ícone oficial na grade de aplicativos.
+2. **Execução de Checklist de Visita Presencial:**
+   - Acesse `/painel/checklist-visita` antes de sair para a visita.
+   - Selecione o imóvel no catálogo e confira se a chave foi retirada no claviculário (anotando o número da gaveta).
+   - Durante o tour pelo imóvel com o cliente, preencha o estado de cada cômodo e avalie com o visitante os critérios de estrelas (1 a 5) e o termômetro de interesse.
+   - Colha a rubrica do cliente no canvas touch do tablet ou celular.
+   - Clique em "Salvar Checklist" e, em seguida, em "Enviar WhatsApp" para disparar o resumo de agradecimento pelo WhatsApp Integrado (WAHA).
+3. **Realização de Vistoria de Locação (Entrada ou Devolução):**
+   - Acesse `/painel/vistoria-locacao` e selecione se a vistoria é de "Entrada" ou "Devolução / Saída".
+   - Digite as leituras dos medidores da Energisa MT (kWh) e Samae (m³), com fotos do visor.
+   - Registre a contagem exata de cópias de chaves e controles de portão entregues ou devolvidos.
+   - No caso de devolução, confira a pintura original, lâmpadas e certidões de quitação das concessionárias.
+   - Colete a assinatura das partes e clique em "Emitir Laudo A4" para gerar o laudo pericial oficial para impressão e guarda digital.
+
 
 ## 6. PARTE IV — Guia de Diagnóstico e Resolução de Falhas (Troubleshooting)
 

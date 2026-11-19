@@ -53,6 +53,9 @@ const Resumo = lazy(() => import("./painel/Resumo").then((m) => ({ default: m.Re
 
 const Atendimento = lazy(() => import("./painel/gestao/Atendimento"));
 const Central = lazy(() => import("./painel/gestao/Central"));
+const PainelAplicativo = lazy(() => import("./painel/PainelAplicativo"));
+const PainelChecklistVisita = lazy(() => import("./painel/PainelChecklistVisita"));
+const PainelVistoriaLocacao = lazy(() => import("./painel/PainelVistoriaLocacao"));
 
 import { BarraNavegacaoMobile } from "./components/BarraNavegacaoMobile";
 
@@ -1269,6 +1272,32 @@ export function App() {
             </Suspense>
           }
         />
+        <Route
+          path="aplicativo"
+          element={
+            <Suspense fallback={espera}>
+              <PainelAplicativo />
+            </Suspense>
+          }
+        />
+        <Route path="aplicativos" element={<Navigate to="/painel/aplicativo" replace />} />
+        <Route
+          path="checklist-visita"
+          element={
+            <Suspense fallback={espera}>
+              <PainelChecklistVisita />
+            </Suspense>
+          }
+        />
+        <Route
+          path="vistoria-locacao"
+          element={
+            <Suspense fallback={espera}>
+              <PainelVistoriaLocacao />
+            </Suspense>
+          }
+        />
+        <Route path="vistorias" element={<Navigate to="/painel/vistoria-locacao" replace />} />
       </Route>
       <Route path="/plataforma/*" element={<Navigate to="/plataforma" replace />} />
       <Route element={<SitePublico />}>

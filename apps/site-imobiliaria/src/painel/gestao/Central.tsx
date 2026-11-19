@@ -3,11 +3,16 @@ import {
   ArrowRight,
   CalendarDays,
   Camera,
+  ClipboardCheck,
+  Download,
+  FileCheck,
   FileText,
   MessageCircle,
   Plus,
   QrCode,
   RefreshCw,
+  Smartphone,
+  Tablet,
   Target,
   Users,
 } from "lucide-react";
@@ -135,6 +140,25 @@ export default function Central() {
             <Plus size={16} />
             <span>Nova Captação no Celular</span>
           </Link>
+          <Link
+            to="/painel/aplicativo"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "10px 16px",
+              background: "#0284c7",
+              color: "#ffffff",
+              borderRadius: "10px",
+              fontWeight: 700,
+              fontSize: "13px",
+              textDecoration: "none",
+              boxShadow: "0 2px 8px rgba(2,132,199,0.25)",
+            }}
+          >
+            <Tablet size={16} />
+            <span>Instalar App (APK/PWA)</span>
+          </Link>
           <button type="button" className="botao botao-contorno" disabled={r.carregando} onClick={r.recarregar}>
             <RefreshCw size={16} aria-hidden="true" />
             {r.carregando ? "Atualizando…" : "Atualizar"}
@@ -184,6 +208,27 @@ export default function Central() {
             icone: CalendarDays,
             cor: "#2563eb",
           },
+          {
+            valor: "APK v3.2",
+            texto: "App Tablet & PWA 1-Toque",
+            caminho: "/painel/aplicativo",
+            icone: Tablet,
+            cor: "#0284c7",
+          },
+          {
+            valor: "Checklist",
+            texto: "Visitas em Campo & Ficha",
+            caminho: "/painel/checklist-visita",
+            icone: ClipboardCheck,
+            cor: "#2563eb",
+          },
+          {
+            valor: "Vistorias",
+            texto: "Locação & Devolução Chaves",
+            caminho: "/painel/vistoria-locacao",
+            icone: FileCheck,
+            cor: "#059669",
+          },
         ].map((m) => (
           <Link to={m.caminho} key={m.texto} style={{ borderLeft: `4px solid ${m.cor}` }}>
             <m.icone size={20} color={m.cor} aria-hidden="true" />
@@ -191,6 +236,310 @@ export default function Central() {
             <span>{m.texto}</span>
           </Link>
         ))}
+      </section>
+
+      {/* BANNER INTERATIVO: INSTALAÇÃO DO APP (APK SAMSUNG GALAXY TAB & PWA) */}
+      <section
+        style={{
+          background: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+          borderRadius: "16px",
+          padding: "20px 24px",
+          color: "#ffffff",
+          boxShadow: "0 6px 20px rgba(2, 132, 199, 0.2)",
+          marginBottom: "20px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "16px",
+        }}
+      >
+        <div style={{ maxWidth: "680px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+            <span
+              style={{
+                background: "rgba(255,255,255,0.2)",
+                padding: "2px 8px",
+                borderRadius: "4px",
+                fontSize: "11px",
+                fontWeight: 800,
+                textTransform: "uppercase",
+              }}
+            >
+              Disponível para a Equipe
+            </span>
+            <span
+              style={{
+                background: "#38bdf8",
+                color: "#0c4a6e",
+                padding: "2px 8px",
+                borderRadius: "4px",
+                fontSize: "11px",
+                fontWeight: 800,
+              }}
+            >
+              Tablet Samsung & Celular
+            </span>
+          </div>
+          <h2 style={{ fontSize: "18px", fontWeight: 800, margin: "0 0 4px 0", color: "#ffffff" }}>
+            Aplicativo Casa Nova Corretor (APK v3.2 & PWA com 1 Toque)
+          </h2>
+          <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.9)", margin: 0, lineHeight: 1.4 }}>
+            Trabalhe 100% offline em campo: preencha checklists de visita, vistorias fotográficas com carimbo GPS
+            indelével e colete assinaturas touch na tela do Samsung Galaxy Tab ou celular.
+          </p>
+        </div>
+
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <a
+            href="/downloads/CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
+            download="CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
+            style={{
+              padding: "10px 16px",
+              background: "#ffffff",
+              color: "#0369a1",
+              borderRadius: "10px",
+              fontWeight: 800,
+              fontSize: "13px",
+              textDecoration: "none",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+            }}
+          >
+            <Download size={16} />
+            <span>Baixar APK v3.2 (21 MB)</span>
+          </a>
+
+          <Link
+            to="/painel/aplicativo"
+            style={{
+              padding: "10px 16px",
+              background: "rgba(255,255,255,0.15)",
+              color: "#ffffff",
+              border: "1px solid rgba(255,255,255,0.3)",
+              borderRadius: "10px",
+              fontWeight: 700,
+              fontSize: "13px",
+              textDecoration: "none",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <Smartphone size={16} />
+            <span>Instalar PWA / Ver Guia</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* QUADRO DE OPERAÇÕES DE CAMPO & GESTÃO DE LOCAÇÃO */}
+      <section
+        style={{
+          background: "#ffffff",
+          borderRadius: "14px",
+          border: "1px solid #cbd5e1",
+          padding: "20px",
+          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
+          marginBottom: "20px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "16px",
+            flexWrap: "wrap",
+            gap: "10px",
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span
+                style={{
+                  background: "#dcfce7",
+                  color: "#15803d",
+                  padding: "3px 8px",
+                  borderRadius: "6px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                }}
+              >
+                Operação em Campo
+              </span>
+              <h2 style={{ fontSize: "16px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                Visitas Presenciais, Vistorias e Roleta de Leads
+              </h2>
+            </div>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "4px 0 0 0" }}>
+              Ferramentas de campo para atendimento, vistoria pericial e distribuição autônoma com WhatsApp integrado.
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "14px" }}>
+          {/* CARD CHECKLIST DE VISITA */}
+          <div
+            style={{
+              background: "#eff6ff",
+              border: "1px solid #bfdbfe",
+              borderRadius: "12px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}
+              >
+                <span style={{ fontSize: "11px", fontWeight: 700, color: "#1e40af" }}>EM CAMPO</span>
+                <ClipboardCheck size={20} color="#2563eb" />
+              </div>
+              <strong style={{ fontSize: "15px", color: "#1e3a8a", display: "block" }}>
+                Checklist de Visita ao Imóvel
+              </strong>
+              <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0 0 0", lineHeight: 1.4 }}>
+                Checagem pré-visita (chaves/luzes), inspeção dos cômodos, termômetro de interesse do cliente e coleta de
+                assinatura touch.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: "8px" }}>
+              <Link
+                to="/painel/checklist-visita"
+                style={{
+                  padding: "8px 14px",
+                  background: "#2563eb",
+                  color: "#ffffff",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  width: "100%",
+                  justifyContent: "center",
+                }}
+              >
+                <span>Novo Checklist de Visita</span>
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+
+          {/* CARD VISTORIAS DE LOCAÇÃO */}
+          <div
+            style={{
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              borderRadius: "12px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}
+              >
+                <span style={{ fontSize: "11px", fontWeight: 700, color: "#166534" }}>LOCAÇÃO</span>
+                <FileCheck size={20} color="#059669" />
+              </div>
+              <strong style={{ fontSize: "15px", color: "#14532d", display: "block" }}>
+                Vistorias (Entrada & Devolução)
+              </strong>
+              <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0 0 0", lineHeight: 1.4 }}>
+                Controle de chaves, leituras de medidores (Energisa MT e Samae), estado de cômodos, laudo A4 e termo de
+                devolução.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: "8px" }}>
+              <Link
+                to="/painel/vistoria-locacao"
+                style={{
+                  padding: "8px 14px",
+                  background: "#059669",
+                  color: "#ffffff",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  width: "100%",
+                  justifyContent: "center",
+                }}
+              >
+                <span>Nova Vistoria de Locação</span>
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+
+          {/* CARD ROLETA DE LEADS & WHATSAPP */}
+          <div
+            style={{
+              background: "#faf5ff",
+              border: "1px solid #e9d5ff",
+              borderRadius: "12px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}
+              >
+                <span style={{ fontSize: "11px", fontWeight: 700, color: "#6b21a8" }}>AUTONOMIA</span>
+                <RefreshCw size={20} color="#7c3aed" />
+              </div>
+              <strong style={{ fontSize: "15px", color: "#581c87", display: "block" }}>
+                Roleta de Leads 2.0 & SLA
+              </strong>
+              <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0 0 0", lineHeight: 1.4 }}>
+                Distribuição equitativa com WhatsApp Integrado (WAHA), contagem regressiva de SLA e transbordo
+                automático.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: "8px" }}>
+              <Link
+                to="/plataforma/roleta-leads"
+                style={{
+                  padding: "8px 14px",
+                  background: "#7c3aed",
+                  color: "#ffffff",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  width: "100%",
+                  justifyContent: "center",
+                }}
+              >
+                <span>Abrir Roleta de Leads</span>
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* BLOCO 1: QUEM LIGAR HOJE (> 6 MESES NA CARTEIRA) */}
