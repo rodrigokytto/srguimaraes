@@ -173,8 +173,10 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       versao: "v2.0-DPO",
       pagina: 5,
     },
-    status: "PENDENTE_APROVACAO",
-    implantadoNoMotorCasito: false,
+    status: "APROVADO_EM_PRODUCAO",
+    aprovadoPor: "Rodrigo Gonçalves (DPO e Administrador)",
+    aprovadoEm: "2026-11-19T12:35:00.000Z",
+    implantadoNoMotorCasito: true,
   },
   {
     id: "prop-005",
@@ -192,8 +194,10 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       versao: "v3.2-DPO",
       pagina: 14,
     },
-    status: "PENDENTE_APROVACAO",
-    implantadoNoMotorCasito: false,
+    status: "APROVADO_EM_PRODUCAO",
+    aprovadoPor: "Rodrigo Gonçalves (DPO e Administrador)",
+    aprovadoEm: "2026-11-19T12:35:00.000Z",
+    implantadoNoMotorCasito: true,
   },
   {
     id: "prop-006",
@@ -211,8 +215,10 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       versao: "v1.8-DPO",
       pagina: 7,
     },
-    status: "PENDENTE_APROVACAO",
-    implantadoNoMotorCasito: false,
+    status: "APROVADO_EM_PRODUCAO",
+    aprovadoPor: "Rodrigo Gonçalves (DPO e Administrador)",
+    aprovadoEm: "2026-11-19T12:35:00.000Z",
+    implantadoNoMotorCasito: true,
   },
 ];
 

@@ -35,14 +35,15 @@ describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA"
     expect(relatorio.eficienciaComparada.tempoMedioRespostaIaSegundos).toBeLessThan(5);
     expect(relatorio.eficienciaComparada.visitasAgendadasIa).toBe(14);
 
-    // Governança de Aprendizado da IA: 3 aprovadas no motor + 3 novas pendentes de aprovação humana
-    expect(relatorio.aprendizadoIa.statusGovernanca).toBe("AGUARDANDO_APROVACAO_HUMANA");
-    expect(relatorio.aprendizadoIa.totalRegrasAtivasNoMotor).toBeGreaterThanOrEqual(3);
+    // Governança de Aprendizado da IA: 6 propostas homologadas e ativas em produção
+    expect(relatorio.aprendizadoIa.statusGovernanca).toBe("HOMOLOGADO_DPO_EM_PRODUCAO");
+    expect(relatorio.aprendizadoIa.totalRegrasAtivasNoMotor).toBeGreaterThanOrEqual(6);
     expect(relatorio.aprendizadoIa.propostasAprendizado).toHaveLength(6);
-    const aprovadas = relatorio.aprendizadoIa.propostasAprendizado.filter((p) => p.status === "APROVADO_EM_PRODUCAO");
-    const pendentes = relatorio.aprendizadoIa.propostasAprendizado.filter((p) => p.status === "PENDENTE_APROVACAO");
-    expect(aprovadas).toHaveLength(3);
-    expect(pendentes).toHaveLength(3);
+    for (const prop of relatorio.aprendizadoIa.propostasAprendizado) {
+      expect(prop.status).toBe("APROVADO_EM_PRODUCAO");
+      expect(prop.implantadoNoMotorCasito).toBe(true);
+      expect(prop.hashHomologacaoSha256).toHaveLength(64);
+    }
   });
 
   it("deve permitir a aprovação individual e em lote de propostas de aprendizado com sincronização no motor Casito", () => {

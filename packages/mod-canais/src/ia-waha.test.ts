@@ -591,9 +591,11 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(["gemini", "modelo_aberto_compativel", "soberano_local"]).toContain(status.provedorAtivo);
   });
 
-  it("deve aplicar as 3 propostas de aprendizado aprimorado homologadas pelo DPO e Jurídico (prop-001, prop-002 e prop-003)", async () => {
+  it("deve aplicar as propostas de aprendizado aprimorado homologadas pelo DPO e Jurídico (prop-001 a prop-006)", async () => {
     const regras = iaKyttoCasanova.listarRegrasAprendizadoHomologadas();
-    expect(regras.map((r) => r.id)).toEqual(expect.arrayContaining(["prop-001", "prop-002", "prop-003"]));
+    expect(regras.map((r) => r.id)).toEqual(
+      expect.arrayContaining(["prop-001", "prop-002", "prop-003", "prop-004", "prop-005", "prop-006"]),
+    );
 
     // prop-001: Pets e áreas comuns no Condomínio Buritis
     const resProp1 = await iaKyttoCasanova.processarMensagem({
@@ -625,6 +627,38 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp3.acaoDeterminada).toBe("aprendizado_homologado_prop-003");
     expect(resProp3.respostaTexto).toContain("12 meses para impermeabilizações estruturais");
     expect(resProp3.citacaoDocumental?.versao).toBe("v1.5-DPO");
+
+    // prop-004: Rastreamento telemétrico e deslocamento de viaturas Resolve (Art. 5º)
+    const resProp4 = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000104",
+      mensagem: "Onde está o técnico da viatura e qual o link de rastreamento do deslocamento?",
+      nomeCliente: "Cliente Rastreio",
+    });
+    expect(resProp4.acaoDeterminada).toBe("aprendizado_homologado_prop-004");
+    expect(resProp4.respostaTexto).toContain("Garantia legal de 90 dias");
+    expect(resProp4.citacaoDocumental?.versao).toBe("v2.0-DPO");
+
+    // prop-005: Comprovação de renda Produtor Rural SEFAZ-MT e MEI DASN-SIMEI
+    const resProp5 = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000105",
+      mensagem: "Sou produtor rural e MEI em Tangará da Serra sem carteira assinada, como comprovar renda na Caixa?",
+      nomeCliente: "Produtor Tangara",
+    });
+    expect(resProp5.acaoDeterminada).toBe("aprendizado_homologado_prop-005");
+    expect(resProp5.respostaTexto).toContain("SEFAZ-MT dos últimos 12 meses");
+    expect(resProp5.respostaTexto).toContain("DASN-SIMEI");
+    expect(resProp5.citacaoDocumental?.versao).toBe("v3.2-DPO");
+
+    // prop-006: Evolução da obra Construtora Casa Nova, concreto NBR e cronograma
+    const resProp6 = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000106",
+      mensagem: "Como posso acompanhar as fotos e evolução da obra da construção com laudo de concreto nbr?",
+      nomeCliente: "Comprador Planta",
+    });
+    expect(resProp6.acaoDeterminada).toBe("aprendizado_homologado_prop-006");
+    expect(resProp6.respostaTexto).toContain("Portal do Cliente");
+    expect(resProp6.respostaTexto).toContain("NBR 7212");
+    expect(resProp6.citacaoDocumental?.versao).toBe("v1.8-DPO");
   });
 
   it("deve atender ativamente agendamentos da Loja Resolve Casa Nova pelo WhatsApp (CN-1811-6490 / OS-2026-914)", async () => {
