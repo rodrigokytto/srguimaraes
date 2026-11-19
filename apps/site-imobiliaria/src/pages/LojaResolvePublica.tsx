@@ -725,6 +725,19 @@ export default function LojaResolvePublica({ minimalista = false }: { minimalist
       } else if (urlParams.get("cadastro") === "parceiro") {
         setModalParceiroAberto(true);
       }
+      const paramRastreio = urlParams.get("rastreio") || urlParams.get("protocolo") || urlParams.get("os");
+      if (paramRastreio) {
+        setProtocoloBusca(paramRastreio.toUpperCase());
+        setTimeout(() => {
+          const el = document.getElementById("rastreamento");
+          if (el) el.scrollIntoView({ behavior: "smooth" });
+        }, 350);
+      } else if (hash === "#rastreamento") {
+        setTimeout(() => {
+          const el = document.getElementById("rastreamento");
+          if (el) el.scrollIntoView({ behavior: "smooth" });
+        }, 350);
+      }
     } catch {
       // fail-safe
     }
@@ -6447,6 +6460,35 @@ export default function LojaResolvePublica({ minimalista = false }: { minimalist
                     <MessageCircle size={18} />
                     <span>Abrir Confirmação no WhatsApp</span>
                   </a>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalAgendamento(false);
+                      setProtocoloBusca(pedidoEnviado.protocolo);
+                      setTimeout(() => {
+                        const el = document.getElementById("rastreamento");
+                        if (el) el.scrollIntoView({ behavior: "smooth" });
+                      }, 200);
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                      padding: "11px 16px",
+                      borderRadius: "8px",
+                      border: "1px solid #0284c7",
+                      background: "#f0f9ff",
+                      color: "#0284c7",
+                      fontSize: "13px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <MapPin size={15} />
+                    <span>Acompanhar OS em Tempo Real</span>
+                  </button>
 
                   {osCriada && (
                     <a

@@ -646,5 +646,15 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resConfirma.acaoDeterminada).toBe("resolve_agendamento_presenca_confirmada");
     expect(resConfirma.respostaTexto).toContain("Presença confirmada");
     expect(resConfirma.posVenda?.statusSolicitacao).toBe("presenca_confirmada_cliente");
+
+    const resDeslocamento = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "211570307129588@lid",
+      mensagem: "2",
+      nomeCliente: "Rodrigo",
+    });
+    expect(resDeslocamento.acaoDeterminada).toBe("resolve_agendamento_status_deslocamento");
+    expect(resDeslocamento.respostaTexto).toContain("Status em tempo real da sua viatura");
+    expect(resDeslocamento.respostaTexto).toContain("https://casanova.kytto.com.br/loja-resolve?rastreio=");
+    expect(resDeslocamento.posVenda?.statusSolicitacao).toBe("tecnico_a_caminho");
   });
 });

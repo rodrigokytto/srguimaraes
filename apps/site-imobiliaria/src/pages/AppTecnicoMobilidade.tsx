@@ -347,6 +347,8 @@ export default function AppTecnicoMobilidade() {
         `📍 *Local:* ${os.endereco} - ${os.bairro}`,
         `🛠️ *Serviço:* ${os.categoria}`,
         "",
+        `🔍 *Acompanhe no mapa:* https://casanova.kytto.com.br/loja-resolve?rastreio=${os.numero}`,
+        "",
         "🤖 _Responda esta mensagem para falar com o Casito ou com nossa coordenação técnica._",
       ].join("\n");
       await fetch("/api/erp/resolve/whatsapp/enviar-confirmacao", {

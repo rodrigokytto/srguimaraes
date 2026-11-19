@@ -3070,6 +3070,15 @@ Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo t
         textoMinusculo.includes("confirmar presenca") ||
         textoMinusculo.includes("confirmo") ||
         textoMinusculo.includes("estou no local");
+      const pedeStatusDeslocamento =
+        textoMinusculo.trim() === "2" ||
+        textoMinusculo.includes("deslocamento") ||
+        textoMinusculo.includes("onde está") ||
+        textoMinusculo.includes("onde esta") ||
+        textoMinusculo.includes("cadê") ||
+        textoMinusculo.includes("cade") ||
+        textoMinusculo.includes("rastreio") ||
+        textoMinusculo.includes("chegando");
       const pedeReagendar =
         textoMinusculo.trim() === "3" ||
         textoMinusculo.includes("reagendar") ||
@@ -3098,6 +3107,33 @@ Ou, se preferir atendimento humano, nosso setor financeiro oficial atende pelo t
             tipo: "os_resolve",
             protocolo: ag.protocolo,
             statusSolicitacao: "presenca_confirmada_cliente",
+            valor: ag.valorTotal,
+          },
+        };
+      }
+
+      if (pedeStatusDeslocamento) {
+        const resposta =
+          `Status em tempo real da sua viatura, ${primeiroNome}! 🚗💨\n\n` +
+          `📋 *OS:* ${ag.numeroOs} | *Protocolo:* ${ag.protocolo}\n` +
+          `👨‍🔧 *Técnico Responsável:* ${ag.tecnicoNome}\n` +
+          `🚗 *Viatura:* ${ag.tecnicoVeiculo}\n` +
+          `📍 *Destino:* ${ag.endereco}\n` +
+          `⏱️ *Previsão de Chegada:* ${ag.slotHorario} (Viatura em trânsito por Tangará da Serra)\n\n` +
+          `🔍 *Acompanhe em tempo real pelo link:*\n` +
+          `https://casanova.kytto.com.br/loja-resolve?rastreio=${ag.protocolo}\n\n` +
+          `Estou à disposição para orientações de portaria ou contato direto com a equipe! 🤝`;
+        this.registrarRespostaHistorico(estado, resposta);
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+          acaoDeterminada: "resolve_agendamento_status_deslocamento",
+          delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+          audioReadAloudTexto: `Status da viatura: técnico ${ag.tecnicoNome} em deslocamento para ${ag.endereco}, previsão ${ag.slotHorario}.`,
+          modeloUtilizado: "ia_casito_resolve_agendamento_ativo",
+          posVenda: {
+            tipo: "os_resolve",
+            protocolo: ag.protocolo,
+            statusSolicitacao: "tecnico_a_caminho",
             valor: ag.valorTotal,
           },
         };

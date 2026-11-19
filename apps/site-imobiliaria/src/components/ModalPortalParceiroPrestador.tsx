@@ -466,7 +466,7 @@ export default function ModalPortalParceiroPrestador({
             protocolo: atualizada.numeroOs,
             clienteNome: atualizada.clienteNome,
             telefone: telDigits.startsWith("55") ? telDigits : `55${telDigits}`,
-            mensagem: `🛠️ *ATUALIZAÇÃO DE CHAMADO RESOLVE CASA NOVA*\n\nOlá, *${atualizada.clienteNome}*!\nO técnico parceiro *${parceiroAtivo?.nomeCompleto || atualizada.tecnicoNome || "Resolve Casa Nova"}* atualizou sua Ordem de Serviço *${atualizada.numeroOs}*:\n📌 *Status:* ${msgSucesso}\n📍 *Local:* ${atualizada.endereco} (${atualizada.bairro})`,
+            mensagem: `🛠️ *ATUALIZAÇÃO DE CHAMADO RESOLVE CASA NOVA*\n\nOlá, *${atualizada.clienteNome}*!\nO técnico parceiro *${parceiroAtivo?.nomeCompleto || atualizada.tecnicoNome || "Resolve Casa Nova"}* atualizou sua Ordem de Serviço *${atualizada.numeroOs}*:\n📌 *Status:* ${msgSucesso}\n📍 *Local:* ${atualizada.endereco} (${atualizada.bairro})\n🔍 *Acompanhe em tempo real:* https://casanova.kytto.com.br/loja-resolve?rastreio=${atualizada.numeroOs}`,
           }),
         }).catch(() => {});
       }
