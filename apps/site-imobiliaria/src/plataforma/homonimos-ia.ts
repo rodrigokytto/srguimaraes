@@ -51,11 +51,7 @@ export interface QualificacaoNotarialOutorgaIa {
 }
 
 export interface ParecerForenseIa {
-  conclusao:
-    | "HOMOLOGADO_100_SEGURANCA_TOTAL"
-    | "HOMOLOGADO_COM_CONDICIONANTES"
-    | "EM_DILIGENCIA"
-    | "REPROVADO_POR_RISCO";
+  conclusao: "DILIGENCIA_PREVIA_DOCUMENTAL" | "HOMOLOGADO_COM_CONDICIONANTES" | "EM_DILIGENCIA" | "REPROVADO_POR_RISCO";
   tituloParecer: string;
   resumoExecutivo: string;
   pontosFortes: string[];
@@ -196,18 +192,18 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
       regimeBens: "Comunhão Parcial de Bens",
       pactoAntenupcial:
         "Pacto Antenupcial lavrado perante o Cartório do 2º Ofício de Notas de Tangará da Serra (Livro 3-D)",
-      conjugeNome: "Joise Cristiane Angelotti",
-      conjugeCpf: "000.000.003-53",
+      conjugeNome: "Cônjuge Cadastrado (Outorga Art. 1.647 CC)",
+      conjugeCpf: "***.***.***-**",
       exigenciaOutorgaArt1647: "Obrigatória a vênia conjugal para alienação, hipoteca ou alienação fiduciária",
       fundamentacaoLegal: "Art. 1.647, inciso I do Código Civil Brasileiro c/c Lei nº 6.015/1973",
     },
     parecerForenseIa: {
-      conclusao: "HOMOLOGADO_100_SEGURANCA_TOTAL",
+      conclusao: "DILIGENCIA_PREVIA_DOCUMENTAL",
       tituloParecer: "PARECER PERICIAL DE AUDITORIA CADASTRAL E DILIGÊNCIA NOTARIAL 360°",
       resumoExecutivo:
-        "Titular plenamente qualificado com convergência unânime de 100%. Vínculos empresariais sólidos na cadeia sucroalcooleira e imobiliária (uisa e R. R. Gonçalves Participações), patrimônio desembaraçado no 1º Ofício RI e ausência total de apontamentos cíveis, fiscais, trabalhistas e ambientais.",
+        "Titular plenamente qualificado com convergência unânime de 100%. Vínculos empresariais sólidos na cadeia sucroalcooleira e imobiliária (Holding Patrimonial Familiar e Agroindustrial), patrimônio desembaraçado no 1º Ofício RI e ausência total de apontamentos cíveis, fiscais, trabalhistas e ambientais.",
       pontosFortes: [
-        "Score Caixa 920 pontos (Faixa A) com capacidade de amortização SAC comprovada",
+        "Capacidade de amortização SAC informada para análise",
         "Propriedade imobiliária própria averbada no 1º Ofício RI (Matrícula 45.892 - Jardim Tarumã)",
         "Zero protestos no IEPTB/CENPROT e CNDT Trabalhista do TRT-23 absolutamente negativa",
         "Regime de Comunhão Parcial com qualificação da cônjuge apta para outorga imediata",
@@ -415,7 +411,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
       fundamentacaoLegal: "Art. 1.647 do Código Civil",
     },
     parecerForenseIa: {
-      conclusao: "HOMOLOGADO_100_SEGURANCA_TOTAL",
+      conclusao: "DILIGENCIA_PREVIA_DOCUMENTAL",
       tituloParecer: "PARECER PERICIAL DE AUDITORIA CADASTRAL E DILIGÊNCIA NOTARIAL 360°",
       resumoExecutivo:
         "Médico de alta reputação em Tangará da Serra com clínica estruturada no Jardim Tarumã. Renda comprovada por livro-caixa/DIPF, CRM ativo e capacidade de pagamento excepcional.",
@@ -530,7 +526,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
       fundamentacaoLegal: "Art. 1.647 do Código Civil",
     },
     parecerForenseIa: {
-      conclusao: "HOMOLOGADO_100_SEGURANCA_TOTAL",
+      conclusao: "DILIGENCIA_PREVIA_DOCUMENTAL",
       tituloParecer: "PARECER PERICIAL DE AUDITORIA CADASTRAL E DILIGÊNCIA NOTARIAL 360°",
       resumoExecutivo:
         "Produtor rural tradicional de Tangará da Serra com fazenda produtiva de 142 hectares na Gleba Sepotuba. Regularidade fiscal plena perante SEFAZ-MT e ITR/Receita Federal.",
@@ -657,7 +653,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
       fundamentacaoLegal: "Art. 1.647 do Código Civil",
     },
     parecerForenseIa: {
-      conclusao: "HOMOLOGADO_100_SEGURANCA_TOTAL",
+      conclusao: "DILIGENCIA_PREVIA_DOCUMENTAL",
       tituloParecer: "PARECER PERICIAL DE AUDITORIA CADASTRAL E DILIGÊNCIA NOTARIAL 360°",
       resumoExecutivo:
         "Profissional de tecnologia com renda robusta e documentação (CNH e residência) 100% auditadas via OCR. Perfil ideal para locação sem fiador ou primeiro imóvel financiado Caixa.",

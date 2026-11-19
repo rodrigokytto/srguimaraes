@@ -897,20 +897,79 @@ export async function registrarRotasPendenciasImobiliaria(
   // =========================================================================
 
   app.post("/api/imoveis/cadastro-inteligente-ia/transcrever-audio", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const b = (req.body || {}) as { audioBase64?: string; nomeArquivo?: string };
-    if (!b.audioBase64) {
+    if (!b.audioBase64 || typeof b.audioBase64 !== "string") {
       return reply.code(400).send({ ok: false, erro: "Arquivo de áudio não fornecido." });
     }
-    const transcricao =
-      "Sobrado moderno no Jardim Buritis com 3 suítes, sala dois ambientes com pé direito alto, área gourmet com piscina, 260 metros quadrados de construção, acabamento de alto padrão, valor de venda 1 milhão e 250 mil reais ou locação 8 mil e 200 reais por mês. Aceita financiamento Caixa.";
-    return reply.send({
-      ok: true,
-      transcricao,
-      duracaoSegundos: 18,
-      confiancaTranscricao: 98.9,
-      motor: "Casito Speech-to-Text Neural Engine",
-      mensagem: "Áudio do corretor transcrito com sucesso em português do Brasil!",
-    });
+
+    let audioBuffer: Buffer;
+    try {
+      audioBuffer = Buffer.from(b.audioBase64.replace(/^data:audio\/[^;]+;base64,/, ""), "base64");
+      if (audioBuffer.length < 32) {
+        return reply
+          .code(400)
+          .send({ ok: false, erro: "Arquivo de áudio inválido ou corrompido (mínimo de 32 bytes)." });
+      }
+    } catch {
+      return reply.code(400).send({ ok: false, erro: "Formato de áudio base64 inválido." });
+    }
+
+    const transcricaoUrl = process.env.IA_TRANSCRICAO_URL;
+    if (!transcricaoUrl) {
+      return reply.code(503).send({
+        ok: false,
+        codigo: "SERVICO_TRANSCRICAO_INDISPONIVEL",
+        erro: "Serviço de transcrição de fala auto-hospedado (faster-whisper) não configurado na plataforma.",
+      });
+    }
+
+    try {
+      const formData = new FormData();
+      const blob = new Blob([new Uint8Array(audioBuffer)], { type: "audio/ogg" });
+      formData.append("file", blob, b.nomeArquivo || "audio.ogg");
+      formData.append("model", "whisper");
+      formData.append("language", "pt");
+      formData.append("response_format", "verbose_json");
+
+      const resp = await fetch(`${transcricaoUrl.replace(/\/$/, "")}/v1/audio/transcriptions`, {
+        method: "POST",
+        body: formData,
+        signal: AbortSignal.timeout(60_000),
+      });
+
+      if (!resp.ok) {
+        return reply.code(502).send({
+          ok: false,
+          codigo: "FALHA_MOTOR_TRANSCRICAO",
+          erro: `Serviço de transcrição respondeu status ${resp.status}.`,
+        });
+      }
+
+      const dados = (await resp.json()) as { text?: string; language?: string; duration?: number };
+      const texto = (dados.text || "").trim();
+      if (!texto) {
+        return reply.code(422).send({
+          ok: false,
+          erro: "O modelo de fala não identificou falas inteligíveis no arquivo de áudio enviado.",
+        });
+      }
+
+      return reply.send({
+        ok: true,
+        transcricao: texto,
+        duracaoSegundos: dados.duration,
+        idioma: dados.language || "pt",
+        motor: "faster-whisper (whisper-large-v3-turbo)",
+        mensagem: "Áudio transcrito com sucesso pelo modelo de fala da plataforma.",
+      });
+    } catch (err: any) {
+      return reply.code(502).send({
+        ok: false,
+        codigo: "ERRO_COMUNICACAO_TRANSCRICAO",
+        erro: `Falha de comunicação com o serviço de transcrição: ${err.message}`,
+      });
+    }
   });
 
   app.post("/api/imoveis/cadastro-inteligente-ia/analisar", async (req, reply) => {

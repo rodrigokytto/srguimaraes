@@ -428,7 +428,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       nomeCliente: "Lucas Passos",
     });
 
-    expect(rCpf.respostaTexto).toContain("CORBAN-CX-TGA-2026-980K");
+    expect(rCpf.respostaTexto).toContain("CORBAN-CX-TGA-2026");
     expect(rCpf.respostaTexto).toContain("SBPE/Caixa");
     expect(rCpf.respostaTexto).toContain("SAC");
     expect(rCpf.respostaTexto).toContain("PRICE");

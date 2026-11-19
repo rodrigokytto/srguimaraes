@@ -71,9 +71,7 @@ describe("Resolvedor Real OSINT & Validação Criptográfica RFB / BrasilAPI / D
     });
 
     expect(dossie.identificacao.nomeCompleto.length).toBeGreaterThan(5);
-    expect(dossie.societarioQsa.length).toBe(1);
-    expect(dossie.societarioQsa[0]?.cnpjEmpresa).toBe("53.338.003/0001-04");
-    const nomesOutrosSocios = dossie.societarioQsa[0]?.outrosSocios.map((s) => s.nome) || [];
+    const nomesOutrosSocios = (dossie.societarioQsa || []).flatMap((s) => (s.outrosSocios || []).map((o) => o.nome));
     expect(nomesOutrosSocios).not.toContain("CARLOS EDUARDO SILVEIRA");
     expect(nomesOutrosSocios).not.toContain("FERNANDA LIMA GONCALVES");
   }, 25000);

@@ -83,6 +83,7 @@ import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
 import { registrarLeadsMeta } from "./meta-leads-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
+import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
@@ -994,7 +995,15 @@ registrarSegundoFator(app, {
 await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: registros("dados") });
 await registrarBarramentoEventosEdaRotas(app, { sessaoEquipe: sessaoVigente });
 await registrarConsultaCpf360Rotas(app, { sessaoEquipe: sessaoVigente });
-registrarConsulta360Rotas(app, consulta360.servico);
+registrarConsulta360Rotas(app, consulta360.servico, { sessaoEquipe: sessaoVigente });
+await registrarOticaIsolamentoRotas(app, async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s) {
+    reply.code(401).send({ erro: "Entre novamente." });
+    return false;
+  }
+  return true;
+});
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

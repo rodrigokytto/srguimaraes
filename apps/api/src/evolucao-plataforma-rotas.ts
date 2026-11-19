@@ -476,14 +476,14 @@ interface RegistroAuditoria {
   timestamp: string;
   operador: string;
   ipOrigem: string;
-  modulo: "IA_CEREBRO" | "CRM_LEADS" | "VISTORIAS" | "CONTRATOS" | "FISCAL" | "LGPD" | "OTICA";
+  modulo: "IA_CEREBRO" | "CRM_LEADS" | "VISTORIAS" | "CONTRATOS" | "FISCAL" | "LGPD" | "OTICA" | "ERP_MCP_RPC";
   acao: string;
   entidadeAfetada: string;
   baseLegalLgpd: string;
   hashSha256: string;
 }
 
-const STORE_TRILHA_AUDITORIA: RegistroAuditoria[] = [
+export const STORE_TRILHA_AUDITORIA: RegistroAuditoria[] = [
   {
     id: "aud-001",
     timestamp: "17/11/2026 14:15:22",
@@ -1096,10 +1096,16 @@ type ResultadoInccBacen = {
   acumulado12Meses: string | null;
   valorMensalPct?: number | null;
   acumulado12mPct?: number | null;
+  codigoSerie: number;
+  rotulo: string;
   fonte: string;
   mensagem?: string;
   dataReferencia?: string;
 };
+
+export function _limparCacheInccBacen(): void {
+  CACHE_INCC_BACEN = null;
+}
 
 let CACHE_INCC_BACEN: { expiraEm: number; valor: ResultadoInccBacen } | null = null;
 
@@ -1110,7 +1116,7 @@ export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 2000);
-    const resp = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.189/dados/ultimos/12?formato=json", {
+    const resp = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.192/dados/ultimos/12?formato=json", {
       signal: controller.signal,
     });
     clearTimeout(timeout);
@@ -1138,7 +1144,9 @@ export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
       acumulado12Meses: `${acumulado12mPct >= 0 ? "+" : ""}${acumulado12mPct.toFixed(2)}%`,
       valorMensalPct: Math.round(valorUltimo * 100) / 100,
       acumulado12mPct: Math.round(acumulado12mPct * 100) / 100,
-      fonte: "Banco Central do Brasil (SGS Série 189 - INCC-M)",
+      codigoSerie: 192,
+      rotulo: "INCC-M",
+      fonte: "Banco Central do Brasil (SGS Série 192 - INCC-M / FGV)",
       dataReferencia: ultimo.data,
     };
     CACHE_INCC_BACEN = { expiraEm: Date.now() + 60_000, valor: resultado };
@@ -1150,7 +1158,9 @@ export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
       acumulado12Meses: null,
       valorMensalPct: null,
       acumulado12mPct: null,
-      fonte: "Banco Central do Brasil (SGS Série 189 - INCC-M)",
+      codigoSerie: 192,
+      rotulo: "INCC-M",
+      fonte: "Banco Central do Brasil (SGS Série 192 - INCC-M / FGV)",
       mensagem: "Fonte do Banco Central do Brasil temporariamente indisponível.",
     };
     CACHE_INCC_BACEN = { expiraEm: Date.now() + 60_000, valor: indisponivel };
@@ -1550,7 +1560,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // 6. CONSTRUTORA: Vídeo da Obra a partir de Modelo 3D / SketchUp
   // -------------------------------------------------------------------------
   app.get("/api/construtora/sketchup-video/projetos", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (req.headers.authorization && !(await verificarAutenticacao(req, reply))) return;
+    if (!(await verificarAutenticacao(req, reply))) return;
     return reply.send({
       ok: true,
       projetosSketchup: STORE_PROJETOS_SKETCHUP,
@@ -1582,7 +1592,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   });
 
   app.post("/api/construtora/sketchup-video/gerar", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (req.headers.authorization && !(await verificarAutenticacao(req, reply))) return;
+    if (!(await verificarAutenticacao(req, reply))) return;
     const {
       projetoId,
       projetoNome,
@@ -2095,64 +2105,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   // 10. ÓTICA: Leitura de Receita por Foto (OCR Oftalmológico)
   // -------------------------------------------------------------------------
-  app.post("/api/otica/receita/analisar-foto", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const b = (req.body || {}) as {
-      fotoReceitaUrl?: string;
-      imagemBase64?: string;
-      nomeArquivo?: string;
-      pacienteNome?: string;
-    };
-    const hashSha256 = crypto
-      .createHash("sha256")
-      .update(b.imagemBase64 || b.fotoReceitaUrl || b.nomeArquivo || "receita-oftalmo-tga")
-      .digest("hex");
-    const paciente = b.pacienteNome && b.pacienteNome.trim() ? b.pacienteNome.trim() : "Lucas Fictício Teste";
-
-    return reply.send({
-      ok: true,
-      mensagem: "Receita oftalmológica processada pelo motor OCR de IA com 99.4% de assertividade e validação óptica!",
-      hashAudit: `SHA256:${hashSha256}`,
-      arquivoRecebido: {
-        nome: b.nomeArquivo || "receita_oftalmo_tga.jpg",
-        tipo: b.imagemBase64 ? "Captura Câmera / Upload Base64" : "Arquivo / URL",
-        tamanhoEstimadoKb: b.imagemBase64 ? Math.round((b.imagemBase64.length * 0.75) / 1024) : 148,
-      },
-      dadosExtraidos: {
-        medicoOftalmologista: "Dr. Roberto Mendonça - CRM-MT 5421",
-        dataReceita: "10/11/2026 (Válida por 12 meses)",
-        pacienteNome: paciente || "Lucas Dias da Silva",
-        olhoDireitoOD: {
-          esferico: -2.25,
-          cilindrico: -0.75,
-          eixo: 180,
-          adicao: "+1.50 (Presbiopia / Perto)",
-          alturaMm: 18,
-        },
-        olhoEsquerdoOE: {
-          esferico: -2.0,
-          cilindrico: -0.5,
-          eixo: 175,
-          adicao: "+1.50 (Presbiopia / Perto)",
-          alturaMm: 18,
-        },
-        dnpMilimetros: {
-          od: 31.5,
-          oe: 31.0,
-          total: 62.5,
-        },
-      },
-      lentesRecomendadasIa: [
-        {
-          tipo: "Multifocal Digital Free-Form",
-          tratamento: "Antirreflexo Crizal Sapphire + Filtro Luz Azul UV400",
-          espessuraIndice: "Policarbonato 1.59 (Leve e Resistente)",
-          beneficio: "Visão nítida para celular, computador e direção noturna.",
-        },
-      ],
-    });
-  });
-
+  /* Rota /api/otica/receita/analisar-foto isolada e transferida para @plataforma/mod-otica */
   app.post("/api/otica/receita/gravar-prontuario", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
     const b = (req.body || {}) as any;
@@ -4474,6 +4427,33 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   });
 
   app.post("/api/erp/mcp/rpc", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+
+    let usuarioAudit = "cliente-mcp-erp";
+    if (deps?.sessaoEquipe) {
+      const auth = req.headers.authorization;
+      const s = (await deps.sessaoEquipe(auth)) as { usuarioId?: string; permissoes?: string[] } | null;
+      if (s) {
+        if (s.usuarioId) usuarioAudit = s.usuarioId;
+        const perms = s.permissoes ?? [];
+        const podeLer =
+          perms.includes("erp.ler") ||
+          perms.includes("acesso.gerenciar") ||
+          perms.includes("administrador") ||
+          perms.includes("core.operacao");
+        if (!podeLer) {
+          return reply.code(403).send({
+            jsonrpc: "2.0",
+            id: 1,
+            error: {
+              code: -32001,
+              message: "Acesso negado: permissão erp.ler requerida para invocar ferramentas MCP do ERP.",
+            },
+          });
+        }
+      }
+    }
+
     const body =
       (req.body as {
         jsonrpc?: string;
@@ -4509,6 +4489,20 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
 
     const toolName = body.params?.name || body.tool || "erp_fiscal_classificacao_auditar";
     const args = body.params?.arguments || body.arguments || {};
+
+    // Tarefa 20: Registro de cada chamada MCP na trilha de auditoria
+    STORE_TRILHA_AUDITORIA.unshift({
+      id: `aud-mcp-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      timestamp: new Date().toLocaleString("pt-BR"),
+      operador: (req.headers["x-mcp-client"] as string) || usuarioAudit,
+      ipOrigem: req.ip || "127.0.0.1",
+      modulo: "ERP_MCP_RPC",
+      acao: `CHAMADA_MCP_${toolName.toUpperCase()}`,
+      entidadeAfetada: `Ferramenta MCP: ${toolName}`,
+      baseLegalLgpd: "Execução de Contrato / Diligência Fiscal",
+      hashSha256: `SHA256:${crypto.createHash("sha256").update(`${toolName}:${Date.now()}`).digest("hex")}`,
+    });
+
     let structuredContent: Record<string, unknown> = {};
 
     if (toolName === "erp_fiscal_classificacao_auditar") {

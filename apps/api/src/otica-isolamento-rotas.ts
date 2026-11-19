@@ -18,14 +18,4 @@ export async function registrarOticaIsolamentoRotas(
         "Leitura automática de receita oftalmológica desabilitada nesta rota (501): dados de saúde são restritos ao módulo @plataforma/mod-otica (otica.receitas.ler) com validação humana de técnico óptico responsável.",
     });
   });
-
-  app.get("/api/otica/estoque/especialista-ia", async (req, reply) => {
-    if (!(await exigirSessao(req, reply))) return;
-    return reply.code(501).send({
-      ok: false,
-      codigo: "ESTOQUE_OTICA_NAO_MIGRADO",
-      mensagem: "Aguardando migração do estoque real das 4 lojas da ótica para cálculo de curva ABC e giro.",
-      analiseGiroEstoque: null,
-    });
-  });
 }

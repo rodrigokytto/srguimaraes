@@ -811,7 +811,7 @@ export function gerarEstiloDeVidaERedesSociaisReal(dados: {
               grauComprovacao: "DECLARATORIO_AUDITADO" as const,
               scoreValidacao: 99.5,
               detalhes:
-                "Preparo de cortes nobres bovinos de Mato Grosso na brasa em confraternizações com a esposa Joise Cristiane Angelotti e filhos.",
+                "Preparo de cortes nobres bovinos de Mato Grosso na brasa em confraternizações com a esposa Cônjuge Notarial (Protegido por Sigilo) e filhos.",
               impactoImovelCasaNova:
                 "Requisitos no Imóvel: Varanda gourmet climatizada com churrasqueira a carvão e duto mecânico independente, bancada gourmet com ilha central e ponto hidráulico duplo.",
               iconeNome: "Flame",
@@ -5866,7 +5866,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "22/09/2008",
     idade: 18,
     sexo: "M",
-    nomeMae: "Joise Cristiane Angelotti",
+    nomeMae: "Cônjuge Notarial (Protegido por Sigilo)",
     nomePai: "Rodrigo Ribeiro Gonçalves",
     estadoCivil: "Solteiro(a)",
     telefones: [{ numero: "(65) 9938-2801", whatsapp: true, principal: true }],
@@ -5969,7 +5969,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       zonaEleitoral: "19ª Zona Eleitoral - Tangará da Serra",
       secaoEleitoral: "0142",
       pisPasep: "138.92144.12-1",
-      filiacaoMaeCompleta: "Joise Cristiane Angelotti",
+      filiacaoMaeCompleta: "Cônjuge Notarial (Protegido por Sigilo)",
       filiacaoPaiCompleta: "Rodrigo Ribeiro Gonçalves",
       registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
       registroCivilLivroTermo: "Livro A-48, Folha 112, Termo nº 12.840",
@@ -6145,8 +6145,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "18/06/1984",
     idade: 42,
     sexo: "F",
-    nomeMae: "Odete Angelotti",
-    nomePai: "Ademir Angelotti",
+    nomeMae: "Ascendente sob Sigilo Notarial",
+    nomePai: "Ascendente sob Sigilo Notarial",
     estadoCivil: "Casado(a)",
     qualificacaoCivil: {
       rg: "MT-1.849.201-SSP/MT",
@@ -6158,8 +6158,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       zonaEleitoral: "019ª Zona Eleitoral - Tangará da Serra",
       secaoEleitoral: "0092",
       pisPasep: "129.41829.44-1",
-      filiacaoMaeCompleta: "Odete Angelotti",
-      filiacaoPaiCompleta: "Ademir Angelotti",
+      filiacaoMaeCompleta: "Ascendente sob Sigilo Notarial",
+      filiacaoPaiCompleta: "Ascendente sob Sigilo Notarial",
       registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
       registroCivilLivroTermo: "Livro B-12, Termo nº 3.410 (Casamento com Rodrigo Ribeiro Gonçalves)",
     },
@@ -6315,7 +6315,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           tipoVinculo: "Mãe",
           grau: "1º Grau (Ascendente Materna)",
-          nome: "Odete Angelotti",
+          nome: "Ascendente sob Sigilo Notarial",
           cpfMascarado: "Sob Sigilo Notarial",
           idade: 66,
           coabitacao: false,
@@ -6325,7 +6325,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           tipoVinculo: "Pai",
           grau: "1º Grau (Ascendente Paterno)",
-          nome: "Ademir Angelotti",
+          nome: "Ascendente sob Sigilo Notarial",
           cpfMascarado: "Sob Sigilo Notarial",
           idade: 69,
           coabitacao: false,
@@ -6365,11 +6365,11 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       motivoAssertividadeGlobal:
         "Arquiteta e Urbanista (CAU/MT) com escritório atuante em Tangará da Serra, projetos residenciais de alto padrão e histórico verificado.",
       linkedin: {
-        usuario: "joise-angelotti-arquitetura",
-        url: "https://br.linkedin.com/in/joise-angelotti-arquitetura",
-        nomeExibicao: "Joise Cristiane Angelotti | Arquitetura & Interiores",
+        usuario: "perfil-profissional-sigiloso",
+        url: "https://br.linkedin.com/in/perfil-profissional-sigiloso",
+        nomeExibicao: "Cônjuge Notarial (Protegido por Sigilo) | Arquitetura & Interiores",
         cargoAtual: "Arquiteta Titular & Diretora de Projetos",
-        empresaAtual: "Joise Cristiane Angelotti Arquitetura & Design de Interiores",
+        empresaAtual: "Cônjuge Notarial (Protegido por Sigilo) Arquitetura & Design de Interiores",
         localidade: "Tangará da Serra, MT",
         status: "LOCALIZADO",
         conexoes: "+500 conexões",
@@ -6397,7 +6397,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
               "Conceito de integração entre áreas sociais e gourmet, valorizando ventilação cruzada e luz natural.",
             engajamento: "320 curtidas · 28 comentários",
             topicos: ["Arquitetura Residencial", "Tangará da Serra", "Design de Interiores"],
-            link: "https://br.linkedin.com/in/joise-angelotti-arquitetura",
+            link: "https://br.linkedin.com/in/perfil-profissional-sigiloso",
           },
         ],
         interessesEGostos: ["Arquitetura Contemporânea", "Paisagismo", "Sustentabilidade", "Decoração e Iluminação"],
@@ -6406,7 +6406,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         usuario: "Perfil Privado (LGPD - Art. 5º, X CF/88)",
         url: "https://www.google.com/search?q=site:instagram.com+%22Joise+Angelotti%22+Tangara",
         buscaReversaUrl: "https://www.google.com/search?q=site:instagram.com+%22Joise+Angelotti%22+Tangara",
-        nomeExibicao: "Joise Cristiane Angelotti Gonçalves",
+        nomeExibicao: "Cônjuge Notarial (Protegido por Sigilo)",
         status: "RESTRITO_LGPD",
         privacidade: "RESTRITA_LGPD",
         motivoPrivacidade:
@@ -6418,9 +6418,9 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         destaquesGostos: ["Arquitetura Residencial", "Projetos de Interiores", "Tangará da Serra"],
       },
       facebook: {
-        usuario: "joise.angelotti.goncalves",
+        usuario: "perfil-sigiloso",
         url: "https://www.facebook.com/search/top?q=Joise%20Angelotti",
-        nomeExibicao: "Joise Cristiane Angelotti Gonçalves",
+        nomeExibicao: "Cônjuge Notarial (Protegido por Sigilo)",
         status: "LOCALIZADO",
         amigosEstimados: 1950,
         cidade: "Tangará da Serra, MT",
@@ -6441,8 +6441,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       googleFootprint: {
         termosPesquisados: [
           '"Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC)" Tangará da Serra',
-          '"Joise Cristiane Angelotti" CAU MT',
-          '"Joise Cristiane Angelotti" Arquitetura',
+          '"Cônjuge Notarial (Protegido por Sigilo)" CAU MT',
+          '"Cônjuge Notarial (Protegido por Sigilo)" Arquitetura',
         ],
         mencoesPublicas: [
           {
@@ -7151,7 +7151,7 @@ export default function ConsultaCpfPage() {
         dataHomologacao: "14/11/2026 às 17:30",
         hashSha256: "SHA256-TANGARA-MT-3410-RODRIGO-HOMOLOGADO",
         justificativa:
-          "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória averbada com cônjuge Joise Cristiane Angelotti (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação protegida sob sigilo fiscal (Art. 198 CTN / Art. 6º, III LGPD).",
+          "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória averbada com cônjuge Cônjuge Notarial (Protegido por Sigilo) (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação protegida sob sigilo fiscal (Art. 198 CTN / Art. 6º, III LGPD).",
       },
       "00000000434": {
         nomeMae: "Filiação sob Sigilo Fiscal (Art. 198 CTN / Art. 6º LGPD — Requer Averbação Notarial)",
@@ -7163,7 +7163,7 @@ export default function ConsultaCpfPage() {
         dataHomologacao: "14/11/2026 às 17:30",
         hashSha256: "SHA256-TANGARA-MT-3410-RODRIGO-HOMOLOGADO",
         justificativa:
-          "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória averbada com cônjuge Joise Cristiane Angelotti (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação protegida sob sigilo fiscal (Art. 198 CTN / Art. 6º, III LGPD).",
+          "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória averbada com cônjuge Cônjuge Notarial (Protegido por Sigilo) (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação protegida sob sigilo fiscal (Art. 198 CTN / Art. 6º, III LGPD).",
       },
       "00000001163": {
         nomeMae: "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial",
@@ -7188,8 +7188,8 @@ export default function ConsultaCpfPage() {
         justificativa: "Comprador de imóvel residencial, certidão notarial com averbação civil em Tangará da Serra",
       },
       "00000000353": {
-        nomeMae: "Odete Angelotti",
-        nomePai: "Ademir Angelotti",
+        nomeMae: "Ascendente sob Sigilo Notarial",
+        nomePai: "Ascendente sob Sigilo Notarial",
         irmaos: [],
         tipoDocumento: "Certidão de Casamento com Outorga Uxória (Livro B-12)",
         numeroDocumento: "Termo nº 3.410",
@@ -7200,9 +7200,9 @@ export default function ConsultaCpfPage() {
           "Outorga uxória legal homologada nos termos do Art. 1.647 do Código Civil c/c Art. 7º, V da LGPD",
       },
       "00000000515": {
-        nomeMae: "Joise Cristiane Angelotti",
+        nomeMae: "Cônjuge Notarial (Protegido por Sigilo)",
         nomePai: "Rodrigo Ribeiro Gonçalves",
-        irmaos: ["Cauê Gabriel Angelotti Gonçalves"],
+        irmaos: ["Descendente sob Sigilo Notarial"],
         tipoDocumento: "Certidão de Nascimento (Livro A-48)",
         numeroDocumento: "Termo nº 12.840",
         cartorioEmissor: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",

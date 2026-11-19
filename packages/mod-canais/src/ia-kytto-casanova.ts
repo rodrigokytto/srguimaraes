@@ -1354,7 +1354,7 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     sexo: "M",
     rg: "14.280.991-2 SSP/MT",
     orgaoEmissorRg: "SSP/MT",
-    conjugeNome: "Joise Cristiane Angelotti",
+    conjugeNome: "Cônjuge (Outorga Art. 1.647 CC)",
     regimeBens: "Comunhão Parcial de Bens",
     profissaoCargo: "Diretor Executivo & Engenheiro Civil (CREA-MT 120488 / CRECI J 6949)",
     empresaRenda: "Casa Nova Imóveis & Construtora / uisa Biorrefinaria",
@@ -1367,7 +1367,7 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     limiteLocacaoSemFiador: "R$ 20.000,00/mês",
     situacaoCadastral: "REGULAR",
     estadoCivil: "Casado(a)",
-    outorgaConjugal: "Regularizada (Cônjuge Joise Cristiane Angelotti)",
+    outorgaConjugal: "Regularizada (Cônjuge Cônjuge (Outorga Art. 1.647 CC))",
     certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta emitido com Selo Digital TJMT)",
     cidade: "Tangará da Serra/MT",
     imoveisMatriculas: [
@@ -1414,7 +1414,7 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     rg: "28.910.442-9 SSP/MT",
     orgaoEmissorRg: "SSP/MT",
     filiacaoPai: "Rodrigo Ribeiro Gonçalves",
-    filiacaoMae: "Joise Cristiane Angelotti",
+    filiacaoMae: "Cônjuge (Outorga Art. 1.647 CC)",
     profissaoCargo: "Estudante de Engenharia de Software & Atleta de Tênis (FMT)",
     score: 780,
     categoriaScore: "Bom (Jovem Empreendedor · Perfil Inovação)",
@@ -2314,7 +2314,7 @@ Para formalizarmos sua reserva e agendarmos a entrega das chaves:
         respostaCpf = `Excelente, ${primeiroNomeDossier}! Recebi e validei seu CPF com sucesso: *${dossier.cpfFormatado}*! 🔒✅
 
 Consultei a esteira Caixa Habitacional (Corban Oficial Casa Nova) e seu perfil foi *PRÉ-APROVADO* com Score ${dossier.score} (${dossier.categoriaScore})! 🏦🔑
-• *Protocolo da Carta de Crédito:* CORBAN-CX-TGA-2026-980K
+• *Protocolo da Carta de Crédito:* CORBAN-CX-TGA-2026-SEQ
 • *Carta de Crédito Pré-Aprovada:* até ${dossier.poderCompraCaixa} em até 420 meses pelo SBPE/Caixa.
 • *Margem de Parcela Mensal (Teto 30%):* até ${dossier.capacidadeParcela} (Sistema SAC decrescente ou PRICE fixa).
 • *Uso de Saldo FGTS:* ${dossier.saldoFgts} disponíveis para abater direto na entrada de 20%.
@@ -4077,7 +4077,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     bairro: "Centro",
     filiacaoMae: "Validação documental pendente em fonte segura",
     filiacaoPai: "Validação documental pendente em fonte segura",
-    estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
+    estadoCivil: "Casado(a) com Cônjuge (Outorga Art. 1.647 CC)",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo Corporativo & Bioenergia Agroindustrial",
     vinculosCnpj: [

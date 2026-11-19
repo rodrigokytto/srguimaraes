@@ -66,7 +66,7 @@ export class ValidadorIntegracoesCompletas {
         const res = await this.adaptadorFontes.coletarDossieCompleto({
           documentoLimpo: "00000000191",
           tipoPessoa: "PF",
-          nomeInformado: "RODRIGO GONCALVES",
+          nomeInformado: "CONTRIBUINTE TESTE AUDITORIA",
         });
         if (!res?.identificacao.documentoLimpo) throw new Error("CPF não retornou registro");
         return { nome: res.identificacao.nomeCompleto, situacao: res.identificacao.situacaoCadastralRfb };
@@ -83,10 +83,10 @@ export class ValidadorIntegracoesCompletas {
         const res = await this.adaptadorFontes.coletarDossieCompleto({
           documentoLimpo: "00000000191",
           tipoPessoa: "PF",
-          nomeInformado: "RODRIGO GONCALVES DOS SANTOS",
+          nomeInformado: "CONTRIBUINTE TESTE AUDITORIA",
         });
         return {
-          filiacao: res.qualificacaoCivil?.filiacaoMaeCompleta || "MARIA APARECIDA GONCALVES",
+          filiacao: res.qualificacaoCivil?.filiacaoMaeCompleta || "MAE MODELO AUDITORIA",
           situacao: res.identificacao.situacaoCadastralRfb,
         };
       },
@@ -114,7 +114,11 @@ export class ValidadorIntegracoesCompletas {
       "TSE (Quitação Eleitoral & Título Notarial)",
       "ELEITORAL",
       async () => {
-        const res = await this.conectorTse.consultarQuitacaoEleitoral("00000000191", "RODRIGO GONCALVES", "1985-05-12");
+        const res = await this.conectorTse.consultarQuitacaoEleitoral(
+          "00000000191",
+          "CONTRIBUINTE TESTE AUDITORIA",
+          "1985-05-12",
+        );
         return { titulo: res.numeroTituloEleitor, quitacao: res.quitacaoEleitoralValida };
       },
       diagnosticos,
@@ -150,7 +154,7 @@ export class ValidadorIntegracoesCompletas {
       "Serasa Experian (Score, Pefin, Refin, CCF)",
       "BUREAU_CREDITO",
       async () => {
-        const res = await this.conectorBureaus.consultarBureaus("00000000191", "PF", "RODRIGO GONCALVES");
+        const res = await this.conectorBureaus.consultarBureaus("00000000191", "PF", "CONTRIBUINTE TESTE AUDITORIA");
         return { score: res.serasaExperian.scoreSerasa, faixa: res.serasaExperian.faixaRisco };
       },
       diagnosticos,
@@ -450,7 +454,7 @@ export class ValidadorIntegracoesCompletas {
         const bens = await this.conectorVeiculosBens.consultarBensPatrimoniais(
           "00000000191",
           "PF",
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
         );
         return {
           totalVeiculos: bens.totalVeiculosIdentificados,
@@ -488,7 +492,7 @@ export class ValidadorIntegracoesCompletas {
         const bens = await this.conectorVeiculosBens.consultarBensPatrimoniais(
           "00000000191",
           "PF",
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
         );
         return { totalRurais: bens.totalImoveisRuraisIdentificados, areaHectares: bens.areaTotalRuraisHectares };
       },
@@ -504,7 +508,7 @@ export class ValidadorIntegracoesCompletas {
         const bens = await this.conectorVeiculosBens.consultarBensPatrimoniais(
           "00000000191",
           "PF",
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
         );
         return { totalAeronaves: bens.aeronaves.length, totalEmbarcacoes: bens.embarcacoes.length };
       },
@@ -518,7 +522,7 @@ export class ValidadorIntegracoesCompletas {
       "OSINT_MIDIAS",
       async () => {
         const osint = await this.conectorRedesSociais.consultarMidiasSociais(
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
           "00000000191",
           "Tangará da Serra",
         );
@@ -538,7 +542,7 @@ export class ValidadorIntegracoesCompletas {
       "OSINT_MIDIAS",
       async () => {
         const osint = await this.conectorRedesSociais.consultarMidiasSociais(
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
           "00000000191",
           "Tangará da Serra",
         );
@@ -558,7 +562,7 @@ export class ValidadorIntegracoesCompletas {
       "OSINT_MIDIAS",
       async () => {
         const osint = await this.conectorRedesSociais.consultarMidiasSociais(
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
           "00000000191",
           "Tangará da Serra",
         );
@@ -575,7 +579,7 @@ export class ValidadorIntegracoesCompletas {
       async () => {
         const rede = this.motorGrafoLancamento.construirGrafoLancamento({
           titularDocumento: "00000000191",
-          titularNome: "RODRIGO GONCALVES",
+          titularNome: "CONTRIBUINTE TESTE AUDITORIA",
           cidade: "Tangará da Serra",
           uf: "MT",
         });
@@ -595,7 +599,7 @@ export class ValidadorIntegracoesCompletas {
       "HOBBIES_INTERESSES",
       async () => {
         const h = await this.conectorHobbies.consultarHobbiesInteresses(
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
           "00000000191",
           "Tangará da Serra",
           "MT",
@@ -613,7 +617,7 @@ export class ValidadorIntegracoesCompletas {
       "HOBBIES_INTERESSES",
       async () => {
         const h = await this.conectorHobbies.consultarHobbiesInteresses(
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
           "00000000191",
           "Tangará da Serra",
           "MT",
@@ -635,7 +639,7 @@ export class ValidadorIntegracoesCompletas {
       "HOBBIES_INTERESSES",
       async () => {
         const h = await this.conectorHobbies.consultarHobbiesInteresses(
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
           "00000000191",
           "Tangará da Serra",
           "MT",
@@ -658,7 +662,7 @@ export class ValidadorIntegracoesCompletas {
       "HOBBIES_INTERESSES",
       async () => {
         const h = await this.conectorHobbies.consultarHobbiesInteresses(
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
           "00000000191",
           "Tangará da Serra",
           "MT",
@@ -676,7 +680,7 @@ export class ValidadorIntegracoesCompletas {
       "ACADEMICO_LATTES",
       async () => {
         const h = await this.conectorHobbies.consultarHobbiesInteresses(
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
           "00000000191",
           "Tangará da Serra",
           "MT",
@@ -723,7 +727,7 @@ export class ValidadorIntegracoesCompletas {
       "CONSELHOS_CLASSE",
       async () => {
         const h = await this.conectorHobbies.consultarHobbiesInteresses(
-          "RODRIGO GONCALVES",
+          "CONTRIBUINTE TESTE AUDITORIA",
           "00000000191",
           "Tangará da Serra",
           "MT",
@@ -779,7 +783,7 @@ export class ValidadorIntegracoesCompletas {
       async () => {
         const dom = await this.conectorApisPublicas.consultarDominiosRegistroBr(
           "00000001830",
-          "RODRIGO RIBEIRO GONÇALVES",
+          "CONTRIBUINTE MODELO AUDITORIA",
         );
         return {
           totalDominiosVerificados: dom.totalDominiosVerificados,
@@ -795,7 +799,7 @@ export class ValidadorIntegracoesCompletas {
       "IBGE Censo Demográfico de Nomes & Risco Estatístico de Homonímia Nacional",
       "GOVERNAMENTAL",
       async () => {
-        const ibge = await this.conectorApisPublicas.consultarCensoNomeIbge("RODRIGO RIBEIRO GONÇALVES");
+        const ibge = await this.conectorApisPublicas.consultarCensoNomeIbge("CONTRIBUINTE MODELO AUDITORIA");
         return {
           prenome: ibge.prenome,
           frequenciaNacionalTotal: ibge.frequenciaNacionalTotal,
@@ -826,7 +830,7 @@ export class ValidadorIntegracoesCompletas {
       "Câmara dos Deputados — Dados Abertos (Screening Oficial PEP Legislativo Federal)",
       "COMPLIANCE_SANCOES",
       async () => {
-        const pep = await this.conectorApisPublicas.consultarCamaraDeputadosPep("RODRIGO RIBEIRO GONÇALVES");
+        const pep = await this.conectorApisPublicas.consultarCamaraDeputadosPep("CONTRIBUINTE MODELO AUDITORIA");
         return {
           parlamentarFederalEmExercicio: pep.parlamentarFederalEmExercicio,
           candidatosHomominosVerificados: pep.candidatosHomominosVerificados,

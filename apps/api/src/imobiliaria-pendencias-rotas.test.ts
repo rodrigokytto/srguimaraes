@@ -614,17 +614,72 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
 
   it("deve transcrever áudio do corretor e calcular similaridade cosseno real com vetores densos de 128 dimensões", async () => {
     const app = Fastify();
-    await registrarRotasPendenciasImobiliaria(app);
+    const sessaoAtiva = true;
+    await registrarRotasPendenciasImobiliaria(app, {
+      sessaoEquipe: async (token) =>
+        sessaoAtiva && token ? { usuarioId: "u-1", tenantId: "tenant-1", permissoes: ["*"] } : null,
+    });
     await app.ready();
 
-    // 1. Transcrição de áudio
-    const resAudio = await app.inject({
+    // 1. Transcrição de áudio sem autenticação -> 401
+    const resSemAuth = await app.inject({
       method: "POST",
       url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
       payload: { audioBase64: "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=" },
     });
+    expect(resSemAuth.statusCode).toBe(401);
+
+    // 2. Transcrição com áudio corrompido (< 32 bytes) -> 400
+    const resCurto = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
+      headers: { authorization: "Bearer token-ok" },
+      payload: { audioBase64: Buffer.from("1234").toString("base64") },
+    });
+    expect(resCurto.statusCode).toBe(400);
+
+    // 3. Transcrição sem modelo de fala configurado -> 503
+    delete process.env.IA_TRANSCRICAO_URL;
+    const dummyAudioBase64 = Buffer.alloc(64, 1).toString("base64");
+    const resSemModelo = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
+      headers: { authorization: "Bearer token-ok" },
+      payload: { audioBase64: dummyAudioBase64 },
+    });
+    expect(resSemModelo.statusCode).toBe(503);
+    expect(JSON.parse(resSemModelo.body).codigo).toBe("SERVICO_TRANSCRICAO_INDISPONIVEL");
+
+    // 4. Transcrição com modelo simulado -> devolve texto real retornado pelo modelo
+    const globalFetchOriginal = globalThis.fetch;
+    process.env.IA_TRANSCRICAO_URL = "http://ia-transcricao-teste:8000";
+    globalThis.fetch = (async (url: any) => {
+      if (String(url).includes("/v1/audio/transcriptions")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            text: "Sobrado moderno no Jardim Buritis com 3 suítes",
+            language: "pt",
+            duration: 12.5,
+          }),
+        } as any;
+      }
+      return { ok: false, status: 404 } as any;
+    }) as any;
+
+    const resAudio = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
+      headers: { authorization: "Bearer token-ok" },
+      payload: { audioBase64: dummyAudioBase64 },
+    });
+    globalThis.fetch = globalFetchOriginal;
+    delete process.env.IA_TRANSCRICAO_URL;
     expect(resAudio.statusCode).toBe(200);
-    expect(JSON.parse(resAudio.body).transcricao).toContain("Jardim Buritis");
+    const bAudio = JSON.parse(resAudio.body);
+    expect(bAudio.transcricao).toBe("Sobrado moderno no Jardim Buritis com 3 suítes");
+    expect(bAudio.duracaoSegundos).toBe(12.5);
 
     // 2. Embeddings vetoriais densos
     const resEmb = await app.inject({

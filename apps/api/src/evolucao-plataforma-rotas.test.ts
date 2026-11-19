@@ -1,7 +1,13 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import fastify from "fastify";
 import { describe, expect, it } from "vitest";
-import { registrarEvolucaoPlataformaRotas } from "./evolucao-plataforma-rotas.ts";
+import {
+  _limparCacheInccBacen,
+  obterDadosInccBacen,
+  registrarEvolucaoPlataformaRotas,
+  STORE_TRILHA_AUDITORIA,
+} from "./evolucao-plataforma-rotas.ts";
+import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 
 describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
   it("deve gerenciar Governança de IA com Modelos Abertos no GCP e custo zero por token", async () => {
@@ -323,20 +329,21 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.alçadaAprovacao).toBe("Diretoria Executiva");
   });
 
-  it("deve ler receita oftalmológica pela foto com OCR e sugerir lentes", async () => {
+  it("Tarefa 18: rota de analisar-foto isolada deve responder 501 sem modelo e proteger dados de saúde", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
+    await registrarOticaIsolamentoRotas(app, async () => true);
 
     const res = await app.inject({
       method: "POST",
       url: "/api/otica/receita/analisar-foto",
       payload: { fotoReceitaUrl: "/storage/receitas/receita_lucas_tga.jpg" },
     });
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(501);
     const data = JSON.parse(res.payload);
-    expect(data.dadosExtraidos.olhoDireitoOD.esferico).toBe(-2.25);
-    expect(data.dadosExtraidos.dnpMilimetros.total).toBe(62.5);
-    expect(data.lentesRecomendadasIa.length).toBeGreaterThanOrEqual(1);
+    expect(data.ok).toBe(false);
+    expect(data.codigo).toBe("OCR_OFTALMOLOGICO_NAO_IMPLEMENTADO");
+    expect(data.mensagem).toContain("mod-otica");
   });
 
   it("deve consultar o Especialista de Estoque IA da Ótica", async () => {
@@ -880,7 +887,8 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
 
-    // 1. Analisar foto com base64 e nome do paciente
+    // 1. Analisar foto com base64 e nome do paciente (rota isolada 501)
+    await registrarOticaIsolamentoRotas(app, async () => true);
     const resFoto = await app.inject({
       method: "POST",
       url: "/api/otica/receita/analisar-foto",
@@ -890,12 +898,8 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
         pacienteNome: "Mariana Souza Santos",
       },
     });
-    expect(resFoto.statusCode).toBe(200);
-    const bodyFoto = resFoto.json();
-    expect(bodyFoto.ok).toBe(true);
-    expect(bodyFoto.dadosExtraidos.pacienteNome).toBe("Mariana Souza Santos");
-    expect(bodyFoto.dadosExtraidos.olhoDireitoOD.esferico).toBe(-2.25);
-    expect(bodyFoto.hashAudit).toContain("SHA256:");
+    expect(resFoto.statusCode).toBe(501);
+    expect(resFoto.json().codigo).toBe("OCR_OFTALMOLOGICO_NAO_IMPLEMENTADO");
 
     // 2. Gravar Prontuário
     const resPront = await app.inject({
@@ -904,8 +908,8 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       payload: {
         pacienteNome: "Mariana Souza Santos",
         medicoOftalmologista: "Dr. Roberto Mendonça - CRM-MT 5421",
-        od: bodyFoto.dadosExtraidos.olhoDireitoOD,
-        oe: bodyFoto.dadosExtraidos.olhoEsquerdoOE,
+        od: { esferico: -2.25, cilindrico: -0.75, eixo: 180 },
+        oe: { esferico: -2.0, cilindrico: -0.5, eixo: 175 },
         dnpTotal: 62.5,
       },
     });
@@ -970,5 +974,116 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     });
     expect(resSkp.statusCode).toBe(200);
     expect(resSkp.json().projeto.arquivoOrigem).toBe("tangara_tower_v1.skp");
+  });
+
+  it("Tarefa 12: deve consultar série oficial do BACEN SGS 192 (INCC-M FGV) e retornar rótulo, código e fonte corretos", async () => {
+    _limparCacheInccBacen();
+    const fetchOriginal = globalThis.fetch;
+    let urlChamada = "";
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      urlChamada = String(input);
+      return {
+        ok: true,
+        json: async () => [
+          { data: "01/10/2026", valor: "0.20" },
+          { data: "01/11/2026", valor: "0.25" },
+        ],
+      } as unknown as Response;
+    }) as typeof fetch;
+
+    try {
+      const resIncc = await obterDadosInccBacen();
+      expect(urlChamada).toContain("bcdata.sgs.192");
+      expect(resIncc.codigoSerie).toBe(192);
+      expect(resIncc.rotulo).toBe("INCC-M");
+      expect(resIncc.fonte).toBe("Banco Central do Brasil (SGS Série 192 - INCC-M / FGV)");
+      expect(resIncc.status).toBe("DISPONÍVEL");
+      expect(resIncc.valorMensalPct).toBe(0.25);
+    } finally {
+      globalThis.fetch = fetchOriginal;
+      _limparCacheInccBacen();
+    }
+  });
+
+  it("Tarefa 20: POST /api/erp/mcp/rpc deve exigir sessão com permissão erp.ler e registrar auditoria", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app, {
+      sessaoEquipe: async (token) => {
+        if (!token) return null;
+        if (token === "Bearer token-sem-erp") {
+          return { usuarioId: "usr-sem-erp", tenantId: "tenant-1", site: "casanova", permissoes: ["outro.modulo"] };
+        }
+        if (token === "Bearer token-com-erp") {
+          return { usuarioId: "usr-com-erp", tenantId: "tenant-1", site: "casanova", permissoes: ["erp.ler"] };
+        }
+        return null;
+      },
+    });
+
+    // 1. Sem token -> 401
+    const resSemToken = await app.inject({
+      method: "POST",
+      url: "/api/erp/mcp/rpc",
+      payload: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "erp_fiscal_classificacao_auditar" } },
+    });
+    expect(resSemToken.statusCode).toBe(401);
+
+    // 2. Com token sem permissão erp.ler -> 403
+    const resSemPermissao = await app.inject({
+      method: "POST",
+      url: "/api/erp/mcp/rpc",
+      headers: { authorization: "Bearer token-sem-erp" },
+      payload: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "erp_fiscal_classificacao_auditar" } },
+    });
+    expect(resSemPermissao.statusCode).toBe(403);
+
+    // 3. Com token válido com permissão erp.ler -> 200 e gera log de auditoria
+    const resComPermissao = await app.inject({
+      method: "POST",
+      url: "/api/erp/mcp/rpc",
+      headers: { authorization: "Bearer token-com-erp" },
+      payload: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "erp_fiscal_classificacao_auditar" } },
+    });
+    expect(resComPermissao.statusCode).toBe(200);
+
+    const logAudit = STORE_TRILHA_AUDITORIA.find((l) => l.modulo === "ERP_MCP_RPC");
+    expect(logAudit).toBeDefined();
+    expect(logAudit?.operador).toBe("usr-com-erp");
+    expect(logAudit?.acao).toContain("CHAMADA_MCP_ERP_FISCAL_CLASSIFICACAO_AUDITAR");
+  });
+
+  it("Tarefa 21: rotas /api/construtora/sketchup-video/* devem exigir sessão sempre, mesmo sem header authorization", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app, {
+      sessaoEquipe: async (token) => {
+        if (token === "Bearer token-valido") {
+          return { usuarioId: "usr-1", tenantId: "tenant-1", site: "casanova", permissoes: ["construtora.obras"] };
+        }
+        return null;
+      },
+    });
+
+    // 1. GET /projetos sem authorization -> 401
+    const resProjSemAuth = await app.inject({
+      method: "GET",
+      url: "/api/construtora/sketchup-video/projetos",
+    });
+    expect(resProjSemAuth.statusCode).toBe(401);
+
+    // 2. POST /gerar sem authorization -> 401
+    const resGerarSemAuth = await app.inject({
+      method: "POST",
+      url: "/api/construtora/sketchup-video/gerar",
+      payload: { projetoNome: "Residencial Tarumã", estiloEfeitos: "azul_casanova" },
+    });
+    expect(resGerarSemAuth.statusCode).toBe(401);
+
+    // 3. GET /projetos com token válido -> 200
+    const resProjComAuth = await app.inject({
+      method: "GET",
+      url: "/api/construtora/sketchup-video/projetos",
+      headers: { authorization: "Bearer token-valido" },
+    });
+    expect(resProjComAuth.statusCode).toBe(200);
   });
 });
