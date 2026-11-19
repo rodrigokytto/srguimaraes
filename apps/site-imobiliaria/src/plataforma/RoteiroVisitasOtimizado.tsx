@@ -1414,7 +1414,7 @@ export function RoteiroVisitasOtimizado() {
                 </label>
                 <select
                   value={decisao}
-                  onChange={(e) => setDecisao(e.target.value)}
+                  onChange={(e) => setDecisao(e.target.value as any)}
                   style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
                 >
                   <option value="Gostou e vai enviar proposta">Gostou e vai enviar proposta oficial</option>

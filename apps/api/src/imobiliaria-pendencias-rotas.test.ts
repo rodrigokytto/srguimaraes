@@ -826,6 +826,54 @@ describe("Rotas de Funcionalidades Pendentes da Plataforma Casa Nova", () => {
     expect(bodyEmb.itens[0].vetorDimensao).toBe(128);
   });
 
+  it("deve integrar conversas recentes de WhatsApp para captação, compartilhar ficha e gerenciar acervo IA", async () => {
+    const app = Fastify();
+    await registrarRotasPendenciasImobiliaria(app);
+    await app.ready();
+
+    // 1. Listar conversas de WhatsApp para captação direta
+    const resConv = await app.inject({
+      method: "GET",
+      url: "/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp",
+    });
+    expect(resConv.statusCode).toBe(200);
+    const bodyConv = JSON.parse(resConv.body);
+    expect(bodyConv.ok).toBe(true);
+    expect(bodyConv.conversas.length).toBeGreaterThanOrEqual(3);
+    expect(bodyConv.conversas[0].clienteNome).toContain("Roberto");
+
+    // 2. Compartilhar ficha via WhatsApp
+    const resWpp = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp",
+      payload: {
+        telefone: "65999814210",
+        mensagemTexto: "Confira a ficha do imóvel CS1042 no Jardim Buritis!",
+      },
+    });
+    expect(resWpp.statusCode).toBe(200);
+    const bodyWpp = JSON.parse(resWpp.body);
+    expect(bodyWpp.ok).toBe(true);
+    expect(bodyWpp.linkWaMe).toContain("wa.me/5565999814210");
+
+    // 3. Listar e excluir imóvel do acervo
+    const resList = await app.inject({
+      method: "GET",
+      url: "/api/imoveis/cadastro-inteligente-ia/listar",
+    });
+    expect(resList.statusCode).toBe(200);
+    const imoveis = JSON.parse(resList.body).imoveis;
+    expect(imoveis.length).toBeGreaterThanOrEqual(1);
+
+    const idParaExcluir = imoveis[0].id;
+    const resDel = await app.inject({
+      method: "DELETE",
+      url: `/api/imoveis/cadastro-inteligente-ia/${idParaExcluir}`,
+    });
+    expect(resDel.statusCode).toBe(200);
+    expect(JSON.parse(resDel.body).deletado).toBe(true);
+  });
+
   it("deve emitir boleto oficial em HTML/PDF e expor rotas integradas de pós-venda (cobrança, obras e OSs)", async () => {
     const app = Fastify();
     await registrarRotasPendenciasImobiliaria(app);
