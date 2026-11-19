@@ -705,6 +705,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(Array.isArray(bodyCofre.certificado.servicosHabilitados)).toBe(true);
     expect(bodyCofre.certificado.servicosHabilitados.length).toBeGreaterThanOrEqual(3);
     expect(bodyCofre.regraAlertaEquipe).toBeDefined();
+  });
 
   it("21. Construtora: Dosagem e Usina de Concreto Normativo ABNT NBR 7212/8953 (SINAPI MT)", async () => {
     const app = fastify();
