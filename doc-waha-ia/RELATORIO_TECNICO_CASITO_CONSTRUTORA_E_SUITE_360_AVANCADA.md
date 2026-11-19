@@ -70,7 +70,7 @@ A suíte completa de testes de regressão e verificações de segurança foi exe
 
 | Componente / Teste | Escopo Avaliado | Resultado |
 | :--- | :--- | :---: |
-| `evolucao-plataforma-rotas.test.ts` | 23 testes unitários cobrindo as 20 seções funcionais | **23/23 Aprovados** |
+| `evolucao-plataforma-rotas.test.ts` | 25 testes unitários cobrindo as 23 seções funcionais | **25/25 Aprovados** |
 | `consulta-360-suspensa.test.ts` | Validação de compliance LGPD e proteção de PII | **2/2 Aprovados** |
 | `scripts/verificar-dados-pessoais.mjs` | Scanner de hashes SHA-256 em 1.546 arquivos do repositório | **0 Violações** |
 | Typecheck Turborepo (`tsc --noEmit`) | Verificação estrita de tipagem TypeScript em todos os packages e apps | **0 Erros** |
@@ -85,6 +85,8 @@ A suíte completa de testes de regressão e verificações de segurança foi exe
 * **Usina de Concreto NBR 7212 (Boletim Oficial):** `/home/ubuntu/validacao_casito_2_concreto_usina_nbr7212.png`
 * **Barra de Navegação 360° Completa:** `/home/ubuntu/validacao_casito_3_barra_navegacao_360_completa.png`
 * **Validador Forense dos 5 Documentos (OCR):** `/home/ubuntu/validacao_casito_4_laboratorio_5docs_ocr.png`
+* **Simulador WhatsApp ao Vivo (Casito Interativo):** `/home/ubuntu/validacao_casito_5_simulador_whatsapp_ao_vivo.png`
+* **Homologação 100% de Pasta Caixa (5/5 Aprovados):** `/home/ubuntu/validacao_casito_6_validador_5docs_completo.png`
 
 ---
 

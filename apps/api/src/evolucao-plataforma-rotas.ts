@@ -6,6 +6,7 @@
  */
 
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
+import { iaKyttoCasanova } from "@plataforma/mod-canais";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   criarServicoAvisos,
@@ -3796,6 +3797,40 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         "Os serviços de manutenção predial, elétrica e hidráulica contam com 90 dias de garantia com emissão de laudo técnico, peças originais em almoxarifado central e técnicos homologados com CREA/CFT.",
     },
   ];
+
+  app.post("/api/atendimento/casito/conversar", async (req, reply) => {
+    const b = (req.body || {}) as {
+      mensagem?: string;
+      telefoneCliente?: string;
+      nomeCliente?: string;
+      arquivoBase64?: string;
+      nomeArquivo?: string;
+      mimeType?: string;
+    };
+    const entrada = {
+      telefoneCliente: b.telefoneCliente || "+5565999887766",
+      nomeCliente: b.nomeCliente || "Cliente Teste",
+      mensagem: b.mensagem || "Olá",
+      arquivoBase64: b.arquivoBase64,
+      nomeArquivo: b.nomeArquivo,
+      mimeType: b.mimeType,
+    };
+    try {
+      const res = await iaKyttoCasanova.processarMensagem(entrada);
+      return reply.send({
+        ok: true,
+        resposta: res.respostaTexto,
+        acaoRecomendada: res.acaoDeterminada,
+        qualificacaoBant: res.qualificacaoBant,
+        modeloUtilizado: res.modeloUtilizado,
+      });
+    } catch (err) {
+      return reply.code(500).send({
+        ok: false,
+        erro: err instanceof Error ? err.message : "Erro ao processar mensagem no Casito IA",
+      });
+    }
+  });
 
   app.get("/api/atendimento/casito/perguntas-canonicas", async (req, reply) => {
     const query = req.query as { q?: string; categoria?: string };

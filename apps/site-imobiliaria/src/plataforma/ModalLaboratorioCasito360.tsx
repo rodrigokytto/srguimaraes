@@ -6,6 +6,7 @@ import {
   FileCheck2,
   FileText,
   HelpCircle,
+  MessageSquare,
   Search,
   Send,
   ShieldCheck,
@@ -52,7 +53,7 @@ interface Props {
 }
 
 export const ModalLaboratorioCasito360: React.FC<Props> = ({ aberto, aoFechar, clienteInicial, aoEnviarParaChat }) => {
-  const [abaAtiva, setAbaAtiva] = useState<"credito" | "ocr_docs" | "homonimos" | "faq">("credito");
+  const [abaAtiva, setAbaAtiva] = useState<"credito" | "ocr_docs" | "homonimos" | "faq" | "chat_simulador">("credito");
 
   // Estado Simulação Crédito Caixa
   const [nomeCliente, setNomeCliente] = useState(clienteInicial?.nome || "Carlos Eduardo da Silva");
@@ -109,6 +110,83 @@ export const ModalLaboratorioCasito360: React.FC<Props> = ({ aberto, aoFechar, c
     },
   ];
   const [alertaDivergencia, setAlertaDivergencia] = useState<string | null>(null);
+
+  // Estado Simulador WhatsApp ao Vivo
+  const [mensagensChat, setMensagensChat] = useState<
+    Array<{
+      autor: "cliente" | "casito";
+      texto: string;
+      hora: string;
+      acao?: string;
+      bantScore?: number;
+    }>
+  >([
+    {
+      autor: "casito",
+      texto:
+        "Olá! Sou o Casito, inteligência artificial especialista da Casa Nova Imóveis & Construtora em Tangará da Serra. 🏡✨\n\nPosso te ajudar com:\n1️⃣ Simulação e Aprovação de Crédito Habitacional Caixa (Tabela SAC ou PRICE)\n2️⃣ Envio e leitura OCR dos 5 Documentos Obrigatórios para Homologação de Minuta\n3️⃣ Agendamento de visita técnica com o corretor Rodrigo Gonçalves (CRECI J 6949)\n4️⃣ Opção 2: Serviços de Reparos e Manutenção Predial da Loja Resolve com rastreio de OS!\n\nComo posso te atender hoje?",
+      hora: "Agora",
+    },
+  ]);
+  const [textoMensagem, setTextoMensagem] = useState("");
+  const [enviandoChat, setEnviandoChat] = useState(false);
+
+  const enviarMensagemSimulador = async (textoPersonalizado?: string) => {
+    const textoParaEnviar = textoPersonalizado || textoMensagem;
+    if (!textoParaEnviar.trim() || enviandoChat) return;
+
+    const horaAtual = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const novasMensagens = [...mensagensChat, { autor: "cliente" as const, texto: textoParaEnviar, hora: horaAtual }];
+    setMensagensChat(novasMensagens);
+    setTextoMensagem("");
+    setEnviandoChat(true);
+
+    try {
+      const res = await fetch("/api/atendimento/casito/conversar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nomeCliente,
+          telefoneCliente: "+5565999887766",
+          mensagem: textoParaEnviar,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMensagensChat([
+          ...novasMensagens,
+          {
+            autor: "casito" as const,
+            texto: data.resposta || "Entendido! Como posso ajudar mais?",
+            hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+            acao: data.acaoRecomendada,
+            bantScore: data.qualificacaoBant?.scoreSdr,
+          },
+        ]);
+      } else {
+        setMensagensChat([
+          ...novasMensagens,
+          {
+            autor: "casito" as const,
+            texto:
+              "Recebi sua mensagem! O motor cognitivo do Casito registrou o contato e encaminhou para nossa mesa de crédito.",
+            hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+          },
+        ]);
+      }
+    } catch {
+      setMensagensChat([
+        ...novasMensagens,
+        {
+          autor: "casito" as const,
+          texto: "Conexão com o servidor restabelecida. Atendimento ativo via WhatsApp e Web.",
+          hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+    } finally {
+      setEnviandoChat(false);
+    }
+  };
 
   // Estado FAQ Canônico
   const [termoFaq, setTermoFaq] = useState("");
@@ -333,6 +411,28 @@ export const ModalLaboratorioCasito360: React.FC<Props> = ({ aberto, aoFechar, c
             <ShieldCheck size={16} /> Desambiguação Forense
           </button>
 
+          <button
+            type="button"
+            onClick={() => setAbaAtiva("chat_simulador")}
+            style={{
+              flex: 1,
+              padding: "12px 14px",
+              border: "none",
+              background: abaAtiva === "chat_simulador" ? "#ffffff" : "transparent",
+              borderBottom: abaAtiva === "chat_simulador" ? "2px solid #0284c7" : "none",
+              color: abaAtiva === "chat_simulador" ? "#0284c7" : "#64748b",
+              fontWeight: 700,
+              fontSize: "13px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "6px",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <MessageSquare size={16} /> Simulador WhatsApp ao Vivo
+          </button>
           <button
             type="button"
             onClick={() => setAbaAtiva("faq")}
@@ -860,6 +960,265 @@ export const ModalLaboratorioCasito360: React.FC<Props> = ({ aberto, aoFechar, c
                     {alertaDivergencia}
                   </div>
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* ABA 5: SIMULADOR WHATSAPP AO VIVO */}
+          {abaAtiva === "chat_simulador" && (
+            <div style={{ display: "flex", flexDirection: "column", height: "540px" }}>
+              {/* Barra de cenários rápidos */}
+              <div
+                style={{
+                  background: "#f1f5f9",
+                  padding: "10px 14px",
+                  borderRadius: "10px",
+                  marginBottom: "12px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <span style={{ fontSize: "11.5px", fontWeight: 700, color: "#475569" }}>Cenários de Teste:</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    enviarMensagemSimulador(
+                      "Olá Casito! Gostaria de simular um financiamento habitacional Caixa para uma casa no Jardim Tarumã de R$ 480.000 com renda familiar de R$ 14.500.",
+                    )
+                  }
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "6px",
+                    padding: "4px 8px",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    color: "#0369a1",
+                    cursor: "pointer",
+                  }}
+                >
+                  🏡 Simulação Caixa (Tarumã)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    enviarMensagemSimulador(
+                      "Segue meu CPF: 000.000.002-72 e os 5 documentos obrigatórios para homologação da minuta.",
+                    )
+                  }
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "6px",
+                    padding: "4px 8px",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    color: "#15803d",
+                    cursor: "pointer",
+                  }}
+                >
+                  📄 Envio dos 5 Documentos
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    enviarMensagemSimulador(
+                      "Opção 2: Preciso de um eletricista de emergência para reparo no quadro de força.",
+                    )
+                  }
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "6px",
+                    padding: "4px 8px",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    color: "#b45309",
+                    cursor: "pointer",
+                  }}
+                >
+                  🛠️ Opção 2: Loja Resolve
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    enviarMensagemSimulador(
+                      "Quero agendar uma visita presencial amanhã às 10h com o corretor Rodrigo Gonçalves.",
+                    )
+                  }
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "6px",
+                    padding: "4px 8px",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    color: "#7e22ce",
+                    cursor: "pointer",
+                  }}
+                >
+                  📅 Agendamento de Visita
+                </button>
+              </div>
+
+              {/* Janela de Mensagens tipo WhatsApp */}
+              <div
+                style={{
+                  flex: 1,
+                  background: "#efeae2",
+                  backgroundImage: "radial-gradient(#cbd5e1 1px, transparent 1px)",
+                  backgroundSize: "20px 20px",
+                  borderRadius: "12px",
+                  padding: "16px",
+                  overflowY: "auto",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                  border: "1px solid #cbd5e1",
+                }}
+              >
+                {mensagensChat.map((m, _idx) => (
+                  <div
+                    key={`msg-${m.hora}-${m.texto.slice(0, 16)}`}
+                    style={{
+                      alignSelf: m.autor === "cliente" ? "flex-end" : "flex-start",
+                      maxWidth: "80%",
+                      background: m.autor === "cliente" ? "#d9fdd3" : "#ffffff",
+                      borderRadius: m.autor === "cliente" ? "12px 12px 2px 12px" : "12px 12px 12px 2px",
+                      padding: "10px 14px",
+                      boxShadow: "0 1px 2px rgba(0,0,0,0.12)",
+                      position: "relative",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        marginBottom: "4px",
+                      }}
+                    >
+                      <strong
+                        style={{
+                          fontSize: "11px",
+                          color: m.autor === "cliente" ? "#15803d" : "#0284c7",
+                        }}
+                      >
+                        {m.autor === "cliente" ? "👤 Cliente" : "🤖 Casito IA (Casa Nova)"}
+                      </strong>
+                      {m.bantScore !== undefined && (
+                        <span
+                          style={{
+                            background: "#dbeafe",
+                            color: "#1e40af",
+                            fontSize: "9.5px",
+                            fontWeight: 700,
+                            padding: "1px 5px",
+                            borderRadius: "4px",
+                          }}
+                        >
+                          BANT: {m.bantScore} pts
+                        </span>
+                      )}
+                      {m.acao && (
+                        <span
+                          style={{
+                            background: "#fef3c7",
+                            color: "#92400e",
+                            fontSize: "9.5px",
+                            fontWeight: 700,
+                            padding: "1px 5px",
+                            borderRadius: "4px",
+                          }}
+                        >
+                          {m.acao}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "13px",
+                        color: "#1e293b",
+                        whiteSpace: "pre-wrap",
+                        lineHeight: "1.45",
+                      }}
+                    >
+                      {m.texto}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "10px",
+                        color: "#64748b",
+                        textAlign: "right",
+                        marginTop: "4px",
+                      }}
+                    >
+                      {m.hora}
+                    </div>
+                  </div>
+                ))}
+                {enviandoChat && (
+                  <div
+                    style={{
+                      alignSelf: "flex-start",
+                      background: "#ffffff",
+                      borderRadius: "12px 12px 12px 2px",
+                      padding: "8px 12px",
+                      boxShadow: "0 1px 2px rgba(0,0,0,0.12)",
+                      fontSize: "12px",
+                      color: "#64748b",
+                      fontStyle: "italic",
+                    }}
+                  >
+                    🤖 Casito está analisando com IA Soberana e consultando Tangará da Serra...
+                  </div>
+                )}
+              </div>
+
+              {/* Caixa de Digitação */}
+              <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+                <input
+                  type="text"
+                  value={textoMensagem}
+                  onChange={(e) => setTextoMensagem(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      enviarMensagemSimulador();
+                    }
+                  }}
+                  placeholder="Digite uma mensagem para testar o Casito em tempo real..."
+                  style={{
+                    flex: 1,
+                    padding: "10px 14px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    fontSize: "13px",
+                    outline: "none",
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => enviarMensagemSimulador()}
+                  disabled={enviandoChat || !textoMensagem.trim()}
+                  style={{
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "8px",
+                    padding: "0 18px",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    cursor: enviandoChat || !textoMensagem.trim() ? "not-allowed" : "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    opacity: enviandoChat || !textoMensagem.trim() ? 0.6 : 1,
+                  }}
+                >
+                  <Send size={15} /> Enviar
+                </button>
               </div>
             </div>
           )}

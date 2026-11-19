@@ -810,4 +810,24 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(bodyDocs.progressoPastaPct).toBe(100);
     expect(bodyDocs.statusHomologacao).toBe("PASTA_100%_HOMOLOGADA_PARA_MINUTA");
   });
+
+  it("23. Casito IA Conversacional: endpoint de diálogo interativo em tempo real", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app);
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/atendimento/casito/conversar",
+      payload: {
+        nomeCliente: "Lucas Fictício Teste",
+        telefoneCliente: "+5565999887766",
+        mensagem: "Olá Casito! Tenho interesse no sobrado no Buritis",
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.resposta).toBeDefined();
+    expect(body.resposta.length).toBeGreaterThan(10);
+    expect(body.qualificacaoBant).toBeDefined();
+  });
 });
