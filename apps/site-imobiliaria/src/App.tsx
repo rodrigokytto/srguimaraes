@@ -332,6 +332,15 @@ export function App() {
       <Route path="/busca-embeddings" element={<Navigate to="/plataforma/busca-embeddings" replace />} />
       <Route path="/sketchup-video-obras" element={<Navigate to="/plataforma/sketchup-video-obras" replace />} />
       <Route path="/otica-receita-estoque" element={<Navigate to="/plataforma/otica-receita-estoque" replace />} />
+      <Route path="/vistorias-app" element={<Navigate to="/plataforma/vistorias" replace />} />
+      <Route path="/plataforma/vistorias-app" element={<Navigate to="/plataforma/vistorias" replace />} />
+      <Route path="/parcerias-rede" element={<Navigate to="/plataforma/parcerias" replace />} />
+      <Route path="/plataforma/parcerias-rede" element={<Navigate to="/plataforma/parcerias" replace />} />
+      <Route path="/portais-lead-push" element={<Navigate to="/plataforma/portais-push-corretor" replace />} />
+      <Route
+        path="/plataforma/portais-lead-push"
+        element={<Navigate to="/plataforma/portais-push-corretor" replace />}
+      />
       <Route path="/cofre-a1-auditoria" element={<Navigate to="/plataforma/cofre-a1-auditoria" replace />} />
       <Route
         path="/plataforma"

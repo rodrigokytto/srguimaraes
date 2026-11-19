@@ -145,7 +145,7 @@ export const MODULOS_ESTRATEGICOS_360 = [
     icone: Camera,
   },
   {
-    slug: "/plataforma/portais-lead-push",
+    slug: "/plataforma/portais-push-corretor",
     curto: "Portais & Push do Corretor",
     area: "Marketing & CRM",
     descricao: "Sincronização com ZAP, VivaReal, OLX e Imovelweb com entrada automática no funil e push Web VAPID.",
@@ -163,6 +163,17 @@ export const MODULOS_ESTRATEGICOS_360 = [
     bg: "#f0fdfa",
     borda: "#99f6e4",
     icone: CreditCard,
+  },
+  {
+    slug: "/plataforma/parcerias",
+    curto: "Rede de Parcerias & Co-corretagem",
+    area: "Mercado & Vendas",
+    descricao:
+      "Rede colaborativa de corretores com divisão de comissão homologada e compartilhamento seguro de acervo.",
+    cor: "#059669",
+    bg: "#ecfdf5",
+    borda: "#a7f3d0",
+    icone: Users,
   },
   {
     slug: "/plataforma/mcp-dados-ia",
