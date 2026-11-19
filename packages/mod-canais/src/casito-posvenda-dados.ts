@@ -584,8 +584,8 @@ export function abrirNovaOrdemServicoReal(dados: {
   const numeroOs = `OS-2026-${contadorSequencialOs}`;
   const now = new Date();
   const diaMes = `${String(now.getDate()).padStart(2, "0")}${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const randCode = Math.floor(1000 + Math.random() * 9000);
-  const protocolo = `CN-${diaMes}-${randCode}`;
+  const seqCode = String(contadorSequencialOs).padStart(4, "0");
+  const protocolo = `CN-${diaMes}-${seqCode}`;
 
   const telLimpo = normalizarTelefone(dados.clienteTelefone);
   const categoria = dados.categoria || classificarCategoriaProblema(dados.descricaoProblema);

@@ -876,7 +876,11 @@ export interface RegistroCndFornecedor {
   registradoPor: string;
 }
 
-export const STORE_CNDS_FORNECEDORES = new Map<string, RegistroCndFornecedor>();
+/** CND de fornecedor: gravada no banco (tipo "cnd_fornecedor", por empresa), nunca na memória do servidor. */
+const TIPO_CND = "cnd_fornecedor";
+const UFS_BRASIL = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
+/** CNPJ só com dígitos e letras maiúsculas (aceita o alfanumérico). */
+const normalizarCnpjLocal = (v: string) => v.toUpperCase().replace(/[^0-9A-Z]/g, "");
 
 export interface ProjetoSketchup3D {
   id: string;
@@ -890,67 +894,7 @@ export interface ProjetoSketchup3D {
   narracaoIa: string;
 }
 
-export const STORE_PROJETOS_SKETCHUP: ProjetoSketchup3D[] = [
-  {
-    id: "skp-01",
-    nome: "Residencial Tarumã Prime (Modelo SketchUp 2026)",
-    arquivoOrigem: "taruma_prime_v4.skp",
-    camerasDetectadas: ["Fachada Frontal 4K", "Órbita Aérea", "Espaço Gourmet", "Suíte Master"],
-    statusVideo: "renderizado",
-    videoUrl: "/videos/obra_taruma_prime_sketchup.mp4",
-    posterUrl: "/videos/fachada_fabiano.jpg",
-    duracaoSegundos: 45,
-    narracaoIa:
-      "Apresentamos o Residencial Tarumã Prime, arquitetura moderna e acabamento de alto padrão em Tangará da Serra.",
-  },
-  {
-    id: "skp-02",
-    nome: "Sobrado Buritis Europa 3D",
-    arquivoOrigem: "sobrado_buritis_rev3.skp",
-    camerasDetectadas: ["Entrada Principal", "Living Pé Direito Duplo", "Piscina com Cascata"],
-    statusVideo: "renderizado",
-    videoUrl: "/videos/obra_buritis_europa_sketchup.mp4",
-    posterUrl: "/videos/fachada_sobrado.jpg",
-    duracaoSegundos: 38,
-    narracaoIa: "Conheça o projeto do Sobrado Buritis: elegância, conforto e tecnologia construtiva integrada.",
-  },
-  {
-    id: "skp-03",
-    nome: "Residencial Fabiano (Canteiro & Concretagem 3D)",
-    arquivoOrigem: "residencial_fabiano_etapa2.skp",
-    camerasDetectadas: ["Fundação NBR", "Armação de Pilares", "Laje Maciça", "Vista Superior Drone"],
-    statusVideo: "renderizado",
-    videoUrl: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
-    posterUrl: "/videos/fachada_fabiano.jpg",
-    duracaoSegundos: 23,
-    narracaoIa:
-      "Acompanhamento da obra Residencial Fabiano: concretagem e avanço estrutural com controle tecnológico NBR 7212.",
-  },
-  {
-    id: "skp-04",
-    nome: "Residencial Leo Pastel (Estrutura e Alvenaria NBR)",
-    arquivoOrigem: "leo_pastel_estrutura.skp",
-    camerasDetectadas: ["Canteiro de Obras", "Alvenaria Estrutural", "Instalações Hidrossanitárias"],
-    statusVideo: "renderizado",
-    videoUrl: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-    posterUrl: "/videos/fachada_leopastel.jpg",
-    duracaoSegundos: 20,
-    narracaoIa:
-      "Construção do Residencial Leo Pastel: alvenaria nivelada e medição quinzenal aprovada pelo engenheiro responsável.",
-  },
-  {
-    id: "skp-05",
-    nome: "Residencial Patrícia (Acabamento Fino & Gourmet)",
-    arquivoOrigem: "patricia_acabamentos.skp",
-    camerasDetectadas: ["Gourmet Integrado", "Pintura Externa", "Porcelanato Retificado", "Paisagismo"],
-    statusVideo: "renderizado",
-    videoUrl: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
-    posterUrl: "/videos/fachada_patricia.jpg",
-    duracaoSegundos: 21,
-    narracaoIa:
-      "Etapa final de acabamentos no Residencial Patrícia: qualidade Casa Nova com laudo e garantia assegurada.",
-  },
-];
+const TIPO_PROJETO_SKP = "projeto_sketchup";
 
 export interface ProntuarioOtica {
   id: string;
@@ -1087,9 +1031,6 @@ export interface RegistroSinapiCaixa {
   cadastradoEm: string;
 }
 
-export let STORE_CUB_MT: RegistroCubMt | null = null;
-export let STORE_SINAPI_CAIXA: RegistroSinapiCaixa | null = null;
-
 type ResultadoInccBacen = {
   status: "DISPONÍVEL" | "INDISPONÍVEL";
   indiceAtual: string | null;
@@ -1109,6 +1050,17 @@ export function _limparCacheInccBacen(): void {
 
 let CACHE_INCC_BACEN: { expiraEm: number; valor: ResultadoInccBacen } | null = null;
 
+/**
+ * INCC no SGS do Banco Central. A série 189 é o IGP-M e NÃO serve para reajuste pelo INCC.
+ * Padrão: 192 (INCC-DI, FGV, variação mensal). INCC-M: 7456. Confira no catálogo do SGS e, se precisar,
+ * troque por INCC_SGS_SERIE sem mexer no código.
+ */
+export const SERIE_INCC_SGS = /^\d{2,6}$/.test(process.env.INCC_SGS_SERIE ?? "")
+  ? String(process.env.INCC_SGS_SERIE)
+  : "192";
+if (SERIE_INCC_SGS === "189") throw new Error("INCC_SGS_SERIE=189 é o IGP-M, não o INCC.");
+export const FONTE_INCC_SGS = `Banco Central do Brasil, SGS série ${SERIE_INCC_SGS} (${SERIE_INCC_SGS === "7456" ? "INCC-M" : "INCC-DI"}, FGV)`;
+
 export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
   if (CACHE_INCC_BACEN && CACHE_INCC_BACEN.expiraEm > Date.now()) {
     return CACHE_INCC_BACEN.valor;
@@ -1116,9 +1068,12 @@ export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 2000);
-    const resp = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.192/dados/ultimos/12?formato=json", {
-      signal: controller.signal,
-    });
+    const resp = await fetch(
+      `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${SERIE_INCC_SGS}/dados/ultimos/12?formato=json`,
+      {
+        signal: controller.signal,
+      },
+    );
     clearTimeout(timeout);
 
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -1144,9 +1099,9 @@ export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
       acumulado12Meses: `${acumulado12mPct >= 0 ? "+" : ""}${acumulado12mPct.toFixed(2)}%`,
       valorMensalPct: Math.round(valorUltimo * 100) / 100,
       acumulado12mPct: Math.round(acumulado12mPct * 100) / 100,
-      codigoSerie: 192,
-      rotulo: "INCC-M",
-      fonte: "Banco Central do Brasil (SGS Série 192 - INCC-M / FGV)",
+      codigoSerie: parseInt(SERIE_INCC_SGS, 10) || 192,
+      rotulo: SERIE_INCC_SGS === "7456" ? "INCC-M" : "INCC-DI",
+      fonte: FONTE_INCC_SGS,
       dataReferencia: ultimo.data,
     };
     CACHE_INCC_BACEN = { expiraEm: Date.now() + 60_000, valor: resultado };
@@ -1158,9 +1113,9 @@ export async function obterDadosInccBacen(): Promise<ResultadoInccBacen> {
       acumulado12Meses: null,
       valorMensalPct: null,
       acumulado12mPct: null,
-      codigoSerie: 192,
-      rotulo: "INCC-M",
-      fonte: "Banco Central do Brasil (SGS Série 192 - INCC-M / FGV)",
+      codigoSerie: parseInt(SERIE_INCC_SGS, 10) || 192,
+      rotulo: SERIE_INCC_SGS === "7456" ? "INCC-M" : "INCC-DI",
+      fonte: FONTE_INCC_SGS,
       mensagem: "Fonte do Banco Central do Brasil temporariamente indisponível.",
     };
     CACHE_INCC_BACEN = { expiraEm: Date.now() + 60_000, valor: indisponivel };
@@ -1174,6 +1129,80 @@ const ESCOPO_PADRAO_EVOLUCAO = {
 };
 
 export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, deps?: DependenciasEvolucaoPlataforma) {
+  // Rotas deste módulo são da equipe: login obrigatório. Só os vídeos publicados em /storage/videos ficam abertos.
+  // A lista é a das rotas registradas abaixo (rotas de outros módulos não são afetadas).
+  const ROTAS_EQUIPE = new Set([
+    "/api/atendimento/casito/conversar",
+    "/api/atendimento/casito/perguntas-canonicas",
+    "/api/atendimento/casito/simular-credito-express",
+    "/api/atendimento/casito/validar-documentos-ocr",
+    "/api/compliance/lgpd/pedidos",
+    "/api/compliance/lgpd/pedidos/:id/deliberar",
+    "/api/compliance/lgpd/pedidos/novo",
+    "/api/compliance/lgpd/trilha-auditoria",
+    "/api/construtora/concreto-usina/calcular",
+    "/api/construtora/contratos/auditoria-juridica-ia",
+    "/api/construtora/indices/cub-mt",
+    "/api/construtora/indices/monitor-commodities",
+    "/api/construtora/indices/sinapi",
+    "/api/construtora/sketchup-video/gerar",
+    "/api/construtora/sketchup-video/projetos",
+    "/api/construtora/sketchup-video/upload",
+    "/api/construtora/suprimentos/cnd-anexar",
+    "/api/construtora/suprimentos/cnd-difal-frete",
+    "/api/construtora/suprimentos/cnds",
+    "/api/contratos/minutas/auditar-guardrails",
+    "/api/erp/financeiro/razao-conciliacao-3bases",
+    "/api/erp/financeiro/razao-conciliacao-3bases/liberar",
+    "/api/erp/fiscal/classificacao-auditoria",
+    "/api/erp/fiscal/classificacao-conferir",
+    "/api/erp/fiscal/cofre-a1",
+    "/api/erp/fiscal/cofre-a1/testar",
+    "/api/erp/fiscal/reforma-ibs-cbs/simular",
+    "/api/erp/gestao/auditoria-trilha",
+    "/api/erp/gestao/auditoria-trilha/registrar",
+    "/api/erp/mcp/openapi.json",
+    "/api/erp/mcp/rpc",
+    "/api/erp/resolve/despacho",
+    "/api/erp/resolve/os",
+    "/api/erp/resolve/os/:id/status",
+    "/api/erp/resolve/quadro-dia",
+    "/api/erp/resolve/roteirizar-dia",
+    "/api/financeiro-credito/open-finance-conciliacao/analisar-credito-corban",
+    "/api/financeiro-credito/open-finance-conciliacao/conciliar-lote",
+    "/api/financeiro-credito/open-finance-conciliacao/painel",
+    "/api/gestao/mcp-dados-ia/catalogo",
+    "/api/gestao/mcp-dados-ia/perguntar",
+    "/api/ia/conhecimento/base-documentos",
+    "/api/ia/conhecimento/consultar-com-citacao",
+    "/api/ia/governanca/inferencia",
+    "/api/ia/governanca/modelos-abertos",
+    "/api/imoveis/busca-semelhanca-embeddings",
+    "/api/imoveis/fotografo-ia/acervo",
+    "/api/imoveis/fotografo-ia/melhorar",
+    "/api/otica/estoque/aplicar-desconto",
+    "/api/otica/estoque/destacar-vitrine",
+    "/api/otica/estoque/emitir-pedido-compra",
+    "/api/otica/estoque/especialista-ia",
+    "/api/otica/estoque/perguntar-ia",
+    "/api/otica/os/criar",
+    "/api/otica/prontuarios-os",
+    "/api/otica/receita/analisar-foto",
+    "/api/otica/receita/gravar-prontuario",
+    "/api/portais/integracao-leads-push/disparar-push",
+    "/api/portais/integracao-leads-push/painel",
+    "/api/portais/integracao-leads-push/simular-lead-portal",
+  ]);
+  app.addHook("onRoute", (rota) => {
+    if (!ROTAS_EQUIPE.has(rota.url)) return;
+    const anteriores = rota.onRequest ? (Array.isArray(rota.onRequest) ? rota.onRequest : [rota.onRequest]) : [];
+    rota.onRequest = [
+      async (req: FastifyRequest, reply: FastifyReply) => {
+        if (!(await verificarAutenticacao(req, reply))) return reply;
+      },
+      ...anteriores,
+    ];
+  });
   const repositorio = deps?.repositorio ?? new RegistrosMemoria();
   const alertasEquipe =
     deps?.alertasEquipe ??
@@ -1561,146 +1590,45 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   app.get("/api/construtora/sketchup-video/projetos", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    return reply.send({
-      ok: true,
-      projetosSketchup: STORE_PROJETOS_SKETCHUP,
-    });
+    const escopo = await resolverEscopo();
+    const projetosSketchup = await repositorio.transacao(escopo.tenantId, (tx) =>
+      tx.listar<ProjetoSketchup3D>(TIPO_PROJETO_SKP, escopo.empresaId),
+    );
+    return reply.send({ ok: true, projetosSketchup });
   });
 
   app.post("/api/construtora/sketchup-video/upload", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const { nome, arquivoOrigem, camerasDetectadas } = req.body as {
+    const { nome, arquivoOrigem, camerasDetectadas } = (req.body ?? {}) as {
       nome?: string;
       arquivoOrigem?: string;
       camerasDetectadas?: string[];
     };
+    if (!nome?.trim() || !arquivoOrigem?.trim() || !/\.skp$/i.test(arquivoOrigem))
+      return reply.code(400).send({ ok: false, erro: "Informe o nome do projeto e o arquivo .skp enviado." });
+    const escopo = await resolverEscopo();
     const novoProjeto: ProjetoSketchup3D = {
-      id: `skp-${Date.now()}`,
-      nome: nome || "Novo Projeto 3D Canteiro Tangará",
-      arquivoOrigem: arquivoOrigem || "modelo_canteiro_novo.skp",
-      camerasDetectadas:
-        camerasDetectadas && camerasDetectadas.length > 0
-          ? camerasDetectadas
-          : ["Fachada Frontal 4K", "Vista Superior Drone", "Canteiro de Obras"],
-      statusVideo: "pronto_renderizacao",
-      videoUrl: "/storage/videos/obra_taruma_prime_sketchup.mp4",
-      duracaoSegundos: 40,
-      narracaoIa: `Visualização arquitetônica e acompanhamento construtivo do projeto ${nome || "Canteiro Tangará"}.`,
+      id: `skp-${crypto.randomUUID()}`,
+      nome: nome.trim(),
+      arquivoOrigem: arquivoOrigem.trim(),
+      camerasDetectadas: Array.isArray(camerasDetectadas) ? camerasDetectadas.slice(0, 20) : [],
+      statusVideo: "aguardando_render",
+      videoUrl: "",
+      duracaoSegundos: 0,
+      narracaoIa: "",
     };
-    STORE_PROJETOS_SKETCHUP.unshift(novoProjeto);
+    await repositorio.transacao(escopo.tenantId, (tx) =>
+      tx.salvar(TIPO_PROJETO_SKP, novoProjeto.id, escopo.empresaId, novoProjeto),
+    );
     return reply.send({ ok: true, projeto: novoProjeto });
   });
 
   app.post("/api/construtora/sketchup-video/gerar", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const {
-      projetoId,
-      projetoNome,
-      estiloEfeitos,
-      formato,
-      vozNarrador,
-      tomNarracao,
-      trilhaSonora,
-      incluirCotas3d,
-      incluirSeloOficial,
-      incluirEfeitosAzuis,
-      narracaoTexto: _narracao,
-    } = req.body as {
-      projetoId?: string;
-      projetoNome: string;
-      estiloEfeitos: "azul_casanova" | "cinematico" | "minimalista";
-      formato?: "16x9" | "9x16" | "1x1" | "teaser_15s";
-      vozNarrador?: "rodrigo_ia" | "ana_paula_ia" | "carlos_eng";
-      tomNarracao?: "emocionante" | "corporativo" | "dinamico";
-      trilhaSonora?: "trilha_cinematografica" | "trilha_casanova" | "trilha_lofi";
-      incluirCotas3d?: boolean;
-      incluirSeloOficial?: boolean;
-      incluirEfeitosAzuis?: boolean;
-      narracaoTexto?: string;
-    };
-
-    let videoUrl = "/videos/video_obra_sketchup_final.mp4";
-    if (formato === "9x16") {
-      videoUrl = "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4";
-    } else if (formato === "1x1") {
-      videoUrl = "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4";
-    } else if (formato === "teaser_15s") {
-      videoUrl = "/videos/CasaNova_WhatsApp_Curto_23s.mp4";
-    } else if (projetoId === "skp-02") {
-      videoUrl = "/videos/obra_buritis_europa_sketchup.mp4";
-    } else if (projetoId === "skp-03") {
-      videoUrl = "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4";
-    } else if (projetoId === "skp-04") {
-      videoUrl = "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4";
-    } else if (projetoId === "skp-05") {
-      videoUrl = "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4";
-    }
-
-    const duracaoFinal = formato === "9x16" ? 23 : formato === "1x1" ? 20 : formato === "teaser_15s" ? 15 : 76;
-
-    return reply.send({
-      ok: true,
-      mensagem: "Renderização do vídeo 3D da obra a partir do modelo SketchUp concluída com sucesso!",
-      videoGerado: {
-        id: `video-obra-${Date.now()}`,
-        titulo: `Vídeo da Obra: ${projetoNome || "Lançamento Construtora Casa Nova"}`,
-        resolucao:
-          formato === "9x16"
-            ? "1080x1920 Full HD Vertical (60 FPS)"
-            : formato === "1x1"
-              ? "1080x1080 Feed Quadrado"
-              : formato === "teaser_15s"
-                ? "1080x1920 Teaser Rápido"
-                : "1920x1080 Full HD Widescreen (60 FPS)",
-        formato: formato || "16x9",
-        estiloVisual: `Efeitos especiais na paleta ${estiloEfeitos || "azul_casanova"}`,
-        narradorVoz:
-          vozNarrador === "ana_paula_ia"
-            ? "Ana Paula IA (Feminina · Tom Inspirador, Humanizado e Emocionante)"
-            : vozNarrador === "carlos_eng"
-              ? "Engenheiro Carlos (Masculina · Normas ABNT NBR e Canteiro)"
-              : "Rodrigo IA (Masculina · Tom Institucional e Seguro)",
-        tomNarracao: tomNarracao || "emocionante",
-        trilhaSonora:
-          trilhaSonora === "trilha_casanova"
-            ? "Tema Institucional Casa Nova Tangará"
-            : trilhaSonora === "trilha_lofi"
-              ? "Lo-Fi Acústico Moderno"
-              : "Trilha Cinematográfica Orquestral",
-        videoUrl,
-        downloadUrl: videoUrl,
-        storageUrl: `/storage/videos/${basename(videoUrl)}`,
-        posterUrl: "/videos/fachada_sobrado.jpg",
-        duracaoSegundos: duracaoFinal,
-        cenas: [
-          {
-            segundo: 0,
-            titulo: "Fachada 3D & Efeitos Azuis Casa Nova",
-            preview: "/videos/acervo/sobrado/cena2_fachada_dia.jpg",
-          },
-          { segundo: 18, titulo: "Estrutura & Armação NBR 7212", preview: "/videos/acervo/sobrado/cena1_obra.jpg" },
-          {
-            segundo: 38,
-            titulo: "Canteiro de Obras & Concretagem",
-            preview: "/videos/acervo/sobrado/cena3_living.jpg",
-          },
-          {
-            segundo: 58,
-            titulo: "Acabamento Fino, Paisagismo e Entrega",
-            preview: "/videos/acervo/sobrado/cena4_gourmet_piscina.jpg",
-          },
-          {
-            segundo: 70,
-            titulo: "Fachada Noturna & Iluminação Cênica",
-            preview: "/videos/acervo/sobrado/cena5_fachada_noite.jpg",
-          },
-        ],
-        recursosAtivos: {
-          cotas3d: incluirCotas3d ?? true,
-          seloOficial: incluirSeloOficial ?? true,
-          efeitosAzuis: incluirEfeitosAzuis ?? true,
-        },
-      },
+    // O render da geometria do .skp é feito no Estúdio (fila de render). Esta rota não finge renderizar.
+    return reply.code(501).send({
+      ok: false,
+      erro: "Render do vídeo pelo Estúdio: envie o .skp no Estúdio > Vídeos de obra. Esta rota será ligada à fila de render do Estúdio.",
     });
   });
 
@@ -1791,49 +1719,45 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   app.get("/api/construtora/suprimentos/cnds", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const registros = Array.from(STORE_CNDS_FORNECEDORES.values()).map((reg) => {
+    const escopo = await resolverEscopo();
+    const lista = await repositorio.transacao(escopo.tenantId, (tx) =>
+      tx.listar<RegistroCndFornecedor>(TIPO_CND, escopo.empresaId),
+    );
+    const registros = lista.map((reg) => {
       const aval = calcularSituacaoCnd(reg.dataValidade);
-      return {
-        ...reg,
-        situacao: aval.situacao,
-        mensagem: aval.mensagem,
-        diasRestantes: aval.diasRestantes,
-      };
+      return { ...reg, situacao: aval.situacao, mensagem: aval.mensagem, diasRestantes: aval.diasRestantes };
     });
-    return reply.send({
-      ok: true,
-      total: registros.length,
-      cnds: registros,
-    });
+    return reply.send({ ok: true, total: registros.length, cnds: registros });
   });
 
   app.post("/api/construtora/suprimentos/cnd-anexar", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const { fornecedorCnpj, nomeArquivoPdf, dataValidade, chaveAutenticidade16, registradoPor } = req.body as {
-      fornecedorCnpj: string;
+    const { fornecedorCnpj, nomeArquivoPdf, dataValidade, chaveAutenticidade16, registradoPor } = (req.body ?? {}) as {
+      fornecedorCnpj?: string;
       nomeArquivoPdf?: string;
-      dataValidade: string;
+      dataValidade?: string;
       chaveAutenticidade16?: string;
       registradoPor?: string;
     };
-
-    if (!fornecedorCnpj || !dataValidade) {
-      return reply.code(400).send({ ok: false, erro: "fornecedorCnpj e dataValidade são obrigatórios." });
-    }
-
-    const cnpjLimpo = fornecedorCnpj.replace(/\D/g, "");
+    const cnpjLimpo = normalizarCnpjLocal(fornecedorCnpj ?? "");
+    if (cnpjLimpo.length !== 14 || !/^\d{4}-\d{2}-\d{2}$/.test(dataValidade ?? "") || !nomeArquivoPdf?.trim())
+      return reply.code(400).send({
+        ok: false,
+        erro: "Informe o CNPJ do fornecedor, a validade (AAAA-MM-DD) e o PDF da certidão emitida no portal da SEFAZ-MT.",
+      });
+    const escopo = await resolverEscopo();
     const reg: RegistroCndFornecedor = {
       fornecedorCnpj: cnpjLimpo,
-      nomeArquivoPdf: nomeArquivoPdf || "cnd_estadual_sefaz_mt.pdf",
-      dataValidade,
+      nomeArquivoPdf: nomeArquivoPdf.trim(),
+      dataValidade: dataValidade as string,
       chaveAutenticidade16,
       anexadoEm: new Date().toISOString(),
-      registradoPor: registradoPor || "Equipe de Suprimentos",
+      registradoPor: registradoPor?.trim() || "Equipe de suprimentos",
     };
-
-    STORE_CNDS_FORNECEDORES.set(cnpjLimpo, reg);
+    await repositorio.transacao(escopo.tenantId, (tx) =>
+      tx.salvar(TIPO_CND, `${escopo.empresaId}:${cnpjLimpo}`, escopo.empresaId, reg),
+    );
     const avaliacao = calcularSituacaoCnd(reg.dataValidade);
-
     return reply.send({
       ok: true,
       registro: reg,
@@ -1851,56 +1775,61 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
 
   app.post("/api/construtora/suprimentos/cnd-difal-frete", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const { fornecedorCnpj, estadoOrigem, valorMercadoria, pesoToneladas } = req.body as {
-      fornecedorCnpj: string;
-      estadoOrigem: "SP" | "PR" | "SC" | "MG" | "MT";
-      valorMercadoria: number;
-      pesoToneladas: number;
+    const { fornecedorCnpj, estadoOrigem, valorMercadoria, valorFreteCotado } = (req.body ?? {}) as {
+      fornecedorCnpj?: string;
+      estadoOrigem?: string;
+      valorMercadoria?: number;
+      /** Frete da cotação real da transportadora; sem ele, o custo entregue não é calculado. */
+      valorFreteCotado?: number;
     };
-
-    // Alíquotas SEFAZ-MT (Alíquota Interna MT: 17% a partir de 2024/2026)
+    const uf = (estadoOrigem ?? "").toUpperCase();
+    if (!UFS_BRASIL.includes(uf) || typeof valorMercadoria !== "number" || valorMercadoria <= 0)
+      return reply.code(400).send({ ok: false, erro: "Informe a UF de origem e o valor da mercadoria." });
+    // Alíquota interestadual (Resolução do Senado 22/1989): origem no Sul/Sudeste (exceto ES) para MT = 7%;
+    // demais origens = 12%. Importados (4%) dependem da NF-e e não são presumidos aqui.
     const aliquotaInternaMt = 17;
-    const aliquotaInterestadual = estadoOrigem === "SP" || estadoOrigem === "PR" || estadoOrigem === "SC" ? 7 : 12;
-    const difalPct = estadoOrigem === "MT" ? 0 : aliquotaInternaMt - aliquotaInterestadual;
-    const valorDifalSefazMt = (valorMercadoria * difalPct) / 100;
+    const aliquotaInterestadual =
+      uf === "MT" ? aliquotaInternaMt : ["SP", "RJ", "MG", "PR", "SC", "RS"].includes(uf) ? 7 : 12;
+    const difalPct = uf === "MT" ? 0 : aliquotaInternaMt - aliquotaInterestadual;
+    const valorDifalSefazMt = Math.round(valorMercadoria * difalPct) / 100;
 
-    // Cálculo do frete rodoviário para Tangará da Serra (distâncias via MT-358 e BR-364)
-    const valorFretePorTonelada = estadoOrigem === "MT" ? 180 : 380;
-    const valorFreteTotal = pesoToneladas * valorFretePorTonelada;
-
-    const cnpjLimpo = (fornecedorCnpj || "").replace(/\D/g, "");
-    const cndCadastrada = STORE_CNDS_FORNECEDORES.get(cnpjLimpo);
+    const escopo = await resolverEscopo();
+    const cnpjLimpo = normalizarCnpjLocal(fornecedorCnpj ?? "");
+    const cndCadastrada = cnpjLimpo
+      ? await repositorio.transacao(escopo.tenantId, (tx) =>
+          tx.obter<RegistroCndFornecedor>(TIPO_CND, `${escopo.empresaId}:${cnpjLimpo}`),
+        )
+      : null;
     const avaliacaoCnd = calcularSituacaoCnd(cndCadastrada?.dataValidade);
+    const frete = typeof valorFreteCotado === "number" && valorFreteCotado >= 0 ? valorFreteCotado : null;
 
     return reply.send({
       ok: true,
-      fornecedorCnpj,
+      fornecedorCnpj: cnpjLimpo || null,
       cndEstadualSefazMt: {
         situacao: avaliacaoCnd.situacao,
         mensagem: avaliacaoCnd.mensagem,
         validaAte: cndCadastrada?.dataValidade || null,
         diasRestantes: avaliacaoCnd.diasRestantes ?? null,
         arquivoPdfAnexado: cndCadastrada?.nomeArquivoPdf || null,
-        chaveAutenticidade16: cndCadastrada?.chaveAutenticidade16 || null,
         portalEmissaoOficial: "https://www.sefaz.mt.gov.br/cnd/emissao",
-        portalAutenticidadeOficial: "https://www.sefaz.mt.gov.br/cnd/autenticidade",
-        avisoLegal:
-          "A SEFAZ-MT não possui API pública de CND. A situação deriva exclusivamente da validade da certidão em PDF anexada pela equipe.",
+        avisoLegal: "A SEFAZ-MT não possui API pública de CND. A situação vem só da certidão anexada pela equipe.",
       },
       tributarioSefazMt: {
         aliquotaInterestadualPct: aliquotaInterestadual,
         aliquotaInternaMtPct: aliquotaInternaMt,
         difalPct,
         valorDifalSefazMt,
-        codigoReceitaGnre: "10008-0 (ICMS DIFAL Consumidor Final)",
+        observacao: "Confira na NF-e: mercadoria importada (4%) e benefícios fiscais mudam o cálculo.",
       },
-      logisticaFrete: {
-        destino: "Tangará da Serra / MT (Canteiro de Obras)",
-        rodoviaAcesso: "MT-358 km 12",
-        pesoToneladas,
-        valorFreteTotal,
-      },
-      custoTotalEntregueObra: valorMercadoria + valorDifalSefazMt + valorFreteTotal,
+      logisticaFrete:
+        frete === null
+          ? {
+              valorFreteTotal: null,
+              mensagem: "Informe o frete da cotação da transportadora para calcular o custo entregue.",
+            }
+          : { valorFreteTotal: frete, origem: "cotação informada" },
+      custoTotalEntregueObra: frete === null ? null : valorMercadoria + valorDifalSefazMt + frete,
     });
   });
 
@@ -1923,19 +1852,21 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       padraoR1NormalM2,
       padraoR1AltoM2,
       variacaoMensalPct,
-      registradoPor: registradoPor || "Engenharia Casa Nova",
+      registradoPor: registradoPor || "Engenharia",
     });
 
-    STORE_CUB_MT = {
-      mesReferencia,
-      padraoR1NormalM2,
-      padraoR1AltoM2,
-      variacaoMensalPct,
-      cadastradoEm: indice.atualizadoEm,
-      registradoPor: indice.registradoPor,
-    };
-
-    return reply.send({ ok: true, cubMt: STORE_CUB_MT, avaliacaoAlertas: avaliacao });
+    return reply.send({
+      ok: true,
+      cubMt: {
+        mesReferencia,
+        padraoR1NormalM2,
+        padraoR1AltoM2,
+        variacaoMensalPct,
+        cadastradoEm: indice.atualizadoEm,
+        registradoPor: indice.registradoPor,
+      },
+      avaliacaoAlertas: avaliacao,
+    });
   });
 
   app.post("/api/construtora/indices/sinapi", async (req: FastifyRequest, reply: FastifyReply) => {
@@ -1954,18 +1885,20 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       custoMedioM2Mt,
       variacaoMensalPct,
       desoneracao: desoneracao || "Com Desoneração",
-      nomeArquivo: nomeArquivo || "SINAPI_MT.xlsx",
+      nomeArquivo: nomeArquivo || "não informado",
     });
 
-    STORE_SINAPI_CAIXA = {
-      mesReferencia,
-      custoMedioM2Mt,
-      desoneracao: indice.desoneracao,
-      nomeArquivo: indice.nomeArquivo,
-      cadastradoEm: indice.atualizadoEm,
-    };
-
-    return reply.send({ ok: true, sinapi: STORE_SINAPI_CAIXA, avaliacaoAlertas: avaliacao });
+    return reply.send({
+      ok: true,
+      sinapi: {
+        mesReferencia,
+        custoMedioM2Mt,
+        desoneracao: indice.desoneracao,
+        nomeArquivo: indice.nomeArquivo,
+        cadastradoEm: indice.atualizadoEm,
+      },
+      avaliacaoAlertas: avaliacao,
+    });
   });
 
   app.get("/api/construtora/indices/monitor-commodities", async (req: FastifyRequest, reply: FastifyReply) => {
@@ -2030,36 +1963,9 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         cubMtSinduscon: cubMt,
         sinapiCaixaIbgeMt: sinapi,
       },
-      commoditiesPrincipais: [
-        {
-          item: "Aço CA-50 10.0mm (Vergalhão)",
-          unidade: "kg",
-          precoAtual: 7.45,
-          variacao30Dias: "-1.2%",
-          tendencia: "estavel",
-        },
-        {
-          item: "Cimento CP-II-Z-32 (Saco 50kg)",
-          unidade: "saco",
-          precoAtual: 39.9,
-          variacao30Dias: "+0.5%",
-          tendencia: "estavel",
-        },
-        {
-          item: "Areia Média Lavada Tangará",
-          unidade: "m³",
-          precoAtual: 95.0,
-          variacao30Dias: "0.0%",
-          tendencia: "estavel",
-        },
-        {
-          item: "Concreto Usinado FCK 25 MPa",
-          unidade: "m³",
-          precoAtual: 440.0,
-          variacao30Dias: "+1.8%",
-          tendencia: "alta",
-        },
-      ],
+      // Preço de material só a partir de cotação real registrada no caderno de cotações; nada fixo aqui.
+      commoditiesPrincipais: [],
+      mensagemCommodities: "Preços de materiais vêm das cotações registradas no caderno de cotações da obra.",
     });
   });
 

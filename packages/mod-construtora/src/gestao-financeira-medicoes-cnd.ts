@@ -67,121 +67,26 @@ export type ResumoFinanceiroObras = z.infer<typeof resumoFinanceiroObrasSchema>;
  * Serviço de Gestão Financeira, Medições de Campo e Compliance de CNDs
  */
 export class ServicoGestaoFinanceiraMedicoes {
-  private static medicoesDb: BoletimMedicao[] = [
-    {
-      id: "7b000000-0000-4000-a000-000000000001",
-      tenantId: "a0000000-0000-0000-0000-000000000001",
-      obraId: "obra-taruma-01",
-      obraNome: "Residencial Tarumã - Casa 12",
-      numeroMedicao: 3,
-      periodoInicio: "2026-10-15",
-      periodoFim: "2026-10-31",
-      empreiteiroRazaoSocial: "Estruturas & Alvenaria Pantanal Ltda",
-      empreiteiroCnpj: "14.281.990/0001-98",
-      artCreaNumero: "ART-CREA-MT-2026-9812",
-      valorBrutoCentavos: 4500000, // R$ 45.000,00
-      percentualRetencaoTecnica: 5,
-      valorRetencaoTecnicaCentavos: 225000, // R$ 2.250,00 (5%)
-      descontoInssCentavos: 157500, // R$ 1.575,00 (3.5%)
-      descontoIssqnCentavos: 90000, // R$ 900,00 (2% Tangará)
-      valorLiquidoLiberadoCentavos: 4027500, // R$ 40.275,00
-      status: "APROVADO_ENGENHARIA",
-      cndsRegulares: true,
-      laudoTecnicoHash: "8f4b23d91c7809aeb716304fa3de801b7e4112e56cc810931d871927cba1804e",
-      dataAprovacao: "2026-11-05T14:30:00.000Z",
-      aprovadorNome: "Eng. Rodrigo Gonçalves (CREA-MT)",
-    },
-    {
-      id: "7b000000-0000-4000-a000-000000000002",
-      tenantId: "a0000000-0000-0000-0000-000000000001",
-      obraId: "obra-manaca-03",
-      obraNome: "Residencial Manacá - Casa 03",
-      numeroMedicao: 1,
-      periodoInicio: "2026-10-20",
-      periodoFim: "2026-11-05",
-      empreiteiroRazaoSocial: "Fundações Parecis Engenharia Ltda",
-      empreiteiroCnpj: "22.314.550/0001-18",
-      artCreaNumero: "ART-CREA-MT-2026-4411",
-      valorBrutoCentavos: 2800000, // R$ 28.000,00
-      percentualRetencaoTecnica: 5,
-      valorRetencaoTecnicaCentavos: 140000, // R$ 1.400,00
-      descontoInssCentavos: 98000,
-      descontoIssqnCentavos: 56000,
-      valorLiquidoLiberadoCentavos: 2506000, // R$ 25.060,00
-      status: "PAGO_FINANCEIRO",
-      cndsRegulares: true,
-      laudoTecnicoHash: "a1c2d3e4f5162738495061728394a5b6c7d8e9f01234567890abcdef12345678",
-      dataAprovacao: "2026-11-06T10:15:00.000Z",
-      aprovadorNome: "Eng. Rodrigo Gonçalves (CREA-MT)",
-      comprovanteLiquidacaoPix: "E202611061015PIX00192837465TGA",
-    },
-  ];
+  /** Sem medição de exemplo: as medições reais ficam no motor (construtora.medicoes), por obra. */
+  private static medicoesDb: BoletimMedicao[] = [];
 
   /**
    * Audita a regularidade de CNDs de um fornecedor ou empreiteiro
    */
-  public static auditarCnds(cnpj: string): {
+  public static auditarCnds(_cnpj: string): {
     regular: boolean;
     certidoes: CndFiscal[];
     parecer: string;
   } {
-    const hoje = new Date();
-    const dataHojeIso = hoje.toISOString().slice(0, 10);
-    const validadeFutura = new Date(hoje.getTime() + 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-    const certidoes: CndFiscal[] = [
-      {
-        tipo: "FEDERAL_PGFN",
-        nome: "Certidão de Débitos Relativos a Créditos Tributários Federais e à Dívida Ativa da União",
-        numeroCertidao: `CND-FED-${cnpj.replace(/\D/g, "").slice(0, 8)}-2026`,
-        dataEmissao: dataHojeIso,
-        dataValidade: validadeFutura,
-        status: "REGULAR_VALIDA",
-        orgaoEmissor: "Receita Federal do Brasil / PGFN",
-        autenticidadeCodigo: "RFB.4920.8192.A912.C001",
-      },
-      {
-        tipo: "ESTADUAL_SEFAZ_MT",
-        nome: "Certidão Negativa de Débitos Tributários Estaduais - SEFAZ/MT",
-        numeroCertidao: `CND-SEFAZMT-${cnpj.replace(/\D/g, "").slice(0, 8)}-2026`,
-        dataEmissao: dataHojeIso,
-        dataValidade: validadeFutura,
-        status: "REGULAR_VALIDA",
-        orgaoEmissor: "Secretaria de Estado de Fazenda de Mato Grosso",
-        autenticidadeCodigo: "SEFAZMT.8812.3391.TGA.2026",
-      },
-      {
-        tipo: "FGTS_CRF",
-        nome: "Certificado de Regularidade do FGTS - CRF",
-        numeroCertidao: `CRF-CAIXA-${cnpj.replace(/\D/g, "").slice(0, 8)}-2026`,
-        dataEmissao: dataHojeIso,
-        dataValidade: validadeFutura,
-        status: "REGULAR_VALIDA",
-        orgaoEmissor: "Caixa Econômica Federal",
-        autenticidadeCodigo: "CRF.19283.47562.8819",
-      },
-      {
-        tipo: "TRABALHISTA_CNDT",
-        nome: "Certidão Negativa de Débitos Trabalhistas - CNDT",
-        numeroCertidao: `CNDT-TST-${cnpj.replace(/\D/g, "").slice(0, 8)}-2026`,
-        dataEmissao: dataHojeIso,
-        dataValidade: validadeFutura,
-        status: "REGULAR_VALIDA",
-        orgaoEmissor: "Tribunal Superior do Trabalho - Justiça do Trabalho",
-        autenticidadeCodigo: "TST.001928.38472.9912",
-      },
-    ];
-
+    // Nenhuma certidão é presumida: a situação vem só das certidões anexadas em Suprimentos > CND,
+    // emitidas nos portais oficiais (Receita/PGFN, SEFAZ-MT, Caixa/FGTS, TST).
     return {
-      regular: true,
-      certidoes,
-      parecer: `Fornecedor/Empreiteiro CNPJ ${cnpj} plenamente regular perante Receita Federal, SEFAZ-MT, FGTS e Justiça do Trabalho. Apto para emissão de pedidos e liquidação financeira de medições.`,
+      regular: false,
+      certidoes: [],
+      parecer: "Nenhuma certidão registrada para este CNPJ. Anexe as certidões emitidas nos portais oficiais.",
     };
   }
 
-  /**
-   * Calcula o valor líquido e retenções de um boletim de medição
-   */
   public static calcularMedicao(
     valorBrutoCentavos: number,
     percentualRetencao = 5,
@@ -275,14 +180,15 @@ export class ServicoGestaoFinanceiraMedicoes {
       .filter((m) => m.status === "PAGO_FINANCEIRO")
       .reduce((acc, m) => acc + m.valorLiquidoLiberadoCentavos, 0);
 
+    // Só o que vem das medições registradas; compras, economia, CND e SLA vêm dos painéis próprios (sem número fixo).
     return {
-      totalComprasCentavos: 18450000, // R$ 184.500,00
-      economiaTcoCentavos: 2489000, // R$ 24.890,00 (15.8%)
-      totalRetencoesCustodiaCentavos, // R$ 3.650,00 acumulados
-      totalMedicoesPagasCentavos, // R$ 25.060,00 pagas
-      fornecedoresRegularesCnd: 12,
-      fornecedoresTotal: 12,
-      indiceSlaTangara: 98.4, // 98.4% de entregas no prazo
+      totalComprasCentavos: 0,
+      economiaTcoCentavos: 0,
+      totalRetencoesCustodiaCentavos,
+      totalMedicoesPagasCentavos,
+      fornecedoresRegularesCnd: 0,
+      fornecedoresTotal: 0,
+      indiceSlaTangara: 0,
       dataCalculo: new Date().toISOString(),
     };
   }

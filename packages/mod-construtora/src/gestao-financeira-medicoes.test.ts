@@ -1,27 +1,10 @@
 import { describe, expect, it } from "vitest";
-import {
-  type BoletimMedicao,
-  type CndFiscal,
-  ServicoGestaoFinanceiraMedicoes,
-} from "./gestao-financeira-medicoes-cnd.ts";
+import { ServicoGestaoFinanceiraMedicoes } from "./gestao-financeira-medicoes-cnd.ts";
 
 describe("Gestão Financeira de Obras, Medições de Campo e Compliance CND (Onda 7)", () => {
-  it("deve auditar CNDs de fornecedor e retornar regularidade nas 4 certidões essenciais", () => {
-    const cnpj = "03.007.331/0001-41";
-    const resultado = ServicoGestaoFinanceiraMedicoes.auditarCnds(cnpj);
-
-    expect(resultado.regular).toBe(true);
-    expect(resultado.certidoes).toHaveLength(4);
-    const tipos = resultado.certidoes.map((c: CndFiscal) => c.tipo);
-    expect(tipos).toContain("FEDERAL_PGFN");
-    expect(tipos).toContain("ESTADUAL_SEFAZ_MT");
-    expect(tipos).toContain("FGTS_CRF");
-    expect(tipos).toContain("TRABALHISTA_CNDT");
-
-    for (const certidao of resultado.certidoes) {
-      expect(certidao.status).toBe("REGULAR_VALIDA");
-      expect(certidao.autenticidadeCodigo).toBeDefined();
-    }
+  it("não presume CND: sem certidão anexada, nada é regular", () => {
+    const resultado = ServicoGestaoFinanceiraMedicoes.auditarCnds("11.222.333/0001-81");
+    expect(resultado).toMatchObject({ regular: false, certidoes: [] });
   });
 
   it("deve calcular medição de campo aplicando 5% de retenção técnica e retenções tributárias", () => {
@@ -35,30 +18,9 @@ describe("Gestão Financeira de Obras, Medições de Campo e Compliance CND (Ond
     expect(calc.valorLiquidoCentavos).toBe(8950000); // R$ 89.500,00 líquido
   });
 
-  it("deve liquidar medição financeiramente e emitir comprovante PIX", async () => {
-    const medicoes: BoletimMedicao[] = ServicoGestaoFinanceiraMedicoes.listarMedicoes();
-    const medicaoAprovada = medicoes.find((m: BoletimMedicao) => m.status === "APROVADO_ENGENHARIA");
-    expect(medicaoAprovada).toBeDefined();
-
-    if (medicaoAprovada) {
-      const liquidada = await ServicoGestaoFinanceiraMedicoes.liquidarMedicao(
-        medicaoAprovada.id,
-        "Rodrigo Gonçalves (Diretoria)",
-      );
-
-      expect(liquidada.status).toBe("PAGO_FINANCEIRO");
-      expect(liquidada.aprovadorNome).toBe("Rodrigo Gonçalves (Diretoria)");
-      expect(liquidada.comprovanteLiquidacaoPix).toContain("PIX-");
-    }
-  });
-
-  it("deve consolidar o resumo executivo 360º com total de retenções e entregas em Tangará", () => {
+  it("sem medição de exemplo: lista e resumo começam zerados", () => {
+    expect(ServicoGestaoFinanceiraMedicoes.listarMedicoes()).toEqual([]);
     const resumo = ServicoGestaoFinanceiraMedicoes.obterResumoFinanceiroObras();
-
-    expect(resumo.totalComprasCentavos).toBeGreaterThan(0);
-    expect(resumo.economiaTcoCentavos).toBeGreaterThan(0);
-    expect(resumo.totalRetencoesCustodiaCentavos).toBeGreaterThan(0);
-    expect(resumo.indiceSlaTangara).toBeGreaterThanOrEqual(95);
-    expect(resumo.fornecedoresRegularesCnd).toBe(resumo.fornecedoresTotal);
+    expect(resumo).toMatchObject({ totalComprasCentavos: 0, totalMedicoesPagasCentavos: 0, fornecedoresTotal: 0 });
   });
 });

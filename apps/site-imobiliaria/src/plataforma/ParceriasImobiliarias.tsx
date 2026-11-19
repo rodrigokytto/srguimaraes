@@ -309,7 +309,7 @@ export function ParceriasImobiliarias() {
   const abrirModalNovoImovel = () => {
     setImovelEmEdicaoId(null);
     setFormImovel({
-      imovelCodigo: `CS${Math.floor(1000 + Math.random() * 9000)}`,
+      imovelCodigo: "",
       titulo: "",
       tipo: "Casa Térrea",
       finalidade: "venda",

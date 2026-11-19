@@ -199,50 +199,8 @@ export function extrairRequisicaoPorVozOuTextoIa(entrada: {
  * Dados consolidados de Obras com Curva S / EVM.
  */
 export function obterCurvaSObrasCasaNova(): ObraCurvaSResumo[] {
-  return [
-    {
-      obraId: "obra-taruma-001",
-      obraNome: "Residencial Tarumã - Casa 12",
-      localidade: "Tangará da Serra - MT",
-      avancoFisicoPct: 68.5,
-      suprimentosCompradosPct: 74.0,
-      orcamentoTotal: 480000,
-      custoRealSuprimentos: 355200,
-      valorAgregado: 328800,
-      spi: 1.04,
-      cpi: 1.02,
-      statusPrazo: "no_prazo",
-      etapaAtual: "Concretagem de Laje & Cobertura",
-    },
-    {
-      obraId: "obra-sao-paulo-002",
-      obraNome: "Jardim São Paulo - Lote 08",
-      localidade: "Tangará da Serra - MT",
-      avancoFisicoPct: 35.0,
-      suprimentosCompradosPct: 40.5,
-      orcamentoTotal: 390000,
-      custoRealSuprimentos: 157950,
-      valorAgregado: 136500,
-      spi: 1.01,
-      cpi: 0.99,
-      statusPrazo: "no_prazo",
-      etapaAtual: "Alvenaria Estrutural & Vergas",
-    },
-    {
-      obraId: "obra-manaca-003",
-      obraNome: "Residencial Manacá - Casa 03",
-      localidade: "Tangará da Serra - MT",
-      avancoFisicoPct: 18.0,
-      suprimentosCompradosPct: 22.0,
-      orcamentoTotal: 520000,
-      custoRealSuprimentos: 114400,
-      valorAgregado: 93600,
-      spi: 0.98,
-      cpi: 1.01,
-      statusPrazo: "no_prazo",
-      etapaAtual: "Fundações & Pilares de Concreto",
-    },
-  ];
+  // Curva S real vem dos indicadores de cada obra (construtora.indicadores, EVM do motor); nada fixo aqui.
+  return [];
 }
 
 /**

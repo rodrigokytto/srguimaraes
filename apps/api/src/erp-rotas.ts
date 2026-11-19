@@ -539,6 +539,11 @@ export async function registrarErpProtegido(
  */
 const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: string }> = [
   {
+    metodo: "GET",
+    rota: /^\/api\/admin\/erp\/usina-concreto\/romaneios$/,
+    mensagem: "Romaneios de concreto ainda não são gravados: registre na nota do fornecedor de concreto.",
+  },
+  {
     metodo: "POST",
     rota: /^\/api\/erp\/fiscal\/notas\/[^/]+\/cancelar$/,
     mensagem: "Cancelamento não está integrado à SEFAZ/Prefeitura: cancele no emissor oficial.",

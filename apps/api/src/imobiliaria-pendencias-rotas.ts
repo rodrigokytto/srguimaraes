@@ -3564,7 +3564,7 @@ export async function registrarRotasPendenciasImobiliaria(
       aprovadoGuardrails: aprovado,
       alertasGuardrails,
       minutaValidada: {
-        protocoloJuridico: `MIN-IA-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        protocoloJuridico: `MIN-IA-2026-${(b.protocolo ?? crypto.randomUUID().slice(0, 8)).toUpperCase()}`,
         tipoMinuta: b.tipoMinuta || "locacao_residencial",
         partes: {
           outorgante: b.locadorOuVendedor || "Proprietário Qualificado",

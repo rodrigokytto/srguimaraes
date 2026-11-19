@@ -203,7 +203,7 @@ export const ModalCompraCreditosCartao: React.FC<PropsModalCompraCreditos> = ({
       const transacaoLocal: TransacaoAprovada = {
         id: `TX-${Date.now()}`,
         nsu: `NSU-${Date.now().toString().slice(-6)}-980`,
-        autorizacao: `AUTH-LOCAL-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        autorizacao: `AUTH-LOCAL-${Date.now().toString(36).slice(-4).toUpperCase()}`,
         bandeira: bandeiraDetectada.nome,
         ultimosDigitos: numLimpo.slice(-4) || "4020",
         nomeTitular: nomeTitular.toUpperCase() || "TITULAR AUTORIZADO",

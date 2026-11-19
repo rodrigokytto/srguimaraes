@@ -5881,8 +5881,8 @@ export async function registrarPortal(
         Number(valorCentavos) || (planoId === "imobiliaria-pro" ? 14990 : planoId === "bureaus-completo" ? 6990 : 2990);
 
       // Geração de comprovante e autorização bancária imediata
-      const nsu = `NSU-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 900 + 100)}`;
-      const autorizacao = `AUTH-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+      const nsu = `NSU-${Date.now().toString().slice(-6)}-${(Date.now() % 900) + 100}`;
+      const autorizacao = `AUTH-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
       const transacaoId = `TX-${Date.now()}`;
 
       const novaTransacao = {

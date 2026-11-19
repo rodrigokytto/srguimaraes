@@ -38,27 +38,13 @@ describe("Auditoria Executiva Construtora Casa Nova · Elevação para Placar 10
   it("1. Ondas 7 e 10 possuem serviços de backend reais (Medições, Retenção 5%, CNDs, Curva S, Resumo Financeiro)", async () => {
     // Gestão Financeira (Onda 7)
     const resumo = ServicoGestaoFinanceiraMedicoes.obterResumoFinanceiroObras(tenantId);
-    expect(resumo.economiaTcoCentavos).toBeGreaterThan(0);
-    expect(resumo.totalRetencoesCustodiaCentavos).toBeGreaterThan(0);
-    expect(resumo.fornecedoresRegularesCnd).toBe(12);
-
-    const medicoes = ServicoGestaoFinanceiraMedicoes.listarMedicoes(tenantId);
-    expect(medicoes.length).toBeGreaterThanOrEqual(2);
-    expect(medicoes[0]?.percentualRetencaoTecnica).toBe(5);
-
-    const cnds = ServicoGestaoFinanceiraMedicoes.auditarCnds("03.007.331/0001-41");
-    expect(cnds.regular).toBe(true);
-    expect(cnds.certidoes.length).toBe(4);
+    // Sem número fixo: tudo zerado até haver medição e compra registradas.
+    expect(resumo.economiaTcoCentavos).toBe(0);
+    expect(ServicoGestaoFinanceiraMedicoes.listarMedicoes(tenantId)).toEqual([]);
+    expect(ServicoGestaoFinanceiraMedicoes.auditarCnds("11.222.333/0001-81").regular).toBe(false);
 
     // Curva S & Dossiê (Onda 10)
-    const curvaS = obterCurvaSObrasCasaNova();
-    expect(curvaS.length).toBeGreaterThanOrEqual(3);
-    for (const obra of curvaS) {
-      expect(obra.spi).toBeGreaterThan(0.9);
-      expect(obra.cpi).toBeGreaterThan(0.9);
-      expect(obra.avancoFisicoPct).toBeGreaterThan(0);
-      expect(obra.suprimentosCompradosPct).toBeGreaterThan(0);
-    }
+    expect(obterCurvaSObrasCasaNova()).toEqual([]);
   });
 
   it("2. Dados operacionais reais (sem sufixos demo/teste rfq-demo, prop-demo, req-01)", async () => {
