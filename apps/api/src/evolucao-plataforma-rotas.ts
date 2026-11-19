@@ -1352,12 +1352,24 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       projetoNome,
       estiloEfeitos,
       formato,
+      vozNarrador,
+      tomNarracao,
+      trilhaSonora,
+      incluirCotas3d,
+      incluirSeloOficial,
+      incluirEfeitosAzuis,
       narracaoTexto: _narracao,
     } = req.body as {
       projetoId?: string;
       projetoNome: string;
       estiloEfeitos: "azul_casanova" | "cinematico" | "minimalista";
-      formato?: "16x9" | "9x16" | "1x1";
+      formato?: "16x9" | "9x16" | "1x1" | "teaser_15s";
+      vozNarrador?: "rodrigo_ia" | "ana_paula_ia" | "carlos_eng";
+      tomNarracao?: "emocionante" | "corporativo" | "dinamico";
+      trilhaSonora?: "trilha_cinematografica" | "trilha_casanova" | "trilha_lofi";
+      incluirCotas3d?: boolean;
+      incluirSeloOficial?: boolean;
+      incluirEfeitosAzuis?: boolean;
       narracaoTexto?: string;
     };
 
@@ -1366,6 +1378,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       videoUrl = "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4";
     } else if (formato === "1x1") {
       videoUrl = "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4";
+    } else if (formato === "teaser_15s") {
+      videoUrl = "/videos/CasaNova_WhatsApp_Curto_23s.mp4";
     } else if (projetoId === "skp-02") {
       videoUrl = "/videos/obra_buritis_europa_sketchup.mp4";
     } else if (projetoId === "skp-03") {
@@ -1375,6 +1389,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     } else if (projetoId === "skp-05") {
       videoUrl = "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4";
     }
+
+    const duracaoFinal = formato === "9x16" ? 23 : formato === "1x1" ? 20 : formato === "teaser_15s" ? 15 : 76;
 
     return reply.send({
       ok: true,
@@ -1387,21 +1403,57 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             ? "1080x1920 Full HD Vertical (60 FPS)"
             : formato === "1x1"
               ? "1080x1080 Feed Quadrado"
-              : "1920x1080 Full HD Widescreen (60 FPS)",
+              : formato === "teaser_15s"
+                ? "1080x1920 Teaser Rápido"
+                : "1920x1080 Full HD Widescreen (60 FPS)",
         formato: formato || "16x9",
         estiloVisual: `Efeitos especiais na paleta ${estiloEfeitos || "azul_casanova"}`,
-        narradorVoz: "Rodrigo IA (Português Brasileiro / Tom Corporativo)",
+        narradorVoz:
+          vozNarrador === "ana_paula_ia"
+            ? "Ana Paula IA (Feminina · Tom Inspirador, Humanizado e Emocionante)"
+            : vozNarrador === "carlos_eng"
+              ? "Engenheiro Carlos (Masculina · Normas ABNT NBR e Canteiro)"
+              : "Rodrigo IA (Masculina · Tom Institucional e Seguro)",
+        tomNarracao: tomNarracao || "emocionante",
+        trilhaSonora:
+          trilhaSonora === "trilha_casanova"
+            ? "Tema Institucional Casa Nova Tangará"
+            : trilhaSonora === "trilha_lofi"
+              ? "Lo-Fi Acústico Moderno"
+              : "Trilha Cinematográfica Orquestral",
         videoUrl,
         downloadUrl: videoUrl,
         storageUrl: `/storage/videos/${basename(videoUrl)}`,
         posterUrl: "/videos/fachada_sobrado.jpg",
-        duracaoSegundos: 76,
+        duracaoSegundos: duracaoFinal,
         cenas: [
-          { segundo: 0, titulo: "Fachada 3D & Efeitos Azuis Casa Nova" },
-          { segundo: 18, titulo: "Estrutura & Fundação NBR 7212" },
-          { segundo: 38, titulo: "Canteiro de Obras & Concretagem" },
-          { segundo: 58, titulo: "Acabamento Fino, Paisagismo e Entrega" },
+          {
+            segundo: 0,
+            titulo: "Fachada 3D & Efeitos Azuis Casa Nova",
+            preview: "/videos/acervo/sobrado/cena2_fachada_dia.jpg",
+          },
+          { segundo: 18, titulo: "Estrutura & Armação NBR 7212", preview: "/videos/acervo/sobrado/cena1_obra.jpg" },
+          {
+            segundo: 38,
+            titulo: "Canteiro de Obras & Concretagem",
+            preview: "/videos/acervo/sobrado/cena3_living.jpg",
+          },
+          {
+            segundo: 58,
+            titulo: "Acabamento Fino, Paisagismo e Entrega",
+            preview: "/videos/acervo/sobrado/cena4_gourmet_piscina.jpg",
+          },
+          {
+            segundo: 70,
+            titulo: "Fachada Noturna & Iluminação Cênica",
+            preview: "/videos/acervo/sobrado/cena5_fachada_noite.jpg",
+          },
         ],
+        recursosAtivos: {
+          cotas3d: incluirCotas3d ?? true,
+          seloOficial: incluirSeloOficial ?? true,
+          efeitosAzuis: incluirEfeitosAzuis ?? true,
+        },
       },
     });
   });
