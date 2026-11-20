@@ -2,11 +2,9 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Compass, Maximize2, Navigation, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { buscarRotaViariaOsrm, type CoordenadaTGA, type ResultadoRotaViaria } from "./servicoRoteamentoTga";
 
-export interface CoordenadaTGA {
-  lat: number;
-  lng: number;
-}
+export type { CoordenadaTGA };
 
 export interface TrechoMapa {
   sequencia: number;
@@ -79,6 +77,8 @@ export function MapaTangaraRealista({
   const [_mapaCarregado, setMapaCarregado] = useState(false);
   const [erroLeaflet, setErroLeaflet] = useState(false);
   const [trechoFocado, setTrechoFocado] = useState<number | null>(null);
+  const [infoViaria, setInfoViaria] = useState<ResultadoRotaViaria | null>(null);
+  const [calculandoRota, setCalculandoRota] = useState(false);
 
   // Mapeamento de coordenadas dos trechos
   const pontosCompletos = useMemo(() => {
@@ -156,7 +156,7 @@ export function MapaTangaraRealista({
     };
   }, [tipoCamada, pontoPartidaCoordenadas]);
 
-  // Atualização dos Marcadores e Traçado da Rota
+  // Atualização dos Marcadores e Traçado da Rota pelas Ruas Reais
   useEffect(() => {
     const map = mapInstanceRef.current;
     const markersGroup = markersLayerRef.current;
@@ -175,8 +175,8 @@ export function MapaTangaraRealista({
       className: "custom-sede-icon",
       html: `
         <div style="
-          width: 36px;
-          height: 36px;
+          width: 38px;
+          height: 38px;
           border-radius: 50%;
           background: #0f172a;
           border: 3px solid #38bdf8;
@@ -192,8 +192,8 @@ export function MapaTangaraRealista({
           🏠 0
         </div>
       `,
-      iconSize: [36, 36],
-      iconAnchor: [18, 18],
+      iconSize: [38, 38],
+      iconAnchor: [19, 19],
     });
 
     const sedeMarker = L.marker([pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng], {
@@ -219,15 +219,11 @@ export function MapaTangaraRealista({
     bounds.extend([pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng]);
 
     // 2. MARCADORES DAS PARADAS DO ROTEIRO
-    const coordenadasRota: [number, number][] = [[pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng]];
-
     pontosCompletos.forEach((p) => {
       const lat = p.coordenadaReal.lat;
       const lng = p.coordenadaReal.lng;
-      coordenadasRota.push([lat, lng]);
       bounds.extend([lat, lng]);
 
-      // Cor do marcador com base no status do trecho
       let corBg = "#2563eb";
       let pulsoCss = "";
       if (p.statusTrecho === "concluido") {
@@ -244,8 +240,8 @@ export function MapaTangaraRealista({
         className: `custom-parada-icon-${p.sequencia}`,
         html: `
           <div style="
-            width: 38px;
-            height: 38px;
+            width: 32px;
+            height: 32px;
             border-radius: 50%;
             background: ${corBg};
             border: 3px solid #ffffff;
@@ -253,17 +249,17 @@ export function MapaTangaraRealista({
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 900;
-            font-size: 15px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+            font-weight: 800;
+            font-size: 13px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
             cursor: pointer;
             ${pulsoCss}
           ">
             ${p.sequencia}
           </div>
         `,
-        iconSize: [38, 38],
-        iconAnchor: [19, 19],
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
       });
 
       const paradaMarker = L.marker([lat, lng], {
@@ -271,7 +267,6 @@ export function MapaTangaraRealista({
         title: `${p.sequencia}ª Parada: ${p.titulo}`,
       });
 
-      // Foto do imóvel com fallback
       const fotoUrl =
         p.fotoFachada || "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=400&q=80";
 
@@ -327,24 +322,50 @@ export function MapaTangaraRealista({
       markersGroup.addLayer(paradaMarker);
     });
 
-    // Fecha o circuito retornando à Sede Casa Nova para cálculo de logística completa
-    coordenadasRota.push([pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng]);
+    // 3. TRAÇADO DA ROTA VIÁRIA REAL PELAS RUAS E AVENIDAS DE TANGARÁ DA SERRA (OSRM)
+    let cancelado = false;
+    setCalculandoRota(true);
 
-    // 3. TRAÇADO DE POLILINHA DA ROTA URBANA EM TANGARÁ DA SERRA
-    const polyline = L.polyline(coordenadasRota, {
-      color: "#2563eb",
-      weight: 5,
-      opacity: 0.85,
-      dashArray: "8, 6",
-      lineJoin: "round",
-    }).addTo(map);
+    const listaPontosRota: CoordenadaTGA[] = [
+      pontoPartidaCoordenadas,
+      ...pontosCompletos.map((p) => p.coordenadaReal),
+      pontoPartidaCoordenadas,
+    ];
 
-    routeLayerRef.current = polyline;
+    buscarRotaViariaOsrm(listaPontosRota)
+      .then((resultado) => {
+        if (cancelado || !mapInstanceRef.current) return;
+
+        if (routeLayerRef.current) {
+          routeLayerRef.current.remove();
+        }
+
+        // Linha viária azul marinho profissional desenhada exatamente sobre o asfalto das ruas
+        const polylineViaria = L.polyline(resultado.pontosViarios, {
+          color: "#1d4ed8",
+          weight: 6,
+          opacity: 0.92,
+          lineJoin: "round",
+          lineCap: "round",
+        }).addTo(mapInstanceRef.current);
+
+        routeLayerRef.current = polylineViaria;
+        setInfoViaria(resultado);
+        setCalculandoRota(false);
+      })
+      .catch((err) => {
+        console.warn("Falha no cálculo viário:", err);
+        if (!cancelado) setCalculandoRota(false);
+      });
 
     // Ajusta o zoom para enquadrar perfeitamente toda a rota
     if (pontosCompletos.length > 0) {
       map.fitBounds(bounds, { padding: [40, 40] });
     }
+
+    return () => {
+      cancelado = true;
+    };
   }, [pontosCompletos, pontoPartidaCoordenadas, pontoPartidaNome, onSelecionarTrecho]);
 
   // Ações de Navegação do Mapa
@@ -421,18 +442,19 @@ export function MapaTangaraRealista({
                   textTransform: "uppercase",
                 }}
               >
-                ● GPS Ao Vivo
+                ● GPS Viário Oficial
               </span>
             </div>
             <span style={{ fontSize: "11px", color: "#94a3b8" }}>
-              Traçado Otimizado por Inteligência Logística • Menor Tempo de Deslocamento Urbano
+              {calculandoRota
+                ? "Calculando melhor caminho pelas ruas e avenidas de TGA..."
+                : "Traçado Viário Real sobre as Ruas (OSRM / OpenStreetMap) • Menor Tempo"}
             </span>
           </div>
         </div>
 
         {/* CONTROLES DE CAMADA E NAVEGAÇÃO */}
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          {/* Alternador de Camada (Ruas vs Satélite) */}
           <div
             style={{
               display: "inline-flex",
@@ -520,7 +542,7 @@ export function MapaTangaraRealista({
       </div>
 
       {/* CONTAINER DO MAPA LEAFLET INTERATIVO */}
-      <div style={{ position: "relative", width: "100%", height: "380px" }}>
+      <div style={{ position: "relative", width: "100%", height: "390px" }}>
         <div ref={mapContainerRef} style={{ width: "100%", height: "100%", zIndex: 1 }} />
 
         {/* FALLBACK CARTOGRÁFICO DE ALTA FIDELIDADE CASO LEAFLET FALHE */}
@@ -541,10 +563,10 @@ export function MapaTangaraRealista({
           >
             <Navigation size={48} color="#38bdf8" style={{ marginBottom: "12px" }} />
             <h4 style={{ margin: "0 0 6px 0", fontSize: "16px", fontWeight: "800" }}>
-              Mapa Vetorial de Tangará da Serra/MT
+              Mapa Viário de Tangará da Serra/MT
             </h4>
             <p style={{ margin: 0, fontSize: "12px", color: "#94a3b8", maxWidth: "420px" }}>
-              Av. Brasil • Av. Tancredo Neves • Av. Ismael José do Nascimento • Rua Antônio Hortolani
+              Av. Brasil • Av. Tancredo Neves • Av. Ismael José do Nascimento • MT-480
             </p>
           </div>
         )}
@@ -556,8 +578,8 @@ export function MapaTangaraRealista({
             bottom: "12px",
             left: "12px",
             zIndex: 1000,
-            background: "rgba(15, 23, 42, 0.88)",
-            backdropFilter: "blur(4px)",
+            background: "rgba(15, 23, 42, 0.90)",
+            backdropFilter: "blur(6px)",
             color: "#ffffff",
             padding: "8px 14px",
             borderRadius: "8px",
@@ -570,23 +592,29 @@ export function MapaTangaraRealista({
         >
           <div>
             <span style={{ color: "#94a3b8", fontSize: "10px", display: "block", textTransform: "uppercase" }}>
-              Distância Total
+              Distância pelas Ruas
             </span>
-            <strong style={{ color: "#38bdf8", fontSize: "14px" }}>{distanciaTotalKm} km</strong>
+            <strong style={{ color: "#38bdf8", fontSize: "14px" }}>
+              {infoViaria?.distanciaKm ? `${infoViaria.distanciaKm} km` : `${distanciaTotalKm} km`}
+            </strong>
           </div>
           <div style={{ width: "1px", height: "24px", background: "rgba(255,255,255,0.2)" }} />
           <div>
             <span style={{ color: "#94a3b8", fontSize: "10px", display: "block", textTransform: "uppercase" }}>
-              Tempo em Trânsito
+              Tempo pelas Vias
             </span>
-            <strong style={{ color: "#4ade80", fontSize: "14px" }}>~{tempoTotalMinutos} min</strong>
+            <strong style={{ color: "#4ade80", fontSize: "14px" }}>
+              ~{infoViaria?.tempoMinutos ? `${infoViaria.tempoMinutos} min` : `${tempoTotalMinutos} min`}
+            </strong>
           </div>
           <div style={{ width: "1px", height: "24px", background: "rgba(255,255,255,0.2)" }} />
           <div>
             <span style={{ color: "#94a3b8", fontSize: "10px", display: "block", textTransform: "uppercase" }}>
-              Trânsito Urbano (TGA)
+              Malha Viária TGA
             </span>
-            <span style={{ color: "#facc15", fontWeight: "700" }}>Fluindo Normal</span>
+            <span style={{ color: "#facc15", fontWeight: "700" }}>
+              {calculandoRota ? "Otimizando percurso..." : "Ruas & Avenidas Reais"}
+            </span>
           </div>
         </div>
 

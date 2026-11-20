@@ -22,6 +22,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
 import IMOVEIS_NOSSOS_TGA from "./imoveis-nossos-tga.json";
 import { type CoordenadaTGA, MapaTangaraRealista } from "./MapaTangaraRealista";
+import { otimizarOrdemViariaMaisRapida } from "./servicoRoteamentoTga";
 
 interface TrechoRoteiro {
   sequencia: number;
@@ -345,13 +346,49 @@ export function RoteiroVisitasOtimizado() {
       const clienteAlvo = clienteOverride || clienteAtual;
       const codigosFinais = codigosCustom || clienteAlvo.imoveisPadrao;
 
-      // 1. Gera imediatamente a rota local completa e rica
+      // 1. Gera imediatamente a rota local inicial
       const roteiroCalculado = construirRoteiroLocal(clienteAlvo, codigosFinais, catalogo);
       setRoteiro(roteiroCalculado);
       if (roteiroCalculado.imoveisOrdemOtimizada.length > 0) {
         setImovelOpinar(roteiroCalculado.imoveisOrdemOtimizada[0]!.imovelCodigo);
       }
-      setMensagem("✓ Roteiro urbano otimizado em Tangará da Serra! Menor percurso e mapa Leaflet ativo.");
+      setMensagem("Calculando traçado viário real pelas ruas de Tangará da Serra (OSRM)...");
+
+      // 2. Otimização viária real: calcula a ordem de menor tempo pelas ruas da cidade via OSRM TSP
+      try {
+        const resTSP = await otimizarOrdemViariaMaisRapida(
+          SEDE_CASA_NOVA_PADRAO,
+          roteiroCalculado.imoveisOrdemOtimizada,
+        );
+        if (resTSP?.itensOrdenados?.length) {
+          let minDia = 9 * 60; // 09:00 início da manhã
+          const intervaloMin = Math.max(3, Math.round(resTSP.tempoTotalMinutos / (resTSP.itensOrdenados.length + 1)));
+          const reordenadosComHorarios = resTSP.itensOrdenados.map((it, idx) => {
+            minDia += intervaloMin;
+            const hh = String(Math.floor(minDia / 60) % 24).padStart(2, "0");
+            const mm = String(minDia % 60).padStart(2, "0");
+            const hPrev = `${hh}:${mm}`;
+            minDia += 35; // 35 min de visitação no imóvel
+            return {
+              ...it,
+              sequencia: idx + 1,
+              horarioPrevisto: hPrev,
+            };
+          });
+
+          setRoteiro((prev) => ({
+            ...prev,
+            imoveisOrdemOtimizada: reordenadosComHorarios,
+            distanciaTotalKm: resTSP.distanciaTotalKm,
+            tempoTotalDeslocamentoMinutos: resTSP.tempoTotalMinutos,
+          }));
+          setMensagem(
+            `✓ Traçado Viário Oficial pelas Ruas de Tangará da Serra! ${resTSP.distanciaTotalKm} km em ~${resTSP.tempoTotalMinutos} min pelas vias (menor tempo de trânsito).`,
+          );
+        }
+      } catch (errTSP) {
+        console.warn("Falha na otimização viária avançada, mantendo malha urbana:", errTSP);
+      }
 
       // 2. Sincroniza em background com a API oficial caso disponível
       try {
