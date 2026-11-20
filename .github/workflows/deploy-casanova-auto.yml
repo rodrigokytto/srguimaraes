@@ -69,11 +69,9 @@ jobs:
         uses: google-github-actions/setup-gcloud@v2
 
       - name: Autenticar Docker no Artifact Registry do GCP
-        uses: docker/login-action@v3
-        with:
-          registry: us-central1-docker.pkg.dev
-          username: _json_key
-          password: ${{ secrets.GCP_SA_KEY }}
+        run: |
+          gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://us-central1-docker.pkg.dev
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
 
       - name: Build e Push da Imagem no Artifact Registry
         uses: docker/build-push-action@v5
