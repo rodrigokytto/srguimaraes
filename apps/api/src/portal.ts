@@ -1456,7 +1456,7 @@ export async function registrarPortal(
       const s = await sessao(req);
       const painel = await portal.painel(s);
       const clienteNome = painel.cliente.nome;
-      const clienteCpf = painel.cliente.cpf;
+      const clienteCpf = (painel.cliente as any).cpf || painel.cliente.login;
       if (!clienteCpf) throw new ErroPortal("CPF não cadastrado.", 400);
 
       const anoExercicio = 2025;

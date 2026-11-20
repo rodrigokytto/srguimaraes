@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -e
-RUN_ID="44789990574"
+RUN_ID="${1:-44794235041}"
 echo "Monitorando GitHub Actions Run ID: $RUN_ID"
 
 while true; do
