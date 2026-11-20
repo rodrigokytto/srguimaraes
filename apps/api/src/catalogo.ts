@@ -1301,8 +1301,16 @@ const leitorExplicito = (texto: string | undefined, chave: string | undefined) =
   const cfg = texto?.includes(":") ? lerConfigLeitorImagem(texto, chave) : null;
   return cfg ? criarLeitorImagem(cfg) : null;
 };
+const strLeitorFotos =
+  process.env.IMOB_LEITOR_FOTOS ||
+  (process.env.OPENAI_API_BASE
+    ? `compativel:${process.env.OPENAI_API_BASE}:Qwen/Qwen2.5-VL-7B-Instruct`
+    : process.env.OPENAI_API_KEY
+      ? "compativel:https://api.openai.com/v1:gpt-4o-mini"
+      : undefined);
+const chaveLeitorFotos = process.env.IMOB_LEITOR_FOTOS_CHAVE || process.env.OPENAI_API_KEY;
 export const leitoresImobiliaria = {
-  fotos: leitorExplicito(process.env.IMOB_LEITOR_FOTOS, process.env.IMOB_LEITOR_FOTOS_CHAVE),
+  fotos: strLeitorFotos ? leitorExplicito(strLeitorFotos, chaveLeitorFotos) : null,
   documentos: leitorExplicito(process.env.DOCUMENTOS_LEITOR, process.env.DOCUMENTOS_LEITOR_CHAVE),
 };
 /** Embeddings, transcrição e moderação auto-hospedados (IA_EMBEDDINGS_URL, IA_TRANSCRICAO_URL…). */

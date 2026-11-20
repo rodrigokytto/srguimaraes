@@ -16,8 +16,6 @@ import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import type { LeitorImagem } from "@plataforma/mod-ia";
 import {
   acervoCasaNova,
-  DEMO_EMPRESA_CASA_NOVA,
-  DEMO_TENANT,
   gerarCodigo,
   type Imovel,
   type Lead,
@@ -1290,20 +1288,7 @@ export async function registrarOperacaoImobiliaria(
   app.post(
     "/api/crm/visitas-roteiro/otimizar",
     rota(async (req) => {
-      let e: Escopo;
-      try {
-        e = await escopo(req, PERMISSAO_GRAVAR);
-      } catch {
-        const site = await deps.site("casanova");
-        e = {
-          tenantId: site?.tenantId ?? DEMO_TENANT,
-          empresaId: site?.empresaId ?? DEMO_EMPRESA_CASA_NOVA,
-          usuarioId: "usr-equipe-casanova",
-          site: "casanova",
-          permissoes: new Set(["*"]),
-          gestor: true,
-        };
-      }
+      const e = await escopo(req, PERMISSAO_GRAVAR);
       const b = entradaRoteiro.parse(req.body);
       const imoveis: Imovel[] = [];
       const semCoordenada: string[] = [];
