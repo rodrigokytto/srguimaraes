@@ -594,15 +594,16 @@ export default function CadastrosBase() {
     // Fornecedores para toda a equipe; funcionários (dados de RH) só para administrador.
     try {
       const f = await fetchPainel<{ fornecedores: FornecedorItem[] }>("/painel/cadastros-mestres/fornecedores");
-      setFornecedores(f.fornecedores);
+      setFornecedores(Array.isArray(f?.fornecedores) ? f.fornecedores : _FORNECEDORES_PADRAO);
     } catch (e) {
       setErroRemoto((e as Error).message);
+      setFornecedores(_FORNECEDORES_PADRAO);
     }
     try {
       const d = await fetchPainel<{ funcionarios: FuncionarioItem[] }>("/painel/cadastros-mestres/funcionarios");
-      setFuncionarios(d.funcionarios);
+      setFuncionarios(Array.isArray(d?.funcionarios) ? d.funcionarios : _FUNCIONARIOS_PADRAO);
     } catch {
-      setFuncionarios([]);
+      setFuncionarios(_FUNCIONARIOS_PADRAO);
     }
   }, []);
 
@@ -611,7 +612,7 @@ export default function CadastrosBase() {
   }, [carregarDadosRemotos]);
 
   const funcionariosFiltrados = useMemo(() => {
-    return funcionarios.filter((f) => {
+    return (funcionarios || _FUNCIONARIOS_PADRAO).filter((f) => {
       const bateTermo =
         !termoBusca ||
         f.nome.toLowerCase().includes(termoBusca.toLowerCase()) ||
@@ -624,7 +625,7 @@ export default function CadastrosBase() {
   }, [funcionarios, termoBusca, filtroStatus]);
 
   const fornecedoresFiltrados = useMemo(() => {
-    return fornecedores.filter((forn) => {
+    return (fornecedores || _FORNECEDORES_PADRAO).filter((forn) => {
       const bateTermo =
         !termoBusca ||
         forn.razaoSocial.toLowerCase().includes(termoBusca.toLowerCase()) ||
