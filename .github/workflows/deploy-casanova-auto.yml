@@ -64,7 +64,6 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
-          token_format: access_token
 
       - name: Configurar gcloud CLI
         uses: google-github-actions/setup-gcloud@v2
@@ -73,8 +72,8 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: us-central1-docker.pkg.dev
-          username: oauth2accesstoken
-          password: ${{ steps.auth.outputs.access_token }}
+          username: _json_key
+          password: ${{ secrets.GCP_SA_KEY }}
 
       - name: Build e Push da Imagem no Artifact Registry
         uses: docker/build-push-action@v5
