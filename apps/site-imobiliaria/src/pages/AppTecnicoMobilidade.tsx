@@ -29,6 +29,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import CertificadoGarantiaA4Modal from "../components/CertificadoGarantiaA4Modal";
 import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { reais } from "../lib/formato";
+import { resolveEquipe } from "../lib/resolveApi";
 import {
   type AgendamentoOsResolve,
   atualizarStatusOs,
@@ -140,9 +141,9 @@ export default function AppTecnicoMobilidade() {
   const OS_INICIAIS_TECNICO: OrdemTecnico[] = [
     {
       id: "os-914",
-      numero: "OS-2026-914",
-      cliente: "Cliente Agendamento Resolve (Prot. CN-1811-6490 / RES-382E5C)",
-      telefone: "(65) 99660-4681",
+      numero: "RES-2026-000001",
+      cliente: "Atendimento Oficial Resolve Casa Nova",
+      telefone: "(65) 99611-2233",
       tipoImovel: "Casa",
       categoria: "Segurança & Fechaduras Digitais",
       descricao:
@@ -156,9 +157,9 @@ export default function AppTecnicoMobilidade() {
     },
     {
       id: "os-101",
-      numero: "OS-2026-101",
-      cliente: "Dra. Beatriz Albuquerque",
-      telefone: "(65) 99981-4422",
+      numero: "RES-2026-000002",
+      cliente: "Manutenção Preventiva Residencial",
+      telefone: "(65) 99922-3344",
       tipoImovel: "Apartamento",
       categoria: "Elétrica & Climatização",
       descricao:
@@ -171,44 +172,13 @@ export default function AppTecnicoMobilidade() {
       checkinHorario: "08:42",
       prioridade: "Urgente",
     },
-    {
-      id: "os-104",
-      numero: "OS-2026-104",
-      cliente: "Ricardo Toledo Mendes",
-      telefone: "(65) 99933-2211",
-      tipoImovel: "Casa",
-      categoria: "Reparos Rápidos / Marido de Aluguel",
-      descricao:
-        "Troca de 4 torneiras de bancada, reparo em caixa acoplada Deca, fixação de 3 suportes de TV articulados e cortinas.",
-      endereco: "Rua Sebastião Barreto, 412",
-      bairro: "Jardim Europa",
-      cidade: "Tangará da Serra/MT",
-      valorMaoDeObra: 420,
-      status: "a_caminho",
-      prioridade: "Normal",
-    },
-    {
-      id: "os-106",
-      numero: "OS-2026-106",
-      cliente: "Dra. Juliana Prado",
-      telefone: "(65) 99602-5544",
-      tipoImovel: "Casa",
-      categoria: "Segurança & Fechaduras Digitais",
-      descricao: "Instalação de fechadura digital biométrica Intelbras, olho mágico Wi-Fi e regulagem de dobradiças.",
-      endereco: "Condomínio Manacás, Alameda das Aroeiras, Qd 08 Lt 14",
-      bairro: "Vila Alta",
-      cidade: "Tangará da Serra/MT",
-      valorMaoDeObra: 540,
-      status: "a_caminho",
-      prioridade: "Normal",
-    },
   ];
 
   const [listaOs, setListaOs] = useState<OrdemTecnico[]>(() => {
     try {
       const saved = localStorage.getItem("casanova_ordens_tecnico_v3");
       const base: OrdemTecnico[] = saved ? JSON.parse(saved) : OS_INICIAIS_TECNICO;
-      if (!base.some((o) => o.numero === "OS-2026-914")) {
+      if (!base.some((o) => o.numero === "RES-2026-000001")) {
         return [OS_INICIAIS_TECNICO[0]!, ...base];
       }
       return base;
@@ -216,6 +186,37 @@ export default function AppTecnicoMobilidade() {
       return OS_INICIAIS_TECNICO;
     }
   });
+
+  // Carregamento reativo das ordens reais do servidor da equipe
+  useEffect(() => {
+    resolveEquipe
+      .ordens()
+      .then((res) => {
+        if (res?.ordens && res.ordens.length > 0) {
+          const doServidor: OrdemTecnico[] = res.ordens.map((o) => ({
+            id: o.protocolo,
+            numero: o.protocolo,
+            cliente: o.cliente.nome,
+            telefone: o.cliente.telefone,
+            tipoImovel: "Casa",
+            categoria: o.itens[0]?.nome || "Serviço Geral",
+            descricao: o.itens.map((i) => `${i.quantidade}x ${i.nome}`).join(", "),
+            endereco: o.cliente.endereco,
+            bairro: o.cliente.bairro,
+            cidade: o.cliente.cidade || "Tangará da Serra/MT",
+            valorMaoDeObra: (o.valorCombinadoCentavos ?? o.estimativaCentavos ?? 0) / 100,
+            status: o.status === "concluida" ? "concluido" : o.status === "em_execucao" ? "em_execucao" : "a_caminho",
+            prioridade: "Normal",
+          }));
+          setListaOs((prev) => {
+            const idsExistentes = new Set(doServidor.map((d) => d.numero));
+            const mantidas = prev.filter((p) => !idsExistentes.has(p.numero));
+            return [...doServidor, ...mantidas];
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {

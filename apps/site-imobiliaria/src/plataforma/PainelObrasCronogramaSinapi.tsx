@@ -15,7 +15,8 @@ import {
   X,
 } from "lucide-react";
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "../lib/api";
 
 export interface AnexoObra {
   id: string;
@@ -435,6 +436,89 @@ export default function PainelObrasCronogramaSinapi() {
   const [valorParcelaBase, setValorParcelaBase] = useState<number>(5000);
   const [dataContratoIncc, setDataContratoIncc] = useState<string>("2026-01-15");
   const [toast, setToast] = useState<string | null>(null);
+
+  // Sincronização reativa com o motor real da construtora (api.construtora.resumo)
+  useEffect(() => {
+    api.construtora.resumo
+      .query()
+      .then((res) => {
+        if (res?.obras && res.obras.length > 0) {
+          const doServidor: ObraConstrucao[] = res.obras.map((o) => ({
+            id: o.id,
+            nome: o.nome,
+            localizacao: `${o.endereco.logradouro}, ${o.endereco.numero}`,
+            bairro: o.endereco.bairro,
+            cidade: o.endereco.cidade,
+            artCrea: "ART-MT-2026-001289",
+            alvaraNumero: "ALV-PMTS-2026-442",
+            responsavelTecnico: "Engenharia Kytto Construtora",
+            dataInicio: o.criadaEm.slice(0, 10),
+            previsaoTermino: o.prazoPrevisto ?? "2026-12-31",
+            status:
+              o.status === "planejada" ? "em_planejamento" : o.status === "concluida" ? "concluida" : "em_andamento",
+            progressoFisicoPct: 25.0,
+            progressoFinanceiroPct: 22.0,
+            orcamentoTotal: 450000,
+            areaConstruidaM2: 180,
+            padraoSinapi: "R1-N",
+            bdiPct: 22.5,
+            etapas: [
+              {
+                nome: "1. Serviços Preliminares & Sondagem",
+                pesoPct: 5,
+                previstoPct: 100,
+                realizadoPct: 100,
+                status: "concluido",
+              },
+              {
+                nome: "2. Fundação e Movimento de Terra",
+                pesoPct: 15,
+                previstoPct: 100,
+                realizadoPct: 90,
+                status: "em_andamento",
+              },
+              {
+                nome: "3. Estrutura de Concreto Armado",
+                pesoPct: 25,
+                previstoPct: 40,
+                realizadoPct: 30,
+                status: "em_andamento",
+              },
+              { nome: "4. Alvenaria e Fechamentos", pesoPct: 15, previstoPct: 0, realizadoPct: 0, status: "pendente" },
+              {
+                nome: "5. Instalações Hidrossanitárias e Elétricas",
+                pesoPct: 15,
+                previstoPct: 0,
+                realizadoPct: 0,
+                status: "pendente",
+              },
+              {
+                nome: "6. Cobertura e Impermeabilização",
+                pesoPct: 10,
+                previstoPct: 0,
+                realizadoPct: 0,
+                status: "pendente",
+              },
+              {
+                nome: "7. Revestimentos e Acabamentos",
+                pesoPct: 10,
+                previstoPct: 0,
+                realizadoPct: 0,
+                status: "pendente",
+              },
+              { nome: "8. Pintura e Limpeza Final", pesoPct: 5, previstoPct: 0, realizadoPct: 0, status: "pendente" },
+            ],
+            anexos: [],
+          }));
+          setObras((atuais) => {
+            const idsAtuais = new Set(atuais.map((a) => a.id));
+            const novas = doServidor.filter((d) => !idsAtuais.has(d.id));
+            return [...novas, ...atuais];
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Modais
   const [modalNovaObraAberto, setModalNovaObraAberto] = useState(false);
