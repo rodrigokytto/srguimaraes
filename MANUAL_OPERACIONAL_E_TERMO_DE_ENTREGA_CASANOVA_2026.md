@@ -87,14 +87,47 @@ Fluxo de Cálculo Viário:
 [4. CA2660 - Reserva do Parque]
 ```
 
-### 3.2 Principais Recursos Operacionais
+### 3.2 Opções Avançadas de Trajeto, 42 Manobras Turn-by-Turn e Apple Maps (iOS)
+
+O sistema foi enriquecido com personalização total dos parâmetros de locomoção em Tangará da Serra:
+
+![Opções de Rotas, Paletas e Navegação iOS](/home/ubuntu/upload/evidencias_novas/09_roteiro_opcoes_rotas_paletas_ios.png)
+
+- **4 Modos de Deslocamento Calibrados:**
+  - 🚗 **Carro de Passeio:** Velocidade média urbana de ~30 km/h para ruas pavimentadas centrais.
+  - 🛻 **Caminhonete 4x4 / Rural:** Velocidade média de ~36 km/h, otimizada para novos loteamentos em terraplanagem e chácaras da Linha 11 e MT-480.
+  - 🏍️ **Moto de Atendimento:** Agilidade máxima de ~40 km/h para entrega veloz de chaves e conferência prévia.
+  - 🚐 **Van de Investidores:** Condução suave de ~22 km/h para comitivas de compradores e bancas de crédito habitacional.
+- **4 Critérios de Rota:** Mais Rápida (menor tempo de semáforos), Mais Curta (menor km), 100% Asfalto (desvia de trechos de cascalho) e Rota Panorâmica (avenidas nobres de Tangará).
+- **Itinerário Turn-by-Turn Detalhado:** Painel expansível contendo **42 manobras curva a curva** com identificação exata das vias (Rua José Corsino, Rua Antônio Hortolani, Rua João do Prado Arantes, Avenida Brasil, MT-480, etc.).
+- **Combo Triplo de Navegação GPS:** Botões integrados para abertura instantânea no **Google Maps** (waypoints completos), **Waze** e nativamente no **Apple Maps (iOS)** para corretores que operam via iPhone.
+
+![Itinerário Turn-by-Turn Curva a Curva](/home/ubuntu/upload/evidencias_novas/11_roteiro_turn_by_turn_passos.png)
+
+### 3.3 Paletas Visuais das Marcas do Grupo e Claviculário com Rastreio RFID
+
+- **Seletor de Paleta Dinâmico:** Alternância instantânea no mapa e painéis entre **Casa Nova Imóveis** (Azul Petróleo `#0284c7`), **Construtora Casa Nova** (Laranja Obras `#ea580c`), **Resolve Casa Nova** (Verde Manutenção `#16a34a`) e **Modo GPS Noturno** para direção com alto contraste no escuro.
+- **Claviculário Físico com Protocolo RFID:** Detalhamento do Armário Principal A da sede, gavetas 01 a 06, argolas coloridas e chips de rastreio de chaves conferidas antes da partida do corretor.
+
+### 3.4 Radar de Oportunidades & Arbitragem Forense nos Imóveis da Visita
+
+Conectado aos motores de inteligência de mercado e leilões Caixa da plataforma (`/plataforma/oportunidades`), o roteiro inclui a aba **💎 Oportunidades & Arbitragem**:
+
+![Radar de Oportunidades e Arbitragem nos Imóveis da Visita](/home/ubuntu/upload/evidencias_novas/10_roteiro_aba_oportunidades_mercado.png)
+
+- **Métricas Globais da Carteira:** Valor total dos imóveis visitados (R$ 1.750.000,00) e margem média de negociação com desconto estimado (-8.5% a -14.2%).
+- **Score de Oportunidade (0 a 100):** Cruzamento do preço de venda com a avaliação patrimonial da Caixa Econômica Federal e custo unitário SINAPI-MT.
+- **Simulação de Financiamento Habitacional:** Cálculo automático de entrada facilitada (20%) e parcelas estimadas com taxas oficiais do Banco Central (BACEN SGS).
+- **Botão de Proposta com Deságio no WhatsApp:** Disparo direto para a central da Construtora/Imobiliária com a minuta da proposta e cálculos pré-preenchidos.
+
+### 3.5 Principais Recursos Operacionais
 - **Logística Georreferenciada:** Traçado vetorial em mapa interativo (OpenStreetMap / Leaflet / Esri) calculando o trajeto ótimo a partir da Sede Casa Nova (Avenida Brasil, Centro), minimizando o tempo em trânsito e o consumo de combustível.
 - **Acervo de 355 Imóveis:** Pesquisa instantânea por código (ex: `CA2235`, `AP2670`, `CA2668`) ou bairro (Jardim Europa, Parque do Bosque, Jardim Acapulco, Reserva do Parque).
 - **Navegação GPS Direta:** Botões dedicados para abertura instantânea do combo de paradas no **Google Maps** e no **Waze**.
 - **Gestão de Chaves e Claviculário:** Controle de retirada física na recepção da imobiliária com protocolo de devolução.
 - **Ficha de Visita A4 e Avaliação Pericial:** Geração de documento padronizado para assinatura presencial do cliente e termômetro de interesse pós-visita.
 
-### 3.3 Conexão com a Central WhatsApp da Construtora
+### 3.6 Conexão com a Central WhatsApp da Construtora
 Na aba **Agradecimento WhatsApp**, ao clicar em **"Iniciar Conversa na Central WhatsApp (Construtora Casa Nova)"**, o corretor é redirecionado para a fila corporativa com todo o roteiro, valores e links pré-formatados:
 ```text
 /plataforma/whatsapp-fila?empresa=construtora&cliente={nome}&telefone={telefone}&mensagem={texto_visita}
