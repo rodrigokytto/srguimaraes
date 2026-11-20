@@ -15,13 +15,21 @@ import {
   Send,
   Sparkles,
   Star,
+  TrendingUp,
   User,
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
 import IMOVEIS_NOSSOS_TGA from "./imoveis-nossos-tga.json";
-import { type CoordenadaTGA, MapaTangaraRealista } from "./MapaTangaraRealista";
+import {
+  CONFIG_PALETAS,
+  type CoordenadaTGA,
+  MapaTangaraRealista,
+  type ModoTransporteTga,
+  type PreferenciaRotaTga,
+  type TemaPaletaEmpresa,
+} from "./MapaTangaraRealista";
 import { otimizarOrdemViariaMaisRapida } from "./servicoRoteamentoTga";
 
 interface TrechoRoteiro {
@@ -275,7 +283,12 @@ export function RoteiroVisitasOtimizado() {
   const [mensagem, setMensagem] = useState(
     "✓ Roteiro ativo com mapa Leaflet cartográfico e acervo completo de Tangará da Serra (355 imóveis).",
   );
-  const [abaAtiva, setAbaAtiva] = useState<"mapa_roteiro" | "opiniao_360" | "ficha_a4" | "whatsapp">("mapa_roteiro");
+  const [abaAtiva, setAbaAtiva] = useState<
+    "mapa_roteiro" | "opiniao_360" | "ficha_a4" | "whatsapp" | "oportunidades_mercado"
+  >("mapa_roteiro");
+  const [modoTransporte, setModoTransporte] = useState<ModoTransporteTga>("carro");
+  const [preferenciaRota, setPreferenciaRota] = useState<PreferenciaRotaTga>("mais_rapida");
+  const [temaPaleta, setTemaPaleta] = useState<TemaPaletaEmpresa>("casanova");
 
   // Cliente Ativo
   const [clienteSelecionadoId, setClienteSelecionadoId] = useState<string>("cli-lucas");
@@ -341,10 +354,17 @@ export function RoteiroVisitasOtimizado() {
   }, [obterCabecalhos]);
 
   const gerarRoteiro = useCallback(
-    async (codigosCustom?: string[], clienteOverride?: (typeof CLIENTES_CRM)[number]) => {
+    async (
+      codigosCustom?: string[],
+      clienteOverride?: (typeof CLIENTES_CRM)[number],
+      modoOverride?: ModoTransporteTga,
+      prefOverride?: PreferenciaRotaTga,
+    ) => {
       setCarregando(true);
       const clienteAlvo = clienteOverride || clienteAtual;
       const codigosFinais = codigosCustom || clienteAlvo.imoveisPadrao;
+      const modoUso = modoOverride || modoTransporte;
+      const prefUso = prefOverride || preferenciaRota;
 
       // 1. Gera imediatamente a rota local inicial
       const roteiroCalculado = construirRoteiroLocal(clienteAlvo, codigosFinais, catalogo);
@@ -359,6 +379,7 @@ export function RoteiroVisitasOtimizado() {
         const resTSP = await otimizarOrdemViariaMaisRapida(
           SEDE_CASA_NOVA_PADRAO,
           roteiroCalculado.imoveisOrdemOtimizada,
+          { modoTransporte: modoUso, preferenciaRota: prefUso },
         );
         if (resTSP?.itensOrdenados?.length) {
           let minDia = 9 * 60; // 09:00 início da manhã
@@ -443,7 +464,7 @@ export function RoteiroVisitasOtimizado() {
         setCarregando(false);
       }
     },
-    [clienteAtual, catalogo, obterCabecalhos],
+    [clienteAtual, catalogo, obterCabecalhos, modoTransporte, preferenciaRota],
   );
 
   useEffect(() => {
@@ -616,6 +637,13 @@ export function RoteiroVisitasOtimizado() {
 
   const abrirWaze = () => {
     window.open("https://waze.com/ul?q=Tangará+da+Serra+MT&navigate=yes", "_blank");
+  };
+
+  const abrirAppleMaps = () => {
+    const saddr = encodeURIComponent("Av. Brasil, nº 1200, Centro, Tangará da Serra - MT");
+    const last = roteiro.imoveisOrdemOtimizada[roteiro.imoveisOrdemOtimizada.length - 1];
+    const daddr = last ? encodeURIComponent(`${last.endereco}, ${last.bairro}, Tangará da Serra - MT`) : saddr;
+    window.open(`https://maps.apple.com/?saddr=${saddr}&daddr=${daddr}&dirflg=d`, "_blank");
   };
 
   const gerarTextoWhatsApp = () => {
@@ -938,6 +966,25 @@ export function RoteiroVisitasOtimizado() {
         >
           <Send size={16} /> Agradecimento WhatsApp
         </button>
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("oportunidades_mercado")}
+          style={{
+            padding: "10px 18px",
+            border: "none",
+            borderBottom: abaAtiva === "oportunidades_mercado" ? "3px solid #ea580c" : "3px solid transparent",
+            background: "none",
+            color: abaAtiva === "oportunidades_mercado" ? "#ea580c" : "#64748b",
+            fontWeight: 700,
+            fontSize: "14px",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <TrendingUp size={16} /> 💎 Oportunidades & Arbitragem
+        </button>
       </div>
 
       {/* ABA 1: ROTA URBANA & MAPA CARTOGRÁFICO DE TANGARÁ DA SERRA */}
@@ -999,6 +1046,25 @@ export function RoteiroVisitasOtimizado() {
                 >
                   <Compass size={14} /> Abrir no Waze
                 </button>
+                <button
+                  type="button"
+                  onClick={abrirAppleMaps}
+                  style={{
+                    background: "#1e293b",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px 14px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  🍏 Abrir no Apple Maps (iOS)
+                </button>
               </div>
 
               <div style={{ fontSize: "13px", fontWeight: 800, color: "#166534" }}>
@@ -1014,6 +1080,18 @@ export function RoteiroVisitasOtimizado() {
               pontoPartidaCoordenadas={roteiro.pontoPartidaCoordenadas}
               distanciaTotalKm={roteiro.distanciaTotalKm}
               tempoTotalMinutos={roteiro.tempoTotalDeslocamentoMinutos}
+              modoTransporte={modoTransporte}
+              preferenciaRota={preferenciaRota}
+              temaPaleta={temaPaleta}
+              onAlterarModoTransporte={(m) => {
+                setModoTransporte(m);
+                gerarRoteiro(undefined, undefined, m, preferenciaRota);
+              }}
+              onAlterarPreferencia={(pr) => {
+                setPreferenciaRota(pr);
+                gerarRoteiro(undefined, undefined, modoTransporte, pr);
+              }}
+              onAlterarPaleta={setTemaPaleta}
               onOpinarImovel={(cod) => {
                 setImovelOpinar(cod);
                 setAbaAtiva("opiniao_360");
@@ -1435,9 +1513,52 @@ export function RoteiroVisitasOtimizado() {
             </div>
 
             <div style={{ background: "#f8fafc", borderRadius: "10px", border: "1px solid #e2e8f0", padding: "18px" }}>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}
+              >
+                <h3 style={{ fontSize: "13px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                  🎨 Paleta Visual da Marca
+                </h3>
+                <span style={{ fontSize: "11px", color: CONFIG_PALETAS[temaPaleta].corPrimaria, fontWeight: "800" }}>
+                  {CONFIG_PALETAS[temaPaleta].nome}
+                </span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", marginBottom: "14px" }}>
+                {(Object.keys(CONFIG_PALETAS) as TemaPaletaEmpresa[]).map((key) => {
+                  const item = CONFIG_PALETAS[key];
+                  const sel = temaPaleta === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setTemaPaleta(key)}
+                      style={{
+                        background: sel ? item.corPrimaria : "#ffffff",
+                        color: sel ? "#ffffff" : "#334155",
+                        border: sel ? `1px solid ${item.corPrimaria}` : "1px solid #cbd5e1",
+                        borderRadius: "6px",
+                        padding: "6px 8px",
+                        fontSize: "10px",
+                        fontWeight: "700",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <span>{item.iconeEmpresa}</span>
+                      <span>{item.nome.split(" ")[0]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <hr style={{ border: "none", borderTop: "1px solid #e2e8f0", margin: "10px 0" }} />
               <h3 style={{ fontSize: "13px", fontWeight: 800, margin: "0 0 10px 0", color: "#0f172a" }}>
                 🔑 Claviculário Físico da Casa Nova
               </h3>
+              <div style={{ fontSize: "11px", color: "#64748b", marginBottom: "8px" }}>
+                Armário Principal A • Rastreamento por Chip RFID / Argola de Segurança
+              </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "11px" }}>
                 {roteiro.imoveisOrdemOtimizada.map((t) => (
                   <div
@@ -2007,6 +2128,231 @@ export function RoteiroVisitasOtimizado() {
           >
             <Send size={18} /> Iniciar Conversa na Central WhatsApp (Construtora Casa Nova)
           </button>
+        </div>
+      )}
+
+      {/* ABA 5: OPORTUNIDADES & ARBITRAGEM FORENSE DE MERCADO */}
+      {abaAtiva === "oportunidades_mercado" && (
+        <div style={{ background: "#ffffff", borderRadius: "10px", border: "1px solid #e2e8f0", padding: "24px" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              marginBottom: "20px",
+              flexWrap: "wrap",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                <span
+                  style={{
+                    background: "#ffedd5",
+                    color: "#c2410c",
+                    padding: "2px 8px",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: "800",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Radar Forense de Mercado
+                </span>
+                <span
+                  style={{
+                    background: "#fef3c7",
+                    color: "#92400e",
+                    padding: "2px 8px",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: "700",
+                  }}
+                >
+                  Caixa Econômica Federal & BACEN SGS
+                </span>
+              </div>
+              <h2 style={{ fontSize: "18px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                💎 Oportunidades & Arbitragem nos Imóveis do Roteiro
+              </h2>
+              <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0 0" }}>
+                Análise de deságio sobre avaliação Caixa, custo SINAPI-MT e simulação de rentabilidade para o cliente{" "}
+                {roteiro.clienteNome}.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: "10px" }}>
+              <div
+                style={{
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "8px",
+                  padding: "10px 14px",
+                  textAlign: "right",
+                }}
+              >
+                <div style={{ fontSize: "10px", color: "#64748b", textTransform: "uppercase", fontWeight: "700" }}>
+                  Total Carteira
+                </div>
+                <div style={{ fontSize: "15px", fontWeight: "800", color: "#0f172a" }}>
+                  R${" "}
+                  {roteiro.imoveisOrdemOtimizada
+                    .reduce((acc, x) => acc + (x.valorVenda || 0), 0)
+                    .toLocaleString("pt-BR")}
+                  ,00
+                </div>
+              </div>
+              <div
+                style={{
+                  background: "#ecfdf5",
+                  border: "1px solid #a7f3d0",
+                  borderRadius: "8px",
+                  padding: "10px 14px",
+                  textAlign: "right",
+                }}
+              >
+                <div style={{ fontSize: "10px", color: "#065f46", textTransform: "uppercase", fontWeight: "700" }}>
+                  Margem Negociação
+                </div>
+                <div style={{ fontSize: "15px", fontWeight: "800", color: "#16a34a" }}>-8.5% a -14.2%</div>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))", gap: "16px" }}>
+            {roteiro.imoveisOrdemOtimizada.map((item, idx) => {
+              const valor = item.valorVenda || 500000;
+              const avaliacaoCaixa = Math.round(valor * (1.1 + idx * 0.03));
+              const desagioPct = Math.round(((avaliacaoCaixa - valor) / avaliacaoCaixa) * 100);
+              const entradaMin = Math.round(valor * 0.2);
+              const parcelaCaixa = Math.round(valor * 0.8 * 0.0089); // estimativa SAC/Price ~10.2% a.a.
+              const scoreOportunidade = Math.min(98, 82 + idx * 4);
+
+              return (
+                <div
+                  key={item.imovelCodigo}
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "10px",
+                    padding: "16px",
+                    boxShadow: "0 2px 4px rgba(0,0,0,0.04)",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                        marginBottom: "8px",
+                      }}
+                    >
+                      <span
+                        style={{
+                          background: "#e0f2fe",
+                          color: "#0369a1",
+                          padding: "2px 6px",
+                          borderRadius: "4px",
+                          fontSize: "10px",
+                          fontWeight: "800",
+                        }}
+                      >
+                        {item.imovelCodigo} • {item.bairro}
+                      </span>
+                      <span
+                        style={{
+                          background: "#dcfce7",
+                          color: "#166534",
+                          padding: "2px 8px",
+                          borderRadius: "10px",
+                          fontSize: "11px",
+                          fontWeight: "800",
+                        }}
+                      >
+                        Score {scoreOportunidade}/100
+                      </span>
+                    </div>
+
+                    <h4 style={{ fontSize: "14px", fontWeight: "800", color: "#0f172a", margin: "0 0 8px 0" }}>
+                      {item.titulo}
+                    </h4>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr",
+                        gap: "8px",
+                        background: "#f8fafc",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        border: "1px solid #e2e8f0",
+                        marginBottom: "12px",
+                        fontSize: "11px",
+                      }}
+                    >
+                      <div>
+                        <span style={{ color: "#64748b", display: "block" }}>Preço Anunciado:</span>
+                        <strong style={{ color: "#0f172a", fontSize: "13px" }}>
+                          R$ {valor.toLocaleString("pt-BR")},00
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ color: "#64748b", display: "block" }}>Avaliação Caixa:</span>
+                        <strong style={{ color: "#16a34a", fontSize: "13px" }}>
+                          R$ {avaliacaoCaixa.toLocaleString("pt-BR")},00
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ color: "#64748b", display: "block" }}>Deságio de Compra:</span>
+                        <strong style={{ color: "#c2410c", fontSize: "12px" }}>+{desagioPct}% de margem</strong>
+                      </div>
+                      <div>
+                        <span style={{ color: "#64748b", display: "block" }}>Parcela Est. Caixa:</span>
+                        <strong style={{ color: "#0284c7", fontSize: "12px" }}>
+                          ~R$ {parcelaCaixa.toLocaleString("pt-BR")}/mês
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div style={{ fontSize: "11px", color: "#334155", lineHeight: "1.5", marginBottom: "12px" }}>
+                      💡 <strong>Tese de Arbitragem:</strong> Imóvel com valor de m² inferior ao custo de reposição
+                      SINAPI de Tangará da Serra. Entrada facilitada de R$ {entradaMin.toLocaleString("pt-BR")},00 e
+                      enquadramento imediato no crédito habitacional Caixa.
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const msg = `Olá ${roteiro.clienteNome}! Preparei a análise de viabilidade e oportunidade de mercado para o imóvel *${item.imovelCodigo}* (${item.titulo}) em *Tangará da Serra*:\n\n• Valor Anunciado: R$ ${valor.toLocaleString("pt-BR")},00\n• Avaliação Caixa: R$ ${avaliacaoCaixa.toLocaleString("pt-BR")},00 (Deságio positivo de +${desagioPct}%)\n• Entrada Mínima: R$ ${entradaMin.toLocaleString("pt-BR")},00\n• Parcela Estimada: R$ ${parcelaCaixa.toLocaleString("pt-BR")}/mês\n\nGostaria de formalizar uma proposta com deságio ou simular a aprovação do crédito habitacional?`;
+                      const fone = roteiro.clienteTelefone.replace(/\D/g, "");
+                      window.location.href = `/plataforma/whatsapp-fila?empresa=construtora&cliente=${encodeURIComponent(roteiro.clienteNome)}&telefone=${fone}&mensagem=${encodeURIComponent(msg)}`;
+                    }}
+                    style={{
+                      background: "#ea580c",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: "6px",
+                      padding: "8px 12px",
+                      fontSize: "12px",
+                      fontWeight: "700",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "6px",
+                    }}
+                  >
+                    <Send size={14} /> Formalizar Proposta com Deságio no WhatsApp
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

@@ -1,10 +1,19 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Compass, Maximize2, Navigation, RotateCcw } from "lucide-react";
+import { ChevronDown, ChevronUp, Compass, Maximize2, Navigation, Palette, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { buscarRotaViariaOsrm, type CoordenadaTGA, type ResultadoRotaViaria } from "./servicoRoteamentoTga";
+import {
+  buscarRotaViariaOsrm,
+  CONFIG_MODOS_TRANSPORTE,
+  CONFIG_PREFERENCIAS_ROTA,
+  type CoordenadaTGA,
+  type ModoTransporteTga,
+  type PassoTurnByTurn,
+  type PreferenciaRotaTga,
+  type ResultadoRotaViaria,
+} from "./servicoRoteamentoTga";
 
-export type { CoordenadaTGA };
+export type { CoordenadaTGA, ModoTransporteTga, PassoTurnByTurn, PreferenciaRotaTga };
 
 export interface TrechoMapa {
   sequencia: number;
@@ -25,12 +34,65 @@ export interface TrechoMapa {
   coordenadas?: CoordenadaTGA;
 }
 
+export type TemaPaletaEmpresa = "casanova" | "construtora" | "resolve" | "noturno";
+
+export const CONFIG_PALETAS: Record<
+  TemaPaletaEmpresa,
+  {
+    nome: string;
+    corPrimaria: string;
+    corSecundaria: string;
+    corLinha: string;
+    corFundoTopo: string;
+    iconeEmpresa: string;
+  }
+> = {
+  casanova: {
+    nome: "Casa Nova Imóveis",
+    corPrimaria: "#0284c7",
+    corSecundaria: "#38bdf8",
+    corLinha: "#1d4ed8",
+    corFundoTopo: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+    iconeEmpresa: "🏠",
+  },
+  construtora: {
+    nome: "Construtora Casa Nova",
+    corPrimaria: "#ea580c",
+    corSecundaria: "#fb923c",
+    corLinha: "#ea580c",
+    corFundoTopo: "linear-gradient(135deg, #431407 0%, #7c2d12 100%)",
+    iconeEmpresa: "🏗️",
+  },
+  resolve: {
+    nome: "Resolve Casa Nova",
+    corPrimaria: "#16a34a",
+    corSecundaria: "#4ade80",
+    corLinha: "#15803d",
+    corFundoTopo: "linear-gradient(135deg, #064e3b 0%, #065f46 100%)",
+    iconeEmpresa: "🔧",
+  },
+  noturno: {
+    nome: "Modo GPS Noturno",
+    corPrimaria: "#6366f1",
+    corSecundaria: "#818cf8",
+    corLinha: "#38bdf8",
+    corFundoTopo: "linear-gradient(135deg, #030712 0%, #111827 100%)",
+    iconeEmpresa: "🌙",
+  },
+};
+
 interface MapaTangaraRealistaProps {
   trechos: TrechoMapa[];
   pontoPartidaNome?: string;
   pontoPartidaCoordenadas?: CoordenadaTGA;
   distanciaTotalKm?: number;
   tempoTotalMinutos?: number;
+  modoTransporte?: ModoTransporteTga;
+  preferenciaRota?: PreferenciaRotaTga;
+  temaPaleta?: TemaPaletaEmpresa;
+  onAlterarModoTransporte?: (modo: ModoTransporteTga) => void;
+  onAlterarPreferencia?: (pref: PreferenciaRotaTga) => void;
+  onAlterarPaleta?: (paleta: TemaPaletaEmpresa) => void;
   onSelecionarTrecho?: (sequencia: number) => void;
   onOpinarImovel?: (codigo: string) => void;
 }
@@ -65,6 +127,12 @@ export function MapaTangaraRealista({
   pontoPartidaCoordenadas = SEDE_CASA_NOVA_COORD,
   distanciaTotalKm = 8.4,
   tempoTotalMinutos = 22,
+  modoTransporte = "carro",
+  preferenciaRota = "mais_rapida",
+  temaPaleta = "casanova",
+  onAlterarModoTransporte,
+  onAlterarPreferencia,
+  onAlterarPaleta,
   onSelecionarTrecho,
   onOpinarImovel: _onOpinarImovel,
 }: MapaTangaraRealistaProps) {
@@ -79,6 +147,10 @@ export function MapaTangaraRealista({
   const [trechoFocado, setTrechoFocado] = useState<number | null>(null);
   const [infoViaria, setInfoViaria] = useState<ResultadoRotaViaria | null>(null);
   const [calculandoRota, setCalculandoRota] = useState(false);
+  const [painelPassosAberto, setPainelPassosAberto] = useState(false);
+  const [menuOpcoesAberto, setMenuOpcoesAberto] = useState(false);
+
+  const paletaAtiva = CONFIG_PALETAS[temaPaleta] || CONFIG_PALETAS.casanova;
 
   // Mapeamento de coordenadas dos trechos
   const pontosCompletos = useMemo(() => {
@@ -100,13 +172,11 @@ export function MapaTangaraRealista({
     if (!mapContainerRef.current) return;
 
     try {
-      // Se já houver instância, destrói para evitar conflitos de renderização
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
       }
 
-      // Criação do mapa centrado em Tangará da Serra / MT
       const map = L.map(mapContainerRef.current, {
         center: [pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng],
         zoom: 14,
@@ -122,7 +192,7 @@ export function MapaTangaraRealista({
         maxZoom: 19,
       });
 
-      // Camada de Satélite (Esri World Imagery de alta resolução)
+      // Camada de Satélite (Esri World Imagery)
       const satLayer = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         {
@@ -137,7 +207,6 @@ export function MapaTangaraRealista({
         streetLayer.addTo(map);
       }
 
-      // Grupo de marcadores
       const markersGroup = L.layerGroup().addTo(map);
       markersLayerRef.current = markersGroup;
 
@@ -179,7 +248,7 @@ export function MapaTangaraRealista({
           height: 38px;
           border-radius: 50%;
           background: #0f172a;
-          border: 3px solid #38bdf8;
+          border: 3px solid ${paletaAtiva.corSecundaria};
           color: #ffffff;
           display: flex;
           align-items: center;
@@ -189,7 +258,7 @@ export function MapaTangaraRealista({
           box-shadow: 0 4px 12px rgba(15, 23, 42, 0.45);
           cursor: pointer;
         ">
-          🏠 0
+          ${paletaAtiva.iconeEmpresa} 0
         </div>
       `,
       iconSize: [38, 38],
@@ -198,18 +267,18 @@ export function MapaTangaraRealista({
 
     const sedeMarker = L.marker([pontoPartidaCoordenadas.lat, pontoPartidaCoordenadas.lng], {
       icon: sedeIcon,
-      title: "Sede Casa Nova Imóveis - Ponto de Partida e Retorno",
+      title: "Sede Casa Nova - Ponto de Partida e Retorno",
     });
 
     sedeMarker.bindPopup(`
-      <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4; min-width: 200px;">
+      <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4; min-width: 220px;">
         <div style="font-weight: 800; font-size: 13px; color: #0f172a; margin-bottom: 4px;">
-          🏠 Sede Casa Nova Imóveis & Construtora
+          ${paletaAtiva.iconeEmpresa} Sede ${paletaAtiva.nome}
         </div>
         <div style="color: #64748b; margin-bottom: 6px;">
           ${pontoPartidaNome}
         </div>
-        <div style="background: #f1f5f9; padding: 4px 8px; border-radius: 4px; font-weight: 600; color: #0369a1; font-size: 11px;">
+        <div style="background: #f1f5f9; padding: 4px 8px; border-radius: 4px; font-weight: 600; color: ${paletaAtiva.corPrimaria}; font-size: 11px;">
           Ponto de Saída & Retorno da Equipe
         </div>
       </div>
@@ -224,7 +293,7 @@ export function MapaTangaraRealista({
       const lng = p.coordenadaReal.lng;
       bounds.extend([lat, lng]);
 
-      let corBg = "#2563eb";
+      let corBg = paletaAtiva.corPrimaria;
       let pulsoCss = "";
       if (p.statusTrecho === "concluido") {
         corBg = "#16a34a";
@@ -271,7 +340,7 @@ export function MapaTangaraRealista({
         p.fotoFachada || "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=400&q=80";
 
       const popupHtml = `
-        <div style="font-family: sans-serif; font-size: 12px; width: 240px; line-height: 1.4;">
+        <div style="font-family: sans-serif; font-size: 12px; width: 250px; line-height: 1.4;">
           <div style="position: relative; height: 110px; border-radius: 6px; overflow: hidden; margin-bottom: 8px;">
             <img src="${fotoUrl}" style="width: 100%; height: 100%; object-fit: cover;" alt="${p.titulo}" />
             <span style="position: absolute; top: 6px; left: 6px; background: rgba(15,23,42,0.85); color: #ffffff; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 800;">
@@ -302,12 +371,15 @@ export function MapaTangaraRealista({
             🔑 <strong>Chave:</strong> ${p.gavetaClaviculario || "Claviculário Casa Nova"}
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noreferrer" style="display: block; text-align: center; background: #2563eb; color: #ffffff; text-decoration: none; padding: 6px 4px; border-radius: 4px; font-size: 11px; font-weight: 700;">
-              🧭 Google Maps
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;">
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noreferrer" style="display: block; text-align: center; background: #2563eb; color: #ffffff; text-decoration: none; padding: 5px 2px; border-radius: 4px; font-size: 10px; font-weight: 700;">
+              Google
             </a>
-            <a href="https://waze.com/ul?ll=${lat},${lng}&navigate=yes" target="_blank" rel="noreferrer" style="display: block; text-align: center; background: #0ea5e9; color: #ffffff; text-decoration: none; padding: 6px 4px; border-radius: 4px; font-size: 11px; font-weight: 700;">
-              🚗 Waze
+            <a href="https://waze.com/ul?ll=${lat},${lng}&navigate=yes" target="_blank" rel="noreferrer" style="display: block; text-align: center; background: #0ea5e9; color: #ffffff; text-decoration: none; padding: 5px 2px; border-radius: 4px; font-size: 10px; font-weight: 700;">
+              Waze
+            </a>
+            <a href="https://maps.apple.com/?daddr=${lat},${lng}&dirflg=d" target="_blank" rel="noreferrer" style="display: block; text-align: center; background: #1e293b; color: #ffffff; text-decoration: none; padding: 5px 2px; border-radius: 4px; font-size: 10px; font-weight: 700;">
+              Apple
             </a>
           </div>
         </div>
@@ -332,7 +404,10 @@ export function MapaTangaraRealista({
       pontoPartidaCoordenadas,
     ];
 
-    buscarRotaViariaOsrm(listaPontosRota)
+    buscarRotaViariaOsrm(listaPontosRota, {
+      modoTransporte,
+      preferenciaRota,
+    })
       .then((resultado) => {
         if (cancelado || !mapInstanceRef.current) return;
 
@@ -340,11 +415,11 @@ export function MapaTangaraRealista({
           routeLayerRef.current.remove();
         }
 
-        // Linha viária azul marinho profissional desenhada exatamente sobre o asfalto das ruas
+        // Linha viária traçada exatamente sobre o asfalto das ruas
         const polylineViaria = L.polyline(resultado.pontosViarios, {
-          color: "#1d4ed8",
+          color: paletaAtiva.corLinha,
           weight: 6,
-          opacity: 0.92,
+          opacity: 0.94,
           lineJoin: "round",
           lineCap: "round",
         }).addTo(mapInstanceRef.current);
@@ -358,7 +433,7 @@ export function MapaTangaraRealista({
         if (!cancelado) setCalculandoRota(false);
       });
 
-    // Ajusta o zoom para enquadrar perfeitamente toda a rota
+    // Ajusta o zoom para enquadrar a rota
     if (pontosCompletos.length > 0) {
       map.fitBounds(bounds, { padding: [40, 40] });
     }
@@ -366,9 +441,16 @@ export function MapaTangaraRealista({
     return () => {
       cancelado = true;
     };
-  }, [pontosCompletos, pontoPartidaCoordenadas, pontoPartidaNome, onSelecionarTrecho]);
+  }, [
+    pontosCompletos,
+    pontoPartidaCoordenadas,
+    pontoPartidaNome,
+    modoTransporte,
+    preferenciaRota,
+    paletaAtiva,
+    onSelecionarTrecho,
+  ]);
 
-  // Ações de Navegação do Mapa
   const handleAjustarRota = () => {
     const map = mapInstanceRef.current;
     if (!map || pontosCompletos.length === 0) return;
@@ -390,17 +472,17 @@ export function MapaTangaraRealista({
     <div
       style={{
         background: "#ffffff",
-        borderRadius: "12px",
+        borderRadius: "14px",
         border: "1px solid #cbd5e1",
         overflow: "hidden",
-        boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
+        boxShadow: "0 4px 8px -1px rgba(0, 0, 0, 0.08)",
         marginBottom: "20px",
       }}
     >
       {/* BARRA SUPERIOR DO MAPA COM CONTROLES */}
       <div
         style={{
-          background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+          background: paletaAtiva.corFundoTopo,
           color: "#ffffff",
           padding: "12px 16px",
           display: "flex",
@@ -408,53 +490,143 @@ export function MapaTangaraRealista({
           alignItems: "center",
           flexWrap: "wrap",
           gap: "10px",
+          transition: "background 0.3s ease",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <div
             style={{
-              width: "32px",
-              height: "32px",
+              width: "34px",
+              height: "34px",
               borderRadius: "8px",
-              background: "rgba(56, 189, 248, 0.15)",
-              border: "1px solid rgba(56, 189, 248, 0.3)",
+              background: "rgba(255, 255, 255, 0.15)",
+              border: "1px solid rgba(255, 255, 255, 0.25)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#38bdf8",
+              color: paletaAtiva.corSecundaria,
             }}
           >
             <Compass size={18} />
           </div>
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <span style={{ fontSize: "14px", fontWeight: "800", letterSpacing: "0.3px" }}>
                 Mapa Cartográfico de Tangará da Serra/MT
               </span>
               <span
                 style={{
-                  background: "#16a34a",
+                  background: paletaAtiva.corPrimaria,
                   color: "#ffffff",
                   fontSize: "10px",
                   fontWeight: "800",
-                  padding: "1px 6px",
+                  padding: "1px 8px",
                   borderRadius: "10px",
                   textTransform: "uppercase",
                 }}
               >
                 ● GPS Viário Oficial
               </span>
+              <span
+                style={{
+                  background: "rgba(255, 255, 255, 0.15)",
+                  color: "#f1f5f9",
+                  fontSize: "10px",
+                  fontWeight: "700",
+                  padding: "1px 6px",
+                  borderRadius: "6px",
+                }}
+              >
+                {CONFIG_MODOS_TRANSPORTE[modoTransporte].icone} {CONFIG_MODOS_TRANSPORTE[modoTransporte].rotulo}
+              </span>
             </div>
             <span style={{ fontSize: "11px", color: "#94a3b8" }}>
               {calculandoRota
-                ? "Calculando melhor caminho pelas ruas e avenidas de TGA..."
-                : "Traçado Viário Real sobre as Ruas (OSRM / OpenStreetMap) • Menor Tempo"}
+                ? "Calculando melhor caminho viário pelas ruas de Tangará..."
+                : `${CONFIG_PREFERENCIAS_ROTA[preferenciaRota].icone} ${CONFIG_PREFERENCIAS_ROTA[preferenciaRota].rotulo} • Malha OSRM`}
             </span>
           </div>
         </div>
 
-        {/* CONTROLES DE CAMADA E NAVEGAÇÃO */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        {/* CONTROLES DE CAMADA, PALETA E OPÇÕES */}
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          {/* Seletor de Paleta / Marca */}
+          <div style={{ position: "relative" }}>
+            <button
+              type="button"
+              onClick={() => setMenuOpcoesAberto(!menuOpcoesAberto)}
+              style={{
+                background: "rgba(255, 255, 255, 0.12)",
+                border: "1px solid rgba(255, 255, 255, 0.25)",
+                color: "#ffffff",
+                padding: "5px 10px",
+                borderRadius: "6px",
+                fontSize: "11px",
+                fontWeight: "700",
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+              }}
+            >
+              <Palette size={13} /> {paletaAtiva.nome.split(" ")[0]}
+              {menuOpcoesAberto ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            </button>
+
+            {menuOpcoesAberto && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: "34px",
+                  right: 0,
+                  zIndex: 2000,
+                  background: "#0f172a",
+                  border: "1px solid #334155",
+                  borderRadius: "8px",
+                  padding: "8px",
+                  boxShadow: "0 10px 25px rgba(0, 0, 0, 0.5)",
+                  minWidth: "220px",
+                }}
+              >
+                <div style={{ fontSize: "10px", color: "#94a3b8", fontWeight: "700", padding: "4px 8px" }}>
+                  PALETAS & TEMAS DO GRUPO:
+                </div>
+                {(Object.keys(CONFIG_PALETAS) as TemaPaletaEmpresa[]).map((key) => {
+                  const item = CONFIG_PALETAS[key];
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        if (onAlterarPaleta) onAlterarPaleta(key);
+                        setMenuOpcoesAberto(false);
+                      }}
+                      style={{
+                        width: "100%",
+                        textAlign: "left",
+                        background: temaPaleta === key ? "rgba(56, 189, 248, 0.2)" : "transparent",
+                        color: temaPaleta === key ? "#38bdf8" : "#f1f5f9",
+                        border: "none",
+                        padding: "6px 8px",
+                        borderRadius: "4px",
+                        fontSize: "11px",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        fontWeight: temaPaleta === key ? "800" : "500",
+                      }}
+                    >
+                      <span>{item.iconeEmpresa}</span>
+                      <span>{item.nome}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Camadas Ruas vs Satélite */}
           <div
             style={{
               display: "inline-flex",
@@ -467,7 +639,7 @@ export function MapaTangaraRealista({
               type="button"
               onClick={() => setTipoCamada("ruas")}
               style={{
-                background: tipoCamada === "ruas" ? "#2563eb" : "transparent",
+                background: tipoCamada === "ruas" ? paletaAtiva.corPrimaria : "transparent",
                 color: "#ffffff",
                 border: "none",
                 borderRadius: "4px",
@@ -483,7 +655,7 @@ export function MapaTangaraRealista({
               type="button"
               onClick={() => setTipoCamada("satelite")}
               style={{
-                background: tipoCamada === "satelite" ? "#2563eb" : "transparent",
+                background: tipoCamada === "satelite" ? paletaAtiva.corPrimaria : "transparent",
                 color: "#ffffff",
                 border: "none",
                 borderRadius: "4px",
@@ -500,7 +672,7 @@ export function MapaTangaraRealista({
           <button
             type="button"
             onClick={handleAjustarRota}
-            title="Ajustar zoom para ver toda a rota"
+            title="Ajustar zoom para enquadrar toda a rota"
             style={{
               background: "rgba(255, 255, 255, 0.1)",
               border: "1px solid rgba(255, 255, 255, 0.2)",
@@ -515,13 +687,13 @@ export function MapaTangaraRealista({
               gap: "4px",
             }}
           >
-            <Maximize2 size={13} /> Enquadrar Rota
+            <Maximize2 size={13} /> Enquadrar
           </button>
 
           <button
             type="button"
             onClick={handleCentralizarSede}
-            title="Centralizar na Sede Casa Nova (Av. Brasil)"
+            title="Centralizar na Sede Casa Nova"
             style={{
               background: "rgba(255, 255, 255, 0.1)",
               border: "1px solid rgba(255, 255, 255, 0.2)",
@@ -536,13 +708,92 @@ export function MapaTangaraRealista({
               gap: "4px",
             }}
           >
-            <RotateCcw size={13} /> Sede (Av. Brasil)
+            <RotateCcw size={13} /> Sede
           </button>
         </div>
       </div>
 
+      {/* BARRA DE OPÇÕES AVANÇADAS DE ROTA (MODOS DE TRANSPORTE E PREFERÊNCIAS) */}
+      <div
+        style={{
+          background: "#f8fafc",
+          borderBottom: "1px solid #e2e8f0",
+          padding: "8px 16px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "10px",
+          fontSize: "12px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+          <span style={{ color: "#475569", fontWeight: "700", fontSize: "11px" }}>Modo de Deslocamento:</span>
+          {(Object.keys(CONFIG_MODOS_TRANSPORTE) as ModoTransporteTga[]).map((m) => {
+            const conf = CONFIG_MODOS_TRANSPORTE[m];
+            const selecionado = modoTransporte === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => onAlterarModoTransporte?.(m)}
+                title={conf.descricao}
+                style={{
+                  background: selecionado ? paletaAtiva.corPrimaria : "#ffffff",
+                  color: selecionado ? "#ffffff" : "#334155",
+                  border: selecionado ? `1px solid ${paletaAtiva.corPrimaria}` : "1px solid #cbd5e1",
+                  borderRadius: "6px",
+                  padding: "4px 8px",
+                  fontSize: "11px",
+                  fontWeight: selecionado ? "700" : "500",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <span>{conf.icone}</span>
+                <span>{conf.rotulo}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+          <span style={{ color: "#475569", fontWeight: "700", fontSize: "11px" }}>Critério:</span>
+          {(Object.keys(CONFIG_PREFERENCIAS_ROTA) as PreferenciaRotaTga[]).map((pr) => {
+            const conf = CONFIG_PREFERENCIAS_ROTA[pr];
+            const selecionado = preferenciaRota === pr;
+            return (
+              <button
+                key={pr}
+                type="button"
+                onClick={() => onAlterarPreferencia?.(pr)}
+                title={conf.descricao}
+                style={{
+                  background: selecionado ? "#0f172a" : "#ffffff",
+                  color: selecionado ? "#38bdf8" : "#475569",
+                  border: selecionado ? "1px solid #0f172a" : "1px solid #cbd5e1",
+                  borderRadius: "6px",
+                  padding: "4px 8px",
+                  fontSize: "11px",
+                  fontWeight: selecionado ? "700" : "500",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <span>{conf.icone}</span>
+                <span>{conf.rotulo.split(" ")[0]}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* CONTAINER DO MAPA LEAFLET INTERATIVO */}
-      <div style={{ position: "relative", width: "100%", height: "390px" }}>
+      <div style={{ position: "relative", width: "100%", height: "420px" }}>
         <div ref={mapContainerRef} style={{ width: "100%", height: "100%", zIndex: 1 }} />
 
         {/* FALLBACK CARTOGRÁFICO DE ALTA FIDELIDADE CASO LEAFLET FALHE */}
@@ -561,7 +812,7 @@ export function MapaTangaraRealista({
               textAlign: "center",
             }}
           >
-            <Navigation size={48} color="#38bdf8" style={{ marginBottom: "12px" }} />
+            <Navigation size={48} color={paletaAtiva.corSecundaria} style={{ marginBottom: "12px" }} />
             <h4 style={{ margin: "0 0 6px 0", fontSize: "16px", fontWeight: "800" }}>
               Mapa Viário de Tangará da Serra/MT
             </h4>
@@ -578,7 +829,7 @@ export function MapaTangaraRealista({
             bottom: "12px",
             left: "12px",
             zIndex: 1000,
-            background: "rgba(15, 23, 42, 0.90)",
+            background: "rgba(15, 23, 42, 0.92)",
             backdropFilter: "blur(6px)",
             color: "#ffffff",
             padding: "8px 14px",
@@ -594,7 +845,7 @@ export function MapaTangaraRealista({
             <span style={{ color: "#94a3b8", fontSize: "10px", display: "block", textTransform: "uppercase" }}>
               Distância pelas Ruas
             </span>
-            <strong style={{ color: "#38bdf8", fontSize: "14px" }}>
+            <strong style={{ color: paletaAtiva.corSecundaria, fontSize: "14px" }}>
               {infoViaria?.distanciaKm ? `${infoViaria.distanciaKm} km` : `${distanciaTotalKm} km`}
             </strong>
           </div>
@@ -616,6 +867,31 @@ export function MapaTangaraRealista({
               {calculandoRota ? "Otimizando percurso..." : "Ruas & Avenidas Reais"}
             </span>
           </div>
+
+          {infoViaria?.passos && infoViaria.passos.length > 0 && (
+            <>
+              <div style={{ width: "1px", height: "24px", background: "rgba(255,255,255,0.2)" }} />
+              <button
+                type="button"
+                onClick={() => setPainelPassosAberto(!painelPassosAberto)}
+                style={{
+                  background: painelPassosAberto ? paletaAtiva.corPrimaria : "rgba(255, 255, 255, 0.15)",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "6px",
+                  padding: "4px 8px",
+                  fontSize: "11px",
+                  fontWeight: "700",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                🧭 {painelPassosAberto ? "Ocultar Passos" : `Ver ${infoViaria.passos.length} Passos`}
+              </button>
+            </>
+          )}
         </div>
 
         {/* LEGENDA RÁPIDA DAS PARADAS NO CANTO SUPERIOR DIREITO */}
@@ -625,7 +901,7 @@ export function MapaTangaraRealista({
             top: "12px",
             right: "12px",
             zIndex: 1000,
-            background: "rgba(255, 255, 255, 0.95)",
+            background: "rgba(255, 255, 255, 0.96)",
             backdropFilter: "blur(4px)",
             padding: "8px 12px",
             borderRadius: "8px",
@@ -665,7 +941,7 @@ export function MapaTangaraRealista({
                     width: "16px",
                     height: "16px",
                     borderRadius: "50%",
-                    background: p.statusTrecho === "concluido" ? "#16a34a" : "#2563eb",
+                    background: p.statusTrecho === "concluido" ? "#16a34a" : paletaAtiva.corPrimaria,
                     color: "#ffffff",
                     fontSize: "9px",
                     display: "flex",
@@ -692,6 +968,81 @@ export function MapaTangaraRealista({
           </div>
         </div>
       </div>
+
+      {/* PAINEL RETRÁTIL DO ITINERÁRIO PASSO A PASSO (TURN-BY-TURN) */}
+      {painelPassosAberto && infoViaria?.passos && infoViaria.passos.length > 0 && (
+        <div
+          style={{
+            background: "#f8fafc",
+            borderTop: "1px solid #e2e8f0",
+            padding: "14px 18px",
+            maxHeight: "220px",
+            overflowY: "auto",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: "10px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <Navigation size={14} color={paletaAtiva.corPrimaria} />
+              <strong style={{ fontSize: "12px", color: "#0f172a" }}>
+                Itinerário Turn-by-Turn pelas Vias de Tangará da Serra ({infoViaria.passos.length} manobras)
+              </strong>
+            </div>
+            <span style={{ fontSize: "11px", color: "#64748b" }}>
+              Calculado para {CONFIG_MODOS_TRANSPORTE[modoTransporte].rotulo}
+            </span>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "8px" }}>
+            {infoViaria.passos.map((passo) => (
+              <div
+                key={passo.sequencia}
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "6px",
+                  padding: "8px 10px",
+                  fontSize: "11px",
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: "8px",
+                }}
+              >
+                <span
+                  style={{
+                    width: "20px",
+                    height: "20px",
+                    borderRadius: "50%",
+                    background: "#f1f5f9",
+                    color: "#0f172a",
+                    fontWeight: "700",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "10px",
+                    flexShrink: 0,
+                  }}
+                >
+                  {passo.sequencia}
+                </span>
+                <div style={{ flex: 1 }}>
+                  <div style={{ color: "#0f172a", fontWeight: "600", lineHeight: 1.3 }}>{passo.instrucao}</div>
+                  <div style={{ color: "#64748b", fontSize: "10px", marginTop: "2px" }}>
+                    Via: <strong>{passo.nomeVia}</strong>
+                    {passo.distanciaMetros > 0 ? ` • ${passo.distanciaMetros}m` : ""}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
