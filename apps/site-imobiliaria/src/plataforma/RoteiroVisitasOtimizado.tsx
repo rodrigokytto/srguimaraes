@@ -13,6 +13,7 @@ import {
   Printer,
   Search,
   Send,
+  Share2,
   Sparkles,
   Star,
   TrendingUp,
@@ -663,6 +664,13 @@ export function RoteiroVisitasOtimizado() {
     window.location.href = url;
   };
 
+  const compartilharRotaClienteWhatsApp = () => {
+    const foneLimpo = (roteiro.clienteTelefone || "").replace(/\D/g, "");
+    const foneFinal = foneLimpo.startsWith("55") ? foneLimpo : `55${foneLimpo}`;
+    const textoFormatado = encodeURIComponent(gerarTextoWhatsApp());
+    window.open(`https://api.whatsapp.com/send?phone=${foneFinal}&text=${textoFormatado}`, "_blank");
+  };
+
   // Filtragem de catálogo no modal com os 355 imóveis
   const catalogoFiltrado = useMemo(() => {
     return catalogo.filter((im) => {
@@ -1085,11 +1093,47 @@ export function RoteiroVisitasOtimizado() {
                 >
                   <Send size={14} /> WhatsApp Construtora
                 </button>
+                <button
+                  type="button"
+                  onClick={compartilharRotaClienteWhatsApp}
+                  style={{
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px 14px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                  title="Enviar itinerário completo e links no WhatsApp do cliente"
+                >
+                  <Share2 size={14} /> Enviar Rota ao Cliente
+                </button>
               </div>
 
-              <div style={{ fontSize: "13px", fontWeight: 800, color: "#166534" }}>
-                Distância Total: {roteiro.distanciaTotalKm} km • ~{roteiro.tempoTotalDeslocamentoMinutos} min em
-                deslocamento
+              <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
+                <div style={{ fontSize: "13px", fontWeight: 800, color: "#166534" }}>
+                  Distância Total: {roteiro.distanciaTotalKm} km • ~{roteiro.tempoTotalDeslocamentoMinutos} min em
+                  deslocamento
+                </div>
+                <div
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    color: "#92400e",
+                    background: "#fef3c7",
+                    padding: "4px 10px",
+                    borderRadius: "6px",
+                    border: "1px solid #fde68a",
+                  }}
+                >
+                  ⛽ Consumo Estimado: ~{(roteiro.distanciaTotalKm / 10).toFixed(1)} L • R${" "}
+                  {(roteiro.distanciaTotalKm * 0.629).toFixed(2).replace(".", ",")} (Gasolina Tangará)
+                </div>
               </div>
             </div>
 

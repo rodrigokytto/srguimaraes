@@ -131,13 +131,19 @@ Conectado aos motores de inteligência de mercado e leilões Caixa da plataforma
 Na aba **Agradecimento WhatsApp**, ao clicar em **"Iniciar Conversa na Central WhatsApp (Construtora Casa Nova)"**, o corretor é redirecionado para a fila corporativa com todo o roteiro, valores e links pré-formatados:
 ```text
 /plataforma/whatsapp-fila?empresa=construtora&cliente={nome}&telefone={telefone}&mensagem={texto_visita}
-```
+  ```
 
-![Automação de WhatsApp no Roteiro](/home/ubuntu/upload/evidencias_novas/06_roteiro_aba_whatsapp.png)
+  ![Automação de WhatsApp no Roteiro](/home/ubuntu/upload/evidencias_novas/06_roteiro_aba_whatsapp.png)
 
----
+  ### 3.7 Compartilhamento Instantâneo com o Cliente e Telemetria de Combustível
+  - **Botão "Enviar Rota ao Cliente":** Posicionado diretamente na barra de navegação, envia com 1 clique para o WhatsApp do cliente toda a rota formatada, paradas, valores de venda, horários previstos e links do Google Maps por imóvel.
+  - **Telemetria de Combustível (MT):** Indicador dinâmico de consumo (~1.3 L) e custo estimado de combustível com base na média praticada nos postos de Tangará da Serra/MT (R$ 6,29/litro de gasolina comum).
 
-## 4. CENTRAL DE ATENDIMENTO WHATSAPP MULTI-EMPRESA (WAHA)
+  ![Roteiro com Envio ao Cliente e Telemetria de Combustível](/home/ubuntu/upload/evidencia_val_06_roteiro_melhorado.png)
+
+  ---
+
+  ## 4. CENTRAL DE ATENDIMENTO WHATSAPP MULTI-EMPRESA (WAHA)
 
 A Central de Atendimento WhatsApp (`/plataforma/whatsapp-fila`) foi reformulada para unificar os atendimentos das três empresas do grupo com identidade corporativa de alto padrão.
 
