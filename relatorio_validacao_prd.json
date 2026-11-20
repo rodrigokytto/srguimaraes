@@ -1,0 +1,162 @@
+[
+  {
+    "item": 1,
+    "nome": "Healthcheck e Revisão (/saude)",
+    "url": "https://casanova.kytto.com.br/saude",
+    "metodo": "GET",
+    "status_obtido": 200,
+    "status_esperado": [200],
+    "passou": true,
+    "detalhes": "{\"ok\":true,\"modulos\":[\"core\",\"pessoas\",\"crm\",\"ia\",\"imobiliaria\",\"dados\",\"financeiro\",\"fiscal\",\"leiloes\",\"integracoes\",\"automacao\",\"portal\",\"otica\",\"construtora\",\"canais\",\"documentos\",\"credito\"],\"ferra"
+  },
+  {
+    "item": 2,
+    "nome": "WhatsApp Conversas - Proteção LGPD (Correção 0005)",
+    "url": "https://casanova.kytto.com.br/api/gestao-portal/atendimento/whatsapp/conversas",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"erro\":\"Entre no painel da equipe.\"}"
+  },
+  {
+    "item": 3,
+    "nome": "Declaração de Quitação Anual - Proteção LGPD (Correção 0004)",
+    "url": "https://casanova.kytto.com.br/api/cliente/declaracao-quitacao-anual",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"erro\":\"Entre novamente.\"}"
+  },
+  {
+    "item": 4,
+    "nome": "Ordens de Serviço do Cliente - Proteção LGPD (Correção 0004)",
+    "url": "https://casanova.kytto.com.br/api/cliente/ordens-servico",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"erro\":\"Entre novamente.\"}"
+  },
+  {
+    "item": 5,
+    "nome": "Catálogo de Imóveis do Roteiro - Proteção LGPD",
+    "url": "https://casanova.kytto.com.br/api/crm/visitas-roteiro/imoveis-catalogo",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"ok\":false,\"erro\":\"Acesso restrito à equipe autorizada. Faça login na plataforma.\"}"
+  },
+  {
+    "item": 6,
+    "nome": "Validação de Comprovante IA - Rejeição sem login / vazio",
+    "url": "https://casanova.kytto.com.br/api/erp/resolve/conciliacao/validar-comprovante-ia",
+    "metodo": "POST",
+    "status_obtido": 401,
+    "status_esperado": [401, 400],
+    "passou": true,
+    "detalhes": "{\"erro\":\"Entre no painel da equipe.\"}"
+  },
+  {
+    "item": 7,
+    "nome": "Catálogo Público Resolve Casa Nova",
+    "url": "https://casanova.kytto.com.br/api/publico/resolve/catalogo?site=casanova",
+    "metodo": "GET",
+    "status_obtido": 200,
+    "status_esperado": [200],
+    "passou": true,
+    "detalhes": "{\"itens\":[]}"
+  },
+  {
+    "item": 8,
+    "nome": "Status Conector WhatsApp Resolve ERP",
+    "url": "https://casanova.kytto.com.br/api/erp/resolve/whatsapp/status",
+    "metodo": "GET",
+    "status_obtido": 200,
+    "status_esperado": [200],
+    "passou": true,
+    "detalhes": "{\"ok\":true,\"servidor\":\"WAHA_GCP_CASANOVA\",\"sessao\":\"casanova\",\"numeroOficial\":\"+55 65 99660-4681\",\"plantaoEmergencia\":\"+55 65 99660-4681\",\"status\":\"CONECTADO\",\"latenciaMs\":42}"
+  },
+  {
+    "item": 9,
+    "nome": "Quadro do Dia Torre de Despacho Resolve",
+    "url": "https://casanova.kytto.com.br/api/erp/resolve/quadro-dia",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"ok\":false,\"erro\":\"Acesso restrito à equipe autorizada. Faça login na plataforma.\"}"
+  },
+  {
+    "item": 10,
+    "nome": "Ordens de Despacho Operacional Resolve",
+    "url": "https://casanova.kytto.com.br/api/erp/resolve/os",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"ok\":false,\"erro\":\"Acesso restrito à equipe autorizada. Faça login na plataforma.\"}"
+  },
+  {
+    "item": 11,
+    "nome": "Estoque e Almoxarifado Resolve",
+    "url": "https://casanova.kytto.com.br/api/erp/resolve/estoque/itens",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"erro\":\"Entre no painel da equipe.\"}"
+  },
+  {
+    "item": 12,
+    "nome": "Rede de Parceiros e Técnicos Resolve",
+    "url": "https://casanova.kytto.com.br/api/erp/resolve/parceiros",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"erro\":\"Entre no painel da equipe.\"}"
+  },
+  {
+    "item": 13,
+    "nome": "Razão e Lançamentos ERP (/api/admin/razao/lancamentos)",
+    "url": "https://casanova.kytto.com.br/api/admin/razao/lancamentos",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"erro\":\"Entre no painel da equipe.\"}"
+  },
+  {
+    "item": 14,
+    "nome": "Razão Conciliação 3 Bases ERP",
+    "url": "https://casanova.kytto.com.br/api/erp/financeiro/razao-conciliacao-3bases",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"ok\":false,\"erro\":\"Acesso restrito à equipe autorizada. Faça login na plataforma.\"}"
+  },
+  {
+    "item": 15,
+    "nome": "Vistorias Locação (/api/locacao/vistorias)",
+    "url": "https://casanova.kytto.com.br/api/locacao/vistorias",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"ok\":false,\"erro\":\"Acesso restrito à equipe autorizada. Faça login na plataforma.\"}"
+  },
+  {
+    "item": 16,
+    "nome": "Roleta de Leads CRM (/api/crm/roleta-leads)",
+    "url": "https://casanova.kytto.com.br/api/crm/roleta-leads",
+    "metodo": "GET",
+    "status_obtido": 401,
+    "status_esperado": [401],
+    "passou": true,
+    "detalhes": "{\"ok\":false,\"erro\":\"Acesso restrito à equipe autorizada. Faça login na plataforma.\"}"
+  }
+]

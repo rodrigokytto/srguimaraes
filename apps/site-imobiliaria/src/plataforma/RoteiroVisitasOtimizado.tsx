@@ -594,8 +594,8 @@ export function RoteiroVisitasOtimizado() {
 
   const enviarWhatsApp = () => {
     const foneLimpo = roteiro.clienteTelefone.replace(/\D/g, "");
-    const url = `https://wa.me/${foneLimpo}?text=${encodeURIComponent(gerarTextoWhatsApp())}`;
-    window.open(url, "_blank");
+    const url = `/plataforma/whatsapp-fila?empresa=construtora&cliente=${encodeURIComponent(roteiro.clienteNome)}&telefone=${foneLimpo}&mensagem=${encodeURIComponent(gerarTextoWhatsApp())}`;
+    window.location.href = url;
   };
 
   // Filtragem de catálogo no modal com os 355 imóveis
@@ -1968,7 +1968,7 @@ export function RoteiroVisitasOtimizado() {
               margin: "0 auto",
             }}
           >
-            <Send size={18} /> Abrir WhatsApp & Disparar Mensagem Oficial
+            <Send size={18} /> Iniciar Conversa na Central WhatsApp (Construtora Casa Nova)
           </button>
         </div>
       )}

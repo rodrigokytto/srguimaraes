@@ -1309,9 +1309,11 @@ const strLeitorFotos =
       ? "compativel:https://api.openai.com/v1:gpt-4o-mini"
       : undefined);
 const chaveLeitorFotos = process.env.IMOB_LEITOR_FOTOS_CHAVE || process.env.OPENAI_API_KEY;
+const strLeitorDocumentos = process.env.DOCUMENTOS_LEITOR || strLeitorFotos;
+const chaveLeitorDocumentos = process.env.DOCUMENTOS_LEITOR_CHAVE || chaveLeitorFotos;
 export const leitoresImobiliaria = {
   fotos: strLeitorFotos ? leitorExplicito(strLeitorFotos, chaveLeitorFotos) : null,
-  documentos: leitorExplicito(process.env.DOCUMENTOS_LEITOR, process.env.DOCUMENTOS_LEITOR_CHAVE),
+  documentos: strLeitorDocumentos ? leitorExplicito(strLeitorDocumentos, chaveLeitorDocumentos) : null,
 };
 /** Embeddings, transcrição e moderação auto-hospedados (IA_EMBEDDINGS_URL, IA_TRANSCRICAO_URL…). */
 export const servicosIaLocal = ia.servicos;

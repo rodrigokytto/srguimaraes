@@ -269,9 +269,12 @@ export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<stri
     return "211570307129588@lid"; // Caua Gonçalves
   }
 
-  const candidatos = [digitos];
+  const candidatos: string[] = [];
   if (digitos.length === 13 && digitos.startsWith("55") && digitos[4] === "9") {
     candidatos.push(digitos.slice(0, 4) + digitos.slice(5));
+    candidatos.push(digitos);
+  } else {
+    candidatos.push(digitos);
   }
   for (const num of candidatos) {
     try {
@@ -292,6 +295,9 @@ export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<stri
     } catch {
       // Continua para fallback @c.us
     }
+  }
+  if (digitos.length === 13 && digitos.startsWith("55") && digitos[4] === "9") {
+    return `${digitos.slice(0, 4) + digitos.slice(5)}@c.us`;
   }
   return `${digitos}@c.us`;
 }
@@ -3482,29 +3488,41 @@ export async function registrarPortal(
         const sessoesTentar = [WAHA_SESSAO_GCP, "casanova", "default"].filter(
           (v, i, a) => a.indexOf(v) === i && Boolean(v),
         );
-        for (const s of sessoesTentar) {
-          try {
-            const resEnvio = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-              body: JSON.stringify({
-                session: s,
-                chatId: destChatId,
-                text: body.texto || "",
-              }),
-              signal: AbortSignal.timeout(10000),
-            });
-            if (resEnvio.ok) {
-              const dados = (await resEnvio.json().catch(() => ({}))) as any;
-              wamidReal = dados?.id?._serialized || dados?.id?.id || dados?.id || `waha_${Date.now()}`;
-              break;
-            } else {
-              const txtErr = await resEnvio.text().catch(() => "");
-              erroWaha = `WAHA (${s}) HTTP ${resEnvio.status}: ${txtErr.slice(0, 100)}`;
-            }
-          } catch (eInner) {
-            erroWaha = eInner instanceof Error ? eInner.message : String(eInner);
+        const chatsTentar = [destChatId];
+        if (destChatId.endsWith("@c.us")) {
+          const num = destChatId.replace("@c.us", "");
+          if (num.length === 13 && num.startsWith("55") && num[4] === "9") {
+            chatsTentar.push(num.slice(0, 4) + num.slice(5) + "@c.us");
+          } else if (num.length === 12 && num.startsWith("55")) {
+            chatsTentar.push(num.slice(0, 4) + "9" + num.slice(4) + "@c.us");
           }
+        }
+        for (const s of sessoesTentar) {
+          for (const targetChat of chatsTentar) {
+            try {
+              const resEnvio = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+                body: JSON.stringify({
+                  session: s,
+                  chatId: targetChat,
+                  text: body.texto || "",
+                }),
+                signal: AbortSignal.timeout(10000),
+              });
+              if (resEnvio.ok) {
+                const dados = (await resEnvio.json().catch(() => ({}))) as any;
+                wamidReal = dados?.id?._serialized || dados?.id?.id || dados?.id || `waha_${Date.now()}`;
+                break;
+              } else {
+                const txtErr = await resEnvio.text().catch(() => "");
+                erroWaha = `WAHA (${s}/${targetChat}) HTTP ${resEnvio.status}: ${txtErr.slice(0, 100)}`;
+              }
+            } catch (eInner) {
+              erroWaha = eInner instanceof Error ? eInner.message : String(eInner);
+            }
+          }
+          if (wamidReal) break;
         }
       } catch (e) {
         erroWaha = e instanceof Error ? e.message : String(e);

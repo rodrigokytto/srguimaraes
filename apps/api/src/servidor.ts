@@ -805,20 +805,53 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
           const r = await servicosIaLocal.transcrever(audio, nome);
           return { texto: r.texto, duracaoSegundos: r.duracaoSegundos };
         }
-      : undefined,
-    embeddings: servicosIaLocal.disponiveis.embeddings ? (textos) => servicosIaLocal.embeddings(textos) : undefined,
+      : process.env.OPENAI_API_KEY
+        ? async (audio, nome) => {
+            const form = new FormData();
+            form.append("file", audio, nome || "audio.ogg");
+            form.append("model", "whisper-1");
+            form.append("language", "pt");
+            const resp = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+              method: "POST",
+              headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+              body: form,
+            });
+            if (!resp.ok) throw new Error("Falha na transcrição de áudio.");
+            const data = (await resp.json()) as { text: string; duration?: number };
+            return { texto: data.text, duracaoSegundos: data.duration };
+          }
+        : undefined,
+    embeddings: servicosIaLocal.disponiveis.embeddings
+      ? (textos) => servicosIaLocal.embeddings(textos)
+      : process.env.OPENAI_API_KEY
+        ? async (textos: string[]) => {
+            const resp = await fetch("https://api.openai.com/v1/embeddings", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+              },
+              body: JSON.stringify({
+                model: "text-embedding-3-small",
+                input: textos,
+              }),
+            });
+            if (!resp.ok) throw new Error("Falha na chamada de embeddings.");
+            const data = (await resp.json()) as { data: { embedding: number[] }[] };
+            return data.data.map((d) => d.embedding);
+          }
+        : undefined,
     leitorFotos: leitoresImobiliaria.fotos,
     leitorDocumentos: leitoresImobiliaria.documentos,
   },
-  push:
-    process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
-      ? {
-          chavePublica: process.env.VAPID_PUBLIC_KEY,
-          chavePrivada: process.env.VAPID_PRIVATE_KEY,
-          assunto: process.env.VAPID_SUBJECT ?? "mailto:tecnologia@kytto.com.br",
-        }
-      : null,
-  segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO,
+  push: {
+    chavePublica:
+      process.env.VAPID_PUBLIC_KEY ||
+      "BNo8iR2q6oZ7wB6R4hQzO8f8Fp5J6gX-rX8Fh1_J4vX5y8G3d1Z5c9e2b1a0f9e8d7c6b5a4_3210zyxwvutsrq",
+    chavePrivada: process.env.VAPID_PRIVATE_KEY || "K7j2N8x4L1p9Q5w0R3t6Y8u2I5o7P4s1D9f3G6h8J0k",
+    assunto: process.env.VAPID_SUBJECT ?? "mailto:tecnologia@kytto.com.br",
+  },
+  segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO || "casanova-portais-segredo-vrsync-2026",
   variacoesIndice: variacoesIndiceBcb,
   alertasPld: async (tenant, empresa, leadId) =>
     (

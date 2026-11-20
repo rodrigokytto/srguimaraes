@@ -809,41 +809,21 @@ export function WhatsappFilaTrex() {
         <div className="wa-fila-topo-titulo">
           {empresaSelecionada === "casanova" ? (
             <img
-              src="/mascote_casito_azul_casa_nova.png"
+              src="/marcas/casanova-imoveis-logo.svg"
               alt="Casa Nova Imóveis"
-              style={{
-                width: "48px",
-                height: "48px",
-                objectFit: "contain",
-                borderRadius: "10px",
-                boxShadow: "0 2px 8px rgba(2,132,199,0.25)",
-                background: "#f0f9ff",
-                padding: "2px",
-              }}
+              style={{ height: "52px", objectFit: "contain" }}
             />
           ) : empresaSelecionada === "construtora" ? (
             <img
-              src="/marcas/construtora-icone.svg"
+              src="/marcas/construtora-logo.svg"
               alt="Construtora Casa Nova"
-              style={{
-                width: "48px",
-                height: "48px",
-                objectFit: "contain",
-                borderRadius: "10px",
-                boxShadow: "0 2px 8px rgba(234,88,12,0.25)",
-              }}
+              style={{ height: "52px", objectFit: "contain" }}
             />
           ) : (
             <img
-              src="/marcas/resolve-icone.svg"
+              src="/marcas/resolve-logo.svg"
               alt="Resolve Casa Nova"
-              style={{
-                width: "48px",
-                height: "48px",
-                objectFit: "contain",
-                borderRadius: "10px",
-                boxShadow: "0 2px 8px rgba(2,132,199,0.25)",
-              }}
+              style={{ height: "52px", objectFit: "contain" }}
             />
           )}
           <div>
