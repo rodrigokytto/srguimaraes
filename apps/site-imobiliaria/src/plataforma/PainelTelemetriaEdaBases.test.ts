@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CIRCUITOS_OFICIAIS_24 } from "./PainelTelemetriaCircuitos";
+import { CIRCUITOS_OFICIAIS_24, CIRCUITOS_OFICIAIS_34, CIRCUITOS_OFICIAIS_OPEN_10 } from "./PainelTelemetriaCircuitos";
 
-describe("PainelTelemetriaCircuitos - EDA, Bases Conectadas e SLA", () => {
+describe("PainelTelemetriaCircuitos - EDA, 34 Circuitos, 23 Bases e SLA", () => {
   it("deve conter o circuito dedicado ao Barramento EDA (Nossa Gente ⇄ Ultra)", () => {
     const circuitoEda = CIRCUITOS_OFICIAIS_24.find((c) => c.id === "eventbus_eda");
     expect(circuitoEda).toBeDefined();
@@ -40,8 +40,40 @@ describe("PainelTelemetriaCircuitos - EDA, Bases Conectadas e SLA", () => {
     expect(bacenScr?.baseLegal).toContain("Resolução CMN");
   });
 
+  it("deve conter os 10 novos circuitos Open Data / APIs Livres para Tangará da Serra e Construção", () => {
+    expect(CIRCUITOS_OFICIAIS_OPEN_10).toHaveLength(10);
+
+    const inmet = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "inmet_estacao_clima_tga");
+    const osm = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "osm_overpass_radar_vizinhanca");
+    const brasilapiCep = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "brasilapi_cep_geocodificacao");
+    const fipe = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "brasilapi_fipe_veiculos");
+    const cgu = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "cgu_transparencia_ceis");
+    const ipea = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "ipea_data_incc_construcao");
+    const datasus = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "datasus_cnes_saude");
+    const aneel = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "aneel_tarifas_solar");
+    const srtm = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "open_elevation_srtm");
+    const anp = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "anp_combustiveis_frete");
+
+    expect(inmet).toBeDefined();
+    expect(osm).toBeDefined();
+    expect(brasilapiCep).toBeDefined();
+    expect(fipe).toBeDefined();
+    expect(cgu).toBeDefined();
+    expect(ipea).toBeDefined();
+    expect(datasus).toBeDefined();
+    expect(aneel).toBeDefined();
+    expect(srtm).toBeDefined();
+    expect(anp).toBeDefined();
+
+    expect(inmet?.amostraTempoReal).toContain("Estação A929 TGA");
+    expect(fipe?.amostraTempoReal).toContain("FIPE Ativa");
+    expect(ipea?.amostraTempoReal).toContain("INCC-M");
+    expect(srtm?.parecerAuditoria).toContain("Parecis");
+  });
+
   it("deve garantir que todas as latências padrão estejam no limiar seguro de alta performance", () => {
-    for (const c of CIRCUITOS_OFICIAIS_24) {
+    expect(CIRCUITOS_OFICIAIS_34).toHaveLength(34);
+    for (const c of CIRCUITOS_OFICIAIS_34) {
       expect(c.latenciaMsPadrao).toBeGreaterThan(0);
       expect(c.latenciaMsPadrao).toBeLessThan(50); // Todas as latências abaixo de 50ms
     }

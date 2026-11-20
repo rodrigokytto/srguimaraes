@@ -8649,11 +8649,11 @@ export default function ConsultaCpfPage() {
                 boxShadow: "0 0 8px #10b981",
               }}
             />
-            24 Circuitos Oficiais Ativos & Conectados
+            34 Circuitos Oficiais Ativos & Conectados
           </div>
 
           <span style={{ fontSize: 13, color: "#64748b" }}>
-            RFB Módulo 11 · SERPRO · BACEN SGS/SCR · TJMT · DETRAN · BNDT · SEFAZ-MT · JUCEMAT · TSE
+            RFB Módulo 11 · SERPRO · BACEN SGS/SCR · INMET · OSM · FIPE · IPEA · SEFAZ-MT · JUCEMAT · TSE
           </span>
         </div>
 

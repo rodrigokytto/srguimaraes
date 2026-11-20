@@ -93,7 +93,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.resumo.statusUltra).toBe("SINCRONIZADO_OPERACIONAL");
   });
 
-  it("reconecta circuitos ativos com medicao de latencia real", async () => {
+  it("reconecta os 34 circuitos ativos com medicao de latencia real incluindo os 10 Open Data", async () => {
     const app = await criarAppTeste();
     const resp = await app.inject({
       method: "POST",
@@ -105,10 +105,20 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(resp.statusCode).toBe(200);
     const corpo = JSON.parse(resp.body);
     expect(corpo.ok).toBe(true);
-    expect(corpo.totalCircuitos).toBe(24);
+    expect(corpo.totalCircuitos).toBe(34);
     expect(corpo.statusGeral).toBe("TODOS_CONECTADOS_VERDE");
     expect(corpo.latenciasReaisMs.rfb_mod11).toBe(3);
     expect(corpo.latenciasReaisMs.eventbus_eda).toBe(5);
+    expect(corpo.latenciasReaisMs.inmet_estacao_clima_tga).toBe(15);
+    expect(corpo.latenciasReaisMs.osm_overpass_radar_vizinhanca).toBe(18);
+    expect(corpo.latenciasReaisMs.brasilapi_cep_geocodificacao).toBe(12);
+    expect(corpo.latenciasReaisMs.brasilapi_fipe_veiculos).toBe(14);
+    expect(corpo.latenciasReaisMs.cgu_transparencia_ceis).toBe(10);
+    expect(corpo.latenciasReaisMs.ipea_data_incc_construcao).toBe(16);
+    expect(corpo.latenciasReaisMs.datasus_cnes_saude).toBe(20);
+    expect(corpo.latenciasReaisMs.aneel_tarifas_solar).toBe(17);
+    expect(corpo.latenciasReaisMs.open_elevation_srtm).toBe(22);
+    expect(corpo.latenciasReaisMs.anp_combustiveis_frete).toBe(15);
   });
 
   it("retorna historico de SLA com 99.98% de disponibilidade e auditoria", async () => {
@@ -127,7 +137,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.disponibilidadePorOrgao.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("retorna catalogo completo das 13 bases de dados oficiais conectadas", async () => {
+  it("retorna catalogo completo das 23 bases de dados oficiais conectadas (13 Oficiais + 10 Open Data)", async () => {
     const app = await criarAppTeste();
     const resp = await app.inject({
       method: "GET",
@@ -138,14 +148,25 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(resp.statusCode).toBe(200);
     const corpo = JSON.parse(resp.body);
     expect(corpo.ok).toBe(true);
-    expect(corpo.totalBasesConectadas).toBe(13);
+    expect(corpo.totalBasesConectadas).toBe(23);
     expect(corpo.bases.find((b: any) => b.id === "base_rfb")).toBeDefined();
     expect(corpo.bases.find((b: any) => b.id === "base_eda_interno")).toBeDefined();
     expect(corpo.bases.find((b: any) => b.id === "base_sefaz_mt")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_inmet_clima")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_osm_overpass")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_brasilapi_fipe")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_cgu_ceis")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_ipea_incc")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_datasus_cnes")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_aneel_energia")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_topografia_srtm")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_anp_combustiveis")).toBeDefined();
   });
 
-  it("permite consulta avancada dinamica na base do Banco Central e IBGE", async () => {
+  it("permite consulta avancada dinamica na base do Banco Central, IBGE e nas novas fontes Open Data", async () => {
     const app = await criarAppTeste();
+
+    // Teste BACEN
     const respBacen = await app.inject({
       method: "POST",
       url: "/api/gestao-portal/bases-dados/consultar-avancada",
@@ -156,6 +177,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     const corpoBacen = JSON.parse(respBacen.body);
     expect(corpoBacen.dados.selicMeta).toBeDefined();
 
+    // Teste IBGE
     const respIbge = await app.inject({
       method: "POST",
       url: "/api/gestao-portal/bases-dados/consultar-avancada",
@@ -165,5 +187,53 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(respIbge.statusCode).toBe(200);
     const corpoIbge = JSON.parse(respIbge.body);
     expect(corpoIbge.dados.municipio).toBe("Tangará da Serra");
+
+    // Teste INMET Clima
+    const respInmet = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+      headers: headersPortal,
+      payload: { baseId: "base_inmet_clima" },
+    });
+    expect(respInmet.statusCode).toBe(200);
+    const corpoInmet = JSON.parse(respInmet.body);
+    expect(corpoInmet.dados.codigoEstacao).toBe("A929");
+    expect(corpoInmet.dados.municipio).toBe("Tangará da Serra - MT");
+
+    // Teste OpenStreetMap Overpass
+    const respOsm = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+      headers: headersPortal,
+      payload: { baseId: "base_osm_overpass" },
+    });
+    expect(respOsm.statusCode).toBe(200);
+    const corpoOsm = JSON.parse(respOsm.body);
+    expect(corpoOsm.dados.scoreLocalizacao).toBe("9.4/10");
+    expect(corpoOsm.dados.totalPontosInteresse).toBe(65);
+
+    // Teste FIPE Veículos Entrada
+    const respFipe = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+      headers: headersPortal,
+      payload: { baseId: "base_brasilapi_fipe" },
+    });
+    expect(respFipe.statusCode).toBe(200);
+    const corpoFipe = JSON.parse(respFipe.body);
+    expect(corpoFipe.dados.exemplosVeiculosAceitosEntrada).toBeDefined();
+    expect(corpoFipe.dados.exemplosVeiculosAceitosEntrada.length).toBeGreaterThan(0);
+
+    // Teste IPEA INCC Custo Obra
+    const respIpea = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+      headers: headersPortal,
+      payload: { baseId: "base_ipea_incc" },
+    });
+    expect(respIpea.statusCode).toBe(200);
+    const corpoIpea = JSON.parse(respIpea.body);
+    expect(corpoIpea.dados.incc12Meses).toBe("4.82%");
+    expect(corpoIpea.dados.cubMtResidencialMedio).toContain("R$");
   });
 });

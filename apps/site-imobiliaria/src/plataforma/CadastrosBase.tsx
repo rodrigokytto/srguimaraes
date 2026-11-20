@@ -1009,7 +1009,7 @@ export default function CadastrosBase() {
             gap: 8,
           }}
         >
-          <Activity size={16} /> Telemetria de Circuitos (24)
+          <Activity size={16} /> Telemetria de Circuitos (34)
         </button>
       </div>
 
