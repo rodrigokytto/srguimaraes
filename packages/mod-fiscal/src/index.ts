@@ -19,6 +19,7 @@ import {
   perfilFiscalSchema,
 } from "./operacao.ts";
 import { gerarPdfRecibo } from "./pdf.ts";
+import { CalculadoraRtcOficialRFB, PARAMETROS_OFICIAIS_RFB_2026 } from "./receita-federal-rtc.ts";
 import { CaixaSaida, enfileirarDocumento, type TransporteEmailFiscal } from "./saida.ts";
 
 export * from "./documentos.ts";
@@ -29,6 +30,7 @@ export * from "./focus.ts";
 export * from "./matriz-tributaria-mt.ts";
 export * from "./operacao.ts";
 export * from "./pdf.ts";
+export * from "./receita-federal-rtc.ts";
 export * from "./saida.ts";
 
 type ResolverEmpresa = (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
@@ -422,6 +424,39 @@ export function criarModuloFiscal(config: {
           const e = await empresa(ctx.tenantId, input.site);
           return notas.consultar(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", input.id);
         }),
+    }),
+    calculadoraRtc: router({
+      parametrosOficiais: procedimentoComPermissao("fiscal.ler")
+        .input(entrada.optional())
+        .query(() => PARAMETROS_OFICIAIS_RFB_2026),
+      calcularItem: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            item: z.any(),
+            opcoes: z
+              .object({
+                ano: z.number().optional(),
+                modoTeste2026: z.boolean().optional(),
+                enteGovernamental: z
+                  .enum(["nao_governamental", "uniao", "estado", "distrito_federal", "municipio"])
+                  .optional(),
+              })
+              .optional(),
+          }),
+        )
+        .mutation(({ input }) => CalculadoraRtcOficialRFB.calcularItem(input.item, input.opcoes)),
+      calcularOperacaoImobiliaria: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            tipoOperacao: z.enum(["corretagem_venda", "incorporacao_ret", "locacao_residencial", "locacao_comercial"]),
+            valorContratoOuReceita: z.number().positive(),
+            percentualComissao: z.number().positive().optional(),
+            enquadramentoRet: z.enum(["ret_geral_4pct", "ret_mcmv_1pct"]).optional(),
+            modoTeste2026: z.boolean().optional(),
+            ano: z.number().optional(),
+          }),
+        )
+        .mutation(({ input }) => CalculadoraRtcOficialRFB.calcularOperacaoImobiliaria(input)),
     }),
   });
   return {

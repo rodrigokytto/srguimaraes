@@ -362,5 +362,32 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
     expect(perfilEmQuarentena.prospeccao.limiteContato.permitido).toBe(false);
     expect(perfilEmQuarentena.prospeccao.limiteContato.liberadoEm).toBeTruthy();
     expect(perfilEmQuarentena.linhaDoTempo.some((e) => e.tipo === "contato_ativo")).toBe(true);
+
+    // Testar registro de atividade real de CRM (ligação e reunião/visita)
+    const resAtividade = await admin.clientes.prospeccao.registrarAtividade({
+      pessoaId: cliOticaSemGrupo.pessoaId,
+      tipoAtividade: "reuniao_visita",
+      desfecho: "visita_agendada",
+      canal: "presencial",
+      resumo: "Visita agendada para sábado às 10h no Residencial Solar das Águas com o corretor",
+    });
+    expect(resAtividade.ok).toBe(true);
+    expect(resAtividade.tipoAtividade).toBe("reuniao_visita");
+
+    // Verificar que a atividade aparece na linha do tempo da Ficha 360
+    const perfilComAtividade = await admin.clientes.perfil({ pessoaId: cliOticaSemGrupo.pessoaId });
+    expect(perfilComAtividade.linhaDoTempo.some((e) => Boolean(e.resumo?.includes("Visita agendada")))).toBe(true);
+
+    // Testar atualização de consentimento em lote
+    const resLoteConsentimento = await admin.clientes.prospeccao.atualizarConsentimentoLote({
+      pessoaIds: [cliImobElegivel.pessoaId, cliOticaSemGrupo.pessoaId],
+      finalidade: "marketing_proprio",
+      situacao: "concedido",
+      baseLegal: "consentimento",
+      canal: "painel_lote",
+    });
+    expect(resLoteConsentimento.total).toBe(2);
+    expect(resLoteConsentimento.sucesso).toBe(2);
+    expect(resLoteConsentimento.falhas).toBe(0);
   });
 });

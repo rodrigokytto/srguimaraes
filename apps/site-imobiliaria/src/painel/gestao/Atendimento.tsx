@@ -1,21 +1,26 @@
 import {
   AlertCircle,
   Bot,
+  Briefcase,
+  Calculator,
   CalendarDays,
+  CheckSquare,
   ChevronLeft,
   ChevronRight,
   Clock,
   DollarSign,
+  FileText,
   Flame,
   History,
   LayoutGrid,
   List,
   MessageCircle,
   Phone,
+  PlusCircle,
   Power,
   RefreshCw,
   Search,
-  Star,
+  Square,
   Users,
   Video,
   X,
@@ -104,6 +109,38 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const [atualizandoConsentimento, setAtualizandoConsentimento] = useState(false);
   const [abaFicha360, setAbaFicha360] = useState<"governanca" | "multiempresa" | "scores" | "historico">("governanca");
   const [mostrarHistoricoLotes, setMostrarHistoricoLotes] = useState(false);
+
+  // Estados de Atividades CRM, Seleção em Lote e Calculadora Oficial da Receita Federal (RTC)
+  const [clientesSelecionados, setClientesSelecionados] = useState<string[]>([]);
+  const [painelCadenciaAberto, setPainelCadenciaAberto] = useState<boolean>(false);
+  const [modalNovaAtividade, setModalNovaAtividade] = useState<{
+    pessoaId?: string;
+    pessoaNome?: string;
+    tipo?: "ligacao" | "reuniao_visita" | "whatsapp" | "proposta" | "tarefa";
+  } | null>(null);
+  const [tipoAtividadeForm, setTipoAtividadeForm] = useState<
+    "ligacao" | "reuniao_visita" | "whatsapp" | "proposta" | "tarefa"
+  >("ligacao");
+  const [desfechoAtividade, setDesfechoAtividade] = useState<string>("atendida_sucesso");
+  const [resumoAtividade, setResumoAtividade] = useState<string>("");
+  const [canalAtividade, setCanalAtividade] = useState<string>("telefone");
+  const [gerarContatoAtivo, setGerarContatoAtivo] = useState<boolean>(true);
+  const [salvandoAtividade, setSalvandoAtividade] = useState<boolean>(false);
+  const [msgSucessoAtividade, setMsgSucessoAtividade] = useState<string>("");
+
+  const [modalCalculadoraRfb, setModalCalculadoraRfb] = useState<boolean>(false);
+  const [abaCalculadoraRfb, setAbaCalculadoraRfb] = useState<"corretagem" | "incorporacao_ret" | "locacao">(
+    "corretagem",
+  );
+  const [valorSimulacaoRfb, setValorSimulacaoRfb] = useState<number>(450000);
+  const [percComissaoSimulacao, setPercComissaoSimulacao] = useState<number>(6);
+  const [enquadramentoRetSimulacao, setEnquadramentoRetSimulacao] = useState<"ret_geral_4pct" | "ret_mcmv_1pct">(
+    "ret_geral_4pct",
+  );
+  const [resultadoSimulacaoRfb, setResultadoSimulacaoRfb] = useState<any>(null);
+  const [calculandoRfb, setCalculandoRfb] = useState<boolean>(false);
+  const [processandoAcaoLote, setProcessandoAcaoLote] = useState<boolean>(false);
+  const [notificacaoLote, setNotificacaoLote] = useState<string>("");
 
   useEffect(() => {
     try {
@@ -455,6 +492,122 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       setErro(mensagemErro(e));
     } finally {
       setAtualizandoConsentimento(false);
+    }
+  };
+
+  const salvarAtividadeCrm = async () => {
+    if (!modalNovaAtividade?.pessoaId || !resumoAtividade.trim()) return;
+    setSalvandoAtividade(true);
+    setErro("");
+    try {
+      await api.pessoas.clientes.prospeccao.registrarAtividade.mutate({
+        pessoaId: modalNovaAtividade.pessoaId,
+        tipoAtividade: tipoAtividadeForm,
+        desfecho: desfechoAtividade,
+        canal: canalAtividade,
+        resumo: resumoAtividade.trim(),
+        gerarContatoAtivo,
+        empresaTipo: empresaProspeccao,
+      });
+      setMsgSucessoAtividade("Atividade de CRM registrada com sucesso e gravada na linha do tempo!");
+      setResumoAtividade("");
+      diagnosticoClientes.recarregar();
+      perfilPessoa.recarregar();
+      setTimeout(() => {
+        setModalNovaAtividade(null);
+        setMsgSucessoAtividade("");
+      }, 1000);
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setSalvandoAtividade(false);
+    }
+  };
+
+  const rodarSimulacaoFiscalRfb = async () => {
+    setCalculandoRfb(true);
+    try {
+      const res = await api.fiscal.calculadoraRtc.calcularOperacaoImobiliaria.mutate({
+        tipoOperacao:
+          abaCalculadoraRfb === "corretagem"
+            ? "corretagem_venda"
+            : abaCalculadoraRfb === "incorporacao_ret"
+              ? "incorporacao_ret"
+              : "locacao_residencial",
+        valorContratoOuReceita: Number(valorSimulacaoRfb) || 100000,
+        percentualComissao: abaCalculadoraRfb === "corretagem" ? Number(percComissaoSimulacao) : undefined,
+        enquadramentoRet: abaCalculadoraRfb === "incorporacao_ret" ? enquadramentoRetSimulacao : undefined,
+        modoTeste2026: true,
+        ano: 2026,
+      });
+      setResultadoSimulacaoRfb(res);
+    } catch (e) {
+      console.error("Erro na simulação RFB:", e);
+    } finally {
+      setCalculandoRfb(false);
+    }
+  };
+
+  const toggleSelecionarTodos = () => {
+    if (clientesSelecionados.length === itensClientes.length) {
+      setClientesSelecionados([]);
+    } else {
+      setClientesSelecionados(itensClientes.map((c) => c.id));
+    }
+  };
+
+  const toggleSelecionarCliente = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setClientesSelecionados((ant) => (ant.includes(id) ? ant.filter((x) => x !== id) : [...ant, id]));
+  };
+
+  const executarAcaoLote = async (acao: "conceder_proprio" | "conceder_grupo" | "revogar" | "exportar") => {
+    if (!clientesSelecionados.length) return;
+    if (acao === "exportar") {
+      const selecionadosItens = itensClientes.filter((c) => clientesSelecionados.includes(c.id));
+      const cabecalho = ["ID", "Nome", "Cidade", "Qualidade", "Elegivel", "Finalidade", "Motivo"].join(";");
+      const linhas = selecionadosItens.map((c) =>
+        [
+          c.id,
+          `"${c.nome.replace(/"/g, '""')}"`,
+          `"${c.cidade || ""}"`,
+          c.qualidade,
+          c.prospeccao.permitida ? "SIM" : "NAO",
+          c.prospeccao.finalidadeExigida,
+          `"${c.prospeccao.consentimento.motivo || ""}"`,
+        ].join(";"),
+      );
+      const csvContent = "data:text/csv;charset=utf-8,﻿" + [cabecalho, ...linhas].join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `clientes-selecionados-${empresaProspeccao}-${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+
+    setProcessandoAcaoLote(true);
+    setErro("");
+    try {
+      const finalidade = acao === "conceder_grupo" ? "compartilhamento_grupo" : "marketing_proprio";
+      const situacao = acao === "revogar" ? "revogado" : "concedido";
+      const res = await api.pessoas.clientes.prospeccao.atualizarConsentimentoLote.mutate({
+        pessoaIds: clientesSelecionados,
+        finalidade,
+        situacao,
+        canal: "painel_lote_atendimento",
+      });
+      setNotificacaoLote(`Sucesso: ${res.sucesso} consentimento(s) atualizado(s) em lote!`);
+      setClientesSelecionados([]);
+      diagnosticoClientes.recarregar();
+      perfilPessoa.recarregar();
+      setTimeout(() => setNotificacaoLote(""), 4000);
+    } catch (e) {
+      setErro("Erro no lote: " + mensagemErro(e));
+    } finally {
+      setProcessandoAcaoLote(false);
     }
   };
 
@@ -1339,201 +1492,226 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       )}
 
       {/* =====================================================================
-          MODO 2: CLIENTES & CONTATOS (BASE 360 COM PROSPECÇÃO AUTÔNOMA)
+          MODO 2: CLIENTES & CONTATOS (BASE 360 COM PROSPECÇÃO AUTÔNOMA E CRM)
           ===================================================================== */}
       {!r.carregando && modo === "clientes" && (
         <>
-          {/* COCKPIT REAL DE CADÊNCIA AUTÔNOMA & GOVERNANÇA DE PROSPECÇÃO LGPD */}
+          {/* COCKPIT EXECUTIVO DE PROSPECÇÃO, GOVERNANÇA LGPD E ATIVIDADES CRM */}
           <div
-            className="banner-prospeccao-ouro"
             style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "14px",
+              padding: "16px 18px",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
               display: "flex",
               flexDirection: "column",
-              alignItems: "stretch",
               gap: "14px",
+              marginBottom: "16px",
             }}
           >
+            {/* LINHA 1: SEGMENTED CONTROL DE EMPRESAS + BARRA DE AÇÕES RÁPIDAS */}
             <div
               style={{
                 display: "flex",
                 justifyContent: "space-between",
-                alignItems: "flex-start",
+                alignItems: "center",
                 flexWrap: "wrap",
                 gap: "12px",
               }}
             >
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                  <Star size={18} color="#b45309" fill="#b45309" />
-                  <strong style={{ color: "#92400e", fontSize: "0.98rem" }}>
-                    Cadência Autônoma Casito & Governança LGPD do Grupo —{" "}
-                    {(totaisBase?.perfisOuro ?? 0).toLocaleString("pt-BR")} Perfis Ouro (
-                    {(govBase?.elegiveisOuroAgora ?? 0).toLocaleString("pt-BR")} elegíveis agora)
-                  </strong>
-                  <span
-                    style={{
-                      background: "#78350f",
-                      color: "#fffbeb",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      padding: "2px 8px",
-                      borderRadius: "999px",
-                    }}
-                  >
-                    Prospectando por: {nomeEmpresaAlvo}
-                  </span>
+              {/* Segmented Control da Empresa Prospectadora */}
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                  Empresa Ativa:
+                </span>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    background: "#f1f5f9",
+                    padding: "3px",
+                    borderRadius: "10px",
+                    gap: "2px",
+                  }}
+                >
+                  {[
+                    { id: "imobiliaria" as const, nome: "Casa Nova Imobiliária", icone: "🏢" },
+                    { id: "construtora" as const, nome: "Construtora Nossa Casa", icone: "🏗️" },
+                    { id: "otica" as const, nome: "Ótica do Grupo", icone: "👓" },
+                  ].map((emp) => {
+                    const ativa = empresaProspeccao === emp.id;
+                    return (
+                      <button
+                        key={emp.id}
+                        type="button"
+                        onClick={() => {
+                          setEmpresaProspeccao(emp.id);
+                          setClientesSelecionados([]);
+                        }}
+                        style={{
+                          padding: "6px 12px",
+                          borderRadius: "8px",
+                          border: 0,
+                          background: ativa ? "#ffffff" : "transparent",
+                          color: ativa ? "#0f172a" : "#64748b",
+                          fontWeight: ativa ? 700 : 500,
+                          fontSize: "12px",
+                          cursor: "pointer",
+                          boxShadow: ativa ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          transition: "all 0.15s ease",
+                        }}
+                      >
+                        <span>{emp.icone}</span>
+                        <span>{emp.nome}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "#78350f", maxWidth: "820px" }}>
-                  Disparo governado no servidor: exige consentimento explícito por empresa (
-                  <code>marketing_proprio</code> para clientes de <strong>{nomeEmpresaAlvo}</strong> ou{" "}
-                  <code>compartilhamento_grupo</code> sem recusa para oferta cruzada das demais empresas do grupo) e
-                  respeita a política global (intervalo mínimo de <strong>{politicaGrupo.intervaloMinimoHoras}h</strong>{" "}
-                  e teto de{" "}
-                  <strong>
-                    {politicaGrupo.maximoNoPeriodo} contatos ativos em {politicaGrupo.periodoDias} dias
-                  </strong>
-                  ).
-                </p>
               </div>
 
+              {/* Botões de Ação na Toolbar */}
               <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                <select
-                  aria-label="Empresa prospectadora do grupo"
-                  value={empresaProspeccao}
-                  onChange={(e) => setEmpresaProspeccao(e.target.value as "imobiliaria" | "construtora" | "otica")}
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: "8px",
-                    border: "1px solid #b45309",
-                    background: "#ffffff",
-                    color: "#78350f",
-                    fontSize: "12px",
-                    fontWeight: 700,
-                  }}
-                >
-                  <option value="imobiliaria">Empresa: Casa Nova Imobiliária</option>
-                  <option value="construtora">Empresa: Construtora Nossa Casa</option>
-                  <option value="otica">Empresa: Ótica do Grupo</option>
-                </select>
-
-                <select
-                  aria-label="Escopo da cadência autônoma"
-                  value={escopoCadencia}
-                  onChange={(e) => setEscopoCadencia(e.target.value as "ouro" | "todos_elegiveis")}
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: "8px",
-                    border: "1px solid #d97706",
-                    background: "#fffbeb",
-                    color: "#78350f",
-                    fontSize: "12px",
-                    fontWeight: 700,
-                  }}
-                >
-                  <option value="ouro">
-                    Escopo: Perfis Ouro ≥ 80 pts ({govBase?.elegiveisOuroAgora ?? 0} elegíveis)
-                  </option>
-                  <option value="todos_elegiveis">
-                    Escopo: Toda a Base Elegível ({govBase?.elegiveisAgora ?? 0} elegíveis)
-                  </option>
-                </select>
-
-                <select
-                  aria-label="Tamanho do lote de cadência"
-                  value={tamanhoLoteCadencia}
-                  onChange={(e) => setTamanhoLoteCadencia(Number(e.target.value))}
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: "8px",
-                    border: "1px solid #d97706",
-                    background: "#fffbeb",
-                    color: "#78350f",
-                    fontSize: "12px",
-                    fontWeight: 700,
-                  }}
-                >
-                  <option value={10}>Lote: até 10 disparos</option>
-                  <option value={15}>Lote: até 15 disparos</option>
-                  <option value={25}>Lote: até 25 disparos</option>
-                </select>
-
-                <select
-                  aria-label="Roteiro de abordagem do Casito"
-                  value={templateCadencia}
-                  onChange={(e) =>
-                    setTemplateCadencia(
-                      e.target.value as
-                        | "qualificacao_ouro"
-                        | "video_tour_1min"
-                        | "agendamento_visita"
-                        | "oferta_cruzada_grupo",
-                    )
-                  }
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: "8px",
-                    border: "1px solid #d97706",
-                    background: "#fffbeb",
-                    color: "#78350f",
-                    fontSize: "12px",
-                    fontWeight: 700,
-                  }}
-                >
-                  <option value="qualificacao_ouro">Roteiro: Qualificação Consultiva Ouro</option>
-                  <option value="video_tour_1min">Roteiro: Vídeo-Tour 1min + Ficha</option>
-                  <option value="agendamento_visita">Roteiro: Convite Visita Assistida</option>
-                  <option value="oferta_cruzada_grupo">Roteiro: Oferta Cruzada do Grupo</option>
-                </select>
-
                 <button
                   type="button"
-                  className="botao"
-                  disabled={executandoCadencia || diagnosticoClientes.carregando}
+                  onClick={() => setPainelCadenciaAberto((ant) => !ant)}
                   style={{
-                    background: "#ffffff",
-                    color: "#92400e",
+                    padding: "7px 12px",
+                    borderRadius: "8px",
                     border: "1px solid #d97706",
+                    background: painelCadenciaAberto ? "#fffbeb" : "#ffffff",
+                    color: "#b45309",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "6px",
-                    fontSize: "12px",
-                    fontWeight: 700,
-                    cursor: executandoCadencia ? "wait" : "pointer",
                   }}
-                  onClick={() => executarCadenciaReal("simular")}
                 >
-                  <Search size={14} />
-                  Simular Lote (Preview LGPD)
+                  <Zap size={14} />
+                  <span>Cadência Casito</span>
+                  <span
+                    style={{
+                      background: "#b45309",
+                      color: "#ffffff",
+                      fontSize: "10px",
+                      padding: "1px 6px",
+                      borderRadius: "999px",
+                    }}
+                  >
+                    {govBase?.elegiveisAgora ?? 0}
+                  </span>
                 </button>
 
                 <button
                   type="button"
-                  className="botao"
-                  disabled={executandoCadencia || diagnosticoClientes.carregando}
+                  onClick={() => {
+                    setModalNovaAtividade({
+                      pessoaId: idPessoaAtiva ?? (itensClientes[0]?.id || ""),
+                      pessoaNome: perfilPessoa.dados?.pessoa.nome || itensClientes[0]?.nome || "Cliente",
+                      tipo: "ligacao",
+                    });
+                    setTipoAtividadeForm("ligacao");
+                    setDesfechoAtividade("atendida_sucesso");
+                    setCanalAtividade("telefone");
+                    setResumoAtividade("");
+                  }}
                   style={{
-                    background: "#b45309",
-                    color: "#ffffff",
+                    padding: "7px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #16a34a",
+                    background: "#f0fdf4",
+                    color: "#15803d",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "6px",
-                    fontSize: "13px",
-                    fontWeight: 700,
-                    border: 0,
-                    cursor: executandoCadencia ? "wait" : "pointer",
                   }}
-                  onClick={() => executarCadenciaReal("executar")}
                 >
-                  <Zap size={15} />
-                  {executandoCadencia ? "Processando Lote LGPD…" : "Executar Lote de Cadência Auditada"}
+                  <PlusCircle size={14} />
+                  <span>Nova Atividade CRM</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalCalculadoraRfb(true);
+                    rodarSimulacaoFiscalRfb();
+                  }}
+                  style={{
+                    padding: "7px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #2563eb",
+                    background: "#eff6ff",
+                    color: "#1d4ed8",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                  title="Calculadora de Tributos da Reforma Tributária (RTC) - Código Oficial Receita Federal no GitHub"
+                >
+                  <Calculator size={14} />
+                  <span>Simulador Fiscal RFB</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={exportarRelatorioGovernancaCsv}
+                  disabled={!itensClientes.length}
+                  style={{
+                    padding: "7px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#475569",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    cursor: itensClientes.length ? "pointer" : "not-allowed",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <FileText size={14} />
+                  <span>Exportar CSV</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setMostrarHistoricoLotes((ant) => !ant)}
+                  style={{
+                    padding: "7px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    background: mostrarHistoricoLotes ? "#f8fafc" : "#ffffff",
+                    color: "#475569",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <History size={14} />
+                  <span>Histórico ({historicoCadenciaBase?.lotes.length ?? 0})</span>
                 </button>
               </div>
             </div>
 
-            {/* FILTROS E INDICADORES EM TEMPO REAL DA BASE E GOVERNANÇA */}
+            {/* LINHA 2: 5 CARDS MÉTRICOS EXECUTIVOS (KPIs) */}
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(155px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
                 gap: "10px",
               }}
             >
@@ -1541,100 +1719,95 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                 {
                   id: "todos" as const,
                   rotulo: "Base Unificada Ativa",
-                  valor: `${(totaisBase?.pessoasAtivas ?? 0).toLocaleString("pt-BR")} pessoas`,
-                  detalhe: `${(totaisBase?.cadastros ?? 0).toLocaleString("pt-BR")} cadastros consolidados`,
+                  valor: (totaisBase?.pessoasAtivas ?? 0).toLocaleString("pt-BR"),
+                  unidade: "titulares",
+                  subtexto: `${(totaisBase?.cadastros ?? 0).toLocaleString("pt-BR")} cadastros no grupo`,
                   cor: "#0f172a",
-                  fundo: "#ffffff",
+                  fundo: "#f8fafc",
+                  borda: "#e2e8f0",
                 },
                 {
                   id: "elegiveis" as const,
-                  rotulo: "Elegíveis p/ Prospecção",
-                  valor: `${(govBase?.elegiveisAgora ?? 0).toLocaleString("pt-BR")} liberados`,
-                  detalhe: `${govBase?.elegiveisMarketingProprio ?? 0} próprios · ${govBase?.elegiveisOfertaCruzada ?? 0} oferta cruzada`,
-                  cor: "#065f46",
+                  rotulo: `Elegíveis p/ ${nomeEmpresaAlvo.split(" ")[0]}`,
+                  valor: (govBase?.elegiveisAgora ?? 0).toLocaleString("pt-BR"),
+                  unidade: "aptos agora",
+                  subtexto: `${govBase?.elegiveisMarketingProprio ?? 0} próprios · ${govBase?.elegiveisOfertaCruzada ?? 0} cruzados`,
+                  cor: "#059669",
                   fundo: "#ecfdf5",
-                },
-                {
-                  id: "proprios" as const,
-                  rotulo: "Relacionamento Próprio",
-                  valor: `${(govBase?.elegiveisMarketingProprio ?? 0).toLocaleString("pt-BR")} clientes`,
-                  detalhe: `Com marketing_proprio em ${nomeEmpresaAlvo}`,
-                  cor: "#166534",
-                  fundo: "#f0fdf4",
-                },
-                {
-                  id: "oferta_cruzada" as const,
-                  rotulo: "Oferta Cruzada Grupo",
-                  valor: `${(govBase?.elegiveisOfertaCruzada ?? 0).toLocaleString("pt-BR")} clientes`,
-                  detalhe: "Com compartilhamento_grupo ativo",
-                  cor: "#3730a3",
-                  fundo: "#eef2ff",
+                  borda: "#a7f3d0",
                 },
                 {
                   id: "ouro" as const,
-                  rotulo: "Perfis Ouro (Qualidade ≥ 80)",
-                  valor: `${(totaisBase?.perfisOuro ?? 0).toLocaleString("pt-BR")} perfis`,
-                  detalhe: `${govBase?.elegiveisOuroAgora ?? 0} elegíveis · ${govBase?.ouroRetidosSemConsentimento ?? 0} s/ consent.`,
-                  cor: "#92400e",
-                  fundo: "#fef3c7",
-                },
-                {
-                  id: "sem_consentimento" as const,
-                  rotulo: "Bloqueados s/ Consentimento",
-                  valor: `${(govBase?.retidosSemConsentimento ?? 0).toLocaleString("pt-BR")} retidos`,
-                  detalhe: "Exige marketing_proprio ou compartilhamento_grupo",
-                  cor: "#991b1b",
-                  fundo: "#fef2f2",
+                  rotulo: "Perfis Ouro (≥ 80 pts)",
+                  valor: (totaisBase?.perfisOuro ?? 0).toLocaleString("pt-BR"),
+                  unidade: "qualificados",
+                  subtexto: `${govBase?.elegiveisOuroAgora ?? 0} liberados p/ abordagem`,
+                  cor: "#b45309",
+                  fundo: "#fffbeb",
+                  borda: "#fde68a",
                 },
                 {
                   id: "limite_contato" as const,
-                  rotulo: `Quarentena (${politicaGrupo.intervaloMinimoHoras}h / ${politicaGrupo.maximoNoPeriodo} em ${politicaGrupo.periodoDias}d)`,
-                  valor: `${(govBase?.retidosLimiteContato ?? 0).toLocaleString("pt-BR")} protegidos`,
-                  detalhe: `${govBase?.contatosAtivos48h ?? 0} disparos em 48h · ${govBase?.contatosAtivos30d ?? 0} em 30d`,
-                  cor: "#1e40af",
+                  rotulo: "Protegidos / Quarentena",
+                  valor: (govBase?.retidosLimiteContato ?? 0).toLocaleString("pt-BR"),
+                  unidade: `teto ${politicaGrupo.intervaloMinimoHoras}h/30d`,
+                  subtexto: `${govBase?.contatosAtivos48h ?? 0} disparos nas últimas 48h`,
+                  cor: "#2563eb",
                   fundo: "#eff6ff",
+                  borda: "#bfdbfe",
                 },
-              ].map((card) => {
-                const ativo = filtroGovernanca === card.id;
+                {
+                  id: "sem_consentimento" as const,
+                  rotulo: "Sem Consentimento LGPD",
+                  valor: (govBase?.retidosSemConsentimento ?? 0).toLocaleString("pt-BR"),
+                  unidade: "bloqueados",
+                  subtexto: "Exige opt-in próprio ou grupo",
+                  cor: "#dc2626",
+                  fundo: "#fef2f2",
+                  borda: "#fecaca",
+                },
+              ].map((kpi) => {
+                const ativo = filtroGovernanca === kpi.id;
                 return (
                   <button
-                    key={card.id}
+                    key={kpi.id}
                     type="button"
-                    onClick={() => setFiltroGovernanca(card.id)}
+                    onClick={() => setFiltroGovernanca(kpi.id)}
                     style={{
                       textAlign: "left",
-                      padding: "10px 12px",
+                      padding: "10px 14px",
                       borderRadius: "10px",
-                      background: card.fundo,
-                      border: ativo ? `2px solid ${card.cor}` : "1px solid rgba(180, 83, 9, 0.25)",
+                      background: kpi.fundo,
+                      border: ativo ? `2px solid ${kpi.cor}` : `1px solid ${kpi.borda}`,
                       cursor: "pointer",
-                      boxShadow: ativo ? "0 2px 8px rgba(0,0,0,0.08)" : "none",
+                      boxShadow: ativo ? "0 2px 6px rgba(0,0,0,0.06)" : "none",
+                      transition: "all 0.15s ease",
                     }}
                   >
-                    <div style={{ fontSize: "11px", fontWeight: 700, color: card.cor, textTransform: "uppercase" }}>
-                      {card.rotulo}
+                    <div style={{ fontSize: "11px", fontWeight: 700, color: kpi.cor, textTransform: "uppercase" }}>
+                      {kpi.rotulo}
                     </div>
-                    <strong style={{ fontSize: "16px", color: card.cor, display: "block", marginTop: "2px" }}>
-                      {card.valor}
-                    </strong>
-                    <span style={{ fontSize: "11px", color: "#475569", display: "block", marginTop: "2px" }}>
-                      {card.detalhe}
-                    </span>
+                    <div style={{ display: "flex", alignItems: "baseline", gap: "6px", marginTop: "2px" }}>
+                      <strong style={{ fontSize: "20px", color: kpi.cor, lineHeight: 1 }}>{kpi.valor}</strong>
+                      <span style={{ fontSize: "11px", color: "#64748b" }}>{kpi.unidade}</span>
+                    </div>
+                    <div style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>{kpi.subtexto}</div>
                   </button>
                 );
               })}
             </div>
 
-            {/* RELATÓRIO AUDITÁVEL DO ÚLTIMO LOTE EXECUTADO */}
-            {ultimoRelatorioCadencia && (
+            {/* PAINEL RETRÁTIL DE CADÊNCIA AUTÔNOMA DO CASITO */}
+            {painelCadenciaAberto && (
               <div
                 style={{
-                  background: ultimoRelatorioCadencia.simulado ? "#eff6ff" : "#ffffff",
-                  border: `1px solid ${ultimoRelatorioCadencia.simulado ? "#93c5fd" : "#fcd34d"}`,
+                  background: "#fffbeb",
+                  border: "1px solid #fde68a",
                   borderRadius: "10px",
-                  padding: "12px 14px",
-                  fontSize: "0.82rem",
-                  color: "#1e293b",
+                  padding: "14px 16px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
                 }}
               >
                 <div
@@ -1646,169 +1819,241 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     gap: "8px",
                   }}
                 >
-                  <strong>
-                    {ultimoRelatorioCadencia.simulado
-                      ? "🔍 Prévia de Simulação LGPD (Dry-Run — Nenhum Disparo Gravado)"
-                      : `✅ Relatório Auditável do Lote #${ultimoRelatorioCadencia.loteId.slice(0, 8)}`}{" "}
-                    (Escopo: {ultimoRelatorioCadencia.escopo === "ouro" ? "Perfis Ouro ≥ 80" : "Todos os Elegíveis"})
-                  </strong>
-                  <span style={{ fontSize: "11px", color: "#64748b" }}>
-                    {ultimoRelatorioCadencia.simulado ? "Simulado" : "Executado"} em{" "}
-                    {new Date(ultimoRelatorioCadencia.executadoEm).toLocaleString("pt-BR")} ·{" "}
-                    {ultimoRelatorioCadencia.disparadosCount} contato(s) apto(s) ·{" "}
-                    {ultimoRelatorioCadencia.ignoradosSemConsentimento} bloqueado(s) por LGPD ·{" "}
-                    {ultimoRelatorioCadencia.ignoradosLimiteContato} bloqueado(s) por limite 48h/30d
-                  </span>
+                  <div>
+                    <strong style={{ color: "#92400e", fontSize: "13px" }}>
+                      ⚡ Configuração da Cadência Autônoma Casito & Dry-Run LGPD ({nomeEmpresaAlvo})
+                    </strong>
+                    <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#78350f" }}>
+                      Simule o impacto e a conformidade antes de gravar qualquer contato ativo na linha do tempo.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPainelCadenciaAberto(false)}
+                    style={{
+                      border: 0,
+                      background: "transparent",
+                      color: "#92400e",
+                      fontSize: "12px",
+                      cursor: "pointer",
+                      fontWeight: 600,
+                    }}
+                  >
+                    ✕ Fechar Painel
+                  </button>
                 </div>
 
-                {ultimoRelatorioCadencia.disparados.length > 0 && (
-                  <div style={{ marginTop: "8px", display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                    {ultimoRelatorioCadencia.disparados.map((d) => (
-                      <span
-                        key={d.eventoId}
-                        style={{
-                          background: "#ecfdf5",
-                          border: "1px solid #6ee7b7",
-                          color: "#065f46",
-                          padding: "3px 8px",
-                          borderRadius: "6px",
-                          fontSize: "11px",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {ultimoRelatorioCadencia.simulado ? "Prévia:" : "✓"} {d.nome} ({d.qualidade} pts ·{" "}
-                        {d.ofertaCruzada ? "oferta cruzada / compartilhamento_grupo" : "marketing_proprio"})
-                      </span>
-                    ))}
-                  </div>
-                )}
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+                  <select
+                    aria-label="Escopo da cadência autônoma"
+                    value={escopoCadencia}
+                    onChange={(e) => setEscopoCadencia(e.target.value as "ouro" | "todos_elegiveis")}
+                    style={{
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #d97706",
+                      background: "#ffffff",
+                      color: "#78350f",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <option value="ouro">
+                      Escopo: Perfis Ouro ≥ 80 pts ({govBase?.elegiveisOuroAgora ?? 0} elegíveis)
+                    </option>
+                    <option value="todos_elegiveis">
+                      Escopo: Toda a Base Elegível ({govBase?.elegiveisAgora ?? 0} elegíveis)
+                    </option>
+                  </select>
 
-                {ultimoRelatorioCadencia.amostraBloqueados.length > 0 && (
-                  <div style={{ marginTop: "8px", fontSize: "11px", color: "#991b1b" }}>
-                    <strong>Exemplos retidos pela governança neste lote:</strong>{" "}
-                    {ultimoRelatorioCadencia.amostraBloqueados.map((b) => `${b.nome} (${b.motivo})`).join(" · ")}
-                  </div>
-                )}
+                  <select
+                    aria-label="Tamanho do lote de cadência"
+                    value={tamanhoLoteCadencia}
+                    onChange={(e) => setTamanhoLoteCadencia(Number(e.target.value))}
+                    style={{
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #d97706",
+                      background: "#ffffff",
+                      color: "#78350f",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <option value={10}>Lote: até 10 disparos</option>
+                    <option value={15}>Lote: até 15 disparos</option>
+                    <option value={25}>Lote: até 25 disparos</option>
+                  </select>
 
-                {ultimoRelatorioCadencia.simulado && ultimoRelatorioCadencia.disparadosCount > 0 && (
-                  <div style={{ marginTop: "10px", display: "flex", gap: "8px", alignItems: "center" }}>
-                    <button
-                      type="button"
-                      className="botao"
-                      disabled={executandoCadencia}
-                      onClick={() => executarCadenciaReal("executar")}
-                      style={{
-                        background: "#059669",
-                        color: "#ffffff",
-                        border: 0,
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        padding: "6px 12px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      Confirmar e Disparar {ultimoRelatorioCadencia.disparadosCount} Contato(s) Agora
-                    </button>
-                    <span style={{ fontSize: "11px", color: "#475569" }}>
-                      Grava evento <code>contato_ativo</code> auditável e ativa janela de proteção de{" "}
-                      {politicaGrupo.intervaloMinimoHoras}h.
-                    </span>
+                  <select
+                    aria-label="Roteiro de abordagem do Casito"
+                    value={templateCadencia}
+                    onChange={(e) =>
+                      setTemplateCadencia(
+                        e.target.value as
+                          | "qualificacao_ouro"
+                          | "video_tour_1min"
+                          | "agendamento_visita"
+                          | "oferta_cruzada_grupo",
+                      )
+                    }
+                    style={{
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #d97706",
+                      background: "#ffffff",
+                      color: "#78350f",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <option value="qualificacao_ouro">Roteiro: Qualificação Consultiva Ouro</option>
+                    <option value="video_tour_1min">Roteiro: Vídeo-Tour 1min + Ficha</option>
+                    <option value="agendamento_visita">Roteiro: Convite Visita Assistida</option>
+                    <option value="oferta_cruzada_grupo">Roteiro: Oferta Cruzada do Grupo</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    disabled={executandoCadencia || diagnosticoClientes.carregando}
+                    onClick={() => executarCadenciaReal("simular")}
+                    style={{
+                      padding: "8px 14px",
+                      borderRadius: "8px",
+                      border: "1px solid #d97706",
+                      background: "#ffffff",
+                      color: "#92400e",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      cursor: executandoCadencia ? "wait" : "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                  >
+                    <Search size={14} />
+                    <span>Simular Lote (Preview LGPD)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={executandoCadencia || diagnosticoClientes.carregando}
+                    onClick={() => executarCadenciaReal("executar")}
+                    style={{
+                      padding: "8px 16px",
+                      borderRadius: "8px",
+                      border: 0,
+                      background: "#b45309",
+                      color: "#ffffff",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      cursor: executandoCadencia ? "wait" : "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                  >
+                    <Zap size={14} />
+                    <span>{executandoCadencia ? "Executando..." : "Executar Lote Auditado"}</span>
+                  </button>
+                </div>
+
+                {ultimoRelatorioCadencia && (
+                  <div
+                    style={{
+                      background: ultimoRelatorioCadencia.simulado ? "#eff6ff" : "#ffffff",
+                      border: `1px solid ${ultimoRelatorioCadencia.simulado ? "#93c5fd" : "#fcd34d"}`,
+                      borderRadius: "8px",
+                      padding: "10px 12px",
+                      fontSize: "12px",
+                      color: "#1e293b",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "6px" }}>
+                      <strong>
+                        {ultimoRelatorioCadencia.simulado
+                          ? "🔍 Prévia Dry-Run LGPD (Sem gravação de contatos):"
+                          : `✅ Relatório Auditável do Lote #${ultimoRelatorioCadencia.loteId.slice(0, 8)}:`}{" "}
+                        {ultimoRelatorioCadencia.disparadosCount} contato(s) apto(s) ·{" "}
+                        {ultimoRelatorioCadencia.ignoradosSemConsentimento} bloqueado(s) por consentimento ·{" "}
+                        {ultimoRelatorioCadencia.ignoradosLimiteContato} em quarentena de 48h/30d
+                      </strong>
+                    </div>
+
+                    {ultimoRelatorioCadencia.disparados.length > 0 && (
+                      <div style={{ marginTop: "6px", display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                        {ultimoRelatorioCadencia.disparados.map((d) => (
+                          <span
+                            key={d.eventoId}
+                            style={{
+                              background: "#ecfdf5",
+                              border: "1px solid #6ee7b7",
+                              color: "#065f46",
+                              padding: "2px 8px",
+                              borderRadius: "6px",
+                              fontSize: "11px",
+                              fontWeight: 600,
+                            }}
+                          >
+                            ✓ {d.nome} ({d.qualidade} pts)
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {ultimoRelatorioCadencia.simulado && ultimoRelatorioCadencia.disparadosCount > 0 && (
+                      <div style={{ marginTop: "8px", display: "flex", gap: "8px", alignItems: "center" }}>
+                        <button
+                          type="button"
+                          disabled={executandoCadencia}
+                          onClick={() => executarCadenciaReal("executar")}
+                          style={{
+                            background: "#059669",
+                            color: "#ffffff",
+                            border: 0,
+                            fontSize: "12px",
+                            fontWeight: 700,
+                            padding: "6px 12px",
+                            borderRadius: "6px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          Confirmar e Disparar {ultimoRelatorioCadencia.disparadosCount} Contato(s) Agora
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             )}
 
-            {/* BARRA DE AUDITORIA: DISTRIBUIÇÃO POR EMPRESA DO GRUPO, HISTÓRICO PERSISTIDO DE LOTES E EXPORTAÇÃO CSV */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "8px",
-                paddingTop: "6px",
-                borderTop: "1px dashed rgba(180, 83, 9, 0.25)",
-                fontSize: "12px",
-                color: "#78350f",
-              }}
-            >
-              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
-                <strong>Pessoas por Empresa do Grupo:</strong>
-                {(totaisBase?.porEmpresa ?? []).map((emp) => (
-                  <span
-                    key={emp.empresaTipo}
-                    style={{
-                      background: "#ffffff",
-                      border: "1px solid #fcd34d",
-                      padding: "2px 8px",
-                      borderRadius: "999px",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {emp.empresaTipo}: {emp.pessoas.toLocaleString("pt-BR")}
-                  </span>
-                ))}
-                <span>
-                  · Qualidade média: <strong>{totaisBase?.qualidadeMedia ?? 0} pts</strong> · Demanda habitacional:{" "}
-                  <strong>{(totaisBase?.demandaHabitacional ?? 0).toLocaleString("pt-BR")}</strong>
-                </span>
-              </div>
-
-              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  onClick={() => setMostrarHistoricoLotes((ant) => !ant)}
-                  style={{
-                    background: "#ffffff",
-                    border: "1px solid #d97706",
-                    color: "#78350f",
-                    padding: "4px 10px",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  <History size={12} style={{ verticalAlign: "middle", marginRight: "4px" }} />
-                  {mostrarHistoricoLotes ? "Ocultar" : "Ver"} Trilha de Lotes & Abordagens (
-                  {historicoCadenciaBase?.lotes.length ?? 0} lotes /{" "}
-                  {historicoCadenciaBase?.ultimasAbordagens.length ?? 0} contatos ativos)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={exportarRelatorioGovernancaCsv}
-                  disabled={!itensClientes.length}
-                  style={{
-                    background: "#ffffff",
-                    border: "1px solid #065f46",
-                    color: "#065f46",
-                    padding: "4px 10px",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    cursor: itensClientes.length ? "pointer" : "not-allowed",
-                  }}
-                >
-                  Exportar Relatório LGPD (CSV)
-                </button>
-              </div>
-            </div>
-
+            {/* HISTÓRICO PERSISTIDO DE LOTES E ABORDAGENS (QUANDO ABERTO) */}
             {mostrarHistoricoLotes && (
               <div
                 style={{
-                  background: "#ffffff",
+                  background: "#f8fafc",
                   border: "1px solid #e2e8f0",
                   borderRadius: "10px",
-                  padding: "12px",
-                  fontSize: "0.80rem",
-                  color: "#1e293b",
+                  padding: "12px 14px",
+                  fontSize: "12px",
                   display: "grid",
                   gap: "10px",
                 }}
               >
-                <strong>Trilha Persistida no Banco — Lotes de Cadência & Contatos Ativos Recentes</strong>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ color: "#334155" }}>
+                    Trilha Persistida de Lotes no Banco de Dados ({historicoCadenciaBase?.lotes.length ?? 0} lotes /{" "}
+                    {historicoCadenciaBase?.ultimasAbordagens.length ?? 0} contatos recentes)
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => setMostrarHistoricoLotes(false)}
+                    style={{ border: 0, background: "transparent", color: "#64748b", cursor: "pointer" }}
+                  >
+                    ✕ Fechar
+                  </button>
+                </div>
+
                 {historicoCadenciaBase?.lotes && historicoCadenciaBase.lotes.length > 0 ? (
                   <div style={{ display: "grid", gap: "6px" }}>
                     {historicoCadenciaBase.lotes.map((lote) => (
@@ -1817,7 +2062,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                         style={{
                           padding: "8px 10px",
                           borderRadius: "8px",
-                          background: "#f8fafc",
+                          background: "#ffffff",
                           border: "1px solid #cbd5e1",
                         }}
                       >
@@ -1829,7 +2074,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             {new Date(lote.executadoEm).toLocaleString("pt-BR")}
                           </span>
                         </div>
-                        <div style={{ fontSize: "11px", color: "#475569", marginTop: "2px" }}>{lote.resumo}</div>
+                        <div style={{ color: "#475569", marginTop: "2px" }}>{lote.resumo}</div>
                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
                           {lote.destinatarios.map((dest) => (
                             <button
@@ -1855,52 +2100,186 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     ))}
                   </div>
                 ) : (
-                  <p style={{ margin: 0, color: "#64748b", fontSize: "12px" }}>
-                    Nenhum lote em massa gravado ainda neste recorte. Use &quot;Simular Lote&quot; ou &quot;Executar
-                    Lote de Cadência Auditada&quot; acima.
-                  </p>
+                  <p style={{ margin: 0, color: "#64748b" }}>Nenhum lote registrado ainda neste banco.</p>
                 )}
+              </div>
+            )}
 
-                {historicoCadenciaBase?.ultimasAbordagens && historicoCadenciaBase.ultimasAbordagens.length > 0 && (
-                  <div>
-                    <strong style={{ fontSize: "12px", color: "#334155" }}>
-                      Últimos Contatos Ativos Registrados na Base 360:
-                    </strong>
-                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
-                      {historicoCadenciaBase.ultimasAbordagens.map((ab) => (
-                        <button
-                          key={ab.eventoId}
-                          type="button"
-                          onClick={() => setSelecionadoPessoaId(ab.pessoaId)}
-                          style={{
-                            background: "#eff6ff",
-                            border: "1px solid #bfdbfe",
-                            color: "#1e40af",
-                            borderRadius: "6px",
-                            padding: "3px 8px",
-                            fontSize: "11px",
-                            cursor: "pointer",
-                          }}
-                          title={ab.resumo ?? ""}
-                        >
-                          {ab.nome} · {ab.canal} ({new Date(ab.ocorridoEm).toLocaleDateString("pt-BR")})
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+            {/* BARRA DE AÇÕES EM LOTE (QUANDO CLIENTES FOREM SELECIONADOS) */}
+            {clientesSelecionados.length > 0 && (
+              <div
+                style={{
+                  background: "#0f172a",
+                  color: "#ffffff",
+                  padding: "10px 16px",
+                  borderRadius: "10px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                  boxShadow: "0 4px 12px rgba(15, 23, 42, 0.25)",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <CheckSquare size={16} color="#38bdf8" />
+                  <strong style={{ fontSize: "13px" }}>
+                    {clientesSelecionados.length} contato(s) selecionado(s) de {itensClientes.length}
+                  </strong>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    disabled={processandoAcaoLote}
+                    onClick={() => executarAcaoLote("conceder_proprio")}
+                    style={{
+                      background: "#166534",
+                      color: "#ffffff",
+                      border: 0,
+                      padding: "6px 12px",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    + Conceder Consentimento Próprio
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={processandoAcaoLote}
+                    onClick={() => executarAcaoLote("conceder_grupo")}
+                    style={{
+                      background: "#1e40af",
+                      color: "#ffffff",
+                      border: 0,
+                      padding: "6px 12px",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    + Conceder Compartilhamento Grupo
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={processandoAcaoLote}
+                    onClick={() => executarAcaoLote("revogar")}
+                    style={{
+                      background: "#991b1b",
+                      color: "#ffffff",
+                      border: 0,
+                      padding: "6px 12px",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Revogar Consentimento
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => executarAcaoLote("exportar")}
+                    style={{
+                      background: "#334155",
+                      color: "#ffffff",
+                      border: 0,
+                      padding: "6px 12px",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Exportar Selecionados (CSV)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setClientesSelecionados([])}
+                    style={{
+                      background: "transparent",
+                      color: "#94a3b8",
+                      border: "1px solid #475569",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Desmarcar
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {notificacaoLote && (
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #86efac",
+                  color: "#166534",
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                }}
+              >
+                {notificacaoLote}
               </div>
             )}
           </div>
 
-          <p className="nota">
-            <strong>Base Corporativa Unificada:</strong> {itensClientes.length} contato(s) exibido(s) no filtro{" "}
-            <strong>{filtroGovernanca.replace("_", " ")}</strong>
-            {termo
-              ? ` para a busca "${termo}"`
-              : ` (total consolidado no banco: ${(totaisBase?.pessoasAtivas ?? 0).toLocaleString("pt-BR")} pessoas ativas e ${(totaisBase?.perfisOuro ?? 0).toLocaleString("pt-BR")} Perfis Ouro)`}
-            .
-          </p>
+          {/* BARRA DE SELEÇÃO E CONTADOR */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: "10px",
+              padding: "0 4px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={toggleSelecionarTodos}
+                style={{
+                  background: "transparent",
+                  border: 0,
+                  color: "#475569",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                {clientesSelecionados.length === itensClientes.length && itensClientes.length > 0 ? (
+                  <CheckSquare size={16} color="#059669" />
+                ) : (
+                  <Square size={16} color="#94a3b8" />
+                )}
+                <span>
+                  {clientesSelecionados.length === itensClientes.length && itensClientes.length > 0
+                    ? "Desmarcar todos"
+                    : `Selecionar todos (${itensClientes.length})`}
+                </span>
+              </button>
+            </div>
+
+            <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
+              Exibindo <strong>{itensClientes.length}</strong> contato(s) no filtro{" "}
+              <strong>{filtroGovernanca.replace("_", " ")}</strong>
+            </p>
+          </div>
 
           {itensClientes.length > 0 ? (
             <div className="gestao-clientes">
@@ -1908,17 +2287,42 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
               <section className="gestao-clientes-lista" aria-label="Contatos da Base Corporativa">
                 {itensClientes.map((c) => {
                   const isSelected = idPessoaAtiva === c.id;
+                  const isChecked = clientesSelecionados.includes(c.id);
                   const isOuro = c.qualidade >= 80;
                   const gov = c.prospeccao;
 
                   return (
-                    <button
-                      type="button"
+                    // biome-ignore lint/a11y/useSemanticElements: card interativo contendo acoes internas
+                    <div
                       key={c.id}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelecionadoPessoaId(c.id);
+                        }
+                      }}
                       className={`gestao-cliente ${isSelected ? "selecionado" : ""}`}
                       onClick={() => setSelecionadoPessoaId(c.id)}
-                      aria-pressed={isSelected}
+                      style={{ cursor: "pointer", position: "relative" }}
                     >
+                      <button
+                        type="button"
+                        onClick={(e) => toggleSelecionarCliente(c.id, e)}
+                        style={{
+                          background: "transparent",
+                          border: 0,
+                          cursor: "pointer",
+                          padding: "2px",
+                          display: "flex",
+                          alignItems: "center",
+                        }}
+                        title={isChecked ? "Desmarcar" : "Selecionar"}
+                      >
+                        {isChecked ? <CheckSquare size={16} color="#059669" /> : <Square size={16} color="#cbd5e1" />}
+                      </button>
+
                       <span
                         className="gestao-avatar"
                         aria-hidden="true"
@@ -1926,7 +2330,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       >
                         {c.nome.slice(0, 2).toUpperCase()}
                       </span>
-                      <span>
+
+                      <span style={{ flex: 1, minWidth: 0 }}>
                         <strong style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                           {c.nome}
                           {isOuro && (
@@ -1941,6 +2346,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           {gov.ofertaCruzada ? " (Oferta Cruzada)" : " (Imobiliária)"}
                         </small>
                       </span>
+
                       <span
                         className="gestao-tag"
                         style={
@@ -1960,7 +2366,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             ? "🔒 Sem Consentimento"
                             : `⏳ Limite (${gov.limiteContato.contatosUltimos30d}/${gov.limiteContato.maximoNoPeriodo})`}
                       </span>
-                    </button>
+                    </div>
                   );
                 })}
               </section>
@@ -1978,7 +2384,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     const primeiroTel = telefones[0]?.valor ? telefones[0].valor.replace(/\D/g, "") : "";
                     const cidade = dadosP.pessoa.campos.cidade?.valor;
                     const msgProspeccaoCasito = encodeURIComponent(
-                      `Olá, ${dadosP.pessoa.nome.split(" ")[0]}! 🏡✨ Aqui é o Casito da Casa Nova Imóveis em Tangará da Serra (+55 65 99660-4681). Selecionamos excelentes opções de casas e terrenos na região do Jardim Europa e Parque do Bosque com condições facilitadas da Caixa. Que tal dar uma olhadinha no vídeo tour de 1 minuto sem sair de casa? Responda com SIM para receber! 🔑💙`,
+                      `Olá, ${dadosP.pessoa.nome.split(" ")[0]}! 🏡✨ Aqui é o Casito da Casa Nova Imóveis em Tangará da Serra (+55 65 99660-4681). Selecionamos excelentes opções de imóveis com condições facilitadas da Caixa. Responda com SIM para receber o tour! 🔑💙`,
                     );
                     const urlWhatsapp = `https://wa.me/55${primeiroTel}?text=${msgProspeccaoCasito}`;
                     const empresasOrigem = [
@@ -2012,13 +2418,172 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                               )}
                             </h2>
                           </div>
-                          <Link
-                            to={`/plataforma/cliente-360/${dadosP.pessoa.id}`}
-                            className="botao botao-contorno"
-                            style={{ fontSize: "11px", padding: "5px 10px", textDecoration: "none" }}
+
+                          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                            <Link
+                              to={`/plataforma/cliente-360/${dadosP.pessoa.id}`}
+                              className="botao botao-contorno"
+                              style={{ fontSize: "11px", padding: "5px 10px", textDecoration: "none" }}
+                            >
+                              Dossiê Completo →
+                            </Link>
+                          </div>
+                        </div>
+
+                        {/* BARRA DE AÇÕES RÁPIDAS DE CRM NO TOPO DA FICHA */}
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "6px",
+                            flexWrap: "wrap",
+                            marginTop: "10px",
+                            padding: "8px 10px",
+                            background: "#f8fafc",
+                            borderRadius: "8px",
+                            border: "1px solid #e2e8f0",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModalNovaAtividade({
+                                pessoaId: dadosP.pessoa.id,
+                                pessoaNome: dadosP.pessoa.nome,
+                                tipo: "ligacao",
+                              });
+                              setTipoAtividadeForm("ligacao");
+                              setDesfechoAtividade("atendida_sucesso");
+                              setCanalAtividade("telefone");
+                              setResumoAtividade("");
+                            }}
+                            style={{
+                              padding: "4px 8px",
+                              borderRadius: "6px",
+                              border: "1px solid #cbd5e1",
+                              background: "#ffffff",
+                              fontSize: "11px",
+                              fontWeight: 600,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
                           >
-                            Abrir Dossiê 360 Completo →
-                          </Link>
+                            <Phone size={12} color="#059669" />
+                            <span>Ligar</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModalNovaAtividade({
+                                pessoaId: dadosP.pessoa.id,
+                                pessoaNome: dadosP.pessoa.nome,
+                                tipo: "reuniao_visita",
+                              });
+                              setTipoAtividadeForm("reuniao_visita");
+                              setDesfechoAtividade("visita_agendada");
+                              setCanalAtividade("presencial");
+                              setResumoAtividade("");
+                            }}
+                            style={{
+                              padding: "4px 8px",
+                              borderRadius: "6px",
+                              border: "1px solid #cbd5e1",
+                              background: "#ffffff",
+                              fontSize: "11px",
+                              fontWeight: 600,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <CalendarDays size={12} color="#2563eb" />
+                            <span>Agendar Visita</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={!gov.permitida || !primeiroTel || registrandoAbordagemId === dadosP.pessoa.id}
+                            onClick={() =>
+                              abordarClienteIndividual(dadosP.pessoa.id, dadosP.pessoa.nome, {
+                                urlWhatsapp,
+                                canal: "whatsapp_casito",
+                              })
+                            }
+                            style={{
+                              padding: "4px 8px",
+                              borderRadius: "6px",
+                              border: "1px solid #cbd5e1",
+                              background: gov.permitida && primeiroTel ? "#25d366" : "#f1f5f9",
+                              color: gov.permitida && primeiroTel ? "#ffffff" : "#94a3b8",
+                              fontSize: "11px",
+                              fontWeight: 600,
+                              cursor: gov.permitida && primeiroTel ? "pointer" : "not-allowed",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                            title={gov.permitida ? "Disparar WhatsApp Casito" : gov.bloqueios.join(" · ")}
+                          >
+                            <MessageCircle size={12} />
+                            <span>WhatsApp Casito</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModalNovaAtividade({
+                                pessoaId: dadosP.pessoa.id,
+                                pessoaNome: dadosP.pessoa.nome,
+                                tipo: "proposta",
+                              });
+                              setTipoAtividadeForm("proposta");
+                              setDesfechoAtividade("proposta_enviada");
+                              setCanalAtividade("email");
+                              setResumoAtividade("Proposta comercial enviada para avaliação");
+                            }}
+                            style={{
+                              padding: "4px 8px",
+                              borderRadius: "6px",
+                              border: "1px solid #cbd5e1",
+                              background: "#ffffff",
+                              fontSize: "11px",
+                              fontWeight: 600,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <Briefcase size={12} color="#b45309" />
+                            <span>Proposta</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModalCalculadoraRfb(true);
+                              rodarSimulacaoFiscalRfb();
+                            }}
+                            style={{
+                              padding: "4px 8px",
+                              borderRadius: "6px",
+                              border: "1px solid #cbd5e1",
+                              background: "#eff6ff",
+                              color: "#1e40af",
+                              fontSize: "11px",
+                              fontWeight: 600,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <Calculator size={12} />
+                            <span>Tributo RFB</span>
+                          </button>
                         </div>
 
                         <div style={{ marginTop: "10px", display: "grid", gap: "6px", fontSize: "0.88rem" }}>
@@ -2032,7 +2597,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                               </div>
                             ))
                           ) : (
-                            <p style={{ color: "#7b9199", fontSize: "0.82rem" }}>Telefone registrado sob verificação</p>
+                            <p style={{ color: "#7b9199", fontSize: "0.82rem" }}>Telefone sob verificação</p>
                           )}
 
                           {emails.length > 0 &&
@@ -2045,18 +2610,13 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             ))}
 
                           {cidade && (
-                            <p style={{ color: "#546e75", fontSize: "0.82rem" }}>
+                            <p style={{ color: "#546e75", fontSize: "0.82rem", margin: 0 }}>
                               Localização: <strong>{cidade}</strong>
                             </p>
                           )}
                           <p style={{ color: "#546e75", fontSize: "0.82rem", margin: 0 }}>
                             Vínculos no grupo: <strong>{empresasOrigem.join(" · ") || "Cadastro unificado"}</strong>
                           </p>
-                          {dadosP.pessoa.pendencias && dadosP.pessoa.pendencias.length > 0 && (
-                            <p style={{ color: "#b45309", fontSize: "0.78rem", margin: 0 }}>
-                              Pendências de qualidade: <strong>{dadosP.pessoa.pendencias.join(", ")}</strong>
-                            </p>
-                          )}
                         </div>
 
                         {/* NAVEGAÇÃO INTERNA DA FICHA 360 */}
@@ -2071,15 +2631,15 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           }}
                         >
                           {[
-                            { id: "governanca" as const, rotulo: "1. Governança & Disparo" },
+                            { id: "governanca" as const, rotulo: "1. Governança & Atividades" },
                             { id: "multiempresa" as const, rotulo: "2. Matriz LGPD Multiempresa" },
                             {
                               id: "scores" as const,
-                              rotulo: `3. Scores (${dadosP.scores?.length ?? 0}) & Ações (${dadosP.proximasAcoes?.length ?? 0})`,
+                              rotulo: `3. Scores (${dadosP.scores?.length ?? 0}) & Recomendações`,
                             },
                             {
                               id: "historico" as const,
-                              rotulo: `4. Linha do Tempo (${dadosP.linhaDoTempo?.length ?? 0}) & Família (${dadosP.familia?.length ?? 0})`,
+                              rotulo: `4. Família (${dadosP.familia?.length ?? 0}) & Linha do Tempo`,
                             },
                           ].map((aba) => (
                             <button
@@ -2102,12 +2662,11 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           ))}
                         </div>
 
-                        {/* PAINEL DE GOVERNANÇA DE PROSPECÇÃO: CONSENTIMENTO LGPD E LIMITE DE CONTATOS */}
+                        {/* ABA 1: GOVERNANÇA, MEDIDOR DE FADIGA E FEED DE ATIVIDADES REAIS */}
                         {abaFicha360 === "governanca" && (
-                          <>
+                          <div style={{ marginTop: "12px", display: "grid", gap: "12px" }}>
                             <div
                               style={{
-                                marginTop: "14px",
                                 padding: "12px 14px",
                                 borderRadius: "10px",
                                 background: gov.permitida ? "#f0fdf4" : "#fef2f2",
@@ -2126,8 +2685,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                               >
                                 <strong style={{ color: gov.permitida ? "#065f46" : "#991b1b" }}>
                                   {gov.permitida
-                                    ? "✓ Prospecção Ativa Liberada pela Governança LGPD & CRM"
-                                    : "🔒 Prospecção Ativa Bloqueada pela Governança do Grupo"}
+                                    ? "✓ Prospecção Liberada pela Governança LGPD & CRM"
+                                    : "🔒 Prospecção Bloqueada pela Governança do Grupo"}
                                 </strong>
                                 <span
                                   style={{
@@ -2139,9 +2698,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                     color: gov.ofertaCruzada ? "#3730a3" : "#166534",
                                   }}
                                 >
-                                  {gov.ofertaCruzada
-                                    ? "Oferta Cruzada no Grupo (exige compartilhamento_grupo)"
-                                    : `Cliente de ${nomeEmpresaAlvo} (exige marketing_proprio)`}
+                                  {gov.ofertaCruzada ? "Oferta Cruzada Grupo" : `Relacionamento ${nomeEmpresaAlvo}`}
                                 </span>
                               </div>
 
@@ -2160,7 +2717,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                 </div>
                                 <div>
                                   <strong>
-                                    2. Limite de Contatos do Grupo ({gov.limiteContato.intervaloMinimoHoras}h / máx.{" "}
+                                    2. Limite Global ({gov.limiteContato.intervaloMinimoHoras}h / máx.{" "}
                                     {gov.limiteContato.maximoNoPeriodo} em {gov.limiteContato.periodoDias}d):
                                   </strong>{" "}
                                   <span
@@ -2175,14 +2732,14 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                     <span
                                       style={{ display: "block", fontSize: "11px", color: "#991b1b", marginTop: "2px" }}
                                     >
-                                      Próxima janela liberada em:{" "}
+                                      Próxima janela:{" "}
                                       <strong>{new Date(gov.limiteContato.liberadoEm).toLocaleString("pt-BR")}</strong>
                                     </span>
                                   )}
                                 </div>
                               </div>
 
-                              {/* MEDIDOR VISUAL DE FADIGA E FREQUÊNCIA DE CONTATOS ATIVOS */}
+                              {/* MEDIDOR VISUAL DE FADIGA */}
                               <div
                                 style={{
                                   marginTop: "10px",
@@ -2202,8 +2759,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                   }}
                                 >
                                   <span>
-                                    Medidor de Fadiga no Grupo (30 dias): {gov.limiteContato.contatosUltimos30d} de{" "}
-                                    {gov.limiteContato.maximoNoPeriodo} contatos ativos
+                                    Medidor de Fadiga (30 dias): {gov.limiteContato.contatosUltimos30d} de{" "}
+                                    {gov.limiteContato.maximoNoPeriodo} contatos
                                   </span>
                                   <span>Últimas 48h: {gov.limiteContato.contatosUltimas48h} contato(s)</span>
                                 </div>
@@ -2232,7 +2789,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                 </div>
                               </div>
 
-                              {/* Ações auditadas de consentimento do titular */}
+                              {/* Ações auditadas de consentimento */}
                               <div style={{ marginTop: "10px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
                                 {!gov.consentimento.permitido ? (
                                   <button
@@ -2288,272 +2845,179 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                               </div>
                             </div>
 
-                            {/* BOTÕES DE AÇÃO RÁPIDA: WHATSAPP CASITO (PROTEGIDO POR GOVERNANÇA) E AGENDAMENTO */}
+                            {/* FEED DE ATIVIDADES REAIS DE CRM */}
                             <div
                               style={{
-                                display: "flex",
-                                gap: "8px",
-                                marginTop: "14px",
-                                marginBottom: "16px",
-                                flexWrap: "wrap",
+                                background: "#ffffff",
+                                border: "1px solid #e2e8f0",
+                                borderRadius: "10px",
+                                padding: "12px 14px",
                               }}
                             >
-                              {gov.permitida && primeiroTel ? (
+                              <div
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  marginBottom: "8px",
+                                }}
+                              >
+                                <strong style={{ fontSize: "12px", color: "#1e293b" }}>
+                                  Atividades Recentes de CRM & Interações
+                                </strong>
                                 <button
                                   type="button"
-                                  className="botao"
-                                  disabled={registrandoAbordagemId === dadosP.pessoa.id}
-                                  onClick={() =>
-                                    abordarClienteIndividual(dadosP.pessoa.id, dadosP.pessoa.nome, {
-                                      urlWhatsapp,
-                                      canal: "whatsapp_casito",
-                                    })
-                                  }
+                                  onClick={() => {
+                                    setModalNovaAtividade({
+                                      pessoaId: dadosP.pessoa.id,
+                                      pessoaNome: dadosP.pessoa.nome,
+                                      tipo: "ligacao",
+                                    });
+                                    setTipoAtividadeForm("ligacao");
+                                    setDesfechoAtividade("atendida_sucesso");
+                                    setCanalAtividade("telefone");
+                                    setResumoAtividade("");
+                                  }}
                                   style={{
-                                    background: "#25d366",
-                                    color: "#ffffff",
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: "6px",
-                                    fontSize: "13px",
-                                    fontWeight: 700,
                                     border: 0,
+                                    background: "#f0fdf4",
+                                    color: "#15803d",
+                                    fontSize: "11px",
+                                    fontWeight: 700,
+                                    padding: "3px 8px",
+                                    borderRadius: "6px",
                                     cursor: "pointer",
                                   }}
                                 >
-                                  <MessageCircle size={15} />{" "}
-                                  {registrandoAbordagemId === dadosP.pessoa.id
-                                    ? "Registrando contato ativo…"
-                                    : "Prospecção Casito WhatsApp (Auditada)"}
+                                  + Adicionar Atividade
                                 </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="botao"
-                                  disabled
-                                  title={gov.bloqueios.join(" · ")}
-                                  style={{
-                                    background: "#e2e8f0",
-                                    color: "#64748b",
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: "6px",
-                                    fontSize: "12px",
-                                    fontWeight: 700,
-                                    border: "1px solid #cbd5e1",
-                                    cursor: "not-allowed",
-                                  }}
-                                >
-                                  <MessageCircle size={15} /> Prospecção Bloqueada (
-                                  {gov.bloqueios[0] || "Restrição LGPD"})
-                                </button>
-                              )}
-                              {gov.permitida && (
-                                <button
-                                  type="button"
-                                  className="botao botao-contorno"
-                                  disabled={registrandoAbordagemId === dadosP.pessoa.id}
-                                  onClick={() =>
-                                    abordarClienteIndividual(dadosP.pessoa.id, dadosP.pessoa.nome, {
-                                      canal: "ligacao_consultor",
-                                      resumo: `Contato telefônico ativo realizado pela equipe (${nomeEmpresaAlvo})`,
-                                    })
-                                  }
-                                  style={{
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: "6px",
-                                    fontSize: "12px",
-                                    fontWeight: 700,
-                                  }}
-                                >
-                                  <Phone size={14} /> Registrar Ligação Ativa
-                                </button>
-                              )}
-                              <Link
-                                to={`${raiz}/agenda`}
-                                className="botao botao-contorno"
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: "6px",
-                                  fontSize: "13px",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                <CalendarDays size={15} /> Agendar Visita
-                              </Link>
-                            </div>
-
-                            {/* PRÓXIMAS AÇÕES SUGERIDAS PELO MOTOR DE SCORES (JÁ FILTRADAS POR CONSENTIMENTO E LIMITE) */}
-                            {dadosP.proximasAcoes && dadosP.proximasAcoes.length > 0 && (
-                              <div style={{ marginTop: "14px" }}>
-                                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#496870" }}>
-                                  Próximas Ações Calculadas pelo Motor 360:
-                                </span>
-                                <div style={{ display: "grid", gap: "6px", marginTop: "6px" }}>
-                                  {dadosP.proximasAcoes.map((acao) => (
-                                    <div
-                                      key={`${acao.codigo}-${acao.empresaId}`}
-                                      style={{
-                                        padding: "8px 10px",
-                                        borderRadius: "8px",
-                                        background: acao.permitida ? "#f8fafc" : "#fff1f2",
-                                        border: `1px solid ${acao.permitida ? "#cbd5e1" : "#fecdd3"}`,
-                                        fontSize: "0.80rem",
-                                      }}
-                                    >
-                                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                                        <strong>
-                                          {acao.titulo} ({acao.empresaNome})
-                                        </strong>
-                                        <span
-                                          style={{
-                                            fontWeight: 700,
-                                            color: acao.permitida ? "#059669" : "#be123c",
-                                          }}
-                                        >
-                                          {acao.permitida ? `Permitida (${acao.pontos} pts)` : "Bloqueada"}
-                                        </span>
-                                      </div>
-                                      {!acao.permitida && acao.bloqueios.length > 0 && (
-                                        <div style={{ color: "#be123c", fontSize: "11px", marginTop: "2px" }}>
-                                          Bloqueio: {acao.bloqueios.join(" · ")}
-                                        </div>
-                                      )}
-                                    </div>
-                                  ))}
-                                </div>
                               </div>
-                            )}
 
-                            {/* SEGMENTOS ATIVOS */}
-                            {dadosP.segmentos && dadosP.segmentos.length > 0 && (
-                              <div style={{ marginTop: "16px" }}>
-                                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#496870" }}>
-                                  Segmentações Ativas:
-                                </span>
-                                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
-                                  {dadosP.segmentos.map((s) => (
-                                    <span
-                                      key={s.id}
-                                      className="gestao-tag"
-                                      style={{ background: "#edf6f3", color: "#176a57", fontWeight: 600 }}
-                                    >
-                                      {s.nome}
-                                    </span>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        )}
+                              {(() => {
+                                const atividades = dadosP.linhaDoTempo.filter(
+                                  (e) =>
+                                    e.tipo === "atendimento" ||
+                                    e.tipo === "visita" ||
+                                    e.tipo === "proposta" ||
+                                    e.tipo === "contato_ativo" ||
+                                    e.tipo === "contato_recebido",
+                                );
 
-                        {/* ABA 2: MATRIZ MULTIEMPRESA (IMOBILIÁRIA × CONSTRUTORA × ÓTICA) & CONSENTIMENTOS LGPD */}
-                        {abaFicha360 === "multiempresa" && (
-                          <div style={{ marginTop: "14px", display: "grid", gap: "12px", fontSize: "0.82rem" }}>
-                            <div>
-                              <strong style={{ color: "#183b3d" }}>
-                                Elegibilidade de Prospecção nas 3 Empresas do Grupo Casa Nova
-                              </strong>
-                              <p style={{ margin: "2px 0 8px", fontSize: "11px", color: "#64748b" }}>
-                                Veja em tempo real onde o titular possui relacionamento próprio (
-                                <code>marketing_proprio</code>) e onde exige consentimento de oferta cruzada (
-                                <code>compartilhamento_grupo</code>).
-                              </p>
-                              <div style={{ display: "grid", gap: "8px" }}>
-                                {(
-                                  [
-                                    { tipo: "imobiliaria" as const, titulo: "Casa Nova Imobiliária" },
-                                    { tipo: "construtora" as const, titulo: "Construtora Nossa Casa" },
-                                    { tipo: "otica" as const, titulo: "Ótica do Grupo" },
-                                  ] as const
-                                ).map((emp) => {
-                                  const gEmp = dadosP.prospeccaoPorEmpresa?.[emp.tipo] ?? gov;
+                                if (!atividades.length) {
                                   return (
-                                    <div
-                                      key={emp.tipo}
-                                      style={{
-                                        padding: "10px 12px",
-                                        borderRadius: "8px",
-                                        background: gEmp.permitida ? "#f0fdf4" : "#f8fafc",
-                                        border: `1px solid ${gEmp.permitida ? "#86efac" : "#cbd5e1"}`,
-                                      }}
-                                    >
+                                    <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
+                                      Nenhuma atividade recente registrada. Use os botões acima para registrar ligações,
+                                      visitas ou mensagens.
+                                    </p>
+                                  );
+                                }
+
+                                return (
+                                  <div style={{ display: "grid", gap: "6px" }}>
+                                    {atividades.slice(0, 6).map((atv) => (
                                       <div
+                                        key={atv.id}
                                         style={{
-                                          display: "flex",
-                                          justifyContent: "space-between",
-                                          alignItems: "center",
-                                          flexWrap: "wrap",
-                                          gap: "6px",
+                                          padding: "6px 10px",
+                                          borderRadius: "6px",
+                                          background: atv.tipo === "contato_ativo" ? "#eff6ff" : "#f8fafc",
+                                          border: `1px solid ${atv.tipo === "contato_ativo" ? "#bfdbfe" : "#e2e8f0"}`,
+                                          fontSize: "11px",
                                         }}
                                       >
-                                        <strong>{emp.titulo}</strong>
-                                        <span
-                                          style={{
-                                            fontSize: "11px",
-                                            fontWeight: 700,
-                                            color: gEmp.permitida ? "#065f46" : "#991b1b",
-                                          }}
-                                        >
-                                          {gEmp.permitida
-                                            ? "✓ Prospecção Permitida"
-                                            : `🔒 Bloqueada (${gEmp.bloqueios[0] ?? "LGPD"})`}
-                                        </span>
+                                        <div style={{ display: "flex", justifyContent: "space-between", gap: "6px" }}>
+                                          <strong style={{ color: "#0f172a" }}>
+                                            {atv.tipo === "contato_ativo"
+                                              ? "⚡ Contato Ativo"
+                                              : atv.tipo === "visita"
+                                                ? "📅 Visita / Reunião"
+                                                : atv.tipo === "proposta"
+                                                  ? "📄 Proposta"
+                                                  : "📞 Atendimento"}
+                                            {atv.canal ? ` · ${atv.canal}` : ""}
+                                          </strong>
+                                          <span style={{ color: "#64748b" }}>
+                                            {new Date(atv.ocorridoEm).toLocaleString("pt-BR")}
+                                          </span>
+                                        </div>
+                                        <div style={{ color: "#334155", marginTop: "2px" }}>
+                                          {atv.resumo || atv.referencia || "Interação com o cliente"}
+                                        </div>
                                       </div>
-                                      <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px" }}>
-                                        Relação:{" "}
-                                        <strong>
-                                          {gEmp.ofertaCruzada
-                                            ? "Oferta Cruzada (compartilhamento_grupo)"
-                                            : "Cliente Próprio (marketing_proprio)"}
-                                        </strong>{" "}
-                                        · {gEmp.consentimento.motivo}
+                                    ))}
+                                  </div>
+                                );
+                              })()}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* ABA 2: MATRIZ MULTIEMPRESA LGPD */}
+                        {abaFicha360 === "multiempresa" && (
+                          <div style={{ marginTop: "14px", display: "grid", gap: "12px" }}>
+                            <div>
+                              <strong style={{ color: "#183b3d", fontSize: "12px" }}>
+                                Matriz de Governança de Prospecção nas 3 Empresas do Grupo:
+                              </strong>
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                                  gap: "8px",
+                                  marginTop: "8px",
+                                }}
+                              >
+                                {[
+                                  {
+                                    id: "imobiliaria" as const,
+                                    rotulo: "Casa Nova Imobiliária",
+                                    info: dadosP.prospeccaoPorEmpresa?.imobiliaria,
+                                  },
+                                  {
+                                    id: "construtora" as const,
+                                    rotulo: "Construtora Nossa Casa",
+                                    info: dadosP.prospeccaoPorEmpresa?.construtora,
+                                  },
+                                  {
+                                    id: "otica" as const,
+                                    rotulo: "Ótica do Grupo",
+                                    info: dadosP.prospeccaoPorEmpresa?.otica,
+                                  },
+                                ].map((col) => {
+                                  const info = col.info;
+                                  const liberada = info?.permitida ?? false;
+                                  const ehOfertaCruzada = info?.ofertaCruzada ?? false;
+
+                                  return (
+                                    <div
+                                      key={col.id}
+                                      style={{
+                                        padding: "10px 12px",
+                                        borderRadius: "10px",
+                                        background: liberada ? "#f0fdf4" : "#fef2f2",
+                                        border: `1px solid ${liberada ? "#86efac" : "#fecaca"}`,
+                                        fontSize: "11px",
+                                      }}
+                                    >
+                                      <strong style={{ color: "#0f172a", display: "block" }}>{col.rotulo}</strong>
+                                      <span
+                                        style={{
+                                          display: "inline-block",
+                                          marginTop: "4px",
+                                          padding: "2px 6px",
+                                          borderRadius: "4px",
+                                          fontWeight: 700,
+                                          background: liberada ? "#dcfce7" : "#fee2e2",
+                                          color: liberada ? "#15803d" : "#b91c1c",
+                                        }}
+                                      >
+                                        {liberada ? "✓ Permitida" : "🔒 Bloqueada"}
+                                      </span>
+                                      <div style={{ color: "#475569", marginTop: "4px" }}>
+                                        {ehOfertaCruzada ? "Oferta Cruzada Grupo" : "Relacionamento Próprio"}
                                       </div>
-                                      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
-                                        <button
-                                          type="button"
-                                          disabled={atualizandoConsentimento}
-                                          onClick={() =>
-                                            atualizarConsentimentoCliente(
-                                              dadosP.pessoa.id,
-                                              gEmp.finalidadeExigida,
-                                              gEmp.consentimento.permitido ? "revogado" : "concedido",
-                                              gEmp.ofertaCruzada ? undefined : gEmp.empresaAlvoId,
-                                            )
-                                          }
-                                          style={{
-                                            padding: "3px 8px",
-                                            borderRadius: "6px",
-                                            border: "1px solid #94a3b8",
-                                            background: "#ffffff",
-                                            fontSize: "11px",
-                                            fontWeight: 600,
-                                            cursor: "pointer",
-                                          }}
-                                        >
-                                          {gEmp.consentimento.permitido ? "Revogar" : "Conceder"}{" "}
-                                          {gEmp.finalidadeExigida}
-                                        </button>
-                                        {empresaProspeccao !== emp.tipo && (
-                                          <button
-                                            type="button"
-                                            onClick={() => setEmpresaProspeccao(emp.tipo)}
-                                            style={{
-                                              padding: "3px 8px",
-                                              borderRadius: "6px",
-                                              border: "1px solid #0284c7",
-                                              background: "#f0f9ff",
-                                              color: "#0369a1",
-                                              fontSize: "11px",
-                                              fontWeight: 600,
-                                              cursor: "pointer",
-                                            }}
-                                          >
-                                            Simular Prospecção por {emp.titulo}
-                                          </button>
-                                        )}
+                                      <div style={{ color: "#64748b", marginTop: "2px" }}>
+                                        {info?.consentimento.motivo || "Aguardando avaliação"}
                                       </div>
                                     </div>
                                   );
@@ -2561,54 +3025,62 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                               </div>
                             </div>
 
-                            {/* TRILHA DE AUDITORIA DE CONSENTIMENTOS */}
+                            {/* TRILHA AUDITÁVEL DE CONSENTIMENTOS */}
                             <div>
-                              <strong style={{ color: "#183b3d" }}>
-                                Trilha Auditável de Consentimentos ({dadosP.historicoConsentimentos?.length ?? 0})
+                              <strong style={{ color: "#183b3d", fontSize: "12px" }}>
+                                Trilha Auditável de Consentimentos ({(dadosP.historicoConsentimentos ?? []).length}{" "}
+                                registros)
                               </strong>
                               {dadosP.historicoConsentimentos && dadosP.historicoConsentimentos.length > 0 ? (
                                 <div style={{ display: "grid", gap: "6px", marginTop: "6px" }}>
-                                  {dadosP.historicoConsentimentos.slice(0, 8).map((c) => (
+                                  {dadosP.historicoConsentimentos.map((c) => (
                                     <div
                                       key={c.id}
                                       style={{
                                         padding: "6px 10px",
-                                        borderRadius: "6px",
-                                        background: "#f8fafc",
-                                        border: "1px solid #e2e8f0",
+                                        borderRadius: "8px",
+                                        background: c.situacao === "concedido" ? "#f0fdf4" : "#fef2f2",
+                                        border: `1px solid ${c.situacao === "concedido" ? "#bbf7d0" : "#fecaca"}`,
                                         fontSize: "11px",
                                       }}
                                     >
-                                      <strong>{c.finalidade}</strong>:{" "}
-                                      <span
-                                        style={{
-                                          color: c.situacao === "concedido" ? "#065f46" : "#991b1b",
-                                          fontWeight: 700,
-                                        }}
-                                      >
-                                        {c.situacao.toUpperCase()}
-                                      </span>{" "}
-                                      · Base: {c.baseLegal} · Canal: {c.canal} · Autor: {c.autor} (
-                                      {new Date(c.em).toLocaleString("pt-BR")})
+                                      <div style={{ display: "flex", justifyContent: "space-between", gap: "6px" }}>
+                                        <strong>
+                                          {c.finalidade} · {c.empresaId || "Grupo"}
+                                        </strong>
+                                        <span
+                                          style={{
+                                            fontWeight: 700,
+                                            color: c.situacao === "concedido" ? "#166534" : "#991b1b",
+                                          }}
+                                        >
+                                          {c.situacao.toUpperCase()}
+                                        </span>
+                                      </div>
+                                      <div style={{ color: "#64748b", marginTop: "2px" }}>
+                                        Canal: {c.canal} · Autor: {c.autor} · {new Date(c.em).toLocaleString("pt-BR")}
+                                      </div>
                                     </div>
                                   ))}
                                 </div>
                               ) : (
                                 <p style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
-                                  Nenhum registro individual de consentimento gravado para este titular.
+                                  Nenhum registro explícito de consentimento gravado ainda.
                                 </p>
                               )}
                             </div>
                           </div>
                         )}
 
-                        {/* ABA 3: DECOMPOSIÇÃO EXPLICÁVEL DE SCORES 360 & PRÓXIMAS AÇÕES */}
+                        {/* ABA 3: SCORES EXPLICÁVEIS & RECOMENDAÇÕES */}
                         {abaFicha360 === "scores" && (
-                          <div style={{ marginTop: "14px", display: "grid", gap: "12px", fontSize: "0.82rem" }}>
+                          <div style={{ marginTop: "14px", display: "grid", gap: "12px" }}>
                             <div>
-                              <strong style={{ color: "#183b3d" }}>Scores Explicáveis Calculados pelo Motor 360</strong>
-                              <div style={{ display: "grid", gap: "8px", marginTop: "8px" }}>
-                                {(dadosP.scores ?? []).map((sc) => (
+                              <strong style={{ color: "#183b3d", fontSize: "12px" }}>
+                                Scores Explicáveis Calculados pelo Motor 360
+                              </strong>
+                              <div style={{ display: "grid", gap: "6px", marginTop: "6px" }}>
+                                {dadosP.scores.map((sc) => (
                                   <div
                                     key={sc.tipo}
                                     style={{
@@ -2636,43 +3108,28 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
 
                             {dadosP.proximasAcoes && dadosP.proximasAcoes.length > 0 && (
                               <div>
-                                <strong style={{ color: "#183b3d" }}>
-                                  Recomendações Justificadas & Status de Governança
+                                <strong style={{ color: "#183b3d", fontSize: "12px" }}>
+                                  Recomendações Justificadas & Próximas Ações
                                 </strong>
-                                <div style={{ display: "grid", gap: "8px", marginTop: "6px" }}>
-                                  {dadosP.proximasAcoes.map((acao) => (
+                                <div style={{ display: "grid", gap: "6px", marginTop: "6px" }}>
+                                  {dadosP.proximasAcoes.map((ac) => (
                                     <div
-                                      key={`${acao.codigo}-${acao.empresaId}`}
+                                      key={ac.codigo}
                                       style={{
                                         padding: "8px 10px",
                                         borderRadius: "8px",
-                                        background: acao.permitida ? "#f0fdf4" : "#fff1f2",
-                                        border: `1px solid ${acao.permitida ? "#86efac" : "#fecdd3"}`,
+                                        background: ac.bloqueios.length > 0 ? "#fef2f2" : "#ffffff",
+                                        border: `1px solid ${ac.bloqueios.length > 0 ? "#fecaca" : "#bbf7d0"}`,
+                                        fontSize: "11px",
                                       }}
                                     >
-                                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                                        <strong>
-                                          {acao.titulo} ({acao.empresaNome})
-                                        </strong>
-                                        <span
-                                          style={{
-                                            fontWeight: 700,
-                                            color: acao.permitida ? "#059669" : "#be123c",
-                                          }}
-                                        >
-                                          {acao.permitida ? `Permitida (${acao.pontos} pts)` : "Bloqueada"}
-                                        </span>
-                                      </div>
-                                      {acao.motivos && acao.motivos.length > 0 && (
-                                        <ul style={{ margin: "4px 0 0 16px", padding: 0, fontSize: "11px" }}>
-                                          {acao.motivos.map((m) => (
-                                            <li key={m}>{m}</li>
-                                          ))}
-                                        </ul>
-                                      )}
-                                      {!acao.permitida && acao.bloqueios.length > 0 && (
-                                        <div style={{ color: "#be123c", fontSize: "11px", marginTop: "4px" }}>
-                                          Bloqueio: {acao.bloqueios.join(" · ")}
+                                      <strong>
+                                        {ac.titulo} ({ac.empresaNome})
+                                      </strong>
+                                      <div style={{ color: "#334155", marginTop: "2px" }}>{ac.motivos.join(" · ")}</div>
+                                      {ac.bloqueios.length > 0 && (
+                                        <div style={{ color: "#991b1b", fontWeight: 600, marginTop: "2px" }}>
+                                          Bloqueios: {ac.bloqueios.join(" · ")}
                                         </div>
                                       )}
                                     </div>
@@ -2683,28 +3140,26 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           </div>
                         )}
 
-                        {/* ABA 4: LINHA DO TEMPO DE EVENTOS, CONTATOS ATIVOS & GRAFO FAMILIAR */}
+                        {/* ABA 4: FAMÍLIA & LINHA DO TEMPO */}
                         {abaFicha360 === "historico" && (
-                          <div style={{ marginTop: "14px", display: "grid", gap: "12px", fontSize: "0.82rem" }}>
+                          <div style={{ marginTop: "14px", display: "grid", gap: "12px" }}>
                             {dadosP.familia && dadosP.familia.length > 0 && (
                               <div>
-                                <strong style={{ color: "#183b3d" }}>
-                                  Grafo Familiar & Domiciliar ({dadosP.familia.length})
+                                <strong style={{ color: "#183b3d", fontSize: "12px" }}>
+                                  Grafo Familiar & Domiciliar (Coabitação no Grupo)
                                 </strong>
                                 <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
                                   {dadosP.familia.map((fam) => (
                                     <button
                                       key={fam.pessoaId}
                                       type="button"
-                                      onClick={() => {
-                                        setSelecionadoPessoaId(fam.pessoaId);
-                                        setAbaFicha360("governanca");
-                                      }}
+                                      onClick={() => setSelecionadoPessoaId(fam.pessoaId)}
                                       style={{
-                                        padding: "5px 10px",
-                                        borderRadius: "8px",
-                                        background: "#f8fafc",
-                                        border: "1px solid #cbd5e1",
+                                        background: "#eff6ff",
+                                        border: "1px solid #bfdbfe",
+                                        color: "#1e40af",
+                                        borderRadius: "6px",
+                                        padding: "4px 8px",
                                         fontSize: "11px",
                                         fontWeight: 600,
                                         cursor: "pointer",
@@ -2719,16 +3174,16 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             )}
 
                             <div>
-                              <strong style={{ color: "#183b3d" }}>
+                              <strong style={{ color: "#183b3d", fontSize: "12px" }}>
                                 Linha do Tempo Auditável ({dadosP.linhaDoTempo?.length ?? 0} eventos)
                               </strong>
                               {dadosP.linhaDoTempo && dadosP.linhaDoTempo.length > 0 ? (
                                 <div style={{ display: "grid", gap: "6px", marginTop: "6px" }}>
-                                  {dadosP.linhaDoTempo.slice(0, 12).map((ev) => (
+                                  {dadosP.linhaDoTempo.slice(0, 10).map((ev) => (
                                     <div
                                       key={ev.id}
                                       style={{
-                                        padding: "7px 10px",
+                                        padding: "6px 10px",
                                         borderRadius: "8px",
                                         background: ev.tipo === "contato_ativo" ? "#eff6ff" : "#f8fafc",
                                         border: `1px solid ${ev.tipo === "contato_ativo" ? "#93c5fd" : "#e2e8f0"}`,
@@ -2760,9 +3215,9 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
 
                         <div
                           style={{
-                            marginTop: "18px",
+                            marginTop: "16px",
                             borderTop: "1px solid #e2ecee",
-                            paddingTop: "12px",
+                            paddingTop: "10px",
                             fontSize: "0.80rem",
                             color: "#607982",
                           }}
@@ -2838,6 +3293,610 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
             texto="Nenhuma visita neste período. Solicitações de visita aparecerão aqui com a data escolhida pelo cliente."
           />
         ))}
+
+      {/* MODAL 1: REGISTRAR NOVA ATIVIDADE CRM REAL */}
+      {modalNovaAtividade && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.6)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            padding: "16px",
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "14px",
+              maxWidth: "520px",
+              width: "100%",
+              padding: "20px",
+              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.2)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "14px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <strong style={{ fontSize: "16px", color: "#0f172a" }}>Registrar Atividade de CRM</strong>
+                <span style={{ display: "block", fontSize: "12px", color: "#64748b" }}>
+                  Cliente: <strong>{modalNovaAtividade.pessoaNome}</strong> ({nomeEmpresaAlvo})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalNovaAtividade(null)}
+                style={{ border: 0, background: "transparent", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Abas de Tipos de Atividade */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "4px" }}>
+              {[
+                { id: "ligacao" as const, nome: "Ligação", icone: <Phone size={14} /> },
+                { id: "reuniao_visita" as const, nome: "Visita", icone: <CalendarDays size={14} /> },
+                { id: "whatsapp" as const, nome: "WhatsApp", icone: <MessageCircle size={14} /> },
+                { id: "proposta" as const, nome: "Proposta", icone: <FileText size={14} /> },
+                { id: "tarefa" as const, nome: "Tarefa", icone: <CheckSquare size={14} /> },
+              ].map((aba) => {
+                const ativa = tipoAtividadeForm === aba.id;
+                return (
+                  <button
+                    key={aba.id}
+                    type="button"
+                    onClick={() => {
+                      setTipoAtividadeForm(aba.id);
+                      setDesfechoAtividade(
+                        aba.id === "ligacao"
+                          ? "atendida_sucesso"
+                          : aba.id === "reuniao_visita"
+                            ? "visita_agendada"
+                            : aba.id === "whatsapp"
+                              ? "mensagem_enviada"
+                              : aba.id === "proposta"
+                                ? "proposta_enviada"
+                                : "pendente",
+                      );
+                      setCanalAtividade(
+                        aba.id === "ligacao"
+                          ? "telefone"
+                          : aba.id === "reuniao_visita"
+                            ? "presencial"
+                            : aba.id === "whatsapp"
+                              ? "whatsapp"
+                              : aba.id === "proposta"
+                                ? "email"
+                                : "sistema",
+                      );
+                    }}
+                    style={{
+                      padding: "8px 4px",
+                      borderRadius: "8px",
+                      border: ativa ? "1px solid #16a34a" : "1px solid #e2e8f0",
+                      background: ativa ? "#f0fdf4" : "#f8fafc",
+                      color: ativa ? "#15803d" : "#475569",
+                      fontSize: "11px",
+                      fontWeight: ativa ? 700 : 500,
+                      cursor: "pointer",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    {aba.icone}
+                    <span>{aba.nome}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Campos da Atividade */}
+            <div style={{ display: "grid", gap: "10px" }}>
+              <div>
+                <label
+                  style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}
+                >
+                  Desfecho da Atividade:
+                </label>
+                <select
+                  value={desfechoAtividade}
+                  onChange={(e) => setDesfechoAtividade(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "12px",
+                  }}
+                >
+                  {tipoAtividadeForm === "ligacao" && (
+                    <>
+                      <option value="atendida_sucesso">✓ Atendida com Sucesso (Interesse Confirmado)</option>
+                      <option value="sem_resposta">Caixa Postal / Não Atendeu</option>
+                      <option value="ocupado">Número Ocupado</option>
+                      <option value="reagendada">Reagendar para outro horário</option>
+                      <option value="recusada">Sem Interesse / Não Ligar Mais</option>
+                    </>
+                  )}
+                  {tipoAtividadeForm === "reuniao_visita" && (
+                    <>
+                      <option value="visita_agendada">Visita Agendada ao Imóvel</option>
+                      <option value="reuniao_escritorio">Reunião Presencial no Escritório</option>
+                      <option value="videochamada_meet">Videochamada Google Meet</option>
+                      <option value="visita_realizada">Visita Realizada com Sucesso</option>
+                    </>
+                  )}
+                  {tipoAtividadeForm === "whatsapp" && (
+                    <>
+                      <option value="mensagem_enviada">Mensagem Enviada (Aguardando Resposta)</option>
+                      <option value="conversa_ativa">Conversa em Andamento</option>
+                      <option value="tour_enviado">Vídeo-Tour 1min Enviado</option>
+                    </>
+                  )}
+                  {tipoAtividadeForm === "proposta" && (
+                    <>
+                      <option value="proposta_enviada">Proposta Comercial Enviada</option>
+                      <option value="em_negociacao">Em Negociação de Valores</option>
+                      <option value="aceita">Proposta Aceita pelo Vendedor/Locador</option>
+                    </>
+                  )}
+                  {tipoAtividadeForm === "tarefa" && (
+                    <>
+                      <option value="pendente">Tarefa Pendente</option>
+                      <option value="concluida">Tarefa Concluída</option>
+                    </>
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}
+                >
+                  Resumo / Detalhes da Atividade:
+                </label>
+                <textarea
+                  rows={3}
+                  value={resumoAtividade}
+                  onChange={(e) => setResumoAtividade(e.target.value)}
+                  placeholder="Ex: Cliente demonstrou interesse em casa de 3 quartos no Jardim Europa. Agendada visita para sábado às 10h com o corretor responsável."
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "12px",
+                    resize: "vertical",
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <input
+                  type="checkbox"
+                  id="chk-contato-ativo"
+                  checked={gerarContatoAtivo}
+                  onChange={(e) => setGerarContatoAtivo(e.target.checked)}
+                />
+                <label htmlFor="chk-contato-ativo" style={{ fontSize: "12px", color: "#334155" }}>
+                  Contar como Contato Ativo do Grupo (respeita quarentena de {politicaGrupo.intervaloMinimoHoras}h e
+                  limite de {politicaGrupo.maximoNoPeriodo} contatos em {politicaGrupo.periodoDias}d)
+                </label>
+              </div>
+
+              {msgSucessoAtividade && (
+                <div
+                  style={{
+                    padding: "8px",
+                    borderRadius: "6px",
+                    background: "#f0fdf4",
+                    color: "#166534",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                  }}
+                >
+                  ✓ {msgSucessoAtividade}
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "6px" }}>
+              <button
+                type="button"
+                onClick={() => setModalNovaAtividade(null)}
+                style={{
+                  padding: "8px 14px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  fontSize: "12px",
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={salvandoAtividade || !resumoAtividade.trim()}
+                onClick={salvarAtividadeCrm}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: "8px",
+                  border: 0,
+                  background: "#16a34a",
+                  color: "#ffffff",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: salvandoAtividade || !resumoAtividade.trim() ? "not-allowed" : "pointer",
+                }}
+              >
+                {salvandoAtividade ? "Salvando..." : "Salvar Atividade no CRM"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: CALCULADORA OFICIAL DA REFORMA TRIBUTÁRIA (RECEITA FEDERAL RTC) */}
+      {modalCalculadoraRfb && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.6)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            padding: "16px",
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "14px",
+              maxWidth: "680px",
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "22px",
+              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "14px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+              <div>
+                <strong
+                  style={{ fontSize: "16px", color: "#0f172a", display: "flex", alignItems: "center", gap: "6px" }}
+                >
+                  <Calculator size={18} color="#2563eb" />
+                  Calculadora de Tributos da Reforma Tributária (RTC)
+                </strong>
+                <span style={{ fontSize: "11px", color: "#64748b" }}>
+                  Código Oficial da Receita Federal do Brasil / Serpro · Portaria Cotec nº 342/2026 · NT 2026.005 ·
+                  Licença MIT
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalCalculadoraRfb(false)}
+                style={{ border: 0, background: "transparent", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Abas da Calculadora */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }}>
+              {[
+                { id: "corretagem" as const, nome: "Corretagem (Redução 50%)" },
+                { id: "incorporacao_ret" as const, nome: "Incorporação (RET 4%)" },
+                { id: "locacao" as const, nome: "Locação Residencial" },
+              ].map((aba) => {
+                const ativa = abaCalculadoraRfb === aba.id;
+                return (
+                  <button
+                    key={aba.id}
+                    type="button"
+                    onClick={() => {
+                      setAbaCalculadoraRfb(aba.id);
+                      setResultadoSimulacaoRfb(null);
+                    }}
+                    style={{
+                      padding: "8px 6px",
+                      borderRadius: "8px",
+                      border: ativa ? "1px solid #2563eb" : "1px solid #e2e8f0",
+                      background: ativa ? "#eff6ff" : "#f8fafc",
+                      color: ativa ? "#1d4ed8" : "#475569",
+                      fontSize: "12px",
+                      fontWeight: ativa ? 700 : 500,
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    {aba.nome}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Inputs de Simulação */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+              <div>
+                <label
+                  style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}
+                >
+                  {abaCalculadoraRfb === "corretagem"
+                    ? "Valor da Venda do Imóvel (R$):"
+                    : abaCalculadoraRfb === "incorporacao_ret"
+                      ? "Receita Mensal de Vendas da Obra (R$):"
+                      : "Valor do Aluguel Mensal (R$):"}
+                </label>
+                <input
+                  type="number"
+                  value={valorSimulacaoRfb}
+                  onChange={(e) => setValorSimulacaoRfb(Number(e.target.value))}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "13px",
+                    fontWeight: 700,
+                  }}
+                />
+              </div>
+
+              {abaCalculadoraRfb === "corretagem" && (
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Comissão da Imobiliária (%):
+                  </label>
+                  <input
+                    type="number"
+                    value={percComissaoSimulacao}
+                    onChange={(e) => setPercComissaoSimulacao(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                    }}
+                  />
+                </div>
+              )}
+
+              {abaCalculadoraRfb === "incorporacao_ret" && (
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Enquadramento RET (Lei 10.931/2004):
+                  </label>
+                  <select
+                    value={enquadramentoRetSimulacao}
+                    onChange={(e) => setEnquadramentoRetSimulacao(e.target.value as any)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <option value="ret_geral_4pct">RET Geral Unificado 4% (Patrimônio de Afetação)</option>
+                    <option value="ret_mcmv_1pct">RET Especial 1% (MCMV Faixa 1)</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={calculandoRfb}
+              onClick={rodarSimulacaoFiscalRfb}
+              style={{
+                padding: "8px 16px",
+                borderRadius: "8px",
+                border: 0,
+                background: "#2563eb",
+                color: "#ffffff",
+                fontSize: "12px",
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px",
+              }}
+            >
+              <Zap size={14} />
+              <span>{calculandoRfb ? "Calculando pela RFB..." : "Calcular Tributação Oficial (RTC)"}</span>
+            </button>
+
+            {/* Resultado da Simulação Fiscal */}
+            {resultadoSimulacaoRfb && (
+              <div
+                style={{
+                  background: "#f8fafc",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "10px",
+                  padding: "14px",
+                  display: "grid",
+                  gap: "10px",
+                  fontSize: "12px",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    borderBottom: "1px solid #e2e8f0",
+                    paddingBottom: "8px",
+                  }}
+                >
+                  <strong style={{ color: "#0f172a" }}>Resultado da Memória de Cálculo da Receita Federal:</strong>
+                  <span style={{ fontSize: "11px", color: "#059669", fontWeight: 700 }}>
+                    Carga Efetiva:{" "}
+                    {resultadoSimulacaoRfb.cargaEfetivaPercentual ?? resultadoSimulacaoRfb.aliquotaRetPercentual}%
+                  </span>
+                </div>
+
+                {abaCalculadoraRfb === "corretagem" && (
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                    <div>
+                      <span style={{ color: "#64748b" }}>Honorários Brutos de Corretagem:</span>
+                      <strong style={{ display: "block", fontSize: "15px", color: "#0f172a" }}>
+                        R${" "}
+                        {(resultadoSimulacaoRfb.valorHonorariosCorretagem ?? 0).toLocaleString("pt-BR", {
+                          minimumFractionDigits: 2,
+                        })}
+                      </strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b" }}>Honorários Líquidos (Pós-Split Payment):</span>
+                      <strong style={{ display: "block", fontSize: "15px", color: "#059669" }}>
+                        R${" "}
+                        {(resultadoSimulacaoRfb.honorariosLiquidos ?? 0).toLocaleString("pt-BR", {
+                          minimumFractionDigits: 2,
+                        })}
+                      </strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b" }}>CBS Federal (Redução 50%):</span>
+                      <strong style={{ display: "block", color: "#1e40af" }}>
+                        R${" "}
+                        {(resultadoSimulacaoRfb.cbsDevida ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                      </strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b" }}>IBS Subnacional (MT 75% / Tangará 25%):</span>
+                      <strong style={{ display: "block", color: "#1e40af" }}>
+                        R${" "}
+                        {(resultadoSimulacaoRfb.ibsDevido ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                      </strong>
+                    </div>
+                  </div>
+                )}
+
+                {abaCalculadoraRfb === "incorporacao_ret" && (
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                    <div>
+                      <span style={{ color: "#64748b" }}>Total DARF Código 4095:</span>
+                      <strong style={{ display: "block", fontSize: "16px", color: "#0f172a" }}>
+                        R${" "}
+                        {(resultadoSimulacaoRfb.valorTotalDarfRet ?? 0).toLocaleString("pt-BR", {
+                          minimumFractionDigits: 2,
+                        })}
+                      </strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b" }}>Alíquota RET Unificada:</span>
+                      <strong style={{ display: "block", fontSize: "16px", color: "#2563eb" }}>
+                        {resultadoSimulacaoRfb.aliquotaRetPercentual}%
+                      </strong>
+                    </div>
+                    {resultadoSimulacaoRfb.detalhamentoTributos && (
+                      <div
+                        style={{
+                          gridColumn: "1 / -1",
+                          display: "grid",
+                          gridTemplateColumns: "repeat(4, 1fr)",
+                          gap: "6px",
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <div>
+                          <span style={{ color: "#64748b", fontSize: "10px" }}>IRPJ (1,71%)</span>
+                          <br />
+                          <strong>R$ {resultadoSimulacaoRfb.detalhamentoTributos.irpj?.toFixed(2)}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: "#64748b", fontSize: "10px" }}>PIS (0,37%)</span>
+                          <br />
+                          <strong>R$ {resultadoSimulacaoRfb.detalhamentoTributos.pis?.toFixed(2)}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: "#64748b", fontSize: "10px" }}>COFINS (1,71%)</span>
+                          <br />
+                          <strong>R$ {resultadoSimulacaoRfb.detalhamentoTributos.cofins?.toFixed(2)}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: "#64748b", fontSize: "10px" }}>CSLL (0,21%)</span>
+                          <br />
+                          <strong>R$ {resultadoSimulacaoRfb.detalhamentoTributos.csll?.toFixed(2)}</strong>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {abaCalculadoraRfb === "locacao" && (
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                    <div>
+                      <span style={{ color: "#64748b" }}>Aluguel Bruto:</span>
+                      <strong style={{ display: "block", fontSize: "15px" }}>
+                        R$ {(resultadoSimulacaoRfb.valorAluguelBruto ?? 0).toFixed(2)}
+                      </strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b" }}>Dedução Social Residencial:</span>
+                      <strong style={{ display: "block", fontSize: "15px", color: "#059669" }}>
+                        - R$ {(resultadoSimulacaoRfb.deducaoRedutorSocial ?? 0).toFixed(2)}
+                      </strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b" }}>Base de Cálculo Efetiva:</span>
+                      <strong style={{ display: "block" }}>
+                        R$ {(resultadoSimulacaoRfb.baseCalculoEfetiva ?? 0).toFixed(2)}
+                      </strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b" }}>Líquido ao Locador:</span>
+                      <strong style={{ display: "block", color: "#059669" }}>
+                        R$ {(resultadoSimulacaoRfb.aluguelLiquidoLocador ?? 0).toFixed(2)}
+                      </strong>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

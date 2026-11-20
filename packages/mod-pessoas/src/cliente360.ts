@@ -2706,6 +2706,124 @@ export class ServicoCliente360 {
     });
   }
 
+  /**
+   * Registra uma atividade real de CRM (ligação, visita/reunião, whatsapp, proposta, tarefa).
+   * Suporta atualização simultânea do limite de contato e linha do tempo do Cliente 360.
+   */
+  async registrarAtividadeCrm(
+    tenantId: string,
+    entrada: {
+      pessoaId: string;
+      tipoAtividade: "ligacao" | "reuniao_visita" | "whatsapp" | "proposta" | "tarefa";
+      desfecho?: string;
+      canal?: string;
+      resumo: string;
+      dataHora?: string;
+      metadados?: Record<string, unknown>;
+      gerarContatoAtivo?: boolean;
+      empresaTipo?: TipoEmpresa;
+    },
+    autor: string,
+  ) {
+    if (entrada.resumo) garantirSemSaude({ resumo: entrada.resumo }, "evento");
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, entrada.pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0];
+      if (pessoa?.status !== "ativa") throw new ErroCliente360("Pessoa indisponível para registro de atividades.");
+      const d = await this.dados(tx, pessoaId);
+      const ativos = [...d.registros]
+        .filter((r) => !r.anonimizadoEm)
+        .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+      if (!ativos.length) throw new ErroCliente360("Pessoa sem cadastro ativo.");
+
+      const agora = this.agora();
+      const ocorridoEm = entrada.dataHora || agora.toISOString();
+      const registroAlvo = ativos[0]!;
+
+      if (entrada.gerarContatoAtivo) {
+        const empresas = await this.empresasConhecidas(tx);
+        const empresaTipo = entrada.empresaTipo ?? "imobiliaria";
+        const gov = avaliarGovernancaProspeccao(d, empresas, agora, { empresaTipo });
+        if (!gov.limiteContato.permitido) {
+          throw new ErroCliente360(
+            `Contato ativo bloqueado pelo limite de contatos do grupo: ${gov.limiteContato.motivo}`,
+          );
+        }
+        await this.inserirEvento(tx, tenantId, registroAlvo, {
+          tipo: "contato_ativo",
+          ocorridoEm,
+          canal: entrada.canal ?? entrada.tipoAtividade,
+          referencia: `crm:${entrada.tipoAtividade}:${entrada.desfecho ?? "contato"}`,
+          resumo: `[CONTATO ATIVO - ${entrada.tipoAtividade.toUpperCase()}] ${entrada.resumo}${entrada.desfecho ? ` (Desfecho: ${entrada.desfecho})` : ""}`,
+        });
+      } else {
+        const tipoEvento: Evento360["tipo"] =
+          entrada.tipoAtividade === "reuniao_visita"
+            ? "visita"
+            : entrada.tipoAtividade === "proposta"
+              ? "proposta"
+              : "atendimento";
+        await this.inserirEvento(tx, tenantId, registroAlvo, {
+          tipo: tipoEvento,
+          ocorridoEm,
+          canal: entrada.canal ?? entrada.tipoAtividade,
+          referencia: `crm:${entrada.tipoAtividade}:${entrada.desfecho ?? "geral"}`,
+          resumo: `[ATIVIDADE CRM - ${entrada.tipoAtividade.toUpperCase()}] ${entrada.resumo}${entrada.desfecho ? ` (Desfecho: ${entrada.desfecho})` : ""}`,
+        });
+      }
+
+      return {
+        ok: true,
+        pessoaId,
+        tipoAtividade: entrada.tipoAtividade,
+        registradoEm: ocorridoEm,
+      };
+    });
+  }
+
+  /**
+   * Atualiza consentimentos em lote para múltiplos clientes.
+   */
+  async atualizarConsentimentoLote(
+    tenantId: string,
+    entrada: {
+      pessoaIds: string[];
+      empresaId?: string;
+      finalidade: Finalidade360;
+      situacao: SituacaoConsentimento;
+      baseLegal?: string;
+      canal?: string;
+    },
+    autor: string,
+  ) {
+    const resultados: Array<{ pessoaId: string; ok: boolean; erro?: string }> = [];
+    for (const id of entrada.pessoaIds) {
+      try {
+        await this.definirConsentimentoPessoa(
+          tenantId,
+          id,
+          {
+            empresaId: entrada.empresaId,
+            finalidade: entrada.finalidade,
+            situacao: entrada.situacao,
+            baseLegal: entrada.baseLegal,
+            canal: entrada.canal,
+          },
+          autor,
+        );
+        resultados.push({ pessoaId: id, ok: true });
+      } catch (err: unknown) {
+        resultados.push({ pessoaId: id, ok: false, erro: err instanceof Error ? err.message : String(err) });
+      }
+    }
+    return {
+      total: entrada.pessoaIds.length,
+      sucesso: resultados.filter((r) => r.ok).length,
+      falhas: resultados.filter((r) => !r.ok).length,
+      detalhes: resultados,
+    };
+  }
+
   // ------------------------------------------------------------ agentes (mascarado, sem saúde)
 
   /** Resumo para o atendimento: primeiro nome, empresas, contatos mascarados, últimos eventos e ações permitidas. */

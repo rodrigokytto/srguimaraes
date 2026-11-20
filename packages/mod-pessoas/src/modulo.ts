@@ -519,6 +519,38 @@ export function criarModuloPessoas(config: ConfigPessoas) {
           await preparar(ctx.tenantId);
           return regra(() => servico.definirConsentimentoPessoa(ctx.tenantId, input.pessoaId, input, autor(ctx)));
         }),
+      registrarAtividade: procedimentoComPermissao("pessoas.gravar")
+        .input(
+          z.object({
+            pessoaId: id,
+            tipoAtividade: z.enum(["ligacao", "reuniao_visita", "whatsapp", "proposta", "tarefa"]),
+            desfecho: z.string().trim().max(100).optional(),
+            canal: z.string().trim().min(2).max(60).optional(),
+            resumo: z.string().trim().min(3).max(300),
+            dataHora: z.string().datetime().optional(),
+            gerarContatoAtivo: z.boolean().default(false),
+            empresaTipo: z.enum(TIPOS_EMPRESA).default("imobiliaria"),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          return regra(() => servico.registrarAtividadeCrm(ctx.tenantId, input, autor(ctx)));
+        }),
+      atualizarConsentimentoLote: procedimentoComPermissao("pessoas.consentimento")
+        .input(
+          z.object({
+            pessoaIds: z.array(id).min(1).max(100),
+            empresaId: id.optional(),
+            finalidade: z.enum(FINALIDADES),
+            situacao: z.enum(["concedido", "negado", "revogado"]),
+            baseLegal: z.string().max(120).optional(),
+            canal: z.string().max(60).optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          return regra(() => servico.atualizarConsentimentoLote(ctx.tenantId, input, autor(ctx)));
+        }),
     }),
     lgpd: router({
       exportar: procedimentoComPermissao("pessoas.lgpd")
