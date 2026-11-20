@@ -345,7 +345,11 @@ export function WhatsappFilaTrex() {
   const [copiadoMinuta, setCopiadoMinuta] = useState(false);
 
   const [itens, setItens] = useState<ItemFilaTrex[]>(() => CONVERSAS_INICIAIS_PADRAO);
-  const [avisoEnvioManual, setAvisoEnvioManual] = useState<string | null>(null);
+  const [avisoEnvioManual, setAvisoEnvioManual] = useState<{
+    tipo: "sucesso" | "aviso";
+    texto: string;
+    linkWhatsApp?: string;
+  } | null>(null);
 
   const tocarSomAlerta = useCallback(() => {
     if (!somAtivo || typeof window === "undefined") return;
@@ -598,6 +602,11 @@ export function WhatsappFilaTrex() {
       setNotificacaoRoteiro(
         `👤 Você assumiu o atendimento de ${item.nome}! O Casito foi pausado e está sob seu controle.`,
       );
+      try {
+        const modos = JSON.parse(localStorage.getItem("wa_modos_atendimento") || "{}");
+        modos[item.id] = "humano";
+        localStorage.setItem("wa_modos_atendimento", JSON.stringify(modos));
+      } catch {}
       await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${item.id}/alternar-modo`, {
         method: "POST",
         headers: {
@@ -635,6 +644,11 @@ export function WhatsappFilaTrex() {
         ),
       );
       setNotificacaoRoteiro(`🤖 Atendimento de ${item.nome} devolvido com sucesso para a IA Casito!`);
+      try {
+        const modos = JSON.parse(localStorage.getItem("wa_modos_atendimento") || "{}");
+        modos[item.id] = "ia";
+        localStorage.setItem("wa_modos_atendimento", JSON.stringify(modos));
+      } catch {}
       await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${item.id}/alternar-modo`, {
         method: "POST",
         headers: {
@@ -664,6 +678,10 @@ export function WhatsappFilaTrex() {
     const txt = textoResposta.trim();
     setTextoResposta("");
     setAvisoEnvioManual(null);
+
+    const foneLimpo = (conversaAberta.telefone || "").replace(/\D/g, "");
+    const foneE164 = foneLimpo.startsWith("55") ? foneLimpo : `55${foneLimpo}`;
+    const linkDiretoWa = `https://api.whatsapp.com/send?phone=${foneE164}&text=${encodeURIComponent(txt)}`;
 
     const novaMensagem = {
       id: `m-staff-${Date.now()}`,
@@ -706,15 +724,25 @@ export function WhatsappFilaTrex() {
       });
       const data = (await res.json().catch(() => ({}))) as any;
       if (data && (data.enviadoWaha || data.ok)) {
-        setAvisoEnvioManual(
-          `✅ Mensagem enviada e entregue no WhatsApp Oficial do cliente via motor WAHA! Protocolo: ${data.wamid || "WAHA-OK"}`,
-        );
+        setAvisoEnvioManual({
+          tipo: "sucesso",
+          texto: `✅ Mensagem enviada e entregue no WhatsApp Oficial do cliente via motor WAHA! Protocolo: ${data.wamid || "WAHA-OK"}`,
+          linkWhatsApp: linkDiretoWa,
+        });
       } else {
-        setAvisoEnvioManual(`⚠️ Falha no disparo WAHA: ${data?.erroEnvio || "Erro na conexão com o WhatsApp oficial"}`);
+        setAvisoEnvioManual({
+          tipo: "aviso",
+          texto: `⚠️ WAHA em modo contingência (${data?.erroEnvio || "Sessão reconectando"}). Clique no botão ao lado para entregar via WhatsApp Web/App com 1 toque:`,
+          linkWhatsApp: linkDiretoWa,
+        });
       }
     } catch (e) {
       console.error("Falha ao despachar mensagem no WAHA", e);
-      setAvisoEnvioManual(`⚠️ Erro de conexão ao enviar pelo motor WAHA. Tente novamente.`);
+      setAvisoEnvioManual({
+        tipo: "aviso",
+        texto: `⚠️ Erro de rede na conexão do servidor. Você pode entregar diretamente no WhatsApp do cliente com 1 clique:`,
+        linkWhatsApp: linkDiretoWa,
+      });
     } finally {
       setEnviandoResposta(false);
     }
@@ -2380,29 +2408,54 @@ export function WhatsappFilaTrex() {
                       margin: "0 16px 10px",
                       padding: "8px 12px",
                       borderRadius: "8px",
-                      background: "#f0fdf4",
-                      border: "1px solid #bbf7d0",
-                      color: "#166534",
+                      background: avisoEnvioManual.tipo === "sucesso" ? "#f0fdf4" : "#fffbeb",
+                      border: avisoEnvioManual.tipo === "sucesso" ? "1px solid #bbf7d0" : "1px solid #fde68a",
+                      color: avisoEnvioManual.tipo === "sucesso" ? "#166534" : "#92400e",
                       fontSize: "12px",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: "8px",
                     }}
                   >
-                    <span>{avisoEnvioManual}</span>
-                    <button
-                      type="button"
-                      onClick={() => setAvisoEnvioManual(null)}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        color: "#166534",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      ✕
-                    </button>
+                    <span style={{ fontWeight: 600 }}>{avisoEnvioManual.texto}</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      {avisoEnvioManual.linkWhatsApp && (
+                        <a
+                          href={avisoEnvioManual.linkWhatsApp}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            background: "#16a34a",
+                            color: "#ffffff",
+                            padding: "4px 10px",
+                            borderRadius: "6px",
+                            textDecoration: "none",
+                            fontWeight: 700,
+                            fontSize: "11px",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "4px",
+                          }}
+                        >
+                          💬 Abrir no WhatsApp Web / App
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setAvisoEnvioManual(null)}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          cursor: "pointer",
+                          color: avisoEnvioManual.tipo === "sucesso" ? "#166534" : "#92400e",
+                          fontWeight: "bold",
+                        }}
+                      >
+                        ✕
+                      </button>
+                    </div>
                   </div>
                 )}
                 <div className="wa-composer">

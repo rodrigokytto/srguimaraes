@@ -190,7 +190,44 @@ Isso ocorre porque a chave da Service Account registrada no secret `GCP_SA_KEY` 
 
 ---
 
-## 6. TERMO DE HOMOLOGAÇÃO TÉCNICA
+## 6. INTEGRAÇÃO COM O ECOSSISTEMA KYTTO E MCPs AUTÔNOMOS
+
+A plataforma do Grupo Casa Nova encontra-se integrada e sincronizada com os repositórios oficiais e servidores MCP (Model Context Protocol) da Kytto Tecnologia:
+
+### 6.1 Repositórios do Ecossistema
+1. **`rodrigokytto/consulta360` (v2.1.0):**
+   - Motor pericial de due diligence e KYC com análise dos 5 Cs do Crédito (Caráter, Capacidade, Capital, Colateral e Condições).
+   - Grafo de relacionamentos dinâmico em cascata (1º, 2º e 3º graus) conectando sócios, familiares, holdings societárias e empregadores.
+   - Integração com IA Gemini 2.5 Flash, DataJud (CNJ), CENPROT (protestos cartorários) e fontes governamentais abertas.
+2. **`rodrigokytto/atrix-ia` (Control Equipments / Manutenção Industrial):**
+   - Módulo de gestão de ativos e ordens de serviço (OS) prediais da Resolve Casa Nova e Construtora.
+   - Suíte de inteligência multi-agente (Orion, Helios, Astra, Solon, Hermes) para manutenção preventiva e laudos técnicos.
+3. **`rodrigokytto/zuma` (Zuma Pilot):**
+   - Plataforma de atendimento WhatsApp Cloud API v21.0, Apple Pay nativo e automação gastronômica em Tangará da Serra.
+
+### 6.2 Servidores e Ferramentas MCP (Model Context Protocol)
+- **`consulta360_buscar`:** Consulta cadastral pericial, KYC/AML e antecedentes em fontes públicas oficiais.
+- **`consulta360_expandir_grafo`:** Expansão e cálculo de centralidade de nós e densidade do grafo relacional.
+- **`consulta360_exportar_dossie`:** Exportação instantânea de dossiê forense completo em PDF e planilha Excel (6 abas).
+- **MCP Triggers:** Gatilhos orientados a eventos para acompanhamento automático de certidões, mudanças cadastrais e novos leads.
+
+---
+
+## 7. CONTINGÊNCIA INSTANTÂNEA WHATSAPP E BOTÃO DE ALTA CONVERSÃO
+
+Para eliminar qualquer risco de falha operacional ou atraso em comunicações comerciais com clientes:
+1. **Botão Destacado "WhatsApp Construtora" no Roteiro:**
+   - Posicionado na barra de ações rápidas ao lado de Google Maps, Waze e Apple Maps, direcionando com 1 toque para `https://casanova.kytto.com.br/plataforma/whatsapp-fila?empresa=construtora`.
+   - Botão individual em cada trecho (card de imóvel) com texto pré-configurado contendo o valor, endereço e proposta Caixa.
+2. **Motor de Contingência Oficial no Chat:**
+   - Caso o servidor WAHA esteja reconectando ou a sessão sofra instabilidade no Cloud Run, um banner destacado exibe o botão verde *"💬 Abrir no WhatsApp Web / App"* com o link direto `https://api.whatsapp.com/send?phone=...&text=...`.
+   - O corretor consegue enviar a mensagem imediatamente sem perder o contato com o cliente.
+3. **Persistência de Modos Operacionais:**
+   - Os botões "Assumir" e "Devolver ao Casito" gravam o estado no `localStorage` e na API, garantindo que o atendente mantenha o controle total das conversas ativas.
+
+---
+
+## 8. TERMO DE HOMOLOGAÇÃO TÉCNICA
 
 | Item de Validação | Resultado Esperado | Resultado Obtido | Situação |
 | :--- | :--- | :--- | :---: |
@@ -199,6 +236,8 @@ Isso ocorre porque a chave da Service Account registrada no secret `GCP_SA_KEY` 
 | **Integração Roteiro → WA** | Redirecionamento com parâmetros para Construtora | Link `/plataforma/whatsapp-fila?empresa=construtora` | **HOMOLOGADO** |
 | **Identidade Visual Construtora** | Remoção de T-Rex e inclusão de logos oficiais SVG | Marcas oficiais aplicadas nas 3 empresas | **HOMOLOGADO** |
 | **Envio WhatsApp WAHA** | Envio resiliente sem erro de LID para DDD 65 MT | Retentativa com/sem 9º dígito e HTTP 201 | **HOMOLOGADO** |
+| **Contingência WhatsApp Chat** | Botão de envio direto Web/App em caso de oscilação | Banner ativo com link direto pré-formatado | **HOMOLOGADO** |
+| **Ferramentas MCP de Agente** | Exposição de ferramentas de consulta e grafo | `ferramentas.ts` exportando tools MCP | **HOMOLOGADO** |
 | **Testes Unitários e Build** | 100% de sucesso em testes e build do frontend | 58 testes Vitest aprovados; build em 29s | **HOMOLOGADO** |
 
 **Responsável Técnico pela Entrega:** Equipe de Engenharia de Software e IA  

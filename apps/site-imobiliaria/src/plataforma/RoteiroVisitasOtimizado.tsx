@@ -1065,6 +1065,26 @@ export function RoteiroVisitasOtimizado() {
                 >
                   🍏 Abrir no Apple Maps (iOS)
                 </button>
+                <button
+                  type="button"
+                  onClick={enviarWhatsApp}
+                  style={{
+                    background: "#16a34a",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px 14px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                  title="Abrir atendimento oficial na Central WhatsApp da Construtora Casa Nova"
+                >
+                  <Send size={14} /> WhatsApp Construtora
+                </button>
               </div>
 
               <div style={{ fontSize: "13px", fontWeight: 800, color: "#166534" }}>
@@ -1438,6 +1458,30 @@ export function RoteiroVisitasOtimizado() {
                           <Navigation size={12} /> Navegar (Maps)
                         </a>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const foneLimpo = roteiro.clienteTelefone.replace(/\D/g, "");
+                          const msgImovel = `Olá ${roteiro.clienteNome}! Segue a ficha do imóvel ${trecho.imovelCodigo} (${trecho.titulo} no bairro ${trecho.bairro}) apresentado hoje em nosso roteiro de visitas da Casa Nova em Tangará da Serra.\n\nInvestimento: R$ ${trecho.valorVenda ? trecho.valorVenda.toLocaleString("pt-BR") : "Consulte"},00\nEndereço: ${trecho.endereco}\n\nGostaria de simular as condições de financiamento na Caixa Econômica Federal ou formalizar uma proposta?`;
+                          window.location.href = `/plataforma/whatsapp-fila?empresa=construtora&cliente=${encodeURIComponent(roteiro.clienteNome)}&telefone=${foneLimpo}&mensagem=${encodeURIComponent(msgImovel)}&iniciar=1`;
+                        }}
+                        style={{
+                          padding: "5px 10px",
+                          background: "#f0fdf4",
+                          color: "#166534",
+                          border: "1px solid #bbf7d0",
+                          borderRadius: "4px",
+                          fontSize: "11px",
+                          fontWeight: "700",
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        }}
+                        title="Enviar detalhes deste imóvel no WhatsApp da Construtora"
+                      >
+                        <Send size={12} /> WhatsApp
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
