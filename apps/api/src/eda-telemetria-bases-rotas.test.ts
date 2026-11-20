@@ -236,4 +236,60 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpoIpea.dados.incc12Meses).toBe("4.82%");
     expect(corpoIpea.dados.cubMtResidencialMedio).toContain("R$");
   });
+
+  it("executa cenarios avancados de sincronizacao por evento interno (EDA) entre Nossa Gente e Ultra", async () => {
+    const app = await criarAppTeste();
+
+    // Cenario 1: Demanda Habitacional
+    const respDemanda = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/eda/sincronizar-nossagente-ultra",
+      headers: headersPortal,
+      payload: { cenario: "habitacional", colaboradorId: "colab_teste_agro_01" },
+    });
+    expect(respDemanda.statusCode).toBe(200);
+    const corpoDemanda = JSON.parse(respDemanda.body);
+    expect(corpoDemanda.ok).toBe(true);
+    expect(corpoDemanda.cenario).toBe("habitacional");
+    expect(corpoDemanda.eventosEmitidos[0].tipo).toBe("nossa_gente.colaborador.demanda_habitacional");
+    expect(corpoDemanda.eventosEmitidos[1].tipo).toBe("ultra.loteamento.disponibilidade_atualizada");
+
+    // Cenario 2: Subsidio Consignado Agro
+    const respSubsidio = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/eda/sincronizar-nossagente-ultra",
+      headers: headersPortal,
+      payload: { cenario: "subsidio", colaboradorId: "colab_teste_agro_02" },
+    });
+    expect(respSubsidio.statusCode).toBe(200);
+    const corpoSubsidio = JSON.parse(respSubsidio.body);
+    expect(corpoSubsidio.ok).toBe(true);
+    expect(corpoSubsidio.cenario).toBe("subsidio");
+    expect(corpoSubsidio.eventosEmitidos[0].tipo).toBe("nossa_gente.convenio_credito.subsidio_concedido");
+    expect(corpoSubsidio.eventosEmitidos[1].tipo).toBe("ultra.obra.medicao_etapa_concluida");
+  });
+
+  it("executa consulta enriquecida nas bases RFB, SEFAZ-MT, ANEEL Solar e Cadastros Locais", async () => {
+    const app = await criarAppTeste();
+
+    // RFB
+    const respRfb = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+      headers: headersPortal,
+      payload: { baseId: "base_rfb" },
+    });
+    expect(respRfb.statusCode).toBe(200);
+    expect(JSON.parse(respRfb.body).dados.cnpjMatriz).toBe("03.208.544/0001-90");
+
+    // Cadastros Locais Unificados
+    const respLocais = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+      headers: headersPortal,
+      payload: { baseId: "base_cadastros_locais" },
+    });
+    expect(respLocais.statusCode).toBe(200);
+    expect(JSON.parse(respLocais.body).dados.totalCadastrosAtivos).toBe(7420);
+  });
 });

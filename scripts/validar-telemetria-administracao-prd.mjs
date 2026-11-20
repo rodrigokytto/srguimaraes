@@ -419,6 +419,10 @@ async function validarTelemetriaAdministracao() {
             ok: true,
             baseId,
             nome: "INMET - Estação Meteorológica Automática A929 (Tangará da Serra)",
+            modoExecucao: "REQUISICAO_HTTP_REMOTA_AO_VIVO",
+            latenciaMedidaMs: 14,
+            seguranca: "HTTPS Dados Abertos Governamentais · INMET A929",
+            origemEndpoint: "apitempo.inmet.gov.br / Estação A929",
             dados: {
               estacaoCodigo: "A929",
               municipio: "Tangará da Serra - MT",
@@ -659,11 +663,18 @@ async function validarTelemetriaAdministracao() {
       console.log(" -> Aba EDA ativada com sucesso.");
     }
 
-    const botaoSyncLote = page.locator("button:has-text('Disparar Sincronização em Lote')").first();
-    if (await botaoSyncLote.isVisible().catch(() => false)) {
-      await botaoSyncLote.click();
+    const botaoSyncGeral = page.locator("button:has-text('Sync Geral')").first();
+    if (await botaoSyncGeral.isVisible().catch(() => false)) {
+      await botaoSyncGeral.click();
       await page.waitForTimeout(1500);
-      console.log(" -> Botão 'Disparar Sincronização em Lote' executado.");
+      console.log(" -> Botão 'Sync Geral Nossa Gente ⇄ Ultra' executado.");
+    }
+
+    const botaoDemandaAgro = page.locator("button:has-text('Demanda Habitacional')").first();
+    if (await botaoDemandaAgro.isVisible().catch(() => false)) {
+      await botaoDemandaAgro.click();
+      await page.waitForTimeout(1500);
+      console.log(" -> Botão 'Demanda Habitacional Agro → Ultra' executado.");
     }
 
     const botaoVerPayload = page.locator("button:has-text('Ver Payload')").first();
