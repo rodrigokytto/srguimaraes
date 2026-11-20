@@ -102,17 +102,17 @@ const SEDE_CASA_NOVA_PADRAO: CoordenadaTGA = {
 
 // Conversão do acervo de 355 imóveis reais da Casa Nova em Tangará da Serra
 const CATALOGO_PADRAO_355: ImovelCatalogo[] = (IMOVEIS_NOSSOS_TGA as Array<Record<string, unknown>>).map((im) => ({
-  codigo: im.codigo,
-  titulo: im.titulo || `Imóvel ${im.codigo} em ${im.bairro}`,
-  bairro: im.bairro || "Tangará da Serra",
-  endereco: im.enderecoPrivado || `${im.bairro || "Centro"}, Tangará da Serra - MT`,
-  valorVenda: im.precoVenda || im.precoLocacao || 0,
+  codigo: String(im.codigo || ""),
+  titulo: String(im.titulo || `Imóvel ${im.codigo} em ${im.bairro}`),
+  bairro: String(im.bairro || "Tangará da Serra"),
+  endereco: String(im.enderecoPrivado || `${im.bairro || "Centro"}, Tangará da Serra - MT`),
+  valorVenda: Number(im.precoVenda || im.precoLocacao || 0),
   fotoFachada:
     (im.fotos as Array<{ url: string }> | undefined)?.[0]?.url ||
     "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=400&q=80",
-  quartos: im.quartos || 0,
-  suites: im.suites || 0,
-  vagas: im.vagas || 0,
+  quartos: Number(im.quartos || 0),
+  suites: Number(im.suites || 0),
+  vagas: Number(im.vagas || 0),
   coordenadas:
     typeof im.latitude === "number" && typeof im.longitude === "number"
       ? { lat: im.latitude, lng: im.longitude }

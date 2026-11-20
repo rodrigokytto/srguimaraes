@@ -13,6 +13,7 @@
  */
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
   BarChart3,
   Bot,
   Boxes,
@@ -845,6 +846,13 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Privacidade e PLD", icon: ShieldCheck, path: "/privacidade", permissao: "imobiliaria.ler" },
   // Administração e TI › Dados e integrações
   {
+    label: "Telemetria & Circuitos",
+    icon: Activity,
+    path: "/telemetria",
+    permissao: "integracoes.ler",
+    outrosCaminhos: ["/plataforma/telemetria", "/plataforma/administracao/telemetria", "/administracao/telemetria"],
+  },
+  {
     label: "Integrações",
     icon: Plug,
     path: "/integracoes",
@@ -1195,6 +1203,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     label: "Dados e integrações",
     icon: Plug,
     sections: [
+      "Telemetria & Circuitos",
       "Integrações",
       "Dados e grafo",
       "Documentos",

@@ -58,6 +58,7 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/rateio-comissoes", "portal.financeiro"],
   ["/sketchup-video-obras", "construtora.ler"],
   ["/open-finance-conciliacao", "credito.ler"],
+  ["/telemetria", "integracoes.ler"],
 ];
 const permissaoAntiga = (para: string) =>
   PERMISSAO_ANTIGA.find(([trecho]) => para.includes(trecho))?.[1] ?? "imobiliaria.ler";

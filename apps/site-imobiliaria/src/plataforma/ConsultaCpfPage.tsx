@@ -83,7 +83,6 @@ import { PainelLinhaDoTempoPatrimonial } from "./PainelLinhaDoTempoPatrimonial";
 import { PainelMotorAntifraudeEConsistencia } from "./PainelMotorAntifraudeEConsistencia";
 import { PainelPesquisaAvancadaMulticanal } from "./PainelPesquisaAvancadaMulticanal";
 import { PainelRendaBacenAvancada } from "./PainelRendaBacenAvancada";
-import { PainelStatusMled } from "./PainelStatusMled";
 
 export type { DadosCpfEnriquecidos };
 
@@ -8610,13 +8609,129 @@ export default function ConsultaCpfPage() {
       </div>
 
       {/* TELEMETRIA & VALIDAÇÃO M-LED EM TEMPO REAL + SELETOR M-LEAD */}
-      <PainelStatusMled
-        resultado={resultado}
-        cpfInput={cpfInput}
-        onSelecionarLead={(cpf, dataNasc) => {
-          preencherExemplo(cpf, dataNasc);
+      {/* BARRA COMPACTA & CLEAN DE INTEGRAÇÕES E TELEMETRIA (MIGRADA PARA ADMINISTRAÇÃO) */}
+      <div
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: 12,
+          padding: "12px 18px",
+          marginBottom: 18,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 12,
+          boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
         }}
-      />
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              background: "#ecfdf5",
+              border: "1px solid #a7f3d0",
+              color: "#065f46",
+              padding: "6px 12px",
+              borderRadius: 20,
+              fontSize: 12,
+              fontWeight: 700,
+            }}
+          >
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: "50%",
+                background: "#10b981",
+                boxShadow: "0 0 8px #10b981",
+              }}
+            />
+            24 Circuitos Oficiais Ativos & Conectados
+          </div>
+
+          <span style={{ fontSize: 13, color: "#64748b" }}>
+            RFB Módulo 11 · SERPRO · BACEN SGS/SCR · TJMT · DETRAN · BNDT · SEFAZ-MT · JUCEMAT · TSE
+          </span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569" }}>
+            <span style={{ fontWeight: 600 }}>Exemplos Rápidos:</span>
+            <button
+              type="button"
+              onClick={() => preencherExemplo("074.882.191-03", "1994-08-15")}
+              style={{
+                padding: "4px 8px",
+                background: "#f1f5f9",
+                border: "1px solid #cbd5e1",
+                borderRadius: 6,
+                fontSize: 11,
+                fontWeight: 600,
+                color: "#1e293b",
+                cursor: "pointer",
+              }}
+            >
+              Cauã (074)
+            </button>
+            <button
+              type="button"
+              onClick={() => preencherExemplo("000.000.005-15", "1988-03-22")}
+              style={{
+                padding: "4px 8px",
+                background: "#f1f5f9",
+                border: "1px solid #cbd5e1",
+                borderRadius: 6,
+                fontSize: 11,
+                fontWeight: 600,
+                color: "#1e293b",
+                cursor: "pointer",
+              }}
+            >
+              Lucas (000)
+            </button>
+            <button
+              type="button"
+              onClick={() => preencherExemplo("322.845.918-72", "1982-11-04")}
+              style={{
+                padding: "4px 8px",
+                background: "#f1f5f9",
+                border: "1px solid #cbd5e1",
+                borderRadius: 6,
+                fontSize: 11,
+                fontWeight: 600,
+                color: "#1e293b",
+                cursor: "pointer",
+              }}
+            >
+              Patrícia (322)
+            </button>
+          </div>
+
+          <Link
+            to="/plataforma/administracao?tab=telemetria"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "6px 14px",
+              background: "#0f172a",
+              color: "#38bdf8",
+              border: "1px solid #334155",
+              borderRadius: 8,
+              fontSize: 12,
+              fontWeight: 700,
+              textDecoration: "none",
+              transition: "all 0.15s ease",
+            }}
+          >
+            <Activity size={14} color="#38bdf8" />
+            Telemetria & Reconexão (Admin) →
+          </Link>
+        </div>
+      </div>
 
       {/* FEEDBACK DE SUCESSO OU ERRO */}
       {sucessoFeedback && (

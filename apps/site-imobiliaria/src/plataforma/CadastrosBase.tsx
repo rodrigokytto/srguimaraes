@@ -1,4 +1,5 @@
 import {
+  Activity,
   Building2,
   CheckCircle2,
   CreditCard,
@@ -16,9 +17,10 @@ import {
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { fetchPainel } from "../lib/api";
 import { reais } from "../lib/formato";
+import { PainelTelemetriaCircuitos } from "./PainelTelemetriaCircuitos";
 
 export interface FuncionarioItem {
   id: string;
@@ -76,7 +78,7 @@ export interface FormaPagamentoItem {
   observacao: string;
 }
 
-const FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
+const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
   {
     id: "func-01",
     matricula: "MAT-2026-001",
@@ -223,7 +225,7 @@ const FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
   },
 ];
 
-const FORNECEDORES_PADRAO: FornecedorItem[] = [
+const _FORNECEDORES_PADRAO: FornecedorItem[] = [
   {
     id: "forn-01",
     razaoSocial: "Votorantim Cimentos N/NE S/A",
@@ -506,10 +508,46 @@ type AbaCadastros =
   | "pedidos_link"
   | "plano_contas"
   | "formas_pagamento"
-  | "empresas_modulos";
+  | "empresas_modulos"
+  | "telemetria";
 
 export default function CadastrosBase() {
-  const [abaAtiva, setAbaAtiva] = useState<AbaCadastros>("funcionarios");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab") as AbaCadastros | null;
+  const [abaAtiva, setAbaAtiva] = useState<AbaCadastros>(() => {
+    if (
+      tabParam &&
+      [
+        "funcionarios",
+        "fornecedores",
+        "pedidos_link",
+        "plano_contas",
+        "formas_pagamento",
+        "empresas_modulos",
+        "telemetria",
+      ].includes(tabParam)
+    ) {
+      return tabParam;
+    }
+    return "funcionarios";
+  });
+
+  useEffect(() => {
+    if (
+      tabParam &&
+      [
+        "funcionarios",
+        "fornecedores",
+        "pedidos_link",
+        "plano_contas",
+        "formas_pagamento",
+        "empresas_modulos",
+        "telemetria",
+      ].includes(tabParam)
+    ) {
+      setAbaAtiva(tabParam);
+    }
+  }, [tabParam]);
   const [termoBusca, setTermoBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("todos");
   const [funcionarios, setFuncionarios] = useState<FuncionarioItem[]>([]);
@@ -949,6 +987,28 @@ export default function CadastrosBase() {
           }}
         >
           <Building2 size={16} /> Empresas & Módulos
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setAbaAtiva("telemetria");
+            setSearchParams({ tab: "telemetria" });
+          }}
+          style={{
+            padding: "10px 18px",
+            background: abaAtiva === "telemetria" ? "#0284c7" : "transparent",
+            color: abaAtiva === "telemetria" ? "#fff" : "#475569",
+            border: "none",
+            borderRadius: "8px 8px 0 0",
+            fontWeight: 700,
+            fontSize: 13,
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+          }}
+        >
+          <Activity size={16} /> Telemetria de Circuitos (24)
         </button>
       </div>
 
@@ -1491,6 +1551,13 @@ export default function CadastrosBase() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* CONTEÚDO DA ABA 7: TELEMETRIA DE CIRCUITOS OFICIAIS */}
+      {abaAtiva === "telemetria" && (
+        <div style={{ marginTop: 10 }}>
+          <PainelTelemetriaCircuitos embutido />
         </div>
       )}
 
