@@ -240,5 +240,27 @@ Para eliminar qualquer risco de falha operacional ou atraso em comunicações co
 | **Ferramentas MCP de Agente** | Exposição de ferramentas de consulta e grafo | `ferramentas.ts` exportando tools MCP | **HOMOLOGADO** |
 | **Testes Unitários e Build** | 100% de sucesso em testes e build do frontend | 58 testes Vitest aprovados; build em 29s | **HOMOLOGADO** |
 
+---
+
+## 9. AUDITORIA PERICIAL E VALIDAÇÃO COMPLETA EM EXECUÇÃO
+
+Em 20/11/2026, foi realizada bateria minuciosa de testes ponta a ponta simulando operações reais de corretores e atendentes:
+
+### 9.1 Matriz de Validação de Rotas e Segurança LGPD
+| Rota Auditada | Ambiente | Status HTTP | Comportamento Observado |
+| :--- | :---: | :---: | :--- |
+| `/saude` | Produção | **200 OK** | 17 módulos carregados, 33 ferramentas de IA, revisão ativa |
+| `/api/gestao-portal/atendimento/whatsapp/conversas` | Produção | **401 Unauthorized** | Bloqueado sem credencial; dados de clientes protegidos |
+| `/api/cliente/declaracao-quitacao-anual` | Produção | **401 Unauthorized** | Bloqueado sem autenticação; CPF do cliente protegido |
+| `/api/cliente/ordens-servico` | Produção | **401 Unauthorized** | Bloqueado sem autenticação; dados de OS protegidos |
+| `/api/crm/visitas-roteiro/imoveis-catalogo` | Produção | **401 Unauthorized** | Bloqueado sem login de corretor; dados privados protegidos |
+| `/plataforma/roteiro-visitas` | Produção/Local | **200 OK** | Carregamento completo, botões Maps/Waze/Apple/WhatsApp Construtora |
+| `/plataforma/whatsapp-fila?empresa=construtora` | Produção/Local | **200 OK** | Marca oficial CREA-MT, botões Assumir/Devolver, fila ativa |
+| `/plataforma/consulta-cpf` | Produção/Local | **200 OK** | Tela de pesquisa ativa, pesquisas fictícias ocultas |
+
+### 9.2 Teste Interativo de Atendimento da Construtora
+1. **Transição Homem-Máquina:** O atendente humano acionou o botão *"Assumir"*, transitando imediatamente o card de Rodrigo Ribeiro Gonçalves para *"✓ Assumido por você"*, persistindo no navegador e desativando a intervenção do robô Casito.
+2. **Envio via WAHA e Contingência:** O chat do operador exibe badge *"WAHA Oficial Ativo"*, confirmação de entrega (*"✓✓ Enviado via WAHA"*) e motor de contingência para envio direto via link oficial do WhatsApp caso ocorra oscilação de rede.
+
 **Responsável Técnico pela Entrega:** Equipe de Engenharia de Software e IA  
 **Data da Homologação:** 20/11/2026
