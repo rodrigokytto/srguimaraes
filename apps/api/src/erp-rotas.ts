@@ -514,7 +514,7 @@ export async function registrarErpProtegido(
     r.addHook("onRequest", async (req, reply) => {
       const caminho = req.url.split("?")[0] ?? "";
       const rotaPublicaResolveWhats =
-        /^\/api\/erp\/resolve\/(whatsapp\/(status|enviar-confirmacao|enviar-confirmacao-multiplos|enviar-lembrete-matinal)|conciliacao\/validar-comprovante-ia)$/.test(
+        /^\/api\/erp\/resolve\/whatsapp\/(status|enviar-confirmacao|enviar-confirmacao-multiplos|enviar-lembrete-matinal)$/.test(
           caminho,
         );
       if (!rotaPublicaResolveWhats) {
@@ -8145,8 +8145,22 @@ export async function registrarErp(app: FastifyInstance) {
   // =========================================================================
   // VALIDAÇÃO INTELIGENTE DE COMPROVANTE POR IA & CONCILIAÇÃO AUTOMÁTICA
   // =========================================================================
-  app.post("/api/erp/resolve/conciliacao/validar-comprovante-ia", async (req, _reply) => {
+  app.post("/api/erp/resolve/conciliacao/validar-comprovante-ia", async (req, reply) => {
     const body = (req.body as any) || {};
+    const temComprovante = Boolean(
+      body.comprovante ||
+        body.arquivo ||
+        body.imagemBase64 ||
+        body.conteudoBase64 ||
+        body.autenticacaoInformada ||
+        (body.valorInformado && body.osId),
+    );
+    if (!temComprovante || (body.valorTotal === undefined && !body.valorInformado)) {
+      return reply.code(400).send({
+        ok: false,
+        erro: "Comprovante não fornecido para validação. Envie o arquivo ou autenticação bancária.",
+      });
+    }
     const osId = String(body.osId || "").trim();
     const numeroOs = String(body.numeroOs || "OS-2026-000").trim();
     const protocolo = String(body.protocolo || "RES-2026-000").trim();

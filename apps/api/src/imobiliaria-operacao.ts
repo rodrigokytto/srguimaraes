@@ -1171,19 +1171,9 @@ export async function registrarOperacaoImobiliaria(
   app.get(
     "/api/crm/visitas-roteiro/imoveis-catalogo",
     rota(async (req) => {
-      let tenantId: string = DEMO_TENANT;
-      let empresaId: string = DEMO_EMPRESA_CASA_NOVA;
-      try {
-        const e = await escopo(req);
-        tenantId = e.tenantId;
-        empresaId = e.empresaId;
-      } catch {
-        const site = await deps.site("casanova");
-        if (site) {
-          tenantId = site.tenantId;
-          empresaId = site.empresaId;
-        }
-      }
+      const e = await escopo(req);
+      const tenantId = e.tenantId;
+      const empresaId = e.empresaId;
       const todos = req.query.status === "todos";
       let imoveis = await deps.imobiliaria.listarImoveis(
         tenantId,

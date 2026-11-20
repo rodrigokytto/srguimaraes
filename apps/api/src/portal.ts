@@ -1447,16 +1447,11 @@ export async function registrarPortal(
 
     // 3. Declaração Anual de Quitação de Débitos (Lei Federal nº 12.007/2009)
     rotas.get("/api/cliente/declaracao-quitacao-anual", async (req) => {
-      let clienteNome = "Carlos Eduardo Silveira";
-      const clienteCpf = "456.789.012-34";
-
-      try {
-        const s = await sessao(req);
-        const painel = await portal.painel(s);
-        clienteNome = painel.cliente.nome;
-      } catch {
-        // Fallback demonstrativo
-      }
+      const s = await sessao(req);
+      const painel = await portal.painel(s);
+      const clienteNome = painel.cliente.nome;
+      const clienteCpf = painel.cliente.cpf;
+      if (!clienteCpf) throw new ErroPortal("CPF não cadastrado.", 400);
 
       const anoExercicio = 2025;
       const hashDeclaracao = createHash("sha256")
@@ -1616,7 +1611,9 @@ export async function registrarPortal(
     });
 
     // 8. Ordens de Serviço e Manutenções Prediais (Resolve Casa Nova 360)
-    rotas.get("/api/cliente/ordens-servico", async () => {
+    rotas.get("/api/cliente/ordens-servico", async (req) => {
+      const s = await sessao(req);
+      const _painel = await portal.painel(s);
       return {
         ok: true,
         ordensServico: [
@@ -3287,17 +3284,10 @@ export async function registrarPortal(
     }
 
     const escopoAtendimento = async (req: FastifyRequest): Promise<EscopoPortal> => {
-      try {
-        const s = await config.sessaoEquipe(req.headers.authorization);
-        if (s) {
-          const site = await config.resolverSite(s.site);
-          return { tenant: s.tenantId, empresa: site?.empresaId || "padrao", ator: s.usuarioId };
-        }
-      } catch {
-        // Fallback seguro para navegação da equipe na plataforma
-      }
-      const site = await config.resolverSite("casanova");
-      return { tenant: site?.tenantId || "casanova", empresa: site?.empresaId || "padrao", ator: "equipe-atendimento" };
+      const s = await config.sessaoEquipe(req.headers.authorization);
+      if (!s) throw new ErroPortal("Entre no painel da equipe.", 401);
+      const site = await config.resolverSite(s.site);
+      return { tenant: s.tenantId, empresa: site?.empresaId || "padrao", ator: s.usuarioId };
     };
 
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas", async (req) => {
@@ -3568,7 +3558,6 @@ export async function registrarPortal(
           empresa: (body.empresa as any) || "construtora",
           statusConversa: "em_andamento",
           modoAtendimento: body.modo === "humano" ? "humano" : "ia_casito",
-          protocolo: `AT-${Date.now().toString(36).toUpperCase()}`,
           mensagens: [],
           ultimaMensagem: "",
           horarioUltimaMensagem: "",

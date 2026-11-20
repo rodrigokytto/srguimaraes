@@ -97,6 +97,7 @@ jobs:
             --platform=managed \
             --memory=2Gi \
             --cpu=2 \
+            --update-env-vars="RELEASE_SHA=${{ github.sha }}" \
             --quiet
           gcloud run services update-traffic casanova-teste \
             --to-latest \
