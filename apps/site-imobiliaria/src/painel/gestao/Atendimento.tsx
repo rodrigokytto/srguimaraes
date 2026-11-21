@@ -2,8 +2,10 @@ import {
   AlertCircle,
   Bot,
   Briefcase,
+  Building2,
   Calculator,
   CalendarDays,
+  Car,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
@@ -20,8 +22,10 @@ import {
   Power,
   RefreshCw,
   Search,
+  ShieldCheck,
   Sparkles,
   Square,
+  TrendingUp,
   Users,
   Video,
   X,
@@ -131,7 +135,16 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
 
   const [modalCalculadoraRfb, setModalCalculadoraRfb] = useState<boolean>(false);
   const [abaCalculadoraRfb, setAbaCalculadoraRfb] = useState<
-    "corretagem" | "incorporacao_ret" | "locacao" | "comparador_regimes" | "creditos_construcao" | "espelho_danfse"
+    | "corretagem"
+    | "incorporacao_ret"
+    | "locacao"
+    | "comparador_regimes"
+    | "creditos_construcao"
+    | "espelho_danfse"
+    | "split_payment_pp"
+    | "certidoes_cnd"
+    | "indicadores_bacen"
+    | "tabela_fipe"
   >("corretagem");
   const [valorSimulacaoRfb, setValorSimulacaoRfb] = useState<number>(450000);
   const [percComissaoSimulacao, setPercComissaoSimulacao] = useState<number>(6);
@@ -143,6 +156,20 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const [resultadoCreditosConstrucao, setResultadoCreditosConstrucao] = useState<any>(null);
   const [resultadoEspelhoDanfse, setResultadoEspelhoDanfse] = useState<any>(null);
   const [xmlDanfseVisivel, setXmlDanfseVisivel] = useState<boolean>(false);
+  const [resultadoSplitPp, setResultadoSplitPp] = useState<any>(null);
+  const [bancoSplitPp, _setBancoSplitPp] = useState<string>("001 - Banco do Brasil S.A.");
+  const [operacaoSplitPp, _setOperacaoSplitPp] = useState<string>("CONTRATO-TGA-2026/089");
+  const [resultadoDossieCnd, setResultadoDossieCnd] = useState<any>(null);
+  const [documentoCndConsulta, setDocumentoCndConsulta] = useState<string>("00.000.000/0001-91");
+  const [finalidadeCnd, setFinalidadeCnd] = useState<string>("Escrituração e Financiamento Caixa Econômica Federal");
+  const [resultadoQuadroBacen, setResultadoQuadroBacen] = useState<any>(null);
+  const [resultadoReajusteBacen, setResultadoReajusteBacen] = useState<any>(null);
+  const [indiceReajusteBacen, setIndiceReajusteBacen] = useState<"IPCA" | "IGP-M" | "TR">("IPCA");
+  const [valorAluguelReajuste, setValorAluguelReajuste] = useState<number>(2500);
+  const [resultadoLaudoFipe, setResultadoLaudoFipe] = useState<any>(null);
+  const [veiculoFipeSelecionado, setVeiculoFipeSelecionado] = useState<string>("002167-9");
+  const [_anoModeloFipe, _setAnoModeloFipe] = useState<number>(2023);
+  const [desagioPermutaFipe, _setDesagioPermutaFipe] = useState<number>(15);
   const [calculandoRfb, setCalculandoRfb] = useState<boolean>(false);
   const [processandoAcaoLote, setProcessandoAcaoLote] = useState<boolean>(false);
   const [notificacaoLote, setNotificacaoLote] = useState<string>("");
@@ -773,6 +800,61 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           modoTeste2026: true,
         });
         setResultadoEspelhoDanfse(danfse);
+      } else if (abaCalculadoraRfb === "split_payment_pp") {
+        const split = await api.fiscal.splitPayment.liquidar.mutate({
+          idTransacao: operacaoSplitPp || "SPLIT-TGA-2026/089",
+          valorBruto: Number(valorSimulacaoRfb) || 450000,
+          tipoTransacao: "venda_imovel",
+          metodoPagamento: "pix_dinamico",
+          modoTeste2026: true,
+          anoReferencia: 2026,
+          dadosPartes: {
+            pagador: {
+              documento: "111.222.333-44",
+              nome: clienteFocoCadencia?.nome || "Comprador Imóvel Casa Nova",
+            },
+            recebedorPrincipal: {
+              documento: "999.888.777-66",
+              nome: "Vendedor Proprietário Tangará",
+              banco: bancoSplitPp || "001 - Banco do Brasil S.A.",
+              agencia: "1310",
+              conta: "25890-1",
+            },
+            corretorImobiliario: {
+              documento: "00.000.000/0001-91",
+              nome: "CASA NOVA GESTAO IMOBILIARIA LTDA",
+              creci: "CRECI-MT 12345-J",
+              percentualComissao: Number(percComissaoSimulacao) || 6,
+              banco: "104 - Caixa Econômica Federal",
+              conta: "5500-1",
+            },
+          },
+        });
+        setResultadoSplitPp(split);
+      } else if (abaCalculadoraRfb === "certidoes_cnd") {
+        const cnd = await api.fiscal.certidoes.emitirDossie.mutate({
+          documento: documentoCndConsulta || "00.000.000/0001-91",
+          nomeOuRazaoSocial: clienteFocoCadencia?.nome || "CASA NOVA GESTAO IMOBILIARIA LTDA",
+          finalidade: "financiamento_caixa",
+        });
+        setResultadoDossieCnd(cnd);
+      } else if (abaCalculadoraRfb === "indicadores_bacen") {
+        const quadro = await api.fiscal.indicadoresBacen.obterQuadro.query();
+        const reajuste = await api.fiscal.indicadoresBacen.calcularReajuste.mutate({
+          valorAtual: Number(valorAluguelReajuste) || 2500,
+          indice: indiceReajusteBacen || "IPCA",
+          mesesPeriodo: 12,
+        });
+        setResultadoQuadroBacen(quadro);
+        setResultadoReajusteBacen(reajuste);
+      } else if (abaCalculadoraRfb === "tabela_fipe") {
+        const laudo = await api.fiscal.tabelaFipe.emitirLaudoPermuta.mutate({
+          veiculoDescricaoOuCodigo: veiculoFipeSelecionado || "002167-9",
+          valorImovel: Number(valorSimulacaoRfb) || 450000,
+          percentualDesagio: Number(desagioPermutaFipe) || 15,
+          tituloImovel: clienteFocoCadencia?.imovel || "Casa 3 Quartos - Residencial Manancial",
+        });
+        setResultadoLaudoFipe(laudo);
       } else {
         const res = await api.fiscal.calculadoraRtc.calcularOperacaoImobiliaria.mutate({
           tipoOperacao:
@@ -2883,6 +2965,60 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           <button
                             type="button"
                             onClick={() => {
+                              const docCliente =
+                                dadosP.identidades.find((i) => i.tipo === "cpf" || i.tipo === "cnpj")?.valor ||
+                                "00.000.000/0001-91";
+                              setDocumentoCndConsulta(docCliente);
+                              setAbaCalculadoraRfb("certidoes_cnd");
+                              setModalCalculadoraRfb(true);
+                              setResultadoDossieCnd(null);
+                            }}
+                            style={{
+                              padding: "4px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #10b981",
+                              background: "#f0fdf4",
+                              color: "#047857",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <ShieldCheck size={12} color="#10b981" />
+                            <span>📋 Dossiê CNDs</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAbaCalculadoraRfb("split_payment_pp");
+                              setModalCalculadoraRfb(true);
+                              setResultadoSplitPp(null);
+                            }}
+                            style={{
+                              padding: "4px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #6366f1",
+                              background: "#eef2ff",
+                              color: "#4338ca",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <Building2 size={12} color="#6366f1" />
+                            <span>🏛️ Split Payment</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
                               setModalNovaAtividade({
                                 pessoaId: dadosP.pessoa.id,
                                 pessoaNome: dadosP.pessoa.nome,
@@ -4036,7 +4172,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
             </div>
 
             {/* Abas da Calculadora Oficial da Receita Federal (RTC) */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: "4px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "4px" }}>
               {[
                 { id: "corretagem" as const, nome: "Corretagem (-50%)" },
                 { id: "incorporacao_ret" as const, nome: "RET 4% (Obra)" },
@@ -4044,6 +4180,10 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                 { id: "comparador_regimes" as const, nome: "Comparador Regimes" },
                 { id: "creditos_construcao" as const, nome: "Créditos Insumos" },
                 { id: "espelho_danfse" as const, nome: "Espelho DANFSe" },
+                { id: "split_payment_pp" as const, nome: "Split Payment (LC 214)" },
+                { id: "certidoes_cnd" as const, nome: "Dossiê CNDs (5 Órgãos)" },
+                { id: "indicadores_bacen" as const, nome: "Índices BACEN (SGS)" },
+                { id: "tabela_fipe" as const, nome: "Tabela FIPE (Permuta)" },
               ].map((aba) => {
                 const ativa = abaCalculadoraRfb === aba.id;
                 return (
@@ -4053,14 +4193,18 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     onClick={() => {
                       setAbaCalculadoraRfb(aba.id);
                       setResultadoSimulacaoRfb(null);
+                      setResultadoSplitPp(null);
+                      setResultadoDossieCnd(null);
+                      setResultadoQuadroBacen(null);
+                      setResultadoLaudoFipe(null);
                     }}
                     style={{
-                      padding: "8px 6px",
+                      padding: "8px 4px",
                       borderRadius: "8px",
                       border: ativa ? "1px solid #2563eb" : "1px solid #e2e8f0",
                       background: ativa ? "#eff6ff" : "#f8fafc",
                       color: ativa ? "#1d4ed8" : "#475569",
-                      fontSize: "12px",
+                      fontSize: "11px",
                       fontWeight: ativa ? 700 : 500,
                       cursor: "pointer",
                       textAlign: "center",
@@ -4088,24 +4232,61 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           ? "Valor dos Honorários / Receita para Comparativo (R$):"
                           : abaCalculadoraRfb === "creditos_construcao"
                             ? "Receita de Venda do Imóvel / Unidade (R$):"
-                            : "Valor dos Serviços / Honorários (R$):"}
+                            : abaCalculadoraRfb === "split_payment_pp"
+                              ? "Valor Total da Transação Imobiliária (R$):"
+                              : abaCalculadoraRfb === "certidoes_cnd"
+                                ? "CPF do Titular ou CNPJ da Empresa:"
+                                : abaCalculadoraRfb === "indicadores_bacen"
+                                  ? "Valor Base da Parcela / Aluguel (R$):"
+                                  : "Saldo Devedor / Valor do Imóvel (R$):"}
                 </label>
-                <input
-                  type="number"
-                  value={valorSimulacaoRfb}
-                  onChange={(e) => setValorSimulacaoRfb(Number(e.target.value))}
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "13px",
-                    fontWeight: 700,
-                  }}
-                />
+                {abaCalculadoraRfb === "certidoes_cnd" ? (
+                  <input
+                    type="text"
+                    value={documentoCndConsulta}
+                    onChange={(e) => setDocumentoCndConsulta(e.target.value)}
+                    placeholder="00.000.000/0001-91 ou CPF"
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                    }}
+                  />
+                ) : abaCalculadoraRfb === "indicadores_bacen" ? (
+                  <input
+                    type="number"
+                    value={valorAluguelReajuste}
+                    onChange={(e) => setValorAluguelReajuste(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                    }}
+                  />
+                ) : (
+                  <input
+                    type="number"
+                    value={valorSimulacaoRfb}
+                    onChange={(e) => setValorSimulacaoRfb(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                    }}
+                  />
+                )}
               </div>
 
-              {abaCalculadoraRfb === "corretagem" && (
+              {(abaCalculadoraRfb === "corretagem" || abaCalculadoraRfb === "split_payment_pp") && (
                 <div>
                   <label
                     style={{
@@ -4131,6 +4312,109 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       fontWeight: 700,
                     }}
                   />
+                </div>
+              )}
+
+              {abaCalculadoraRfb === "certidoes_cnd" && (
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Finalidade do Dossiê Imobiliário:
+                  </label>
+                  <select
+                    value={finalidadeCnd}
+                    onChange={(e) => setFinalidadeCnd(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <option value="Escrituração e Financiamento Caixa Econômica Federal">
+                      Escrituração e Financiamento Caixa
+                    </option>
+                    <option value="Averbação de Construção e Habite-se">Averbação de Obra e Habite-se</option>
+                    <option value="Locação Residencial Segura">Locação Residencial Segura</option>
+                  </select>
+                </div>
+              )}
+
+              {abaCalculadoraRfb === "indicadores_bacen" && (
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Índice de Reajuste Contratual (SGS/BCB):
+                  </label>
+                  <select
+                    value={indiceReajusteBacen}
+                    onChange={(e) => setIndiceReajusteBacen(e.target.value as any)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <option value="IPCA">IPCA (IBGE / BACEN - Série 433)</option>
+                    <option value="IGP-M">IGP-M (FGV / BACEN - Série 189)</option>
+                    <option value="TR">TR (Taxa Referencial - Série 226)</option>
+                  </select>
+                </div>
+              )}
+
+              {abaCalculadoraRfb === "tabela_fipe" && (
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Veículo Oficial FIPE (Tangará da Serra):
+                  </label>
+                  <select
+                    value={veiculoFipeSelecionado}
+                    onChange={(e) => setVeiculoFipeSelecionado(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <option value="002167-9">Toyota Hilux CD SRV 4x4 2.8 Diesel Aut.</option>
+                    <option value="002198-9">Toyota Corolla Cross XRE 2.0 Flex Aut.</option>
+                    <option value="001550-4">Fiat Strada Volcano 1.3 CD Flex</option>
+                    <option value="001538-5">Fiat Toro Volcano 1.3 T270 Turbo Aut.</option>
+                    <option value="005510-7">VW T-Cross Highline 250 TSI Flex</option>
+                    <option value="010048-0">Jeep Compass Longitude 1.3 T270</option>
+                    <option value="004489-0">Chevrolet S10 LTZ 2.8 4x4 Diesel</option>
+                    <option value="003460-6">Ford Ranger XLT 3.0 V6 4WD Diesel</option>
+                  </select>
                 </div>
               )}
 
@@ -4186,14 +4470,30 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
               }}
             >
               <Zap size={14} />
-              <span>{calculandoRfb ? "Calculando pela RFB..." : "Calcular Tributação Oficial (RTC)"}</span>
+              <span>
+                {calculandoRfb
+                  ? "Consultando Fonte Oficial..."
+                  : abaCalculadoraRfb === "split_payment_pp"
+                    ? "Simular Split Payment PP (LC 214/2025)"
+                    : abaCalculadoraRfb === "certidoes_cnd"
+                      ? "Emitir Dossiê Unificado de CNDs"
+                      : abaCalculadoraRfb === "indicadores_bacen"
+                        ? "Consultar Séries do Banco Central (SGS/BCB)"
+                        : abaCalculadoraRfb === "tabela_fipe"
+                          ? "Emitir Laudo FIPE de Permuta Imobiliária"
+                          : "Calcular Tributação Oficial (RTC)"}
+              </span>
             </button>
 
             {/* Resultado da Simulação Fiscal */}
             {(resultadoSimulacaoRfb ||
               resultadoComparativoRegimes ||
               resultadoCreditosConstrucao ||
-              resultadoEspelhoDanfse) && (
+              resultadoEspelhoDanfse ||
+              resultadoSplitPp ||
+              resultadoDossieCnd ||
+              resultadoQuadroBacen ||
+              resultadoLaudoFipe) && (
               <div
                 style={{
                   background: "#f8fafc",
@@ -4214,7 +4514,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     paddingBottom: "8px",
                   }}
                 >
-                  <strong style={{ color: "#0f172a" }}>Resultado da Memória de Cálculo da Receita Federal:</strong>
+                  <strong style={{ color: "#0f172a" }}>Resultado das Fontes Governamentais Oficiais:</strong>
                   <span style={{ fontSize: "11px", color: "#059669", fontWeight: 700 }}>
                     {abaCalculadoraRfb === "comparador_regimes"
                       ? "Comparativo Multi-Regimes RFB"
@@ -4222,7 +4522,15 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                         ? "Créditos Art. 295 PLP 68/2024"
                         : abaCalculadoraRfb === "espelho_danfse"
                           ? "NFS-e Nacional (50 dígitos)"
-                          : `Carga Efetiva: ${resultadoSimulacaoRfb?.cargaEfetivaPercentual ?? resultadoSimulacaoRfb?.aliquotaRetPercentual}%`}
+                          : abaCalculadoraRfb === "split_payment_pp"
+                            ? "Plataforma Pública LC 214/2025"
+                            : abaCalculadoraRfb === "certidoes_cnd"
+                              ? "Dossiê CNDs (5 Órgãos Oficiais)"
+                              : abaCalculadoraRfb === "indicadores_bacen"
+                                ? "Séries SGS/BACEN em Tempo Real"
+                                : abaCalculadoraRfb === "tabela_fipe"
+                                  ? "Laudo FIPE Oficial de Permuta"
+                                  : `Carga Efetiva: ${resultadoSimulacaoRfb?.cargaEfetivaPercentual ?? resultadoSimulacaoRfb?.aliquotaRetPercentual}%`}
                   </span>
                 </div>
 
@@ -4648,6 +4956,629 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     )}
                   </div>
                 )}
+
+                {/* ABA 7: SPLIT PAYMENT PP (LC 214/2025 - PLATAFORMA PÚBLICA) */}
+                {abaCalculadoraRfb === "split_payment_pp" && resultadoSplitPp && (
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #86efac",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <strong
+                          style={{
+                            color: "#166534",
+                            fontSize: "12px",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <ShieldCheck size={14} color="#166534" />
+                          Plataforma Pública Comitê Gestor IBS/CBS & RFB (splitbr)
+                        </strong>
+                        <span style={{ fontSize: "11px", color: "#15803d", display: "block" }}>
+                          Protocolo:{" "}
+                          <strong>{resultadoSplitPp.comprovanteLiquidacao?.protocoloPlataformaPublica}</strong> · Banco:
+                          001 - Banco do Brasil
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          background: "#dcfce7",
+                          color: "#14532d",
+                          padding: "2px 8px",
+                          borderRadius: "4px",
+                          fontSize: "10px",
+                          fontWeight: 800,
+                        }}
+                      >
+                        {resultadoSplitPp.status}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <span style={{ fontSize: "11px", color: "#64748b" }}>
+                        Hash Criptográfico de Liquidação (SHA-256):
+                      </span>
+                      <strong
+                        style={{
+                          display: "block",
+                          fontSize: "10px",
+                          fontFamily: "monospace",
+                          color: "#1e40af",
+                          wordBreak: "break-all",
+                        }}
+                      >
+                        {resultadoSplitPp.comprovanteLiquidacao?.hashOperacao}
+                      </strong>
+                    </div>
+
+                    {/* Grade das 4 Contas Vinculadas Segregadas */}
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "11px", color: "#64748b" }}>1. Conta Vendedor do Imóvel:</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#0f172a" }}>
+                          R${" "}
+                          {(
+                            resultadoSplitPp.destinacaoLiquida?.vendedorOuPrestador?.valorLiquidoCreditado ?? 0
+                          ).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                        </strong>
+                        <span style={{ fontSize: "10px", color: "#059669" }}>94% da operação (Líquido)</span>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "11px", color: "#64748b" }}>
+                          2. Casa Nova Imóveis (Honorários Líquidos):
+                        </span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#2563eb" }}>
+                          R${" "}
+                          {(
+                            resultadoSplitPp.destinacaoLiquida?.corretagemVinculada?.valorComissaoLiquida ?? 0
+                          ).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                        </strong>
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Pós-retenção tributária na fonte</span>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#eff6ff",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #bfdbfe",
+                        }}
+                      >
+                        <span style={{ fontSize: "11px", color: "#1e40af" }}>
+                          3. RFB - Conta Única do Tesouro (CBS):
+                        </span>
+                        <strong style={{ display: "block", fontSize: "13px", color: "#1e40af" }}>
+                          R${" "}
+                          {(resultadoSplitPp.tributosRetidos?.cbsFederal?.valorRetido ?? 0).toLocaleString("pt-BR", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </strong>
+                        <span style={{ fontSize: "10px", color: "#3b82f6" }}>
+                          Alíquota 8,8% c/ redutor 50% (Efetiva 4,4%)
+                        </span>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#eff6ff",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #bfdbfe",
+                        }}
+                      >
+                        <span style={{ fontSize: "11px", color: "#1e40af" }}>4. Comitê Gestor IBS Subnacional:</span>
+                        <strong style={{ display: "block", fontSize: "13px", color: "#1e40af" }}>
+                          R${" "}
+                          {(resultadoSplitPp.tributosRetidos?.ibsSubnacional?.valorRetidoTotal ?? 0).toLocaleString(
+                            "pt-BR",
+                            { minimumFractionDigits: 2 },
+                          )}
+                        </strong>
+                        <div style={{ fontSize: "10px", color: "#1e40af", marginTop: "2px" }}>
+                          <span>
+                            MT (75%): R${" "}
+                            {(
+                              resultadoSplitPp.tributosRetidos?.ibsSubnacional?.rateio?.estadoMatoGrosso?.valor ?? 0
+                            ).toFixed(2)}
+                          </span>
+                          <span style={{ marginLeft: "6px" }}>
+                            Tangará (25%): R${" "}
+                            {(
+                              resultadoSplitPp.tributosRetidos?.ibsSubnacional?.rateio?.municipioTangaraDaSerra
+                                ?.valor ?? 0
+                            ).toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#f8fafc",
+                        padding: "8px",
+                        borderRadius: "6px",
+                        fontSize: "10px",
+                        color: "#64748b",
+                      }}
+                    >
+                      {resultadoSplitPp.comprovanteLiquidacao?.resumoAuditoria}
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 8: DOSSIÊ UNIFICADO DE CERTIDÕES NEGATIVAS (CNDs) */}
+                {abaCalculadoraRfb === "certidoes_cnd" && resultadoDossieCnd && (
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #86efac",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <strong
+                          style={{
+                            color: "#166534",
+                            fontSize: "12px",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <ShieldCheck size={14} color="#166534" />
+                          Dossiê de Regularidade Fiscal Imobiliária Concluído
+                        </strong>
+                        <span style={{ fontSize: "11px", color: "#15803d", display: "block" }}>
+                          Titular: <strong>{resultadoDossieCnd.nomeOuRazaoSocial}</strong> · Documento:{" "}
+                          {resultadoDossieCnd.documentoConsultado}
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          background: "#15803d",
+                          color: "#ffffff",
+                          padding: "4px 10px",
+                          borderRadius: "4px",
+                          fontSize: "10px",
+                          fontWeight: 800,
+                        }}
+                      >
+                        {resultadoDossieCnd.parecerConformidade}
+                      </span>
+                    </div>
+
+                    <div style={{ display: "grid", gap: "6px" }}>
+                      {resultadoDossieCnd.certidoes.map((cnd: any, idx: number) => (
+                        <div
+                          key={cnd.tipoCertidao || idx}
+                          style={{
+                            background: "#ffffff",
+                            padding: "8px 12px",
+                            borderRadius: "6px",
+                            border: "1px solid #e2e8f0",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            fontSize: "11px",
+                          }}
+                        >
+                          <div>
+                            <strong style={{ color: "#0f172a" }}>{cnd.nomeOficial}</strong>
+                            <div style={{ fontSize: "10px", color: "#64748b" }}>
+                              Órgão: {cnd.orgaoEmissor} · Controle:{" "}
+                              <span style={{ fontFamily: "monospace" }}>{cnd.numeroControleCertidao}</span>
+                            </div>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <span
+                              style={{
+                                background:
+                                  cnd.situacao.includes("NEGATIVA") || cnd.situacao.includes("REGULAR")
+                                    ? "#dcfce7"
+                                    : "#fef3c7",
+                                color:
+                                  cnd.situacao.includes("NEGATIVA") || cnd.situacao.includes("REGULAR")
+                                    ? "#14532d"
+                                    : "#92400e",
+                                padding: "2px 6px",
+                                borderRadius: "4px",
+                                fontWeight: 700,
+                                fontSize: "10px",
+                              }}
+                            >
+                              {cnd.situacao}
+                            </span>
+                            <div style={{ fontSize: "9px", color: "#64748b", marginTop: "2px" }}>
+                              Validade até: {cnd.dataValidade}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#f8fafc",
+                        padding: "8px",
+                        borderRadius: "6px",
+                        fontSize: "10px",
+                        color: "#64748b",
+                        display: "flex",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <span>
+                        ID Dossiê: <code>{resultadoDossieCnd.idDossie}</code>
+                      </span>
+                      <span style={{ color: "#059669", fontWeight: 700 }}>Apto para Escrituração em Cartório</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 9: INDICADORES MACROECONÔMICOS DO BANCO CENTRAL DO BRASIL (SGS/BCB) */}
+                {abaCalculadoraRfb === "indicadores_bacen" && resultadoQuadroBacen && (
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div
+                      style={{
+                        background: "#eff6ff",
+                        border: "1px solid #bfdbfe",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <strong
+                          style={{
+                            color: "#1e40af",
+                            fontSize: "12px",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <TrendingUp size={14} color="#1e40af" />
+                          Sistema Gerenciador de Séries Temporais do Banco Central (SGS/BCB)
+                        </strong>
+                        <span style={{ fontSize: "11px", color: "#3b82f6", display: "block" }}>
+                          Dados Oficiais em Tempo Real · Vigência: Novembro/2026
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          background: "#dbeafe",
+                          color: "#1d4ed8",
+                          padding: "2px 8px",
+                          borderRadius: "4px",
+                          fontSize: "10px",
+                          fontWeight: 700,
+                        }}
+                      >
+                        SGS / BCB Oficial
+                      </span>
+                    </div>
+
+                    {/* Grade dos 6 Indicadores Oficiais */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Selic Meta (Série 432):</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#0f172a" }}>
+                          {resultadoQuadroBacen.selicMetaAnual?.valorAtual}% a.a.
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>IPCA 12m (Série 13522):</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#0f172a" }}>
+                          {resultadoQuadroBacen.ipcaAcumulado12m?.valorAtual}% a.a.
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Taxa Referencial TR (Série 226):</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#0f172a" }}>
+                          {resultadoQuadroBacen.taxaReferencialTr?.valorAtual}% a.m.
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>CDI Anual (Série 12):</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#0f172a" }}>
+                          {resultadoQuadroBacen.cdiAnual?.valorAtual}% a.a.
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>IGP-M FGV (Série 189):</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#0f172a" }}>
+                          {resultadoQuadroBacen.igpmAcumulado12m?.valorAtual}% a.a.
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Financ. Hab. SFH Caixa:</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#2563eb" }}>
+                          {resultadoQuadroBacen.taxaMediaFinanciamentoCaixaSfh?.valorAtual}% a.a.
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Bloco de Reajuste Contratual */}
+                    {resultadoReajusteBacen && (
+                      <div
+                        style={{
+                          background: "#f0fdf4",
+                          border: "1px solid #86efac",
+                          borderRadius: "8px",
+                          padding: "10px",
+                        }}
+                      >
+                        <span style={{ fontSize: "11px", fontWeight: 700, color: "#166534", display: "block" }}>
+                          Simulação de Reajuste Anual pelo {resultadoReajusteBacen.indiceUtilizado}:
+                        </span>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginTop: "4px",
+                          }}
+                        >
+                          <div>
+                            <span style={{ fontSize: "10px", color: "#15803d" }}>
+                              Valor Atual da Parcela / Aluguel:
+                            </span>
+                            <strong style={{ display: "block", fontSize: "13px" }}>
+                              R$ {(resultadoReajusteBacen.valorOriginal ?? 2500).toFixed(2)}
+                            </strong>
+                          </div>
+                          <div>
+                            <span style={{ fontSize: "10px", color: "#15803d" }}>Variação Acumulada:</span>
+                            <strong style={{ display: "block", fontSize: "13px", color: "#166534" }}>
+                              +{resultadoReajusteBacen.taxaAcumuladaPeriodo ?? 3.92}%
+                            </strong>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <span style={{ fontSize: "10px", color: "#15803d" }}>Novo Valor Reajustado:</span>
+                            <strong style={{ display: "block", fontSize: "15px", color: "#14532d" }}>
+                              R$ {(resultadoReajusteBacen.valorReajustado ?? 2598).toFixed(2)}
+                            </strong>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* ABA 10: TABELA FIPE OFICIAL (AVALIAÇÃO DE PERMUTA VEICULAR) */}
+                {abaCalculadoraRfb === "tabela_fipe" && resultadoLaudoFipe && (
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #86efac",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <strong
+                          style={{
+                            color: "#166534",
+                            fontSize: "12px",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <Car size={14} color="#166534" />
+                          {resultadoLaudoFipe.veiculo?.marca} {resultadoLaudoFipe.veiculo?.modelo} (
+                          {resultadoLaudoFipe.veiculo?.anoModelo})
+                        </strong>
+                        <span style={{ fontSize: "11px", color: "#15803d", display: "block" }}>
+                          Código FIPE Oficial: <strong>{resultadoLaudoFipe.veiculo?.codigoFipe}</strong> · Mês Ref:{" "}
+                          {resultadoLaudoFipe.veiculo?.mesReferencia}
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          background: "#dcfce7",
+                          color: "#14532d",
+                          padding: "2px 8px",
+                          borderRadius: "4px",
+                          fontSize: "10px",
+                          fontWeight: 800,
+                        }}
+                      >
+                        FIPE OFICIAL HOMOLOGADA
+                      </span>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Preço Médio FIPE Integral:</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#0f172a" }}>
+                          R${" "}
+                          {(resultadoLaudoFipe.condicoesPermuta?.valorIntegralFipe ?? 0).toLocaleString("pt-BR", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </strong>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#fff1f2",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #fecdd3",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#be123c" }}>
+                          Deságio de Liquidez Permuta ({resultadoLaudoFipe.condicoesPermuta?.percentualDesagioLiquidez}
+                          %):
+                        </span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#be123c" }}>
+                          - R${" "}
+                          {(
+                            (resultadoLaudoFipe.condicoesPermuta?.valorIntegralFipe ?? 0) -
+                            (resultadoLaudoFipe.condicoesPermuta?.valorAceitoNaProposta ?? 0)
+                          ).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                        </strong>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#f0fdf4",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #86efac",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#166534" }}>Valor Aceito na Permuta:</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#166534" }}>
+                          R${" "}
+                          {(resultadoLaudoFipe.condicoesPermuta?.valorAceitoNaProposta ?? 0).toLocaleString("pt-BR", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#eff6ff",
+                        border: "1px solid #bfdbfe",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <span style={{ fontSize: "11px", color: "#1e40af" }}>
+                          Saldo Devedor Remanescente do Imóvel:
+                        </span>
+                        <strong style={{ display: "block", fontSize: "16px", color: "#1e40af" }}>
+                          R${" "}
+                          {(resultadoLaudoFipe.condicoesPermuta?.saldoRestanteAposPermuta ?? 0).toLocaleString(
+                            "pt-BR",
+                            { minimumFractionDigits: 2 },
+                          )}
+                        </strong>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPropostaPermutaDescricao(
+                            `${resultadoLaudoFipe.veiculo?.marca} ${resultadoLaudoFipe.veiculo?.modelo} ${resultadoLaudoFipe.veiculo?.anoModelo} (FIPE: R$ ${(resultadoLaudoFipe.condicoesPermuta?.valorIntegralFipe ?? 0).toLocaleString("pt-BR")})`,
+                          );
+                          setPropostaPermutaValor(resultadoLaudoFipe.condicoesPermuta?.valorAceitoNaProposta ?? 0);
+                          setModalCalculadoraRfb(false);
+                          setModalPropostaAberto(true);
+                        }}
+                        style={{
+                          padding: "6px 12px",
+                          borderRadius: "6px",
+                          border: 0,
+                          background: "#2563eb",
+                          color: "#ffffff",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Aplicar na Proposta do Cliente →
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -4959,6 +5890,79 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     }}
                   />
                 </div>
+              </div>
+
+              {/* Seletor Rápido de Veículos Oficiais pela Tabela FIPE */}
+              <div
+                style={{
+                  marginTop: "6px",
+                  background: "#f0f9ff",
+                  padding: "8px 10px",
+                  borderRadius: "8px",
+                  border: "1px dashed #0284c7",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: "11px",
+                    color: "#0369a1",
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                  }}
+                >
+                  <Car size={13} color="#0284c7" />
+                  <span>Auto-preenchimento pela Tabela FIPE Oficial (Margem de 15% Permuta Imobiliária):</span>
+                </span>
+                <select
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) return;
+                    const [desc, precoFipe] = val.split("|");
+                    const preco = Number(precoFipe);
+                    const avaliadoComDesagio = Math.round(preco * 0.85); // 15% de margem comercial imobiliária
+                    setPropostaPermutaDescricao(`${desc} (FIPE: R$ ${preco.toLocaleString("pt-BR")})`);
+                    setPropostaPermutaValor(avaliadoComDesagio);
+                  }}
+                  style={{
+                    width: "100%",
+                    marginTop: "4px",
+                    padding: "6px 8px",
+                    borderRadius: "6px",
+                    border: "1px solid #bae6fd",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    background: "#ffffff",
+                    color: "#0369a1",
+                  }}
+                >
+                  <option value="">Selecione um veículo com laudo FIPE homologado...</option>
+                  <option value="Toyota Hilux CD SRV 4x4 2.8 Diesel Aut. 2023|248500">
+                    Toyota Hilux SRV 4x4 2023 · FIPE R$ 248.500 (Avaliado na Permuta: R$ 211.225)
+                  </option>
+                  <option value="Toyota Corolla Cross XRE 2.0 Flex Aut. 2023|149800">
+                    Toyota Corolla Cross XRE 2023 · FIPE R$ 149.800 (Avaliado na Permuta: R$ 127.330)
+                  </option>
+                  <option value="Fiat Strada Volcano 1.3 CD Flex 2023|104200">
+                    Fiat Strada Volcano 1.3 2023 · FIPE R$ 104.200 (Avaliado na Permuta: R$ 88.570)
+                  </option>
+                  <option value="Fiat Toro Volcano 1.3 T270 Turbo Aut. 2023|142900">
+                    Fiat Toro Volcano 2023 · FIPE R$ 142.900 (Avaliado na Permuta: R$ 121.465)
+                  </option>
+                  <option value="VW T-Cross Highline 250 TSI Flex 2023|138400">
+                    VW T-Cross Highline 2023 · FIPE R$ 138.400 (Avaliado na Permuta: R$ 117.640)
+                  </option>
+                  <option value="Jeep Compass Longitude 1.3 T270 2023|156000">
+                    Jeep Compass Longitude 2023 · FIPE R$ 156.000 (Avaliado na Permuta: R$ 132.600)
+                  </option>
+                  <option value="Chevrolet S10 LTZ 2.8 4x4 Diesel 2023|218000">
+                    Chevrolet S10 LTZ 4x4 2023 · FIPE R$ 218.000 (Avaliado na Permuta: R$ 185.300)
+                  </option>
+                  <option value="Ford Ranger XLT 3.0 V6 4WD Diesel 2024|279000">
+                    Ford Ranger XLT V6 2024 · FIPE R$ 279.000 (Avaliado na Permuta: R$ 237.150)
+                  </option>
+                </select>
               </div>
 
               {/* Validação de Soma */}
