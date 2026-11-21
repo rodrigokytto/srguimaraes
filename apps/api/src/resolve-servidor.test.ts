@@ -160,6 +160,11 @@ describe("Resolve no servidor", () => {
     expect(
       (await app.inject({ url: "/api/resolve/equipe/ordens", headers: { authorization: "Bearer leitor" } })).statusCode,
     ).toBe(403);
+    expect((await app.inject({ url: "/api/resolve/tecnico/ordens" })).statusCode).toBe(401);
+    expect(
+      (await app.inject({ url: "/api/resolve/tecnico/ordens", headers: { authorization: "Bearer leitor" } }))
+        .statusCode,
+    ).toBe(200);
   });
 
   it("credenciamento aprovado vira técnico parceiro; recusa exige motivo", async () => {
@@ -206,7 +211,7 @@ describe("Resolve no servidor", () => {
     expect(ultimo).toBe(429);
   });
 
-  it("semeia automaticamente o catálogo e técnicos oficiais de Tangará da Serra quando vazios", async () => {
+  it("semeia automaticamente o catálogo de Tangará da Serra mas não inventa técnicos fictícios", async () => {
     const { app, equipe } = await montar();
     const cat = await app.inject({ method: "GET", url: "/api/publico/resolve/catalogo?site=casanova" });
     expect(cat.statusCode).toBe(200);
@@ -227,6 +232,6 @@ describe("Resolve no servidor", () => {
 
     const tecRes = await app.inject({ url: "/api/resolve/equipe/tecnicos", headers: equipe });
     expect(tecRes.statusCode).toBe(200);
-    expect(tecRes.json().tecnicos.length).toBeGreaterThanOrEqual(4);
+    expect(tecRes.json().tecnicos).toHaveLength(0);
   });
 });

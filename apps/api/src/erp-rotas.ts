@@ -932,6 +932,23 @@ export async function registrarErp(app: FastifyInstance) {
     return calcularResumo(lancamentosMemoria, hoje, saldoTotal);
   });
 
+  app.get("/api/admin/razao/consolidado", async () => {
+    const hoje = new Date().toISOString().slice(0, 10);
+    const saldoTotal = contasBancariasMemoria.reduce((acc, c) => acc + (c.saldoAtual || 0), 0);
+    const resumo = calcularResumo(lancamentosMemoria, hoje, saldoTotal);
+    return {
+      ok: true,
+      consolidado: {
+        dataConsolidacao: hoje,
+        saldoTotalCentavos: Math.round(saldoTotal * 100),
+        resumo,
+        contas: contasBancariasMemoria,
+        lancamentosPendentes: lancamentosMemoria.filter((l) => l.status === "pendente").length,
+        conciliacaoPendente: linhasExtratoMemoria.filter((l) => !l.conciliado).length,
+      },
+    };
+  });
+
   // -------------------------------------------------------------------------
   // 3. Cadastros Financeiros (Contas Bancárias, Centros de Custo, Categorias)
   // -------------------------------------------------------------------------

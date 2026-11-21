@@ -777,12 +777,8 @@ export const leiloes = criarModuloLeiloes({
  * "compativel:https://vlm.interno/v1:Qwen/Qwen3-VL-8B-Instruct", pesos Apache-2.0) ou na Vertex AI do GCP
  * ("vertex:projeto/região:modelo"). Chama o modelo direto, sem o Cérebro: a receita não entra em rastros.
  */
-const strLeitorReceita =
-  process.env.OTICA_LEITOR_RECEITA ||
-  (process.env.OPENAI_API_BASE
-    ? `compativel:${process.env.OPENAI_API_BASE}:Qwen/Qwen2.5-VL-7B-Instruct`
-    : "compativel:https://api.openai.com/v1:gpt-4o-mini");
-const chaveLeitorReceita = process.env.OTICA_LEITOR_RECEITA_CHAVE || process.env.OPENAI_API_KEY || "chave_local";
+const strLeitorReceita = process.env.OTICA_LEITOR_RECEITA;
+const chaveLeitorReceita = process.env.OTICA_LEITOR_RECEITA_CHAVE;
 const configLeitor = lerConfigLeitorImagem(strLeitorReceita, chaveLeitorReceita);
 const leitorImagem = configLeitor ? criarLeitorImagem(configLeitor) : null;
 const numeroEnv = (nome: string, padrao: number) => {
@@ -1284,12 +1280,8 @@ export const canais = criarModuloCanais({
  * Vertex AI do próprio GCP, conta de serviço) ou "compativel:https://servidor/v1:<modelo>" (modelo aberto nosso).
  * O conteúdo vai direto ao modelo; o Cérebro recebe apenas limites, tokens e custo, sem documento nem resultado.
  */
-const strLeitorDocs =
-  process.env.DOCUMENTOS_LEITOR ||
-  (process.env.OPENAI_API_BASE
-    ? `compativel:${process.env.OPENAI_API_BASE}:Qwen/Qwen2.5-VL-7B-Instruct`
-    : "compativel:https://api.openai.com/v1:gpt-4o-mini");
-const chaveLeitorDocs = process.env.DOCUMENTOS_LEITOR_CHAVE || process.env.OPENAI_API_KEY || "chave_local";
+const strLeitorDocs = process.env.DOCUMENTOS_LEITOR;
+const chaveLeitorDocs = process.env.DOCUMENTOS_LEITOR_CHAVE;
 const configLeitorDocumentos = lerConfigLeitorImagem(strLeitorDocs, chaveLeitorDocs);
 const leitorDocumentos = configLeitorDocumentos ? criarLeitorImagem(configLeitorDocumentos) : null;
 
@@ -1301,14 +1293,8 @@ const leitorExplicito = (texto: string | undefined, chave: string | undefined) =
   const cfg = texto?.includes(":") ? lerConfigLeitorImagem(texto, chave) : null;
   return cfg ? criarLeitorImagem(cfg) : null;
 };
-const strLeitorFotos =
-  process.env.IMOB_LEITOR_FOTOS ||
-  (process.env.OPENAI_API_BASE
-    ? `compativel:${process.env.OPENAI_API_BASE}:Qwen/Qwen2.5-VL-7B-Instruct`
-    : process.env.OPENAI_API_KEY
-      ? "compativel:https://api.openai.com/v1:gpt-4o-mini"
-      : undefined);
-const chaveLeitorFotos = process.env.IMOB_LEITOR_FOTOS_CHAVE || process.env.OPENAI_API_KEY;
+const strLeitorFotos = process.env.IMOB_LEITOR_FOTOS;
+const chaveLeitorFotos = process.env.IMOB_LEITOR_FOTOS_CHAVE;
 const strLeitorDocumentos = process.env.DOCUMENTOS_LEITOR || strLeitorFotos;
 const chaveLeitorDocumentos = process.env.DOCUMENTOS_LEITOR_CHAVE || chaveLeitorFotos;
 export const leitoresImobiliaria = {

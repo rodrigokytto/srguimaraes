@@ -805,42 +805,8 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
           const r = await servicosIaLocal.transcrever(audio, nome);
           return { texto: r.texto, duracaoSegundos: r.duracaoSegundos };
         }
-      : process.env.OPENAI_API_KEY
-        ? async (audio, nome) => {
-            const form = new FormData();
-            form.append("file", audio, nome || "audio.ogg");
-            form.append("model", "whisper-1");
-            form.append("language", "pt");
-            const resp = await fetch("https://api.openai.com/v1/audio/transcriptions", {
-              method: "POST",
-              headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-              body: form,
-            });
-            if (!resp.ok) throw new Error("Falha na transcrição de áudio.");
-            const data = (await resp.json()) as { text: string; duration?: number };
-            return { texto: data.text, duracaoSegundos: data.duration };
-          }
-        : undefined,
-    embeddings: servicosIaLocal.disponiveis.embeddings
-      ? (textos) => servicosIaLocal.embeddings(textos)
-      : process.env.OPENAI_API_KEY
-        ? async (textos: string[]) => {
-            const resp = await fetch("https://api.openai.com/v1/embeddings", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-              },
-              body: JSON.stringify({
-                model: "text-embedding-3-small",
-                input: textos,
-              }),
-            });
-            if (!resp.ok) throw new Error("Falha na chamada de embeddings.");
-            const data = (await resp.json()) as { data: { embedding: number[] }[] };
-            return data.data.map((d) => d.embedding);
-          }
-        : undefined,
+      : undefined,
+    embeddings: servicosIaLocal.disponiveis.embeddings ? (textos) => servicosIaLocal.embeddings(textos) : undefined,
     leitorFotos: leitoresImobiliaria.fotos,
     leitorDocumentos: leitoresImobiliaria.documentos,
   },

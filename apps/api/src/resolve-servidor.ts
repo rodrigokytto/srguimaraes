@@ -367,45 +367,6 @@ export const CATALOGO_PADRAO_TANGARA: Omit<ItemCatalogoResolve, "atualizadoEm" |
   },
 ];
 
-export const TECNICOS_PADRAO_TANGARA: Omit<TecnicoResolve, "criadoEm">[] = [
-  {
-    id: "TEC-001",
-    nome: "Carlos Eduardo Mendes",
-    telefone: "65996112233",
-    categorias: ["eletrica", "climatizacao"],
-    tipo: "proprio",
-    usuarioId: null,
-    ativo: true,
-  },
-  {
-    id: "TEC-002",
-    nome: "Marcos Antônio de Oliveira",
-    telefone: "65999223344",
-    categorias: ["hidraulica", "desentupimento_fossas"],
-    tipo: "proprio",
-    usuarioId: null,
-    ativo: true,
-  },
-  {
-    id: "TEC-003",
-    nome: "João Batista da Silva",
-    telefone: "65998334455",
-    categorias: ["alvenaria", "telhados_calhas", "montagem"],
-    tipo: "parceiro",
-    usuarioId: null,
-    ativo: true,
-  },
-  {
-    id: "TEC-004",
-    nome: "Roberto Santos",
-    telefone: "65997445566",
-    categorias: ["pintura", "alvenaria"],
-    tipo: "parceiro",
-    usuarioId: null,
-    ativo: true,
-  },
-];
-
 export interface CredenciamentoParceiro {
   id: string;
   nome: string;
@@ -570,14 +531,6 @@ export class ServicoResolve {
           atualizadoEm: agora,
           atualizadoPor: "sistema",
         });
-      }
-    });
-  }
-
-  async semearTecnicosPadrao(tenant: string, empresa: string) {
-    await this.d.repositorio.transacao(tenant, async (tx) => {
-      for (const tec of TECNICOS_PADRAO_TANGARA) {
-        await tx.salvar(TIPO.tecnico, `${empresa}:${tec.id}`, empresa, tec);
       }
     });
   }
@@ -768,11 +721,7 @@ export class ServicoResolve {
 
   // ----- técnicos -----
   async tecnicos(tenant: string, empresa: string) {
-    let lista = await this.d.repositorio.transacao(tenant, (tx) => tx.listar<TecnicoResolve>(TIPO.tecnico, empresa));
-    if (lista.length === 0) {
-      await this.semearTecnicosPadrao(tenant, empresa);
-      lista = await this.d.repositorio.transacao(tenant, (tx) => tx.listar<TecnicoResolve>(TIPO.tecnico, empresa));
-    }
+    const lista = await this.d.repositorio.transacao(tenant, (tx) => tx.listar<TecnicoResolve>(TIPO.tecnico, empresa));
     return lista.sort((a, b) => a.nome.localeCompare(b.nome));
   }
   async salvarTecnico(tenant: string, empresa: string, dados: unknown) {
@@ -942,6 +891,20 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
     if (!limitePedido(req.ip))
       return reply.code(429).send({ erro: "Muitos pedidos deste endereço. Tente em 15 minutos." });
     return responder(reply, async () => reply.code(201).send(await servico.pedirCredenciamento(req.body)));
+  });
+
+  // ----- técnico -----
+  app.get("/api/resolve/tecnico/ordens", async (req, reply) => {
+    const s = await deps.sessao(req.headers.authorization);
+    if (!s) return reply.code(401).send({ erro: "Entre na plataforma." });
+    const escopo = await servico.escopo(s.site);
+    const q = req.query as { status?: StatusOrdem };
+    return responder(reply, async () => ({
+      ordens: await servico.ordens(escopo.tenantId, escopo.empresaId, {
+        status: q.status,
+        tecnicoId: s.usuarioId ?? undefined,
+      }),
+    }));
   });
 
   // ----- equipe -----

@@ -29,6 +29,15 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     const dre = JSON.parse(respDre.body);
     expect(dre).toHaveProperty("receitaBruta");
     expect(dre).toHaveProperty("resultadoLiquido");
+
+    const respConsolidado = await app.inject({
+      method: "GET",
+      url: "/api/admin/razao/consolidado",
+    });
+    expect(respConsolidado.statusCode).toBe(200);
+    const consolidado = JSON.parse(respConsolidado.body);
+    expect(consolidado.ok).toBe(true);
+    expect(consolidado.consolidado).toHaveProperty("saldoTotalCentavos");
   });
 
   it("2. Fechamento Diário: confere caixas balcão/móveis e executa homologação", async () => {

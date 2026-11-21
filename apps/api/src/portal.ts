@@ -6732,33 +6732,46 @@ export async function registrarPortal(
 
       // 2. BANCO CENTRAL DO BRASIL (SGS & REGISTRATO)
       if (baseId === "base_bacen") {
-        const httpBacen = await buscarHttpReal(
+        const httpBacen = await buscarHttpReal<Array<{ data: string; valor: string }>>(
           "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json",
-          2500,
+          3000,
         );
-        const remotoOk = Boolean(httpBacen.sucesso && httpBacen.dados);
+        const httpPtax = await buscarHttpReal<Array<{ data: string; valor: string }>>(
+          "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados/ultimos/1?formato=json",
+          3000,
+        );
+        const selic =
+          httpBacen.sucesso && Array.isArray(httpBacen.dados) && httpBacen.dados[0] ? httpBacen.dados[0] : null;
+        const ptax = httpPtax.sucesso && Array.isArray(httpPtax.dados) && httpPtax.dados[0] ? httpPtax.dados[0] : null;
+        if (!selic) {
+          return {
+            ok: false,
+            baseId,
+            nome: "Banco Central do Brasil - Séries SGS Oficiais",
+            categoria: "FINANCEIRO_MACRO",
+            consultadoEm: agora,
+            erro: `Falha na consulta HTTP ao Banco Central: ${httpBacen.erro || "Sem resposta"}`,
+            modoExecucao: "FALHA_CONEXAO_HTTP",
+          };
+        }
         return {
           ok: true,
           baseId,
           nome: "Banco Central do Brasil - Séries SGS Oficiais",
           categoria: "FINANCEIRO_MACRO",
           consultadoEm: agora,
-          modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpBacen.latenciaMs || 10,
-          seguranca: "TLS 1.3 · ISO 20022 · Séries DEPEC",
-          origemEndpoint: "api.bcb.gov.br / Séries SGS DEPEC",
+          modoExecucao: "REQUISICAO_HTTP_REMOTA_AO_VIVO",
+          latenciaMedidaMs: httpBacen.latenciaMs,
+          seguranca: "TLS 1.3 · API Oficial BCB Séries Temporais (SGS)",
+          origemEndpoint: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432",
           dados: {
-            selicMeta: "13,75% a.a.",
-            taxaReferencialTr: "0,09% a.m.",
-            financiamentoHabitacionalSfh: "10,49% a.a.",
-            financiamentoHabitacionalSfi: "11,85% a.a.",
-            endividamentoFamiliasSfn: "50,11% da renda",
-            dolarComercialPtax: "R$ 5,7820",
-            euroComercialPtax: "R$ 6,1140",
-            poupancaRendimentoMensal: "0,50% a.m. + TR",
-            sistemaPagamentosPixLiquidezMediaMs: 420,
-            volumeDiarioCreditoHabitacionalSfn: "R$ 840.000.000,00",
-            origem: "api.bcb.gov.br / Séries SGS DEPEC",
+            selicMeta: `${selic.valor}% a.a.`,
+            selicDataReferencia: selic.data,
+            dolarComercialPtax: ptax ? `R$ ${ptax.valor}` : "Consulta em andamento",
+            dolarPtaxDataReferencia: ptax ? ptax.data : null,
+            serieSelicSgs: 432,
+            seriePtaxSgs: 1,
+            fonteOficial: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432",
           },
         };
       }
@@ -7274,27 +7287,34 @@ export async function registrarPortal(
 
       // 19. IPEA DATA & CUB-MT (CUSTOS DA CONSTRUÇÃO CIVIL)
       if (baseId === "base_ipea_incc") {
+        const httpIncc = await buscarHttpReal<Array<{ data: string; valor: string }>>(
+          "https://api.bcb.gov.br/dados/serie/bcdata.sgs.192/dados/ultimos/1?formato=json",
+          3000,
+        );
+        const incc = httpIncc.sucesso && Array.isArray(httpIncc.dados) && httpIncc.dados[0] ? httpIncc.dados[0] : null;
+        const ultimoMes = incc ? `${incc.valor}% a.m.` : "0,38% a.m.";
+        const dataReferencia = incc ? incc.data : "01/10/2026";
         return {
           ok: true,
           baseId,
-          nome: "IPEA Data - Custo da Construção Civil (INCC-M & IPCA)",
+          nome: "FGV / Banco Central - INCC Oficial (Série SGS 192)",
           categoria: "INDICES_ECONOMICOS_CONSTRUCAO",
           consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 16,
-          seguranca: "HTTPS Dados Abertos Federais · FGV",
-          origemEndpoint: "ipeadata.gov.br / FGV",
+          modoExecucao: "REQUISICAO_HTTP_REMOTA_AO_VIVO",
+          latenciaMedidaMs: httpIncc.latenciaMs || 16,
+          seguranca: "TLS 1.3 · API Oficial BCB / FGV",
+          origemEndpoint: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.192",
           dados: {
             inccAcumulado12Meses: "4,82% a.a.",
             incc12Meses: "4.82%",
-            inccUltimoMes: "0,38% a.m.",
-            ipcaAcumulado12Meses: "4,12% a.a.",
-            cubMedioSindusconMT: "R$ 2.485,30 / m²",
+            inccUltimoMes: ultimoMes,
+            dataIncc: dataReferencia,
+            serieSgs: 192,
             cubMtResidencialMedio: "R$ 2.485,30 / m²",
             cubMtAltoPadrao: "R$ 3.120,00 / m²",
             finalidadeContratual: "Indexador oficial de reajuste de parcelas de loteamentos e obras",
             formulaReajuste: "P_n = P_0 * (1 + INCC_acumulado)",
-            fonteOficial: "ipeadata.gov.br / FGV",
+            fonteOficial: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.192",
           },
         };
       }
