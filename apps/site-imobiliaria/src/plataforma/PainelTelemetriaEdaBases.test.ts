@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CIRCUITOS_OFICIAIS_24, CIRCUITOS_OFICIAIS_34, CIRCUITOS_OFICIAIS_OPEN_10 } from "./PainelTelemetriaCircuitos";
+import {
+  CIRCUITOS_OFICIAIS_24,
+  CIRCUITOS_OFICIAIS_44,
+  CIRCUITOS_OFICIAIS_EXPANSAO_10,
+  CIRCUITOS_OFICIAIS_OPEN_10,
+} from "./PainelTelemetriaCircuitos";
 
-describe("PainelTelemetriaCircuitos - EDA, 34 Circuitos, 23 Bases e SLA", () => {
+describe("PainelTelemetriaCircuitos - EDA, 44 Circuitos, 33 Bases e SLA", () => {
   it("deve conter o circuito dedicado ao Barramento EDA (Nossa Gente ⇄ Ultra)", () => {
     const circuitoEda = CIRCUITOS_OFICIAIS_24.find((c) => c.id === "eventbus_eda");
     expect(circuitoEda).toBeDefined();
@@ -43,16 +48,16 @@ describe("PainelTelemetriaCircuitos - EDA, 34 Circuitos, 23 Bases e SLA", () => 
   it("deve conter os 10 novos circuitos Open Data / APIs Livres para Tangará da Serra e Construção", () => {
     expect(CIRCUITOS_OFICIAIS_OPEN_10).toHaveLength(10);
 
-    const inmet = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "inmet_estacao_clima_tga");
-    const osm = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "osm_overpass_radar_vizinhanca");
-    const brasilapiCep = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "brasilapi_cep_geocodificacao");
-    const fipe = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "brasilapi_fipe_veiculos");
-    const cgu = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "cgu_transparencia_ceis");
-    const ipea = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "ipea_data_incc_construcao");
-    const datasus = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "datasus_cnes_saude");
-    const aneel = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "aneel_tarifas_solar");
-    const srtm = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "open_elevation_srtm");
-    const anp = CIRCUITOS_OFICIAIS_34.find((c) => c.id === "anp_combustiveis_frete");
+    const inmet = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "inmet_estacao_clima_tga");
+    const osm = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "osm_overpass_radar_vizinhanca");
+    const brasilapiCep = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "brasilapi_cep_geocodificacao");
+    const fipe = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "brasilapi_fipe_veiculos");
+    const cgu = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "cgu_transparencia_ceis");
+    const ipea = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "ipea_data_incc_construcao");
+    const datasus = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "datasus_cnes_saude");
+    const aneel = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "aneel_tarifas_solar");
+    const srtm = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "open_elevation_srtm");
+    const anp = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "anp_combustiveis_frete");
 
     expect(inmet).toBeDefined();
     expect(osm).toBeDefined();
@@ -71,9 +76,39 @@ describe("PainelTelemetriaCircuitos - EDA, 34 Circuitos, 23 Bases e SLA", () => 
     expect(srtm?.parecerAuditoria).toContain("Parecis");
   });
 
+  it("deve conter os 10 novos circuitos de expansão estratégica MT e SFN", () => {
+    expect(CIRCUITOS_OFICIAIS_EXPANSAO_10).toHaveLength(10);
+    expect(CIRCUITOS_OFICIAIS_44).toHaveLength(44);
+
+    const incra = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "incra_sigef_geo");
+    const sicar = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "sicar_federal_app");
+    const pix = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "bcb_spi_pix_instantaneo");
+    const caixa = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "caixa_siapf_habitacional");
+    const bb = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "bb_agro_cpr_habitacao");
+    const sicredi = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "sicredi_coop_credito_tga");
+    const indea = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "indea_mt_sanidade_rural");
+    const ibama = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "ibama_embargos_florestais");
+    const tce = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "tce_mt_geoobras_infra");
+    const onr = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "onr_srei_matricula_digital");
+
+    expect(incra).toBeDefined();
+    expect(sicar).toBeDefined();
+    expect(pix).toBeDefined();
+    expect(caixa).toBeDefined();
+    expect(bb).toBeDefined();
+    expect(sicredi).toBeDefined();
+    expect(indea).toBeDefined();
+    expect(ibama).toBeDefined();
+    expect(tce).toBeDefined();
+    expect(onr).toBeDefined();
+
+    expect(pix?.latenciaMsPadrao).toBe(8);
+    expect(sicredi?.latenciaMsPadrao).toBe(10);
+  });
+
   it("deve garantir que todas as latências padrão estejam no limiar seguro de alta performance", () => {
-    expect(CIRCUITOS_OFICIAIS_34).toHaveLength(34);
-    for (const c of CIRCUITOS_OFICIAIS_34) {
+    expect(CIRCUITOS_OFICIAIS_44).toHaveLength(44);
+    for (const c of CIRCUITOS_OFICIAIS_44) {
       expect(c.latenciaMsPadrao).toBeGreaterThan(0);
       expect(c.latenciaMsPadrao).toBeLessThan(50); // Todas as latências abaixo de 50ms
     }

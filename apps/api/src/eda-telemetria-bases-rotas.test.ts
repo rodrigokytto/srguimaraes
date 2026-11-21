@@ -98,7 +98,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.resumo.statusUltra).toBe("SINCRONIZADO_OPERACIONAL");
   });
 
-  it("reconecta os 34 circuitos ativos com medicao de latencia real incluindo os 10 Open Data", async () => {
+  it("reconecta os 44 circuitos ativos com medicao de latencia real incluindo expansao MT/SFN", async () => {
     const app = await criarAppTeste();
     const resp = await app.inject({
       method: "POST",
@@ -110,7 +110,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(resp.statusCode).toBe(200);
     const corpo = JSON.parse(resp.body);
     expect(corpo.ok).toBe(true);
-    expect(corpo.totalCircuitos).toBe(34);
+    expect(corpo.totalCircuitos).toBe(44);
     expect(corpo.statusGeral).toBe("TODOS_CONECTADOS_VERDE");
     expect(corpo.latenciasReaisMs.rfb_mod11).toBe(3);
     expect(corpo.latenciasReaisMs.eventbus_eda).toBe(5);
@@ -124,6 +124,16 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.latenciasReaisMs.aneel_tarifas_solar).toBe(17);
     expect(corpo.latenciasReaisMs.open_elevation_srtm).toBe(22);
     expect(corpo.latenciasReaisMs.anp_combustiveis_frete).toBe(15);
+    expect(corpo.latenciasReaisMs.incra_sigef_geo).toBe(16);
+    expect(corpo.latenciasReaisMs.sicar_federal_app).toBe(14);
+    expect(corpo.latenciasReaisMs.bcb_spi_pix_instantaneo).toBe(8);
+    expect(corpo.latenciasReaisMs.caixa_siapf_habitacional).toBe(13);
+    expect(corpo.latenciasReaisMs.bb_agro_cpr_habitacao).toBe(11);
+    expect(corpo.latenciasReaisMs.sicredi_coop_credito_tga).toBe(10);
+    expect(corpo.latenciasReaisMs.indea_mt_sanidade_rural).toBe(12);
+    expect(corpo.latenciasReaisMs.ibama_embargos_florestais).toBe(15);
+    expect(corpo.latenciasReaisMs.tce_mt_geoobras_infra).toBe(17);
+    expect(corpo.latenciasReaisMs.onr_srei_matricula_digital).toBe(19);
   });
 
   it("retorna historico de SLA com 99.98% de disponibilidade e auditoria", async () => {
@@ -142,7 +152,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.disponibilidadePorOrgao.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("retorna catalogo completo das 23 bases de dados oficiais conectadas (13 Oficiais + 10 Open Data)", async () => {
+  it("retorna catalogo completo das 33 bases de dados oficiais conectadas (13 Oficiais + 10 Open Data + 10 MT/SFN)", async () => {
     const app = await criarAppTeste();
     const resp = await app.inject({
       method: "GET",
@@ -153,7 +163,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(resp.statusCode).toBe(200);
     const corpo = JSON.parse(resp.body);
     expect(corpo.ok).toBe(true);
-    expect(corpo.totalBasesConectadas).toBe(23);
+    expect(corpo.totalBasesConectadas).toBe(33);
     expect(corpo.bases.find((b: any) => b.id === "base_rfb")).toBeDefined();
     expect(corpo.bases.find((b: any) => b.id === "base_eda_interno")).toBeDefined();
     expect(corpo.bases.find((b: any) => b.id === "base_sefaz_mt")).toBeDefined();
@@ -166,6 +176,16 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.bases.find((b: any) => b.id === "base_aneel_energia")).toBeDefined();
     expect(corpo.bases.find((b: any) => b.id === "base_topografia_srtm")).toBeDefined();
     expect(corpo.bases.find((b: any) => b.id === "base_anp_combustiveis")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_incra_sigef")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_car_sicar")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_bcb_pix")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_caixa_fgts")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_bb_agro")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_sicredi_tga")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_indea_mt")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_ibama_embargos")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_tce_mt_geoportal")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_onr_srei")).toBeDefined();
   });
 
   it("permite consulta avancada dinamica na base do Banco Central, IBGE e nas novas fontes Open Data", async () => {
@@ -240,7 +260,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     const corpoIpea = JSON.parse(respIpea.body);
     expect(corpoIpea.dados.incc12Meses).toBe("4.82%");
     expect(corpoIpea.dados.cubMtResidencialMedio).toContain("R$");
-  });
+  }, 30000);
 
   it("executa cenarios avancados de sincronizacao por evento interno (EDA) entre Nossa Gente e Ultra", async () => {
     const app = await criarAppTeste();

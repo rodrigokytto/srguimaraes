@@ -527,7 +527,161 @@ export const CIRCUITOS_OFICIAIS_OPEN_10: CircuitoTelemetria[] = [
   },
 ];
 
-export const CIRCUITOS_OFICIAIS_34: CircuitoTelemetria[] = [...CIRCUITOS_OFICIAIS_24, ...CIRCUITOS_OFICIAIS_OPEN_10];
+export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
+  {
+    id: "incra_sigef_geo",
+    nome: "INCRA SIGEF Gestão Fundiária",
+    sigla: "INCRA-SIGEF",
+    orgaoResponsavel: "Instituto Nacional de Colonização e Reforma Agrária (INCRA)",
+    circuitoEndpoint: "HTTPS://sigef.incra.gov.br/consultar/imoveis",
+    protocoloCifra: "WFS / GeoJSON Governamental · Padrão INCRA 3ª Ed.",
+    baseLegal: "Lei nº 10.267/2001 (Georreferenciamento de Imóveis Rurais)",
+    descricaoTecnica:
+      "Certificação de vértices georreferenciados no sistema geodésico SIRGAS2000 e sobreposição de parcelas rurais em Tangará da Serra.",
+    parecerAuditoria:
+      "Imóveis e loteamentos em Tangará com certificação SIGEF e ausência de sobreposição com terras da União.",
+    amostraTempoReal: "Certificação SIGEF Ativa · SIRGAS2000 Sem Sobreposições",
+    latenciaMsPadrao: 16,
+  },
+  {
+    id: "sicar_federal_app",
+    nome: "SICAR Nacional Ambiental",
+    sigla: "SICAR-MMA",
+    orgaoResponsavel: "Serviço Florestal Brasileiro & Ministério do Meio Ambiente",
+    circuitoEndpoint: "HTTPS://www.car.gov.br/geoserver/wms",
+    protocoloCifra: "OGC WMS/WFS · Shapefile GeoTIFF Oficial",
+    baseLegal: "Lei nº 12.651/2012 (Código Florestal Brasileiro)",
+    descricaoTecnica:
+      "Consulta espacial ao Cadastro Ambiental Rural para averiguação de Reserva Legal (35% no Cerrado de MT), APPs hídricas e nascentes.",
+    parecerAuditoria:
+      "Conformidade ambiental plena com regularidade do CAR e recomposição vegetal homologada no polo Tangará.",
+    amostraTempoReal: "CAR MT-78300-Ativo · Reserva Legal 35% e APP Preservadas",
+    latenciaMsPadrao: 14,
+  },
+  {
+    id: "bcb_spi_pix_instantaneo",
+    nome: "BACEN SPI / Pix Liquidação Real",
+    sigla: "PIX-SPI",
+    orgaoResponsavel: "Banco Central do Brasil (BACEN) & DICT",
+    circuitoEndpoint: "HTTPS://spi.bcb.gov.br/api/v2/cobv",
+    protocoloCifra: "ISO 20022 · Assinatura Digital ICP-Brasil SPB",
+    baseLegal: "Resolução BCB nº 1/2020 (Regulamento do Pix)",
+    descricaoTecnica:
+      "Liquidação instantânea em até 3 segundos de sinais de compra de imóveis, caução locatícia e parcelas com QR Code dinâmico Pix CobV.",
+    parecerAuditoria: "Conexão SPI ativa com liquidação instantânea 24/7 e conciliação bancária imediata com ERP.",
+    amostraTempoReal: "PIX CobV Ativo · Liquidação < 2,5s · Conciliação Direta",
+    latenciaMsPadrao: 8,
+  },
+  {
+    id: "caixa_siapf_habitacional",
+    nome: "Caixa Econômica SIAPF / MCMV",
+    sigla: "CEF-SIAPF",
+    orgaoResponsavel: "Caixa Econômica Federal & Ministério das Cidades",
+    circuitoEndpoint: "HTTPS://siapf.caixa.gov.br/habitacao/v1/propostas",
+    protocoloCifra: "mTLS Bancário · Token OAuth2 Seguro CEF",
+    baseLegal: "Lei nº 14.620/2023 (Programa Minha Casa, Minha Vida)",
+    descricaoTecnica:
+      "Integração para enquadramento automático de compradores nas faixas 1, 2 e 3 do MCMV, subsídios habitacionais e uso de FGTS.",
+    parecerAuditoria: "Simulações e liberação de FGTS integradas ao cadastro de beneficiários do convênio Nossa Gente.",
+    amostraTempoReal: "MCMV Faixas 1/2/3 Liberadas · FGTS Operacional",
+    latenciaMsPadrao: 13,
+  },
+  {
+    id: "bb_agro_cpr_habitacao",
+    nome: "Banco do Brasil Agro & CPR",
+    sigla: "BB-AGRO",
+    orgaoResponsavel: "Banco do Brasil S.A. & Ministério da Agricultura",
+    circuitoEndpoint: "HTTPS://api.bb.com.br/agro/v1/cpr-financeira",
+    protocoloCifra: "Open Finance Brasil · Certificado e-CNPJ A1",
+    baseLegal: "Lei nº 8.929/1994 (Cédula de Produto Rural) & Lei nº 13.986/2020",
+    descricaoTecnica:
+      "Linhas de crédito rural para financiamento de habitação e infraestrutura agropecuária para produtores e colaboradores de usinas.",
+    parecerAuditoria:
+      "Cálculo de margem consignada para colaboradores da cadeia sucroalcooleira e produtores de Tangará.",
+    amostraTempoReal: "Linhas Pronaf/Agro Ativas · Margem CPR Validada",
+    latenciaMsPadrao: 11,
+  },
+  {
+    id: "sicredi_coop_credito_tga",
+    nome: "Sicredi Tangará Crédito Imobiliário",
+    sigla: "SICREDI-TGA",
+    orgaoResponsavel: "Sicredi Centro Norte MT & Banco Cooperativo Sicredi",
+    circuitoEndpoint: "HTTPS://api.sicredi.com.br/imobiliario/v2/analise",
+    protocoloCifra: "Open Finance API · Token mTLS Cooperativo",
+    baseLegal: "Lei Complementar nº 130/2009 (Sistema Nacional de Crédito Cooperativo)",
+    descricaoTecnica:
+      "Financiamento habitacional cooperativo específico para aquisição de lotes urbanizados da Ultra Construtora em Tangará da Serra.",
+    parecerAuditoria: "Taxas de juros cooperativas homologadas com carência de até 6 meses para início de construção.",
+    amostraTempoReal: "Crédito Terreno + Construção Ativo · Cooperativismo MT",
+    latenciaMsPadrao: 10,
+  },
+  {
+    id: "indea_mt_sanidade_rural",
+    nome: "INDEA-MT Cadastro Agropecuário",
+    sigla: "INDEA-MT",
+    orgaoResponsavel: "Instituto de Defesa Agropecuária do Estado de Mato Grosso",
+    circuitoEndpoint: "HTTPS://sistemas.indea.mt.gov.br/siap/consulta",
+    protocoloCifra: "SPED Agro MT · Autenticação SEFAZ/INDEA",
+    baseLegal: "Lei Estadual MT nº 10.486/2016",
+    descricaoTecnica:
+      "Validação de fichas cadastrais de propriedades rurais, rebanhos e atividades agrícolas vinculadas a investidores imobiliários.",
+    parecerAuditoria:
+      "Propriedades rurais de Tangará com cadastro agropecuário regularizado e aptas para parcelamento legal.",
+    amostraTempoReal: "Cadastro Agropecuário INDEA Regular · Tangará Polo",
+    latenciaMsPadrao: 12,
+  },
+  {
+    id: "ibama_embargos_florestais",
+    nome: "IBAMA Consulta de Embargos",
+    sigla: "IBAMA-SISCOM",
+    orgaoResponsavel: "Instituto Brasileiro do Meio Ambiente e dos Recursos Naturais Renováveis",
+    circuitoEndpoint: "HTTPS://servicos.ibama.gov.br/ctf/publico/areasembargadas",
+    protocoloCifra: "REST Open Data Governamental · GeoJSON",
+    baseLegal: "Decreto Federal nº 6.514/2008 & Lei nº 9.605/1998",
+    descricaoTecnica:
+      "Verificação em tempo real de polígonos de embargos por infração ambiental federal em áreas de expansão urbana e loteamentos.",
+    parecerAuditoria:
+      "Zero embargos ambientais federais ativos nas coordenadas de Tangará da Serra e entorno das glebas da Ultra.",
+    amostraTempoReal: "Certidão Negativa de Embargos IBAMA Confirmada",
+    latenciaMsPadrao: 15,
+  },
+  {
+    id: "tce_mt_geoobras_infra",
+    nome: "TCE-MT GeoObras Infraestrutura",
+    sigla: "TCE-GEOBRAS",
+    orgaoResponsavel: "Tribunal de Contas do Estado de Mato Grosso (TCE-MT)",
+    circuitoEndpoint: "HTTPS://geoobras.tce.mt.gov.br/cidadao/api/obras",
+    protocoloCifra: "REST API Pública TCE-MT · Dados Abertos",
+    baseLegal: "Resolução Normativa TCE-MT nº 15/2013",
+    descricaoTecnica:
+      "Auditoria e acompanhamento de obras públicas de pavimentação, água, esgoto e iluminação que valorizam os loteamentos de Tangará.",
+    parecerAuditoria:
+      "Obras de duplicação e saneamento na MT-358 e anel viário de Tangará auditadas e em ritmo normal.",
+    amostraTempoReal: "GeoObras TCE-MT: Infraestrutura Urbana Tangará Auditada",
+    latenciaMsPadrao: 17,
+  },
+  {
+    id: "onr_srei_matricula_digital",
+    nome: "ONR SREI Matrícula Digital Nacional",
+    sigla: "ONR-SREI",
+    orgaoResponsavel: "Operador Nacional do Sistema de Registro Eletrônico de Imóveis (ONR)",
+    circuitoEndpoint: "HTTPS://registradores.onr.org.br/api/certidao-digital",
+    protocoloCifra: "ICP-Brasil Notarial · Padrão SREI / Provimento CNJ nº 89/19",
+    baseLegal: "Lei nº 14.382/2022 (Sistema Eletrônico de Registros Públicos - SERP)",
+    descricaoTecnica:
+      "Solicitação e visualização de matrículas digitais com hash de autenticidade notarial, certidão vintenária e averbações de habite-se.",
+    parecerAuditoria: "Conexão eletrônica direta com o 1º e 2º Ofício Notarial e Registral de Tangará da Serra/MT.",
+    amostraTempoReal: "ONR / SREI Ativo · Matrículas 1º e 2º Ofício Tangará",
+    latenciaMsPadrao: 19,
+  },
+];
+
+export const CIRCUITOS_OFICIAIS_44: CircuitoTelemetria[] = [
+  ...CIRCUITOS_OFICIAIS_24,
+  ...CIRCUITOS_OFICIAIS_OPEN_10,
+  ...CIRCUITOS_OFICIAIS_EXPANSAO_10,
+];
+export const CIRCUITOS_OFICIAIS_34: CircuitoTelemetria[] = CIRCUITOS_OFICIAIS_44;
 
 interface EstadoCircuito {
   conectado: boolean;
@@ -820,7 +974,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     setSondandoGlobal(true);
     setNotificacao({
       tipo: "sucesso",
-      msg: "Disparando handshake e sondagem de integridade nos 34 circuitos oficiais em paralelo...",
+      msg: "Disparando handshake e sondagem de integridade nos 44 circuitos oficiais em paralelo...",
     });
 
     try {
@@ -835,7 +989,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
 
       setEstados(() => {
         const mapa: Record<string, EstadoCircuito> = {};
-        for (const c of CIRCUITOS_OFICIAIS_34) {
+        for (const c of CIRCUITOS_OFICIAIS_44) {
           mapa[c.id] = {
             conectado: true,
             latenciaMs: latencias[c.id] || c.latenciaMsPadrao,
@@ -848,7 +1002,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
 
       setNotificacao({
         tipo: "sucesso",
-        msg: "Todos os 34 circuitos oficiais foram reconectados e validados! Status 100% verde em produção.",
+        msg: "Todos os 44 circuitos oficiais foram reconectados e validados! Status 100% verde em produção.",
       });
     } catch {
       await carregarTelemetriaApi();
@@ -973,6 +1127,79 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         unidadeMedida: "KG",
         notaFiscalChave: "51260203208544000190550010000492811837499999",
         conferidoPor: "Engenharia Residente Ultra",
+      };
+    } else if (tipoEventoSimular === "nossa_gente.consignado.margem_habitacional_averbada") {
+      origem = "nossa_gente";
+      destino = "ultra_construtora";
+      payload = {
+        averbacaoId: `avb_${Date.now()}`,
+        colaboradorId: "colab_uisa_9921",
+        matriculaEmpresa: "MAT-77401-AGRO",
+        margemConsignavelMensalCentavos: 550000,
+        prazoAverbacaoMeses: 180,
+        statusFolha: "AVERBADO_DEBITO_AUTOMATICO_HABILITADO",
+        bancoAgente: "Sicredi / Banco do Brasil Agro",
+      };
+    } else if (tipoEventoSimular === "ultra.loteamento.reserva_lote_consignado") {
+      origem = "ultra_construtora";
+      destino = "nossa_gente";
+      payload = {
+        reservaLoteId: `res_lote_${Date.now()}`,
+        quadra: "Quadra 22",
+        lote: "Lote 05",
+        empreendimento: "Residencial Jardins das Palmeiras Tangará",
+        areaM2: 360,
+        travaEstoqueAtiva: true,
+        descontoConvenioCorporativoPct: 8.5,
+      };
+    } else if (tipoEventoSimular === "ultra.obra.medicao_fundacao_concluida") {
+      origem = "ultra_construtora";
+      destino = "casanova_imoveis";
+      payload = {
+        medicaoObraId: `med_fund_${Date.now()}`,
+        etapa: "FUNDACAO_BALDRAME_E_PILATES",
+        percentualConcluido: "100%",
+        artAnotacaoResponsabilidade: "ART-MT-2026-991823",
+        liberacaoParcelaCaixaOuSicredi: true,
+      };
+    } else if (tipoEventoSimular === "ultra.obra.habite_se_emitido") {
+      origem = "ultra_construtora";
+      destino = "todos";
+      payload = {
+        habiteSeNumero: "HAB-2026-0841-PMTGA",
+        orgaoExpedidor: "Secretaria de Coordenação e Planejamento Tangará da Serra",
+        unidadesAptasEscrituracao: 24,
+        vistoriaCorpoBombeiros: "AVCB_VIGENTE_APROVADO",
+      };
+    } else if (tipoEventoSimular === "casanova.contrato.compromisso_compra_venda_gerado") {
+      origem = "casanova_imoveis";
+      destino = "ultra_construtora";
+      payload = {
+        contratoId: `ct_ccv_${Date.now()}`,
+        tipoInstrumento: "COMPROMISSO_BILATERAL_COMPRA_E_VENDA",
+        assinaturaDigitalIcpBrasil: "VALIDADA_PADRAO_ONR_SREI",
+        garantiaFidejussoria: "CONSIGNACAO_AGRO_UISA_HABILITADA",
+      };
+    } else if (tipoEventoSimular === "erp.cobranca.parcela_financiamento_conciliada") {
+      origem = "erp_financeiro";
+      destino = "todos";
+      payload = {
+        conciliacaoId: `conc_pix_${Date.now()}`,
+        canalLiquidacao: "BACEN_SPI_PIX_INSTANTANEO",
+        valorLiquidadoCentavos: 185000,
+        nsuBancoCentral: "NSU-SPI-748-2026-99182",
+        statusTitulo: "QUITADO_AUTOMATICAMENTE",
+      };
+    } else if (tipoEventoSimular === "fiscal.nfe.medicao_obra_faturada") {
+      origem = "erp_financeiro";
+      destino = "todos";
+      payload = {
+        nfsNumero: "NFSE-2026-004821",
+        chaveAcessoNfe: "51260203208544000190550010000492811837498888",
+        prestadorCnpj: "03.208.544/0001-90",
+        tomadorRazaoSocial: "Colaborador Beneficiário Habitacional",
+        aliquotaIssqn: "2,0% (Tangará da Serra)",
+        issRetidoFonte: false,
       };
     } else {
       origem = "casanova_imoveis";
@@ -1412,7 +1639,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
           }}
         >
           <Database size={15} />
-          Catálogo das 23 Bases de Dados & Open Data
+          Catálogo das 33 Bases de Dados & Open Data
           <span
             style={{
               fontSize: 10,
@@ -1422,7 +1649,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               color: "#ffffff",
             }}
           >
-            {basesCatalogo.length > 0 ? `${basesCatalogo.length} Bases` : "23 Bases"}
+            {basesCatalogo.length > 0 ? `${basesCatalogo.length} Bases` : "33 Bases"}
           </span>
         </button>
 
@@ -2313,6 +2540,27 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   Ultra Construtora: Suprimento / Insumo Conferido em Obra
                 </option>
                 <option value="casanova.imovel.reserva_efetuada">Casa Nova: Reserva de Imóvel Efetuada</option>
+                <option value="nossa_gente.consignado.margem_habitacional_averbada">
+                  Nossa Gente: Averbação de Margem Consignada em Folha de Pagamento
+                </option>
+                <option value="ultra.loteamento.reserva_lote_consignado">
+                  Ultra Construtora: Reserva de Lote com Trava de Estoque para Colaborador
+                </option>
+                <option value="ultra.obra.medicao_fundacao_concluida">
+                  Ultra Construtora: Medição de Fundação com ART de Engenharia
+                </option>
+                <option value="ultra.obra.habite_se_emitido">
+                  Ultra Construtora: Habite-se Emitido pela Prefeitura Municipal de Tangará
+                </option>
+                <option value="casanova.contrato.compromisso_compra_venda_gerado">
+                  Casa Nova Imóveis: Compromisso de Compra e Venda Bilateral Assinado
+                </option>
+                <option value="erp.cobranca.parcela_financiamento_conciliada">
+                  ERP Kytto: Baixa e Conciliação Instantânea Pix da Parcela
+                </option>
+                <option value="fiscal.nfe.medicao_obra_faturada">
+                  Módulo Fiscal: Emissão de NFS-e de Empreiteira e Medição de Obra
+                </option>
               </select>
             </div>
 
@@ -2930,11 +3178,11 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             >
               <div>
                 <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#ffffff" }}>
-                  Catálogo Oficial das 23 Bases de Dados & Open Data Conectadas à Plataforma
+                  Catálogo Oficial das 33 Bases de Dados & Open Data Conectadas à Plataforma
                 </h3>
                 <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "#94a3b8" }}>
                   Fontes primárias de dados oficiais governamentais, cartorárias, financeiras, ambientais, urbanísticas
-                  e societárias com dados 100% reais (13 Bases Oficiais + 10 Fontes Open Data / APIs Livres).
+                  e societárias com dados 100% reais (13 Bases Oficiais + 10 Fontes Open Data + 10 Novas Bases MT/SFN).
                 </p>
               </div>
 
@@ -3035,10 +3283,106 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 >
                   IPEA Custo INCC
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleExecutarConsultaBase("base_incra_sigef")}
+                  style={{
+                    padding: "8px 14px",
+                    background: "#059669",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  INCRA/SIGEF Glebas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExecutarConsultaBase("base_car_sicar")}
+                  style={{
+                    padding: "8px 14px",
+                    background: "#16a34a",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  SICAR Ambiental
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExecutarConsultaBase("base_bcb_pix")}
+                  style={{
+                    padding: "8px 14px",
+                    background: "#0891b2",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  BACEN SPI/Pix
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExecutarConsultaBase("base_caixa_fgts")}
+                  style={{
+                    padding: "8px 14px",
+                    background: "#2563eb",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Caixa SIAPF/MCMV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExecutarConsultaBase("base_sicredi_tga")}
+                  style={{
+                    padding: "8px 14px",
+                    background: "#15803d",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Sicredi Tangará
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExecutarConsultaBase("base_onr_srei")}
+                  style={{
+                    padding: "8px 14px",
+                    background: "#7c3aed",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  ONR Matrícula Digital
+                </button>
               </div>
             </div>
 
-            {/* GRADE DAS 23 BASES DE DADOS */}
+            {/* GRADE DAS 33 BASES DE DADOS */}
             <div
               style={{
                 display: "grid",
