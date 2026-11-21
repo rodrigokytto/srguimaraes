@@ -17,6 +17,8 @@ import type { LeitorImagem } from "@plataforma/mod-ia";
 import {
   acervoCasaNova,
   gerarCodigo,
+  gerarFeedImovelweb,
+  gerarFeedVrsync,
   type Imovel,
   type Lead,
   type RepositorioImobiliaria,
@@ -102,6 +104,15 @@ export interface DependenciasOperacaoImobiliaria {
   agora?: () => Date;
 }
 
+export type EventoPushTipo = "leadNovo" | "visitaAtualizada" | "propostaRecebida" | "mensagemSemResposta";
+
+export interface PreferenciasPush {
+  leadNovo: boolean;
+  visitaAtualizada: boolean;
+  propostaRecebida: boolean;
+  mensagemSemResposta: boolean;
+}
+
 export interface InscricaoPush {
   id: string;
   usuarioId: string;
@@ -109,6 +120,7 @@ export interface InscricaoPush {
   keys: { p256dh: string; auth: string };
   aparelho: string | null;
   criadoEm: string;
+  ultimoEnvioEm?: string | null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -670,19 +682,29 @@ export async function registrarOperacaoImobiliaria(
     tenant: string,
     empresa: string,
     usuarioId: string,
-    dados: { titulo: string; corpo: string; urlDestino: string },
+    dados: { titulo: string; corpo: string; urlDestino: string; evento?: EventoPushTipo },
   ): Promise<{ inscricoes: number; entregues: number }> {
     if (!deps.push) return { inscricoes: 0, entregues: 0 };
+    if (dados.evento) {
+      const prefs = await deps.crm.transacao(tenant, (tx) =>
+        tx.obter<PreferenciasPush>("preferencias_push", usuarioId, empresa),
+      );
+      if (prefs && prefs[dados.evento] === false) {
+        return { inscricoes: 0, entregues: 0 };
+      }
+    }
     const inscricoes = (
       await deps.crm.transacao(tenant, (tx) => tx.listar<InscricaoPush>("inscricao_push", empresa))
     ).filter((i) => i.usuarioId === usuarioId);
     let entregues = 0;
     const payload = JSON.stringify(dados);
     const expiradas: string[] = [];
+    const momento = agora();
     for (const i of inscricoes) {
       try {
         await enviarPush(i, payload);
         entregues++;
+        i.ultimoEnvioEm = iso(momento);
       } catch (e) {
         const status = (e as { statusCode?: number }).statusCode;
         if (status === 404 || status === 410) expiradas.push(i.id);
@@ -690,13 +712,18 @@ export async function registrarOperacaoImobiliaria(
     }
     await deps.crm.transacao(tenant, async (tx) => {
       for (const id of expiradas) await tx.remover("inscricao_push", id, empresa);
+      for (const i of inscricoes) {
+        if (!expiradas.includes(i.id) && i.ultimoEnvioEm === iso(momento)) {
+          await tx.salvar("inscricao_push", i.id, empresa, i);
+        }
+      }
       const registro = {
         id: randomUUID(),
         usuarioId,
         ...dados,
         inscricoes: inscricoes.length,
         entregues,
-        disparadoEm: iso(agora()),
+        disparadoEm: iso(momento),
       };
       await tx.salvar("notificacao_push", registro.id, empresa, registro);
     });
@@ -745,6 +772,151 @@ export async function registrarOperacaoImobiliaria(
         subscricao: { id, criadoEm: inscricao.criadoEm },
         mensagem: "Aparelho inscrito para notificações.",
       };
+    }),
+  );
+  app.delete(
+    "/api/notificacoes/push/subscrever",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const b = z.object({ id: z.string().optional(), endpoint: z.string().optional() }).parse(req.body);
+      const idParaRemover = b.id ?? (b.endpoint ? sha256(b.endpoint).slice(0, 32) : null);
+      if (!idParaRemover) throw new ErroHttp(400, "Informe id ou endpoint para desinscrever.");
+      await deps.crm.transacao(e.tenantId, (tx) => tx.remover("inscricao_push", idParaRemover, e.empresaId));
+      return { ok: true, mensagem: "Inscrição removida com sucesso." };
+    }),
+  );
+
+  app.get(
+    "/api/notificacoes/push/minhas-inscricoes",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const inscricoes = (
+        await deps.crm.transacao(e.tenantId, (tx) => tx.listar<InscricaoPush>("inscricao_push", e.empresaId))
+      )
+        .filter((i) => i.usuarioId === e.usuarioId)
+        .map((i) => ({
+          id: i.id,
+          aparelho: i.aparelho,
+          endpoint: i.endpoint,
+          criadoEm: i.criadoEm,
+          ultimoEnvioEm: i.ultimoEnvioEm ?? null,
+        }));
+      return { ok: true, inscricoes };
+    }),
+  );
+
+  app.get(
+    "/api/notificacoes/push/preferencias",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const salvas = await deps.crm.transacao(e.tenantId, (tx) =>
+        tx.obter<PreferenciasPush>("preferencias_push", e.usuarioId, e.empresaId),
+      );
+      const preferencias: PreferenciasPush = {
+        leadNovo: salvas?.leadNovo ?? true,
+        visitaAtualizada: salvas?.visitaAtualizada ?? true,
+        propostaRecebida: salvas?.propostaRecebida ?? true,
+        mensagemSemResposta: salvas?.mensagemSemResposta ?? true,
+      };
+      return { ok: true, preferencias };
+    }),
+  );
+
+  app.put(
+    "/api/notificacoes/push/preferencias",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const esquema = z.object({
+        leadNovo: z.boolean(),
+        visitaAtualizada: z.boolean(),
+        propostaRecebida: z.boolean(),
+        mensagemSemResposta: z.boolean(),
+      });
+      const b = esquema.parse(req.body);
+      await deps.crm.transacao(e.tenantId, (tx) => tx.salvar("preferencias_push", e.usuarioId, e.empresaId, b));
+      return { ok: true, preferencias: b, mensagem: "Preferências de notificação atualizadas." };
+    }),
+  );
+
+  app.post(
+    "/api/notificacoes/push/verificar-pendencias",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const quinzeMinutosAtras = new Date(agora().getTime() - 15 * 60_000);
+      const leads = await deps.imobiliaria.listarLeads(e.tenantId, e.empresaId, {
+        status: ["novo", "em_atendimento"],
+      });
+      const pendentes = leads.filter(
+        (l) =>
+          l.responsavelId && !l.primeiraRespostaEm && new Date(l.criadoEm).getTime() <= quinzeMinutosAtras.getTime(),
+      );
+      let notificados = 0;
+      for (const l of pendentes) {
+        if (!l.responsavelId) continue;
+        const res = await notificar(e.tenantId, e.empresaId, l.responsavelId, {
+          titulo: "Cliente aguarda resposta há mais de 15 min",
+          corpo: `O cliente ${l.nome} está sem resposta há mais de 15 minutos (Protocolo ${l.protocolo}).`,
+          urlDestino: "/plataforma/roleta-leads",
+          evento: "mensagemSemResposta",
+        });
+        if (res.entregues > 0) notificados++;
+      }
+      return { ok: true, pendenciasVerificadas: pendentes.length, corretoresAvisados: notificados };
+    }),
+  );
+
+  app.post(
+    "/api/crm/visitas/status",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const b = z
+        .object({
+          imovelCodigo: z.string().max(40),
+          status: z.enum(["confirmada", "cancelada"]),
+          corretorId: z.string().max(80).optional(),
+          motivo: z.string().max(300).optional(),
+        })
+        .parse(req.body);
+      const corretorDestino = b.corretorId ?? e.usuarioId;
+      const r = await notificar(e.tenantId, e.empresaId, corretorDestino, {
+        titulo: `Visita ${b.status === "confirmada" ? "confirmada" : "cancelada"}`,
+        corpo: `A visita ao imóvel ${b.imovelCodigo} foi ${b.status === "confirmada" ? "confirmada pelo cliente" : "cancelada"}${b.motivo ? ` (${b.motivo})` : ""}.`,
+        urlDestino: "/plataforma/roteiro-visitas",
+        evento: "visitaAtualizada",
+      });
+      return { ok: true, status: b.status, push: r };
+    }),
+  );
+
+  app.post(
+    "/api/crm/propostas/receber",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const b = z
+        .object({
+          imovelCodigo: z.string().max(40),
+          proponenteNome: z.string().min(2).max(120).optional(),
+          clienteNome: z.string().min(2).max(120).optional(),
+          valor: z.number().positive().optional(),
+          valorCentavos: z.number().positive().optional(),
+          condicoes: z.string().max(500).optional(),
+          corretorId: z.string().max(80).optional(),
+          propostaId: z.string().max(80).optional(),
+        })
+        .parse(req.body);
+      const proponente = b.proponenteNome ?? b.clienteNome ?? "Cliente";
+      const valorReais = b.valor ?? (b.valorCentavos ? b.valorCentavos / 100 : 0);
+      const valorTexto =
+        valorReais > 0 ? ` de R$ ${valorReais.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "";
+      const imovel = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, b.imovelCodigo);
+      const corretorDestino = b.corretorId ?? imovel?.corretorId ?? e.usuarioId;
+      const r = await notificar(e.tenantId, e.empresaId, corretorDestino, {
+        titulo: "Nova proposta recebida",
+        corpo: `Proposta${valorTexto} recebida de ${proponente} para o imóvel ${b.imovelCodigo}.`,
+        urlDestino: `/imovel/${imovel?.slug ?? b.imovelCodigo}`,
+        evento: "propostaRecebida",
+      });
+      return { ok: true, imovelCodigo: b.imovelCodigo, valor: valorReais, push: r };
     }),
   );
 
@@ -886,6 +1058,7 @@ export async function registrarOperacaoImobiliaria(
           titulo: `Novo pedido (${origem})`,
           corpo: `Responda em até ${regras.slaPrimeiraRespostaMinutos} min. Protocolo ${lead.protocolo}.`,
           urlDestino: "/plataforma/roleta-leads",
+          evento: "leadNovo",
         });
     }
     return registro;
@@ -1108,7 +1281,33 @@ export async function registrarOperacaoImobiliaria(
     const idExterno = textoLimpo(dados.leadId ?? dados.id, 80);
     const id = idExterno && uuid.safeParse(idExterno).success ? idExterno : randomUUID();
     const existente = await deps.imobiliaria.obterLead(site.tenantId, id);
-    if (existente) return reply.send({ ok: true, leadId: id, duplicado: true });
+    if (existente) return reply.code(202).send({ ok: true, leadId: id, duplicado: true });
+
+    // Deduplicação em 24h: mesmo telefone + mesmo imóvel junta no mesmo lead
+    const vinteQuatroHorasAtras = new Date(momento.getTime() - 24 * 60 * 60 * 1000);
+    const codImovel = imovel?.codigo ?? codigo;
+    const leadsRecentes = await deps.imobiliaria.listarLeads(site.tenantId, site.empresaId, {
+      desde: vinteQuatroHorasAtras,
+    });
+    const duplicadoRecente = leadsRecentes.find(
+      (l) => l.telefone === telefone && (l.imovelCodigo === codImovel || (!l.imovelCodigo && !codImovel)),
+    );
+    if (duplicadoRecente) {
+      const msgNova = textoLimpo(dados.message ?? dados.mensagem, 1000);
+      const mensagemAtualizada = [
+        duplicadoRecente.mensagem,
+        msgNova ? `[Novo contato via ${portal}]: ${msgNova}` : null,
+      ]
+        .filter(Boolean)
+        .join("\n---\n");
+      await deps.imobiliaria.salvarLead({
+        ...duplicadoRecente,
+        mensagem: mensagemAtualizada || duplicadoRecente.mensagem,
+        atualizadoEm: momento,
+      });
+      return reply.code(202).send({ ok: true, leadId: duplicadoRecente.id, duplicado: true, deduplicado: true });
+    }
+
     const lead: Lead = {
       id,
       protocolo: `PRT-${momento.getUTCFullYear()}-${id.slice(0, 8).toUpperCase()}`,
@@ -1139,9 +1338,14 @@ export async function registrarOperacaoImobiliaria(
     await deps.imobiliaria.salvarLead(lead);
     const d = await distribuir(site.tenantId, site.empresaId, chaveSite, lead, portal, imovel?.bairro ?? null);
     await deps.aoReceberPedido?.({ ...lead, responsavelId: d.corretorAtribuidoId });
-    return reply
-      .code(201)
-      .send({ ok: true, leadId: id, protocolo: lead.protocolo, atribuido: !!d.corretorAtribuidoId });
+    return reply.code(202).send({
+      ok: true,
+      leadId: id,
+      protocolo: lead.protocolo,
+      atribuido: !!d.corretorAtribuidoId,
+      deduplicado: false,
+      duplicado: false,
+    });
   }
   app.get(
     "/api/crm/portais/status",
@@ -1161,6 +1365,10 @@ export async function registrarOperacaoImobiliaria(
           { portal: "Imovelweb", caminho: `/api/webhooks/portais/imovelweb?site=${e.site}` },
           { portal: "Outros portais", caminho: `/integracoes/portais/leads/webhook?site=${e.site}` },
         ],
+        feeds: [
+          { portal: "ZAP Imóveis / Viva Real / OLX (VRSync XML)", caminho: `/feeds/${e.site}/vrsync.xml` },
+          { portal: "Imovelweb (XML Carga)", caminho: `/feeds/${e.site}/imovelweb.xml` },
+        ],
         recentes: distribuicoes
           .filter((d) => d.origem !== "site" && d.origem !== "painel")
           .sort((a, b) => b.recebidoEm.localeCompare(a.recebidoEm))
@@ -1179,6 +1387,37 @@ export async function registrarOperacaoImobiliaria(
   app.post("/api/webhooks/portais/zap-vivareal", (req, reply) => receberLeadPortal(req, reply, "ZAP/Viva Real"));
   app.post("/api/webhooks/portais/imovelweb", (req, reply) => receberLeadPortal(req, reply, "Imovelweb"));
   app.post("/api/crm/roleta-leads/webhook-portal", (req, reply) => receberLeadPortal(req, reply, "Portal"));
+  // Feeds XML oficiais para portais (ZAP / Viva Real / OLX / Imovelweb) com cache de 15 min
+  async function servirFeedXml(req: FastifyRequest, reply: FastifyReply, formato: "vrsync" | "imovelweb") {
+    try {
+      const params = req.params as Record<string, string>;
+      const query = req.query as Record<string, string>;
+      const empresaChave = textoLimpo(params.empresa || query.empresa || query.site, 60) || "casanova";
+      const site = await deps.site(empresaChave);
+      if (!site) {
+        return reply
+          .code(404)
+          .header("Content-Type", "application/xml; charset=utf-8")
+          .send("<erro>Empresa não encontrada.</erro>");
+      }
+      const imoveis = await deps.imobiliaria.listarImoveis(site.tenantId, site.empresaId, ["publicado"]);
+      const xml =
+        formato === "vrsync" ? gerarFeedVrsync(site, imoveis, agora()) : gerarFeedImovelweb(site, imoveis, agora());
+      return reply
+        .code(200)
+        .header("Content-Type", "application/xml; charset=utf-8")
+        .header("Cache-Control", "public, max-age=900, s-maxage=900")
+        .send(xml);
+    } catch (e) {
+      req.log.error({ erro: (e as Error).stack }, "falha ao gerar feed XML");
+      return reply.code(500).send({ ok: false, erro: (e as Error).message });
+    }
+  }
+
+  app.get("/feeds/:empresa/vrsync.xml", (req, reply) => servirFeedXml(req, reply, "vrsync"));
+  app.get("/feeds/:empresa/imovelweb.xml", (req, reply) => servirFeedXml(req, reply, "imovelweb"));
+  app.get("/feeds/vrsync.xml", (req, reply) => servirFeedXml(req, reply, "vrsync"));
+  app.get("/feeds/imovelweb.xml", (req, reply) => servirFeedXml(req, reply, "imovelweb"));
 
   // =============================================================================================================
   // Roteiro de visitas

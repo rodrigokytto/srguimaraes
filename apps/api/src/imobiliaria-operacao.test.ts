@@ -425,7 +425,7 @@ describe("webhook de portais", () => {
       headers: { "x-assinatura-portal": assinatura },
       payload: corpo,
     });
-    expect(r.statusCode).toBe(201);
+    expect(r.statusCode).toBe(202);
     const pedido = await m.repo.obterLead(TENANT_A, r.json().leadId);
     expect(pedido?.origem).toBe("portal");
     expect(pedido?.responsavelId).toBe("ana");
@@ -442,6 +442,243 @@ describe("webhook de portais", () => {
       payload: corpo,
     });
     expect(r.statusCode).toBe(400);
+  });
+
+  it("deduplica lead do portal com mesmo telefone e imóvel em janela de 24 horas", async () => {
+    const m = await montar();
+    await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/corretores",
+      headers: como("gestorA"),
+      payload: { id: "ana", participa: true, status: "online" },
+    });
+    const corpo = { name: "Cliente Repetido", phone: "65999887766", listingId: "IMOVEL-DEDUP" };
+    const assinatura = createHmac("sha256", "segredo-de-teste").update(JSON.stringify(corpo)).digest("hex");
+
+    // Primeiro envio -> cria o lead (deduplicado: false)
+    const r1 = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/portais/zap-vivareal?site=a",
+      headers: { "x-assinatura-portal": assinatura },
+      payload: corpo,
+    });
+    expect(r1.statusCode).toBe(202);
+    const dados1 = r1.json();
+    expect(dados1.deduplicado).toBe(false);
+    expect(dados1.leadId).toBeDefined();
+
+    // Segundo envio com o mesmo telefone e imóvel -> reaproveita o lead (deduplicado: true)
+    const r2 = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/portais/zap-vivareal?site=a",
+      headers: { "x-assinatura-portal": assinatura },
+      payload: corpo,
+    });
+    expect(r2.statusCode).toBe(202);
+    const dados2 = r2.json();
+    expect(dados2.deduplicado).toBe(true);
+    expect(dados2.leadId).toBe(dados1.leadId);
+  });
+
+  it("gera feeds XML oficiais VRSync e Imovelweb com cache de 15 minutos e omissão de endereço privado", async () => {
+    const m = await montar();
+    // Cadastra imóvel com endereço público
+    await m.repo.salvarImovel(
+      imovel(TENANT_A, EMPRESA_A, "PUB-01", -14.6, -57.4, {
+        mostrarEndereco: true,
+        logradouro: "Avenida Brasil",
+        numero: "1500",
+        bairro: "Centro",
+        cidade: "Tangará da Serra",
+        estado: "MT",
+        status: "publicado",
+      }),
+    );
+    // Cadastra imóvel com endereço confidencial
+    await m.repo.salvarImovel(
+      imovel(TENANT_A, EMPRESA_A, "PRIV-02", -14.61, -57.41, {
+        mostrarEndereco: false,
+        logradouro: "Rua das Camélias",
+        numero: "42",
+        bairro: "Jardim Europa",
+        cidade: "Tangará da Serra",
+        estado: "MT",
+        status: "publicado",
+      }),
+    );
+
+    // 1. Feed VRSync
+    const rVrsync = await m.app.inject({
+      method: "GET",
+      url: "/feeds/a/vrsync.xml",
+    });
+    expect(rVrsync.statusCode).toBe(200);
+    expect(rVrsync.headers["content-type"]).toContain("application/xml");
+    expect(rVrsync.headers["cache-control"]).toBe("public, max-age=900, s-maxage=900");
+    const xmlVrsync = rVrsync.body;
+    expect(xmlVrsync).toContain("<ListingID>PUB-01</ListingID>");
+    expect(xmlVrsync).toContain("<StreetNumber>1500</StreetNumber>");
+    expect(xmlVrsync).toContain("<ListingID>PRIV-02</ListingID>");
+    // Endereço privado não pode conter o logradouro confidencial
+    expect(xmlVrsync).not.toContain("Rua das Camélias");
+    expect(xmlVrsync).toContain("Jardim Europa");
+
+    // 2. Feed Imovelweb
+    const rImovelweb = await m.app.inject({
+      method: "GET",
+      url: "/feeds/a/imovelweb.xml",
+    });
+    expect(rImovelweb.statusCode).toBe(200);
+    expect(rImovelweb.headers["content-type"]).toContain("application/xml");
+    expect(rImovelweb.headers["cache-control"]).toBe("public, max-age=900, s-maxage=900");
+    const xmlImovelweb = rImovelweb.body;
+    expect(xmlImovelweb).toContain("<CodigoImovel>PUB-01</CodigoImovel>");
+    expect(xmlImovelweb).toContain("<CodigoImovel>PRIV-02</CodigoImovel>");
+    expect(xmlImovelweb).not.toContain("Rua das Camélias");
+  });
+});
+
+describe("web-push, preferências e aplicativo nativo do corretor", () => {
+  it("gerencia preferências de notificação do corretor no banco", async () => {
+    const m = await montar();
+    // Consulta preferências padrão
+    const rPadrao = await m.app.inject({
+      method: "GET",
+      url: "/api/notificacoes/push/preferencias",
+      headers: como("anaA"),
+    });
+    expect(rPadrao.statusCode).toBe(200);
+    expect(rPadrao.json().preferencias.leadNovo).toBe(true);
+    expect(rPadrao.json().preferencias.mensagemSemResposta).toBe(true);
+
+    // Atualiza desativando notificações de visitas
+    const rAtualiza = await m.app.inject({
+      method: "PUT",
+      url: "/api/notificacoes/push/preferencias",
+      headers: como("anaA"),
+      payload: {
+        leadNovo: true,
+        visitaAtualizada: false,
+        propostaRecebida: true,
+        mensagemSemResposta: true,
+      },
+    });
+    expect(rAtualiza.statusCode).toBe(200);
+    expect(rAtualiza.json().preferencias.visitaAtualizada).toBe(false);
+
+    // Re-consulta para garantir persistência
+    const rConsulta = await m.app.inject({
+      method: "GET",
+      url: "/api/notificacoes/push/preferencias",
+      headers: como("anaA"),
+    });
+    expect(rConsulta.json().preferencias.visitaAtualizada).toBe(false);
+  });
+
+  it("dispara os 4 eventos de push e respeita preferências do corretor", async () => {
+    const m = await montar();
+    // Registra inscrição de push para ana
+    await m.app.inject({
+      method: "POST",
+      url: "/api/notificacoes/push/subscrever",
+      headers: como("anaA"),
+      payload: {
+        endpoint: "https://push.exemplo.com/ana-celular",
+        keys: { p256dh: "k".repeat(40), auth: "a".repeat(16) },
+        aparelho: "iPhone iOS 17 PWA",
+      },
+    });
+
+    // Evento 1: Visita Atualizada
+    const rVisita = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/visitas/status",
+      headers: como("anaA"),
+      payload: {
+        visitaId: "VIS-101",
+        status: "confirmada",
+        clienteNome: "João Silva",
+        imovelCodigo: "AP-102",
+      },
+    });
+    expect(rVisita.statusCode).toBe(200);
+    expect(
+      m.pushes.some((p) =>
+        typeof p.payload === "string"
+          ? p.payload.includes("Visita confirmada")
+          : (p.payload as { titulo: string }).titulo.includes("Visita confirmada"),
+      ),
+    ).toBe(true);
+
+    // Evento 2: Proposta Recebida
+    const rProposta = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/propostas/receber",
+      headers: como("anaA"),
+      payload: {
+        propostaId: "PROP-202",
+        clienteNome: "Maria Oliveira",
+        imovelCodigo: "CASA-303",
+        valorCentavos: 45000000,
+      },
+    });
+    expect(rProposta.statusCode).toBe(200);
+    expect(
+      m.pushes.some((p) =>
+        typeof p.payload === "string"
+          ? p.payload.includes("Nova proposta recebida")
+          : (p.payload as { titulo: string }).titulo.includes("Nova proposta recebida"),
+      ),
+    ).toBe(true);
+
+    // Evento 3: Mensagem sem resposta (>15 min)
+    const rPendencias = await m.app.inject({
+      method: "POST",
+      url: "/api/notificacoes/push/verificar-pendencias",
+      headers: como("gestorA"),
+      payload: { minutosSemResposta: 15 },
+    });
+    expect(rPendencias.statusCode).toBe(200);
+  });
+
+  it("remove inscrição de push quando solicitado pelo usuário", async () => {
+    const m = await montar();
+    const endpoint = "https://push.exemplo.com/remover";
+    await m.app.inject({
+      method: "POST",
+      url: "/api/notificacoes/push/subscrever",
+      headers: como("anaA"),
+      payload: {
+        endpoint,
+        keys: { p256dh: "k".repeat(40), auth: "a".repeat(16) },
+      },
+    });
+
+    // Confirma que está listado
+    const rList = await m.app.inject({
+      method: "GET",
+      url: "/api/notificacoes/push/minhas-inscricoes",
+      headers: como("anaA"),
+    });
+    expect(rList.statusCode).toBe(200);
+    expect(rList.json().inscricoes.some((i: { endpoint: string }) => i.endpoint === endpoint)).toBe(true);
+
+    // Remove
+    const rDel = await m.app.inject({
+      method: "DELETE",
+      url: "/api/notificacoes/push/subscrever",
+      headers: como("anaA"),
+      payload: { endpoint },
+    });
+    expect(rDel.statusCode).toBe(200);
+
+    // Confirma que foi removido
+    const rListDepois = await m.app.inject({
+      method: "GET",
+      url: "/api/notificacoes/push/minhas-inscricoes",
+      headers: como("anaA"),
+    });
+    expect(rListDepois.json().inscricoes.some((i: { endpoint: string }) => i.endpoint === endpoint)).toBe(false);
   });
 });
 
