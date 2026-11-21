@@ -345,6 +345,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Prestadores & Parceiros MT",
     icon: CheckSquare,
     path: "/erp?area=resolve_servicos&tab=parceiros_prestadores",
+    outrosCaminhos: ["/resolve/parceiro", "/portal-parceiro"],
     permissao: "portal.gerenciar",
   },
   {

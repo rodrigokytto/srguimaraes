@@ -54,6 +54,8 @@ import {
 } from "./catalogo.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
+import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
+import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
@@ -362,6 +364,7 @@ const PERMISSOES_EQUIPE = [
   "fiscal.recibo.confirmar",
   "fiscal.recibo.cancelar",
   "fiscal.nfse.homologacao",
+  "erp.catalogo.gravar",
   "leiloes.ler",
   "leiloes.gravar",
 ];
@@ -434,8 +437,10 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       ...PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender"),
       "crm.comercial.ler",
       "crm.comercial.gravar",
+      "erp.catalogo.gravar",
     ];
-  if (u.perfil === "construtora_mestre") return ["construtora.ler", "construtora.diario", "construtora.medir"];
+  if (u.perfil === "construtora_mestre")
+    return ["construtora.ler", "construtora.diario", "construtora.medir", "erp.catalogo.gravar"];
   if (u.perfil === "construtora_comercial")
     return ["construtora.ler", "construtora.vender", "crm.comercial.ler", "crm.comercial.gravar"];
   if (u.perfil === "atendente") return PERMISSOES_ATENDIMENTO;
@@ -664,6 +669,16 @@ await registrarResolveServidor(app, {
   sessao: sessaoVigente,
 });
 await registrarErpProtegido(app, sessaoVigente);
+await registrarErpCatalogo(app, {
+  repositorio: registros("construtora"),
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
+await registrarErpLojaOperacao(app, {
+  repositorio: registros("construtora"),
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);

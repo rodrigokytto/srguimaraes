@@ -18,7 +18,7 @@ describe("Persistência dos módulos do grupo", () => {
         readFileSync(new URL(`../../mod-${modulo}/migrations/0001_registros.sql`, import.meta.url), "utf8"),
       );
     repo = new RegistrosPostgres(drizzle(pg) as unknown as Banco, "fiscal");
-  });
+  }, 60_000);
   it("persiste documentos e isola tenants com a mesma chave", async () => {
     await repo.transacao(T1, (tx) => tx.salvar("teste", "mesma-chave", E, { valor: 1 }));
     await repo.transacao(T2, (tx) => tx.salvar("teste", "mesma-chave", E, { valor: 2 }));

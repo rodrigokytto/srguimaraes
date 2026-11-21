@@ -1,0 +1,13 @@
+[WARN] The "pnpm" field in package.json is no longer read by pnpm. The following keys were ignored: "pnpm.overrides". See https://pnpm.io/settings for the new home of each setting.
+Formatted 1 file in 7ms. No fixes applied.
+[WARN] The "pnpm" field in package.json is no longer read by pnpm. The following keys were ignored: "pnpm.overrides". See https://pnpm.io/settings for the new home of each setting.
+[WebServer] [WARN] The "pnpm" field in package.json is no longer read by pnpm. The following keys were ignored: "pnpm.overrides". See https://pnpm.io/settings for the new home of each setting.
+
+Running 4 tests using 1 worker
+
+  ✓  1 [catalogo-desktop] › e2e/catalogo/cupons-fretes.spec.ts:66:5 › frete real salva cobertura e tarifas, modifica, duplica em rascunho e exclui (11.1s)
+  ✓  2 [catalogo-desktop] › e2e/catalogo/cupons-fretes.spec.ts:139:5 › base de Tangará importa 28 bairros e quatro distritos somente como rascunhos (3.9s)
+  ✓  3 [catalogo-celular] › e2e/catalogo/cupons-fretes.spec.ts:66:5 › frete real salva cobertura e tarifas, modifica, duplica em rascunho e exclui (10.2s)
+  ✓  4 [catalogo-celular] › e2e/catalogo/cupons-fretes.spec.ts:139:5 › base de Tangará importa 28 bairros e quatro distritos somente como rascunhos (4.0s)
+
+  4 passed (38.0s)

@@ -1,0 +1,89 @@
+[WARN] The "pnpm" field in package.json is no longer read by pnpm. The following keys were ignored: "pnpm.overrides". See https://pnpm.io/settings for the new home of each setting.
+Formatted 2 files in 46ms. No fixes applied.
+[WARN] The "pnpm" field in package.json is no longer read by pnpm. The following keys were ignored: "pnpm.overrides". See https://pnpm.io/settings for the new home of each setting.
+[WebServer] [WARN] The "pnpm" field in package.json is no longer read by pnpm. The following keys were ignored: "pnpm.overrides". See https://pnpm.io/settings for the new home of each setting.
+
+Running 18 tests using 1 worker
+
+  ✓   1 [catalogo-desktop] › e2e/catalogo/catalogo.spec.ts:14:5 › novo item persiste, edita, duplica somente ao salvar e exclui com confirmação (11.6s)
+  ✓   2 [catalogo-desktop] › e2e/catalogo/catalogo.spec.ts:72:5 › serviço novo salva em rascunho com NFSe e sem estoque (3.1s)
+  ✓   3 [catalogo-desktop] › e2e/catalogo/catalogo.spec.ts:94:5 › vitrine recebe projeção comercial sem dados fiscais privados (3.9s)
+  ✓   4 [catalogo-desktop] › e2e/catalogo/catalogo.spec.ts:131:5 › PDV consulta catálogo real, bloqueia pendências e nunca fabrica autorização fiscal (4.5s)
+  ✓   5 [catalogo-desktop] › e2e/catalogo/cupons-fretes.spec.ts:15:5 › cupom real cria, salva, recarrega, modifica, duplica editando, pausa e exclui (5.9s)
+  ✓   6 [catalogo-desktop] › e2e/catalogo/cupons-fretes.spec.ts:66:5 › frete real salva cobertura e tarifas, modifica, duplica em rascunho e exclui (6.8s)
+  ✘   7 [catalogo-desktop] › e2e/catalogo/cupons-fretes.spec.ts:138:5 › base de Tangará importa 28 bairros e quatro distritos somente como rascunhos (4.3s)
+  ✓   8 [catalogo-desktop] › e2e/catalogo/cupons-fretes.spec.ts:172:5 › simulação pública consulta cupom cadastrado, não presume identidade nem consome usos (2.7s)
+  ✓   9 [catalogo-desktop] › e2e/catalogo/cupons-fretes.spec.ts:263:5 › solicitação sob medida preserva descrição e não inventa preço de catálogo (3.1s)
+  ✓  10 [catalogo-celular] › e2e/catalogo/catalogo.spec.ts:14:5 › novo item persiste, edita, duplica somente ao salvar e exclui com confirmação (6.9s)
+  ✓  11 [catalogo-celular] › e2e/catalogo/catalogo.spec.ts:72:5 › serviço novo salva em rascunho com NFSe e sem estoque (3.5s)
+  ✓  12 [catalogo-celular] › e2e/catalogo/catalogo.spec.ts:94:5 › vitrine recebe projeção comercial sem dados fiscais privados (3.0s)
+  ✓  13 [catalogo-celular] › e2e/catalogo/catalogo.spec.ts:131:5 › PDV consulta catálogo real, bloqueia pendências e nunca fabrica autorização fiscal (5.1s)
+  ✓  14 [catalogo-celular] › e2e/catalogo/cupons-fretes.spec.ts:15:5 › cupom real cria, salva, recarrega, modifica, duplica editando, pausa e exclui (6.4s)
+  ✓  15 [catalogo-celular] › e2e/catalogo/cupons-fretes.spec.ts:66:5 › frete real salva cobertura e tarifas, modifica, duplica em rascunho e exclui (10.2s)
+  ✘  16 [catalogo-celular] › e2e/catalogo/cupons-fretes.spec.ts:138:5 › base de Tangará importa 28 bairros e quatro distritos somente como rascunhos (4.6s)
+  ✓  17 [catalogo-celular] › e2e/catalogo/cupons-fretes.spec.ts:172:5 › simulação pública consulta cupom cadastrado, não presume identidade nem consome usos (2.8s)
+  ✓  18 [catalogo-celular] › e2e/catalogo/cupons-fretes.spec.ts:263:5 › solicitação sob medida preserva descrição e não inventa preço de catálogo (3.0s)
+
+
+  1) [catalogo-desktop] › e2e/catalogo/cupons-fretes.spec.ts:138:5 › base de Tangará importa 28 bairros e quatro distritos somente como rascunhos 
+
+    Error: locator.click: Error: strict mode violation: getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }) resolved to 2 elements:
+        1) <button type="button" aria-label="Fechar" class="fretes-fechar">…</button> aka getByLabel('Fechar', { exact: true })
+        2) <button type="button" class="fretes-botao fretes-botao-primario">Fechar</button> aka getByRole('region', { name: 'Fretes ERP' }).getByText('Fechar')
+
+    Call log:
+      - waiting for getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true })
+
+
+      166 |   }
+      167 |   await page.screenshot({ path: test.info().outputPath("tangara-importacao-32-rascunhos.png"), fullPage: false });
+    > 168 |   await dialog.getByRole("button", { name: "Fechar", exact: true }).click();
+          |                                                                     ^
+      169 |   await page.screenshot({ path: test.info().outputPath("tangara-tabela-regional.png"), fullPage: false });
+      170 | });
+      171 |
+        at /home/ubuntu/repos/Imob_facil/e2e/catalogo/cupons-fretes.spec.ts:168:69
+
+    Error Context: test-results/cupons-fretes-base-de-Tang-64b7b-itos-somente-como-rascunhos-catalogo-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cupons-fretes-base-de-Tang-64b7b-itos-somente-como-rascunhos-catalogo-desktop/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/cupons-fretes-base-de-Tang-64b7b-itos-somente-como-rascunhos-catalogo-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [catalogo-celular] › e2e/catalogo/cupons-fretes.spec.ts:138:5 › base de Tangará importa 28 bairros e quatro distritos somente como rascunhos 
+
+    Error: locator.click: Error: strict mode violation: getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }) resolved to 2 elements:
+        1) <button type="button" aria-label="Fechar" class="fretes-fechar">…</button> aka getByLabel('Fechar', { exact: true })
+        2) <button type="button" class="fretes-botao fretes-botao-primario">Fechar</button> aka getByRole('region', { name: 'Fretes ERP' }).getByText('Fechar')
+
+    Call log:
+      - waiting for getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true })
+
+
+      166 |   }
+      167 |   await page.screenshot({ path: test.info().outputPath("tangara-importacao-32-rascunhos.png"), fullPage: false });
+    > 168 |   await dialog.getByRole("button", { name: "Fechar", exact: true }).click();
+          |                                                                     ^
+      169 |   await page.screenshot({ path: test.info().outputPath("tangara-tabela-regional.png"), fullPage: false });
+      170 | });
+      171 |
+        at /home/ubuntu/repos/Imob_facil/e2e/catalogo/cupons-fretes.spec.ts:168:69
+
+    Error Context: test-results/cupons-fretes-base-de-Tang-64b7b-itos-somente-como-rascunhos-catalogo-celular/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cupons-fretes-base-de-Tang-64b7b-itos-somente-como-rascunhos-catalogo-celular/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/cupons-fretes-base-de-Tang-64b7b-itos-somente-como-rascunhos-catalogo-celular/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [catalogo-desktop] › e2e/catalogo/cupons-fretes.spec.ts:138:5 › base de Tangará importa 28 bairros e quatro distritos somente como rascunhos 
+    [catalogo-celular] › e2e/catalogo/cupons-fretes.spec.ts:138:5 › base de Tangará importa 28 bairros e quatro distritos somente como rascunhos 
+  16 passed (1.9m)

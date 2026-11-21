@@ -1,0 +1,14 @@
+pnpm verificar em 19/11/2026 00:33 UTC, exit 0.
+Tipos/testes reutilizaram cache Turbo 44/44; arquitetura/licenças/LGPD foram executados novamente. Não é nova execução sem cache de 607+187 testes.
+
+@plataforma/api:test: > vitest run --passWithNoTests --maxWorkers=2 --minWorkers=1
+@plataforma/api:test:  Test Files  107 passed | 1 skipped (108)
+@plataforma/api:test:       Tests  607 passed | 23 skipped (630)
+@plataforma/site-imobiliaria:test:  Test Files  34 passed (34)
+@plataforma/site-imobiliaria:test:       Tests  187 passed (187)
+ Tasks:    44 successful, 44 total
+Cached:    44 cached, 44 total
+  Time:    151ms >>> FULL TURBO
+✔ no dependency violations found (1619 modules, 5352 dependencies cruised)
+✓ Licenças conferidas em 22 workspaces.
+[LGPD / Dados Pessoais] Verificados 1567 arquivos: 0 dados pessoais reais ou marcas externas.

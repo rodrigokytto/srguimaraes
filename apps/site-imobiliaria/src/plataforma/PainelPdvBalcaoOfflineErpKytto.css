@@ -1,0 +1,20 @@
+.pdv-catalogo-erp {
+  min-width: 0;
+}
+
+.pdv-catalogo-erp__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.pdv-catalogo-erp__layout > * {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .pdv-catalogo-erp__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
