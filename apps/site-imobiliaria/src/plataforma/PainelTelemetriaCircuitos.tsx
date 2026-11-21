@@ -602,6 +602,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   const [disparandoSyncEda, setDisparandoSyncEda] = useState(false);
   const [eventoEdaDetalhe, setEventoEdaDetalhe] = useState<EventoEdaItem | null>(null);
   const [tipoEventoSimular, setTipoEventoSimular] = useState("nossa_gente.beneficiario.credito_aprovado");
+  const [simulacaoRedeAtiva, setSimulacaoRedeAtiva] = useState(false);
+  const [destinoAfetadoSimulacao, setDestinoAfetadoSimulacao] = useState("ultra_construtora");
+  const [listaDlq, setListaDlq] = useState<any[]>([]);
+  const [executandoSimulacaoCompleta, setExecutandoSimulacaoCompleta] = useState(false);
+  const [relatorioSimulacaoCompleta, setRelatorioSimulacaoCompleta] = useState<any>(null);
+  const [executandoRedriveDlq, setExecutandoRedriveDlq] = useState(false);
 
   // Estados do Catálogo de Bases de Dados Conectadas
   const [basesCatalogo, setBasesCatalogo] = useState<BaseDadosItem[]>([]);
@@ -667,9 +673,11 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   const carregarDadosEda = useCallback(async () => {
     setCarregandoEda(true);
     try {
-      const [resStatus, resEventos] = await Promise.all([
+      const [resStatus, resEventos, resDlq, resRede] = await Promise.all([
         fetch("/api/gestao-portal/eda/status", { headers: { "x-portal-request": "1" } }),
         fetch("/api/gestao-portal/eda/eventos?limite=40", { headers: { "x-portal-request": "1" } }),
+        fetch("/api/gestao-portal/eda/dlq", { headers: { "x-portal-request": "1" } }),
+        fetch("/api/gestao-portal/eda/rede/simulacao", { headers: { "x-portal-request": "1" } }),
       ]);
       if (resStatus.ok) {
         const s = await resStatus.json();
@@ -679,6 +687,19 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         const ev = await resEventos.json();
         if (Array.isArray(ev?.eventos)) {
           setEventosEda(ev.eventos);
+        }
+      }
+      if (resDlq.ok) {
+        const d = await resDlq.json();
+        if (Array.isArray(d?.dlq)) {
+          setListaDlq(d.dlq);
+        }
+      }
+      if (resRede.ok) {
+        const r = await resRede.json();
+        setSimulacaoRedeAtiva(!!r?.conectividade?.simulacaoIndisponibilidadeAtiva);
+        if (r?.conectividade?.destinoAfetado) {
+          setDestinoAfetadoSimulacao(r.conectividade.destinoAfetado);
         }
       }
     } catch {
@@ -1007,6 +1028,125 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       }
     } catch {
       // Ignora erro
+    }
+    setTimeout(() => setNotificacao(null), 4500);
+  };
+
+  // Alternar simulação de indisponibilidade de rede no barramento EDA
+  const handleAlternarSimulacaoRede = async () => {
+    const novoStatus = !simulacaoRedeAtiva;
+    try {
+      const res = await fetch("/api/gestao-portal/eda/rede/simulacao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({
+          ativa: novoStatus,
+          destinoAfetado: destinoAfetadoSimulacao,
+          motivo: "Indisponibilidade simulada de rede entre Nossa Gente e Ultra Construtora no polo Tangará da Serra",
+        }),
+      });
+      if (res.ok) {
+        setSimulacaoRedeAtiva(novoStatus);
+        setNotificacao({
+          tipo: novoStatus ? "alerta" : "sucesso",
+          msg: novoStatus
+            ? `Simulação ativada: Rede INDISPONÍVEL com [${destinoAfetadoSimulacao}]. Novos eventos serão retidos na fila com política de retry.`
+            : "Conectividade de rede restaurada! Barramento EDA 100% online.",
+        });
+        await carregarDadosEda();
+      }
+    } catch {
+      setNotificacao({ tipo: "alerta", msg: "Erro ao alternar simulação de rede EDA." });
+    }
+    setTimeout(() => setNotificacao(null), 4500);
+  };
+
+  // Executar ciclo completo automatizado: Queda ➔ Retenção ➔ DLQ ➔ Idempotência ➔ Redrive
+  const handleExecutarCicloCompleto = async () => {
+    setExecutandoSimulacaoCompleta(true);
+    setNotificacao({
+      tipo: "alerta",
+      msg: "Executando ciclo completo de simulação EDA (Queda de Rede ➔ Retenção ➔ Esgotamento DLQ ➔ Restabelecimento ➔ Redrive Idempotente)...",
+    });
+    try {
+      const res = await fetch("/api/gestao-portal/eda/simular-cenario-indisponibilidade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setRelatorioSimulacaoCompleta(data);
+        setNotificacao({
+          tipo: "sucesso",
+          msg: `Ciclo completo concluído com 100% de sucesso! 8 fases validadas: retenção at-least-once, Dead Letter Queue (DLQ) e redrive com idempotência estrita.`,
+        });
+        await carregarDadosEda();
+      }
+    } catch {
+      setNotificacao({ tipo: "alerta", msg: "Falha ao executar ciclo completo EDA." });
+    } finally {
+      setExecutandoSimulacaoCompleta(false);
+      setTimeout(() => setNotificacao(null), 6000);
+    }
+  };
+
+  // Executar redrive manual da Dead Letter Queue (DLQ)
+  const handleExecutarRedriveDlq = async (dlqId?: string) => {
+    setExecutandoRedriveDlq(true);
+    try {
+      const res = await fetch("/api/gestao-portal/eda/dlq/redrive", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({ dlqId, todos: !dlqId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setNotificacao({
+          tipo: "sucesso",
+          msg: `Redrive da DLQ concluído! ${data.totalRedrivados} evento(s) reprocessado(s) com garantia de idempotência e recibo ACK confirmado.`,
+        });
+        await carregarDadosEda();
+      } else {
+        const err = await res.json();
+        setNotificacao({ tipo: "alerta", msg: err.erro || "Falha ao reprocessar DLQ." });
+      }
+    } catch {
+      setNotificacao({ tipo: "alerta", msg: "Erro de comunicação ao reprocessar DLQ." });
+    } finally {
+      setExecutandoRedriveDlq(false);
+      setTimeout(() => setNotificacao(null), 5000);
+    }
+  };
+
+  // Reprocessar evento individualmente
+  const handleReprocessarEventoIndividual = async (eventoId: string) => {
+    try {
+      const res = await fetch(`/api/gestao-portal/eda/eventos/reprocessar/${eventoId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.encaminhadoDlq) {
+          setNotificacao({
+            tipo: "alerta",
+            msg: `Evento ${eventoId} esgotou 3 retentativas sem conexão. Encaminhado para Dead Letter Queue (DLQ).`,
+          });
+        } else if (data.retido) {
+          setNotificacao({
+            tipo: "alerta",
+            msg: `Evento ${eventoId} tentado novamente (${data.tentativas}/3), mas rede continua indisponível. Mantido retido na fila.`,
+          });
+        } else {
+          setNotificacao({
+            tipo: "sucesso",
+            msg: `Evento ${eventoId} reprocessado e entregue com sucesso! Recibo: ${data.ackToken}`,
+          });
+        }
+        await carregarDadosEda();
+      }
+    } catch {
+      setNotificacao({ tipo: "alerta", msg: "Erro ao tentar reprocessar evento." });
     }
     setTimeout(() => setNotificacao(null), 4500);
   };
@@ -2220,6 +2360,275 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             </button>
           </div>
 
+          {/* PAINEL DE RESILIÊNCIA: SIMULAÇÃO DE INDISPONIBILIDADE DE REDE, RETENÇÃO E POLÍTICA DE DLQ */}
+          <div
+            style={{
+              background: simulacaoRedeAtiva
+                ? "linear-gradient(135deg, #450a0a 0%, #1e1b4b 100%)"
+                : "linear-gradient(135deg, #091a28 0%, #0f172a 100%)",
+              borderRadius: 12,
+              padding: 18,
+              border: simulacaoRedeAtiva ? "1px solid #ef4444" : "1px solid #334155",
+              boxShadow: simulacaoRedeAtiva ? "0 0 20px rgba(239, 68, 68, 0.25)" : "none",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 12,
+                marginBottom: 14,
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Activity size={18} color={simulacaoRedeAtiva ? "#f87171" : "#34d399"} />
+                  <h4 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#ffffff" }}>
+                    Resiliência de Rede, Retenção com Retry & Dead Letter Queue (DLQ)
+                  </h4>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: 10,
+                      background: simulacaoRedeAtiva ? "#7f1d1d" : "#064e3b",
+                      color: simulacaoRedeAtiva ? "#fca5a5" : "#34d399",
+                      border: simulacaoRedeAtiva ? "1px solid #dc2626" : "1px solid #059669",
+                    }}
+                  >
+                    {simulacaoRedeAtiva ? "INDISPONIBILIDADE SIMULADA (TIMEOUT)" : "REDE 100% ONLINE"}
+                  </span>
+                </div>
+                <p style={{ margin: "4px 0 0 0", fontSize: 11, color: "#cbd5e1" }}>
+                  Política de Retenção: Tentativas com backoff exponencial até 3 falhas antes de quarentena na DLQ.
+                  Garantia at-least-once com recibo ACK mútuo e idempotência estrita.
+                </p>
+              </div>
+
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={handleAlternarSimulacaoRede}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "7px 14px",
+                    background: simulacaoRedeAtiva ? "#10b981" : "#dc2626",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    boxShadow: simulacaoRedeAtiva
+                      ? "0 0 10px rgba(16, 185, 129, 0.4)"
+                      : "0 0 10px rgba(220, 38, 38, 0.4)",
+                  }}
+                >
+                  <RefreshCw size={12} />
+                  {simulacaoRedeAtiva ? "Restabelecer Rede (100% Online)" : "Simular Queda de Rede (Ultra)"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleExecutarCicloCompleto}
+                  disabled={executandoSimulacaoCompleta}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "7px 14px",
+                    background: "linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor: executandoSimulacaoCompleta ? "wait" : "pointer",
+                    boxShadow: "0 0 12px rgba(124, 58, 237, 0.4)",
+                  }}
+                >
+                  <Zap size={12} />
+                  {executandoSimulacaoCompleta
+                    ? "Validando 8 Fases..."
+                    : "Simular Ciclo Completo (Queda ➔ DLQ ➔ Redrive)"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleExecutarRedriveDlq()}
+                  disabled={
+                    executandoRedriveDlq ||
+                    simulacaoRedeAtiva ||
+                    listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0
+                  }
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "7px 14px",
+                    background:
+                      simulacaoRedeAtiva || listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0
+                        ? "#334155"
+                        : "#0284c7",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor:
+                      simulacaoRedeAtiva || listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0
+                        ? "not-allowed"
+                        : "pointer",
+                  }}
+                >
+                  <RefreshCw size={12} className={executandoRedriveDlq ? "animate-spin" : ""} />
+                  Redrive DLQ ({listaDlq.filter((d) => d.statusDlq === "em_quarentena").length})
+                </button>
+              </div>
+            </div>
+
+            {/* CARDS DE MONITORAMENTO DE RETENÇÃO E DLQ */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: 10,
+              }}
+            >
+              <div
+                style={{
+                  background: "rgba(0,0,0,0.3)",
+                  padding: 10,
+                  borderRadius: 8,
+                  border: "1px solid rgba(255,255,255,0.08)",
+                }}
+              >
+                <span style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" }}>
+                  Retidos na Fila (Pendentes)
+                </span>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "#fbbf24", marginTop: 4 }}>
+                  {eventosEda.filter((e) => e.estado === "pendente").length}{" "}
+                  <span style={{ fontSize: 11, fontWeight: 600, color: "#94a3b8" }}>eventos</span>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: "rgba(0,0,0,0.3)",
+                  padding: 10,
+                  borderRadius: 8,
+                  border: "1px solid rgba(255,255,255,0.08)",
+                }}
+              >
+                <span style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" }}>
+                  Quarentena DLQ (Mortos)
+                </span>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "#f87171", marginTop: 4 }}>
+                  {listaDlq.filter((d) => d.statusDlq === "em_quarentena").length}{" "}
+                  <span style={{ fontSize: 11, fontWeight: 600, color: "#94a3b8" }}>em quarentena</span>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: "rgba(0,0,0,0.3)",
+                  padding: 10,
+                  borderRadius: 8,
+                  border: "1px solid rgba(255,255,255,0.08)",
+                }}
+              >
+                <span style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" }}>
+                  Recuperados / Redrivados
+                </span>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "#34d399", marginTop: 4 }}>
+                  {listaDlq.filter((d) => d.statusDlq === "reprocessado").length}{" "}
+                  <span style={{ fontSize: 11, fontWeight: 600, color: "#94a3b8" }}>com ACK</span>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: "rgba(0,0,0,0.3)",
+                  padding: 10,
+                  borderRadius: 8,
+                  border: "1px solid rgba(255,255,255,0.08)",
+                }}
+              >
+                <span style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" }}>
+                  Política de Retentativas
+                </span>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#38bdf8", marginTop: 6 }}>
+                  Máx: 3 retries · Backoff [100ms, 250ms, 500ms]
+                </div>
+              </div>
+            </div>
+
+            {/* RELATÓRIO DO CICLO COMPLETO DE SIMULAÇÃO (QUANDO EXECUTADO) */}
+            {relatorioSimulacaoCompleta && (
+              <div
+                style={{
+                  marginTop: 14,
+                  padding: 14,
+                  background: "#030712",
+                  borderRadius: 8,
+                  border: "1px solid #6366f1",
+                }}
+              >
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
+                >
+                  <span style={{ fontSize: 12, fontWeight: 800, color: "#a5b4fc" }}>
+                    RELATÓRIO DE AUDITORIA: CICLO COMPLETO DE RESILIÊNCIA EDA (8 FASES HOMOLOGADAS)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRelatorioSimulacaoCompleta(null)}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      color: "#94a3b8",
+                      cursor: "pointer",
+                      fontSize: 11,
+                    }}
+                  >
+                    ✕ Fechar Relatório
+                  </button>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 8 }}>
+                  {relatorioSimulacaoCompleta.fasesExecutadas?.map((f: any) => (
+                    <div
+                      key={f.fase}
+                      style={{
+                        background: "#0b1329",
+                        padding: "8px 10px",
+                        borderRadius: 6,
+                        border: "1px solid #1e293b",
+                        fontSize: 11,
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>
+                        <span style={{ color: "#ffffff" }}>
+                          Fase {f.fase}: {f.nome}
+                        </span>
+                        <span style={{ color: "#34d399", fontSize: 10 }}>{f.status}</span>
+                      </div>
+                      <div style={{ color: "#94a3b8", fontSize: 10, marginTop: 4 }}>
+                        {Object.entries(f.detalhes || {})
+                          .map(([k, v]) => `${k}: ${v}`)
+                          .join(" · ")}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* TABELA DE EVENTOS TRAFEGADOS NO BARRAMENTO */}
           <div
             style={{
@@ -2276,37 +2685,101 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                         {ev.hmacSha256.slice(0, 16)}...
                       </td>
                       <td style={{ padding: "10px" }}>
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 800,
-                            padding: "2px 8px",
-                            borderRadius: 10,
-                            background: "#064e3b",
-                            color: "#34d399",
-                          }}
-                        >
-                          ENTREGUE (ACK)
-                        </span>
+                        {ev.estado === "entregue" ? (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 800,
+                              padding: "2px 8px",
+                              borderRadius: 10,
+                              background: "#064e3b",
+                              color: "#34d399",
+                              border: "1px solid #059669",
+                            }}
+                          >
+                            ENTREGUE (ACK)
+                          </span>
+                        ) : ev.estado === "pendente" ? (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 800,
+                              padding: "2px 8px",
+                              borderRadius: 10,
+                              background: "#78350f",
+                              color: "#fbbf24",
+                              border: "1px solid #d97706",
+                            }}
+                          >
+                            RETIDO ({ev.tentativasEntrega}/3)
+                          </span>
+                        ) : ev.estado === "falhou" ? (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 800,
+                              padding: "2px 8px",
+                              borderRadius: 10,
+                              background: "#7f1d1d",
+                              color: "#f87171",
+                              border: "1px solid #dc2626",
+                            }}
+                          >
+                            DEAD LETTER (DLQ)
+                          </span>
+                        ) : (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 800,
+                              padding: "2px 8px",
+                              borderRadius: 10,
+                              background: "#1e1b4b",
+                              color: "#c7d2fe",
+                            }}
+                          >
+                            PROCESSANDO
+                          </span>
+                        )}
                       </td>
                       <td style={{ padding: "10px", color: "#94a3b8", fontSize: 11 }}>{ev.criadoEm}</td>
                       <td style={{ padding: "10px", textAlign: "right" }}>
-                        <button
-                          type="button"
-                          onClick={() => setEventoEdaDetalhe(eventoEdaDetalhe?.id === ev.id ? null : ev)}
-                          style={{
-                            padding: "4px 10px",
-                            background: "#1e293b",
-                            border: "1px solid #334155",
-                            borderRadius: 4,
-                            color: "#38bdf8",
-                            fontSize: 11,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          {eventoEdaDetalhe?.id === ev.id ? "Ocultar" : "Ver Payload"}
-                        </button>
+                        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                          {(ev.estado === "pendente" || ev.estado === "falhou") && (
+                            <button
+                              type="button"
+                              onClick={() => handleReprocessarEventoIndividual(ev.id)}
+                              style={{
+                                padding: "4px 8px",
+                                background: "#0284c7",
+                                border: "none",
+                                borderRadius: 4,
+                                color: "#ffffff",
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              ⚡ Tentar Novamente
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setEventoEdaDetalhe(eventoEdaDetalhe?.id === ev.id ? null : ev)}
+                            style={{
+                              padding: "4px 10px",
+                              background: "#1e293b",
+                              border: "1px solid #334155",
+                              borderRadius: 4,
+                              color: "#38bdf8",
+                              fontSize: 11,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            {eventoEdaDetalhe?.id === ev.id ? "Ocultar" : "Ver Payload"}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

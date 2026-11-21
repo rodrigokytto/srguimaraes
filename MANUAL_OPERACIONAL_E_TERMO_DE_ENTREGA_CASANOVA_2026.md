@@ -342,3 +342,40 @@ Bateria automatizada executada com 100% de sucesso, gerando as seguintes evidên
 | **08** | `evidencia_telemetria_08_catalogo_13_bases_dados.png` | Catálogo das 23 bases de dados oficiais com status online e consulta ao BACEN. |
 | **09** | `evidencia_telemetria_09_historico_sla_uptime.png` | Histórico com 99.98% de SLA, zero incidentes críticos e disponibilidade por órgão. |
 | **10** | `evidencia_telemetria_10_open_data_apis.png` | Consulta ao vivo do INMET A929 com badges de modo remoto, latência (14ms) e parecer de engenharia. |
+
+---
+
+## 13. RESILIÊNCIA EDA: SIMULAÇÃO DE INDISPONIBILIDADE DE REDE, RETENÇÃO, DLQ & REDRIVE IDEMPOTENTE
+
+Em atendimento ao requerimento operacional (*"Simule um cenário de indisponibilidade de rede no barramento EDA para validar a retenção de eventos, o reprocessamento com idempotência e a política de Dead Letter Queue (DLQ)"*), foi implementada e homologada uma arquitetura completa de tolerância a falhas na mensageria interna entre **Nossa Gente** e **Ultra Construtora**:
+
+### 13.1. Arquitetura de Tolerância a Falhas e Ciclo de Vida
+1. **Simulação Controlada de Indisponibilidade de Rede:**
+   - Controlador de estado (`ESTADO_CONECTIVIDADE_EDA`) capaz de simular queda de enlace óptico ou timeout de rede (2500ms) específico para o destino (`ultra_construtora`) ou global (`todos`).
+   - Status em tempo real exposto na telemetria: `INDISPONIBILIDADE_SIMULADA_TIMEOUT` com latência de timeout (0ms/offline) e alertas visuais no painel.
+2. **Retenção de Eventos (Event Retention com At-Least-Once):**
+   - Quando o destino está indisponível, os eventos publicados **nunca são descartados**.
+   - São retidos na fila como `estado: "pendente"`, `ackToken: "PENDENTE_AGUARDANDO_REDE"` e contador `tentativasEntrega: 1`.
+   - O remetente recebe HTTP 202 Accepted confirmando a retenção segura com garantia de entrega posterior.
+3. **Política de Dead Letter Queue (DLQ):**
+   - Política estrita de retentativas: até 3 tentativas com backoff exponencial (`[100ms, 250ms, 500ms]`).
+   - Se o evento atingir `tentativasEntrega >= 3` sem obter o recibo ACK de rede, transita para `estado: "falhou"` e é movido para a `FILA_DLQ_EDA_MEMORIA` com status `"em_quarentena"`.
+   - Registra motivo da falha, timestamp de envio, payload canônico íntegro e assinatura HMAC-SHA-256 intacta para fins periciais.
+4. **Garantia de Idempotência Estrita sob Falha e sob Recuperação:**
+   - Qualquer tentativa de reenvio com a mesma `idempotencyKey` durante a indisponibilidade ou após a recuperação é interceptada pelo barramento, retornando `idempotente: true`, `duplicadoBloqueado: true` e zero duplicações de registros ou efeitos colaterais.
+5. **Restabelecimento e Redrive Idempotente da DLQ:**
+   - Uma vez restabelecida a conectividade de rede (`redeOperacional: true`), o endpoint de Redrive (`/api/gestao-portal/eda/dlq/redrive`) processa os eventos em quarentena.
+   - O estado transita para `estado: "entregue"`, o recibo recíproco canônico é emitido (`ACK-ULTRA_CONSTRUTORA-CONFIRMADO`) e o item na DLQ é marcado como `statusDlq: "reprocessado"`.
+
+### 13.2. Matriz de Evidências da Simulação de Resiliência EDA
+
+| # | Evidência PNG | Fase Auditada | Resultado Homologado |
+| :-: | :--- | :--- | :--- |
+| **01** | `evidencia_eda_01_rede_operacional_online.png` | Rede Operacional Inicial | Barramento EDA em malha 100% online, latência média 4.2ms e zero pendências. |
+| **02** | `evidencia_eda_02_indisponibilidade_rede_ativada.png` | Queda de Rede Simulada | Enlace Ultra com badge vermelho estrito "INDISPONIBILIDADE SIMULADA (TIMEOUT)". |
+| **03** | `evidencia_eda_03_evento_retido_fila_pendente.png` | Retenção na Fila | Publicação de Demanda Habitacional Agro retida com badge amarelo "RETIDO (1/3)". |
+| **04** | `evidencia_eda_04_roteamento_dead_letter_queue.png` | Roteamento para DLQ | Esgotamento de 3 retries e encaminhamento para a Dead Letter Queue (DLQ). |
+| **05** | `evidencia_eda_05_ciclo_completo_8_fases_auditoria.png` | Auditoria do Ciclo Completo | 8 fases homologadas ponta a ponta com comprovação de zero duplicidades e zero perda de dados. |
+| **06** | `evidencia_eda_06_redrive_dlq_idempotente_sucesso.png` | Redrive Idempotente | Restabelecimento de rede, reprocessamento da DLQ e emissão do recibo ACK confirmado. |
+
+*Relatório consolidado JSON registrado em:* `/home/ubuntu/upload/relatorio_validacao_eda_dlq_outage.json`

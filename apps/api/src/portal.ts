@@ -125,8 +125,14 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { type Sessao, senhaConfere } from "./acesso.ts";
 import {
+  alternarSimulacaoRedeEda,
   calcularAssinaturaHmac,
+  ESTADO_CONECTIVIDADE_EDA,
+  type EventoDlqInterno,
   type EventoEdaInterno,
+  executarRedriveDlqEda,
+  executarSimulacaoCicloCompletoEda,
+  FILA_DLQ_EDA_MEMORIA,
   FILA_EVENTOS_EDA_MEMORIA,
   garantirEventosIniciaisEda,
 } from "./barramento-eventos-eda-rotas.ts";
@@ -5839,7 +5845,9 @@ export async function registrarPortal(
         totalCopiasSegurasArmazenadas: total * 2,
         tempoMedioPropagacaoMs: 4.2,
         taxaEntregaGarantidaPct: 100.0,
-        deadLetterQueueCount: 0,
+        deadLetterQueueCount: FILA_DLQ_EDA_MEMORIA.filter((d) => d.statusDlq === "em_quarentena").length,
+        eventosPendentesRetidosCount: FILA_EVENTOS_EDA_MEMORIA.filter((e) => e.estado === "pendente").length,
+        conectividadeRede: ESTADO_CONECTIVIDADE_EDA,
         circuitosInternos: {
           nossaGente: {
             sistema: "Nossa Gente (RH, Pessoas & Beneficiários de Crédito)",
@@ -5852,8 +5860,18 @@ export async function registrarPortal(
           },
           ultraConstrutora: {
             sistema: "Ultra Construtora (Obras, Lotes, Suprimentos & Medições)",
-            status: "SINCRONIZADO_ONLINE",
-            latenciaMs: 5,
+            status:
+              ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva &&
+              (ESTADO_CONECTIVIDADE_EDA.destinoAfetado === "ultra_construtora" ||
+                ESTADO_CONECTIVIDADE_EDA.destinoAfetado === "todos")
+                ? "INDISPONIBILIDADE_SIMULADA_TIMEOUT"
+                : "SINCRONIZADO_ONLINE",
+            latenciaMs:
+              ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva &&
+              (ESTADO_CONECTIVIDADE_EDA.destinoAfetado === "ultra_construtora" ||
+                ESTADO_CONECTIVIDADE_EDA.destinoAfetado === "todos")
+                ? 0
+                : 5,
             eventosTrafegados: eventosUltra,
             obrasAtivas: 18,
             suprimentosConferidos: 940,
@@ -5937,7 +5955,30 @@ export async function registrarPortal(
       const trackingId = `trk_${Date.now()}_${randomUUID().slice(0, 6)}`;
       const hmac = calcularAssinaturaHmac(corpo.payload);
       const destino = corpo.destino || "ultra_construtora";
-      const recibo = `ACK-${destino.toUpperCase()}-CONFIRMADO`;
+
+      // Idempotência estrita: se a chave já existe, não reprocessa e não duplica
+      if (corpo.idempotencyKey) {
+        const existente = FILA_EVENTOS_EDA_MEMORIA.find((e) => e.idempotencyKey === corpo.idempotencyKey);
+        if (existente) {
+          return reply.code(200).send({
+            ok: true,
+            sucesso: true,
+            idempotente: true,
+            duplicadoBloqueado: true,
+            evento: existente,
+            ackToken: existente.ackToken,
+            mensagem: `Evento idempotente recuperado com sucesso (${existente.id}). Sem efeitos colaterais duplicados.`,
+          });
+        }
+      }
+
+      // Verificação de conectividade da rede simulada
+      const redeIndisponivel =
+        ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva &&
+        (ESTADO_CONECTIVIDADE_EDA.destinoAfetado === "todos" || ESTADO_CONECTIVIDADE_EDA.destinoAfetado === destino);
+
+      const estadoInicial = redeIndisponivel ? "pendente" : "entregue";
+      const recibo = redeIndisponivel ? "PENDENTE_AGUARDANDO_REDE" : `ACK-${destino.toUpperCase()}-CONFIRMADO`;
 
       const novoEvento: EventoEdaInterno = {
         id,
@@ -5947,10 +5988,10 @@ export async function registrarPortal(
         destino: destino as any,
         aggregateId: corpo.aggregateId || `agg_${Date.now()}`,
         idempotencyKey: corpo.idempotencyKey || `idem_${id}`,
-        estado: "entregue",
+        estado: estadoInicial,
         hmacSha256: hmac,
         criadoEm: formatada,
-        entregueEm: formatada,
+        entregueEm: redeIndisponivel ? "--" : formatada,
         ackToken: recibo,
         tentativasEntrega: 1,
         payload: corpo.payload,
@@ -5961,13 +6002,172 @@ export async function registrarPortal(
         FILA_EVENTOS_EDA_MEMORIA.pop();
       }
 
+      if (redeIndisponivel) {
+        return reply.code(202).send({
+          ok: true,
+          sucesso: true,
+          retido: true,
+          idempotente: false,
+          evento: novoEvento,
+          ackToken: recibo,
+          mensagem: `Indisponibilidade de rede simulada com destino [${destino}]. Evento retido na fila com garantia de entrega at-least-once. Tentativa 1 de ${ESTADO_CONECTIVIDADE_EDA.politicaTentativas.maxTentativasAntesDlq} computada.`,
+        });
+      }
+
       return reply.code(201).send({
         ok: true,
         sucesso: true,
+        idempotente: false,
         evento: novoEvento,
         ackToken: recibo,
         mensagem: `Evento '${corpo.tipo}' publicado com sucesso no barramento EDA interno.`,
       });
+    });
+
+    // 5.8.1.B ROTAS DE INDISPONIBILIDADE DE REDE, DLQ E REDRIVE IDEMPOTENTE DO PORTAL
+    rotas.get("/api/gestao-portal/eda/rede/simulacao", async () => {
+      return {
+        ok: true,
+        conectividade: ESTADO_CONECTIVIDADE_EDA,
+        totalPendentesRetidos: FILA_EVENTOS_EDA_MEMORIA.filter((e) => e.estado === "pendente").length,
+        totalDlqEmQuarentena: FILA_DLQ_EDA_MEMORIA.filter((d) => d.statusDlq === "em_quarentena").length,
+      };
+    });
+
+    rotas.post("/api/gestao-portal/eda/rede/simulacao", async (req) => {
+      const { ativa, destinoAfetado, motivo } = (req.body || {}) as {
+        ativa?: boolean;
+        destinoAfetado?: string;
+        motivo?: string;
+      };
+      const estado = alternarSimulacaoRedeEda(!!ativa, destinoAfetado, motivo);
+      return {
+        ok: true,
+        sucesso: true,
+        conectividade: estado,
+        mensagem: ativa
+          ? `Simulação de indisponibilidade de rede ativada para [${estado.destinoAfetado}]. Eventos serão retidos.`
+          : "Conectividade de rede restaurada com sucesso.",
+      };
+    });
+
+    rotas.get("/api/gestao-portal/eda/dlq", async (req) => {
+      const { status } = (req.query || {}) as { status?: string };
+      let lista = [...FILA_DLQ_EDA_MEMORIA];
+      if (status) {
+        lista = lista.filter((d) => d.statusDlq === status);
+      }
+      return {
+        ok: true,
+        total: lista.length,
+        dlq: lista,
+      };
+    });
+
+    rotas.post("/api/gestao-portal/eda/dlq/redrive", async (req, reply) => {
+      if (ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva) {
+        return reply.code(400).send({
+          ok: false,
+          erro: "Rede ainda indisponível. Restabeleça a conectividade antes de reprocessar a DLQ.",
+        });
+      }
+      const { dlqId } = (req.body || {}) as { dlqId?: string };
+      const resultado = executarRedriveDlqEda(dlqId);
+      return {
+        ok: true,
+        sucesso: true,
+        ...resultado,
+      };
+    });
+
+    rotas.post("/api/gestao-portal/eda/simular-cenario-indisponibilidade", async () => {
+      const resultado = executarSimulacaoCicloCompletoEda();
+      return {
+        ok: true,
+        sucesso: true,
+        ...resultado,
+      };
+    });
+
+    rotas.post("/api/gestao-portal/eda/eventos/reprocessar/:id", async (req, reply) => {
+      const { id } = (req.params || {}) as { id: string };
+      const evt = FILA_EVENTOS_EDA_MEMORIA.find((e) => e.id === id);
+      if (!evt) {
+        return reply.code(404).send({ ok: false, erro: `Evento ${id} não localizado.` });
+      }
+
+      const agora = new Date();
+      const formatada = agora.toLocaleString("pt-BR");
+      const redeIndisponivel =
+        ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva &&
+        (ESTADO_CONECTIVIDADE_EDA.destinoAfetado === "todos" ||
+          ESTADO_CONECTIVIDADE_EDA.destinoAfetado === evt.destino);
+
+      if (redeIndisponivel) {
+        evt.tentativasEntrega += 1;
+        const max = ESTADO_CONECTIVIDADE_EDA.politicaTentativas.maxTentativasAntesDlq;
+        if (evt.tentativasEntrega >= max) {
+          evt.estado = "falhou";
+          evt.ackToken = "ENCAMINHADO_PARA_DLQ";
+          const jaNaDlq = FILA_DLQ_EDA_MEMORIA.find((d) => d.eventoOriginalId === evt.id);
+          if (!jaNaDlq) {
+            const itemDlq: EventoDlqInterno = {
+              id: `dlq-${randomUUID().slice(0, 8)}`,
+              eventoOriginalId: evt.id,
+              trackingId: evt.trackingId,
+              tipo: evt.tipo,
+              origem: evt.origem,
+              destino: evt.destino,
+              aggregateId: evt.aggregateId,
+              idempotencyKey: evt.idempotencyKey,
+              motivoFalha: `EXCEDIDO_LIMITE_TENTATIVAS (${evt.tentativasEntrega} de ${max}): Timeout de rede na rota [${evt.destino}] (Polo Tangará da Serra).`,
+              tentativasRealizadas: evt.tentativasEntrega,
+              maxTentativasPermitidas: max,
+              enviadoDlqEm: formatada,
+              ultimoErroHttp: "ERR_NETWORK_TIMEOUT_DESTINATION_UNREACHABLE_504",
+              payload: evt.payload,
+              hmacSha256: evt.hmacSha256,
+              statusDlq: "em_quarentena",
+            };
+            FILA_DLQ_EDA_MEMORIA.unshift(itemDlq);
+          }
+          return reply.code(200).send({
+            ok: false,
+            encaminhadoDlq: true,
+            evento: evt,
+            tentativas: evt.tentativasEntrega,
+            mensagem: `Limite de retentativas atingido (${evt.tentativasEntrega}/${max}). Evento movido para Dead Letter Queue (DLQ).`,
+          });
+        }
+
+        evt.estado = "pendente";
+        return reply.code(200).send({
+          ok: true,
+          retido: true,
+          evento: evt,
+          tentativas: evt.tentativasEntrega,
+          mensagem: `Tentativa ${evt.tentativasEntrega} de ${max} falhou por timeout de rede. Evento retido na fila.`,
+        });
+      }
+
+      evt.tentativasEntrega += 1;
+      evt.estado = "entregue";
+      evt.entregueEm = formatada;
+      evt.ackToken = `ACK-${evt.destino.toUpperCase()}-CONFIRMADO`;
+
+      const itemDlq = FILA_DLQ_EDA_MEMORIA.find((d) => d.eventoOriginalId === evt.id);
+      if (itemDlq) {
+        itemDlq.statusDlq = "reprocessado";
+        itemDlq.resolvidoAckToken = evt.ackToken;
+        itemDlq.reprocessadoEm = formatada;
+      }
+
+      return {
+        ok: true,
+        evento: evt,
+        ackToken: evt.ackToken,
+        mensagem: `Evento ${evt.id} reprocessado com sucesso com garantia de entrega at-least-once.`,
+      };
     });
 
     rotas.post("/api/gestao-portal/eda/sincronizar-nossagente-ultra", async (req) => {
