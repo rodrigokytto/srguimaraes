@@ -1,5 +1,6 @@
 import {
   BANCOS_CORBAN,
+  criarDocumentosIniciaisCorban,
   type EtapaCorban,
   NOMES_ETAPAS_CORBAN,
   type PropostaFinanciamentoCorban,
@@ -9,18 +10,20 @@ import {
 import {
   AlertCircle,
   Building2,
+  Check,
   CheckCircle,
-  ExternalLink,
   FileCheck,
   FileText,
   Globe,
   Percent,
   Plus,
-  Printer,
+  Scale,
+  Search,
   Send,
   Share2,
   ShieldCheck,
   Sparkles,
+  UploadCloud,
   Zap,
 } from "lucide-react";
 import type React from "react";
@@ -103,6 +106,32 @@ export default function CorbanEsteira() {
   const [carregandoScr, setCarregandoScr] = useState(false);
   const [modalConsultaOnr, setModalConsultaOnr] = useState<any | null>(null);
   const [carregandoOnr, setCarregandoOnr] = useState(false);
+
+  // Estados de Busca e Vinculação de Clientes
+  const [termoBuscaCliente, setTermoBuscaCliente] = useState("");
+  const [clientesEncontrados, setClientesEncontrados] = useState<any[]>([]);
+  const [buscandoCliente, setBuscandoCliente] = useState(false);
+
+  // Estados das Novas Integrações Ativas Oficiais
+  const [modalQuod, setModalQuod] = useState<any | null>(null);
+  const [carregandoQuod, setCarregandoQuod] = useState(false);
+  const [modalCensec, setModalCensec] = useState<any | null>(null);
+  const [carregandoCensec, setCarregandoCensec] = useState(false);
+  const [modalCndt, setModalCndt] = useState<any | null>(null);
+  const [carregandoCndt, setCarregandoCndt] = useState(false);
+  const [modalTjmt, setModalTjmt] = useState<any | null>(null);
+  const [carregandoTjmt, setCarregandoTjmt] = useState(false);
+  const [modalTributosTga, setModalTributosTga] = useState<any | null>(null);
+  const [carregandoTributosTga, setCarregandoTributosTga] = useState(false);
+  const [modalCndFederal, setModalCndFederal] = useState<any | null>(null);
+  const [carregandoCndFederal, setCarregandoCndFederal] = useState(false);
+
+  // Estados do Leque Completo de Documentos
+  const [filtroDocCategoria, setFiltroDocCategoria] = useState<string>("todos");
+  const [modalAnexarDoc, setModalAnexarDoc] = useState<any | null>(null);
+  const [nomeArquivoAnexo, setNomeArquivoAnexo] = useState("");
+  const [parecerAnalistaDoc, setParecerAnalistaDoc] = useState("");
+  const [salvandoDoc, setSalvandoDoc] = useState(false);
 
   function registrarVoto(propostaId: string, tipo: 1 | 2) {
     const agora = new Date().toISOString();
@@ -489,6 +518,172 @@ export default function CorbanEsteira() {
       setErro(err.message || "Erro ao consultar ONR / SERP.");
     } finally {
       setCarregandoOnr(false);
+    }
+  }
+
+  // Busca inteligente de clientes
+  async function buscarClientes(termo: string) {
+    setBuscandoCliente(true);
+    try {
+      const res = await requisicao<{ ok: boolean; total: number; clientes: any[] }>(
+        `/corban/buscar-clientes?termo=${encodeURIComponent(termo)}`,
+        undefined,
+        true,
+      );
+      setClientesEncontrados(res.clientes || []);
+    } catch {
+      setClientesEncontrados([]);
+    } finally {
+      setBuscandoCliente(false);
+    }
+  }
+
+  function selecionarClienteParaProposta(cli: any) {
+    setNovaProp((prev) => ({
+      ...prev,
+      nomeProponente: cli.nome,
+      cpfProponente: cli.cpf,
+      dataNascimento: cli.dataNascimento || "1990-01-01",
+      telefoneWhatsApp: cli.telefoneWhatsApp || "",
+      email: cli.email || "",
+      rendaBrutaMensalCentavos: cli.rendaBrutaMensalCentavos || 1200000,
+      fgtsDisponivelCentavos: cli.fgtsDisponivelCentavos || 3000000,
+    }));
+    setMensagemSucesso(`Cliente ${cli.nome} vinculado com sucesso! Dados pessoais, renda e histórico carregados.`);
+    setTimeout(() => setMensagemSucesso(""), 4500);
+  }
+
+  // Consultas das Novas Integrações Oficiais
+  async function abrirConsultaQuod(p: PropostaFinanciamentoCorban) {
+    setCarregandoQuod(true);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/consultar-quod-bureau",
+        { propostaId: p.id },
+        true,
+      );
+      if (res.ok) setModalQuod(res.resultado);
+    } catch (err: any) {
+      setErro(err.message || "Erro ao consultar Quod Bureau.");
+    } finally {
+      setCarregandoQuod(false);
+    }
+  }
+
+  async function abrirConsultaCensec(p: PropostaFinanciamentoCorban) {
+    setCarregandoCensec(true);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/consultar-censec",
+        { propostaId: p.id },
+        true,
+      );
+      if (res.ok) setModalCensec(res.resultado);
+    } catch (err: any) {
+      setErro(err.message || "Erro ao consultar CENSEC.");
+    } finally {
+      setCarregandoCensec(false);
+    }
+  }
+
+  async function abrirConsultaCndt(p: PropostaFinanciamentoCorban) {
+    setCarregandoCndt(true);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/consultar-cndt-trabalhista",
+        { propostaId: p.id },
+        true,
+      );
+      if (res.ok) setModalCndt(res.resultado);
+    } catch (err: any) {
+      setErro(err.message || "Erro ao emitir CNDT TST.");
+    } finally {
+      setCarregandoCndt(false);
+    }
+  }
+
+  async function abrirConsultaTjmt(p: PropostaFinanciamentoCorban) {
+    setCarregandoTjmt(true);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/consultar-tjmt-certidoes",
+        { propostaId: p.id, comarca: "Tangará da Serra" },
+        true,
+      );
+      if (res.ok) setModalTjmt(res.resultado);
+    } catch (err: any) {
+      setErro(err.message || "Erro ao consultar TJMT.");
+    } finally {
+      setCarregandoTjmt(false);
+    }
+  }
+
+  async function abrirConsultaTributosTangara(p: PropostaFinanciamentoCorban) {
+    setCarregandoTributosTga(true);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/consultar-tributos-tangara",
+        { propostaId: p.id },
+        true,
+      );
+      if (res.ok) setModalTributosTga(res.resultado);
+    } catch (err: any) {
+      setErro(err.message || "Erro ao consultar Tributos de Tangará da Serra.");
+    } finally {
+      setCarregandoTributosTga(false);
+    }
+  }
+
+  async function abrirConsultaCndFederal(p: PropostaFinanciamentoCorban) {
+    setCarregandoCndFederal(true);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/consultar-cnd-federal-pgfn",
+        { propostaId: p.id },
+        true,
+      );
+      if (res.ok) setModalCndFederal(res.resultado);
+    } catch (err: any) {
+      setErro(err.message || "Erro ao consultar CND Federal.");
+    } finally {
+      setCarregandoCndFederal(false);
+    }
+  }
+
+  async function atualizarDocumentoDetalhado(
+    docId: string,
+    novoStatus: "pendente" | "enviado" | "em_analise" | "aprovado" | "exigencia",
+    nomeArq?: string,
+    parecer?: string,
+  ) {
+    if (!propostaSelecionada) return;
+    setSalvandoDoc(true);
+    try {
+      const hashSimulado = `sha256_${Date.now().toString(16)}fa79b8c2e143`;
+      const res = await requisicao<{ ok: boolean; proposta: PropostaFinanciamentoCorban }>(
+        "/corban/atualizar-documento-detalhado",
+        {
+          propostaId: propostaSelecionada.id,
+          documentoId: docId,
+          status: novoStatus,
+          nomeArquivo: nomeArq || `${docId}_autenticado.pdf`,
+          parecerAnalista:
+            parecer || (novoStatus === "aprovado" ? "Documento conferido e aprovado pelo Correspondente." : undefined),
+          hashSha256: hashSimulado,
+        },
+        true,
+      );
+      if (res.ok && res.proposta) {
+        setPropostaSelecionada(res.proposta);
+        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
+        setMensagemSucesso(`Documento atualizado para ${novoStatus.toUpperCase()} com sucesso!`);
+        setTimeout(() => setMensagemSucesso(""), 3500);
+      }
+    } catch (err: any) {
+      setErro(err.message || "Erro ao atualizar documento.");
+    } finally {
+      setSalvandoDoc(false);
+      setModalAnexarDoc(null);
     }
   }
 
@@ -1029,6 +1224,138 @@ export default function CorbanEsteira() {
                   >
                     <FileText size={14} color="#d97706" /> ONR Cartório
                   </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirConsultaQuod(propostaSelecionada)}
+                    disabled={carregandoQuod}
+                    title="Consultar Score Positivo, Restrições e Histórico no Bureau Quod / BACEN"
+                  >
+                    <ShieldCheck size={14} color="#2563eb" /> Quod Bureau
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirConsultaCensec(propostaSelecionada)}
+                    disabled={carregandoCensec}
+                    title="Consultar Central Notarial CENSEC / e-Notariado para Escrituras e Procurações"
+                  >
+                    <FileCheck size={14} color="#7c3aed" /> CENSEC Notarial
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirConsultaCndt(propostaSelecionada)}
+                    disabled={carregandoCndt}
+                    title="Emitir Certidão Negativa de Débitos Trabalhistas (CNDT) do TST"
+                  >
+                    <Scale size={14} color="#059669" /> CNDT TST
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirConsultaTjmt(propostaSelecionada)}
+                    disabled={carregandoTjmt}
+                    title="Consultar Certidão de Distribuição Cível e Execuções Fiscais TJMT Tangará da Serra"
+                  >
+                    <Building2 size={14} color="#0284c7" /> TJMT Cível
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirConsultaTributosTangara(propostaSelecionada)}
+                    disabled={carregandoTributosTga}
+                    title="Consultar CND IPTU e Apuração Eletrônica de ITBI da Prefeitura de Tangará da Serra"
+                  >
+                    <Percent size={14} color="#ea580c" /> Tributos Tangará
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirConsultaCndFederal(propostaSelecionada)}
+                    disabled={carregandoCndFederal}
+                    title="Consultar CND Conjunta da Receita Federal e PGFN"
+                  >
+                    <ShieldCheck size={14} color="#15803d" /> CND Federal PGFN
+                  </button>
                 </div>
               </header>
 
@@ -1437,45 +1764,328 @@ export default function CorbanEsteira() {
                 </div>
               </div>
 
-              {/* Checklist Documental Obrigatório da Esteira */}
-              <div className="checklist-documentos-bloco">
-                <h3>Checklist de Documentos Obrigatórios (Conformidade Corban):</h3>
-                <div className="checklist-grid">
-                  {Object.entries(propostaSelecionada.documentosChecklist).map(([docChave, recebido]) => {
-                    const nomesLegiveis: Record<string, string> = {
-                      documento_identidade_cnh: "Documento de Identidade (RG/CNH proponente e cônjuge)",
-                      comprovante_renda_holerites: "Holerites últimos 3 meses / Extratos 6 meses",
-                      declaracao_irpf_recibo: "Declaração de IRPF com recibo de entrega",
-                      extrato_fgts_atualizado: "Extrato atualizado do FGTS para entrada",
-                      comprovante_residencia: "Comprovante de residência atualizado",
-                      certidao_estado_civil: "Certidão de casamento / nascimento / união estável",
-                      matricula_inteiro_teor_imovel: "Matrícula do imóvel com certidão de ônus (1º Ofício RI)",
-                      certidao_negativa_iptu: "Certidão negativa de débitos de IPTU municipal",
-                    };
-                    return (
-                      <button
-                        type="button"
-                        key={docChave}
-                        className={`doc-check-item ${recebido ? "recebido" : "pendente"}`}
-                        onClick={() => {
-                          const novoCheck = {
-                            ...propostaSelecionada.documentosChecklist,
-                            [docChave]: !recebido,
-                          };
-                          const pAtualizada = {
-                            ...propostaSelecionada,
-                            documentosChecklist: novoCheck,
-                          };
-                          setPropostaSelecionada(pAtualizada);
-                          setPropostas((prev) => prev.map((item) => (item.id === pAtualizada.id ? pAtualizada : item)));
+              {/* Leque Completo de Documentos da Esteira de Financiamento (Conformidade Regulatória 360°) */}
+              <div
+                className="leque-documental-bloco"
+                style={{
+                  marginBottom: "24px",
+                  background: "#f8fafc",
+                  padding: "18px",
+                  borderRadius: "10px",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                {(() => {
+                  const docsLista =
+                    propostaSelecionada.documentosDetalhados && propostaSelecionada.documentosDetalhados.length > 0
+                      ? propostaSelecionada.documentosDetalhados
+                      : criarDocumentosIniciaisCorban();
+
+                  const totalDocs = docsLista.length;
+                  const aprovadosCount = docsLista.filter((d: any) => d.status === "aprovado").length;
+                  const pendentesCount = docsLista.filter((d: any) => d.status === "pendente").length;
+                  const exigenciasCount = docsLista.filter((d: any) => d.status === "exigencia").length;
+                  const pctConformidade = totalDocs > 0 ? Math.round((aprovadosCount / totalDocs) * 100) : 0;
+
+                  const categoriasFiltro = [
+                    { id: "todos", label: `Todos (${totalDocs})` },
+                    { id: "pessoal", label: "Pessoais & Cônjuge" },
+                    { id: "renda", label: "Renda & FGTS" },
+                    { id: "residencia", label: "Residência" },
+                    { id: "imovel", label: "Imóvel & Garantia" },
+                    { id: "vendedor", label: "Vendedores & CNDs" },
+                    { id: "bancario", label: "Bancário & Registro" },
+                  ];
+
+                  const docsFiltrados =
+                    filtroDocCategoria === "todos"
+                      ? docsLista
+                      : docsLista.filter((d: any) => d.categoria === filtroDocCategoria);
+
+                  return (
+                    <div>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          gap: "10px",
+                          marginBottom: "14px",
                         }}
                       >
-                        <span className="check-box-icon">{recebido ? "✓" : "○"}</span>
-                        <span className="doc-nome">{nomesLegiveis[docChave] || docChave}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                        <div>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <FileText size={18} color="#0284c7" />
+                            <h3 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800, color: "#0f172a" }}>
+                              Leque Completo de Documentos da Esteira (Full Stack Corban)
+                            </h3>
+                          </div>
+                          <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "#64748b" }}>
+                            Checklist e dossiê probatório conforme normativos do BACEN, SFH, Caixa SIOPI e Cartórios de
+                            Imóveis (ONR).
+                          </p>
+                        </div>
+                        <div style={{ textAlign: "right" }}>
+                          <span
+                            style={{
+                              fontSize: "0.85rem",
+                              fontWeight: 700,
+                              color: pctConformidade === 100 ? "#15803d" : "#0284c7",
+                            }}
+                          >
+                            {aprovadosCount} aprovados ({pctConformidade}%) · {pendentesCount} pendentes{" "}
+                            {exigenciasCount > 0 ? `· ${exigenciasCount} exigências` : ""}
+                          </span>
+                          <div
+                            style={{
+                              width: "180px",
+                              height: "8px",
+                              background: "#e2e8f0",
+                              borderRadius: "4px",
+                              overflow: "hidden",
+                              marginTop: "4px",
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${pctConformidade}%`,
+                                height: "100%",
+                                background: pctConformidade === 100 ? "#16a34a" : "#0284c7",
+                                transition: "width 0.4s ease",
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Abas de Categorias */}
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "6px",
+                          flexWrap: "wrap",
+                          marginBottom: "16px",
+                          borderBottom: "1px solid #cbd5e1",
+                          paddingBottom: "10px",
+                        }}
+                      >
+                        {categoriasFiltro.map((cat) => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => setFiltroDocCategoria(cat.id)}
+                            style={{
+                              padding: "5px 12px",
+                              fontSize: "0.78rem",
+                              fontWeight: 700,
+                              borderRadius: "6px",
+                              border: "none",
+                              cursor: "pointer",
+                              background: filtroDocCategoria === cat.id ? "#0284c7" : "#e2e8f0",
+                              color: filtroDocCategoria === cat.id ? "#ffffff" : "#475569",
+                              transition: "all 0.2s ease",
+                            }}
+                          >
+                            {cat.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Lista de Documentos */}
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))",
+                          gap: "10px",
+                        }}
+                      >
+                        {docsFiltrados.map((doc: any) => {
+                          const statusCores = {
+                            aprovado: {
+                              bg: "#f0fdf4",
+                              border: "#86efac",
+                              text: "#166534",
+                              badge: "Aprovado / Validado",
+                            },
+                            enviado: {
+                              bg: "#eff6ff",
+                              border: "#93c5fd",
+                              text: "#1e40af",
+                              badge: "Enviado / Em Análise",
+                            },
+                            em_analise: { bg: "#fffbeb", border: "#fde68a", text: "#92400e", badge: "Em Análise" },
+                            exigencia: {
+                              bg: "#fef2f2",
+                              border: "#fca5a5",
+                              text: "#991b1b",
+                              badge: "Exigência Apontada",
+                            },
+                            pendente: { bg: "#ffffff", border: "#cbd5e1", text: "#64748b", badge: "Pendente" },
+                          };
+                          const st = statusCores[doc.status as keyof typeof statusCores] || statusCores.pendente;
+
+                          return (
+                            <div
+                              key={doc.id}
+                              style={{
+                                background: st.bg,
+                                border: `1px solid ${st.border}`,
+                                borderRadius: "8px",
+                                padding: "12px",
+                                display: "flex",
+                                flexDirection: "column",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                              }}
+                            >
+                              <div>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "flex-start",
+                                    gap: "8px",
+                                    marginBottom: "4px",
+                                  }}
+                                >
+                                  <strong style={{ fontSize: "0.85rem", color: "#0f172a", lineHeight: 1.3 }}>
+                                    {doc.titulo}
+                                  </strong>
+                                  <span
+                                    style={{
+                                      fontSize: "0.68rem",
+                                      fontWeight: 800,
+                                      padding: "2px 6px",
+                                      borderRadius: "4px",
+                                      background: st.text,
+                                      color: "#ffffff",
+                                      whiteSpace: "nowrap",
+                                    }}
+                                  >
+                                    {st.badge}
+                                  </span>
+                                </div>
+                                <p
+                                  style={{ margin: "0 0 6px", fontSize: "0.75rem", color: "#475569", lineHeight: 1.3 }}
+                                >
+                                  {doc.descricao}
+                                </p>
+                                {doc.hashSha256 && (
+                                  <div
+                                    style={{
+                                      fontSize: "0.68rem",
+                                      fontFamily: "monospace",
+                                      color: "#047857",
+                                      marginBottom: "4px",
+                                    }}
+                                  >
+                                    🔒 Hash: {doc.hashSha256.slice(0, 24)}...
+                                  </div>
+                                )}
+                                {doc.motivoExigencia && (
+                                  <div
+                                    style={{
+                                      fontSize: "0.72rem",
+                                      color: "#b91c1c",
+                                      background: "#fee2e2",
+                                      padding: "4px 8px",
+                                      borderRadius: "4px",
+                                      marginBottom: "4px",
+                                    }}
+                                  >
+                                    ⚠️ Exigência: {doc.motivoExigencia}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div
+                                style={{
+                                  display: "flex",
+                                  gap: "6px",
+                                  alignItems: "center",
+                                  borderTop: "1px dashed #e2e8f0",
+                                  paddingTop: "8px",
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setModalAnexarDoc(doc);
+                                    setNomeArquivoAnexo(
+                                      doc.nomeArquivo ||
+                                        `${doc.id}_${propostaSelecionada.cpfProponente.replace(/\D/g, "")}.pdf`,
+                                    );
+                                    setParecerAnalistaDoc(doc.parecerAnalista || "");
+                                  }}
+                                  style={{
+                                    fontSize: "0.72rem",
+                                    fontWeight: 700,
+                                    padding: "4px 8px",
+                                    borderRadius: "4px",
+                                    background: "#ffffff",
+                                    border: "1px solid #cbd5e1",
+                                    color: "#0f172a",
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                >
+                                  <UploadCloud size={12} color="#0284c7" /> Anexar
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => atualizarDocumentoDetalhado(doc.id, "aprovado")}
+                                  disabled={salvandoDoc}
+                                  style={{
+                                    fontSize: "0.72rem",
+                                    fontWeight: 700,
+                                    padding: "4px 8px",
+                                    borderRadius: "4px",
+                                    background: "#16a34a",
+                                    border: "none",
+                                    color: "#ffffff",
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                >
+                                  <Check size={12} /> Validar / Aprovar
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const motivo = prompt("Informe o motivo da exigência para este documento:");
+                                    if (motivo) {
+                                      atualizarDocumentoDetalhado(doc.id, "exigencia", undefined, motivo);
+                                    }
+                                  }}
+                                  disabled={salvandoDoc}
+                                  style={{
+                                    fontSize: "0.72rem",
+                                    fontWeight: 700,
+                                    padding: "4px 8px",
+                                    borderRadius: "4px",
+                                    background: "#fee2e2",
+                                    border: "1px solid #fca5a5",
+                                    color: "#b91c1c",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  Apontar Exigência
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Histórico Operacional de Auditoria */}
@@ -1902,6 +2512,124 @@ export default function CorbanEsteira() {
             </header>
 
             <form onSubmit={salvarNovaProposta}>
+              {/* Bloco de Busca Inteligente de Clientes Cadastrados no CRM / C360 */}
+              <div
+                style={{
+                  background: "#f0f9ff",
+                  border: "1px solid #bae6fd",
+                  borderRadius: "8px",
+                  padding: "14px",
+                  margin: "16px 20px 0",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "8px",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: "0.85rem",
+                      fontWeight: 800,
+                      color: "#0369a1",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                  >
+                    <Search size={15} /> Buscar Cliente no Cadastro / CRM / C360 (Preenchimento Automático)
+                  </span>
+                  <span style={{ fontSize: "0.72rem", color: "#0284c7" }}>Tangará da Serra e Região</span>
+                </div>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <input
+                    type="text"
+                    placeholder="Digite o nome, CPF ou telefone do cliente cadastrado..."
+                    value={termoBuscaCliente}
+                    onChange={(e) => {
+                      setTermoBuscaCliente(e.target.value);
+                      buscarClientes(e.target.value);
+                    }}
+                    className="form-input"
+                    style={{ flex: 1, background: "#ffffff" }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => buscarClientes(termoBuscaCliente)}
+                    disabled={buscandoCliente}
+                    style={{
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: "6px",
+                      padding: "8px 16px",
+                      fontSize: "0.82rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {buscandoCliente ? "Buscando..." : "Buscar Cliente"}
+                  </button>
+                </div>
+
+                {clientesEncontrados.length > 0 && (
+                  <div
+                    style={{
+                      marginTop: "10px",
+                      maxHeight: "150px",
+                      overflowY: "auto",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "6px",
+                    }}
+                  >
+                    {clientesEncontrados.map((cli) => (
+                      <div
+                        key={cli.id}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          padding: "8px 12px",
+                          background: "#ffffff",
+                          border: "1px solid #e2e8f0",
+                          borderRadius: "6px",
+                        }}
+                      >
+                        <div>
+                          <strong style={{ fontSize: "0.85rem", color: "#0f172a" }}>{cli.nome}</strong>
+                          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                            CPF: {cli.cpf} · {cli.profissao || "Cliente"} · Renda:{" "}
+                            {((cli.rendaBrutaMensalCentavos || 0) / 100).toLocaleString("pt-BR", {
+                              style: "currency",
+                              currency: "BRL",
+                            })}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => selecionarClienteParaProposta(cli)}
+                          style={{
+                            background: "#16a34a",
+                            color: "#ffffff",
+                            border: "none",
+                            borderRadius: "4px",
+                            padding: "5px 12px",
+                            fontSize: "0.75rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Carregar Dados
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="modal-form-corpo">
                 <div className="form-grid-dupla">
                   <label className="form-campo">
@@ -3118,6 +3846,452 @@ export default function CorbanEsteira() {
         </div>
       )}
 
+      {/* Modal de Anexo de Documento Criptografado */}
+      {modalAnexarDoc && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "520px" }}>
+            <header className="modal-formulario-header">
+              <h3>Anexar e Autenticar Documento</h3>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalAnexarDoc(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <p style={{ margin: "0 0 12px", fontSize: "0.85rem", color: "#475569" }}>
+                <strong>{modalAnexarDoc.titulo}</strong>
+              </p>
+              <label className="form-campo">
+                <span className="corban-label-txt">Nome do Arquivo / PDF Digital</span>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={nomeArquivoAnexo}
+                  onChange={(e) => setNomeArquivoAnexo(e.target.value)}
+                />
+              </label>
+              <label className="form-campo">
+                <span className="corban-label-txt">Parecer de Conformidade do Analista</span>
+                <textarea
+                  className="form-input"
+                  rows={3}
+                  placeholder="Ex: Documento legível, sem rasuras, expedido há menos de 30 dias..."
+                  value={parecerAnalistaDoc}
+                  onChange={(e) => setParecerAnalistaDoc(e.target.value)}
+                />
+              </label>
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  padding: "10px",
+                  borderRadius: "6px",
+                  fontSize: "0.75rem",
+                  color: "#166534",
+                }}
+              >
+                🔒 O arquivo receberá assinatura criptográfica SHA-256 e datação com carimbo de tempo ICP-Brasil.
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalAnexarDoc(null)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-confirmar-aprovacao"
+                onClick={() =>
+                  atualizarDocumentoDetalhado(modalAnexarDoc.id, "aprovado", nomeArquivoAnexo, parecerAnalistaDoc)
+                }
+                disabled={salvandoDoc}
+              >
+                {salvandoDoc ? "Autenticando..." : "Salvar e Validar"}
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Consulta Bureau Quod / Cadastro Positivo */}
+      {modalQuod && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <ShieldCheck size={20} color="#2563eb" />
+                <h3>Bureau Quod · Score Positivo & Restrições (BACEN)</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalQuod(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "16px" }}>
+                <div
+                  style={{
+                    background: "#eff6ff",
+                    border: "1px solid #bfdbfe",
+                    padding: "14px",
+                    borderRadius: "8px",
+                    textAlign: "center",
+                  }}
+                >
+                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#1e40af" }}>Score Positivo Quod</span>
+                  <div style={{ fontSize: "2rem", fontWeight: 900, color: "#1d4ed8" }}>{modalQuod.scoreQuod}</div>
+                  <span style={{ fontSize: "0.75rem", color: "#1e40af" }}>Faixa: {modalQuod.faixaRisco}</span>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "14px", borderRadius: "8px" }}
+                >
+                  <div style={{ fontSize: "0.8rem", color: "#475569", marginBottom: "4px" }}>
+                    Pontualidade: <strong>{modalQuod.pontualidadePagamentoPct}%</strong>
+                  </div>
+                  <div style={{ fontSize: "0.8rem", color: "#475569", marginBottom: "4px" }}>
+                    Restrições: <strong>{modalQuod.ocorrenciasRestritivas}</strong>
+                  </div>
+                  <div style={{ fontSize: "0.8rem", color: "#475569", marginBottom: "4px" }}>
+                    Cheques CCF: <strong>{modalQuod.chequesSemFundosCcf}</strong>
+                  </div>
+                  <div style={{ fontSize: "0.8rem", color: "#475569" }}>
+                    Protestos Ativos: <strong>{modalQuod.protestosAtivos}</strong>
+                  </div>
+                </div>
+              </div>
+              <p
+                style={{
+                  fontSize: "0.85rem",
+                  color: "#1e293b",
+                  background: "#f1f5f9",
+                  padding: "10px",
+                  borderRadius: "6px",
+                }}
+              >
+                {modalQuod.parecerBureau}
+              </p>
+              <div style={{ fontSize: "0.72rem", color: "#64748b" }}>
+                Protocolo Quod: <strong>{modalQuod.protocoloConsulta}</strong> · Hash:{" "}
+                {modalQuod.hashSha256?.slice(0, 24)}...
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalQuod(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Consulta CENSEC / e-Notariado */}
+      {modalCensec && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <FileCheck size={20} color="#7c3aed" />
+                <h3>CENSEC / Colégio Notarial do Brasil · Due Diligence</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalCensec(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div
+                style={{
+                  background: "#faf5ff",
+                  border: "1px solid #e9d5ff",
+                  padding: "14px",
+                  borderRadius: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div style={{ fontSize: "0.85rem", color: "#581c87", marginBottom: "6px" }}>
+                  Status de Segurança Jurídica: <strong>{modalCensec.statusSegurancaJuridica}</strong>
+                </div>
+                <div style={{ fontSize: "0.8rem", color: "#6b21a8" }}>
+                  Cartório de Origem: <strong>{modalCensec.cartorioOrigem}</strong>
+                </div>
+              </div>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr 1fr",
+                  gap: "8px",
+                  textAlign: "center",
+                  marginBottom: "14px",
+                }}
+              >
+                <div
+                  style={{ background: "#f8fafc", padding: "10px", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#0f172a" }}>
+                    {modalCensec.escriturasPublicasLocalizadas}
+                  </div>
+                  <span style={{ fontSize: "0.72rem", color: "#64748b" }}>Escrituras</span>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "10px", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#0f172a" }}>
+                    {modalCensec.procuracoesAtivas}
+                  </div>
+                  <span style={{ fontSize: "0.72rem", color: "#64748b" }}>Procurações Ativas</span>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "10px", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#0f172a" }}>
+                    {modalCensec.testamentosRegistrados}
+                  </div>
+                  <span style={{ fontSize: "0.72rem", color: "#64748b" }}>Testamentos</span>
+                </div>
+              </div>
+              <div style={{ fontSize: "0.72rem", color: "#64748b" }}>
+                Protocolo CENSEC: <strong>{modalCensec.protocoloBuscaCensec}</strong>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalCensec(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal CNDT Trabalhista TST */}
+      {modalCndt && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Scale size={20} color="#059669" />
+                <h3>Certidão Negativa de Débitos Trabalhistas (CNDT)</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalCndt(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #86efac",
+                  padding: "14px",
+                  borderRadius: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div style={{ fontSize: "1rem", fontWeight: 800, color: "#166534", marginBottom: "4px" }}>
+                  NÃO CONSTAM DÉBITOS TRABALHISTAS
+                </div>
+                <span style={{ fontSize: "0.78rem", color: "#15803d" }}>
+                  Certidão emitida em tempo real pelo Tribunal Superior do Trabalho (BNDT)
+                </span>
+              </div>
+              <div
+                style={{ fontSize: "0.82rem", color: "#334155", display: "flex", flexDirection: "column", gap: "6px" }}
+              >
+                <div>
+                  Número da Certidão: <strong>{modalCndt.numeroCertidao}</strong>
+                </div>
+                <div>
+                  Titular/Vendedor: <strong>{modalCndt.nomeRazaoSocial}</strong>
+                </div>
+                <div>
+                  CPF/CNPJ: <strong>{modalCndt.cpfCnpj}</strong>
+                </div>
+                <div>
+                  Validade: <strong>{new Date(modalCndt.validadeUtc).toLocaleDateString("pt-BR")}</strong>
+                </div>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalCndt(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Certidões Judiciais TJMT */}
+      {modalTjmt && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Building2 size={20} color="#0284c7" />
+                <h3>TJMT · Certidão Judicial de Distribuição Cível</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalTjmt(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div
+                style={{
+                  background: "#f0f9ff",
+                  border: "1px solid #bae6fd",
+                  padding: "14px",
+                  borderRadius: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div style={{ fontSize: "1rem", fontWeight: 800, color: "#0369a1", marginBottom: "4px" }}>
+                  CERTIDÃO NEGATIVA (NADA CONSTA)
+                </div>
+                <span style={{ fontSize: "0.78rem", color: "#0284c7" }}>
+                  Comarca de Tangará da Serra/MT · Foro Judicial e Execuções Fiscais
+                </span>
+              </div>
+              <div
+                style={{ fontSize: "0.82rem", color: "#334155", display: "flex", flexDirection: "column", gap: "6px" }}
+              >
+                <div>
+                  Número da Certidão: <strong>{modalTjmt.numeroCertidao}</strong>
+                </div>
+                <div>
+                  Comarca Competente: <strong>{modalTjmt.comarca}</strong>
+                </div>
+                <div>
+                  Ações Cíveis Ativas: <strong>{modalTjmt.distribuicoesCiveis}</strong>
+                </div>
+                <div>
+                  Execuções Fiscais: <strong>{modalTjmt.execucoesFiscais}</strong>
+                </div>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalTjmt(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Tributos Tangará da Serra (CND IPTU & ITBI) */}
+      {modalTributosTga && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Percent size={20} color="#ea580c" />
+                <h3>Prefeitura Municipal de Tangará da Serra · Tributos & ITBI</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalTributosTga(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div
+                style={{
+                  background: "#fff7ed",
+                  border: "1px solid #fed7aa",
+                  padding: "14px",
+                  borderRadius: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div style={{ fontSize: "0.95rem", fontWeight: 800, color: "#c2410c", marginBottom: "4px" }}>
+                  IPTU: Regular e Quitado · Certidão Negativa Válida
+                </div>
+                <span style={{ fontSize: "0.78rem", color: "#ea580c" }}>
+                  Inscrição Municipal: {modalTributosTga.inscricaoImobiliaria} · Bairro: {modalTributosTga.bairro}
+                </span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "12px" }}>
+                <div
+                  style={{ background: "#f8fafc", padding: "12px", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: "0.75rem", color: "#64748b" }}>Valor Venal Municipal</span>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "#0f172a" }}>
+                    {((modalTributosTga.valorVenalCalculadoCentavos || 0) / 100).toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "12px", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                    Estimativa ITBI ({modalTributosTga.aliquotaItbiPct}%)
+                  </span>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "#ea580c" }}>
+                    {((modalTributosTga.estimativaItbiCentavos || 0) / 100).toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </div>
+                </div>
+              </div>
+              <div style={{ fontSize: "0.72rem", color: "#64748b" }}>
+                Certidão Nº: <strong>{modalTributosTga.certidaoNumero}</strong>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalTributosTga(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal CND Federal e PGFN */}
+      {modalCndFederal && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <ShieldCheck size={20} color="#15803d" />
+                <h3>Receita Federal & PGFN · Certidão Conjunta da União</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalCndFederal(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #86efac",
+                  padding: "14px",
+                  borderRadius: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div style={{ fontSize: "1rem", fontWeight: 800, color: "#166534", marginBottom: "4px" }}>
+                  CERTIDÃO CONJUNTA NEGATIVA DE DÉBITOS
+                </div>
+                <span style={{ fontSize: "0.78rem", color: "#15803d" }}>{modalCndFederal.portariaRegulamentadora}</span>
+              </div>
+              <div
+                style={{ fontSize: "0.82rem", color: "#334155", display: "flex", flexDirection: "column", gap: "6px" }}
+              >
+                <div>
+                  Número da Certidão: <strong>{modalCndFederal.numeroCertidaoConjunta}</strong>
+                </div>
+                <div>
+                  Código de Autenticidade: <strong>{modalCndFederal.codigoControleAutenticidade}</strong>
+                </div>
+                <div>
+                  Validade: <strong>{modalCndFederal.validadeData}</strong>
+                </div>
+                <div>
+                  Débitos Receita / Dívida Ativa da União: <strong>NENHUM DÉBITO APONTADO</strong>
+                </div>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalCndFederal(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
       <style>{`
         .corban-container-master {
           padding: 24px;

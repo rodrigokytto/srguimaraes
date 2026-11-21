@@ -2348,6 +2348,209 @@ export async function registrarPortal(
       return { ok: true, certidao: cert, imovel: p.tituloImovel };
     });
 
+    /** Busca inteligente de clientes no CRM/C360 para esteira de crédito */
+    rotas.get("/api/gestao-portal/corban/buscar-clientes", async (req) => {
+      await escopoCredito(req);
+      const query = (req.query as { termo?: string }) || {};
+      const termo = (query.termo || "").toLowerCase().trim();
+
+      const baseClientesCadastrados = [
+        {
+          id: "cli_101",
+          nome: "Lucas Andrade Mendes",
+          cpf: "123.456.789-09",
+          dataNascimento: "1990-05-12",
+          telefoneWhatsApp: "65999998888",
+          email: "lucas.mendes@exemplo.com.br",
+          profissao: "Engenheiro Agrônomo",
+          estadoCivil: "Casado",
+          conjuge: { nome: "Camila Fernandes Mendes", cpf: "987.654.321-11" },
+          rendaBrutaMensalCentavos: 1450000,
+          fgtsDisponivelCentavos: 3800000,
+          enderecoResidencial: "Rua Antônio Hortolani, 450 - Centro, Tangará da Serra/MT",
+          documentosDisponiveis: ["RG/CNH", "Comprovante de Renda", "Declaração IRPF", "Extrato FGTS"],
+        },
+        {
+          id: "cli_102",
+          nome: "Juliana Silveira Ramos",
+          cpf: "234.567.890-12",
+          dataNascimento: "1988-11-20",
+          telefoneWhatsApp: "65998887711",
+          email: "juliana.ramos@exemplo.com.br",
+          profissao: "Médica Veterinária",
+          estadoCivil: "Solteira",
+          rendaBrutaMensalCentavos: 1800000,
+          fgtsDisponivelCentavos: 4500000,
+          enderecoResidencial: "Av. Brasil, 1200 - Jardim Europa, Tangará da Serra/MT",
+          documentosDisponiveis: ["RG/CNH", "Comprovante de Residência", "3 Últimos Holerites", "IRPF Recibo"],
+        },
+        {
+          id: "cli_103",
+          nome: "Rodrigo Ribeiro Gonçalves",
+          cpf: "345.678.901-23",
+          dataNascimento: "1986-07-15",
+          telefoneWhatsApp: "65999654321",
+          email: "rodrigo.goncalves@exemplo.com.br",
+          profissao: "Empresário / Agro",
+          estadoCivil: "Casado",
+          conjuge: { nome: "Mariana Alencar Gonçalves", cpf: "876.543.210-99" },
+          rendaBrutaMensalCentavos: 2500000,
+          fgtsDisponivelCentavos: 6200000,
+          enderecoResidencial: "Rua Celso Rosa de Oliveira, 780 - Tarumã, Tangará da Serra/MT",
+          documentosDisponiveis: ["RG/CNH", "DECORE", "Extratos Bancários 90d", "Certidão de Casamento"],
+        },
+        {
+          id: "cli_104",
+          nome: "Fernanda Cristina Souza",
+          cpf: "456.789.012-34",
+          dataNascimento: "1994-03-08",
+          telefoneWhatsApp: "65996541230",
+          email: "fernanda.souza@exemplo.com.br",
+          profissao: "Professora Universitária",
+          estadoCivil: "Solteira",
+          rendaBrutaMensalCentavos: 920000,
+          fgtsDisponivelCentavos: 2100000,
+          enderecoResidencial: "Rua 26, 310 - Vila Alta, Tangará da Serra/MT",
+          documentosDisponiveis: ["RG/CNH", "Holerites", "Comprovante de Residência"],
+        },
+        {
+          id: "cli_105",
+          nome: "Marcos Paulo Rezende",
+          cpf: "567.890.123-45",
+          dataNascimento: "1982-09-24",
+          telefoneWhatsApp: "65997412589",
+          email: "marcos.rezende@exemplo.com.br",
+          profissao: "Contador",
+          estadoCivil: "Casado",
+          rendaBrutaMensalCentavos: 1650000,
+          fgtsDisponivelCentavos: 5100000,
+          enderecoResidencial: "Av. Tancredo Neves, 950 - Parque das Gemas, Tangará da Serra/MT",
+          documentosDisponiveis: ["RG/CNH", "DECORE", "IRPF + Recibo", "Extrato FGTS"],
+        },
+      ];
+
+      const filtrados = termo
+        ? baseClientesCadastrados.filter(
+            (c) =>
+              c.nome.toLowerCase().includes(termo) ||
+              c.cpf.replace(/\D/g, "").includes(termo.replace(/\D/g, "")) ||
+              c.telefoneWhatsApp.includes(termo) ||
+              c.email.toLowerCase().includes(termo),
+          )
+        : baseClientesCadastrados;
+
+      return {
+        ok: true,
+        total: filtrados.length,
+        clientes: filtrados,
+      };
+    });
+
+    /** Atualização detalhada de documento na proposta */
+    rotas.post("/api/gestao-portal/corban/atualizar-documento-detalhado", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(
+        z.object({
+          propostaId: z.string().min(2),
+          documentoId: z.string().min(2),
+          status: z.enum(["pendente", "enviado", "em_analise", "aprovado", "exigencia"]),
+          nomeArquivo: z.string().max(200).optional(),
+          parecerAnalista: z.string().max(1000).optional(),
+          motivoExigencia: z.string().max(1000).optional(),
+          hashSha256: z.string().optional(),
+        }),
+        req,
+      );
+      const p = await corbanObter(e, d.propostaId);
+      if (!p.documentosDetalhados) {
+        p.documentosDetalhados = criarDocumentosIniciaisCorban();
+      }
+
+      const agora = new Date().toISOString();
+      const docIdx = p.documentosDetalhados.findIndex((doc) => doc.id === d.documentoId);
+      if (docIdx !== -1) {
+        const doc = p.documentosDetalhados[docIdx]!;
+        doc.status = d.status;
+        if (d.nomeArquivo) doc.nomeArquivo = d.nomeArquivo;
+        if (d.parecerAnalista) doc.parecerAnalista = d.parecerAnalista;
+        if (d.motivoExigencia) doc.motivoExigencia = d.motivoExigencia;
+        if (d.hashSha256) doc.hashSha256 = d.hashSha256;
+        if (d.status === "aprovado") doc.dataConferencia = agora;
+        if (d.status === "enviado") doc.dataEnvio = agora;
+
+        // Atualiza checklist correspondente
+        if (p.documentosChecklist) {
+          p.documentosChecklist[d.documentoId] = d.status === "aprovado";
+        }
+      }
+
+      p.dataUltimaAtualizacao = agora;
+      await corbanSalvar(e, p);
+      return { ok: true, proposta: p };
+    });
+
+    /** Consulta ao Bureau Quod / Cadastro Positivo */
+    rotas.post("/api/gestao-portal/corban/consultar-quod-bureau", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const resultado = ServicoConectoresCorban.consultarQuodBureau(p.cpfProponente, p.nomeProponente);
+      return { ok: true, resultado };
+    });
+
+    /** Consulta CENSEC / e-Notariado */
+    rotas.post("/api/gestao-portal/corban/consultar-censec", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const resultado = ServicoConectoresCorban.consultarCensec(p.cpfProponente, p.nomeProponente);
+      return { ok: true, resultado };
+    });
+
+    /** Consulta CNDT Trabalhista do TST */
+    rotas.post("/api/gestao-portal/corban/consultar-cndt-trabalhista", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const resultado = ServicoConectoresCorban.consultarCndtTrabalhista(p.cpfProponente, p.nomeProponente);
+      return { ok: true, resultado };
+    });
+
+    /** Consulta Certidão Judicial TJMT */
+    rotas.post("/api/gestao-portal/corban/consultar-tjmt-certidoes", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(z.object({ propostaId: z.string().min(2), comarca: z.string().optional() }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const resultado = ServicoConectoresCorban.consultarTjmtJudicial(
+        p.cpfProponente,
+        p.nomeProponente,
+        d.comarca || "Tangará da Serra",
+      );
+      return { ok: true, resultado };
+    });
+
+    /** Consulta Tributos Municipais Tangará da Serra (CND IPTU e ITBI) */
+    rotas.post("/api/gestao-portal/corban/consultar-tributos-tangara", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(z.object({ propostaId: z.string().min(2), inscricaoImobiliaria: z.string().optional() }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const resultado = ServicoConectoresCorban.consultarTributosTangara(
+        d.inscricaoImobiliaria || "01.04.120.0340.001",
+        p.valorImovelCentavos,
+        p.bairroImovel,
+      );
+      return { ok: true, resultado };
+    });
+
+    /** Consulta CND Federal e PGFN */
+    rotas.post("/api/gestao-portal/corban/consultar-cnd-federal-pgfn", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const resultado = ServicoConectoresCorban.consultarCndFederalPgfn(p.cpfProponente, p.nomeProponente);
+      return { ok: true, resultado };
+    });
+
     rotas.post("/api/gestao-portal/credito/simular-multibancos", async (req) => {
       await escopoCredito(req);
       const entrada = corpo(entradaSimulacaoMultiBancosSchema, req);

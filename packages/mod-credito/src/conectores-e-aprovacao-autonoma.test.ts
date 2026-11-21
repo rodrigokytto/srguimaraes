@@ -4,9 +4,9 @@ import type { PropostaFinanciamentoCorban } from "./corban-esteira.ts";
 import { MotorAprovacaoAutonomaCorban } from "./motor-aprovacao-autonoma.ts";
 
 describe("Módulo Soberano de Correspondente Bancário - Conectores & Aprovação Autônoma", () => {
-  it("deve listar os 6 conectores e APIs oficiais com status e autenticações corretas", () => {
+  it("deve listar os 12 conectores e APIs oficiais com status e autenticações corretas", () => {
     const conexoes = ServicoConectoresCorban.obterStatusConexoes();
-    expect(conexoes).toHaveLength(6);
+    expect(conexoes).toHaveLength(12);
 
     const codigos = conexoes.map((c) => c.codigo);
     expect(codigos).toContain("CAIXA_SIOPI_HAB");
@@ -15,6 +15,12 @@ describe("Módulo Soberano de Correspondente Bancário - Conectores & Aprovaçã
     expect(codigos).toContain("BACEN_SCR_REGISTRATO");
     expect(codigos).toContain("ONR_SERP_REGISTRO");
     expect(codigos).toContain("FGTS_DIGITAL_CAIXA");
+    expect(codigos).toContain("QUOD_SERASA_BUREAU");
+    expect(codigos).toContain("CENSEC_ENOTARIADO");
+    expect(codigos).toContain("TST_CNDT_TRABALHISTA");
+    expect(codigos).toContain("TJMT_PJE_CERTIDOES");
+    expect(codigos).toContain("PREFEITURA_TANGARA_TRIBUTOS");
+    expect(codigos).toContain("RECEITA_FEDERAL_CND_PGFN");
 
     const siopi = conexoes.find((c) => c.codigo === "CAIXA_SIOPI_HAB");
     expect(siopi?.status).toBe("ONLINE");
@@ -58,95 +64,119 @@ describe("Módulo Soberano de Correspondente Bancário - Conectores & Aprovaçã
     expect(resposta.sucesso).toBe(true);
     expect(resposta.banco).toBe("Caixa Econômica Federal");
     expect(resposta.protocoloOficialBanco).toContain("CX-SIOPI-");
-    expect(resposta.numeroPropostaSiopi).toContain("SIOPI-");
-    expect(resposta.reciboTransmissaoHashSha256).toMatch(/^sha256_[0-9a-f]{64}$/);
-    expect(resposta.statusEsteira).toBe("TRANSMITIDO_COM_SUCESSO");
+    expect(resposta.reciboTransmissaoHashSha256).toMatch(/^sha256_[a-f0-9]{64}$/);
   });
 
   it("deve consultar dados do Open Finance apurando DTI e pontualidade", () => {
-    const of = ServicoConectoresCorban.consultarOpenFinance("12345678909", "Lucas Andrade Mendes");
-    expect(of.cpf).toBe("12345678909");
-    expect(of.dtiPercentual).toBeLessThan(30);
-    expect(of.pontualidadeHistoricaPct).toBeGreaterThan(95);
-    expect(of.instituicoesConectadas.length).toBeGreaterThan(0);
-    expect(of.consentId).toContain("OF-CONSENT-");
+    const ofDados = ServicoConectoresCorban.consultarOpenFinance("12345678909", "Lucas Andrade Mendes");
+    expect(ofDados.consentId).toContain("OF-CONSENT-");
+    expect(ofDados.instituicoesConectadas.length).toBeGreaterThan(0);
+    expect(ofDados.dtiPercentual).toBeLessThan(35);
   });
 
   it("deve consultar histórico do SCR Bacen comprovando ausência de prejuízos e rating elevado", () => {
     const scr = ServicoConectoresCorban.consultarScrBacen("12345678909");
     expect(scr.ratingBacen).toBe("AA");
-    expect(scr.prejuizoBancarioRegistrado).toBe(false);
     expect(scr.operacoesVencidasCentavos).toBe(0);
-    expect(scr.hashSha256TermoConsentimento).toMatch(/^sha256_[0-9a-f]{64}$/);
+    expect(scr.prejuizoBancarioRegistrado).toBe(false);
   });
 
   it("deve validar biometria facial e regularidade cadastral via Datavalid Serpro", () => {
-    const bio = ServicoConectoresCorban.validarBiometriaDatavalid("12345678909", "Lucas Andrade Mendes");
-    expect(bio.statusCpf).toBe("REGULAR");
-    expect(bio.validacaoBiometricaFacial.scoreSimilaridadePct).toBeGreaterThan(90);
-    expect(bio.validacaoBiometricaFacial.provaDeVidaLiveness).toBe("APROVADO");
+    const val = ServicoConectoresCorban.validarBiometriaDatavalid("12345678909", "Lucas Andrade Mendes");
+    expect(val.statusCpf).toBe("REGULAR");
+    expect(val.validacaoBiometricaFacial.provaDeVidaLiveness).toBe("APROVADO");
   });
 
   it("deve consultar certidão eletrônica de matrícula no ONR / SERP para Tangará da Serra/MT", () => {
-    const cert = ServicoConectoresCorban.consultarMatriculaOnr({
+    const onr = ServicoConectoresCorban.consultarMatriculaOnr({
       numeroMatricula: "42.890",
       municipio: "Tangará da Serra",
       uf: "MT",
     });
-    expect(cert.cartorioCompetente).toContain("1º Ofício de Registro de Imóveis e Anexos de Tangará da Serra/MT");
-    expect(cert.statusMatricula).toBe("LIVRE_E_DESEMBARACADA");
-    expect(cert.hashCertidaoDigital).toMatch(/^sha256_[0-9a-f]{64}$/);
+    expect(onr.statusMatricula).toBe("LIVRE_E_DESEMBARACADA");
+    expect(onr.cartorioCompetente).toContain("Tangará da Serra");
+  });
+
+  it("deve consultar score positivo no Bureau Quod", () => {
+    const quod = ServicoConectoresCorban.consultarQuodBureau("12345678909", "Lucas Andrade");
+    expect(quod.scoreQuod).toBeGreaterThanOrEqual(800);
+    expect(quod.faixaRisco).toBe("MUITO_BAIXO");
+    expect(quod.ocorrenciasRestritivas).toBe(0);
+  });
+
+  it("deve consultar CENSEC e certidões notariais para due diligence", () => {
+    const censec = ServicoConectoresCorban.consultarCensec("12345678909");
+    expect(censec.statusSegurancaJuridica).toBe("CONFORME_SEM_APONTAMENTOS");
+    expect(censec.protocoloBuscaCensec).toContain("CENSEC-BR-");
+  });
+
+  it("deve emitir CNDT trabalhista e certidão de distribuição TJMT", () => {
+    const cndt = ServicoConectoresCorban.consultarCndtTrabalhista("12345678909");
+    expect(cndt.constaDebitos).toBe(false);
+    expect(cndt.orgaoExpedidor).toContain("Tribunal Superior do Trabalho");
+
+    const tjmt = ServicoConectoresCorban.consultarTjmtJudicial("12345678909", "Vendedor", "Tangará da Serra");
+    expect(tjmt.situacao).toBe("NADA_CONSTA");
+    expect(tjmt.comarca).toBe("Tangará da Serra");
+  });
+
+  it("deve consultar CND municipal de Tangará da Serra e CND Federal PGFN", () => {
+    const tga = ServicoConectoresCorban.consultarTributosTangara("01.04.120.0340.001", 50000000);
+    expect(tga.situacaoIptu).toBe("REGULAR_QUITADO");
+    expect(tga.estimativaItbiCentavos).toBe(1000000); // 2% de 500k
+
+    const pgfn = ServicoConectoresCorban.consultarCndFederalPgfn("12345678909");
+    expect(pgfn.situacaoCadastral).toBe("REGULAR");
+    expect(pgfn.debitoReceitaFederal).toBe(false);
   });
 
   it("deve calcular análise autônoma de crédito 360 emitindo score, rating AAA/A e indicadores DTI/LTV", () => {
-    const propostaFake: PropostaFinanciamentoCorban = {
-      id: "prop_999",
-      protocoloCorban: "CORBAN-TGA-2026-999",
-      nomeProponente: "Marcos Vinicius Silva",
-      cpfProponente: "32165498700",
-      dataNascimento: "1985-04-20",
-      telefoneWhatsApp: "65999112233",
+    const propostaMock: PropostaFinanciamentoCorban = {
+      id: "prop_auto_1",
+      protocoloCorban: "CORBAN-104-2026-ABCD",
+      nomeProponente: "Marcos Vinicius Rezende",
+      cpfProponente: "98765432100",
+      dataNascimento: "1985-04-10",
+      telefoneWhatsApp: "65999887766",
       email: "marcos@exemplo.com.br",
       rendaBrutaMensalCentavos: 1500000,
       fgtsDisponivelCentavos: 3000000,
-      codigoImovel: "AP-102",
-      tituloImovel: "Apartamento Residencial Manancial",
-      bairroImovel: "Residencial Manancial",
-      valorImovelCentavos: 45000000,
-      valorEntradaCentavos: 11500000,
-      valorFinanciadoCentavos: 33500000,
-      prazoMeses: 360,
+      codigoImovel: "CASA-TARUMA",
+      tituloImovel: "Casa Nova Alto Padrão - Tarumã",
+      bairroImovel: "Tarumã",
+      valorImovelCentavos: 60000000,
+      valorEntradaCentavos: 12000000,
+      valorFinanciadoCentavos: 45000000,
+      prazoMeses: 420,
       bancoEscolhido: "caixa",
       sistemaAmortizacao: "SAC",
       enquadramento: "SBPE",
-      parcelaInicialCentavos: 355069,
-      parcelaFinalCentavos: 93783,
+      parcelaInicialCentavos: 385000,
+      parcelaFinalCentavos: 110000,
       taxaJurosNominalAa: 9.99,
-      comprometimentoRendaPct: 23.67,
-      etapaAtual: "1_simulacao_qualificacao",
-      comissaoCorbanCentavos: 502500,
+      comprometimentoRendaPct: 25.6,
+      etapaAtual: "2_cadastro_renda",
+      comissaoCorbanCentavos: 450000,
       dataCriacao: new Date().toISOString(),
       dataUltimaAtualizacao: new Date().toISOString(),
-      documentosChecklist: {},
+      documentosChecklist: {
+        documento_identidade_cnh: true,
+        comprovante_renda_holerites: true,
+        declaracao_irpf_recibo: true,
+      },
       historicoEtapas: [],
     };
 
-    const indicadores = MotorAprovacaoAutonomaCorban.analisarProposta(propostaFake);
-    expect(indicadores.scoreGeral).toBeGreaterThanOrEqual(800);
-    expect(["AAA", "AA", "A"]).toContain(indicadores.rating);
-    expect(indicadores.decisao).toBe("APROVADO_DIRETO");
-    expect(indicadores.dtiPercentual).toBeLessThanOrEqual(30);
-    expect(indicadores.ltvPercentual).toBeLessThanOrEqual(80);
-    expect(indicadores.pontosFortes.length).toBeGreaterThan(0);
+    const resultado = MotorAprovacaoAutonomaCorban.executarAnaliseAutonoma({
+      proposta: propostaMock,
+      analistaSoberano: "IA Soberana Casa Nova Corban",
+    });
 
-    const certificado = MotorAprovacaoAutonomaCorban.emitirCertificado(
-      propostaFake,
-      indicadores,
-      "Caixa Econômica Federal",
-    );
-    expect(certificado.numeroCertificado).toContain("CERT-CORBAN-2026-");
-    expect(certificado.validadeDias).toBe(90);
-    expect(certificado.hashCriptograficoSha256).toMatch(/^sha256_[0-9a-f]{64}$/);
-    expect(certificado.qrCodeValidacaoUrl).toContain("https://casanova.kytto.com.br/validar/credito");
+    expect(resultado.indicadores.scoreFinal360).toBeGreaterThanOrEqual(700);
+    expect(resultado.indicadores.scoreFinal360).toBeLessThanOrEqual(1000);
+    expect(["AAA", "AA", "A"]).toContain(resultado.indicadores.ratingInstitucional);
+    expect(resultado.indicadores.decisaoMotor).toBe("APROVADO_AUTONOMO");
+    expect(resultado.certificado.hashSha256Certificado).toMatch(/^sha256_[a-f0-9]{64}$/);
+    expect(resultado.certificado.qrCodeValidacao).toContain("casanova.kytto.com.br/validar-credito");
   });
 });

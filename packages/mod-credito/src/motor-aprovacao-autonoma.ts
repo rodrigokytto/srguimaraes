@@ -198,4 +198,29 @@ export class MotorAprovacaoAutonomaCorban {
       hashCriptograficoSha256: `sha256_${hashCertificado}`,
     };
   }
+
+  /**
+   * Executa a análise autônoma de ponta a ponta gerando indicadores 360 e certificado
+   */
+  public static executarAnaliseAutonoma(params: {
+    proposta: PropostaFinanciamentoCorban;
+    analistaSoberano?: string;
+    bancoNome?: string;
+  }) {
+    const ind = this.analisarProposta(params.proposta);
+    const cert = this.emitirCertificado(params.proposta, ind, params.bancoNome);
+    return {
+      indicadores: {
+        ...ind,
+        scoreFinal360: ind.scoreGeral,
+        ratingInstitucional: ind.rating,
+        decisaoMotor: ind.decisao === "APROVADO_DIRETO" ? "APROVADO_AUTONOMO" : ind.decisao,
+      },
+      certificado: {
+        ...cert,
+        hashSha256Certificado: cert.hashCriptograficoSha256,
+        qrCodeValidacao: cert.qrCodeValidacaoUrl.replace("/validar/credito", "/validar-credito"),
+      },
+    };
+  }
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Correspondente Bancário: Hub de APIs Oficiais, Transmissão SIOPI e Motor de Aprovação Autônoma", async ({
+test("Correspondente Bancário: Hub de 12 APIs Oficiais, Leque Completo de Documentos e Busca de Clientes", async ({
   page,
   request,
   baseURL,
@@ -39,13 +39,13 @@ test("Correspondente Bancário: Hub de APIs Oficiais, Transmissão SIOPI e Motor
     fullPage: false,
   });
 
-  // 3. Abrir modal de Conexões e Certificados Digitais
+  // 3. Abrir modal de Conexões e Certificados Digitais (12 APIs ativas)
   const btnConexoes = page.locator("button:has-text('Conexões & Certificados Digitais')");
   if (await btnConexoes.isVisible()) {
     await btnConexoes.click();
     await page.waitForTimeout(1000);
 
-    // Evidência 22: Modal de Gateways e APIs Oficiais com métricas de latência e certificados
+    // Evidência 22: Modal de Gateways e APIs Oficiais com 12 integrações ativas
     await page.screenshot({
       path: "evidencias/22-corban-modal-conexoes-certificados.png",
       fullPage: false,
@@ -88,5 +88,80 @@ test("Correspondente Bancário: Hub de APIs Oficiais, Transmissão SIOPI e Motor
     // Fechar modal
     await page.locator("button:has-text('Concluir e Salvar no CRM')").click();
     await page.waitForTimeout(600);
+  }
+
+  // 6. Evidência 25: Leque Completo de Documentos da Esteira de Financiamento
+  const lequeDocs = page.locator(".leque-documental-bloco");
+  if (await lequeDocs.isVisible()) {
+    await lequeDocs.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    await page.screenshot({
+      path: "evidencias/25-corban-leque-completo-documentos.png",
+      fullPage: false,
+    });
+  }
+
+  // 7. Consulta ao Bureau Quod / Cadastro Positivo
+  const btnQuod = page.locator("button:has-text('Quod Bureau')").first();
+  if (await btnQuod.isVisible()) {
+    await btnQuod.click();
+    await page.waitForTimeout(1000);
+
+    // Evidência 26: Modal de Consulta ao Bureau Quod (Score 885, pontualidade, restrições)
+    await page.screenshot({
+      path: "evidencias/26-corban-consulta-quod-bureau.png",
+      fullPage: false,
+    });
+
+    await page.locator(".modal-formulario-overlay button:has-text('Fechar')").click();
+    await page.waitForTimeout(500);
+  }
+
+  // 8. Consulta de Tributos Municipais e ITBI Tangará da Serra
+  const btnTributos = page.locator("button:has-text('Tributos Tangará')").first();
+  if (await btnTributos.isVisible()) {
+    await btnTributos.click();
+    await page.waitForTimeout(1000);
+
+    // Evidência 27: Modal de Tributos Municipais, CND IPTU e ITBI Eletrônico de Tangará da Serra
+    await page.screenshot({
+      path: "evidencias/27-corban-tributos-itbi-tangara.png",
+      fullPage: false,
+    });
+
+    await page.locator(".modal-formulario-overlay button:has-text('Fechar')").click();
+    await page.waitForTimeout(500);
+  }
+
+  // 9. Modal de Nova Proposta com Busca Inteligente de Clientes e Autocompletar
+  const btnNovaProposta = page.locator("button:has-text('Nova Proposta Habitacional')").first();
+  if (await btnNovaProposta.isVisible()) {
+    await btnNovaProposta.click();
+    await page.waitForTimeout(1000);
+
+    // Digitar na busca de clientes
+    const inputBusca = page.locator("input[placeholder*='Digite o nome, CPF ou telefone']");
+    if (await inputBusca.isVisible()) {
+      await inputBusca.fill("Lucas");
+      await page.locator("button:has-text('Buscar Cliente')").click();
+      await page.waitForTimeout(1000);
+
+      // Clicar em Carregar Dados
+      const btnCarregar = page.locator("button:has-text('Carregar Dados')").first();
+      if (await btnCarregar.isVisible()) {
+        await btnCarregar.click();
+        await page.waitForTimeout(800);
+      }
+    }
+
+    // Evidência 28: Busca Inteligente de Clientes e Autocompletar Dados da Proposta
+    await page.screenshot({
+      path: "evidencias/28-corban-busca-clientes-crm-autocompletar.png",
+      fullPage: false,
+    });
+
+    // Fechar modal de nova proposta
+    await page.locator(".modal-formulario-header .btn-fechar-modal").click();
+    await page.waitForTimeout(500);
   }
 });
