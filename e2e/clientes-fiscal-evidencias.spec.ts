@@ -205,6 +205,86 @@ test("Modo Clientes 360, Cadência Casito, Proposta, Visita e Calculadora Oficia
         path: "evidencias/11-modal-calculadora-espelho-danfse.png",
       });
     }
+
+    // Clicar na aba Split Payment (LC 214)
+    const btnSplitPp = page.locator("button", { hasText: "Split Payment (LC 214)" });
+    if (await btnSplitPp.isVisible()) {
+      await btnSplitPp.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page.locator("button", { hasText: "Simular Split Payment PP (LC 214/2025)" }).first();
+      if (await btnCalcular.isVisible()) {
+        await btnCalcular.click();
+        await page.waitForTimeout(1200);
+      }
+
+      // Evidência 12: Aba Split Payment Plataforma Pública (LC 214/2025)
+      await page.screenshot({
+        path: "evidencias/12-modal-calculadora-split-payment-pp.png",
+      });
+    }
+
+    // Clicar na aba Dossiê CNDs (5 Órgãos)
+    const btnCnd = page.locator("button", { hasText: "Dossiê CNDs (5 Órgãos)" });
+    if (await btnCnd.isVisible()) {
+      await btnCnd.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page.locator("button", { hasText: "Emitir Dossiê Unificado de CNDs" }).first();
+      if (await btnCalcular.isVisible()) {
+        await btnCalcular.click();
+        await page.waitForTimeout(1200);
+      }
+
+      // Evidência 13: Aba Dossiê Unificado de CNDs (Federal, TST, Caixa, SEFAZ-MT, Tangará)
+      await page.screenshot({
+        path: "evidencias/13-modal-calculadora-dossie-cnd-unificado.png",
+      });
+    }
+
+    // Clicar na aba Índices BACEN (SGS)
+    const btnBacen = page.locator("button", { hasText: "Índices BACEN (SGS)" });
+    if (await btnBacen.isVisible()) {
+      await btnBacen.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page.locator("button", { hasText: "Consultar Séries do Banco Central (SGS/BCB)" }).first();
+      if (await btnCalcular.isVisible()) {
+        await btnCalcular.click();
+        await page.waitForTimeout(1200);
+      }
+
+      // Evidência 14: Aba Índices BACEN e Calculadora de Reajuste
+      await page.screenshot({
+        path: "evidencias/14-modal-calculadora-indices-bacen.png",
+      });
+    }
+
+    // Clicar na aba Tabela FIPE (Permuta)
+    const btnFipe = page.locator("button", { hasText: "Tabela FIPE (Permuta)" });
+    if (await btnFipe.isVisible()) {
+      await btnFipe.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page.locator("button", { hasText: "Emitir Laudo FIPE de Permuta Imobiliária" }).first();
+      if (await btnCalcular.isVisible()) {
+        await btnCalcular.click();
+        await page.waitForTimeout(1200);
+      }
+
+      // Evidência 15: Aba Tabela FIPE Oficial e Laudo de Permuta
+      await page.screenshot({
+        path: "evidencias/15-modal-calculadora-tabela-fipe-permuta.png",
+      });
+
+      // Clicar em "Aplicar na Proposta do Cliente →"
+      const btnAplicarProp = page.locator("button", { hasText: "Aplicar na Proposta do Cliente →" }).first();
+      if (await btnAplicarProp.isVisible()) {
+        await btnAplicarProp.click();
+        await page.waitForTimeout(1000);
+
+        // Evidência 16: Modal de Proposta Comercial com Veículo FIPE Integrado e Permuta Abatida
+        await page.screenshot({
+          path: "evidencias/16-modal-proposta-permuta-fipe-selecionada.png",
+        });
+      }
+    }
   }
 
   expect(true).toBe(true);

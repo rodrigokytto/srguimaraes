@@ -3,6 +3,8 @@ import type { FonteCadastrosFiscal } from "@plataforma/mod-pessoas";
 import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { ServicoBancoCentralIndices } from "./banco-central-indices.ts";
+import { MotorCertidoesRegularidadeFiscal } from "./certidoes-regularidade-fiscal.ts";
 import {
   type ConfigNfse,
   nfseEntrada,
@@ -19,9 +21,14 @@ import {
   perfilFiscalSchema,
 } from "./operacao.ts";
 import { gerarPdfRecibo } from "./pdf.ts";
+import { ServicoConsultaCnpjReceitaFederal } from "./receita-cnpj-cadastral.ts";
 import { CalculadoraRtcOficialRFB, PARAMETROS_OFICIAIS_RFB_2026 } from "./receita-federal-rtc.ts";
 import { CaixaSaida, enfileirarDocumento, type TransporteEmailFiscal } from "./saida.ts";
+import { MotorSplitPaymentAberto } from "./split-payment-aberto.ts";
+import { ServicoTabelaFipePermuta } from "./tabela-fipe-permuta.ts";
 
+export * from "./banco-central-indices.ts";
+export * from "./certidoes-regularidade-fiscal.ts";
 export * from "./documentos.ts";
 export * from "./email.ts";
 export * from "./eventos-email.ts";
@@ -30,8 +37,11 @@ export * from "./focus.ts";
 export * from "./matriz-tributaria-mt.ts";
 export * from "./operacao.ts";
 export * from "./pdf.ts";
+export * from "./receita-cnpj-cadastral.ts";
 export * from "./receita-federal-rtc.ts";
 export * from "./saida.ts";
+export * from "./split-payment-aberto.ts";
+export * from "./tabela-fipe-permuta.ts";
 
 type ResolverEmpresa = (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
 export function criarModuloFiscal(config: {
@@ -496,6 +506,103 @@ export function criarModuloFiscal(config: {
           }),
         )
         .mutation(({ input }) => CalculadoraRtcOficialRFB.gerarEspelhoDanfseNacional(input)),
+    }),
+    splitPayment: router({
+      liquidar: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            idTransacao: z.string().min(1),
+            valorBruto: z.number().positive(),
+            tipoTransacao: z.enum([
+              "venda_imovel",
+              "corretagem_imobiliaria",
+              "locacao_residencial",
+              "locacao_comercial",
+              "prestacao_servicos",
+            ]),
+            metodoPagamento: z.enum(["pix_dinamico", "ted_judicial", "cartao_credito", "boleto_hibrido"]),
+            chaveDanfseOuNfse: z.string().optional(),
+            anoReferencia: z.number().optional(),
+            modoTeste2026: z.boolean().optional(),
+            dadosPartes: z.object({
+              pagador: z.object({ documento: z.string(), nome: z.string() }),
+              recebedorPrincipal: z.object({
+                documento: z.string(),
+                nome: z.string(),
+                banco: z.string(),
+                agencia: z.string(),
+                conta: z.string(),
+                chavePix: z.string().optional(),
+              }),
+              corretorImobiliario: z
+                .object({
+                  documento: z.string(),
+                  nome: z.string(),
+                  creci: z.string(),
+                  percentualComissao: z.number().nonnegative(),
+                  banco: z.string(),
+                  conta: z.string(),
+                })
+                .optional(),
+            }),
+          }),
+        )
+        .mutation(({ input }) => MotorSplitPaymentAberto.liquidar(input)),
+    }),
+    cnpj: router({
+      consultar: procedimentoComPermissao("fiscal.ler")
+        .input(z.object({ cnpj: z.string().min(14) }))
+        .query(({ input }) => ServicoConsultaCnpjReceitaFederal.consultarCnpj(input.cnpj)),
+    }),
+    certidoes: router({
+      emitirDossie: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            documento: z.string().min(11),
+            nomeOuRazaoSocial: z.string().min(2),
+            finalidade: z
+              .enum([
+                "compra_venda_imovel",
+                "locacao_residencial",
+                "incorporacao_patrimonio_afetacao",
+                "financiamento_caixa",
+              ])
+              .optional(),
+          }),
+        )
+        .mutation(({ input }) => MotorCertidoesRegularidadeFiscal.emitirDossie(input)),
+    }),
+    indicadoresBacen: router({
+      obterQuadro: procedimentoComPermissao("fiscal.ler").query(() =>
+        ServicoBancoCentralIndices.obterQuadroMacroeconomico(),
+      ),
+      calcularReajuste: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            valorAtual: z.number().positive(),
+            indice: z.enum(["IPCA", "IGP-M", "TR"]),
+            mesesPeriodo: z.number().optional(),
+          }),
+        )
+        .mutation(({ input }) => ServicoBancoCentralIndices.calcularReajusteContrato(input)),
+    }),
+    tabelaFipe: router({
+      listarVeiculos: procedimentoComPermissao("fiscal.ler").query(() =>
+        ServicoTabelaFipePermuta.listarVeiculosReferencia(),
+      ),
+      consultar: procedimentoComPermissao("fiscal.ler")
+        .input(z.object({ termo: z.string().min(1) }))
+        .query(({ input }) => ServicoTabelaFipePermuta.consultarVeiculo(input.termo)),
+      emitirLaudoPermuta: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            veiculoDescricaoOuCodigo: z.string().min(1),
+            valorImovel: z.number().positive(),
+            percentualDesagio: z.number().min(0).max(50).optional(),
+            tituloImovel: z.string().optional(),
+          }),
+        )
+        .mutation(({ input }) => ServicoTabelaFipePermuta.emitirLaudoPermuta(input)),
     }),
   });
   return {
