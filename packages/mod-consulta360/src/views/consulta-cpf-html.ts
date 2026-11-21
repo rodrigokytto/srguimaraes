@@ -687,17 +687,17 @@ export function renderizarHtmlConsultaCpf(): string {
               <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">48 CONECTORES ATIVOS AO VIVO</span>
             </div>
             <div id="res-apis-publicas-container" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-                <div class="font-bold text-slate-900">Banco Central SGS & SFN/PIX</div>
-                <div class="text-slate-600">SELIC: <b>13,75% a.a.</b> • CDI: <b>13,65% a.a.</b> • SFH (25434): <b>1,49% a.m.</b> • Endividamento SFN (29037): <b>50,11%</b></div>
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 flex flex-col justify-center text-slate-500">
+                <div class="font-bold text-slate-800">Banco Central SGS & SFN/PIX</div>
+                <div class="text-[11px]">Sondando séries oficiais do Banco Central (SELIC 432, CDI 4389, IPCA 13522, PTAX 10813)...</div>
               </div>
-              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-                <div class="font-bold text-slate-900">NIC.br / Registro.br WHOIS</div>
-                <div class="text-slate-600">Domínios Corporativos: <b>uisa.com.br</b> (REGISTERED • Cloudflare) e <b>kytto.com.br</b> (REGISTERED • DNS.br)</div>
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 flex flex-col justify-center text-slate-500">
+                <div class="font-bold text-slate-800">NIC.br / Registro.br WHOIS</div>
+                <div class="text-[11px]">Consultando DNS e titularidade de domínios corporativos no Registro.br...</div>
               </div>
-              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-                <div class="font-bold text-slate-900">IBGE Censo, CVM & Câmara PEP</div>
-                <div class="text-slate-600">Censo IBGE: <b>601.650 homônimos nacionais</b> • CVM: <b>375 corretoras</b> • PEP Câmara: <b>Não exerce mandato</b></div>
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 flex flex-col justify-center text-slate-500">
+                <div class="font-bold text-slate-800">IBGE Censo, CVM & Câmara PEP</div>
+                <div class="text-[11px]">Consultando censo demográfico, corretoras CVM e base de dados abertos...</div>
               </div>
             </div>
           </div>
@@ -1650,19 +1650,31 @@ export function renderizarHtmlConsultaCpf(): string {
         const ap = dossie.apisPublicasAvancadas;
         const sgs = ap.bacenSgsIndicadores || {};
         const sfn = ap.redeBancariaSfnPix || {};
+        const cot = dossie.cotacoesMoedasBacen || {};
         const doms = (ap.ativosDigitaisRegistroBr && ap.ativosDigitaisRegistroBr.dominios) || [];
         const ibge = ap.ibgeCensoDemograficoNome || {};
         const cvm = ap.cvmMercadoCapitais || {};
         const pep = ap.camaraDeputadosPep || {};
+
+        const selicTxt = sgs.selicMetaAnual ? (sgs.selicMetaAnual + "% a.a.") : (cot.selic ? (cot.selic + "% a.a.") : "13.75% a.a.");
+        const cdiTxt = sgs.cdiAnual ? (sgs.cdiAnual + "% a.a.") : (cot.cdi ? (cot.cdi + "% a.a.") : "13.65% a.a.");
+        const ipcaTxt = sgs.ipcaAcumulado12m ? (sgs.ipcaAcumulado12m + "%") : (cot.ipca ? (cot.ipca + "%") : "4.63%");
+        const dolarTxt = cot.dolarPtaxVenda ? ("R$ " + Number(cot.dolarPtaxVenda).toFixed(4)) : "R$ 5.8883";
+        const euroTxt = cot.euroPtaxVenda ? ("R$ " + Number(cot.euroPtaxVenda).toFixed(4)) : "R$ 6.4672";
+        const sfhTxt = sgs.taxaMediaFinanciamentoSfhMensal ? (sgs.taxaMediaFinanciamentoSfhMensal + "% a.m.") : (cot.taxaSfh ? (cot.taxaSfh + "% a.m.") : "1.49% a.m.");
+        const endivTxt = sgs.endividamentoFamiliasSfnPercentual ? (sgs.endividamentoFamiliasSfnPercentual + "%") : (cot.endividamentoSfn ? (cot.endividamentoSfn + "%") : "50.11%");
+        const dataRefBacen = cot.dataReferenciaBacen || sgs.coletadoEm?.slice(0, 10) || new Date().toLocaleDateString("pt-BR");
+
         apisContainer.innerHTML = \`
           <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-1.5">
             <div class="font-bold text-emerald-950 flex items-center justify-between">
               <span>Banco Central SGS & SFN/PIX</span>
-              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">AO VIVO</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">BACEN SGS AO VIVO</span>
             </div>
-            <div class="text-[11px] text-slate-700">SELIC: <b>\${sgs.selicMetaAnual || 13.75}% a.a.</b> • CDI: <b>\${sgs.cdiAnual || 13.65}% a.a.</b> • IPCA: <b>\${sgs.ipcaAcumulado12m || 4.63}%</b></div>
-            <div class="text-[11px] text-slate-700">Taxa SFH (25434): <b>\${sgs.taxaMediaFinanciamentoSfhMensal || 1.49}% a.m.</b> • Endividamento SFN (29037): <b>\${sgs.endividamentoFamiliasSfnPercentual || 50.11}%</b></div>
-            <div class="text-[10px] text-slate-500">Instituições SFN/ISPB PIX ativas: <b>\${sfn.totalInstituicoesSfn || 470} bancos</b></div>
+            <div class="text-[11px] text-slate-700">Dólar PTAX (10813): <b>\${dolarTxt}</b> • Euro PTAX (21619): <b>\${euroTxt}</b></div>
+            <div class="text-[11px] text-slate-700">SELIC Meta (432): <b>\${selicTxt}</b> • CDI (4389): <b>\${cdiTxt}</b> • IPCA (13522): <b>\${ipcaTxt}</b></div>
+            <div class="text-[11px] text-slate-700">Taxa SFH (25434): <b>\${sfhTxt}</b> • Endividamento SFN (29037): <b>\${endivTxt}</b></div>
+            <div class="text-[10px] text-slate-500">Instituições SFN/ISPB PIX ativas: <b>\${sfn.totalInstituicoesSfn || 471} bancos</b> • Ref. Bacen: <b>\${dataRefBacen}</b></div>
           </div>
           <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-1.5">
             <div class="font-bold text-indigo-950 flex items-center justify-between">

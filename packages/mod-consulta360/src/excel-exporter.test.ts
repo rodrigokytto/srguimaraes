@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { extrairEntradasZipXlsx, gerarPlanilhaExcelDossie } from "./excel-exporter.ts";
 import { ServicoConsulta360 } from "./servico.ts";
 
-describe("Exportador Corporativo de Planilhas Excel (.xlsx) em 6 Abas", () => {
-  it("deve gerar arquivo Excel válido contendo as 6 abas temáticas obrigatórias, estilos e larguras de coluna", async () => {
+describe("Exportador Corporativo de Planilhas Excel (.xlsx) em 8 Abas Auditáveis", () => {
+  it("deve gerar arquivo Excel válido contendo as 8 abas temáticas auditáveis, estilos e larguras de coluna", async () => {
     const servico = new ServicoConsulta360({ apiKeyGemini: "" });
     const dossie = await servico.consultar({
       documentoOuNome: "00000000191",
@@ -37,6 +37,8 @@ describe("Exportador Corporativo de Planilhas Excel (.xlsx) em 6 Abas", () => {
     expect(workbookXml).toContain('name="Emprego &amp; Renda"');
     expect(workbookXml).toContain('name="Grafo &amp; Relacionamentos"');
     expect(workbookXml).toContain('name="ESG &amp; Sanções"');
+    expect(workbookXml).toContain('name="Indicadores &amp; Moedas Oficiais"');
+    expect(workbookXml).toContain('name="Trilha de Auditoria &amp; Conectores"');
 
     const sheet1Xml = entradas.get("xl/worksheets/sheet1.xml") ?? "";
     expect(sheet1Xml).toContain('showGridLines="1"');
@@ -44,5 +46,7 @@ describe("Exportador Corporativo de Planilhas Excel (.xlsx) em 6 Abas", () => {
     expect(sheet1Xml).toContain('<mergeCell ref="A1:B1"/>');
     expect(sheet1Xml).toContain("DOSSIÊ PERICIAL CADASTRAL 360");
     expect(entradas.has("xl/worksheets/sheet6.xml")).toBe(true);
+    expect(entradas.has("xl/worksheets/sheet7.xml")).toBe(true);
+    expect(entradas.has("xl/worksheets/sheet8.xml")).toBe(true);
   });
 });

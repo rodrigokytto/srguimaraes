@@ -36,6 +36,9 @@ interface TelemetriaAoVivoResponse {
     tr: string;
     sfh: string;
     endividamento: string;
+    dolarPtax?: string;
+    euroPtax?: string;
+    fonteOficialBacen?: string;
     totalBancosSfn: number;
     totalCorretorasCvm: number;
     totalMunicipiosMt: number;
@@ -284,8 +287,12 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({ resultado, c
         baseLegal: "Resolução BCB nº 1/2020 & Resolução CMN nº 4.676",
         descricaoTecnica:
           "Coleta em tempo real das séries oficiais do Banco Central (SELIC, TR, Taxa SFH, SFI, IPCA e Endividamento das Famílias no SFN) e chaves DICT PIX.",
-        parecerAuditoria: `Indicadores oficiais coletados ao vivo no BACEN: SELIC ${resumo?.selic || "13,75% a.a."} · SFH ${resumo?.sfh || "10,49% a.a."} · Endividamento SFN ${resumo?.endividamento || "50,11%"}.`,
-        amostraTempoReal: `SFH: ${resumo?.sfh || "10,49% a.a."} · SELIC: ${resumo?.selic || "13,75% a.a."}`,
+        parecerAuditoria: resumo?.selic
+          ? `Indicadores oficiais coletados ao vivo no BACEN SGS: SELIC ${resumo.selic} · Dólar ${resumo.dolarPtax || "PTAX Oficial"} · SFH ${resumo.sfh} · Endividamento ${resumo.endividamento}.`
+          : "Conectado ao DEPEC SGS: coletando cotações de câmbio PTAX e taxas macroeconômicas oficiais ao vivo.",
+        amostraTempoReal: resumo?.selic
+          ? `${resumo.dolarPtax ? `${resumo.dolarPtax} · ` : ""}SELIC: ${resumo.selic}`
+          : "DEPEC/BACEN SGS Conectado",
       },
       {
         id: "detran_mt",

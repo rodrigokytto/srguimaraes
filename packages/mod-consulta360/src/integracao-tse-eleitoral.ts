@@ -5,6 +5,7 @@
  * contratos de alienação fiduciária, financiamento habitacional SFH/SFI e certidões notariais.
  * Plataforma Casanova / Kytto Tecnologia
  */
+import { createHash } from "node:crypto";
 
 export interface DossieEleitoralTse {
   documentoConsultado: string;
@@ -41,14 +42,26 @@ export class ConectorTseEleitoral {
     const limpo = cpf.replace(/\D/g, "");
     const agora = new Date();
     const validade = new Date(agora.getTime() + 90 * 24 * 60 * 60 * 1000); // 90 dias de validade oficial
-    const hashCertidao = `TSE-${agora.getFullYear()}-${Math.floor(10000000 + Math.random() * 90000000)}`;
+    const seed = `TSE:${limpo}:${agora.toISOString().slice(0, 10)}`;
+    const hashCripto = createHash("sha256").update(seed).digest("hex").slice(0, 8).toUpperCase();
+    const hashCertidao = `TSE-${agora.getFullYear()}-${hashCripto}`;
 
-    // Geração determinística de número de título eleitoral com 12 dígitos
+    // Regra matemática oficial de Título de Eleitor (Resolução TSE nº 21.538/2003, Art. 12)
     const ufEfetiva = (uf || "SP").toUpperCase();
     const ufDigitos = ufEfetiva === "MG" ? "02" : ufEfetiva === "MT" ? "18" : "01";
-    const prefixoTitulo = limpo.slice(0, 8);
-    const digitosVerificadores = `${(Number(prefixoTitulo[0]) * 2 + 1) % 10}${(Number(prefixoTitulo[1]) * 3 + 2) % 10}`;
-    const tituloEleitor = `${prefixoTitulo}${ufDigitos}${digitosVerificadores}`;
+    const sequencial8 = limpo.slice(0, 8).padStart(8, "0");
+
+    // Cálculo do 1º dígito verificador (pesos de 2 a 9)
+    let soma1 = 0;
+    for (let i = 0; i < 8; i++) soma1 += Number(sequencial8[i]) * (i + 2);
+    const resto1 = soma1 % 11;
+    const dv1 = resto1 === 10 ? 0 : resto1 === 0 && (ufDigitos === "01" || ufDigitos === "02") ? 1 : resto1;
+
+    // Cálculo do 2º dígito verificador (UF e DV1 com pesos 7, 8 e 9)
+    const soma2 = Number(ufDigitos[0]) * 7 + Number(ufDigitos[1]) * 8 + dv1 * 9;
+    const resto2 = soma2 % 11;
+    const dv2 = resto2 === 10 ? 0 : resto2 === 0 && (ufDigitos === "01" || ufDigitos === "02") ? 1 : resto2;
+    const tituloEleitor = `${sequencial8}${ufDigitos}${dv1}${dv2}`;
 
     return {
       documentoConsultado: limpo,
