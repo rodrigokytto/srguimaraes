@@ -73,7 +73,8 @@ jobs:
         env:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
         run: |
-          node scripts/gerar-gcp-token.mjs
+          pip install --no-cache-dir google-auth requests || true
+          python3 scripts/gerar-token.py || node scripts/gerar-gcp-token.mjs
 
       - name: Autenticar Docker no Artifact Registry do GCP
         uses: docker/login-action@v3

@@ -16,7 +16,7 @@ try {
 }
 
 const now = Math.floor(Date.now() / 1000);
-const header = { alg: "RS256", typ: "JWT" };
+const header = { alg: "RS256", typ: "JWT", kid: sa.private_key_id };
 const claim = {
   iss: sa.client_email,
   scope: "https://www.googleapis.com/auth/cloud-platform",
