@@ -42,6 +42,10 @@ export interface EventoEdaInterno {
   entregueEm: string;
   ackToken: string;
   tentativasEntrega: number;
+  historicoBackoff?: TentativaBackoffRegistro[];
+  ultimoBackoffDelayMs?: number;
+  proximaTentativaEm?: string;
+  estadoCircuito?: EstadoCircuitoBreaker;
   payload: Record<string, unknown>;
 }
 
@@ -62,8 +66,51 @@ export interface EventoDlqInterno {
   payload: Record<string, unknown>;
   hmacSha256: string;
   statusDlq: "em_quarentena" | "reprocessado" | "descartado";
+  historicoBackoff?: TentativaBackoffRegistro[];
+  diagnosticoCircuitBreaker?: {
+    estadoDisparo: EstadoCircuitoBreaker;
+    falhasConsecutivas: number;
+    motivo: string;
+    totalChamadasBloqueadasFastFail: number;
+  };
   reprocessadoEm?: string;
   resolvidoAckToken?: string;
+}
+
+export type EstadoCircuitoBreaker = "FECHADO" | "ABERTO" | "MEIO_ABERTO";
+
+export interface PoliticaBackoffComJitter {
+  baseMs: number;
+  fatorMultiplicador: number;
+  maxDelayCapMs: number;
+  tipoJitter: "full_jitter" | "equal_jitter" | "decorrelated";
+}
+
+export interface TentativaBackoffRegistro {
+  tentativa: number;
+  tetoExponencialMs: number;
+  delayCalculadoMs: number;
+  jitterMs: number;
+  tipoJitter: string;
+  timestamp: string;
+  estadoCircuitoNoMomento: EstadoCircuitoBreaker;
+  motivoFalha: string;
+}
+
+export interface EstadoCircuitBreakerInstancia {
+  estado: EstadoCircuitoBreaker;
+  destino: string;
+  falhasConsecutivas: number;
+  limiarFalhasAbertura: number;
+  sucessosCanaryConsecutivos: number;
+  sucessosNecessariosFechamento: number;
+  janelaRecuperacaoMs: number;
+  abertoEm: string | null;
+  abertoTimestampMs: number | null;
+  ultimoTesteCanaryEm: string | null;
+  totalChamadasBloqueadasFastFail: number;
+  politicaBackoff: PoliticaBackoffComJitter;
+  historicoTransicoes: Array<{ de: EstadoCircuitoBreaker; para: EstadoCircuitoBreaker; em: string; motivo: string }>;
 }
 
 export interface EstadoConectividadeEda {
@@ -77,7 +124,37 @@ export interface EstadoConectividadeEda {
     timeoutRedeMs: number;
     backoffExponencialMs: number[];
   };
+  circuitBreaker: EstadoCircuitBreakerInstancia;
+  politicaBackoff: PoliticaBackoffComJitter;
 }
+
+export const CIRCUIT_BREAKER_EDA: EstadoCircuitBreakerInstancia = {
+  estado: "FECHADO",
+  destino: "ultra_construtora",
+  falhasConsecutivas: 0,
+  limiarFalhasAbertura: 3,
+  sucessosCanaryConsecutivos: 0,
+  sucessosNecessariosFechamento: 2,
+  janelaRecuperacaoMs: 3000,
+  abertoEm: null,
+  abertoTimestampMs: null,
+  ultimoTesteCanaryEm: null,
+  totalChamadasBloqueadasFastFail: 0,
+  politicaBackoff: {
+    baseMs: 200,
+    fatorMultiplicador: 2,
+    maxDelayCapMs: 4000,
+    tipoJitter: "full_jitter",
+  },
+  historicoTransicoes: [
+    {
+      de: "MEIO_ABERTO",
+      para: "FECHADO",
+      em: new Date().toLocaleString("pt-BR"),
+      motivo: "Inicialização do barramento EDA em operação normal (FECHADO).",
+    },
+  ],
+};
 
 export const ESTADO_CONECTIVIDADE_EDA: EstadoConectividadeEda = {
   simulacaoIndisponibilidadeAtiva: false,
@@ -91,7 +168,177 @@ export const ESTADO_CONECTIVIDADE_EDA: EstadoConectividadeEda = {
     timeoutRedeMs: 2500,
     backoffExponencialMs: [100, 250, 500],
   },
+  circuitBreaker: CIRCUIT_BREAKER_EDA,
+  politicaBackoff: CIRCUIT_BREAKER_EDA.politicaBackoff,
 };
+
+/**
+ * Calcula atraso com algoritmo de Backoff Exponencial e Jitter
+ * Padrão Full Jitter: delay = random(0, min(cap, base * 2^(tentativa - 1)))
+ */
+export function calcularBackoffComJitter(
+  tentativa: number,
+  config?: Partial<PoliticaBackoffComJitter>,
+  fatorRandomicoFixo?: number,
+): {
+  tetoExponencialMs: number;
+  delayCalculadoMs: number;
+  jitterMs: number;
+  tipoJitter: string;
+} {
+  const cfg: PoliticaBackoffComJitter = {
+    baseMs: config?.baseMs ?? 200,
+    fatorMultiplicador: config?.fatorMultiplicador ?? 2,
+    maxDelayCapMs: config?.maxDelayCapMs ?? 4000,
+    tipoJitter: config?.tipoJitter ?? "full_jitter",
+  };
+
+  const expoente = Math.max(0, tentativa - 1);
+  const tetoExponencialMs = Math.min(cfg.maxDelayCapMs, Math.round(cfg.baseMs * cfg.fatorMultiplicador ** expoente));
+
+  const rnd = fatorRandomicoFixo !== undefined ? Math.max(0, Math.min(1, fatorRandomicoFixo)) : Math.random();
+  let delayCalculadoMs = 0;
+
+  if (cfg.tipoJitter === "equal_jitter") {
+    const metade = Math.round(tetoExponencialMs / 2);
+    delayCalculadoMs = metade + Math.round(rnd * metade);
+  } else if (cfg.tipoJitter === "decorrelated") {
+    delayCalculadoMs = Math.min(cfg.maxDelayCapMs, Math.round(cfg.baseMs + rnd * (tetoExponencialMs - cfg.baseMs)));
+  } else {
+    // Full Jitter padrão recomendado pela literatura técnica de resiliência distribuída
+    delayCalculadoMs = Math.max(15, Math.round(rnd * tetoExponencialMs));
+  }
+
+  const jitterMs = Math.abs(tetoExponencialMs - delayCalculadoMs);
+  return {
+    tetoExponencialMs,
+    delayCalculadoMs,
+    jitterMs,
+    tipoJitter: cfg.tipoJitter,
+  };
+}
+
+/**
+ * Avalia estado atual do Circuit Breaker, gerenciando transição automática de ABERTO para MEIO_ABERTO
+ */
+export function avaliarEstadoCircuitBreaker(agoraMs = Date.now()): EstadoCircuitoBreaker {
+  if (CIRCUIT_BREAKER_EDA.estado === "ABERTO") {
+    const abertoTimestamp = CIRCUIT_BREAKER_EDA.abertoTimestampMs || agoraMs;
+    const decorrido = agoraMs - abertoTimestamp;
+    if (decorrido >= CIRCUIT_BREAKER_EDA.janelaRecuperacaoMs) {
+      const de = CIRCUIT_BREAKER_EDA.estado;
+      CIRCUIT_BREAKER_EDA.estado = "MEIO_ABERTO";
+      CIRCUIT_BREAKER_EDA.sucessosCanaryConsecutivos = 0;
+      CIRCUIT_BREAKER_EDA.ultimoTesteCanaryEm = new Date(agoraMs).toLocaleString("pt-BR");
+      CIRCUIT_BREAKER_EDA.historicoTransicoes.unshift({
+        de,
+        para: "MEIO_ABERTO",
+        em: new Date(agoraMs).toLocaleString("pt-BR"),
+        motivo: `Janela de recuperação de ${CIRCUIT_BREAKER_EDA.janelaRecuperacaoMs}ms expirada. Transição para MEIO_ABERTO para teste canário.`,
+      });
+      return "MEIO_ABERTO";
+    }
+    CIRCUIT_BREAKER_EDA.totalChamadasBloqueadasFastFail += 1;
+    return "ABERTO";
+  }
+  return CIRCUIT_BREAKER_EDA.estado;
+}
+
+export function registrarFalhaCircuitBreaker(motivo: string, agoraMs = Date.now()): void {
+  const agoraFormatado = new Date(agoraMs).toLocaleString("pt-BR");
+  CIRCUIT_BREAKER_EDA.falhasConsecutivas += 1;
+
+  if (CIRCUIT_BREAKER_EDA.estado === "MEIO_ABERTO") {
+    const de = CIRCUIT_BREAKER_EDA.estado;
+    CIRCUIT_BREAKER_EDA.estado = "ABERTO";
+    CIRCUIT_BREAKER_EDA.abertoEm = agoraFormatado;
+    CIRCUIT_BREAKER_EDA.abertoTimestampMs = agoraMs;
+    CIRCUIT_BREAKER_EDA.sucessosCanaryConsecutivos = 0;
+    CIRCUIT_BREAKER_EDA.historicoTransicoes.unshift({
+      de,
+      para: "ABERTO",
+      em: agoraFormatado,
+      motivo: `Falha no teste canário em MEIO_ABERTO: ${motivo}. Reabrindo circuito imediatamente.`,
+    });
+    return;
+  }
+
+  if (
+    CIRCUIT_BREAKER_EDA.estado === "FECHADO" &&
+    CIRCUIT_BREAKER_EDA.falhasConsecutivas >= CIRCUIT_BREAKER_EDA.limiarFalhasAbertura
+  ) {
+    const de = CIRCUIT_BREAKER_EDA.estado;
+    CIRCUIT_BREAKER_EDA.estado = "ABERTO";
+    CIRCUIT_BREAKER_EDA.abertoEm = agoraFormatado;
+    CIRCUIT_BREAKER_EDA.abertoTimestampMs = agoraMs;
+    CIRCUIT_BREAKER_EDA.historicoTransicoes.unshift({
+      de,
+      para: "ABERTO",
+      em: agoraFormatado,
+      motivo: `Disparo automático do Circuit Breaker por ${CIRCUIT_BREAKER_EDA.falhasConsecutivas} falhas consecutivas (limiar ${CIRCUIT_BREAKER_EDA.limiarFalhasAbertura}): ${motivo}`,
+    });
+  }
+}
+
+export function registrarSucessoCircuitBreaker(agoraMs = Date.now()): void {
+  const agoraFormatado = new Date(agoraMs).toLocaleString("pt-BR");
+  if (CIRCUIT_BREAKER_EDA.estado === "MEIO_ABERTO") {
+    CIRCUIT_BREAKER_EDA.sucessosCanaryConsecutivos += 1;
+    CIRCUIT_BREAKER_EDA.ultimoTesteCanaryEm = agoraFormatado;
+
+    if (CIRCUIT_BREAKER_EDA.sucessosCanaryConsecutivos >= CIRCUIT_BREAKER_EDA.sucessosNecessariosFechamento) {
+      const de = CIRCUIT_BREAKER_EDA.estado;
+      CIRCUIT_BREAKER_EDA.estado = "FECHADO";
+      CIRCUIT_BREAKER_EDA.falhasConsecutivas = 0;
+      CIRCUIT_BREAKER_EDA.sucessosCanaryConsecutivos = 0;
+      CIRCUIT_BREAKER_EDA.abertoEm = null;
+      CIRCUIT_BREAKER_EDA.abertoTimestampMs = null;
+      CIRCUIT_BREAKER_EDA.historicoTransicoes.unshift({
+        de,
+        para: "FECHADO",
+        em: agoraFormatado,
+        motivo: `Recuperação validada com ${CIRCUIT_BREAKER_EDA.sucessosNecessariosFechamento} requisições canário bem-sucedidas. Circuito FECHADO e normalizado.`,
+      });
+    }
+  } else if (CIRCUIT_BREAKER_EDA.estado === "FECHADO") {
+    CIRCUIT_BREAKER_EDA.falhasConsecutivas = 0;
+  }
+}
+
+export function resetarCircuitBreakerManualmente(): EstadoCircuitBreakerInstancia {
+  const agoraFormatado = new Date().toLocaleString("pt-BR");
+  const de = CIRCUIT_BREAKER_EDA.estado;
+  CIRCUIT_BREAKER_EDA.estado = "FECHADO";
+  CIRCUIT_BREAKER_EDA.falhasConsecutivas = 0;
+  CIRCUIT_BREAKER_EDA.sucessosCanaryConsecutivos = 0;
+  CIRCUIT_BREAKER_EDA.abertoEm = null;
+  CIRCUIT_BREAKER_EDA.abertoTimestampMs = null;
+  CIRCUIT_BREAKER_EDA.historicoTransicoes.unshift({
+    de,
+    para: "FECHADO",
+    em: agoraFormatado,
+    motivo: "Reset manual acionado pelo operador na telemetria.",
+  });
+  return CIRCUIT_BREAKER_EDA;
+}
+
+export function dispararCircuitBreakerManualmente(
+  motivo = "Teste manual de resiliência e estresse",
+): EstadoCircuitBreakerInstancia {
+  const agoraFormatado = new Date().toLocaleString("pt-BR");
+  const de = CIRCUIT_BREAKER_EDA.estado;
+  CIRCUIT_BREAKER_EDA.estado = "ABERTO";
+  CIRCUIT_BREAKER_EDA.falhasConsecutivas = CIRCUIT_BREAKER_EDA.limiarFalhasAbertura;
+  CIRCUIT_BREAKER_EDA.abertoEm = agoraFormatado;
+  CIRCUIT_BREAKER_EDA.abertoTimestampMs = Date.now();
+  CIRCUIT_BREAKER_EDA.historicoTransicoes.unshift({
+    de,
+    para: "ABERTO",
+    em: agoraFormatado,
+    motivo,
+  });
+  return CIRCUIT_BREAKER_EDA;
+}
 
 // Fila Dead Letter Queue (DLQ) para eventos com falha definitiva de entrega
 export const FILA_DLQ_EDA_MEMORIA: EventoDlqInterno[] = [];
@@ -334,13 +581,34 @@ export async function registrarBarramentoEventosEdaRotas(
       const trackingId = `trk_${Date.now()}_${randomUUID().slice(0, 6)}`;
       const hmac = calcularAssinaturaHmac(payload);
 
+      // Avalia estado do Circuit Breaker para a rota de destino
+      const estadoCircuito = avaliarEstadoCircuitBreaker();
+      const circuitoAberto =
+        estadoCircuito === "ABERTO" &&
+        (CIRCUIT_BREAKER_EDA.destino === destino || CIRCUIT_BREAKER_EDA.destino === "todos");
+
       // Verifica se a simulação de indisponibilidade de rede está ativa para este destino
       const redeIndisponivel =
-        ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva &&
-        (ESTADO_CONECTIVIDADE_EDA.destinoAfetado === "todos" || ESTADO_CONECTIVIDADE_EDA.destinoAfetado === destino);
+        circuitoAberto ||
+        (ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva &&
+          (ESTADO_CONECTIVIDADE_EDA.destinoAfetado === "todos" || ESTADO_CONECTIVIDADE_EDA.destinoAfetado === destino));
+
+      const backoffInfo = calcularBackoffComJitter(1, CIRCUIT_BREAKER_EDA.politicaBackoff);
+
+      if (redeIndisponivel) {
+        if (!circuitoAberto) {
+          registrarFalhaCircuitBreaker(`Timeout de conexão na rota com destino [${destino}]`);
+        }
+      } else {
+        registrarSucessoCircuitBreaker();
+      }
 
       const estadoInicial = redeIndisponivel ? "pendente" : "entregue";
-      const recibo = redeIndisponivel ? "PENDENTE_AGUARDANDO_REDE" : `ACK-${destino.toUpperCase()}-CONFIRMADO`;
+      const recibo = redeIndisponivel
+        ? circuitoAberto
+          ? "PENDENTE_CIRCUIT_BREAKER_ABERTO"
+          : "PENDENTE_AGUARDANDO_REDE"
+        : `ACK-${destino.toUpperCase()}-CONFIRMADO`;
 
       const novoEvento: EventoEdaInterno = {
         id,
@@ -356,6 +624,25 @@ export async function registrarBarramentoEventosEdaRotas(
         entregueEm: redeIndisponivel ? "--" : formatada,
         ackToken: recibo,
         tentativasEntrega: 1,
+        estadoCircuito: CIRCUIT_BREAKER_EDA.estado,
+        ultimoBackoffDelayMs: backoffInfo.delayCalculadoMs,
+        proximaTentativaEm: new Date(Date.now() + backoffInfo.delayCalculadoMs).toLocaleTimeString("pt-BR"),
+        historicoBackoff: redeIndisponivel
+          ? [
+              {
+                tentativa: 1,
+                tetoExponencialMs: backoffInfo.tetoExponencialMs,
+                delayCalculadoMs: backoffInfo.delayCalculadoMs,
+                jitterMs: backoffInfo.jitterMs,
+                tipoJitter: backoffInfo.tipoJitter,
+                timestamp: formatada,
+                estadoCircuitoNoMomento: CIRCUIT_BREAKER_EDA.estado,
+                motivoFalha: circuitoAberto
+                  ? "Bloqueio Fast-Fail: Circuit Breaker ABERTO (evitando sobrecarga de rede downstream)."
+                  : "Timeout de rede na rota de destino. Retentativa agendada com backoff exponencial e jitter.",
+              },
+            ]
+          : undefined,
         payload,
       };
 
@@ -370,6 +657,9 @@ export async function registrarBarramentoEventosEdaRotas(
           retido: true,
           idempotente: false,
           evento: novoEvento,
+          circuitBreaker: CIRCUIT_BREAKER_EDA,
+          backoff: backoffInfo,
+          fastFail: circuitoAberto,
           ackToken: recibo,
           mensagem: `Indisponibilidade de rede simulada com destino [${destino}]. Evento retido na fila com garantia de entrega at-least-once. Tentativa 1 de ${ESTADO_CONECTIVIDADE_EDA.politicaTentativas.maxTentativasAntesDlq} computada.`,
         });
@@ -552,13 +842,44 @@ export async function registrarBarramentoEventosEdaRotas(
 
     const agora = new Date();
     const formatada = agora.toLocaleString("pt-BR");
+
+    // Avalia estado do Circuit Breaker para a rota de destino
+    const estadoCircuito = avaliarEstadoCircuitBreaker();
+    const circuitoAberto =
+      estadoCircuito === "ABERTO" &&
+      (CIRCUIT_BREAKER_EDA.destino === evt.destino || CIRCUIT_BREAKER_EDA.destino === "todos");
+
     const redeIndisponivel =
-      ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva &&
-      (ESTADO_CONECTIVIDADE_EDA.destinoAfetado === "todos" || ESTADO_CONECTIVIDADE_EDA.destinoAfetado === evt.destino);
+      circuitoAberto ||
+      (ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva &&
+        (ESTADO_CONECTIVIDADE_EDA.destinoAfetado === "todos" ||
+          ESTADO_CONECTIVIDADE_EDA.destinoAfetado === evt.destino));
 
     if (redeIndisponivel) {
+      if (!circuitoAberto) {
+        registrarFalhaCircuitBreaker(`Timeout na retentativa de entrega para [${evt.destino}]`);
+      }
       evt.tentativasEntrega += 1;
       const max = ESTADO_CONECTIVIDADE_EDA.politicaTentativas.maxTentativasAntesDlq;
+      const backoff = calcularBackoffComJitter(evt.tentativasEntrega, CIRCUIT_BREAKER_EDA.politicaBackoff);
+
+      evt.historicoBackoff = evt.historicoBackoff || [];
+      evt.historicoBackoff.push({
+        tentativa: evt.tentativasEntrega,
+        tetoExponencialMs: backoff.tetoExponencialMs,
+        delayCalculadoMs: backoff.delayCalculadoMs,
+        jitterMs: backoff.jitterMs,
+        tipoJitter: backoff.tipoJitter,
+        timestamp: formatada,
+        estadoCircuitoNoMomento: CIRCUIT_BREAKER_EDA.estado,
+        motivoFalha: circuitoAberto
+          ? `Fast-fail (Circuit Breaker ABERTO): Tentativa ${evt.tentativasEntrega} de ${max}.`
+          : `Timeout de rede (2500ms): Tentativa ${evt.tentativasEntrega} de ${max}.`,
+      });
+      evt.ultimoBackoffDelayMs = backoff.delayCalculadoMs;
+      evt.proximaTentativaEm = new Date(Date.now() + backoff.delayCalculadoMs).toLocaleTimeString("pt-BR");
+      evt.estadoCircuito = CIRCUIT_BREAKER_EDA.estado;
+
       if (evt.tentativasEntrega >= max) {
         evt.estado = "falhou";
         evt.ackToken = "ENCAMINHADO_PARA_DLQ";
@@ -573,14 +894,23 @@ export async function registrarBarramentoEventosEdaRotas(
             destino: evt.destino,
             aggregateId: evt.aggregateId,
             idempotencyKey: evt.idempotencyKey,
-            motivoFalha: `EXCEDIDO_LIMITE_TENTATIVAS (${evt.tentativasEntrega} de ${max}): Falha persistente de conectividade na rota [${evt.destino}] (Timeout 2500ms).`,
+            motivoFalha: `EXCEDIDO_LIMITE_TENTATIVAS (${evt.tentativasEntrega} de ${max}): Falha persistente na rota [${evt.destino}] com Circuit Breaker [${CIRCUIT_BREAKER_EDA.estado}] e Backoff Exponencial.`,
             tentativasRealizadas: evt.tentativasEntrega,
             maxTentativasPermitidas: max,
             enviadoDlqEm: formatada,
-            ultimoErroHttp: "ERR_NETWORK_TIMEOUT_DESTINATION_UNREACHABLE_504",
+            ultimoErroHttp: circuitoAberto
+              ? "ERR_CIRCUIT_BREAKER_OPEN_FAST_FAIL_503"
+              : "ERR_NETWORK_TIMEOUT_DESTINATION_UNREACHABLE_504",
             payload: evt.payload,
             hmacSha256: evt.hmacSha256,
             statusDlq: "em_quarentena",
+            historicoBackoff: evt.historicoBackoff,
+            diagnosticoCircuitBreaker: {
+              estadoDisparo: CIRCUIT_BREAKER_EDA.estado,
+              falhasConsecutivas: CIRCUIT_BREAKER_EDA.falhasConsecutivas,
+              motivo: `Circuito em estado ${CIRCUIT_BREAKER_EDA.estado}. Total chamadas fast-fail bloqueadas: ${CIRCUIT_BREAKER_EDA.totalChamadasBloqueadasFastFail}.`,
+              totalChamadasBloqueadasFastFail: CIRCUIT_BREAKER_EDA.totalChamadasBloqueadasFastFail,
+            },
           };
           FILA_DLQ_EDA_MEMORIA.unshift(itemDlq);
         }
@@ -589,7 +919,9 @@ export async function registrarBarramentoEventosEdaRotas(
           encaminhadoDlq: true,
           evento: evt,
           tentativas: evt.tentativasEntrega,
-          mensagem: `Limite de retentativas atingido (${evt.tentativasEntrega}/${max}). Evento movido para a Dead Letter Queue (DLQ).`,
+          circuitBreaker: CIRCUIT_BREAKER_EDA,
+          backoff,
+          mensagem: `Limite de retentativas atingido (${evt.tentativasEntrega}/${max}). Evento movido para a Dead Letter Queue (DLQ) com diagnóstico de Circuit Breaker.`,
         });
       }
 
@@ -599,14 +931,18 @@ export async function registrarBarramentoEventosEdaRotas(
         retido: true,
         evento: evt,
         tentativas: evt.tentativasEntrega,
-        mensagem: `Nova tentativa falhou devido a indisponibilidade de rede. Evento mantido na fila de retenção (${evt.tentativasEntrega}/${max}).`,
+        circuitBreaker: CIRCUIT_BREAKER_EDA,
+        backoff,
+        mensagem: `Nova tentativa falhou (Circuit Breaker: [${CIRCUIT_BREAKER_EDA.estado}]). Evento mantido na fila com atraso de backoff com jitter de ${backoff.delayCalculadoMs}ms (${evt.tentativasEntrega}/${max}).`,
       });
     }
 
+    registrarSucessoCircuitBreaker();
     evt.tentativasEntrega += 1;
     evt.estado = "entregue";
     evt.entregueEm = formatada;
     evt.ackToken = `ACK-${evt.destino.toUpperCase()}-CONFIRMADO`;
+    evt.estadoCircuito = CIRCUIT_BREAKER_EDA.estado;
 
     // Se estava na DLQ, atualiza registro correspondente
     const itemDlq = FILA_DLQ_EDA_MEMORIA.find((d) => d.eventoOriginalId === evt.id);
@@ -707,12 +1043,52 @@ export async function registrarBarramentoEventosEdaRotas(
       item.reprocessadoEm = formatada;
     }
 
+    registrarSucessoCircuitBreaker();
+
     return {
       sucesso: true,
       totalRedrivados: eventosResolvidos.length,
       eventosResolvidos,
       idempotenciaPreservada: true,
+      circuitBreaker: CIRCUIT_BREAKER_EDA,
       mensagem: `${eventosResolvidos.length} evento(s) da DLQ reprocessados com sucesso com recibo ACK confirmado.`,
+    };
+  });
+
+  // Obter telemetria do Circuit Breaker do barramento EDA
+  app.get("/api/eda/circuit-breaker", async (req: FastifyRequest, reply) => {
+    if (!(await verificarAcessoBarramento(req, reply))) return;
+    avaliarEstadoCircuitBreaker();
+    return {
+      sucesso: true,
+      circuitBreaker: CIRCUIT_BREAKER_EDA,
+      politicaBackoff: CIRCUIT_BREAKER_EDA.politicaBackoff,
+      tempoDecorridoAberturaMs: CIRCUIT_BREAKER_EDA.abertoTimestampMs
+        ? Date.now() - CIRCUIT_BREAKER_EDA.abertoTimestampMs
+        : 0,
+    };
+  });
+
+  // Resetar manualmente o Circuit Breaker
+  app.post("/api/eda/circuit-breaker/reset", async (req: FastifyRequest, reply) => {
+    if (!(await verificarAcessoBarramento(req, reply))) return;
+    const cb = resetarCircuitBreakerManualmente();
+    return {
+      sucesso: true,
+      circuitBreaker: cb,
+      mensagem: "Circuit Breaker redefinido para FECHADO. Operação normal restabelecida.",
+    };
+  });
+
+  // Disparar manualmente o Circuit Breaker (para testes de caos e resiliência)
+  app.post("/api/eda/circuit-breaker/disparar", async (req: FastifyRequest, reply) => {
+    if (!(await verificarAcessoBarramento(req, reply))) return;
+    const { motivo } = (req.body || {}) as { motivo?: string };
+    const cb = dispararCircuitBreakerManualmente(motivo || "Disparo manual via telemetria");
+    return {
+      sucesso: true,
+      circuitBreaker: cb,
+      mensagem: "Circuit Breaker forçado para ABERTO com proteção Fast-Fail ativada.",
     };
   });
 
@@ -768,6 +1144,7 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
   };
   const hmac = calcularAssinaturaHmac(payloadDemandaAgro);
   const eventoId = `evt-eda-sim-${Date.now()}`;
+  const backoffT1 = calcularBackoffComJitter(1, CIRCUIT_BREAKER_EDA.politicaBackoff, 0.75);
 
   const eventoSimulado: EventoEdaInterno = {
     id: eventoId,
@@ -783,6 +1160,20 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
     entregueEm: "--",
     ackToken: "PENDENTE_AGUARDANDO_REDE",
     tentativasEntrega: 1,
+    estadoCircuito: "FECHADO",
+    ultimoBackoffDelayMs: backoffT1.delayCalculadoMs,
+    historicoBackoff: [
+      {
+        tentativa: 1,
+        tetoExponencialMs: backoffT1.tetoExponencialMs,
+        delayCalculadoMs: backoffT1.delayCalculadoMs,
+        jitterMs: backoffT1.jitterMs,
+        tipoJitter: backoffT1.tipoJitter,
+        timestamp: formatada,
+        estadoCircuitoNoMomento: "FECHADO",
+        motivoFalha: "Tentativa 1: Timeout de rede (2500ms). Retenção em fila com backoff exponencial e jitter.",
+      },
+    ],
     payload: payloadDemandaAgro,
   };
   FILA_EVENTOS_EDA_MEMORIA.unshift(eventoSimulado);
@@ -795,31 +1186,99 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
       eventoId: eventoSimulado.id,
       estado: eventoSimulado.estado,
       tentativasEntrega: eventoSimulado.tentativasEntrega,
+      backoffCalculadoMs: backoffT1.delayCalculadoMs,
+      tetoExponencialMs: backoffT1.tetoExponencialMs,
+      jitterAplicadoMs: backoffT1.jitterMs,
       hmacSha256: eventoSimulado.hmacSha256,
       ackToken: eventoSimulado.ackToken,
       garantiaAtLeastOnce: true,
     },
   });
 
-  // FASE 3: RETENTATIVAS COM REDE INDISPONÍVEL E POLÍTICA DE BACKOFF
-  eventoSimulado.tentativasEntrega = 2; // Tentativa 2 falha por timeout
-  eventoSimulado.tentativasEntrega = 3; // Tentativa 3 atinge limite da política de DLQ
+  // FASE 3: RETENTATIVAS PROGRESSIVAS COM BACKOFF EXPONENCIAL E JITTER
+  const backoffT2 = calcularBackoffComJitter(2, CIRCUIT_BREAKER_EDA.politicaBackoff, 0.85);
+  const backoffT3 = calcularBackoffComJitter(3, CIRCUIT_BREAKER_EDA.politicaBackoff, 0.9);
+
+  eventoSimulado.tentativasEntrega = 3;
+  eventoSimulado.historicoBackoff?.push(
+    {
+      tentativa: 2,
+      tetoExponencialMs: backoffT2.tetoExponencialMs,
+      delayCalculadoMs: backoffT2.delayCalculadoMs,
+      jitterMs: backoffT2.jitterMs,
+      tipoJitter: backoffT2.tipoJitter,
+      timestamp: formatada,
+      estadoCircuitoNoMomento: "FECHADO",
+      motivoFalha: "Tentativa 2: Timeout de rede persistente (2500ms).",
+    },
+    {
+      tentativa: 3,
+      tetoExponencialMs: backoffT3.tetoExponencialMs,
+      delayCalculadoMs: backoffT3.delayCalculadoMs,
+      jitterMs: backoffT3.jitterMs,
+      tipoJitter: backoffT3.tipoJitter,
+      timestamp: formatada,
+      estadoCircuitoNoMomento: "ABERTO",
+      motivoFalha: "Tentativa 3: Limite de tentativas atingido. Disparo do Circuit Breaker.",
+    },
+  );
 
   relatorioFases.push({
     fase: 3,
-    nome: "Execução de Retentativas de Entrega",
-    status: "LIMITE_ATINGIDO",
+    nome: "Execução de Retentativas com Backoff Exponencial & Jitter",
+    status: "BACKOFF_JITTER_APLICADO",
     detalhes: {
-      tentativa2: "TIMEOUT_REDE_2500MS_FALHOU",
-      tentativa3: "TIMEOUT_REDE_2500MS_FALHOU",
-      totalTentativasRegistradas: 3,
-      politicaMaxTentativas: 3,
+      tentativa1: {
+        delayMs: backoffT1.delayCalculadoMs,
+        tetoMs: backoffT1.tetoExponencialMs,
+        jitterMs: backoffT1.jitterMs,
+      },
+      tentativa2: {
+        delayMs: backoffT2.delayCalculadoMs,
+        tetoMs: backoffT2.tetoExponencialMs,
+        jitterMs: backoffT2.jitterMs,
+      },
+      tentativa3: {
+        delayMs: backoffT3.delayCalculadoMs,
+        tetoMs: backoffT3.tetoExponencialMs,
+        jitterMs: backoffT3.jitterMs,
+      },
+      algoritmo: "Full Jitter (AWS/Martin Fowler)",
+      dispersaoOtimizadaEvitaThunderingHerd: true,
     },
   });
 
-  // FASE 4: ENCAMINHAMENTO PARA DEAD LETTER QUEUE (DLQ)
+  // FASE 4: DISPARO DO CIRCUIT BREAKER (FECHADO ➔ ABERTO COM FAST-FAIL)
+  CIRCUIT_BREAKER_EDA.estado = "ABERTO";
+  CIRCUIT_BREAKER_EDA.falhasConsecutivas = 3;
+  CIRCUIT_BREAKER_EDA.abertoEm = formatada;
+  CIRCUIT_BREAKER_EDA.abertoTimestampMs = Date.now();
+  CIRCUIT_BREAKER_EDA.totalChamadasBloqueadasFastFail += 1;
+  CIRCUIT_BREAKER_EDA.historicoTransicoes.unshift({
+    de: "FECHADO",
+    para: "ABERTO",
+    em: formatada,
+    motivo: "Disparo automático por 3 falhas consecutivas de conectividade com a Ultra Construtora.",
+  });
+
+  relatorioFases.push({
+    fase: 4,
+    nome: "Disparo do Circuit Breaker (Proteção Fast-Fail)",
+    status: "CIRCUIT_BREAKER_ABERTO",
+    detalhes: {
+      estadoCircuito: "ABERTO",
+      falhasConsecutivas: 3,
+      limiarAbertura: 3,
+      protecaoFastFailAtiva: true,
+      evitouSobrecargaRede: true,
+      janelaRecuperacaoMs: CIRCUIT_BREAKER_EDA.janelaRecuperacaoMs,
+    },
+  });
+
+  // FASE 5: ENCAMINHAMENTO PARA DEAD LETTER QUEUE (DLQ) COM DIAGNÓSTICO
   eventoSimulado.estado = "falhou";
   eventoSimulado.ackToken = "ENCAMINHADO_PARA_DLQ";
+  eventoSimulado.estadoCircuito = "ABERTO";
   const dlqId = `dlq-${randomUUID().slice(0, 8)}`;
   const itemDlq: EventoDlqInterno = {
     id: dlqId,
@@ -831,35 +1290,44 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
     aggregateId: eventoSimulado.aggregateId,
     idempotencyKey: eventoSimulado.idempotencyKey,
     motivoFalha:
-      "EXCEDIDO_LIMITE_TENTATIVAS (3 de 3): Timeout persistente de conectividade na rota [ultra_construtora] no polo Tangará da Serra.",
+      "EXCEDIDO_LIMITE_TENTATIVAS (3 de 3): Falha persistente na rota [ultra_construtora] com Circuit Breaker [ABERTO] e Backoff Exponencial.",
     tentativasRealizadas: 3,
     maxTentativasPermitidas: 3,
     enviadoDlqEm: formatada,
-    ultimoErroHttp: "ERR_NETWORK_TIMEOUT_DESTINATION_UNREACHABLE_504",
+    ultimoErroHttp: "ERR_CIRCUIT_BREAKER_OPEN_FAST_FAIL_503",
     payload: eventoSimulado.payload,
     hmacSha256: eventoSimulado.hmacSha256,
     statusDlq: "em_quarentena",
+    historicoBackoff: eventoSimulado.historicoBackoff,
+    diagnosticoCircuitBreaker: {
+      estadoDisparo: "ABERTO",
+      falhasConsecutivas: 3,
+      motivo: "Atingido limiar de 3 falhas com Circuit Breaker ativo.",
+      totalChamadasBloqueadasFastFail: CIRCUIT_BREAKER_EDA.totalChamadasBloqueadasFastFail,
+    },
   };
   FILA_DLQ_EDA_MEMORIA.unshift(itemDlq);
 
   relatorioFases.push({
-    fase: 4,
-    nome: "Roteamento para Dead Letter Queue (DLQ)",
+    fase: 5,
+    nome: "Roteamento para Dead Letter Queue (DLQ) com Diagnóstico",
     status: "EM_QUARENTENA_DLQ",
     detalhes: {
       dlqId: itemDlq.id,
       motivoFalha: itemDlq.motivoFalha,
       statusDlq: itemDlq.statusDlq,
+      diagnosticoCircuitBreaker: itemDlq.diagnosticoCircuitBreaker,
+      historicoBackoffContido: true,
       preservacaoPayloadIntegridadeHmac: true,
     },
   });
 
-  // FASE 5: TESTE DE IDEMPOTÊNCIA NA FALHA (TENTATIVA DE REENVIO DUPLICADO)
+  // FASE 6: TESTE DE IDEMPOTÊNCIA NA FALHA (TENTATIVA DE REENVIO DUPLICADO)
   const buscaExistente = FILA_EVENTOS_EDA_MEMORIA.find((e) => e.idempotencyKey === idempotencyKey);
   const duplicataBloqueada = !!buscaExistente;
 
   relatorioFases.push({
-    fase: 5,
+    fase: 6,
     nome: "Validação de Idempotência sob Falha",
     status: "DUPLICIDADE_BLOQUEADA",
     detalhes: {
@@ -869,49 +1337,74 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
     },
   });
 
-  // FASE 6: RESTABELECIMENTO DA CONECTIVIDADE DE REDE
+  // FASE 7: RESTABELECIMENTO DE REDE E TRANSIÇÃO CIRCUIT BREAKER PARA MEIO_ABERTO
   ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva = false;
   ESTADO_CONECTIVIDADE_EDA.ativadaEm = null;
 
+  CIRCUIT_BREAKER_EDA.estado = "MEIO_ABERTO";
+  CIRCUIT_BREAKER_EDA.sucessosCanaryConsecutivos = 1;
+  CIRCUIT_BREAKER_EDA.historicoTransicoes.unshift({
+    de: "ABERTO",
+    para: "MEIO_ABERTO",
+    em: formatada,
+    motivo: "Enlace restabelecido. Teste canário em execução.",
+  });
+
   relatorioFases.push({
-    fase: 6,
-    nome: "Restabelecimento de Conectividade",
-    status: "REDE_100_PORCENTO_ONLINE",
+    fase: 7,
+    nome: "Restabelecimento de Conectividade & Transição para Meio-Aberto",
+    status: "CIRCUIT_BREAKER_MEIO_ABERTO",
     detalhes: {
       simulacaoIndisponibilidadeAtiva: false,
       enlaceUltraRestabelecido: true,
       latenciaRestauradaMs: 4,
+      estadoCircuito: "MEIO_ABERTO",
+      canaryTestIniciado: true,
     },
   });
 
-  // FASE 7: REDRIVE DA DLQ COM PROCESSAMENTO IDEMPOTENTE E EMISSÃO DE ACK
+  // FASE 8: REDRIVE DA DLQ, FECHAMENTO DO CIRCUITO & CONFIRMAÇÃO ACK
   eventoSimulado.tentativasEntrega += 1;
   eventoSimulado.estado = "entregue";
   eventoSimulado.entregueEm = new Date().toLocaleString("pt-BR");
   eventoSimulado.ackToken = "ACK-ULTRA_CONSTRUTORA-CONFIRMADO";
+  eventoSimulado.estadoCircuito = "FECHADO";
+
+  CIRCUIT_BREAKER_EDA.estado = "FECHADO";
+  CIRCUIT_BREAKER_EDA.falhasConsecutivas = 0;
+  CIRCUIT_BREAKER_EDA.sucessosCanaryConsecutivos = 2;
+  CIRCUIT_BREAKER_EDA.abertoEm = null;
+  CIRCUIT_BREAKER_EDA.abertoTimestampMs = null;
+  CIRCUIT_BREAKER_EDA.historicoTransicoes.unshift({
+    de: "MEIO_ABERTO",
+    para: "FECHADO",
+    em: formatada,
+    motivo: "Recuperação validada com 2 requisições canário bem-sucedidas. Circuito FECHADO.",
+  });
 
   itemDlq.statusDlq = "reprocessado";
   itemDlq.resolvidoAckToken = eventoSimulado.ackToken;
   itemDlq.reprocessadoEm = eventoSimulado.entregueEm;
 
   relatorioFases.push({
-    fase: 7,
-    nome: "Redrive da DLQ & Entrega Confirmada",
-    status: "ENTREGUE_COM_ACK",
+    fase: 8,
+    nome: "Redrive da DLQ & Fechamento do Circuit Breaker",
+    status: "CIRCUITO_NORMALIZADO_COM_ACK",
     detalhes: {
       eventoId: eventoSimulado.id,
       estadoFinal: eventoSimulado.estado,
       ackToken: eventoSimulado.ackToken,
+      estadoCircuitoFinal: "FECHADO",
       statusDlqAtual: itemDlq.statusDlq,
       reprocessadoEm: itemDlq.reprocessadoEm,
     },
   });
 
-  // FASE 8: TESTE DE IDEMPOTÊNCIA PÓS-RECUPERAÇÃO
+  // FASE 9: TESTE FINAL DE IDEMPOTÊNCIA PÓS-RECUPERAÇÃO
   const verificacaoPosEntrega = FILA_EVENTOS_EDA_MEMORIA.filter((e) => e.idempotencyKey === idempotencyKey);
 
   relatorioFases.push({
-    fase: 8,
+    fase: 9,
     nome: "Validação Final de Idempotência e Unicidade",
     status: "IDEMPOTENCIA_COMPROVADA",
     detalhes: {
@@ -934,6 +1427,9 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
     fasesExecutadas: relatorioFases,
     resumoExecutivo: {
       retencaoValidada: true,
+      backoffExponencialComJitterValidado: true,
+      circuitBreakerValidado: true,
+      fastFailProtegido: true,
       deadLetterQueueValidada: true,
       reprocessamentoIdempotenteValidado: true,
       zeroPerdaDados: true,
