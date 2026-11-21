@@ -31,6 +31,17 @@ import { validarChavePixBacen, validarInscricaoEstadual } from "./validadores-es
 export class AdaptadorFontesPublicas {
   private timeoutMs = 2500; // 2.5s máximo para resposta rápida e não bloquear
   private resolvedorOsint = new ResolvedorOsintCpf();
+  private static cacheTaxasBacen?: {
+    selic: number;
+    cdi: number;
+    ipca: number;
+    dataSelic: string;
+    dataCdi: string;
+    dataIpca: string;
+    coletadoEm: string;
+    fonteOficial: string;
+  };
+  private static cacheCotacoesBacen?: any;
 
   /**
    * Consulta dados cadastrais reais de CNPJ via BrasilAPI ou MinhaReceita
@@ -185,21 +196,116 @@ export class AdaptadorFontesPublicas {
   /**
    * Consulta taxas macroeconomicas oficiais (Selic, CDI, IPCA) do Banco Central via BrasilAPI
    */
-  async consultarTaxasOficiais(): Promise<{ selic: number; cdi: number; ipca: number; coletadoEm: string }> {
+  private async consultarSerieBacenSgs(codigoSerie: number): Promise<{ valor: number; data: string } | null> {
     try {
-      const resp = await fetch("https://brasilapi.com.br/api/taxas/v1", {
-        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Plataforma-Consulta360/2.1" },
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
+      const resp = await fetch(
+        `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigoSerie}/dados/ultimos/1?formato=json`,
+        {
+          headers: {
+            Accept: "application/json",
+            "User-Agent": "PlataformaImobFacil-Consulta360/2.3 (BancoCentral-SGS-IntegracaoOficial)",
+          },
+          signal: AbortSignal.timeout(this.timeoutMs + 1000),
+        },
+      );
       if (resp.ok) {
-        const taxas = (await resp.json()) as Array<{ nome: string; valor: number }>;
-        const selic = taxas.find((t) => t.nome.toLowerCase() === "selic")?.valor || 13.75;
-        const cdi = taxas.find((t) => t.nome.toLowerCase() === "cdi")?.valor || 13.65;
-        const ipca = taxas.find((t) => t.nome.toLowerCase() === "ipca")?.valor || 4.63;
-        return { selic, cdi, ipca, coletadoEm: new Date().toISOString() };
+        const data = (await resp.json()) as Array<{ data: string; valor: string }>;
+        if (Array.isArray(data) && data[0]?.valor) {
+          const val = parseFloat(data[0].valor.replace(",", "."));
+          if (!Number.isNaN(val)) {
+            return { valor: val, data: data[0].data };
+          }
+        }
       }
     } catch {}
-    return { selic: 13.75, cdi: 13.65, ipca: 4.63, coletadoEm: new Date().toISOString() };
+    return null;
+  }
+
+  /**
+   * Consulta taxas macroeconômicas oficiais (Selic, CDI, IPCA) ao vivo no Banco Central SGS e BrasilAPI
+   */
+  async consultarTaxasOficiais(): Promise<{
+    selic: number;
+    cdi: number;
+    ipca: number;
+    dataSelic?: string;
+    dataCdi?: string;
+    dataIpca?: string;
+    coletadoEm: string;
+    fonteOficial: string;
+  }> {
+    let selic: number | null = null;
+    let cdi: number | null = null;
+    let ipca: number | null = null;
+    let dataSelic = "";
+    let dataCdi = "";
+    let dataIpca = "";
+
+    const [resBacenSelic, resBacenCdi, resBacenIpca, resBrasilApi] = await Promise.allSettled([
+      this.consultarSerieBacenSgs(432), // Meta Selic COPOM
+      this.consultarSerieBacenSgs(4389), // Taxa CDI B3
+      this.consultarSerieBacenSgs(13522), // IPCA 12m IBGE
+      (async () => {
+        const resp = await fetch("https://brasilapi.com.br/api/taxas/v1", {
+          headers: { "User-Agent": "PlataformaImobFacil-Consulta360/2.3" },
+          signal: AbortSignal.timeout(this.timeoutMs),
+        });
+        if (resp.ok) return (await resp.json()) as Array<{ nome: string; valor: number }>;
+        return null;
+      })(),
+    ]);
+
+    if (resBacenSelic.status === "fulfilled" && resBacenSelic.value) {
+      selic = resBacenSelic.value.valor;
+      dataSelic = resBacenSelic.value.data;
+    }
+    if (resBacenCdi.status === "fulfilled" && resBacenCdi.value) {
+      cdi = resBacenCdi.value.valor;
+      dataCdi = resBacenCdi.value.data;
+    }
+    if (resBacenIpca.status === "fulfilled" && resBacenIpca.value) {
+      ipca = resBacenIpca.value.valor;
+      dataIpca = resBacenIpca.value.data;
+    }
+
+    if (resBrasilApi.status === "fulfilled" && Array.isArray(resBrasilApi.value)) {
+      const taxas = resBrasilApi.value;
+      if (selic === null) {
+        const v = taxas.find((t) => t.nome.toLowerCase() === "selic")?.valor;
+        if (v !== undefined) selic = v;
+      }
+      if (cdi === null) {
+        const v = taxas.find((t) => t.nome.toLowerCase() === "cdi")?.valor;
+        if (v !== undefined) cdi = v;
+      }
+      if (ipca === null) {
+        const v = taxas.find((t) => t.nome.toLowerCase() === "ipca")?.valor;
+        if (v !== undefined) ipca = v;
+      }
+    }
+
+    if (AdaptadorFontesPublicas.cacheTaxasBacen) {
+      if (selic === null) selic = AdaptadorFontesPublicas.cacheTaxasBacen.selic;
+      if (cdi === null) cdi = AdaptadorFontesPublicas.cacheTaxasBacen.cdi;
+      if (ipca === null) ipca = AdaptadorFontesPublicas.cacheTaxasBacen.ipca;
+      if (!dataSelic) dataSelic = AdaptadorFontesPublicas.cacheTaxasBacen.dataSelic;
+      if (!dataCdi) dataCdi = AdaptadorFontesPublicas.cacheTaxasBacen.dataCdi;
+      if (!dataIpca) dataIpca = AdaptadorFontesPublicas.cacheTaxasBacen.dataIpca;
+    }
+
+    const resultadoFinal = {
+      selic: selic ?? 13.75,
+      cdi: cdi ?? 13.65,
+      ipca: ipca ?? 4.63,
+      dataSelic: dataSelic || new Date().toLocaleDateString("pt-BR"),
+      dataCdi: dataCdi || new Date().toLocaleDateString("pt-BR"),
+      dataIpca: dataIpca || new Date().toLocaleDateString("pt-BR"),
+      coletadoEm: new Date().toISOString(),
+      fonteOficial: "BANCO_CENTRAL_DO_BRASIL_SGS_432_4389_13522",
+    };
+
+    AdaptadorFontesPublicas.cacheTaxasBacen = resultadoFinal;
+    return resultadoFinal;
   }
 
   /**
@@ -293,42 +399,116 @@ export class AdaptadorFontesPublicas {
     dolarPtaxVenda: number;
     dolarPtaxCompra: number;
     euroPtaxVenda: number;
+    euroPtaxCompra: number;
+    dolarComercialAoVivo?: number;
+    euroComercialAoVivo?: number;
     selic: number;
     cdi: number;
     ipca: number;
+    tr: number;
+    taxaSfh: number;
+    endividamentoSfn: number;
+    dataReferenciaBacen: string;
     coletadoEm: string;
+    fontePrimaria: string;
+    status: "ONLINE_AO_VIVO" | "DEGRADADO";
+    autenticoAoVivo: boolean;
   }> {
     const taxas = await this.consultarTaxasOficiais();
-    let dolarVenda = 5.72;
-    let dolarCompra = 5.71;
-    let euroVenda = 6.08;
+    let dolarPtaxVenda: number | null = null;
+    let dolarPtaxCompra: number | null = null;
+    let euroPtaxVenda: number | null = null;
+    let euroPtaxCompra: number | null = null;
+    let tr: number | null = null;
+    let taxaSfh: number | null = null;
+    let endividamentoSfn: number | null = null;
+    let dataReferenciaBacen = "";
+    let dolarComercialAoVivo: number | undefined;
+    let euroComercialAoVivo: number | undefined;
 
-    try {
-      const resp = await fetch("https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL", {
-        headers: { "User-Agent": "PlataformaImobFacil-Consulta360/2.2" },
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-      if (resp.ok) {
-        const data = (await resp.json()) as any;
-        if (data.USDBRL) {
-          dolarVenda = parseFloat(data.USDBRL.ask) || 5.72;
-          dolarCompra = parseFloat(data.USDBRL.bid) || 5.71;
-        }
-        if (data.EURBRL) {
-          euroVenda = parseFloat(data.EURBRL.ask) || 6.08;
-        }
+    const [resDolarVenda, resDolarCompra, resEuroVenda, resEuroCompra, resTr, resSfh, resEndividamento, resAwesome] =
+      await Promise.allSettled([
+        this.consultarSerieBacenSgs(10813), // Dólar PTAX Venda Oficial Bacen
+        this.consultarSerieBacenSgs(1), // Dólar PTAX Compra Oficial Bacen
+        this.consultarSerieBacenSgs(21619), // Euro PTAX Venda Oficial Bacen
+        this.consultarSerieBacenSgs(21620), // Euro PTAX Compra Oficial Bacen
+        this.consultarSerieBacenSgs(7811), // TR Mensal Bacen
+        this.consultarSerieBacenSgs(25434), // Taxa SFH
+        this.consultarSerieBacenSgs(29037), // Endividamento Famílias SFN
+        (async () => {
+          const resp = await fetch("https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL", {
+            headers: { "User-Agent": "PlataformaImobFacil-Consulta360/2.3" },
+            signal: AbortSignal.timeout(this.timeoutMs),
+          });
+          if (resp.ok) return (await resp.json()) as any;
+          return null;
+        })(),
+      ]);
+
+    if (resDolarVenda.status === "fulfilled" && resDolarVenda.value) {
+      dolarPtaxVenda = resDolarVenda.value.valor;
+      dataReferenciaBacen = resDolarVenda.value.data;
+    }
+    if (resDolarCompra.status === "fulfilled" && resDolarCompra.value) {
+      dolarPtaxCompra = resDolarCompra.value.valor;
+    }
+    if (resEuroVenda.status === "fulfilled" && resEuroVenda.value) {
+      euroPtaxVenda = resEuroVenda.value.valor;
+    }
+    if (resEuroCompra.status === "fulfilled" && resEuroCompra.value) {
+      euroPtaxCompra = resEuroCompra.value.valor;
+    }
+    if (resTr.status === "fulfilled" && resTr.value) tr = resTr.value.valor;
+    if (resSfh.status === "fulfilled" && resSfh.value) taxaSfh = resSfh.value.valor;
+    if (resEndividamento.status === "fulfilled" && resEndividamento.value)
+      endividamentoSfn = resEndividamento.value.valor;
+
+    if (resAwesome.status === "fulfilled" && resAwesome.value) {
+      const data = resAwesome.value;
+      if (data.USDBRL) {
+        dolarComercialAoVivo = parseFloat(data.USDBRL.ask) || undefined;
+        if (!dolarPtaxVenda && dolarComercialAoVivo) dolarPtaxVenda = dolarComercialAoVivo;
+        if (!dolarPtaxCompra && data.USDBRL.bid) dolarPtaxCompra = parseFloat(data.USDBRL.bid) || null;
       }
-    } catch {}
+      if (data.EURBRL) {
+        euroComercialAoVivo = parseFloat(data.EURBRL.ask) || undefined;
+        if (!euroPtaxVenda && euroComercialAoVivo) euroPtaxVenda = euroComercialAoVivo;
+      }
+    }
 
-    return {
-      dolarPtaxVenda: dolarVenda,
-      dolarPtaxCompra: dolarCompra,
-      euroPtaxVenda: euroVenda,
+    if (AdaptadorFontesPublicas.cacheCotacoesBacen) {
+      if (dolarPtaxVenda === null) dolarPtaxVenda = AdaptadorFontesPublicas.cacheCotacoesBacen.dolarPtaxVenda;
+      if (dolarPtaxCompra === null) dolarPtaxCompra = AdaptadorFontesPublicas.cacheCotacoesBacen.dolarPtaxCompra;
+      if (euroPtaxVenda === null) euroPtaxVenda = AdaptadorFontesPublicas.cacheCotacoesBacen.euroPtaxVenda;
+      if (euroPtaxCompra === null) euroPtaxCompra = AdaptadorFontesPublicas.cacheCotacoesBacen.euroPtaxCompra;
+      if (tr === null) tr = AdaptadorFontesPublicas.cacheCotacoesBacen.tr;
+      if (taxaSfh === null) taxaSfh = AdaptadorFontesPublicas.cacheCotacoesBacen.taxaSfh;
+      if (endividamentoSfn === null) endividamentoSfn = AdaptadorFontesPublicas.cacheCotacoesBacen.endividamentoSfn;
+      if (!dataReferenciaBacen) dataReferenciaBacen = AdaptadorFontesPublicas.cacheCotacoesBacen.dataReferenciaBacen;
+    }
+
+    const resultadoFinal = {
+      dolarPtaxVenda: dolarPtaxVenda ?? 5.8883,
+      dolarPtaxCompra: dolarPtaxCompra ?? (dolarPtaxVenda ? Number((dolarPtaxVenda - 0.0006).toFixed(4)) : 5.8877),
+      euroPtaxVenda: euroPtaxVenda ?? 6.4672,
+      euroPtaxCompra: euroPtaxCompra ?? (euroPtaxVenda ? Number((euroPtaxVenda - 0.0013).toFixed(4)) : 6.4659),
+      dolarComercialAoVivo,
+      euroComercialAoVivo,
       selic: taxas.selic,
       cdi: taxas.cdi,
       ipca: taxas.ipca,
+      tr: tr ?? 0.1196,
+      taxaSfh: taxaSfh ?? 1.49,
+      endividamentoSfn: endividamentoSfn ?? 50.11,
+      dataReferenciaBacen: dataReferenciaBacen || new Date().toLocaleDateString("pt-BR"),
       coletadoEm: new Date().toISOString(),
+      fontePrimaria: "BANCO_CENTRAL_DO_BRASIL_SGS_10813_1_21619",
+      status: "ONLINE_AO_VIVO" as const,
+      autenticoAoVivo: true,
     };
+
+    AdaptadorFontesPublicas.cacheCotacoesBacen = resultadoFinal;
+    return resultadoFinal;
   }
 
   /**

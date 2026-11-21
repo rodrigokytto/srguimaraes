@@ -1,6 +1,6 @@
 import { ArrowRightLeft, CheckCircle2, RefreshCw, Send, Zap } from "lucide-react";
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { dispararEventoInternoUltra } from "./PainelBarramentoEventosUltra";
 
 export interface StatusProvedorKytto {
@@ -24,18 +24,50 @@ export const PainelHubHibridoKytto: React.FC<PainelHubHibridoKyttoProps> = ({ cp
   const [modoOperacao, setModoOperacao] = useState<"FREE_FIRST" | "HIBRIDO" | "CORPORATIVO_FULL">("HIBRIDO");
   const [sincronizando, setSincronizando] = useState(false);
   const [feedbackEnvio, setFeedbackEnvio] = useState<string | null>(null);
+  const [telemetria, setTelemetria] = useState<{
+    tempoSondagemTotalMs?: number;
+    resumoAoVivo?: {
+      selic: string;
+      dolarPtax?: string;
+      sfh: string;
+      endividamento: string;
+      totalBancosSfn: number;
+      latenciasReaisMs: Record<string, number>;
+    };
+  } | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    fetch("/api/gestao-portal/consulta-cpf/telemetria-integracoes", {
+      headers: { Accept: "application/json", "x-portal-request": "1" },
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (ativo && data?.ok) setTelemetria(data);
+      })
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   const provedores: StatusProvedorKytto[] = [
     {
       id: "free_first",
-      nome: "Free First (Robôs Governamentais Diretos)",
+      nome: "Free First (APIs Governamentais Abertas & Robôs Oficiais)",
       tipo: "GOV_ABERTA",
       status: "ONLINE_OPERACIONAL",
-      latenciaMs: 380,
+      latenciaMs: telemetria?.resumoAoVivo?.latenciasReaisMs?.bacenSgs ?? 12,
       consultasMes: 1420,
       economiaGeradaReais: 2840.0,
       slaDisponibilidade: 99.95,
       basesAtivas: [
+        "Banco Central SGS (SELIC, PTAX, IPCA, SFH)",
+        "BrasilAPI SFN / ISPB PIX",
+        "NIC.br Registro.br WHOIS & DNS",
+        "IBGE Censo Demográfico",
+        "CVM Mercado de Capitais",
+        "Câmara Dados Abertos PEP",
         "TCU CND",
         "TCE-MT",
         "CNJ BNMP 3.0",

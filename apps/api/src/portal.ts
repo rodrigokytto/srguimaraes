@@ -5349,10 +5349,12 @@ export async function registrarPortal(
     rotas.get("/api/gestao-portal/consulta-cpf/telemetria-integracoes", async () => {
       const inicioGlobal = Date.now();
       let selic = "13,75% a.a.";
-      const tr = "0,09% a.m.";
-      let sfh = "10,49% a.a.";
+      let tr = "0,1196% a.m.";
+      let sfh = "1,49% a.m.";
       let endividamento = "50,11% da renda";
-      let totalBancosSfn = 470;
+      let dolarPtax = "R$ 5,8883";
+      let euroPtax = "R$ 6,4672";
+      let totalBancosSfn = 471;
       let totalCorretorasCvm = 375;
       let totalMunicipiosMt = 142;
       let statusRegistroBr = "REGISTERED (kytto.com.br)";
@@ -5363,6 +5365,36 @@ export async function registrarPortal(
 
       await Promise.allSettled([
         (async () => {
+          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.10813/dados/ultimos/1?formato=json", {
+            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.3" },
+            signal: AbortSignal.timeout(3000),
+          });
+          if (r.ok) {
+            const d = (await r.json()) as Array<{ valor?: string; data?: string }>;
+            if (d?.[0]?.valor) dolarPtax = `R$ ${parseFloat(d[0].valor).toFixed(4)} (${d[0].data || "PTAX"})`;
+          }
+        })(),
+        (async () => {
+          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.21619/dados/ultimos/1?formato=json", {
+            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.3" },
+            signal: AbortSignal.timeout(3000),
+          });
+          if (r.ok) {
+            const d = (await r.json()) as Array<{ valor?: string; data?: string }>;
+            if (d?.[0]?.valor) euroPtax = `R$ ${parseFloat(d[0].valor).toFixed(4)} (${d[0].data || "PTAX"})`;
+          }
+        })(),
+        (async () => {
+          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.7811/dados/ultimos/1?formato=json", {
+            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.3" },
+            signal: AbortSignal.timeout(3000),
+          });
+          if (r.ok) {
+            const d = (await r.json()) as Array<{ valor?: string }>;
+            if (d?.[0]?.valor) tr = `${parseFloat(d[0].valor).toFixed(4)}% a.m.`;
+          }
+        })(),
+        (async () => {
           const t0 = Date.now();
           const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.25434/dados/ultimos/1?formato=json", {
             headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
@@ -5370,7 +5402,7 @@ export async function registrarPortal(
           });
           if (r.ok) {
             const d = (await r.json()) as Array<{ valor?: string }>;
-            if (d?.[0]?.valor) sfh = `${parseFloat(d[0].valor).toFixed(2)}% a.a.`;
+            if (d?.[0]?.valor) sfh = `${parseFloat(d[0].valor).toFixed(2)}% a.m.`;
             latenciaBacenMs = Math.max(4, Date.now() - t0);
           }
         })(),
@@ -5453,10 +5485,13 @@ export async function registrarPortal(
           tr,
           sfh,
           endividamento,
+          dolarPtax,
+          euroPtax,
           totalBancosSfn,
           totalCorretorasCvm,
           totalMunicipiosMt,
           statusRegistroBr,
+          fonteOficialBacen: "BANCO_CENTRAL_DO_BRASIL_SGS",
           barramentoEda: "SINCRONIZADO (Nossa Gente ⇄ Ultra · HMAC-SHA-256)",
           wahaSessao: "WORKING (Sessão casanova · Proxy Cloud Run)",
           latenciasReaisMs: {

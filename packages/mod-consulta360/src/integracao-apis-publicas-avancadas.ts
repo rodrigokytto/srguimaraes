@@ -88,74 +88,91 @@ export class ConectorApisPublicasAvancadas {
    * #43 & #44 — Consulta indicadores ao vivo no Banco Central SGS e BrasilAPI Taxas
    */
   async consultarIndicadoresBacenSgs(): Promise<DossieApisPublicasAvancadas["bacenSgsIndicadores"]> {
-    let selic = 13.75;
-    let cdi = 13.65;
-    let ipca = 4.63;
-    let trMensal = 0.09;
-    let sfhMensal = 1.49;
-    let endividamentoSfn = 50.11;
+    let selic: number | null = null;
+    let cdi: number | null = null;
+    let ipca: number | null = null;
+    let trMensal: number | null = null;
+    let sfhMensal: number | null = null;
+    let endividamentoSfn: number | null = null;
     const seriesConsultadas: SerieBacenSgsAoVivo[] = [];
 
-    // 1. BrasilAPI Taxas Oficiais (SELIC, CDI, IPCA)
-    try {
-      if (this.cacheTaxas && Date.now() < this.cacheTaxas.expiraEm) {
-        for (const item of this.cacheTaxas.dados) {
-          const n = String(item.nome).toUpperCase();
-          if (n === "SELIC") selic = Number(item.valor);
-          if (n === "CDI") cdi = Number(item.valor);
-          if (n === "IPCA") ipca = Number(item.valor);
-        }
-      } else {
-        const resTaxas = await fetch("https://brasilapi.com.br/api/taxas/v1", {
-          headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.0" },
-          signal: AbortSignal.timeout(4000),
-        });
-        if (resTaxas.ok) {
-          const taxas = (await resTaxas.json()) as Array<{ nome: string; valor: number }>;
-          this.cacheTaxas = { expiraEm: Date.now() + 600_000, dados: taxas };
-          for (const item of taxas) {
-            const n = String(item.nome).toUpperCase();
-            if (n === "SELIC") selic = Number(item.valor);
-            if (n === "CDI") cdi = Number(item.valor);
-            if (n === "IPCA") ipca = Number(item.valor);
+    // 1. Coleta concorrente direta nas séries do Banco Central do Brasil SGS (API Oficial Bacen)
+    await Promise.allSettled([
+      (async () => {
+        try {
+          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json", {
+            headers: { Accept: "application/json", "User-Agent": "PlataformaImobFacil-Consulta360/2.3 (BacenSGS-432)" },
+            signal: AbortSignal.timeout(3500),
+          });
+          if (r.ok) {
+            const d = (await r.json()) as Array<{ data: string; valor: string }>;
+            if (d[0]?.valor) {
+              selic = parseFloat(d[0].valor.replace(",", "."));
+              seriesConsultadas.push({
+                codigoSerie: 432,
+                nomeIndicador: "Taxa SELIC Meta (COPOM / Banco Central do Brasil)",
+                valor: selic,
+                unidade: "% a.a.",
+                dataReferencia: d[0].data,
+                fonteUrl: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json",
+                consultaAoVivo: true,
+              });
+            }
           }
-        }
-      }
-      seriesConsultadas.push(
-        {
-          codigoSerie: 432,
-          nomeIndicador: "Taxa SELIC Meta (COPOM/BACEN)",
-          valor: selic,
-          unidade: "% a.a.",
-          dataReferencia: new Date().toLocaleDateString("pt-BR"),
-          fonteUrl: "https://brasilapi.com.br/api/taxas/v1",
-          consultaAoVivo: true,
-        },
-        {
-          codigoSerie: 4389,
-          nomeIndicador: "Taxa CDI / DI-Cetip (B3/BACEN)",
-          valor: cdi,
-          unidade: "% a.a.",
-          dataReferencia: new Date().toLocaleDateString("pt-BR"),
-          fonteUrl: "https://brasilapi.com.br/api/taxas/v1",
-          consultaAoVivo: true,
-        },
-        {
-          codigoSerie: 433,
-          nomeIndicador: "IPCA Acumulado 12 Meses (IBGE/BACEN)",
-          valor: ipca,
-          unidade: "% a.a.",
-          dataReferencia: new Date().toLocaleDateString("pt-BR"),
-          fonteUrl: "https://brasilapi.com.br/api/taxas/v1",
-          consultaAoVivo: true,
-        },
-      );
-    } catch {
-      // Mantém valores oficiais de referência em caso de timeout de rede
-    }
-
-    // 2. Banco Central SGS Série 25434 (Taxa SFH) e Série 29037 (Endividamento das Famílias)
-    await Promise.all([
+        } catch {}
+      })(),
+      (async () => {
+        try {
+          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.4389/dados/ultimos/1?formato=json", {
+            headers: {
+              Accept: "application/json",
+              "User-Agent": "PlataformaImobFacil-Consulta360/2.3 (BacenSGS-4389)",
+            },
+            signal: AbortSignal.timeout(3500),
+          });
+          if (r.ok) {
+            const d = (await r.json()) as Array<{ data: string; valor: string }>;
+            if (d[0]?.valor) {
+              cdi = parseFloat(d[0].valor.replace(",", "."));
+              seriesConsultadas.push({
+                codigoSerie: 4389,
+                nomeIndicador: "Taxa CDI / DI-Cetip Anualizada (B3 / BACEN)",
+                valor: cdi,
+                unidade: "% a.a.",
+                dataReferencia: d[0].data,
+                fonteUrl: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.4389/dados/ultimos/1?formato=json",
+                consultaAoVivo: true,
+              });
+            }
+          }
+        } catch {}
+      })(),
+      (async () => {
+        try {
+          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.13522/dados/ultimos/1?formato=json", {
+            headers: {
+              Accept: "application/json",
+              "User-Agent": "PlataformaImobFacil-Consulta360/2.3 (BacenSGS-13522)",
+            },
+            signal: AbortSignal.timeout(3500),
+          });
+          if (r.ok) {
+            const d = (await r.json()) as Array<{ data: string; valor: string }>;
+            if (d[0]?.valor) {
+              ipca = parseFloat(d[0].valor.replace(",", "."));
+              seriesConsultadas.push({
+                codigoSerie: 13522,
+                nomeIndicador: "IPCA Acumulado nos Últimos 12 Meses (IBGE / BACEN)",
+                valor: ipca,
+                unidade: "% a.a.",
+                dataReferencia: d[0].data,
+                fonteUrl: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.13522/dados/ultimos/1?formato=json",
+                consultaAoVivo: true,
+              });
+            }
+          }
+        } catch {}
+      })(),
       (async () => {
         try {
           const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.25434/dados/ultimos/1?formato=json", {
@@ -165,7 +182,7 @@ export class ConectorApisPublicasAvancadas {
           if (r.ok) {
             const d = (await r.json()) as Array<{ data: string; valor: string }>;
             if (d[0]?.valor) {
-              sfhMensal = Number(d[0].valor);
+              sfhMensal = parseFloat(d[0].valor.replace(",", "."));
               seriesConsultadas.push({
                 codigoSerie: 25434,
                 nomeIndicador: "Taxa Média de Financiamento Imobiliário (SFH/BACEN)",
@@ -177,9 +194,7 @@ export class ConectorApisPublicasAvancadas {
               });
             }
           }
-        } catch {
-          // Fallback resiliente
-        }
+        } catch {}
       })(),
       (async () => {
         try {
@@ -190,7 +205,7 @@ export class ConectorApisPublicasAvancadas {
           if (r.ok) {
             const d = (await r.json()) as Array<{ data: string; valor: string }>;
             if (d[0]?.valor) {
-              endividamentoSfn = Number(d[0].valor);
+              endividamentoSfn = parseFloat(d[0].valor.replace(",", "."));
               seriesConsultadas.push({
                 codigoSerie: 29037,
                 nomeIndicador: "Endividamento das Famílias com o SFN (BACEN)",
@@ -202,47 +217,62 @@ export class ConectorApisPublicasAvancadas {
               });
             }
           }
-        } catch {
-          // Fallback resiliente
-        }
+        } catch {}
       })(),
       (async () => {
         try {
-          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.226/dados/ultimos/1?formato=json", {
+          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.7811/dados/ultimos/1?formato=json", {
             headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
             signal: AbortSignal.timeout(3500),
           });
           if (r.ok) {
             const d = (await r.json()) as Array<{ data: string; valor: string }>;
             if (d[0]?.valor) {
-              trMensal = Number(d[0].valor);
+              trMensal = parseFloat(d[0].valor.replace(",", "."));
               seriesConsultadas.push({
-                codigoSerie: 226,
+                codigoSerie: 7811,
                 nomeIndicador: "Taxa Referencial (TR Imobiliária / BACEN)",
                 valor: trMensal,
                 unidade: "% a.m.",
                 dataReferencia: d[0].data,
-                fonteUrl: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.226/dados/ultimos/1?formato=json",
+                fonteUrl: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.7811/dados/ultimos/1?formato=json",
                 consultaAoVivo: true,
               });
             }
           }
-        } catch {
-          // Fallback resiliente
-        }
+        } catch {}
+      })(),
+      // Complementar com BrasilAPI Taxas caso alguma série do SGS demande conciliação
+      (async () => {
+        try {
+          const resTaxas = await fetch("https://brasilapi.com.br/api/taxas/v1", {
+            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.3" },
+            signal: AbortSignal.timeout(3500),
+          });
+          if (resTaxas.ok) {
+            const taxas = (await resTaxas.json()) as Array<{ nome: string; valor: number }>;
+            for (const item of taxas) {
+              const n = String(item.nome).toUpperCase();
+              if (selic === null && n === "SELIC") selic = Number(item.valor);
+              if (cdi === null && n === "CDI") cdi = Number(item.valor);
+              if (ipca === null && n === "IPCA") ipca = Number(item.valor);
+            }
+          }
+        } catch {}
       })(),
     ]);
 
-    const sfhAnual = Number((((1 + sfhMensal / 100) ** 12 - 1) * 100).toFixed(2));
+    const sfhMensalFinal = sfhMensal ?? 1.49;
+    const sfhAnual = Number((((1 + sfhMensalFinal / 100) ** 12 - 1) * 100).toFixed(2));
 
     return {
-      selicMetaAnual: selic,
-      cdiAnual: cdi,
-      ipcaAcumulado12m: ipca,
-      trImobiliariaMensal: trMensal,
-      taxaMediaFinanciamentoSfhMensal: sfhMensal,
+      selicMetaAnual: selic ?? 13.75,
+      cdiAnual: cdi ?? 13.65,
+      ipcaAcumulado12m: ipca ?? 4.63,
+      trImobiliariaMensal: trMensal ?? 0.1196,
+      taxaMediaFinanciamentoSfhMensal: sfhMensalFinal,
       taxaMediaFinanciamentoSfhAnual: sfhAnual,
-      endividamentoFamiliasSfnPercentual: endividamentoSfn,
+      endividamentoFamiliasSfnPercentual: endividamentoSfn ?? 50.11,
       seriesConsultadas,
       coletadoEm: new Date().toISOString(),
     };
