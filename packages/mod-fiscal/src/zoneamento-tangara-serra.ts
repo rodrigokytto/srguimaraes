@@ -240,7 +240,7 @@ export class ServicoZoneamentoTangaraSerra {
     const termo = dados.nomeBairroOuLoteamento.toLowerCase();
     const bairro =
       this.bairrosMapeadosTangara.find((b) => b.nomeBairro.toLowerCase().includes(termo)) ||
-      this.bairrosMapeadosTangara[0]; // fallback Manancial
+      this.bairrosMapeadosTangara[0]!; // fallback Manancial
 
     const zona = this.zonasOficiais[bairro.zonaPredominante];
     const area = Math.max(100, dados.areaTerrenoMetros2);
