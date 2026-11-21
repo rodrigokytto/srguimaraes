@@ -134,6 +134,8 @@ const RoteiroVisitasOtimizado = lazy(() => import("./plataforma/RoteiroVisitasOt
 const RateioComissoesPage = lazy(() => import("./plataforma/RateioComissoesPage"));
 const GarantiasReajustesLocacao = lazy(() => import("./plataforma/GarantiasReajustesLocacao"));
 const PainelOperacaoImobiliaria = lazy(() => import("./plataforma/PainelOperacaoImobiliaria"));
+const ExclusivasImobiliaria = lazy(() => import("./plataforma/ExclusivasImobiliaria"));
+const NegociacaoPublica = lazy(() => import("./pages/NegociacaoPublica"));
 const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
 const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
 const GovernancaIaConhecimentoLgpd = lazy(() => import("./plataforma/GovernancaIaConhecimentoLgpd"));
@@ -294,6 +296,14 @@ export function App() {
       <Route path="/loja2" element={<Navigate to="/loja-resolve2" replace />} />
       <Route path="/loja" element={<Navigate to="/loja-resolve" replace />} />
       <Route path="/resolve" element={<Navigate to="/loja-resolve" replace />} />
+      <Route
+        path="/negociacao/:token"
+        element={
+          <Suspense fallback={null}>
+            <NegociacaoPublica />
+          </Suspense>
+        }
+      />
       <Route path="/resolve-casanova" element={<Navigate to="/loja-resolve" replace />} />
       <Route path="/resolve_casanova" element={<Navigate to="/loja-resolve" replace />} />
       <Route
@@ -610,6 +620,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <GarantiasReajustesLocacao />
+            </Suspense>
+          }
+        />
+        <Route
+          path="inteligencia-comercial"
+          element={
+            <Suspense fallback={espera}>
+              <ExclusivasImobiliaria />
             </Suspense>
           }
         />
