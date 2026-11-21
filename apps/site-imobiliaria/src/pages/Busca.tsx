@@ -479,6 +479,106 @@ export function Busca() {
               )}
             </>
           )}
+
+          {r.dados && r.dados.semelhantes && r.dados.semelhantes.length > 0 && (
+            <section
+              className="bloco-semelhantes"
+              style={{
+                marginTop: "2.5rem",
+                borderTop: "1px solid var(--borda, #e2e8f0)",
+                paddingTop: "1.5rem",
+              }}
+              aria-label="Imóveis parecidos com o que você procura"
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
+                <h2 style={{ fontSize: "1.25rem", fontWeight: 600, margin: 0 }}>Parecidos com o que você procura</h2>
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    fontWeight: 600,
+                    backgroundColor: "#fef3c7",
+                    color: "#92400e",
+                    padding: "0.2rem 0.5rem",
+                    borderRadius: "9999px",
+                    border: "1px solid #fde68a",
+                  }}
+                >
+                  sugestão por semelhança
+                </span>
+              </div>
+              <div className={modo === "lista" ? "lista-cartoes" : "grade-cartoes"}>
+                {r.dados.semelhantes.map((s) => (
+                  <div key={s.id} className="cartao-semelhante-container">
+                    <Link to={`/imovel/${s.slug || s.codigo}`} style={{ textDecoration: "none", color: "inherit" }}>
+                      <div
+                        style={{
+                          border: "1px solid var(--borda, #e2e8f0)",
+                          borderRadius: "8px",
+                          overflow: "hidden",
+                          backgroundColor: "white",
+                        }}
+                      >
+                        {s.fotos?.[0] ? (
+                          <img
+                            src={s.fotos[0].url}
+                            alt={s.fotos[0].legenda || s.titulo}
+                            style={{ width: "100%", height: "180px", objectFit: "cover" }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              width: "100%",
+                              height: "180px",
+                              backgroundColor: "#f1f5f9",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            Sem foto
+                          </div>
+                        )}
+                        <div style={{ padding: "0.75rem" }}>
+                          <h3 style={{ fontSize: "1rem", fontWeight: 600, marginBottom: "0.25rem" }}>{s.titulo}</h3>
+                          <p style={{ fontSize: "0.875rem", color: "#64748b", margin: 0 }}>
+                            {s.bairro} · {s.quartos} qts
+                          </p>
+                          <p
+                            style={{
+                              fontSize: "1rem",
+                              fontWeight: 700,
+                              color: "var(--primaria, #0f172a)",
+                              marginTop: "0.5rem",
+                              marginBottom: "0.5rem",
+                            }}
+                          >
+                            {s.precoVenda
+                              ? reaisCurto(s.precoVenda)
+                              : s.precoAluguel
+                                ? `${reaisCurto(s.precoAluguel)}/mês`
+                                : "Consulte"}
+                          </p>
+                          {s.motivos && s.motivos.length > 0 && (
+                            <div
+                              style={{
+                                fontSize: "0.75rem",
+                                color: "#475569",
+                                backgroundColor: "#f8fafc",
+                                padding: "0.4rem",
+                                borderRadius: "4px",
+                              }}
+                            >
+                              💡 {s.motivos.join(" • ")}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </section>
       </div>
       {painelAberto && (

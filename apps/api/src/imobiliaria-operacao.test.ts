@@ -1,8 +1,10 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
+import type { LeitorImagem } from "@plataforma/mod-ia";
 import { type Imovel, type Lead, RepositorioMemoria } from "@plataforma/mod-imobiliaria";
 import Fastify from "fastify";
+import sharp from "sharp";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Sessao } from "./acesso.ts";
 import {
@@ -912,6 +914,13 @@ describe("régua e DIMOB a partir do portal", () => {
 describe("cadastro, fotos e busca por IA sem resposta inventada", () => {
   it("sem serviço configurado, responde 503 em vez de texto fixo", async () => {
     const m = await montar();
+    const audioCurto = await m.app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
+      headers: como("anaA"),
+      payload: { audioBase64: Buffer.alloc(50, 1).toString("base64") },
+    });
+    expect(audioCurto.statusCode).toBe(422);
     const audio = await m.app.inject({
       method: "POST",
       url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
@@ -973,6 +982,7 @@ describe("cadastro, fotos e busca por IA sem resposta inventada", () => {
     ).json();
     expect(busca.embeddingsAtivo).toBe(true);
     expect(busca.itens[0].codigo).toBe("PISC");
+    expect(busca.itens[0].atributosEmComum).toBeDefined();
     const salvo = (
       await m.app.inject({
         method: "POST",
@@ -990,9 +1000,108 @@ describe("cadastro, fotos e busca por IA sem resposta inventada", () => {
         },
       })
     ).json();
-    expect(salvo.status).toBe("rascunho");
+    expect(salvo.status).toBe("rascunho_ia");
     const gravado = await m.repo.obterImovelPorChave(TENANT_A, EMPRESA_A, salvo.codigo);
-    expect(gravado?.status).toBe("rascunho");
+    expect(gravado?.status).toBe("rascunho_ia");
+    expect(salvo.embeddingVersao).toBe("bge-m3:1024");
+  });
+
+  it("Agente Fotógrafo calibra com Sharp, corta para portais e sugere capa por maior nota entre fachada e sala", async () => {
+    let chamadaLeitor = 0;
+    const leitorFotosMock: LeitorImagem = {
+      ler: async () => {
+        chamadaLeitor++;
+        return chamadaLeitor === 1
+          ? {
+              ambiente: "fachada",
+              nota: 92,
+              problemas: ["pouco_contraste"],
+              melhoriasSugeridas: ["ajustar_brilho"],
+            }
+          : {
+              ambiente: "quarto",
+              nota: 70,
+              problemas: ["escuro"],
+              melhoriasSugeridas: ["clarear"],
+            };
+      },
+    };
+    const m = await montar({
+      ia: {
+        leitorFotos: leitorFotosMock,
+      },
+    });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "FOTO1"));
+
+    const buf1 = await sharp({
+      create: { width: 120, height: 90, channels: 3, background: { r: 200, g: 100, b: 50 } },
+    })
+      .jpeg()
+      .toBuffer();
+    const buf2 = await sharp({
+      create: { width: 120, height: 90, channels: 3, background: { r: 50, g: 150, b: 200 } },
+    })
+      .jpeg()
+      .toBuffer();
+
+    const r = await m.app.inject({
+      method: "POST",
+      url: "/api/imoveis/fotos-ia/analisar-melhorar",
+      headers: como("anaA"),
+      payload: {
+        imovelCodigo: "FOTO1",
+        fotos: [
+          { id: "foto-fachada", imagemBase64: buf1.toString("base64"), mime: "image/jpeg" },
+          { id: "foto-quarto", imagemBase64: buf2.toString("base64"), mime: "image/jpeg" },
+        ],
+      },
+    });
+    expect(r.statusCode).toBe(200);
+    const corpo = r.json();
+    expect(corpo.ok).toBe(true);
+    expect(corpo.fotosAnalisadas).toHaveLength(2);
+
+    const f1 = corpo.fotosAnalisadas[0];
+    expect(f1.ambiente).toBe("fachada");
+    expect(f1.nota).toBe(92);
+    expect(f1.capaSugerida).toBe(true);
+    expect(f1.urlMelhorada).toMatch(/^data:image\/webp;base64,/);
+    expect(f1.urlPortal4x3).toMatch(/^data:image\/webp;base64,/);
+    expect(f1.urlPortal16x9).toMatch(/^data:image\/webp;base64,/);
+
+    const f2 = corpo.fotosAnalisadas[1];
+    expect(f2.ambiente).toBe("quarto");
+    expect(f2.capaSugerida).toBe(false);
+
+    // Persistência em analiseFotos no imóvel
+    const gravado = await m.repo.obterImovelPorChave(TENANT_A, EMPRESA_A, "FOTO1");
+    expect(gravado?.analiseFotos).toBeDefined();
+    expect(gravado?.analiseFotos?.fotos).toHaveLength(2);
+  });
+
+  it("extração de cadastro inteligente via rota analisar valida atributos com confiança e trecho de origem", async () => {
+    const m = await montar();
+    const r = await m.app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/analisar",
+      headers: como("anaA"),
+      payload: {
+        tipoEntrada: "texto",
+        conteudo:
+          "Vendo sobrado no Jardim Buritis com 3 suítes, 260 metros quadrados e piscina. Valor 1 milhão e 250 mil reais.",
+      },
+    });
+    expect(r.statusCode).toBe(200);
+    const corpo = r.json();
+    expect(corpo.ok).toBe(true);
+    expect(corpo.imovel.tipo).toBe("sobrado");
+    expect(corpo.imovel.quartos).toBe(3);
+    expect(corpo.imovel.suites).toBe(3);
+    expect(corpo.imovel.areaConstruidaM2).toBe(260);
+    expect(corpo.imovel.valorVenda).toBe(1_250_000);
+    expect(corpo.imovel.bairro).toBe("Jardim Buritis");
+    expect(corpo.imovel.atributos.valorVenda.confianca).toBe(0.95);
+    expect(corpo.imovel.atributos.valorVenda.trechoOrigem).toContain("1 milhão e 250 mil");
   });
 
   it("a extração por texto não completa o que não foi dito", () => {

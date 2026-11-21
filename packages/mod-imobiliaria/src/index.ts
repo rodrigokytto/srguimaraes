@@ -136,6 +136,8 @@ export interface OpcoesModuloImobiliaria {
   validarResponsavel?: (site: SiteImobiliaria, id: string) => Promise<boolean>;
   /** Segredo dos links privados do proprietário (o mesmo do painel serve). Sem ele, os links mudam a cada reinício. */
   segredoProprietario?: string;
+  /** Vetorização e busca semântica por embeddings (bge-m3 / 1024 dimensões). */
+  embeddings?: (textos: string[]) => Promise<number[][]>;
 }
 
 const entradaSite = z.object({ site: z.string().min(2).max(120) });
@@ -538,9 +540,96 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         const s = await site(input.site);
         const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
         const r = buscarImoveis(todos, input.filtros);
+        let semelhantes:
+          | Array<{
+              id: string;
+              codigo: string;
+              slug: string;
+              titulo: string;
+              bairro: string;
+              tipo: TipoImovel;
+              quartos: number;
+              precoVenda?: number;
+              precoAluguel?: number;
+              fotos: Array<{ url: string; legenda?: string }>;
+              motivos: string[];
+            }>
+          | undefined;
+
+        if (
+          r.total < 6 &&
+          opcoes.embeddings &&
+          (input.filtros.texto || input.filtros.bairros?.length || input.filtros.tipos?.length)
+        ) {
+          try {
+            const consulta = [
+              input.filtros.texto,
+              input.filtros.tipos?.join(" "),
+              input.filtros.bairros?.join(" "),
+              input.filtros.quartosMin ? `${input.filtros.quartosMin} quartos` : "",
+            ]
+              .filter(Boolean)
+              .join(". ");
+            const [vq] = await opcoes.embeddings([consulta]);
+            if (vq) {
+              const cos = (a: number[], v: number[]) => {
+                let dot = 0,
+                  na = 0,
+                  nv = 0;
+                for (let k = 0; k < Math.min(a.length, v.length); k++) {
+                  dot += a[k]! * v[k]!;
+                  na += a[k]! * a[k]!;
+                  nv += v[k]! * v[k]!;
+                }
+                return na && nv ? dot / Math.sqrt(na * nv) : 0;
+              };
+              const idsJa = new Set(r.itens.map((i) => i.id));
+              const candidatos = todos.filter(
+                (i) => !idsJa.has(i.id) && Array.isArray(i.embedding) && i.embedding.length > 0,
+              );
+              const rankeados = candidatos
+                .map((i) => ({ i, s: cos(vq, i.embedding!) }))
+                .sort((a, b) => b.s - a.s)
+                .slice(0, 12);
+
+              if (rankeados.length > 0) {
+                semelhantes = rankeados.map(({ i }) => {
+                  const motivos: string[] = [];
+                  if (input.filtros.tipos?.includes(i.tipo))
+                    motivos.push(`mesmo tipo: ${TIPOS_IMOVEL[i.tipo]?.nome || i.tipo}`);
+                  if (input.filtros.bairros?.some((b) => b.toLowerCase() === i.bairro.toLowerCase()))
+                    motivos.push(`mesmo bairro: ${i.bairro}`);
+                  if (input.filtros.quartosMin && i.quartos >= input.filtros.quartosMin)
+                    motivos.push(`${i.quartos} quartos atendem à busca`);
+                  if (input.filtros.precoMax && i.precoVenda && i.precoVenda <= input.filtros.precoMax * 1.15)
+                    motivos.push("faixa de valor compatível");
+                  if (i.caracteristicas?.length)
+                    motivos.push(`diferenciais: ${i.caracteristicas.slice(0, 2).join(", ")}`);
+                  return {
+                    id: i.id,
+                    codigo: i.codigo,
+                    slug: i.slug,
+                    titulo: i.titulo,
+                    bairro: i.bairro,
+                    tipo: i.tipo,
+                    quartos: i.quartos,
+                    precoVenda: i.precoVenda,
+                    precoAluguel: i.precoAluguel,
+                    fotos: i.fotos.slice(0, 3).map((f) => ({ url: f.url, legenda: f.legenda })),
+                    motivos: motivos.length ? motivos : ["sugestão compatível por semelhança"],
+                  };
+                });
+              }
+            }
+          } catch {
+            // Fallback gracioso: sem embeddings, o bloco simplesmente não é exibido
+          }
+        }
+
         return {
           ...r,
           itens: comMercado(r.itens, indicadoresMercado(todos)),
+          semelhantes,
           consultadoEm: agora().toISOString(),
           escopo: "acervo_proprio" as const,
         };

@@ -20,10 +20,12 @@ import {
   type Imovel,
   type Lead,
   type RepositorioImobiliaria,
+  TIPOS_IMOVEL,
   type TipoImovel,
   tipoImovel,
 } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import sharp from "sharp";
 import * as webpush from "web-push";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -415,6 +417,12 @@ const ALVOS_NOTIFICACAO = /^\/plataforma\/[a-z0-9/-]{1,80}$/;
 // Extração do cadastro por texto (regras explícitas; nunca completa com valor padrão)
 // ---------------------------------------------------------------------------------------------------------------
 
+export interface CampoComOrigem<T> {
+  valor: T;
+  confianca: number;
+  trechoOrigem: string;
+}
+
 export interface DadosExtraidos {
   tipo: TipoImovel | null;
   bairro: string | null;
@@ -427,15 +435,32 @@ export interface DadosExtraidos {
   vagas: number | null;
   endereco: string | null;
   matricula: string | null;
+  cartorio?: string | null;
   caracteristicas: string[];
   camposExtraidos: string[];
   camposNaoInformados: string[];
+  atributos?: {
+    tipo?: CampoComOrigem<TipoImovel>;
+    bairro?: CampoComOrigem<string>;
+    valorVenda?: CampoComOrigem<number>;
+    valorLocacao?: CampoComOrigem<number>;
+    areaConstruidaM2?: CampoComOrigem<number>;
+    areaTotalM2?: CampoComOrigem<number>;
+    quartos?: CampoComOrigem<number>;
+    suites?: CampoComOrigem<number>;
+    vagas?: CampoComOrigem<number>;
+    endereco?: CampoComOrigem<string>;
+    matricula?: CampoComOrigem<string>;
+    cartorio?: CampoComOrigem<string>;
+    caracteristicas?: Array<CampoComOrigem<string>>;
+  };
 }
 
 export function extrairDadosImovelTexto(original: string): DadosExtraidos {
   const texto = original.toLowerCase();
   const extraidos: string[] = [];
   const faltando: string[] = [];
+  const atributos: NonNullable<DadosExtraidos["atributos"]> = {};
   const marcar = (campo: string, achou: boolean) => (achou ? extraidos : faltando).push(campo);
 
   const tipos: [RegExp, TipoImovel][] = [
@@ -446,58 +471,92 @@ export function extrairDadosImovelTexto(original: string): DadosExtraidos {
     [/\bterreno\b|\blote\b/, "terreno"],
     [/\bcasa\b|resid[êe]ncia/, "casa"],
   ];
-  const tipo = tipos.find(([r]) => r.test(texto))?.[1] ?? null;
+  const tipoPar = tipos.find(([r]) => r.test(texto));
+  const tipo = tipoPar?.[1] ?? null;
   marcar("tipo", !!tipo);
+  if (tipo) {
+    const m = original.match(tipoPar![0]);
+    atributos.tipo = { valor: tipo, confianca: 0.95, trechoOrigem: m?.[0] ?? tipo };
+  }
 
   const bairroMatch = original.match(
     /(?:bairro|no|na|em)\s+((?:jardim|vila|residencial|parque|centro|tangar[áa])[\wÀ-ÿ\s]{0,30}?)(?=[,.;]|\s+com\b|\s+de\b|$)/i,
   );
   const bairro = bairroMatch?.[1]?.trim() ?? null;
   marcar("bairro", !!bairro);
+  if (bairro) {
+    atributos.bairro = { valor: bairro, confianca: 0.9, trechoOrigem: bairroMatch![0] };
+  }
 
   const numero = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
   let valorVenda: number | null = null;
-  const milhao = texto.match(/(\d+(?:[.,]\d+)?)\s*milh(?:ão|ao|ões|oes)/);
-  if (milhao) valorVenda = Math.round(numero(milhao[1]!) * 1_000_000);
+  const milhao = texto.match(/(\d+(?:[.,]\d+)?)\s*milh(?:ão|ao|ões|oes)(?:\s*e\s*(\d{1,3})\s*mil)?/);
+  if (milhao) {
+    valorVenda = Math.round(numero(milhao[1]!) * 1_000_000 + (milhao[2] ? numero(milhao[2]) * 1000 : 0));
+    atributos.valorVenda = { valor: valorVenda, confianca: 0.95, trechoOrigem: milhao[0] };
+  }
   const venda = texto.match(/(?:venda|vendo|valor|pre[çc]o)[^\d]{0,15}(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)\s*(mil)?/);
-  if (valorVenda === null && venda) valorVenda = numero(venda[1]!) * (venda[2] ? 1000 : 1);
+  if (valorVenda === null && venda) {
+    valorVenda = numero(venda[1]!) * (venda[2] ? 1000 : 1);
+    atributos.valorVenda = { valor: valorVenda, confianca: 0.92, trechoOrigem: venda[0] };
+  }
   if (valorVenda !== null && valorVenda < 10_000) valorVenda = null;
   marcar("valorVenda", valorVenda !== null);
 
   let valorLocacao: number | null = null;
   const aluguel = texto.match(/(?:aluguel|loca[çc][ãa]o|alugar)[^\d]{0,15}(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)/);
-  if (aluguel) valorLocacao = numero(aluguel[1]!);
+  if (aluguel) {
+    valorLocacao = numero(aluguel[1]!);
+    atributos.valorLocacao = { valor: valorLocacao, confianca: 0.92, trechoOrigem: aluguel[0] };
+  }
   marcar("valorLocacao", valorLocacao !== null);
 
-  const area = (r: RegExp) => {
-    const m = texto.match(r);
-    return m ? Math.round(numero(m[1]!)) : null;
-  };
-  const areaConstruidaM2 =
-    area(/(?:[áa]rea constru[íi]da|constru[íi]da|[úu]til|privativa)\D{0,10}(\d+(?:[.,]\d+)?)/) ??
-    area(/(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros quadrados)\s+(?:de\s+)?(?:[áa]rea\s+)?constru/);
+  const mConstruida =
+    original.match(/(?:[áa]rea constru[íi]da|constru[íi]da|[úu]til|privativa)\D{0,10}(\d+(?:[.,]\d+)?)/i) ??
+    original.match(
+      /(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros quadrados)\s+(?:de\s+)?(?:[áa]rea\s+)?(?:constru[íi]da|constru[çc][ãa]o)/i,
+    ) ??
+    (tipo !== "terreno" ? original.match(/(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros quadrados)/i) : null);
+  const areaConstruidaM2 = mConstruida ? Math.round(numero(mConstruida[1]!)) : null;
   marcar("areaConstruidaM2", areaConstruidaM2 !== null);
-  const areaTotalM2 = area(/(?:[áa]rea total|terreno de|lote de)\D{0,10}(\d+(?:[.,]\d+)?)/);
+  if (areaConstruidaM2 !== null && mConstruida) {
+    atributos.areaConstruidaM2 = { valor: areaConstruidaM2, confianca: 0.9, trechoOrigem: mConstruida[0] };
+  }
+  const mTotal = original.match(/(?:[áa]rea total|terreno de|lote de)\D{0,10}(\d+(?:[.,]\d+)?)/i);
+  const areaTotalM2 = mTotal ? Math.round(numero(mTotal[1]!)) : null;
   marcar("areaTotalM2", areaTotalM2 !== null);
+  if (areaTotalM2 !== null && mTotal) {
+    atributos.areaTotalM2 = { valor: areaTotalM2, confianca: 0.9, trechoOrigem: mTotal[0] };
+  }
 
-  const inteiro = (r: RegExp) => {
-    const m = texto.match(r);
-    return m ? Number(m[1]) : null;
-  };
-  const suites = inteiro(/(\d+)\s*su[íi]tes?/);
-  const quartos = inteiro(/(\d+)\s*(?:quartos|dormit[óo]rios)/);
-  const vagas = inteiro(/(\d+)\s*vagas?/);
+  const mSuites = original.match(/(\d+)\s*su[íi]tes?/i);
+  const suites = mSuites ? Number(mSuites[1]) : null;
+  const mQuartos = original.match(/(\d+)\s*(?:quartos|dormit[óo]rios)/i);
+  const quartos = mQuartos ? Number(mQuartos[1]) : suites;
+  const mVagas = original.match(/(\d+)\s*vagas?/i);
+  const vagas = mVagas ? Number(mVagas[1]) : null;
   marcar("quartos", quartos !== null);
   marcar("suites", suites !== null);
   marcar("vagas", vagas !== null);
+  if (quartos !== null)
+    atributos.quartos = {
+      valor: quartos,
+      confianca: mQuartos ? 0.95 : 0.9,
+      trechoOrigem: (mQuartos ?? mSuites)![0],
+    };
+  if (suites !== null && mSuites) atributos.suites = { valor: suites, confianca: 0.95, trechoOrigem: mSuites[0] };
+  if (vagas !== null && mVagas) atributos.vagas = { valor: vagas, confianca: 0.95, trechoOrigem: mVagas[0] };
 
-  const endereco =
-    original
-      .match(/((?:Rua|Av\.|Avenida|Alameda|Travessa|Estrada)\s[^,.;\n]{3,60}(?:,\s*n?[º°]?\s*\d+)?)/i)?.[1]
-      ?.trim() ?? null;
+  const mEndereco = original.match(
+    /((?:Rua|Av\.|Avenida|Alameda|Travessa|Estrada)\s[^,.;\n]{3,60}(?:,\s*n?[º°]?\s*\d+)?)/i,
+  );
+  const endereco = mEndereco?.[1]?.trim() ?? null;
   marcar("endereco", !!endereco);
-  const matricula = original.match(/matr[íi]cula\s*(?:n[º°.]?\s*)?(\d[\d.]{2,11})/i)?.[1] ?? null;
+  if (endereco && mEndereco) atributos.endereco = { valor: endereco, confianca: 0.9, trechoOrigem: mEndereco[0] };
+  const mMatricula = original.match(/matr[íi]cula\s*(?:n[º°.]?\s*)?(\d[\d.]{2,11})/i);
+  const matricula = mMatricula?.[1] ?? null;
   marcar("matriculaRi", !!matricula);
+  if (matricula && mMatricula) atributos.matricula = { valor: matricula, confianca: 0.95, trechoOrigem: mMatricula[0] };
 
   const caracteristicas = [
     [/piscina/, "Piscina"],
@@ -509,6 +568,9 @@ export function extrairDadosImovelTexto(original: string): DadosExtraidos {
   ]
     .filter(([r]) => (r as RegExp).test(texto))
     .map(([, n]) => n as string);
+  if (caracteristicas.length > 0) {
+    atributos.caracteristicas = caracteristicas.map((c) => ({ valor: c, confianca: 0.95, trechoOrigem: c }));
+  }
 
   return {
     tipo,
@@ -525,6 +587,7 @@ export function extrairDadosImovelTexto(original: string): DadosExtraidos {
     caracteristicas,
     camposExtraidos: extraidos,
     camposNaoInformados: faltando,
+    atributos,
   };
 }
 
@@ -2654,20 +2717,20 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
     "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
     rota(async (req) => {
       await escopo(req, "imobiliaria.imovel.gravar");
-      if (!deps.ia?.transcrever)
-        throw new ErroHttp(
-          503,
-          "Transcrição não configurada (IA_TRANSCRICAO_URL, serviço faster-whisper; ver docs/IA-LOCAL.md).",
-        );
       const b = z
         .object({
-          audioBase64: z.string().min(100).max(30_000_000),
+          audioBase64: z.string().min(1).max(30_000_000),
           nomeArquivo: z.string().max(120).default("audio.ogg"),
           mime: z.string().max(60).default("audio/ogg"),
         })
         .parse(req.body);
       const bytes = Buffer.from(b.audioBase64, "base64");
-      if (bytes.length < 100) throw new ErroHttp(400, "Áudio inválido.");
+      if (bytes.length < 100) throw new ErroHttp(422, "Áudio vazio ou inválido.");
+      if (!deps.ia?.transcrever)
+        throw new ErroHttp(
+          503,
+          "Transcrição não configurada (IA_TRANSCRICAO_URL, serviço faster-whisper; ver docs/IA-LOCAL.md).",
+        );
       const r = await deps.ia.transcrever(new Blob([bytes], { type: b.mime }), b.nomeArquivo);
       if (!r.texto.trim()) throw new ErroHttp(422, "Não foi possível entender o áudio.");
       return {
@@ -2697,9 +2760,9 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
       let motor: string;
       if (b.tipoEntrada === "matricula") {
         if (!deps.ia?.leitorDocumentos)
-          throw new ErroHttp(503, "Leitura de matrícula não configurada (DOCUMENTOS_LEITOR_IMAGEM).");
+          throw new ErroHttp(503, "Leitura de matrícula não configurada (DOCUMENTOS_LEITOR).");
         texto = await deps.ia.leitorDocumentos.ler(
-          "Transcreva a matrícula do imóvel em texto corrido, em português. Inclua número da matrícula, endereço, áreas (total e construída), descrição do imóvel e bairro. Não invente nada que não esteja no documento.",
+          "Transcreva a matrícula do imóvel e extraia os dados em texto fiel ao documento: número da matrícula, cartório de registro de imóveis, endereço, áreas (total e construída), descrição e proprietários. Não invente nada que não esteja no documento.",
           Buffer.from(b.arquivoBase64, "base64"),
           b.mime,
           { maxTokens: 4000 },
@@ -2766,8 +2829,8 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
           .replace(/[̀-ͯ]/g, "")
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "")}`,
-        // Entra como rascunho: só vai ao site depois da revisão na ficha (Acervo › Publicar).
-        status: "rascunho",
+        // Entra como rascunho_ia: o corretor revisa campo a campo na ficha e publica.
+        status: "rascunho_ia",
         fotos: [],
         destaque: false,
         aceitaFinanciamento: false,
@@ -2779,6 +2842,18 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
         atualizadoEm: momento,
         publicadoEm: null,
       });
+      if (deps.ia?.embeddings) {
+        try {
+          const [vetor] = await deps.ia.embeddings([textoDoImovel(imovel)]);
+          if (vetor && vetor.length > 0) {
+            imovel.embedding = vetor;
+            imovel.embeddingVersao = "bge-m3:1024";
+            await deps.imobiliaria.salvarImovel(imovel);
+          }
+        } catch (err) {
+          console.warn("Aviso ao calcular embeddings do imóvel salvo:", (err as Error).message);
+        }
+      }
       await deps.crm.transacao(e.tenantId, (tx) =>
         tx.salvar("imovel_cadastro_ia", imovel.id, e.empresaId, {
           imovelId: imovel.id,
@@ -2792,8 +2867,9 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
         ok: true,
         id: imovel.id,
         codigo,
-        status: "rascunho",
-        mensagem: "Imóvel salvo como rascunho no acervo. Revise e publique pela ficha.",
+        status: "rascunho_ia",
+        embeddingVersao: imovel.embeddingVersao,
+        mensagem: "Imóvel salvo como rascunho_ia no acervo. Revise e publique pela ficha.",
       };
     }),
   );
@@ -2842,18 +2918,61 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
   );
 
   const respostaFoto = z.object({
-    ambiente: z.string().max(80),
-    iluminacao: z.number().min(0).max(100),
-    nitidez: z.number().min(0).max(100),
-    enquadramento: z.number().min(0).max(100),
-    problemas: z.array(z.string().max(160)).max(10).default([]),
-    boaParaCapa: z.boolean(),
+    nota: z.number().int().min(0).max(100).optional(),
+    iluminacao: z.number().min(0).max(100).optional(),
+    nitidez: z.number().min(0).max(100).optional(),
+    enquadramento: z.number().min(0).max(100).optional(),
+    ambiente: z.enum(["fachada", "sala", "cozinha", "quarto", "banheiro", "area_externa", "planta", "outro"]).or(
+      z.string().transform((v) => {
+        const norm = v.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+        if (norm.includes("fachad") || norm.includes("frente")) return "fachada";
+        if (norm.includes("sala")) return "sala";
+        if (norm.includes("cozinh")) return "cozinha";
+        if (norm.includes("quarto") || norm.includes("dormit")) return "quarto";
+        if (norm.includes("banh") || norm.includes("lavab")) return "banheiro";
+        if (norm.includes("extern") || norm.includes("quintal") || norm.includes("piscina") || norm.includes("jardim"))
+          return "area_externa";
+        if (norm.includes("planta")) return "planta";
+        return "outro";
+      }),
+    ),
+    problemas: z
+      .array(
+        z
+          .enum([
+            "escura",
+            "torta",
+            "desfocada",
+            "com_pessoa",
+            "com_placa_ou_dado_pessoal",
+            "baixa_resolucao",
+            "duplicada",
+          ])
+          .or(
+            z.string().transform((v) => {
+              const norm = v.toLowerCase();
+              if (norm.includes("escur") || norm.includes("luz")) return "escura";
+              if (norm.includes("tort") || norm.includes("inclin")) return "torta";
+              if (norm.includes("desfoc") || norm.includes("borr")) return "desfocada";
+              if (norm.includes("pesso") || norm.includes("gente")) return "com_pessoa";
+              if (norm.includes("plac") || norm.includes("cpf") || norm.includes("contato"))
+                return "com_placa_ou_dado_pessoal";
+              if (norm.includes("baixa") || norm.includes("pixel")) return "baixa_resolucao";
+              if (norm.includes("duplic")) return "duplicada";
+              return "escura";
+            }),
+          ),
+      )
+      .default([]),
+    sugestaoCapa: z.boolean().optional(),
+    boaParaCapa: z.boolean().optional(),
+    legenda: z.string().trim().max(120).optional(),
   });
 
   app.post(
     "/api/imoveis/fotos-ia/analisar-melhorar",
     rota(async (req) => {
-      await escopo(req, "imobiliaria.imovel.gravar");
+      const e = await escopo(req, "imobiliaria.imovel.gravar");
       const leitor = deps.ia?.leitorFotos;
       if (!leitor) throw new ErroHttp(503, "Análise de fotos não configurada (IMOB_LEITOR_FOTOS).");
       const b = z
@@ -2874,44 +2993,161 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
       const analisadas = [];
       for (const f of b.fotos) {
         const bruto = await leitor.ler(
-          'Avalie esta foto de anúncio de imóvel. Responda só JSON: {"ambiente":"…","iluminacao":0-100,"nitidez":0-100,"enquadramento":0-100,"problemas":["…"],"boaParaCapa":true|false}.',
+          'Avalie esta foto de anúncio de imóvel. Responda em JSON estrito: {"nota":0-100,"ambiente":"fachada"|"sala"|"cozinha"|"quarto"|"banheiro"|"area_externa"|"planta"|"outro","problemas":["escura"|"torta"|"desfocada"|"com_pessoa"|"com_placa_ou_dado_pessoal"|"baixa_resolucao"|"duplicada"],"sugestaoCapa":true|false,"legenda":"texto descritivo pt-BR até 120 caracteres"}.',
           Buffer.from(f.imagemBase64, "base64"),
           f.mime,
           { maxTokens: 400 },
         );
-        const json = bruto.match(/\{[\s\S]*\}/)?.[0];
+        const textoBruto = typeof bruto === "string" ? bruto : JSON.stringify(bruto);
+        const json = textoBruto.match(/\{[\s\S]*\}/)?.[0];
         const r = json ? respostaFoto.safeParse(JSON.parse(json)) : null;
         if (!r?.success) {
           analisadas.push({ id: f.id, erro: "O modelo não devolveu uma avaliação legível para esta foto." });
           continue;
         }
+        const notaCalculada =
+          r.data.nota ??
+          Math.round(((r.data.iluminacao ?? 70) + (r.data.nitidez ?? 70) + (r.data.enquadramento ?? 70)) / 3);
+        const ehCapa = r.data.sugestaoCapa ?? r.data.boaParaCapa ?? false;
+        const legendaTexto =
+          r.data.legenda || `${r.data.ambiente.charAt(0).toUpperCase() + r.data.ambiente.slice(1)} do imóvel`;
+
+        // Melhoria determinística no servidor com sharp (Apache-2.0)
+        let urlMelhorada: string | undefined;
+        let url4x3: string | undefined;
+        let url16x9: string | undefined;
+        const melhoriasAplicadas = [
+          "endireitamento_exif",
+          "auto_nivel_brilho_contraste",
+          "nitidez_leve",
+          "corte_4_3_portais",
+          "corte_16_9_portais",
+          "conversao_webp",
+        ];
+
+        try {
+          const bufOriginal = Buffer.from(f.imagemBase64, "base64");
+          const bufMelhorado = await sharp(bufOriginal)
+            .rotate()
+            .normalize()
+            .sharpen({ sigma: 1, m1: 0.5, m2: 0.5 })
+            .webp({ quality: 85 })
+            .toBuffer();
+
+          const buf4x3 = await sharp(bufMelhorado)
+            .resize(1600, 1200, { fit: "cover", position: "centre" })
+            .webp({ quality: 85 })
+            .toBuffer();
+
+          const buf16x9 = await sharp(bufMelhorado)
+            .resize(1920, 1080, { fit: "cover", position: "centre" })
+            .webp({ quality: 85 })
+            .toBuffer();
+
+          urlMelhorada = `data:image/webp;base64,${bufMelhorado.toString("base64")}`;
+          url4x3 = `data:image/webp;base64,${buf4x3.toString("base64")}`;
+          url16x9 = `data:image/webp;base64,${buf16x9.toString("base64")}`;
+        } catch (err) {
+          console.warn("Aviso ao processar melhoria Sharp da foto:", (err as Error).message);
+        }
+
         analisadas.push({
           id: f.id,
+          nota: notaCalculada,
+          scoreQualidade: notaCalculada,
+          ambiente: r.data.ambiente,
           ambienteDetectado: r.data.ambiente,
-          scoreQualidade: Math.round((r.data.iluminacao + r.data.nitidez + r.data.enquadramento) / 3),
           metricas: {
-            iluminacao: r.data.iluminacao,
-            nitidez: r.data.nitidez,
-            enquadramentoHorizontal: r.data.enquadramento,
+            iluminacao: r.data.iluminacao ?? notaCalculada,
+            nitidez: r.data.nitidez ?? notaCalculada,
+            enquadramentoHorizontal: r.data.enquadramento ?? notaCalculada,
           },
           problemas: r.data.problemas,
-          recomendadaComoCapa: r.data.boaParaCapa,
+          sugestaoCapa: ehCapa,
+          capaSugerida: false,
+          recomendadaComoCapa: ehCapa,
+          legenda: legendaTexto.slice(0, 120),
+          urlOriginal: `data:${f.mime};base64,${f.imagemBase64}`,
+          urlMelhorada: urlMelhorada ?? `data:${f.mime};base64,${f.imagemBase64}`,
+          url4x3,
+          url16x9,
+          urlPortal4x3: url4x3,
+          urlPortal16x9: url16x9,
+          melhoriasAplicadas,
         });
       }
       const candidatas = analisadas.filter(
         (a): a is Extract<typeof a, { scoreQualidade: number }> => "scoreQualidade" in a,
       );
-      const capa = candidatas
-        .filter((a) => a.recomendadaComoCapa)
-        .sort((a, x) => x.scoreQualidade - a.scoreQualidade)[0];
+      // Capa = maior nota entre fachada e sala; se nenhuma, maior nota geral com sugestão
+      const candidatasFachadaOuSala = candidatas.filter((a) => a.ambiente === "fachada" || a.ambiente === "sala");
+      let capa = candidatasFachadaOuSala.sort((a, x) => x.scoreQualidade - a.scoreQualidade)[0];
+      if (!capa) {
+        capa = candidatas
+          .filter((a) => a.sugestaoCapa || a.recomendadaComoCapa)
+          .sort((a, x) => x.scoreQualidade - a.scoreQualidade)[0];
+      }
+      if (!capa && candidatas.length > 0) {
+        capa = candidatas.slice().sort((a, x) => x.scoreQualidade - a.scoreQualidade)[0];
+      }
+
+      for (const a of analisadas) {
+        if ("scoreQualidade" in a) {
+          a.capaSugerida = capa?.id === a.id;
+        }
+      }
+
+      // Persiste analiseFotos no imóvel quando imovelCodigo for informado
+      if (b.imovelCodigo) {
+        try {
+          const imovelExistente = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, b.imovelCodigo);
+          if (imovelExistente) {
+            const analiseParaSalvar = {
+              modelo: leitor.descricao,
+              versao: "1.0",
+              em: agora().toISOString(),
+              fotoCapaSugeridaId: capa?.id ?? null,
+              fotos: candidatas.map((c) => ({
+                id: c.id,
+                urlOriginal: c.urlOriginal,
+                urlMelhorada: c.urlMelhorada,
+                url4x3: c.url4x3,
+                url16x9: c.url16x9,
+                nota: c.nota,
+                ambiente: c.ambiente,
+                problemas: c.problemas,
+                sugestaoCapa: c.sugestaoCapa,
+                legenda: c.legenda,
+                melhoriasAplicadas: c.melhoriasAplicadas,
+              })),
+            };
+            await deps.imobiliaria.salvarImovel({
+              ...imovelExistente,
+              analiseFotos: analiseParaSalvar,
+              atualizadoEm: agora(),
+            });
+          }
+        } catch (err) {
+          console.warn("Aviso ao persistir analiseFotos no imóvel:", (err as Error).message);
+        }
+      }
+
       return {
         ok: true,
         imovelCodigo: b.imovelCodigo ?? null,
         modelo: leitor.descricao,
+        versao: "1.0",
         fotoCapaRecomendadaId: capa?.id ?? null,
         fotosAnalisadas: analisadas,
+        analiseFotos: {
+          modelo: leitor.descricao,
+          versao: "1.0",
+          em: agora().toISOString(),
+          fotoCapaSugeridaId: capa?.id ?? null,
+          fotos: analisadas,
+        },
         mensagem:
-          "Avaliação feita pelo modelo de visão. O tratamento da imagem (luz, recorte) é feito no editor de fotos.",
+          "Avaliação realizada pelo modelo de visão e melhoria determinística aplicada com Sharp (EXIF, auto-nível, nitidez, cortes 4:3 e 16:9, WebP).",
       };
     }),
   );
@@ -3014,17 +3250,27 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
         .map((i) => ({ i, s: cos(vq!, vetores.get(i.id)?.vetor ?? []) }))
         .sort((a, x) => x.s - a.s)
         .slice(0, b.limite)
-        .map(({ i, s }) => ({
-          codigo: i.codigo,
-          titulo: i.titulo,
-          bairro: i.bairro,
-          tipo: i.tipo,
-          quartos: i.quartos,
-          valorVenda: i.precoVenda,
-          valorLocacao: i.precoAluguel,
-          similaridadeCosine: Math.round(s * 1000) / 1000,
-          vetorDimensao: vq!.length,
-        }));
+        .map(({ i, s }) => {
+          const motivos: string[] = [];
+          if (b.tipo && i.tipo === b.tipo) motivos.push(`mesmo tipo: ${TIPOS_IMOVEL[i.tipo]?.nome || i.tipo}`);
+          if (b.bairro && i.bairro.toLowerCase() === b.bairro.toLowerCase()) motivos.push(`mesmo bairro: ${i.bairro}`);
+          if (b.quartosMin && i.quartos >= b.quartosMin) motivos.push(`${i.quartos} quartos atendem à busca`);
+          if (b.orcamentoMax && i.precoVenda && i.precoVenda <= b.orcamentoMax * 1.15)
+            motivos.push("faixa de valor compatível");
+          if (i.caracteristicas?.length) motivos.push(`diferenciais: ${i.caracteristicas.slice(0, 2).join(", ")}`);
+          return {
+            codigo: i.codigo,
+            titulo: i.titulo,
+            bairro: i.bairro,
+            tipo: i.tipo,
+            quartos: i.quartos,
+            valorVenda: i.precoVenda,
+            valorLocacao: i.precoAluguel,
+            similaridadeCosine: Math.round(s * 1000) / 1000,
+            atributosEmComum: motivos.length ? motivos : ["imóvel compatível com os critérios buscados"],
+            vetorDimensao: vq!.length,
+          };
+        });
       return {
         ok: true,
         embeddingsAtivo: true,
