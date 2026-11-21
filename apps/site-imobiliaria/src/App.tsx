@@ -16,7 +16,7 @@ const PortalFornecedor = lazy(() => import("./pages/PortalFornecedor"));
 const LojaResolvePublica = lazy(() => import("./pages/LojaResolvePublica"));
 const LojaResolveAlternativa = lazy(() => import("./pages/LojaResolveAlternativa"));
 const LojaResolveModernaPage = lazy(() => import("./pages/LojaResolveModernaPage"));
-const AppTecnicoMobilidade = lazy(() => import("./pages/AppTecnicoMobilidade"));
+const AppTecnicoResolve = lazy(() => import("./pages/AppTecnicoResolve"));
 const SelecaoPrivada = lazy(() => import("./pages/SelecaoPrivada"));
 const CaptacaoCorretor = lazy(() => import("./plataforma/CaptacaoCorretor"));
 const Detalhe = lazy(() => import("./pages/Detalhe").then((m) => ({ default: m.Detalhe })));
@@ -332,7 +332,7 @@ export function App() {
         path="/resolve/tecnico"
         element={
           <Suspense fallback={espera}>
-            <AppTecnicoMobilidade />
+            <AppTecnicoResolve />
           </Suspense>
         }
       />
@@ -1041,7 +1041,7 @@ export function App() {
           path="resolve/tecnico"
           element={
             <Suspense fallback={espera}>
-              <AppTecnicoMobilidade />
+              <AppTecnicoResolve />
             </Suspense>
           }
         />

@@ -367,45 +367,6 @@ export const CATALOGO_PADRAO_TANGARA: Omit<ItemCatalogoResolve, "atualizadoEm" |
   },
 ];
 
-export const TECNICOS_PADRAO_TANGARA: Omit<TecnicoResolve, "criadoEm">[] = [
-  {
-    id: "TEC-001",
-    nome: "Carlos Eduardo Mendes",
-    telefone: "65996112233",
-    categorias: ["eletrica", "climatizacao"],
-    tipo: "proprio",
-    usuarioId: null,
-    ativo: true,
-  },
-  {
-    id: "TEC-002",
-    nome: "Marcos Antônio de Oliveira",
-    telefone: "65999223344",
-    categorias: ["hidraulica", "desentupimento_fossas"],
-    tipo: "proprio",
-    usuarioId: null,
-    ativo: true,
-  },
-  {
-    id: "TEC-003",
-    nome: "João Batista da Silva",
-    telefone: "65998334455",
-    categorias: ["alvenaria", "telhados_calhas", "montagem"],
-    tipo: "parceiro",
-    usuarioId: null,
-    ativo: true,
-  },
-  {
-    id: "TEC-004",
-    nome: "Roberto Santos",
-    telefone: "65997445566",
-    categorias: ["pintura", "alvenaria"],
-    tipo: "parceiro",
-    usuarioId: null,
-    ativo: true,
-  },
-];
-
 export interface CredenciamentoParceiro {
   id: string;
   nome: string;
@@ -496,6 +457,8 @@ export interface DepsResolve {
   agora?: () => Date;
   /** Aviso opcional à equipe quando chega pedido novo (ex.: WAHA da equipe). */
   avisarEquipe?: (tenant: string, texto: string) => Promise<void>;
+  /** Chamado depois de confirmar o pagamento (ex.: lançar a receita no razão do ERP). */
+  aoConfirmarPagamento?: (tenant: string, empresa: string, ordem: OrdemResolve) => Promise<void>;
 }
 
 export class ServicoResolve {
@@ -570,14 +533,6 @@ export class ServicoResolve {
           atualizadoEm: agora,
           atualizadoPor: "sistema",
         });
-      }
-    });
-  }
-
-  async semearTecnicosPadrao(tenant: string, empresa: string) {
-    await this.d.repositorio.transacao(tenant, async (tx) => {
-      for (const tec of TECNICOS_PADRAO_TANGARA) {
-        await tx.salvar(TIPO.tecnico, `${empresa}:${tec.id}`, empresa, tec);
       }
     });
   }
@@ -753,11 +708,18 @@ export class ServicoResolve {
 
   async confirmarPagamento(tenant: string, empresa: string, autor: string, protocolo: string, dados: unknown) {
     const d = z.object({ forma: z.enum(["pix", "boleto", "cartao", "dinheiro", "transferencia"]) }).parse(dados);
-    return this.alterar(tenant, empresa, protocolo, (o) => {
+    const ordem = await this.alterar(tenant, empresa, protocolo, (o) => {
       if (o.pagamento) throw new ErroResolve("Pagamento já confirmado.", 409);
       o.pagamento = { confirmadoEm: this.iso(), forma: d.forma, autor };
       o.historico.push({ em: this.iso(), status: "pagamento", texto: "Pagamento confirmado.", autor });
     });
+    await this.d.aoConfirmarPagamento?.(tenant, empresa, ordem).catch(() => undefined);
+    return ordem;
+  }
+
+  /** Leitura de uma ordem (usada pela operação: técnico, garantia, avaliação). */
+  async obter(tenant: string, empresa: string, protocolo: string) {
+    return this.d.repositorio.transacao(tenant, (tx) => tx.obter<OrdemResolve>(TIPO.ordem, `${empresa}:${protocolo}`));
   }
 
   async anotar(tenant: string, empresa: string, autor: string, protocolo: string, texto: string) {
@@ -768,11 +730,8 @@ export class ServicoResolve {
 
   // ----- técnicos -----
   async tecnicos(tenant: string, empresa: string) {
-    let lista = await this.d.repositorio.transacao(tenant, (tx) => tx.listar<TecnicoResolve>(TIPO.tecnico, empresa));
-    if (lista.length === 0) {
-      await this.semearTecnicosPadrao(tenant, empresa);
-      lista = await this.d.repositorio.transacao(tenant, (tx) => tx.listar<TecnicoResolve>(TIPO.tecnico, empresa));
-    }
+    // Só os técnicos cadastrados pela equipe: nada de lista semeada com nomes e telefones inventados.
+    const lista = await this.d.repositorio.transacao(tenant, (tx) => tx.listar<TecnicoResolve>(TIPO.tecnico, empresa));
     return lista.sort((a, b) => a.nome.localeCompare(b.nome));
   }
   async salvarTecnico(tenant: string, empresa: string, dados: unknown) {

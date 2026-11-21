@@ -206,7 +206,7 @@ describe("Resolve no servidor", () => {
     expect(ultimo).toBe(429);
   });
 
-  it("semeia automaticamente o catálogo e técnicos oficiais de Tangará da Serra quando vazios", async () => {
+  it("semeia o catálogo de Tangará da Serra quando vazio, mas não inventa técnicos", async () => {
     const { app, equipe } = await montar();
     const cat = await app.inject({ method: "GET", url: "/api/publico/resolve/catalogo?site=casanova" });
     expect(cat.statusCode).toBe(200);
@@ -227,6 +227,6 @@ describe("Resolve no servidor", () => {
 
     const tecRes = await app.inject({ url: "/api/resolve/equipe/tecnicos", headers: equipe });
     expect(tecRes.statusCode).toBe(200);
-    expect(tecRes.json().tecnicos.length).toBeGreaterThanOrEqual(4);
+    expect(tecRes.json().tecnicos).toEqual([]);
   });
 });

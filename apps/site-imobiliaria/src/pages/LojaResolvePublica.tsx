@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import AvaliacoesResolve from "../components/AvaliacoesResolve";
 import ModalAgendamentoAtendente from "../components/ModalAgendamentoAtendente";
 import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
 import ModalCentralOrdensResolve from "../components/ModalCentralOrdensResolve";
@@ -4145,6 +4146,7 @@ export default function LojaResolvePublica({
                 )}
               </div>
             </section>
+            <AvaliacoesResolve />
 
             {/* ========================================================= */}
             {/* SEÇÃO 6.6: SIMULADOR INTELIGENTE 360 DE REFORMA & OBRA    */}

@@ -10,25 +10,11 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     return app;
   };
 
-  it("1. Financeiro & Razão: lista lançamentos, DRE analítica e fluxo de caixa", async () => {
+  it("1. Financeiro & Razão: as listas de exemplo na memória saíram daqui (razão gravado em erp-razao.ts)", async () => {
     const app = await prepararApp();
-    const respLanc = await app.inject({
-      method: "GET",
-      url: "/api/admin/razao/lancamentos",
-    });
-    expect(respLanc.statusCode).toBe(200);
-    const lancamentos = JSON.parse(respLanc.body);
-    expect(Array.isArray(lancamentos)).toBe(true);
-    expect(lancamentos.length).toBeGreaterThan(0);
-
-    const respDre = await app.inject({
-      method: "GET",
-      url: "/api/admin/razao/dre?periodoInicio=2026-11-01&periodoFim=2026-11-30",
-    });
-    expect(respDre.statusCode).toBe(200);
-    const dre = JSON.parse(respDre.body);
-    expect(dre).toHaveProperty("receitaBruta");
-    expect(dre).toHaveProperty("resultadoLiquido");
+    for (const url of ["/api/admin/razao/lancamentos", "/api/admin/razao/dre", "/api/admin/razao/contas-bancarias"]) {
+      expect((await app.inject({ method: "GET", url })).statusCode, url).toBe(404);
+    }
   });
 
   it("2. Fechamento Diário: confere caixas balcão/móveis e executa homologação", async () => {
