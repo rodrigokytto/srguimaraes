@@ -50,12 +50,14 @@ import {
   gerarDossieProbatorioFinSignature,
   gerarHashSha256,
   gerarNotificacaoMensageriaCliente,
+  MotorAprovacaoAutonomaCorban,
   NOMES_ETAPAS_CORBAN,
   type PropostaEntradaPortal,
   type PropostaFinanciamentoCorban,
   processarRetornoCnab240,
   registrarEnvioBancoCorban,
   registrarRetornoBancoCorban,
+  ServicoConectoresCorban,
   simularFinanciamentoCorban,
   taxaBcbDoBanco,
   validarDossieBancos,
@@ -2215,6 +2217,135 @@ export async function registrarPortal(
         bancos,
         referencia: ref ? { descricao: ref.descricao, inicio: ref.inicio, fim: ref.fim, aviso: ref.aviso } : null,
       };
+    });
+
+    /** Status em tempo real das APIs e Conectores Oficiais do Ecossistema Corban */
+    rotas.get("/api/gestao-portal/corban/conexoes-apis-status", async (req) => {
+      await escopoCredito(req);
+      return {
+        ok: true,
+        conexoes: ServicoConectoresCorban.obterStatusConexoes(),
+      };
+    });
+
+    /** Transmissão direta por API Oficial (Caixa SIOPI / Bancos Parceiros) */
+    rotas.post("/api/gestao-portal/corban/transmitir-api-oficial", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(
+        z.object({
+          propostaId: z.string().min(2),
+          banco: z.enum(["caixa", "bb", "itau", "santander", "bradesco", "sicredi", "sicoob"]).default("caixa"),
+        }),
+        req,
+      );
+      const p = await corbanObter(e, d.propostaId);
+      const respostaTransmissao = await ServicoConectoresCorban.transmitirParaBancoOficial(
+        {
+          propostaId: p.id,
+          protocoloCorban: p.protocoloCorban,
+          proponente: {
+            nome: p.nomeProponente,
+            cpf: p.cpfProponente,
+            dataNascimento: p.dataNascimento,
+            rendaBrutaMensalCentavos: p.rendaBrutaMensalCentavos,
+            email: p.email,
+            telefone: p.telefoneWhatsApp,
+          },
+          imovel: {
+            codigo: p.codigoImovel,
+            titulo: p.tituloImovel,
+            bairro: p.bairroImovel,
+            municipio: "Tangará da Serra",
+            uf: "MT",
+            valorAvaliacaoCentavos: p.valorImovelCentavos,
+          },
+          financiamento: {
+            valorFinanciadoCentavos: p.valorFinanciadoCentavos,
+            valorEntradaCentavos: p.valorEntradaCentavos,
+            prazoMeses: p.prazoMeses,
+            sistemaAmortizacao: p.sistemaAmortizacao,
+            enquadramento: p.enquadramento,
+            usoFgtsCentavos: p.fgtsDisponivelCentavos,
+          },
+        },
+        d.banco,
+      );
+
+      p.protocoloBancoOficial = respostaTransmissao.protocoloOficialBanco;
+      p.statusBanco = "transmitido_banco";
+      p.envioBanco = {
+        canal: respostaTransmissao.canal,
+        protocoloBanco: respostaTransmissao.protocoloOficialBanco,
+        registradoPor: `API Direta (${e.ator})`,
+        em: respostaTransmissao.dataHoraTransmissaoUtc,
+      };
+      p.historicoEtapas.push({
+        etapa: p.etapaAtual,
+        dataHoraUtc: respostaTransmissao.dataHoraTransmissaoUtc,
+        responsavel: `API Gateway Corban (${e.ator})`,
+        observacao: `Transmissão por API direta para ${respostaTransmissao.banco}. Recibo: ${respostaTransmissao.reciboTransmissaoHashSha256.substring(0, 20)}...`,
+      });
+      await corbanSalvar(e, p);
+      return { ok: true, proposta: p, transmissao: respostaTransmissao };
+    });
+
+    /** Análise e Aprovação Autônoma de Crédito Imobiliário (Scoring 360°, DTI, LTV e Certificado) */
+    rotas.post("/api/gestao-portal/corban/analisar-aprovacao-autonoma", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const indicadores = MotorAprovacaoAutonomaCorban.analisarProposta(p);
+      const certificado = MotorAprovacaoAutonomaCorban.emitirCertificado(
+        p,
+        indicadores,
+        BANCOS_CORBAN[p.bancoEscolhido]?.nome || "Caixa Econômica",
+      );
+
+      if (indicadores.decisao === "APROVADO_DIRETO" || indicadores.decisao === "APROVADO_COM_CONDICOES") {
+        p.statusBanco = "aprovado_banco";
+        p.dataAprovacaoBanco = certificado.dataEmissaoUtc;
+        p.parecerAprovacaoBanco = certificado.parecerColegiadoMesa;
+        p.historicoEtapas.push({
+          etapa: p.etapaAtual,
+          dataHoraUtc: certificado.dataEmissaoUtc,
+          responsavel: "Motor Autônomo Corban Casa Nova",
+          observacao: `Crédito Pré-Aprovado com Rating ${indicadores.rating} (Score ${indicadores.scoreGeral}/1000). Certificado: ${certificado.numeroCertificado}`,
+        });
+        await corbanSalvar(e, p);
+      }
+
+      return { ok: true, proposta: p, indicadores, certificado };
+    });
+
+    /** Consulta de dados Open Finance para comprovação de renda e DTI */
+    rotas.post("/api/gestao-portal/corban/consultar-open-finance", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const dadosOf = ServicoConectoresCorban.consultarOpenFinance(p.cpfProponente, p.nomeProponente);
+      return { ok: true, dados: dadosOf };
+    });
+
+    /** Consulta ao SCR Bacen para análise de risco de crédito regulatório */
+    rotas.post("/api/gestao-portal/corban/consultar-scr-bacen", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const dadosScr = ServicoConectoresCorban.consultarScrBacen(p.cpfProponente);
+      return { ok: true, dados: dadosScr };
+    });
+
+    /** Consulta de Matrícula Eletrônica via ONR / SERP */
+    rotas.post("/api/gestao-portal/corban/consultar-matricula-onr", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(z.object({ propostaId: z.string().min(2), matricula: z.string().optional() }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const cert = ServicoConectoresCorban.consultarMatriculaOnr({
+        numeroMatricula: d.matricula || "42.890",
+        municipio: "Tangará da Serra",
+        uf: "MT",
+      });
+      return { ok: true, certidao: cert, imovel: p.tituloImovel };
     });
 
     rotas.post("/api/gestao-portal/credito/simular-multibancos", async (req) => {

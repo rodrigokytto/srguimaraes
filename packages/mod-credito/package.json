@@ -46,6 +46,14 @@
     "./dossie": {
       "types": "./src/dossie-bancario-cliente.ts",
       "import": "./src/dossie-bancario-cliente.ts"
+    },
+    "./conectores": {
+      "types": "./src/conectores-oficiais-corban.ts",
+      "import": "./src/conectores-oficiais-corban.ts"
+    },
+    "./aprovacao-autonoma": {
+      "types": "./src/motor-aprovacao-autonoma.ts",
+      "import": "./src/motor-aprovacao-autonoma.ts"
     }
   }
 }

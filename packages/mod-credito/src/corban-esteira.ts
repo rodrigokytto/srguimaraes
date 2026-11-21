@@ -1,4 +1,6 @@
 export * from "./cinco-cs-credito.ts";
+export * from "./conectores-oficiais-corban.ts";
+export * from "./motor-aprovacao-autonoma.ts";
 
 import { sha256Hex } from "./sha256.ts";
 /**
