@@ -1161,7 +1161,7 @@ export class ServicoConectoresCorban {
 
     // Ordenar para eleger a melhor opção (menor primeira parcela ou menor CET)
     const bancosOrdenados = [...resultadosBancos].sort((a, b) => a.cetAnualPct - b.cetAnualPct);
-    const melhorOpcao = bancosOrdenados[0] || resultadosBancos[0];
+    const melhorOpcao = (bancosOrdenados[0] || resultadosBancos[0])!;
 
     const agora = new Date();
     const hashComp = sha256Hex(JSON.stringify(params) + agora.toISOString());

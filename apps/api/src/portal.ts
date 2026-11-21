@@ -35,6 +35,7 @@ import {
   type BoletoProcessado,
   calcularSimulacaoMultiBancos,
   compararMultiBancosCorban,
+  criarDocumentosIniciaisCorban,
   criarPropostaCorban,
   criarPropostasPadraoTangara,
   type DadosEmissaoBoleto,
@@ -2284,7 +2285,7 @@ export async function registrarPortal(
         etapa: p.etapaAtual,
         dataHoraUtc: respostaTransmissao.dataHoraTransmissaoUtc,
         responsavel: `API Gateway Corban (${e.ator})`,
-        observacao: `Transmissão por API direta para ${respostaTransmissao.banco}. Recibo: ${respostaTransmissao.reciboTransmissaoHashSha256.substring(0, 20)}...`,
+        observacao: `Transmissão por API direta para ${respostaTransmissao.banco}. Recibo: ${(respostaTransmissao.reciboCriptograficoSha256 || "").substring(0, 20)}...`,
       });
       await corbanSalvar(e, p);
       return { ok: true, proposta: p, transmissao: respostaTransmissao };
@@ -2342,9 +2343,10 @@ export async function registrarPortal(
       const d = corpo(z.object({ propostaId: z.string().min(2), matricula: z.string().optional() }), req);
       const p = await corbanObter(e, d.propostaId);
       const cert = ServicoConectoresCorban.consultarMatriculaOnr({
-        numeroMatricula: d.matricula || "42.890",
+        matricula: d.matricula || "42.890",
         municipio: "Tangará da Serra",
         uf: "MT",
+        cartorio: "1º Ofício de Registro de Imóveis de Tangará da Serra",
       });
       return { ok: true, certidao: cert, imovel: p.tituloImovel };
     });
@@ -2468,9 +2470,10 @@ export async function registrarPortal(
       }
 
       const agora = new Date().toISOString();
-      const docIdx = p.documentosDetalhados.findIndex((doc) => doc.id === d.documentoId);
+      const docs = p.documentosDetalhados ?? [];
+      const docIdx = docs.findIndex((doc) => doc.id === d.documentoId);
       if (docIdx !== -1) {
-        const doc = p.documentosDetalhados[docIdx]!;
+        const doc = docs[docIdx]!;
         doc.status = d.status;
         if (d.nomeArquivo) doc.nomeArquivo = d.nomeArquivo;
         if (d.parecerAnalista) doc.parecerAnalista = d.parecerAnalista;
@@ -2615,7 +2618,7 @@ export async function registrarPortal(
             vImovel = p.valorImovelCentavos || vImovel;
             vEntrada = p.valorEntradaCentavos || vEntrada;
             prazo = p.prazoMeses || prazo;
-            renda = p.rendaComprovadaCentavos || (p as any).rendaBrutaMensalCentavos || renda;
+            renda = (p as any).rendaComprovadaCentavos || (p as any).rendaBrutaMensalCentavos || renda;
           }
         } catch {}
       }
@@ -2653,7 +2656,7 @@ export async function registrarPortal(
           id: d.documentoId,
           codigo: cod,
           status: "aprovado",
-          scoreOcrConfianca: ocr.scoreConfianca,
+          scoreOcrConfianca: ocr.scoreConfiancaOcrPct,
           dadosOcrExtraidos: ocr,
         },
       };
@@ -3970,9 +3973,9 @@ export async function registrarPortal(
         if (destChatId.endsWith("@c.us")) {
           const num = destChatId.replace("@c.us", "");
           if (num.length === 13 && num.startsWith("55") && num[4] === "9") {
-            chatsTentar.push(num.slice(0, 4) + num.slice(5) + "@c.us");
+            chatsTentar.push(`${num.slice(0, 4) + num.slice(5)}@c.us`);
           } else if (num.length === 12 && num.startsWith("55")) {
-            chatsTentar.push(num.slice(0, 4) + "9" + num.slice(4) + "@c.us");
+            chatsTentar.push(`${num.slice(0, 4)}9${num.slice(4)}@c.us`);
           }
         }
         for (const s of sessoesTentar) {

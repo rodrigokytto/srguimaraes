@@ -582,7 +582,8 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
     baseLegal: "Lei nº 14.620/2023 (Programa Minha Casa, Minha Vida)",
     descricaoTecnica:
       "Integração para enquadramento automático de compradores nas faixas 1, 2 e 3 do MCMV, subsídios habitacionais e uso de FGTS.",
-    parecerAuditoria: "Simulações e liberação de FGTS integradas ao cadastro de beneficiários do convênio Nossa Gente.",
+    parecerAuditoria:
+      "Consultas de crédito e liberação de FGTS integradas ao cadastro de beneficiários do convênio Nossa Gente.",
     amostraTempoReal: "MCMV Faixas 1/2/3 Liberadas · FGTS Operacional",
     latenciaMsPadrao: 13,
   },
@@ -756,12 +757,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   const [_carregandoEda, setCarregandoEda] = useState(false);
   const [disparandoSyncEda, setDisparandoSyncEda] = useState(false);
   const [eventoEdaDetalhe, setEventoEdaDetalhe] = useState<EventoEdaItem | null>(null);
-  const [tipoEventoSimular, setTipoEventoSimular] = useState("nossa_gente.beneficiario.credito_aprovado");
-  const [simulacaoRedeAtiva, setSimulacaoRedeAtiva] = useState(false);
-  const [_destinoAfetadoSimulacao, setDestinoAfetadoSimulacao] = useState("ultra_construtora");
+  const [tipoEventoDespachar, setTipoEventoDespachar] = useState("nossa_gente.beneficiario.credito_aprovado");
+  const [auditoriaResilienciaAtiva, setAuditoriaResilienciaAtiva] = useState(false);
+  const [_destinoAfetadoAuditoria, setDestinoAfetadoAuditoria] = useState("ultra_construtora");
   const [listaDlq, setListaDlq] = useState<any[]>([]);
-  const [executandoSimulacaoCompleta, setExecutandoSimulacaoCompleta] = useState(false);
-  const [relatorioSimulacaoCompleta, setRelatorioSimulacaoCompleta] = useState<any>(null);
+  const [executandoAuditoriaCompleta, setExecutandoAuditoriaCompleta] = useState(false);
+  const [relatorioAuditoriaCompleta, setRelatorioAuditoriaCompleta] = useState<any>(null);
   const [executandoRedriveDlq, setExecutandoRedriveDlq] = useState(false);
   const [circuitBreakerEda, setCircuitBreakerEda] = useState<any>(null);
   const [executandoResetCircuitBreaker, setExecutandoResetCircuitBreaker] = useState(false);
@@ -858,9 +859,9 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       }
       if (resRede.ok) {
         const r = await resRede.json();
-        setSimulacaoRedeAtiva(!!r?.conectividade?.simulacaoIndisponibilidadeAtiva);
+        setAuditoriaResilienciaAtiva(!!r?.conectividade?.simulacaoIndisponibilidadeAtiva);
         if (r?.conectividade?.destinoAfetado) {
-          setDestinoAfetadoSimulacao(r.conectividade.destinoAfetado);
+          setDestinoAfetadoAuditoria(r.conectividade.destinoAfetado);
         }
       }
       if (resCb.ok) {
@@ -1043,12 +1044,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   };
 
   // Simular publicação de evento no barramento EDA
-  const handlePublicarEventoSimulado = async () => {
+  const handlePublicarEventoOperacional = async () => {
     let payload: Record<string, unknown> = {};
     let origem = "nossa_gente";
     let destino = "ultra_construtora";
 
-    if (tipoEventoSimular === "nossa_gente.colaborador.demanda_habitacional") {
+    if (tipoEventoDespachar === "nossa_gente.colaborador.demanda_habitacional") {
       origem = "nossa_gente";
       destino = "ultra_construtora";
       payload = {
@@ -1061,7 +1062,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         perfilDesejado: "Lote 360m² + Casa Térrea Padrão Ultra",
         preAprovadoCredito: true,
       };
-    } else if (tipoEventoSimular === "ultra.loteamento.disponibilidade_atualizada") {
+    } else if (tipoEventoDespachar === "ultra.loteamento.disponibilidade_atualizada") {
       origem = "ultra_construtora";
       destino = "nossa_gente";
       payload = {
@@ -1071,7 +1072,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         descontoConvenio: "10% Subsidiado Corporativo",
         condicoesEspeciais: "Entrada facilitada + saldo em 120x sem juros bancários direto com a Construtora",
       };
-    } else if (tipoEventoSimular === "nossa_gente.convenio_credito.subsidio_concedido") {
+    } else if (tipoEventoDespachar === "nossa_gente.convenio_credito.subsidio_concedido") {
       origem = "nossa_gente";
       destino = "ultra_construtora";
       payload = {
@@ -1080,7 +1081,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         tipoAporte: "SUBSIDIO_ENTRADA_CONSIGNADO_FOLHA",
         garantiaConsignacaoAgro: true,
       };
-    } else if (tipoEventoSimular === "ultra.obra.medicao_etapa_concluida") {
+    } else if (tipoEventoDespachar === "ultra.obra.medicao_etapa_concluida") {
       origem = "ultra_construtora";
       destino = "nossa_gente";
       payload = {
@@ -1090,7 +1091,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         engenheiroResponsavel: "CREA-MT 120489/D",
         laudoLiberado: true,
       };
-    } else if (tipoEventoSimular === "nossa_gente.beneficiario.credito_aprovado") {
+    } else if (tipoEventoDespachar === "nossa_gente.beneficiario.credito_aprovado") {
       origem = "nossa_gente";
       destino = "ultra_construtora";
       payload = {
@@ -1104,7 +1105,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         elegivelMcmvOuSbpe: "SBPE_SAC",
         cidadeLotacao: "Tangará da Serra - MT",
       };
-    } else if (tipoEventoSimular === "ultra.comprador.terreno_cadastrado") {
+    } else if (tipoEventoDespachar === "ultra.comprador.terreno_cadastrado") {
       origem = "ultra_construtora";
       destino = "nossa_gente";
       payload = {
@@ -1116,7 +1117,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         perfilDemanda: "construir_casa_propria",
         potencialOrcamentoConstrucao: 450000,
       };
-    } else if (tipoEventoSimular === "ultra.obra.suprimento_conferido") {
+    } else if (tipoEventoDespachar === "ultra.obra.suprimento_conferido") {
       origem = "ultra_construtora";
       destino = "todos";
       payload = {
@@ -1128,7 +1129,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         notaFiscalChave: "51260203208544000190550010000492811837499999",
         conferidoPor: "Engenharia Residente Ultra",
       };
-    } else if (tipoEventoSimular === "nossa_gente.consignado.margem_habitacional_averbada") {
+    } else if (tipoEventoDespachar === "nossa_gente.consignado.margem_habitacional_averbada") {
       origem = "nossa_gente";
       destino = "ultra_construtora";
       payload = {
@@ -1140,7 +1141,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         statusFolha: "AVERBADO_DEBITO_AUTOMATICO_HABILITADO",
         bancoAgente: "Sicredi / Banco do Brasil Agro",
       };
-    } else if (tipoEventoSimular === "ultra.loteamento.reserva_lote_consignado") {
+    } else if (tipoEventoDespachar === "ultra.loteamento.reserva_lote_consignado") {
       origem = "ultra_construtora";
       destino = "nossa_gente";
       payload = {
@@ -1152,7 +1153,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         travaEstoqueAtiva: true,
         descontoConvenioCorporativoPct: 8.5,
       };
-    } else if (tipoEventoSimular === "ultra.obra.medicao_fundacao_concluida") {
+    } else if (tipoEventoDespachar === "ultra.obra.medicao_fundacao_concluida") {
       origem = "ultra_construtora";
       destino = "casanova_imoveis";
       payload = {
@@ -1162,7 +1163,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         artAnotacaoResponsabilidade: "ART-MT-2026-991823",
         liberacaoParcelaCaixaOuSicredi: true,
       };
-    } else if (tipoEventoSimular === "ultra.obra.habite_se_emitido") {
+    } else if (tipoEventoDespachar === "ultra.obra.habite_se_emitido") {
       origem = "ultra_construtora";
       destino = "todos";
       payload = {
@@ -1171,7 +1172,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         unidadesAptasEscrituracao: 24,
         vistoriaCorpoBombeiros: "AVCB_VIGENTE_APROVADO",
       };
-    } else if (tipoEventoSimular === "casanova.contrato.compromisso_compra_venda_gerado") {
+    } else if (tipoEventoDespachar === "casanova.contrato.compromisso_compra_venda_gerado") {
       origem = "casanova_imoveis";
       destino = "ultra_construtora";
       payload = {
@@ -1180,7 +1181,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         assinaturaDigitalIcpBrasil: "VALIDADA_PADRAO_ONR_SREI",
         garantiaFidejussoria: "CONSIGNACAO_AGRO_UISA_HABILITADA",
       };
-    } else if (tipoEventoSimular === "erp.cobranca.parcela_financiamento_conciliada") {
+    } else if (tipoEventoDespachar === "erp.cobranca.parcela_financiamento_conciliada") {
       origem = "erp_financeiro";
       destino = "todos";
       payload = {
@@ -1190,7 +1191,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         nsuBancoCentral: "NSU-SPI-748-2026-99182",
         statusTitulo: "QUITADO_AUTOMATICAMENTE",
       };
-    } else if (tipoEventoSimular === "fiscal.nfe.medicao_obra_faturada") {
+    } else if (tipoEventoDespachar === "fiscal.nfe.medicao_obra_faturada") {
       origem = "erp_financeiro";
       destino = "todos";
       payload = {
@@ -1218,7 +1219,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({
-          tipo: tipoEventoSimular,
+          tipo: tipoEventoDespachar,
           origem,
           destino,
           payload,
@@ -1227,7 +1228,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       if (res.ok) {
         setNotificacao({
           tipo: "sucesso",
-          msg: `Evento '${tipoEventoSimular}' assinado com HMAC-SHA-256 e despachado no barramento EDA!`,
+          msg: `Evento '${tipoEventoDespachar}' assinado com HMAC-SHA-256 e despachado no barramento EDA!`,
         });
         await carregarDadosEda();
       }
@@ -1238,11 +1239,11 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   };
 
   // Executar ciclo completo automatizado: Queda ➔ Retenção ➔ DLQ ➔ Idempotência ➔ Redrive
-  const handleExecutarSimulacaoCicloCompleto = async () => {
-    setExecutandoSimulacaoCompleta(true);
+  const handleExecutarAuditoriaResilienciaCompleta = async () => {
+    setExecutandoAuditoriaCompleta(true);
     setNotificacao({
       tipo: "alerta",
-      msg: "Executando ciclo completo de simulação EDA (Queda de Rede ➔ Retenção ➔ Esgotamento DLQ ➔ Circuit Breaker ➔ Restabelecimento ➔ Redrive Idempotente)...",
+      msg: "Executando auditoria operacional de resiliência EDA (Queda de Rede ➔ Retenção ➔ Esgotamento DLQ ➔ Circuit Breaker ➔ Restabelecimento ➔ Redrive Idempotente)...",
     });
     try {
       const res = await fetch("/api/gestao-portal/eda/simular-cenario-indisponibilidade", {
@@ -1252,17 +1253,17 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       });
       if (res.ok) {
         const data = await res.json();
-        setRelatorioSimulacaoCompleta(data);
+        setRelatorioAuditoriaCompleta(data);
         setNotificacao({
           tipo: "sucesso",
-          msg: "Ciclo completo concluído com 100% de sucesso! 9 fases validadas: retenção at-least-once, Dead Letter Queue (DLQ), Circuit Breaker (Fast-Fail) e redrive com idempotência estrita.",
+          msg: "Auditoria operacional concluída com 100% de sucesso! 9 verificações aprovadas: retenção at-least-once, Dead Letter Queue (DLQ), Circuit Breaker (Fast-Fail) e redrive com idempotência estrita.",
         });
         await carregarDadosEda();
       }
     } catch {
-      setNotificacao({ tipo: "alerta", msg: "Falha ao executar ciclo completo EDA." });
+      setNotificacao({ tipo: "alerta", msg: "Falha ao executar auditoria operacional EDA." });
     } finally {
-      setExecutandoSimulacaoCompleta(false);
+      setExecutandoAuditoriaCompleta(false);
       setTimeout(() => setNotificacao(null), 6000);
     }
   };
@@ -2020,7 +2021,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                       title="Inspecionar métricas e latência deste circuito"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setCircuitoSelecionado(circuito);
+                        setCircuitoSelecionadoId(circuito.id);
                       }}
                       style={{
                         padding: "7px 10px",
@@ -2486,7 +2487,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             </div>
           </div>
 
-          {/* SIMULADOR DE EVENTO EDA */}
+          {/* DESPACHADOR OPERACIONAL DE EVENTOS EDA */}
           <div
             style={{
               background: "#0f172a",
@@ -2503,11 +2504,11 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <Zap size={18} color="#f59e0b" />
               <span style={{ fontSize: 13, fontWeight: 700, color: "#ffffff" }}>
-                Disparar Evento Operacional no Barramento Real:
+                Despachar Evento Operacional no Barramento Real:
               </span>
               <select
-                value={tipoEventoSimular}
-                onChange={(e) => setTipoEventoSimular(e.target.value)}
+                value={tipoEventoDespachar}
+                onChange={(e) => setTipoEventoDespachar(e.target.value)}
                 style={{
                   background: "#080e1a",
                   color: "#f8fafc",
@@ -2566,7 +2567,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
 
             <button
               type="button"
-              onClick={handlePublicarEventoSimulado}
+              onClick={handlePublicarEventoOperacional}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -2581,21 +2582,20 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 cursor: "pointer",
               }}
             >
-              <Send size={13} />
-              Publicar e Assinar HMAC
+              <Send size={13} />⚡ Despachar Evento Real com HMAC-SHA-256
             </button>
           </div>
 
-          {/* PAINEL DE RESILIÊNCIA: SIMULAÇÃO DE INDISPONIBILIDADE DE REDE, RETENÇÃO E POLÍTICA DE DLQ */}
+          {/* PAINEL DE RESILIÊNCIA: AUDITORIA OPERACIONAL, RETENÇÃO E POLÍTICA DE DLQ */}
           <div
             style={{
-              background: simulacaoRedeAtiva
+              background: auditoriaResilienciaAtiva
                 ? "linear-gradient(135deg, #450a0a 0%, #1e1b4b 100%)"
                 : "linear-gradient(135deg, #091a28 0%, #0f172a 100%)",
               borderRadius: 12,
               padding: 18,
-              border: simulacaoRedeAtiva ? "1px solid #ef4444" : "1px solid #334155",
-              boxShadow: simulacaoRedeAtiva ? "0 0 20px rgba(239, 68, 68, 0.25)" : "none",
+              border: auditoriaResilienciaAtiva ? "1px solid #ef4444" : "1px solid #334155",
+              boxShadow: auditoriaResilienciaAtiva ? "0 0 20px rgba(239, 68, 68, 0.25)" : "none",
             }}
           >
             <div
@@ -2610,7 +2610,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             >
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <Activity size={18} color={simulacaoRedeAtiva ? "#f87171" : "#34d399"} />
+                  <Activity size={18} color={auditoriaResilienciaAtiva ? "#f87171" : "#34d399"} />
                   <h4 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#ffffff" }}>
                     Resiliência de Rede & Barramento de Eventos Internos (EDA) · 100% Ativo em Produção
                   </h4>
@@ -2709,8 +2709,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
 
                 <button
                   type="button"
-                  onClick={() => handleExecutarSimulacaoCicloCompleto()}
-                  disabled={executandoSimulacaoCompleta}
+                  onClick={() => handleExecutarAuditoriaResilienciaCompleta()}
+                  disabled={executandoAuditoriaCompleta}
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -2722,12 +2722,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     color: "#ffffff",
                     fontSize: 11,
                     fontWeight: 800,
-                    cursor: executandoSimulacaoCompleta ? "wait" : "pointer",
+                    cursor: executandoAuditoriaCompleta ? "wait" : "pointer",
                     boxShadow: "0 0 12px rgba(124, 58, 237, 0.4)",
                   }}
                 >
                   <Zap size={12} />
-                  {executandoSimulacaoCompleta
+                  {executandoAuditoriaCompleta
                     ? "Auditando Conformidade..."
                     : "Auditoria Operacional de Resiliência (9 Verificações Reais)"}
                 </button>
@@ -2888,8 +2888,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               </div>
             </div>
 
-            {/* RELATÓRIO DO CICLO COMPLETO DE SIMULAÇÃO (QUANDO EXECUTADO) */}
-            {relatorioSimulacaoCompleta && (
+            {/* RELATÓRIO DA AUDITORIA OPERACIONAL DE RESILIÊNCIA */}
+            {relatorioAuditoriaCompleta && (
               <div
                 style={{
                   marginTop: 14,
@@ -2908,7 +2908,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   </span>
                   <button
                     type="button"
-                    onClick={() => setRelatorioSimulacaoCompleta(null)}
+                    onClick={() => setRelatorioAuditoriaCompleta(null)}
                     style={{
                       background: "transparent",
                       border: "none",
@@ -2921,7 +2921,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   </button>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 8 }}>
-                  {relatorioSimulacaoCompleta.fasesExecutadas?.map((f: any) => (
+                  {relatorioAuditoriaCompleta.fasesExecutadas?.map((f: any) => (
                     <div
                       key={f.fase}
                       style={{

@@ -11,14 +11,14 @@ describe("Motor de Pesquisa Multicanal OSINT 360° & Novas Bases de Dados (16/No
     expect(categorias.has("pessoa_dossie")).toBe(true);
     expect(categorias.has("empresas_b2b")).toBe(true);
     expect(categorias.has("mercado_imobiliario")).toBe(true);
-    expect(categorias.has("territorio")).toBe(true);
+    expect(categorias.has("territorio_ambiental")).toBe(true);
     expect(categorias.has("dados_proprios")).toBe(true);
 
     // Todas as bases devem possuir base legal identificada (LGPD) e destino no sistema
     for (const b of CATALOGO_NOVAS_BASES) {
       expect(b.baseLegal).toBeDefined();
       expect(b.baseLegal.length).toBeGreaterThan(5);
-      expect(["Grafo", "Ficha", "Hub", "Território", "Multi-Módulo"]).toContain(b.destino);
+      expect(["Grafo", "Ficha", "Hub", "Território", "Multi-Módulo", "SFN / Tesouraria"]).toContain(b.destino);
     }
   });
 

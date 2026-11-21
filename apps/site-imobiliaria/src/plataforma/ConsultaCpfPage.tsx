@@ -9952,8 +9952,8 @@ export default function ConsultaCpfPage() {
                           {sincronizandoEvento
                             ? "Sincronizando..."
                             : sincronizadoComSucesso
-                              ? "✓ Evento Sincronizado (Diretório Interno ⇄ Ultra)"
-                              : "⚡ Sincronizar Evento (Diretório Interno ⇄ Ultra)"}
+                              ? "✓ Evento Sincronizado (Nossa Gente ⇄ Ultra)"
+                              : "⚡ Sincronizar Evento EDA (Nossa Gente ⇄ Ultra)"}
                         </button>
                         <button
                           type="button"
@@ -10285,7 +10285,19 @@ export default function ConsultaCpfPage() {
                         whiteSpace: "nowrap",
                       }}
                     >
-                      <Database size={15} /> Bases & ANPD 2026 (Anexo 16/Nov)
+                      <Database size={15} /> 33 Bases Conectadas & ANPD 2026
+                      <span
+                        style={{
+                          fontSize: 10,
+                          background: "#059669",
+                          color: "#ffffff",
+                          padding: "1px 6px",
+                          borderRadius: 999,
+                          fontWeight: 800,
+                        }}
+                      >
+                        33 BASES
+                      </span>
                     </button>
                   </div>
                   {/* CARD 1: COMPROVANTE DE SITUAÇÃO CADASTRAL */}

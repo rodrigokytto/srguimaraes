@@ -1,7 +1,3 @@
-export * from "./cinco-cs-credito.ts";
-export * from "./conectores-oficiais-corban.ts";
-export * from "./motor-aprovacao-autonoma.ts";
-
 import { sha256Hex } from "./sha256.ts";
 /**
  * Módulo Soberano de Correspondente Bancário (Corban Casa Nova)
@@ -486,6 +482,8 @@ export interface PropostaFinanciamentoCorban {
   telefoneWhatsApp: string;
   email: string;
   rendaBrutaMensalCentavos: number;
+  rendaComprovadaCentavos?: number;
+  coproponente?: any;
   composicaoRenda?: Array<{
     nome: string;
     cpf: string;

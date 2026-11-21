@@ -12,7 +12,19 @@ import {
   TABELA_BANCOS_FINANCIAMENTO,
 } from "./fintech-mensageria.ts";
 
-export * from "./fintech-mensageria.ts";
+export {
+  type CodigoBancoFinanciamento,
+  calcularSimulacaoMultiBancos,
+  type DossieProbatorioFinSignature,
+  type EntradaSimulacaoMultiBancos,
+  entradaSimulacaoMultiBancosSchema,
+  gerarDossieProbatorioFinSignature,
+  gerarNotificacaoMensageriaCliente,
+  INSTITUICOES_FINANCIAMENTO,
+  type ItemSimulacaoBanco,
+  type PerfilBancoFinanciamento,
+  TABELA_BANCOS_FINANCIAMENTO,
+} from "./fintech-mensageria.ts";
 
 import { EntradaCreditoPortal } from "./entrada-portal.ts";
 
