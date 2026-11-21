@@ -13,6 +13,7 @@ import {
   ServicoNfse,
   ServicoRecibos,
 } from "./documentos.ts";
+import { ServicoEsteiraCreditoHabitacional } from "./esteira-credito-habitacional.ts";
 import { EventosEmailFiscal } from "./eventos-email.ts";
 import {
   documentoAdicionalSchema,
@@ -21,27 +22,34 @@ import {
   perfilFiscalSchema,
 } from "./operacao.ts";
 import { gerarPdfRecibo } from "./pdf.ts";
+import { ServicoPrecificacaoAvm } from "./precificacao-avm.ts";
 import { ServicoConsultaCnpjReceitaFederal } from "./receita-cnpj-cadastral.ts";
 import { CalculadoraRtcOficialRFB, PARAMETROS_OFICIAIS_RFB_2026 } from "./receita-federal-rtc.ts";
 import { CaixaSaida, enfileirarDocumento, type TransporteEmailFiscal } from "./saida.ts";
 import { MotorSplitPaymentAberto } from "./split-payment-aberto.ts";
 import { ServicoTabelaFipePermuta } from "./tabela-fipe-permuta.ts";
+import { ServicoVistoriaVisaoComputacional } from "./vistoria-visao-computacional.ts";
+import { ServicoZoneamentoTangaraSerra } from "./zoneamento-tangara-serra.ts";
 
 export * from "./banco-central-indices.ts";
 export * from "./certidoes-regularidade-fiscal.ts";
 export * from "./documentos.ts";
 export * from "./email.ts";
+export * from "./esteira-credito-habitacional.ts";
 export * from "./eventos-email.ts";
 export * from "./fiscal-construcao-civil-mt.ts";
 export * from "./focus.ts";
 export * from "./matriz-tributaria-mt.ts";
 export * from "./operacao.ts";
 export * from "./pdf.ts";
+export * from "./precificacao-avm.ts";
 export * from "./receita-cnpj-cadastral.ts";
 export * from "./receita-federal-rtc.ts";
 export * from "./saida.ts";
 export * from "./split-payment-aberto.ts";
 export * from "./tabela-fipe-permuta.ts";
+export * from "./vistoria-visao-computacional.ts";
+export * from "./zoneamento-tangara-serra.ts";
 
 type ResolverEmpresa = (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
 export function criarModuloFiscal(config: {
@@ -603,6 +611,70 @@ export function criarModuloFiscal(config: {
           }),
         )
         .mutation(({ input }) => ServicoTabelaFipePermuta.emitirLaudoPermuta(input)),
+    }),
+    esteiraCredito: router({
+      simular: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            valorImovel: z.number().positive(),
+            valorEntrada: z.number().nonnegative(),
+            saldoFgts: z.number().nonnegative().optional(),
+            rendaFamiliarBruta: z.number().positive(),
+            prazoMeses: z.number().min(12).max(420),
+            sistemaAmortizacao: z.enum(["SAC", "PRICE"]),
+            taxaJurosAnualNominal: z.number().positive().optional(),
+            dataNascimentoProponenteMaisVelho: z.string().optional(),
+            possuiMaisDeUmComprador: z.boolean().optional(),
+          }),
+        )
+        .mutation(({ input }) => ServicoEsteiraCreditoHabitacional.simularCredito(input)),
+    }),
+    zoneamentoUrbano: router({
+      listarBairros: procedimentoComPermissao("fiscal.ler").query(() => ServicoZoneamentoTangaraSerra.listarBairros()),
+      avaliarViabilidade: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            nomeBairroOuLoteamento: z.string().min(1),
+            areaTerrenoMetros2: z.number().positive(),
+            testadaFrontalMetros: z.number().positive().optional(),
+            usoPretendido: z.enum([
+              "RESIDENCIAL_UNIFAMILIAR",
+              "RESIDENCIAL_MULTIFAMILIAR",
+              "COMERCIAL_SERVICOS",
+              "MISTO",
+            ]),
+          }),
+        )
+        .mutation(({ input }) => ServicoZoneamentoTangaraSerra.avaliarViabilidadeTerreno(input)),
+    }),
+    precificacaoAvm: router({
+      avaliar: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            bairro: z.string().min(1),
+            tipoImovel: z.enum(["CASA_TERREA", "SOBRADO", "APARTAMENTO", "TERRENO_LOTE", "COMERCIAL"]),
+            areaUtilMetros2: z.number().positive(),
+            quartos: z.number().nonnegative(),
+            suites: z.number().nonnegative(),
+            vagasGaragem: z.number().nonnegative(),
+            padraoAcabamento: z.enum(["POPULAR_SIMPLES", "MEDIO", "ALTO_PADRAO", "LUXO"]),
+            estadoConservacao: z.enum(["NOVO_PRIMEIRA_LOCACAO", "OTIMO", "BOM_HABITAVEL", "REFORMA_NECESSARIA"]),
+            anoConstrucao: z.number().optional(),
+          }),
+        )
+        .mutation(({ input }) => ServicoPrecificacaoAvm.avaliarImovel(input)),
+    }),
+    vistoriaIa: router({
+      emitirLaudo: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            tipoVistoria: z.enum(["ENTRADA_CHECKIN", "SAIDA_CHECKOUT", "PERIODICA"]),
+            codigoImovel: z.string().min(1),
+            enderecoImovel: z.string().min(1),
+            locatarioOuProprietario: z.string().min(1),
+          }),
+        )
+        .mutation(({ input }) => ServicoVistoriaVisaoComputacional.emitirLaudoVistoriaCompleto(input)),
     }),
   });
   return {

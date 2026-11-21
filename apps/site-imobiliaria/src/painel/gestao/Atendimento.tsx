@@ -145,6 +145,10 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     | "certidoes_cnd"
     | "indicadores_bacen"
     | "tabela_fipe"
+    | "esteira_credito"
+    | "zoneamento_tga"
+    | "precificacao_avm"
+    | "vistoria_ia"
   >("corretagem");
   const [valorSimulacaoRfb, setValorSimulacaoRfb] = useState<number>(450000);
   const [percComissaoSimulacao, setPercComissaoSimulacao] = useState<number>(6);
@@ -173,6 +177,38 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const [calculandoRfb, setCalculandoRfb] = useState<boolean>(false);
   const [processandoAcaoLote, setProcessandoAcaoLote] = useState<boolean>(false);
   const [notificacaoLote, setNotificacaoLote] = useState<string>("");
+
+  // Estados dos novos módulos de vanguarda
+  const [resultadoEsteiraCredito, setResultadoEsteiraCredito] = useState<any>(null);
+  const [rendaFamiliarCredito, setRendaFamiliarCredito] = useState<number>(12000);
+  const [_entradaCredito, _setEntradaCredito] = useState<number>(90000);
+  const [fgtsCredito, _setFgtsCredito] = useState<number>(25000);
+  const [prazoCredito, _setPrazoCredito] = useState<number>(360);
+  const [sistemaAmortizacaoCredito, setSistemaAmortizacaoCredito] = useState<"SAC" | "PRICE">("SAC");
+
+  const [resultadoZoneamentoTga, setResultadoZoneamentoTga] = useState<any>(null);
+  const [bairroZoneamento, setBairroZoneamento] = useState<string>("Residencial Manancial");
+  const [areaTerrenoZoneamento, setAreaTerrenoZoneamento] = useState<number>(360);
+  const [usoZoneamento, _setUsoZoneamento] = useState<
+    "RESIDENCIAL_UNIFAMILIAR" | "RESIDENCIAL_MULTIFAMILIAR" | "COMERCIAL_SERVICOS" | "MISTO"
+  >("RESIDENCIAL_UNIFAMILIAR");
+
+  const [resultadoAvm, setResultadoAvm] = useState<any>(null);
+  const [bairroAvm, setBairroAvm] = useState<string>("Residencial Manancial");
+  const [tipoImovelAvm, _setTipoImovelAvm] = useState<
+    "CASA_TERREA" | "SOBRADO" | "APARTAMENTO" | "TERRENO_LOTE" | "COMERCIAL"
+  >("CASA_TERREA");
+  const [areaUtilAvm, setAreaUtilAvm] = useState<number>(125);
+  const [quartosAvm, _setQuartosAvm] = useState<number>(3);
+  const [padraoAcabamentoAvm, setPadraoAcabamentoAvm] = useState<"POPULAR_SIMPLES" | "MEDIO" | "ALTO_PADRAO" | "LUXO">(
+    "ALTO_PADRAO",
+  );
+
+  const [resultadoVistoriaIa, setResultadoVistoriaIa] = useState<any>(null);
+  const [tipoVistoriaIa, setTipoVistoriaIa] = useState<"ENTRADA_CHECKIN" | "SAIDA_CHECKOUT" | "PERIODICA">(
+    "ENTRADA_CHECKIN",
+  );
+  const [codigoImovelVistoria, setCodigoImovelVistoria] = useState<string>("AP-102 Manancial");
 
   // Estados da Régua Multi-Etapas de Cadência Autônoma do Casito (D+0 a D+15)
   const [etapaCadenciaAtiva, setEtapaCadenciaAtiva] = useState<number>(1);
@@ -855,6 +891,45 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           tituloImovel: clienteFocoCadencia?.imovel || "Casa 3 Quartos - Residencial Manancial",
         });
         setResultadoLaudoFipe(laudo);
+      } else if (abaCalculadoraRfb === "esteira_credito") {
+        const vImovel = Number(valorSimulacaoRfb) >= 100000 ? Number(valorSimulacaoRfb) : 450000;
+        const vEntrada = Math.round(vImovel * 0.2);
+        const credito = await api.fiscal.esteiraCredito.simular.mutate({
+          valorImovel: vImovel,
+          valorEntrada: vEntrada,
+          saldoFgts: Number(fgtsCredito) || 25000,
+          rendaFamiliarBruta: Number(rendaFamiliarCredito) || 12000,
+          prazoMeses: Number(prazoCredito) || 360,
+          sistemaAmortizacao: sistemaAmortizacaoCredito,
+        });
+        setResultadoEsteiraCredito(credito);
+      } else if (abaCalculadoraRfb === "zoneamento_tga") {
+        const zoneamento = await api.fiscal.zoneamentoUrbano.avaliarViabilidade.mutate({
+          nomeBairroOuLoteamento: bairroZoneamento || "Residencial Manancial",
+          areaTerrenoMetros2: Number(areaTerrenoZoneamento) || 360,
+          usoPretendido: usoZoneamento,
+        });
+        setResultadoZoneamentoTga(zoneamento);
+      } else if (abaCalculadoraRfb === "precificacao_avm") {
+        const avm = await api.fiscal.precificacaoAvm.avaliar.mutate({
+          bairro: bairroAvm || "Residencial Manancial",
+          tipoImovel: tipoImovelAvm,
+          areaUtilMetros2: Number(areaUtilAvm) || 125,
+          quartos: Number(quartosAvm) || 3,
+          suites: 1,
+          vagasGaragem: 2,
+          padraoAcabamento: padraoAcabamentoAvm,
+          estadoConservacao: "NOVO_PRIMEIRA_LOCACAO",
+        });
+        setResultadoAvm(avm);
+      } else if (abaCalculadoraRfb === "vistoria_ia") {
+        const vistoria = await api.fiscal.vistoriaIa.emitirLaudo.mutate({
+          tipoVistoria: tipoVistoriaIa,
+          codigoImovel: codigoImovelVistoria || "AP-102 Manancial",
+          enderecoImovel: "Rua das Rosas, 45 - Residencial Manancial, Tangará da Serra/MT",
+          locatarioOuProprietario: clienteFocoCadencia?.nome || "Cliente Casa Nova",
+        });
+        setResultadoVistoriaIa(vistoria);
       } else {
         const res = await api.fiscal.calculadoraRtc.calcularOperacaoImobiliaria.mutate({
           tipoOperacao:
@@ -4184,6 +4259,10 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                 { id: "certidoes_cnd" as const, nome: "Dossiê CNDs (5 Órgãos)" },
                 { id: "indicadores_bacen" as const, nome: "Índices BACEN (SGS)" },
                 { id: "tabela_fipe" as const, nome: "Tabela FIPE (Permuta)" },
+                { id: "esteira_credito" as const, nome: "Esteira Caixa (SFH)" },
+                { id: "zoneamento_tga" as const, nome: "Zoneamento LC 317" },
+                { id: "precificacao_avm" as const, nome: "Valuation AVM" },
+                { id: "vistoria_ia" as const, nome: "Vistoria IA (Visão)" },
               ].map((aba) => {
                 const ativa = abaCalculadoraRfb === aba.id;
                 return (
@@ -4197,6 +4276,10 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       setResultadoDossieCnd(null);
                       setResultadoQuadroBacen(null);
                       setResultadoLaudoFipe(null);
+                      setResultadoEsteiraCredito(null);
+                      setResultadoZoneamentoTga(null);
+                      setResultadoAvm(null);
+                      setResultadoVistoriaIa(null);
                     }}
                     style={{
                       padding: "8px 4px",
@@ -4238,7 +4321,15 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                 ? "CPF do Titular ou CNPJ da Empresa:"
                                 : abaCalculadoraRfb === "indicadores_bacen"
                                   ? "Valor Base da Parcela / Aluguel (R$):"
-                                  : "Saldo Devedor / Valor do Imóvel (R$):"}
+                                  : abaCalculadoraRfb === "zoneamento_tga"
+                                    ? "Área Total do Terreno / Lote (m²):"
+                                    : abaCalculadoraRfb === "precificacao_avm"
+                                      ? "Área Privativa Construída (m²):"
+                                      : abaCalculadoraRfb === "vistoria_ia"
+                                        ? "Código do Imóvel / Unidade:"
+                                        : abaCalculadoraRfb === "esteira_credito"
+                                          ? "Valor de Avaliação do Imóvel (R$):"
+                                          : "Saldo Devedor / Valor do Imóvel (R$):"}
                 </label>
                 {abaCalculadoraRfb === "certidoes_cnd" ? (
                   <input
@@ -4260,6 +4351,49 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     type="number"
                     value={valorAluguelReajuste}
                     onChange={(e) => setValorAluguelReajuste(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                    }}
+                  />
+                ) : abaCalculadoraRfb === "zoneamento_tga" ? (
+                  <input
+                    type="number"
+                    value={areaTerrenoZoneamento}
+                    onChange={(e) => setAreaTerrenoZoneamento(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                    }}
+                  />
+                ) : abaCalculadoraRfb === "precificacao_avm" ? (
+                  <input
+                    type="number"
+                    value={areaUtilAvm}
+                    onChange={(e) => setAreaUtilAvm(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                    }}
+                  />
+                ) : abaCalculadoraRfb === "vistoria_ia" ? (
+                  <input
+                    type="text"
+                    value={codigoImovelVistoria}
+                    onChange={(e) => setCodigoImovelVistoria(e.target.value)}
+                    placeholder="Ex: CS-MANANCIAL-3Q"
                     style={{
                       width: "100%",
                       padding: "8px 10px",
@@ -4448,6 +4582,170 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   </select>
                 </div>
               )}
+
+              {abaCalculadoraRfb === "esteira_credito" && (
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Renda Familiar Bruta & Sistema:
+                  </label>
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    <input
+                      type="number"
+                      value={rendaFamiliarCredito}
+                      onChange={(e) => setRendaFamiliarCredito(Number(e.target.value))}
+                      placeholder="Renda Mensal R$"
+                      style={{
+                        flex: 1,
+                        padding: "8px 10px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                      }}
+                    />
+                    <select
+                      value={sistemaAmortizacaoCredito}
+                      onChange={(e) => setSistemaAmortizacaoCredito(e.target.value as any)}
+                      style={{
+                        padding: "8px 8px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <option value="SAC">SAC (Decrescente)</option>
+                      <option value="PRICE">Price (Fixa)</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {abaCalculadoraRfb === "zoneamento_tga" && (
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Bairro / Loteamento em Tangará da Serra:
+                  </label>
+                  <select
+                    value={bairroZoneamento}
+                    onChange={(e) => setBairroZoneamento(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <option value="Residencial Manancial">Residencial Manancial (Zona ZR_2)</option>
+                    <option value="Parque do Bosque">Parque do Bosque (Zona ZR_1 - Luxo)</option>
+                    <option value="Jardim Europa">Jardim Europa (Zona ZR_1 - Alto Padrão)</option>
+                    <option value="Loteamento Mônaco">Loteamento Mônaco (Zona ZR_2 - Expansão)</option>
+                    <option value="Centro (Avenida Brasil)">Centro / Av. Brasil (Zona ZCS - Comercial)</option>
+                    <option value="Distrito Industrial">Distrito Industrial (Zona ZI - Agro)</option>
+                  </select>
+                </div>
+              )}
+
+              {abaCalculadoraRfb === "precificacao_avm" && (
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Bairro & Padrão Construtivo:
+                  </label>
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    <select
+                      value={bairroAvm}
+                      onChange={(e) => setBairroAvm(e.target.value)}
+                      style={{
+                        flex: 1,
+                        padding: "8px 8px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <option value="Residencial Manancial">Manancial</option>
+                      <option value="Parque do Bosque">Pq. Bosque</option>
+                      <option value="Jardim Europa">Jd. Europa</option>
+                      <option value="Loteamento Mônaco">Mônaco</option>
+                      <option value="Centro">Centro</option>
+                    </select>
+                    <select
+                      value={padraoAcabamentoAvm}
+                      onChange={(e) => setPadraoAcabamentoAvm(e.target.value as any)}
+                      style={{
+                        padding: "8px 8px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <option value="ALTO_PADRAO">Alto Padrão</option>
+                      <option value="MEDIO">Médio</option>
+                      <option value="LUXO">Luxo</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {abaCalculadoraRfb === "vistoria_ia" && (
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Modalidade de Vistoria:
+                  </label>
+                  <select
+                    value={tipoVistoriaIa}
+                    onChange={(e) => setTipoVistoriaIa(e.target.value as any)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <option value="ENTRADA_CHECKIN">Vistoria de Entrada (Check-in)</option>
+                    <option value="SAIDA_CHECKOUT">Vistoria de Saída (Check-out)</option>
+                    <option value="PERIODICA">Vistoria Preventiva Periódica</option>
+                  </select>
+                </div>
+              )}
             </div>
 
             <button
@@ -4481,7 +4779,15 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                         ? "Consultar Séries do Banco Central (SGS/BCB)"
                         : abaCalculadoraRfb === "tabela_fipe"
                           ? "Emitir Laudo FIPE de Permuta Imobiliária"
-                          : "Calcular Tributação Oficial (RTC)"}
+                          : abaCalculadoraRfb === "esteira_credito"
+                            ? "Simular Aprovação de Crédito Caixa (SFH/SAC)"
+                            : abaCalculadoraRfb === "zoneamento_tga"
+                              ? "Emitir Viabilidade Urbanística (Plano Diretor LC 317)"
+                              : abaCalculadoraRfb === "precificacao_avm"
+                                ? "Gerar Valuation Algorítmico AVM"
+                                : abaCalculadoraRfb === "vistoria_ia"
+                                  ? "Emitir Laudo Pericial de Vistoria com IA"
+                                  : "Calcular Tributação Oficial (RTC)"}
               </span>
             </button>
 
@@ -4530,7 +4836,15 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                 ? "Séries SGS/BACEN em Tempo Real"
                                 : abaCalculadoraRfb === "tabela_fipe"
                                   ? "Laudo FIPE Oficial de Permuta"
-                                  : `Carga Efetiva: ${resultadoSimulacaoRfb?.cargaEfetivaPercentual ?? resultadoSimulacaoRfb?.aliquotaRetPercentual}%`}
+                                  : abaCalculadoraRfb === "esteira_credito"
+                                    ? "Simulador SFH/SFI Caixa Econômica"
+                                    : abaCalculadoraRfb === "zoneamento_tga"
+                                      ? "Plano Diretor Tangará (LC 317/2024)"
+                                      : abaCalculadoraRfb === "precificacao_avm"
+                                        ? "Valuation Algorítmico Preditivo"
+                                        : abaCalculadoraRfb === "vistoria_ia"
+                                          ? "Laudo Pericial Visão Computacional"
+                                          : `Carga Efetiva: ${resultadoSimulacaoRfb?.cargaEfetivaPercentual ?? resultadoSimulacaoRfb?.aliquotaRetPercentual}%`}
                   </span>
                 </div>
 
@@ -5576,6 +5890,471 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       >
                         Aplicar na Proposta do Cliente →
                       </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 11: ESTEIRA DE CRÉDITO CAIXA & MULTIBANCOS (SFH / SAC / PRICE) */}
+                {abaCalculadoraRfb === "esteira_credito" && resultadoEsteiraCredito && (
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div
+                      style={{
+                        background: resultadoEsteiraCredito.elegivel ? "#f0fdf4" : "#fef2f2",
+                        border: resultadoEsteiraCredito.elegivel ? "1px solid #86efac" : "1px solid #fecaca",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <strong
+                          style={{
+                            color: resultadoEsteiraCredito.elegivel ? "#166534" : "#991b1b",
+                            fontSize: "12px",
+                            display: "block",
+                          }}
+                        >
+                          Parecer de Elegibilidade: {resultadoEsteiraCredito.enquadramentoOperacao} (Caixa Econômica)
+                        </strong>
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            color: resultadoEsteiraCredito.elegivel ? "#15803d" : "#b91c1c",
+                            display: "block",
+                          }}
+                        >
+                          {resultadoEsteiraCredito.recomendacaoComercial}
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          background: resultadoEsteiraCredito.elegivel ? "#dcfce7" : "#fee2e2",
+                          color: resultadoEsteiraCredito.elegivel ? "#14532d" : "#991b1b",
+                          padding: "3px 8px",
+                          borderRadius: "4px",
+                          fontSize: "10px",
+                          fontWeight: 800,
+                        }}
+                      >
+                        {resultadoEsteiraCredito.elegivel ? "CRÉDITO_PRÉ_APROVADO" : "AJUSTE_NECESSÁRIO"}
+                      </span>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>
+                          Valor Financiado ({resultadoEsteiraCredito.percentualFinanciamento}%):
+                        </span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#0f172a" }}>
+                          R${" "}
+                          {(resultadoEsteiraCredito.valorFinanciado ?? 0).toLocaleString("pt-BR", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>
+                          1ª Prestação ({sistemaAmortizacaoCredito}):
+                        </span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#2563eb" }}>
+                          R${" "}
+                          {(resultadoEsteiraCredito.primeiraPrestacao ?? 0).toLocaleString("pt-BR", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Última Prestação:</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#059669" }}>
+                          R${" "}
+                          {(resultadoEsteiraCredito.ultimaPrestacao ?? 0).toLocaleString("pt-BR", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>
+                          Comprometimento Renda (Máx 30% BACEN):
+                        </span>
+                        <strong
+                          style={{
+                            display: "block",
+                            fontSize: "13px",
+                            color:
+                              resultadoEsteiraCredito.comprometimentoRendaPrimeiraParcela > 30 ? "#dc2626" : "#16a34a",
+                          }}
+                        >
+                          {resultadoEsteiraCredito.comprometimentoRendaPrimeiraParcela}% da Renda Familiar
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Renda Mínima Exigida para o Valor:</span>
+                        <strong style={{ display: "block", fontSize: "13px", color: "#0f172a" }}>
+                          R${" "}
+                          {(resultadoEsteiraCredito.rendaMinimaExigida ?? 0).toLocaleString("pt-BR", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 12: PLANO DIRETOR E ZONEAMENTO DE TANGARÁ DA SERRA (LC 317/2024) */}
+                {abaCalculadoraRfb === "zoneamento_tga" && resultadoZoneamentoTga && (
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #86efac",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <strong style={{ color: "#166534", fontSize: "12px", display: "block" }}>
+                          {resultadoZoneamentoTga.bairroConsultado} ·{" "}
+                          {resultadoZoneamentoTga.zonaIdentificada?.nomeZona}
+                        </strong>
+                        <span style={{ fontSize: "11px", color: "#15803d", display: "block" }}>
+                          {resultadoZoneamentoTga.legislacaoReferencia} ·{" "}
+                          {resultadoZoneamentoTga.parecerUsoPretendido?.justificativaTecnica}
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          background: "#dcfce7",
+                          color: "#14532d",
+                          padding: "3px 8px",
+                          borderRadius: "4px",
+                          fontSize: "10px",
+                          fontWeight: 800,
+                        }}
+                      >
+                        {resultadoZoneamentoTga.parecerUsoPretendido?.statusViabilidade}
+                      </span>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Taxa de Ocupação Máx (Projeção):</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#0f172a" }}>
+                          {resultadoZoneamentoTga.zonaIdentificada?.taxaOcupacaoMaximaPercentual}% (
+                          {resultadoZoneamentoTga.potencialConstrutivo?.areaMaximaConstrucaoTerreo} m²)
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Área Construível Básica (CAB):</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#2563eb" }}>
+                          {resultadoZoneamentoTga.potencialConstrutivo?.areaConstruidaComputavelBasica} m²
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Gabarito Máximo Permitido:</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#059669" }}>
+                          Até {resultadoZoneamentoTga.potencialConstrutivo?.gabaritoPavimentosPermitido} Pavimentos
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Recuo Frontal Obrigatório:</span>
+                        <strong style={{ display: "block", fontSize: "13px", color: "#0f172a" }}>
+                          {resultadoZoneamentoTga.potencialConstrutivo?.recuoFrontalObrigatorio} metros
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Recuo Lateral Obrigatório:</span>
+                        <strong style={{ display: "block", fontSize: "13px", color: "#0f172a" }}>
+                          {resultadoZoneamentoTga.potencialConstrutivo?.recuoLateralObrigatorio} metros
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Recuo de Fundos Obrigatório:</span>
+                        <strong style={{ display: "block", fontSize: "13px", color: "#0f172a" }}>
+                          {resultadoZoneamentoTga.potencialConstrutivo?.recuoFundosObrigatorio} metros
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 13: PRECIFICAÇÃO ALGORÍTMICA PREDITIVA AVM */}
+                {abaCalculadoraRfb === "precificacao_avm" && resultadoAvm && (
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div
+                      style={{
+                        background: "#eff6ff",
+                        border: "1px solid #93c5fd",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <strong style={{ color: "#1e40af", fontSize: "12px", display: "block" }}>
+                          Laudo AVM: {resultadoAvm.bairro} ({resultadoAvm.areaUtilMetros2} m² privativos)
+                        </strong>
+                        <span style={{ fontSize: "11px", color: "#2563eb", display: "block" }}>
+                          {resultadoAvm.conclusaoLaudoPericial}
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          background: "#dbeafe",
+                          color: "#1e40af",
+                          padding: "3px 8px",
+                          borderRadius: "4px",
+                          fontSize: "10px",
+                          fontWeight: 800,
+                        }}
+                      >
+                        AVM_CALIBRADO_TGA
+                      </span>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
+                      <div
+                        style={{
+                          background: "#f0fdf4",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #86efac",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#15803d" }}>Piso (Liquidez em 35 dias):</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#166534" }}>
+                          R$ {(resultadoAvm.faixaConfianca?.valorPisoLiquidezRapida ?? 0).toLocaleString("pt-BR")}
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #2563eb",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#2563eb" }}>Preço Médio Recomendado:</span>
+                        <strong style={{ display: "block", fontSize: "15px", color: "#1d4ed8" }}>
+                          R$ {(resultadoAvm.valorEstimadoJusto ?? 0).toLocaleString("pt-BR")}
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#fff7ed",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #fdba74",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#c2410c" }}>Teto Máximo (Até 150 dias):</span>
+                        <strong style={{ display: "block", fontSize: "14px", color: "#9a3412" }}>
+                          R$ {(resultadoAvm.faixaConfianca?.valorTetoMaximoNegociacao ?? 0).toLocaleString("pt-BR")}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Aluguel Mensal Estimado:</span>
+                        <strong style={{ display: "block", fontSize: "13px", color: "#0f172a" }}>
+                          R$ {(resultadoAvm.projecaoLocacaoMensal?.aluguelSugeridoMensal ?? 0).toLocaleString("pt-BR")}{" "}
+                          / mês
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Cap Rate Anual Estimado:</span>
+                        <strong style={{ display: "block", fontSize: "13px", color: "#059669" }}>
+                          {resultadoAvm.projecaoLocacaoMensal?.capRateAnualPercentual}% ao ano
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 14: VISTORIA IMOBILIÁRIA COM IA E VISÃO COMPUTACIONAL */}
+                {abaCalculadoraRfb === "vistoria_ia" && resultadoVistoriaIa && (
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #86efac",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <strong style={{ color: "#166534", fontSize: "12px", display: "block" }}>
+                          Laudo Pericial: {resultadoVistoriaIa.idLaudo} · {resultadoVistoriaIa.codigoImovel}
+                        </strong>
+                        <span style={{ fontSize: "11px", color: "#15803d", display: "block" }}>
+                          Perito Responsável: {resultadoVistoriaIa.vistoriadorResponsavel} · Score Geral:{" "}
+                          {resultadoVistoriaIa.scoreGeralImovel}/100
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          background: "#dcfce7",
+                          color: "#14532d",
+                          padding: "3px 8px",
+                          borderRadius: "4px",
+                          fontSize: "10px",
+                          fontWeight: 800,
+                        }}
+                      >
+                        INTEGRIDADE_CONFIRMADA
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        padding: "8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                      }}
+                    >
+                      <span style={{ fontSize: "10px", color: "#64748b" }}>
+                        Hash Criptográfico de Autenticidade Inviolável (SHA-256):
+                      </span>
+                      <strong
+                        style={{
+                          display: "block",
+                          fontSize: "11px",
+                          fontFamily: "monospace",
+                          color: "#1e40af",
+                          wordBreak: "break-all",
+                        }}
+                      >
+                        {resultadoVistoriaIa.hashAutenticidadeSha256}
+                      </strong>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }}>
+                      {(resultadoVistoriaIa.comodosInspecionados ?? []).slice(0, 6).map((cmd: any, idx: number) => (
+                        <div
+                          key={cmd.idComodo || idx}
+                          style={{
+                            background: "#f8fafc",
+                            padding: "6px",
+                            borderRadius: "6px",
+                            border: "1px solid #e2e8f0",
+                          }}
+                        >
+                          <span style={{ fontSize: "10px", fontWeight: 700, color: "#0f172a", display: "block" }}>
+                            {cmd.nomeExibicao}
+                          </span>
+                          <span style={{ fontSize: "10px", color: "#059669", fontWeight: 700 }}>
+                            Score IA: {cmd.scoreGeralComodo}/100
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}

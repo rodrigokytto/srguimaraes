@@ -272,6 +272,87 @@ test("Modo Clientes 360, Cadência Casito, Proposta, Visita e Calculadora Oficia
       await page.screenshot({
         path: "evidencias/15-modal-calculadora-tabela-fipe-permuta.png",
       });
+    }
+
+    // Clicar na aba Esteira Caixa (SFH)
+    const btnCredito = page.locator("button", { hasText: "Esteira Caixa (SFH)" });
+    if (await btnCredito.isVisible()) {
+      await btnCredito.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page.locator("button", { hasText: "Simular Aprovação de Crédito Caixa (SFH/SAC)" }).first();
+      if (await btnCalcular.isVisible()) {
+        await btnCalcular.click();
+        await page.waitForTimeout(1200);
+      }
+
+      // Evidência 17: Aba Esteira de Crédito Caixa
+      await page.screenshot({
+        path: "evidencias/17-modal-calculadora-esteira-credito-caixa.png",
+      });
+    }
+
+    // Clicar na aba Zoneamento LC 317
+    const btnZoneamento = page.locator("button", { hasText: "Zoneamento LC 317" });
+    if (await btnZoneamento.isVisible()) {
+      await btnZoneamento.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page
+        .locator("button", { hasText: "Emitir Viabilidade Urbanística (Plano Diretor LC 317)" })
+        .first();
+      if (await btnCalcular.isVisible()) {
+        await btnCalcular.click();
+        await page.waitForTimeout(1200);
+      }
+
+      // Evidência 18: Aba Zoneamento Urbano Tangará da Serra
+      await page.screenshot({
+        path: "evidencias/18-modal-calculadora-zoneamento-plano-diretor.png",
+      });
+    }
+
+    // Clicar na aba Valuation AVM
+    const btnAvm = page.locator("button", { hasText: "Valuation AVM" });
+    if (await btnAvm.isVisible()) {
+      await btnAvm.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page.locator("button", { hasText: "Gerar Valuation Algorítmico AVM" }).first();
+      if (await btnCalcular.isVisible()) {
+        await btnCalcular.click();
+        await page.waitForTimeout(1200);
+      }
+
+      // Evidência 19: Aba Valuation Preditivo AVM
+      await page.screenshot({
+        path: "evidencias/19-modal-calculadora-precificacao-avm.png",
+      });
+    }
+
+    // Clicar na aba Vistoria IA (Visão)
+    const btnVistoria = page.locator("button", { hasText: "Vistoria IA (Visão)" });
+    if (await btnVistoria.isVisible()) {
+      await btnVistoria.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page.locator("button", { hasText: "Emitir Laudo Pericial de Vistoria com IA" }).first();
+      if (await btnCalcular.isVisible()) {
+        await btnCalcular.click();
+        await page.waitForTimeout(1200);
+      }
+
+      // Evidência 20: Aba Vistoria Imobiliária com IA
+      await page.screenshot({
+        path: "evidencias/20-modal-calculadora-vistoria-visao-computacional.png",
+      });
+    }
+
+    // Voltar para FIPE e aplicar na proposta para capturar evidência 16
+    if (await btnFipe.isVisible()) {
+      await btnFipe.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page.locator("button", { hasText: "Emitir Laudo FIPE de Permuta Imobiliária" }).first();
+      if (await btnCalcular.isVisible()) {
+        await btnCalcular.click();
+        await page.waitForTimeout(1000);
+      }
 
       // Clicar em "Aplicar na Proposta do Cliente →"
       const btnAplicarProp = page.locator("button", { hasText: "Aplicar na Proposta do Cliente →" }).first();
