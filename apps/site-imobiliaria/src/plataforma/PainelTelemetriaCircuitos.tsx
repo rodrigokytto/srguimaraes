@@ -1086,6 +1086,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       const res = await fetch("/api/gestao-portal/eda/simular-cenario-indisponibilidade", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({}),
       });
       if (res.ok) {
         const data = await res.json();
@@ -1138,6 +1139,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       const res = await fetch(`/api/gestao-portal/eda/eventos/reprocessar/${eventoId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({}),
       });
       if (res.ok) {
         const data = await res.json();
@@ -1172,6 +1174,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       const res = await fetch("/api/gestao-portal/eda/circuit-breaker/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({}),
       });
       if (res.ok) {
         const d = await res.json();
