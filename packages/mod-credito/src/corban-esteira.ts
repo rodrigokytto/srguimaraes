@@ -167,6 +167,9 @@ export interface ItemDocumentoCliente {
   hashSha256?: string;
   parecerAnalista?: string;
   motivoExigencia?: string;
+  dadosOcrExtraidos?: Record<string, string | number | boolean>;
+  scoreOcrConfianca?: number;
+  alertaOcr?: string;
 }
 
 /**
@@ -440,6 +443,33 @@ export function criarDocumentosIniciaisCorban(): ItemDocumentoCliente[] {
       titulo: "Protocolo de Prenotação e Certidão de Registro RGI (ONR)",
       descricao:
         "Certidão do 1º Ofício RI comprovando a averbação da compra e venda e constituição da alienação fiduciária.",
+      obrigatorio: true,
+      status: "pendente",
+    },
+    {
+      id: "cnib_indisponibilidade_bens",
+      categoria: "vendedor",
+      titulo: "Certidão Negativa de Indisponibilidade de Bens (CNIB / CNJ)",
+      descricao:
+        "Pesquisa oficial unificada comprovando inexistência de ordens judiciais de bloqueio de bens (Prov. 39/2014 CNJ).",
+      obrigatorio: true,
+      status: "pendente",
+    },
+    {
+      id: "cnd_estadual_sefaz_mt",
+      categoria: "vendedor",
+      titulo: "Certidão Negativa de Débitos Estaduais (SEFAZ-MT / PGE-MT)",
+      descricao:
+        "Comprovação de regularidade tributária de ICMS e inexistência de débitos inscritos em dívida ativa estadual.",
+      obrigatorio: true,
+      status: "pendente",
+    },
+    {
+      id: "termo_autorizacao_scr_bacen",
+      categoria: "bancario",
+      titulo: "Termo Consentido de Consulta ao SCR Registrato (BACEN)",
+      descricao:
+        "Autorização expressa assinada pelo proponente e co-proponente para consulta de endividamento ao Banco Central.",
       obrigatorio: true,
       status: "pendente",
     },

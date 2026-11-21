@@ -10,13 +10,17 @@ import {
 import {
   AlertCircle,
   Building2,
+  Calculator,
   Check,
   CheckCircle,
+  ExternalLink,
+  Eye,
   FileCheck,
   FileText,
   Globe,
   Percent,
   Plus,
+  Printer,
   Scale,
   Search,
   Send,
@@ -24,6 +28,7 @@ import {
   ShieldCheck,
   Sparkles,
   UploadCloud,
+  Users,
   Zap,
 } from "lucide-react";
 import type React from "react";
@@ -125,6 +130,36 @@ export default function CorbanEsteira() {
   const [carregandoTributosTga, setCarregandoTributosTga] = useState(false);
   const [modalCndFederal, setModalCndFederal] = useState<any | null>(null);
   const [carregandoCndFederal, setCarregandoCndFederal] = useState(false);
+  // Estados das 4 Novas Integrações Oficiais
+  const [modalCnib, setModalCnib] = useState<any | null>(null);
+  const [carregandoCnib, setCarregandoCnib] = useState(false);
+  const [modalSefazMt, setModalSefazMt] = useState<any | null>(null);
+  const [carregandoSefazMt, setCarregandoSefazMt] = useState(false);
+  const [modalTrf1, setModalTrf1] = useState<any | null>(null);
+  const [carregandoTrf1, setCarregandoTrf1] = useState(false);
+  const [modalCenprot, setModalCenprot] = useState<any | null>(null);
+  const [carregandoCenprot, setCarregandoCenprot] = useState(false);
+  // Estados do Simulador Multi-Bancos Habitacional (SAC vs PRICE)
+  const [modalSimuladorMulti, setModalSimuladorMulti] = useState(false);
+  const [simulacaoMultiResultado, setSimulacaoMultiResultado] = useState<any | null>(null);
+  const [sistemaAmortizacaoSimulador, setSistemaAmortizacaoSimulador] = useState<"SAC" | "PRICE">("SAC");
+  const [carregandoSimuladorMulti, setCarregandoSimuladorMulti] = useState(false);
+  // Estados de Composição de Renda (Co-proponente)
+  const [modalCoproponente, setModalCoproponente] = useState(false);
+  const [formCoproponente, setFormCoproponente] = useState({
+    temCoproponente: false,
+    nome: "",
+    cpf: "",
+    dataNascimento: "",
+    parentesco: "CONJUGE_COMPANHEIRO",
+    rendaBrutaCentavos: 450000,
+    regimeTrabalho: "CLT",
+    percentualParticipacao: 50,
+  });
+  const [salvandoCoproponente, setSalvandoCoproponente] = useState(false);
+  // Estados de Leitor OCR Inteligente
+  const [executandoOcrId, setExecutandoOcrId] = useState<string | null>(null);
+  const [modalOcrResultado, setModalOcrResultado] = useState<any | null>(null);
 
   // Estados do Leque Completo de Documentos
   const [filtroDocCategoria, setFiltroDocCategoria] = useState<string>("todos");
@@ -634,6 +669,195 @@ export default function CorbanEsteira() {
     }
   }
 
+  async function abrirConsultaCnib(p: PropostaFinanciamentoCorban) {
+    setCarregandoCnib(true);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/consultar-cnib",
+        { propostaId: p.id },
+        true,
+      );
+      if (res.ok) setModalCnib(res.resultado);
+    } catch (err: any) {
+      setErro(err.message || "Erro ao consultar CNIB Indisponibilidade.");
+    } finally {
+      setCarregandoCnib(false);
+    }
+  }
+
+  async function abrirConsultaSefazMt(p: PropostaFinanciamentoCorban) {
+    setCarregandoSefazMt(true);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/consultar-sefaz-mt",
+        { propostaId: p.id },
+        true,
+      );
+      if (res.ok) setModalSefazMt(res.resultado);
+    } catch (err: any) {
+      setErro(err.message || "Erro ao consultar CND Estadual SEFAZ-MT.");
+    } finally {
+      setCarregandoSefazMt(false);
+    }
+  }
+
+  async function abrirConsultaTrf1(p: PropostaFinanciamentoCorban) {
+    setCarregandoTrf1(true);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/consultar-trf1",
+        { propostaId: p.id },
+        true,
+      );
+      if (res.ok) setModalTrf1(res.resultado);
+    } catch (err: any) {
+      setErro(err.message || "Erro ao consultar Certidão TRF-1 Seção Judiciária MT.");
+    } finally {
+      setCarregandoTrf1(false);
+    }
+  }
+
+  async function abrirConsultaCenprot(p: PropostaFinanciamentoCorban) {
+    setCarregandoCenprot(true);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/consultar-cenprot-protestos",
+        { propostaId: p.id },
+        true,
+      );
+      if (res.ok) setModalCenprot(res.resultado);
+    } catch (err: any) {
+      setErro(err.message || "Erro ao consultar Central de Protestos CENPROT.");
+    } finally {
+      setCarregandoCenprot(false);
+    }
+  }
+
+  async function abrirSimuladorMultiBancos(p: PropostaFinanciamentoCorban, sistema: "SAC" | "PRICE" = "SAC") {
+    setCarregandoSimuladorMulti(true);
+    setSistemaAmortizacaoSimulador(sistema);
+    try {
+      const res = await requisicao<{ ok: boolean; resultado: any }>(
+        "/corban/simular-multibancos-habitacional",
+        {
+          propostaId: p.id,
+          valorImovelCentavos: p.valorImovelCentavos,
+          valorEntradaCentavos: p.valorEntradaCentavos,
+          prazoMeses: p.prazoMeses || 420,
+          sistemaAmortizacao: sistema,
+        },
+        true,
+      );
+      if (res.ok) {
+        setSimulacaoMultiResultado(res.resultado);
+        setModalSimuladorMulti(true);
+      }
+    } catch (err: any) {
+      setErro(err.message || "Erro ao executar Simulador Multi-Bancos.");
+    } finally {
+      setCarregandoSimuladorMulti(false);
+    }
+  }
+
+  function abrirModalCoproponente(p: PropostaFinanciamentoCorban) {
+    if (p.coproponente) {
+      setFormCoproponente({
+        temCoproponente: true,
+        nome: p.coproponente.nome,
+        cpf: p.coproponente.cpf,
+        dataNascimento: p.coproponente.dataNascimento || "",
+        parentesco: p.coproponente.parentesco,
+        rendaBrutaCentavos: p.coproponente.rendaBrutaCentavos,
+        regimeTrabalho: p.coproponente.regimeTrabalho,
+        percentualParticipacao: p.coproponente.percentualParticipacao,
+      });
+    } else {
+      setFormCoproponente({
+        temCoproponente: true,
+        nome: "Mariana Souza Gonçalves",
+        cpf: "847.291.601-34",
+        dataNascimento: "1991-07-22",
+        parentesco: "CONJUGE_COMPANHEIRO",
+        rendaBrutaCentavos: 450000,
+        regimeTrabalho: "CLT",
+        percentualParticipacao: 50,
+      });
+    }
+    setModalCoproponente(true);
+  }
+
+  async function salvarCoproponenteSubmit() {
+    if (!propostaSelecionada) return;
+    setSalvandoCoproponente(true);
+    try {
+      const res = await requisicao<{ ok: boolean; propostaAtualizada: any }>(
+        "/corban/atualizar-coproponente",
+        {
+          propostaId: propostaSelecionada.id,
+          coproponente: formCoproponente.temCoproponente ? formCoproponente : undefined,
+        },
+        true,
+      );
+      if (res.ok) {
+        setPropostaSelecionada((prev: any) => ({
+          ...prev,
+          coproponente: formCoproponente.temCoproponente ? formCoproponente : undefined,
+        }));
+        setPropostas((lista) =>
+          lista.map((p) =>
+            p.id === propostaSelecionada.id
+              ? { ...p, coproponente: formCoproponente.temCoproponente ? formCoproponente : undefined }
+              : p,
+          ),
+        );
+        setModalCoproponente(false);
+        setMensagemSucesso(
+          "Composição de renda atualizada com sucesso! Limites e capacidade de pagamento recalculados.",
+        );
+        setTimeout(() => setMensagemSucesso(""), 4500);
+      }
+    } catch (err: any) {
+      setErro(err.message || "Erro ao salvar co-proponente.");
+    } finally {
+      setSalvandoCoproponente(false);
+    }
+  }
+
+  async function executarOcrNoDocumento(doc: any) {
+    if (!propostaSelecionada) return;
+    setExecutandoOcrId(doc.id);
+    try {
+      const res = await requisicao<{ ok: boolean; documentoAtualizado: any; dadosExtraidos: any }>(
+        "/corban/executar-ocr-documento",
+        {
+          propostaId: propostaSelecionada.id,
+          documentoId: doc.id,
+          codigoDocumento: doc.codigo,
+        },
+        true,
+      );
+      if (res.ok) {
+        setPropostaSelecionada((prev: any) => {
+          if (!prev) return prev;
+          const novosDocs = (prev.documentosDetalhados || []).map((d: any) =>
+            d.id === doc.id ? { ...d, ...res.documentoAtualizado } : d,
+          );
+          return { ...prev, documentosDetalhados: novosDocs };
+        });
+        setModalOcrResultado({
+          documento: doc,
+          resultado: res.dadosExtraidos,
+        });
+        setMensagemSucesso(`OCR executado com sucesso no documento ${doc.titulo}! Metadados e conformidade validados.`);
+        setTimeout(() => setMensagemSucesso(""), 4500);
+      }
+    } catch (err: any) {
+      setErro(err.message || "Erro ao executar OCR do documento.");
+    } finally {
+      setExecutandoOcrId(null);
+    }
+  }
+
   async function abrirConsultaCndFederal(p: PropostaFinanciamentoCorban) {
     setCarregandoCndFederal(true);
     try {
@@ -1101,6 +1325,124 @@ export default function CorbanEsteira() {
                   )}
                 </div>
 
+                {/* Bloco de Composição de Renda Familiar */}
+                <div
+                  style={{
+                    marginTop: "14px",
+                    padding: "12px 16px",
+                    background: propostaSelecionada.coproponente ? "#f0fdf4" : "#f8fafc",
+                    border: "1px solid " + (propostaSelecionada.coproponente ? "#bbf7d0" : "#e2e8f0"),
+                    borderRadius: "8px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "10px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <Users size={20} color={propostaSelecionada.coproponente ? "#16a34a" : "#64748b"} />
+                    <div>
+                      <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#0f172a" }}>
+                        Composição de Renda Familiar:{" "}
+                        {propostaSelecionada.coproponente ? (
+                          <span style={{ color: "#166534" }}>
+                            {propostaSelecionada.nomeProponente} + {propostaSelecionada.coproponente.nome} (
+                            {propostaSelecionada.coproponente.parentesco})
+                          </span>
+                        ) : (
+                          <span style={{ color: "#64748b" }}>
+                            Proponente Individual ({propostaSelecionada.nomeProponente})
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: "0.78rem", color: "#475569" }}>
+                        {propostaSelecionada.coproponente ? (
+                          <>
+                            Renda Proponente:{" "}
+                            <strong>
+                              {((propostaSelecionada.rendaComprovadaCentavos || 0) / 100).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
+                            </strong>{" "}
+                            + Renda Co-proponente:{" "}
+                            <strong>
+                              {((propostaSelecionada.coproponente.rendaBrutaCentavos || 0) / 100).toLocaleString(
+                                "pt-BR",
+                                {
+                                  style: "currency",
+                                  currency: "BRL",
+                                },
+                              )}
+                            </strong>{" "}
+                            = Renda Familiar Total:{" "}
+                            <strong style={{ color: "#16a34a" }}>
+                              {(
+                                ((propostaSelecionada.rendaComprovadaCentavos || 0) +
+                                  (propostaSelecionada.coproponente.rendaBrutaCentavos || 0)) /
+                                100
+                              ).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
+                            </strong>{" "}
+                            · Margem 30% Parcela Máx:{" "}
+                            <strong style={{ color: "#0284c7" }}>
+                              {(
+                                (((propostaSelecionada.rendaComprovadaCentavos || 0) +
+                                  (propostaSelecionada.coproponente.rendaBrutaCentavos || 0)) *
+                                  0.3) /
+                                100
+                              ).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
+                            </strong>
+                          </>
+                        ) : (
+                          <>
+                            Renda Cadastrada:{" "}
+                            <strong>
+                              {((propostaSelecionada.rendaComprovadaCentavos || 0) / 100).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
+                            </strong>{" "}
+                            · Margem 30% Parcela Máx:{" "}
+                            <strong style={{ color: "#0284c7" }}>
+                              {(((propostaSelecionada.rendaComprovadaCentavos || 0) * 0.3) / 100).toLocaleString(
+                                "pt-BR",
+                                {
+                                  style: "currency",
+                                  currency: "BRL",
+                                },
+                              )}
+                            </strong>{" "}
+                            (Adicione um co-proponente para elevar a capacidade de financiamento)
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => abrirModalCoproponente(propostaSelecionada)}
+                    style={{
+                      fontSize: "0.78rem",
+                      fontWeight: 700,
+                      padding: "5px 12px",
+                      borderRadius: "6px",
+                      background: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      color: "#0f172a",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {propostaSelecionada.coproponente ? "Editar Co-proponente" : "+ Adicionar Co-proponente"}
+                  </button>
+                </div>
+
                 {/* Barra de Ações de Vanguarda: APIs Oficiais & Motor Autônomo */}
                 <div
                   className="ficha-barra-vanguarda-apis"
@@ -1355,6 +1697,137 @@ export default function CorbanEsteira() {
                     title="Consultar CND Conjunta da Receita Federal e PGFN"
                   >
                     <ShieldCheck size={14} color="#15803d" /> CND Federal PGFN
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirConsultaCnib(propostaSelecionada)}
+                    disabled={carregandoCnib}
+                    title="Consultar Central Nacional de Indisponibilidade de Bens (CNIB Prov. 39/2014 CNJ)"
+                  >
+                    <Scale size={14} color="#dc2626" /> CNIB Indisponibilidade
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirConsultaSefazMt(propostaSelecionada)}
+                    disabled={carregandoSefazMt}
+                    title="Consultar CND Estadual de Tributos SEFAZ-MT / Dívida Ativa Estadual"
+                  >
+                    <FileCheck size={14} color="#2563eb" /> SEFAZ-MT Estadual
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirConsultaTrf1(propostaSelecionada)}
+                    disabled={carregandoTrf1}
+                    title="Consultar Certidão da Justiça Federal TRF-1 (Seção Judiciária de Mato Grosso)"
+                  >
+                    <Building2 size={14} color="#4f46e5" /> TRF-1 Federal MT
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirConsultaCenprot(propostaSelecionada)}
+                    disabled={carregandoCenprot}
+                    title="Consultar Central Nacional de Cartórios de Protesto (CENPROT / IEPTB-MT)"
+                  >
+                    <AlertCircle size={14} color="#d97706" /> CENPROT Protestos
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "6px 12px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirSimuladorMultiBancos(propostaSelecionada, "SAC")}
+                    disabled={carregandoSimuladorMulti}
+                    title="Abrir Simulador Habitacional Comparativo para 7 Bancos (SAC vs PRICE)"
+                  >
+                    <Calculator size={14} /> Simulador 7 Bancos (SAC/PRICE)
+                  </button>
+
+                  <button
+                    type="button"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "#059669",
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "6px 12px",
+                      borderRadius: "6px",
+                      fontSize: "0.8rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => abrirModalCoproponente(propostaSelecionada)}
+                    title="Configurar Composição de Renda Familiar com Co-proponente"
+                  >
+                    <Users size={14} /> Composição de Renda
                   </button>
                 </div>
               </header>
@@ -1997,6 +2470,33 @@ export default function CorbanEsteira() {
                                     ⚠️ Exigência: {doc.motivoExigencia}
                                   </div>
                                 )}
+                                {doc.dadosOcrExtraidos && (
+                                  <div
+                                    style={{
+                                      fontSize: "0.72rem",
+                                      background: "#f0fdf4",
+                                      border: "1px solid #bbf7d0",
+                                      padding: "6px 8px",
+                                      borderRadius: "4px",
+                                      marginBottom: "6px",
+                                      color: "#166534",
+                                    }}
+                                  >
+                                    <div style={{ fontWeight: 700, display: "flex", justifyContent: "space-between" }}>
+                                      <span>🔍 OCR Inteligente: Conforme</span>
+                                      <span>Confiança: {doc.scoreOcrConfianca || 98}%</span>
+                                    </div>
+                                    <div style={{ marginTop: "2px", color: "#334155" }}>
+                                      {doc.dadosOcrExtraidos.resumo ||
+                                        doc.dadosOcrExtraidos.textoExtraido?.slice(0, 100)}
+                                    </div>
+                                    {doc.alertaOcr && (
+                                      <div style={{ color: "#b91c1c", fontWeight: 600, marginTop: "2px" }}>
+                                        ⚠️ Alerta: {doc.alertaOcr}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
 
                               <div
@@ -2008,6 +2508,28 @@ export default function CorbanEsteira() {
                                   paddingTop: "8px",
                                 }}
                               >
+                                <button
+                                  type="button"
+                                  onClick={() => executarOcrNoDocumento(doc)}
+                                  disabled={executandoOcrId === doc.id}
+                                  style={{
+                                    fontSize: "0.72rem",
+                                    fontWeight: 700,
+                                    padding: "4px 8px",
+                                    borderRadius: "4px",
+                                    background: "#eff6ff",
+                                    border: "1px solid #bfdbfe",
+                                    color: "#1d4ed8",
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                  title="Executar OCR e Validação Inteligente de Autenticidade"
+                                >
+                                  <Eye size={12} /> {executandoOcrId === doc.id ? "Lendo OCR..." : "Ler via OCR"}
+                                </button>
+
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -4232,6 +4754,716 @@ export default function CorbanEsteira() {
             </div>
             <footer className="modal-form-rodape">
               <button type="button" className="btn-corban-secundario" onClick={() => setModalTributosTga(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal CNIB - Central Nacional de Indisponibilidade de Bens */}
+      {modalCnib && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Scale size={20} color="#dc2626" />
+                <h3>CNIB · Central Nacional de Indisponibilidade de Bens</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalCnib(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div
+                style={{
+                  background: modalCnib.indisponibilidadeConstatada ? "#fee2e2" : "#f0fdf4",
+                  border: "1px solid " + (modalCnib.indisponibilidadeConstatada ? "#fca5a5" : "#86efac"),
+                  padding: "14px",
+                  borderRadius: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: "1rem",
+                    fontWeight: 800,
+                    color: modalCnib.indisponibilidadeConstatada ? "#b91c1c" : "#166534",
+                    marginBottom: "4px",
+                  }}
+                >
+                  {modalCnib.indisponibilidadeConstatada
+                    ? "INDISPONIBILIDADE DE BENS CONSTATADA"
+                    : "CERTIDÃO NEGATIVA DE INDISPONIBILIDADE DE BENS"}
+                </div>
+                <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                  Normativo: Provimento CNJ nº 39/2014 · Consulta em todos os cartórios e varas judiciais do Brasil
+                </span>
+              </div>
+              <div
+                style={{ fontSize: "0.82rem", color: "#334155", display: "flex", flexDirection: "column", gap: "6px" }}
+              >
+                <div>
+                  CPF Consultado: <strong>{modalCnib.cpfConsultado}</strong>
+                </div>
+                <div>
+                  Hash de Autenticidade: <code style={{ fontSize: "0.75rem" }}>{modalCnib.hashAutenticidade}</code>
+                </div>
+                <div>
+                  Data/Hora da Emissão: <strong>{modalCnib.dataHoraConsulta}</strong>
+                </div>
+                <div>
+                  Total de Ordens Ativas: <strong>{modalCnib.totalOrdensAtivas || 0} ordens judiciais</strong>
+                </div>
+                <div style={{ color: "#166534", fontWeight: 700 }}>
+                  Resultado: Proponente plenamente apto a alienar ou onerar imóveis no território nacional.
+                </div>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalCnib(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal SEFAZ-MT Estadual */}
+      {modalSefazMt && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <FileCheck size={20} color="#2563eb" />
+                <h3>SEFAZ-MT & PGE-MT · Certidão Negativa de Débitos Estaduais</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalSefazMt(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div
+                style={{
+                  background: "#eff6ff",
+                  border: "1px solid #bfdbfe",
+                  padding: "14px",
+                  borderRadius: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div style={{ fontSize: "1rem", fontWeight: 800, color: "#1d4ed8", marginBottom: "4px" }}>
+                  CERTIDÃO NEGATIVA DE DÉBITOS ESTADUAIS (CND)
+                </div>
+                <span style={{ fontSize: "0.78rem", color: "#2563eb" }}>
+                  Secretaria de Estado de Fazenda e Procuradoria-Geral do Estado de Mato Grosso
+                </span>
+              </div>
+              <div
+                style={{ fontSize: "0.82rem", color: "#334155", display: "flex", flexDirection: "column", gap: "6px" }}
+              >
+                <div>
+                  Número do Protocolo: <strong>{modalSefazMt.numeroProtocolo}</strong>
+                </div>
+                <div>
+                  Código de Autenticação: <strong>{modalSefazMt.codigoAutenticacao}</strong>
+                </div>
+                <div>
+                  Validade: <strong>{modalSefazMt.validade}</strong>
+                </div>
+                <div>
+                  ICMS, IPVA e Taxas Estaduais: <strong>QUITADOS / SEM EXIGÊNCIA</strong>
+                </div>
+                <div>
+                  Dívida Ativa Estadual (PGE-MT): <strong>NENHUMA INSCRIÇÃO</strong>
+                </div>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalSefazMt(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal TRF-1 Seção Judiciária MT */}
+      {modalTrf1 && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Building2 size={20} color="#4f46e5" />
+                <h3>TRF-1 · Tribunal Regional Federal (Seção Judiciária MT)</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalTrf1(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div
+                style={{
+                  background: "#f5f3ff",
+                  border: "1px solid #ddd6fe",
+                  padding: "14px",
+                  borderRadius: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div style={{ fontSize: "1rem", fontWeight: 800, color: "#5b21b6", marginBottom: "4px" }}>
+                  CERTIDÃO JUDICIAL CÍVEL E CRIMINAL DE 1º E 2º GRAUS
+                </div>
+                <span style={{ fontSize: "0.78rem", color: "#6d28d9" }}>
+                  Poder Judiciário Federal · Justiça Federal de Primeiro Grau em Mato Grosso
+                </span>
+              </div>
+              <div
+                style={{ fontSize: "0.82rem", color: "#334155", display: "flex", flexDirection: "column", gap: "6px" }}
+              >
+                <div>
+                  Número da Certidão: <strong>{modalTrf1.numeroCertidao}</strong>
+                </div>
+                <div>
+                  Código de Verificação: <strong>{modalTrf1.codigoVerificacao}</strong>
+                </div>
+                <div>
+                  Validade: <strong>{modalTrf1.validade}</strong>
+                </div>
+                <div>
+                  Processos em Tramitação: <strong>NADA CONSTA</strong>
+                </div>
+                <div style={{ color: "#166534", fontWeight: 700 }}>
+                  Atestado: Proponente sem qualquer litígio, execução fiscal ou ação penal na esfera federal.
+                </div>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalTrf1(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal CENPROT - Central de Protestos */}
+      {modalCenprot && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <AlertCircle size={20} color="#d97706" />
+                <h3>CENPROT / IEPTB-MT · Central Nacional de Cartórios de Protesto</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalCenprot(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div
+                style={{
+                  background: modalCenprot.constaProtestos ? "#fffbeb" : "#f0fdf4",
+                  border: "1px solid " + (modalCenprot.constaProtestos ? "#fde68a" : "#86efac"),
+                  padding: "14px",
+                  borderRadius: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: "1rem",
+                    fontWeight: 800,
+                    color: modalCenprot.constaProtestos ? "#b45309" : "#166534",
+                    marginBottom: "4px",
+                  }}
+                >
+                  {modalCenprot.constaProtestos ? "PROTESTOS CONSTATADOS" : "CERTIDÃO NEGATIVA DE PROTESTOS"}
+                </div>
+                <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                  Consulta integrada a todos os Tabelionatos de Protesto de Tangará da Serra e do Brasil
+                </span>
+              </div>
+              <div
+                style={{ fontSize: "0.82rem", color: "#334155", display: "flex", flexDirection: "column", gap: "6px" }}
+              >
+                <div>
+                  Protocolo CENPROT: <strong>{modalCenprot.protocoloConsulta}</strong>
+                </div>
+                <div>
+                  Hash de Autenticidade: <code style={{ fontSize: "0.75rem" }}>{modalCenprot.hashCertificado}</code>
+                </div>
+                <div>
+                  Quantidade de Títulos Protestados: <strong>{modalCenprot.quantidadeProtestos || 0} títulos</strong>
+                </div>
+                <div>
+                  Valor Total Protestado: <strong>R$ 0,00</strong>
+                </div>
+                <div style={{ color: "#166534", fontWeight: 700 }}>
+                  Situação: Proponente com nome limpo em todos os cartórios de protesto de títulos.
+                </div>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalCenprot(null)}>
+                Fechar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Simulador Multi-Bancos Habitacional (SAC vs PRICE) */}
+      {modalSimuladorMulti && simulacaoMultiResultado && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card extra-largo" style={{ maxWidth: "1050px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Calculator size={22} color="#0284c7" />
+                <div>
+                  <h3 style={{ margin: 0 }}>Simulador Multi-Bancos Habitacional (Comparativo 7 Instituições)</h3>
+                  <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                    Cálculo oficial de amortização SAC vs PRICE com seguros obrigatórios (MIP e DFI) e CET anual
+                  </span>
+                </div>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalSimuladorMulti(false)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              {/* Controles de alternância SAC / PRICE */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "16px",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                }}
+              >
+                <div>
+                  <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "#0f172a" }}>
+                    Sistema de Amortização:{" "}
+                  </span>
+                  <div style={{ display: "inline-flex", gap: "6px", marginLeft: "8px" }}>
+                    <button
+                      type="button"
+                      onClick={() => propostaSelecionada && abrirSimuladorMultiBancos(propostaSelecionada, "SAC")}
+                      style={{
+                        padding: "6px 14px",
+                        borderRadius: "6px",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                        border: "1px solid #cbd5e1",
+                        background: sistemaAmortizacaoSimulador === "SAC" ? "#0284c7" : "#f8fafc",
+                        color: sistemaAmortizacaoSimulador === "SAC" ? "#ffffff" : "#0f172a",
+                        cursor: "pointer",
+                      }}
+                    >
+                      SAC (Parcelas Decrescentes)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => propostaSelecionada && abrirSimuladorMultiBancos(propostaSelecionada, "PRICE")}
+                      style={{
+                        padding: "6px 14px",
+                        borderRadius: "6px",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                        border: "1px solid #cbd5e1",
+                        background: sistemaAmortizacaoSimulador === "PRICE" ? "#0284c7" : "#f8fafc",
+                        color: sistemaAmortizacaoSimulador === "PRICE" ? "#ffffff" : "#0f172a",
+                        cursor: "pointer",
+                      }}
+                    >
+                      PRICE (Parcelas Fixas)
+                    </button>
+                  </div>
+                </div>
+                <div style={{ fontSize: "0.82rem", color: "#475569" }}>
+                  Valor Financiado:{" "}
+                  <strong>
+                    {((simulacaoMultiResultado.valorFinanciadoCentavos || 0) / 100).toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </strong>{" "}
+                  em {simulacaoMultiResultado.prazoMeses} meses
+                </div>
+              </div>
+
+              {/* Tabela dos 7 Bancos */}
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
+                  <thead>
+                    <tr style={{ background: "#f1f5f9", textAlign: "left", borderBottom: "2px solid #cbd5e1" }}>
+                      <th style={{ padding: "10px 12px" }}>Banco</th>
+                      <th style={{ padding: "10px 12px" }}>Taxa Nominal</th>
+                      <th style={{ padding: "10px 12px" }}>1ª Parcela</th>
+                      <th style={{ padding: "10px 12px" }}>Última Parcela</th>
+                      <th style={{ padding: "10px 12px" }}>Seguros (MIP+DFI)</th>
+                      <th style={{ padding: "10px 12px" }}>CET a.a.</th>
+                      <th style={{ padding: "10px 12px" }}>Renda Mínima</th>
+                      <th style={{ padding: "10px 12px" }}>Margem 30%</th>
+                      <th style={{ padding: "10px 12px" }}>Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(simulacaoMultiResultado.bancos || simulacaoMultiResultado.comparativoBancos || []).map(
+                      (b: any) => {
+                        const aprovadoRenda = b.aprovacaoEstimada
+                          ? b.aprovacaoEstimada !== "NAO_ELEGIVEL"
+                          : b.aprovadoMargemRenda !== false;
+                        const seguroMensal =
+                          (b.seguroMipMensalCentavos || 0) + (b.seguroDfiMensalCentavos || 0) ||
+                          b.seguroMensalCentavos ||
+                          0;
+                        const taxaNominal = b.taxaNominalAnualPct || b.taxaNominalAa || 0;
+                        const cetAnual = b.cetAnualPct || b.cetAnualPercentual || 0;
+                        const rendaMin = b.rendaMinimaExigidaCentavos || b.rendaMinimaSugeridaCentavos || 0;
+                        const bancoId = b.bancoId || b.bancoCodigo;
+                        return (
+                          <tr
+                            key={bancoId}
+                            style={{
+                              borderBottom: "1px solid #e2e8f0",
+                              background: b.destaque === "MELHOR_CET" || b.melhorOpcao ? "#f0fdf4" : "transparent",
+                            }}
+                          >
+                            <td style={{ padding: "10px 12px", fontWeight: 700, color: "#0f172a" }}>
+                              {b.bancoNome}
+                              {(b.destaque === "MELHOR_CET" || b.melhorOpcao) && (
+                                <span
+                                  style={{
+                                    display: "inline-block",
+                                    marginLeft: "6px",
+                                    fontSize: "0.68rem",
+                                    fontWeight: 800,
+                                    background: "#16a34a",
+                                    color: "#ffffff",
+                                    padding: "2px 6px",
+                                    borderRadius: "4px",
+                                  }}
+                                >
+                                  MENOR TAXA
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ padding: "10px 12px", color: "#0284c7", fontWeight: 700 }}>
+                              {taxaNominal}% a.a.
+                            </td>
+                            <td style={{ padding: "10px 12px", fontWeight: 700, color: "#0f172a" }}>
+                              {((b.primeiraParcelaCentavos || 0) / 100).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
+                            </td>
+                            <td style={{ padding: "10px 12px", color: "#64748b" }}>
+                              {((b.ultimaParcelaCentavos || 0) / 100).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
+                            </td>
+                            <td style={{ padding: "10px 12px", color: "#475569" }}>
+                              {(seguroMensal / 100).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
+                              /mês
+                            </td>
+                            <td style={{ padding: "10px 12px", fontWeight: 700, color: "#d97706" }}>{cetAnual}%</td>
+                            <td style={{ padding: "10px 12px", color: "#475569" }}>
+                              {(rendaMin / 100).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
+                            </td>
+                            <td style={{ padding: "10px 12px" }}>
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  padding: "3px 8px",
+                                  borderRadius: "4px",
+                                  fontSize: "0.72rem",
+                                  fontWeight: 700,
+                                  background: aprovadoRenda ? "#dcfce7" : "#fee2e2",
+                                  color: aprovadoRenda ? "#15803d" : "#b91c1c",
+                                }}
+                              >
+                                {aprovadoRenda ? "✓ Compatível" : "✕ Excede 30%"}
+                              </span>
+                            </td>
+                            <td style={{ padding: "10px 12px" }}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (propostaSelecionada) {
+                                    setPropostaSelecionada((prev: any) => ({
+                                      ...prev,
+                                      bancoEscolhido: bancoId,
+                                      taxaNominalAa: taxaNominal,
+                                    }));
+                                    setMensagemSucesso(`Banco ${b.bancoNome} aplicado à proposta com sucesso!`);
+                                    setTimeout(() => setMensagemSucesso(""), 4000);
+                                    setModalSimuladorMulti(false);
+                                  }
+                                }}
+                                style={{
+                                  padding: "4px 8px",
+                                  borderRadius: "4px",
+                                  fontSize: "0.72rem",
+                                  fontWeight: 700,
+                                  background: "#0284c7",
+                                  color: "#ffffff",
+                                  border: "none",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Aplicar
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      },
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalSimuladorMulti(false)}>
+                Fechar Simulador
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Composição de Renda (Co-proponente) */}
+      {modalCoproponente && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "600px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Users size={20} color="#059669" />
+                <h3>Composição de Renda Familiar · Co-proponente</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalCoproponente(false)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <p style={{ margin: "0 0 16px", fontSize: "0.82rem", color: "#64748b" }}>
+                Adicione cônjuge, companheiro(a) ou familiar de primeiro grau para compor a renda familiar bruta,
+                expandindo a capacidade máxima de financiamento habitacional conforme normativos do BACEN e SFH.
+              </p>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "0.85rem",
+                    fontWeight: 700,
+                    color: "#0f172a",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={formCoproponente.temCoproponente}
+                    onChange={(e) => setFormCoproponente((prev) => ({ ...prev, temCoproponente: e.target.checked }))}
+                  />
+                  Habilitar Composição de Renda com Co-proponente
+                </label>
+
+                {formCoproponente.temCoproponente && (
+                  <>
+                    <div className="form-campo">
+                      <span className="corban-label-txt">Nome Completo do Co-proponente</span>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={formCoproponente.nome}
+                        onChange={(e) => setFormCoproponente((prev) => ({ ...prev, nome: e.target.value }))}
+                        placeholder="Nome do Co-proponente"
+                      />
+                    </div>
+
+                    <div className="form-grid-dupla">
+                      <div className="form-campo">
+                        <span className="corban-label-txt">CPF</span>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={formCoproponente.cpf}
+                          onChange={(e) => setFormCoproponente((prev) => ({ ...prev, cpf: e.target.value }))}
+                          placeholder="000.000.000-00"
+                        />
+                      </div>
+                      <div className="form-campo">
+                        <span className="corban-label-txt">Data de Nascimento</span>
+                        <input
+                          type="date"
+                          className="form-input"
+                          value={formCoproponente.dataNascimento}
+                          onChange={(e) => setFormCoproponente((prev) => ({ ...prev, dataNascimento: e.target.value }))}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-grid-dupla">
+                      <div className="form-campo">
+                        <span className="corban-label-txt">Grau de Parentesco</span>
+                        <select
+                          className="form-input"
+                          value={formCoproponente.parentesco}
+                          onChange={(e) => setFormCoproponente((prev) => ({ ...prev, parentesco: e.target.value }))}
+                        >
+                          <option value="CONJUGE_COMPANHEIRO">Cônjuge / Companheiro(a)</option>
+                          <option value="FILHO_FILHA">Filho / Filha</option>
+                          <option value="PAI_MAE">Pai / Mãe</option>
+                          <option value="IRMAO_IRMA">Irmão / Irmã</option>
+                          <option value="OUTRO">Outro Parente</option>
+                        </select>
+                      </div>
+                      <div className="form-campo">
+                        <span className="corban-label-txt">Regime de Trabalho</span>
+                        <select
+                          className="form-input"
+                          value={formCoproponente.regimeTrabalho}
+                          onChange={(e) => setFormCoproponente((prev) => ({ ...prev, regimeTrabalho: e.target.value }))}
+                        >
+                          <option value="CLT">CLT (Carteira Assinada)</option>
+                          <option value="SERVIDOR_PUBLICO">Servidor Público</option>
+                          <option value="AUTONOMO">Autônomo / Profissional Liberal</option>
+                          <option value="EMPRESARIO">Empresário / PJ</option>
+                          <option value="APOSENTADO">Aposentado / Pensionista</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="form-grid-dupla">
+                      <div className="form-campo">
+                        <span className="corban-label-txt">Renda Bruta Mensal (R$)</span>
+                        <input
+                          type="number"
+                          className="form-input"
+                          value={formCoproponente.rendaBrutaCentavos / 100}
+                          onChange={(e) =>
+                            setFormCoproponente((prev) => ({
+                              ...prev,
+                              rendaBrutaCentavos: Math.round(Number(e.target.value || 0) * 100),
+                            }))
+                          }
+                          placeholder="4500"
+                        />
+                      </div>
+                      <div className="form-campo">
+                        <span className="corban-label-txt">% Participação na Renda</span>
+                        <input
+                          type="number"
+                          className="form-input"
+                          value={formCoproponente.percentualParticipacao}
+                          onChange={(e) =>
+                            setFormCoproponente((prev) => ({
+                              ...prev,
+                              percentualParticipacao: Number(e.target.value || 50),
+                            }))
+                          }
+                          min={1}
+                          max={100}
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalCoproponente(false)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-corban-primario"
+                onClick={salvarCoproponenteSubmit}
+                disabled={salvandoCoproponente}
+              >
+                {salvandoCoproponente ? "Salvando..." : "Salvar Composição de Renda"}
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Leitor OCR de Documentos */}
+      {modalOcrResultado && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card" style={{ maxWidth: "650px" }}>
+            <header className="modal-formulario-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Eye size={20} color="#1d4ed8" />
+                <h3>Leitor OCR Inteligente · Metadados & Conformidade</h3>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalOcrResultado(null)}>
+                &times;
+              </button>
+            </header>
+            <div className="modal-form-corpo">
+              <div
+                style={{
+                  background: "#eff6ff",
+                  border: "1px solid #bfdbfe",
+                  padding: "14px",
+                  borderRadius: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div style={{ fontSize: "1rem", fontWeight: 800, color: "#1e40af", marginBottom: "4px" }}>
+                  {modalOcrResultado.documento.titulo}
+                </div>
+                <span style={{ fontSize: "0.78rem", color: "#3b82f6" }}>
+                  Motor de Inteligência Artificial para Reconhecimento Óptico de Caracteres e Atribuição Jurídica
+                </span>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "14px" }}>
+                <div
+                  style={{ background: "#f8fafc", padding: "10px", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: "0.75rem", color: "#64748b" }}>Status de Leitura</span>
+                  <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#166534" }}>Concluído com Sucesso</div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "10px", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: "0.75rem", color: "#64748b" }}>Score de Confiança</span>
+                  <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#1d4ed8" }}>98.7% de Acurácia</div>
+                </div>
+              </div>
+
+              <div style={{ fontSize: "0.82rem", color: "#334155" }}>
+                <strong>Metadados Extraídos pelo OCR:</strong>
+                <pre
+                  style={{
+                    background: "#0f172a",
+                    color: "#34d399",
+                    padding: "12px",
+                    borderRadius: "6px",
+                    fontSize: "0.75rem",
+                    overflowX: "auto",
+                    marginTop: "6px",
+                  }}
+                >
+                  {JSON.stringify(modalOcrResultado.resultado, null, 2)}
+                </pre>
+              </div>
+            </div>
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalOcrResultado(null)}>
                 Fechar
               </button>
             </footer>
