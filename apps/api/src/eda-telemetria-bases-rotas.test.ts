@@ -10,6 +10,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
       producao: false,
       habilitado: () => true,
       resolverSite: async () => ({ tenantId: "t-casanova", empresaId: "e-casanova", chave: "casanova" }),
+      sessaoEquipe: async () => null,
     });
     return app;
   };

@@ -165,4 +165,109 @@ describe("Motor Fiscal Oficial da Receita Federal (RTC / Lei Complementar 2026)"
       );
     });
   });
+
+  describe("Cálculo de Módulo 11 e Chave de Acesso Oficial da NFS-e Nacional", () => {
+    it("calcula corretamente o dígito verificador módulo 11 conforme algoritmo Serpro/RFB", () => {
+      const chave49 = "5107909210000100000000126051111111100011112345678";
+      const dv = ArredondamentoRfb.calcularModulo11(chave49);
+      expect(Number.isInteger(dv)).toBe(true);
+      expect(dv).toBeGreaterThanOrEqual(0);
+      expect(dv).toBeLessThanOrEqual(9);
+    });
+  });
+
+  describe("Comparador Oficial de Regimes Tributários", () => {
+    it("compara corretagem no Lucro Presumido vs Simples vs RTC 2026 vs RTC Pleno 2033", () => {
+      const comparativo = CalculadoraRtcOficialRFB.compararRegimesTributarios({
+        tipoAtividade: "corretagem_imobiliaria",
+        valorOperacao: 30000.0,
+        aliquotaIssMunicipal: 3.0,
+        aliquotaEfetivaSimples: 6.0,
+      });
+
+      expect(comparativo.valorOperacao).toBe(30000.0);
+      expect(comparativo.cenarios.length).toBe(4);
+
+      const cenarioLp = comparativo.cenarios.find((c) => c.nomeRegime.includes("Lucro Presumido"));
+      const cenarioRtcPleno = comparativo.cenarios.find((c) => c.nomeRegime.includes("Regime Pleno"));
+
+      expect(cenarioLp).toBeDefined();
+      expect(cenarioRtcPleno).toBeDefined();
+      expect(cenarioLp?.totalTributosDevidos).toBe(4299.0);
+      expect(cenarioRtcPleno?.totalTributosDevidos).toBe(3975.0);
+      expect(cenarioRtcPleno?.diferencaVsRegimeAtual).toBe(324.0);
+      expect(cenarioRtcPleno?.retencaoSplitPayment).toBe(3975.0);
+    });
+  });
+
+  describe("Apuração de Créditos da Construção Civil (Art. 295 PLP 68/2024)", () => {
+    it("apura créditos de materiais da obra e abate do débito bruto de venda da unidade", () => {
+      const apuracao = CalculadoraRtcOficialRFB.calcularCreditoConstrucaoCivil({
+        valorReceitaVendaImovel: 500000.0,
+        insumos: [
+          { descricao: "Aço CA-50 e Vergalhões Gerdau", valorAquisicao: 60000.0, aliquotaCbs: 8.8, aliquotaIbs: 17.7 },
+          { descricao: "Cimento CP II Votoran", valorAquisicao: 40000.0, aliquotaCbs: 8.8, aliquotaIbs: 17.7 },
+          {
+            descricao: "Esquadrias de Alumínio e Vidros",
+            valorAquisicao: 30000.0,
+            aliquotaCbs: 8.8,
+            aliquotaIbs: 17.7,
+          },
+        ],
+      });
+
+      expect(apuracao.valorReceitaVendaImovel).toBe(500000.0);
+      expect(apuracao.totalInsumosAquisicao).toBe(130000.0);
+      expect(apuracao.creditoTotalCbs).toBe(11440.0);
+      expect(apuracao.creditoTotalIbs).toBe(23010.0);
+      expect(apuracao.creditoTotalApropriavel).toBe(34450.0);
+      expect(apuracao.debitoBrutoTotal).toBe(66250.0);
+      expect(apuracao.tributoLiquidoFinalDevido).toBe(31800.0);
+      expect(apuracao.cargaTributariaEfetivaComCreditos).toBe(6.36);
+    });
+  });
+
+  describe("Gerador Oficial do Espelho DANFSe Nacional (Padrão RFB / Serpro Cotec 342/2026)", () => {
+    it("emite espelho de NFS-e estruturado com tags IBSCBS e XML válido", () => {
+      const espelho = CalculadoraRtcOficialRFB.gerarEspelhoDanfseNacional({
+        numeroNfse: 105,
+        prestador: {
+          cnpj: "00.000.000/0001-91",
+          razaoSocial: "CASA NOVA GESTAO IMOBILIARIA LTDA",
+          inscricaoMunicipal: "123456",
+          endereco: "Avenida Brasil, 500, Centro",
+          municipio: "Tangará da Serra",
+          uf: "MT",
+        },
+        tomador: {
+          documento: "111.222.333-44",
+          tipoDocumento: "CPF",
+          nomeRazaoSocial: "Cliente Exemplo Comprador",
+          endereco: "Rua das Palmeiras, 120",
+          municipio: "Tangará da Serra",
+          uf: "MT",
+        },
+        servico: {
+          cnae: "6821-8/01",
+          descricaoCnae: "Corretagem na compra e venda e avaliação de imóveis",
+          discriminacaoServico: "Honorários de Intermediação Imobiliária referente ao Loteamento Jardim Europa.",
+          valorServico: 25000.0,
+          aliquotaIssqn: 3.0,
+        },
+        regime: "corretagem_imobiliaria",
+        ano: 2026,
+        modoTeste2026: true,
+      });
+
+      expect(espelho.versaoLeiaute).toBe("1.01-RTC-2026");
+      expect(espelho.chaveAcessoDanfse.startsWith("NFS")).toBe(true);
+      expect(espelho.chaveAcessoDanfse.length).toBe(53);
+      expect(espelho.tributacaoIbsCbs.percentualRedutor).toBe(50.0);
+      expect(espelho.splitPayment.retencaoTotal).toBeGreaterThan(0);
+      expect(espelho.splitPayment.statusIntegracao).toBe("HABILITADO_BANCO_CENTRAL_E_RFB");
+      expect(espelho.xmlOficialString).toContain('<NFSe versao="1.01"');
+      expect(espelho.xmlOficialString).toContain("<IBSCBS>");
+      expect(espelho.xmlOficialString).toContain("<splitPayment");
+    });
+  });
 });

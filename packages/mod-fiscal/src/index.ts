@@ -457,6 +457,45 @@ export function criarModuloFiscal(config: {
           }),
         )
         .mutation(({ input }) => CalculadoraRtcOficialRFB.calcularOperacaoImobiliaria(input)),
+      compararRegimes: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            tipoAtividade: z.enum(["corretagem_imobiliaria", "locacao_residencial", "incorporacao_imobiliaria"]),
+            valorOperacao: z.number().positive(),
+            aliquotaIssMunicipal: z.number().optional(),
+            aliquotaEfetivaSimples: z.number().optional(),
+          }),
+        )
+        .mutation(({ input }) => CalculadoraRtcOficialRFB.compararRegimesTributarios(input)),
+      calcularCreditoConstrucao: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            valorReceitaVendaImovel: z.number().positive(),
+            insumos: z.array(
+              z.object({
+                descricao: z.string(),
+                ncm: z.string().optional(),
+                valorAquisicao: z.number().nonnegative(),
+                aliquotaCbs: z.number().nonnegative().optional(),
+                aliquotaIbs: z.number().nonnegative().optional(),
+              }),
+            ),
+          }),
+        )
+        .mutation(({ input }) => CalculadoraRtcOficialRFB.calcularCreditoConstrucaoCivil(input)),
+      gerarEspelhoDanfse: procedimentoComPermissao("fiscal.ler")
+        .input(
+          z.object({
+            numeroNfse: z.number(),
+            prestador: z.any(),
+            tomador: z.any(),
+            servico: z.any(),
+            regime: z.enum(["corretagem_imobiliaria", "locacao_bens_imoveis", "incorporacao_ret"]),
+            ano: z.number().optional(),
+            modoTeste2026: z.boolean().optional(),
+          }),
+        )
+        .mutation(({ input }) => CalculadoraRtcOficialRFB.gerarEspelhoDanfseNacional(input)),
     }),
   });
   return {

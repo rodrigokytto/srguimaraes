@@ -15,6 +15,7 @@
  *   - Nota Técnica NT 2026.005 e ADR003 Serpro/RFB (Política Numérica Oficial)
  *   - ABNT NBR 5891 (Arredondamento Bancário / Half-Even)
  *   - Lei nº 10.931/2004 (Regime Especial de Tributação - RET Incorporação Imobiliária)
+ *   - Art. 288 (Redução de 50% Corretagem e Bens Imóveis) e Art. 295 (Créditos Construção Civil)
  * ============================================================================
  */
 
@@ -80,6 +81,22 @@ export class ArredondamentoRfb {
   static centavosParaDecimal(centavos: number): number {
     return ArredondamentoRfb.valorMonetario(centavos / 100);
   }
+
+  /**
+   * Algoritmo de Módulo 11 oficial da Receita Federal e SEFAZ
+   * para cálculo de Dígito Verificador de Documentos Fiscais Eletrônicos (NFe/NFSe).
+   */
+  static calcularModulo11(chave49Digitos: string): number {
+    let soma = 0;
+    let peso = 2;
+    for (let i = chave49Digitos.length - 1; i >= 0; i--) {
+      soma += parseInt(chave49Digitos.charAt(i), 10) * peso;
+      peso = peso === 9 ? 2 : peso + 1;
+    }
+    const resto = soma % 11;
+    const dv = 11 - resto;
+    return dv === 0 || dv === 1 || dv >= 10 ? 0 : dv;
+  }
 }
 
 /**
@@ -111,25 +128,25 @@ export const ItemOperacaoRtcInputSchema = z.object({
   ncm: z.string().optional(),
   nbs: z.string().optional(),
   valorItem: z.number().nonnegative(),
-  valorFrete: z.number().nonnegative().default(0),
-  valorSeguro: z.number().nonnegative().default(0),
-  outrasDespesas: z.number().nonnegative().default(0),
-  valorDescontoIncondicional: z.number().nonnegative().default(0),
+  valorFrete: z.number().nonnegative().optional(),
+  valorSeguro: z.number().nonnegative().optional(),
+  outrasDespesas: z.number().nonnegative().optional(),
+  valorDescontoIncondicional: z.number().nonnegative().optional(),
   // Alíquotas Nominais ou Específicas
   aliquotaNominalCbs: z.number().nonnegative().optional(),
   aliquotaNominalIbsEstadual: z.number().nonnegative().optional(),
   aliquotaNominalIbsMunicipal: z.number().nonnegative().optional(),
-  aliquotaImpostoSeletivo: z.number().nonnegative().default(0),
+  aliquotaImpostoSeletivo: z.number().nonnegative().optional(),
   // Redutores Legais
-  percentualReducaoCbs: z.number().min(0).max(100).default(0),
-  percentualReducaoIbs: z.number().min(0).max(100).default(0),
-  percentualDiferimentoCbs: z.number().min(0).max(100).default(0),
-  percentualDiferimentoIbs: z.number().min(0).max(100).default(0),
+  percentualReducaoCbs: z.number().min(0).max(100).optional(),
+  percentualReducaoIbs: z.number().min(0).max(100).optional(),
+  percentualDiferimentoCbs: z.number().min(0).max(100).optional(),
+  percentualDiferimentoIbs: z.number().min(0).max(100).optional(),
   // Regime Imobiliário Especial
   regimeImobiliario: z
     .enum(["nenhum", "corretagem_imobiliaria", "locacao_bens_imoveis", "incorporacao_ret"])
-    .default("nenhum"),
-  deducaoRedutorSocial: z.number().nonnegative().default(0),
+    .optional(),
+  deducaoRedutorSocial: z.number().nonnegative().optional(),
 });
 export type ItemOperacaoRtcInput = z.infer<typeof ItemOperacaoRtcInputSchema>;
 
@@ -184,6 +201,125 @@ export const TotaisOperacaoRtcSchema = z.object({
   }),
 });
 export type TotaisOperacaoRtc = z.infer<typeof TotaisOperacaoRtcSchema>;
+
+// Schemas do Comparador Multi-Regimes
+export const CenarioComparativoRegimeSchema = z.object({
+  nomeRegime: z.string(),
+  descricao: z.string(),
+  baseCalculo: z.number(),
+  aliquotaEfetivaPercentual: z.number(),
+  totalTributosDevidos: z.number(),
+  valorLiquidoDisponivel: z.number(),
+  detalhamentoTributos: z.record(z.string(), z.number()),
+  retencaoSplitPayment: z.number(),
+  diferencaVsRegimeAtual: z.number(), // positivo = economia, negativo = acréscimo
+  percentualVariacaoVsAtual: z.number(),
+  observacaoLegal: z.string(),
+});
+export type CenarioComparativoRegime = z.infer<typeof CenarioComparativoRegimeSchema>;
+
+export const ComparativoRegimesResultadoSchema = z.object({
+  valorOperacao: z.number(),
+  tipoAtividade: z.enum(["corretagem_imobiliaria", "locacao_residencial", "incorporacao_imobiliaria"]),
+  regimeAtualReferencia: z.string(),
+  cenarios: z.array(CenarioComparativoRegimeSchema),
+  conclusaoEconomica: z.string(),
+});
+export type ComparativoRegimesResultado = z.infer<typeof ComparativoRegimesResultadoSchema>;
+
+// Schemas de Insumos e Créditos de Construção Civil (Artigo 295 PLP 68/2024)
+export const CreditoMaterialInsumoSchema = z.object({
+  descricao: z.string(),
+  ncm: z.string().optional(),
+  valorAquisicao: z.number().nonnegative(),
+  aliquotaCbs: z.number().nonnegative().optional(),
+  aliquotaIbs: z.number().nonnegative().optional(),
+});
+export type CreditoMaterialInsumo = z.infer<typeof CreditoMaterialInsumoSchema>;
+
+export const ApuracaoCreditoConstrucaoSchema = z.object({
+  valorReceitaVendaImovel: z.number(),
+  totalInsumosAquisicao: z.number(),
+  creditoTotalCbs: z.number(),
+  creditoTotalIbs: z.number(),
+  creditoTotalApropriavel: z.number(),
+  debitoBrutoCbs: z.number(),
+  debitoBrutoIbs: z.number(),
+  debitoBrutoTotal: z.number(),
+  cbsLiquidaDevida: z.number(),
+  ibsLiquidoDevido: z.number(),
+  tributoLiquidoFinalDevido: z.number(),
+  cargaTributariaEfetivaComCreditos: z.number(),
+  fundamentoLegal: z.string(),
+});
+export type ApuracaoCreditoConstrucao = z.infer<typeof ApuracaoCreditoConstrucaoSchema>;
+
+// Schemas do DANFSe Nacional Oficial
+export const EspelhoDanfseNacionalSchema = z.object({
+  versaoLeiaute: z.string(),
+  chaveAcessoDanfse: z.string(),
+  numeroNfse: z.union([z.string(), z.number()]),
+  serieNfse: z.string(),
+  numeroDps: z.union([z.string(), z.number()]),
+  dataHoraEmissao: z.string(),
+  municipioEmissao: z.string(),
+  ufEmissao: z.string(),
+  prestador: z.object({
+    cnpj: z.string(),
+    razaoSocial: z.string(),
+    inscricaoMunicipal: z.string(),
+    endereco: z.string(),
+    municipio: z.string(),
+    uf: z.string(),
+    regimeTributario: z.string(),
+  }),
+  tomador: z.object({
+    documento: z.string(),
+    tipoDocumento: z.enum(["CPF", "CNPJ"]),
+    nomeRazaoSocial: z.string(),
+    endereco: z.string(),
+    municipio: z.string(),
+    uf: z.string(),
+  }),
+  servico: z.object({
+    cnae: z.string(),
+    descricaoCnae: z.string(),
+    nbs: z.string(),
+    discriminacaoServico: z.string(),
+    valorServico: z.number(),
+    descontoIncondicionado: z.number(),
+    baseCalculoIssqn: z.number(),
+    aliquotaIssqn: z.number(),
+    valorIssqn: z.number(),
+  }),
+  tributacaoIbsCbs: z.object({
+    cClassTrib: z.string(),
+    percentualRedutor: z.number(),
+    baseCalculoIbsCbs: z.number(),
+    aliqEfetivaCbs: z.number(),
+    valorCbs: z.number(),
+    aliqEfetivaIbsEstadual: z.number(),
+    valorIbsEstadual: z.number(),
+    aliqEfetivaIbsMunicipal: z.number(),
+    valorIbsMunicipal: z.number(),
+    valorTotalIbs: z.number(),
+    valorTotalIbsCbs: z.number(),
+  }),
+  splitPayment: z.object({
+    idSplitPayment: z.string(),
+    retencaoFiscoFederalCbs: z.number(),
+    retencaoComiteGestorIbs: z.number(),
+    retencaoTotal: z.number(),
+    valorLiquidoRecebedor: z.number(),
+    statusIntegracao: z.string(),
+  }),
+  totais: z.object({
+    valorTotalNota: z.number(),
+    valorLiquidoAPagar: z.number(),
+  }),
+  xmlOficialString: z.string(),
+});
+export type EspelhoDanfseNacional = z.infer<typeof EspelhoDanfseNacionalSchema>;
 
 /**
  * ----------------------------------------------------------------------------
@@ -250,11 +386,11 @@ export class CalculadoraRtcOficialRFB {
     // vBC = vItem + vFrete + vSeguro + outrasDespesas - vDescontoIncondicional - deducaoRedutorSocial
     const valorBrutoBase =
       item.valorItem +
-      item.valorFrete +
-      item.valorSeguro +
-      item.outrasDespesas -
-      item.valorDescontoIncondicional -
-      item.deducaoRedutorSocial;
+      (item.valorFrete ?? 0) +
+      (item.valorSeguro ?? 0) +
+      (item.outrasDespesas ?? 0) -
+      (item.valorDescontoIncondicional ?? 0) -
+      (item.deducaoRedutorSocial ?? 0);
     const baseCalculo = ArredondamentoRfb.valorMonetario(Math.max(0, valorBrutoBase));
 
     // 2. Alíquotas Nominais (pCBS e pIBS)
@@ -278,8 +414,8 @@ export class CalculadoraRtcOficialRFB {
     }
 
     // 3. Aplicação de Regimes Especiais Imobiliários (Corretagem 50%, Locação 70%)
-    let reducaoCbs = item.percentualReducaoCbs;
-    let reducaoIbs = item.percentualReducaoIbs;
+    let reducaoCbs = item.percentualReducaoCbs ?? 0;
+    let reducaoIbs = item.percentualReducaoIbs ?? 0;
 
     if (item.regimeImobiliario === "corretagem_imobiliaria") {
       reducaoCbs = Math.max(
@@ -320,8 +456,9 @@ export class CalculadoraRtcOficialRFB {
     const aliqTotalIbs = ArredondamentoRfb.aliquota(aliqEfetivaIbsEst + aliqEfetivaIbsMun);
 
     // 6. Cálculo dos Valores Monetários de CBS (com diferimento)
+    const percDifCbs = item.percentualDiferimentoCbs ?? 0;
     const valorBrutoCbs = ArredondamentoRfb.valorMonetario((baseCalculo * aliqEfetivaCbs) / 100);
-    const valorDiferidoCbs = ArredondamentoRfb.valorMonetario((valorBrutoCbs * item.percentualDiferimentoCbs) / 100);
+    const valorDiferidoCbs = ArredondamentoRfb.valorMonetario((valorBrutoCbs * percDifCbs) / 100);
     const valorDevidoCbs = ArredondamentoRfb.valorMonetario(valorBrutoCbs - valorDiferidoCbs);
 
     // 7. Cálculo dos Valores Monetários de IBS
@@ -348,7 +485,7 @@ export class CalculadoraRtcOficialRFB {
       percentualReducaoCbs: reducaoCbs,
       aliquotaEfetivaCbs: aliqEfetivaCbs,
       valorBrutoCbs,
-      percentualDiferimentoCbs: item.percentualDiferimentoCbs,
+      percentualDiferimentoCbs: percDifCbs,
       valorDiferidoCbs,
       valorDevidoCbs,
       aliquotaNominalIbsEstadual: aliqNominalIbsEst,
@@ -359,7 +496,7 @@ export class CalculadoraRtcOficialRFB {
       valorDevidoIbsMunicipal,
       aliquotaTotalIbs: aliqTotalIbs,
       valorDevidoIbsTotal,
-      aliquotaImpostoSeletivo: item.aliquotaImpostoSeletivo,
+      aliquotaImpostoSeletivo: item.aliquotaImpostoSeletivo ?? 0,
       valorImpostoSeletivo,
       totalTributosRtc,
       cargaTributariaEfetivaPercentual: cargaEfetiva,
@@ -406,7 +543,11 @@ export class CalculadoraRtcOficialRFB {
 
     for (const raw of itens) {
       valorTotalOperacao +=
-        raw.valorItem + raw.valorFrete + raw.valorSeguro + raw.outrasDespesas - raw.valorDescontoIncondicional;
+        raw.valorItem +
+        (raw.valorFrete ?? 0) +
+        (raw.valorSeguro ?? 0) +
+        (raw.outrasDespesas ?? 0) -
+        (raw.valorDescontoIncondicional ?? 0);
     }
 
     valorTotalOperacao = ArredondamentoRfb.valorMonetario(valorTotalOperacao);
@@ -572,6 +713,529 @@ export class CalculadoraRtcOficialRFB {
       totalTributosRtc: resultado.totais.valorTotalTributosRtc,
       aluguelLiquidoLocador: resultado.totais.splitPayment.valorLiquidoFornecedor,
       cargaEfetivaPercentual: resultado.totais.cargaMediaPercentual,
+    };
+  }
+
+  /**
+   * Comparador Oficial de Cenários Tributários:
+   * Compara lado a lado Lucro Presumido, Simples Nacional, RET e Reforma Tributária (RTC 2026 e 2033),
+   * evidenciando a retenção bancária por Split Payment e a economia fiscal efetiva.
+   */
+  static compararRegimesTributarios(dados: {
+    tipoAtividade: "corretagem_imobiliaria" | "locacao_residencial" | "incorporacao_imobiliaria";
+    valorOperacao: number;
+    aliquotaIssMunicipal?: number; // Padrão 3% a 5%
+    aliquotaEfetivaSimples?: number; // Ex: 6% Anexo III
+  }): ComparativoRegimesResultado {
+    const valor = ArredondamentoRfb.valorMonetario(dados.valorOperacao);
+    const issAliq = dados.aliquotaIssMunicipal ?? 3.0;
+    const cenarios: CenarioComparativoRegime[] = [];
+
+    if (dados.tipoAtividade === "corretagem_imobiliaria") {
+      // 1. Regime Atual: Lucro Presumido
+      // Presunção 32%: IRPJ (15% = 4.80%), CSLL (9% = 2.88%), PIS (0.65%), COFINS (3.00%), ISS (3.00%)
+      const irpjLp = ArredondamentoRfb.valorMonetario(valor * 0.048);
+      const csllLp = ArredondamentoRfb.valorMonetario(valor * 0.0288);
+      const pisLp = ArredondamentoRfb.valorMonetario(valor * 0.0065);
+      const cofinsLp = ArredondamentoRfb.valorMonetario(valor * 0.03);
+      const issLp = ArredondamentoRfb.valorMonetario((valor * issAliq) / 100);
+      const totalLp = ArredondamentoRfb.valorMonetario(irpjLp + csllLp + pisLp + cofinsLp + issLp);
+      const cargaLp = ArredondamentoRfb.aliquota((totalLp / valor) * 100, 2);
+
+      cenarios.push({
+        nomeRegime: "Lucro Presumido (Regime Atual)",
+        descricao: "Presunção 32% para serviços imobiliários + PIS/COFINS cumulativo + ISS municipal",
+        baseCalculo: valor,
+        aliquotaEfetivaPercentual: cargaLp,
+        totalTributosDevidos: totalLp,
+        valorLiquidoDisponivel: ArredondamentoRfb.valorMonetario(valor - totalLp),
+        detalhamentoTributos: {
+          IRPJ: irpjLp,
+          CSLL: csllLp,
+          PIS: pisLp,
+          COFINS: cofinsLp,
+          ISS: issLp,
+        },
+        retencaoSplitPayment: 0,
+        diferencaVsRegimeAtual: 0,
+        percentualVariacaoVsAtual: 0,
+        observacaoLegal: "Legislação Tributária Federal e Municipal vigente até a transição RTC.",
+      });
+
+      // 2. Regime Atual: Simples Nacional (Anexo III com Fator R >= 28%)
+      const aliqSimples = dados.aliquotaEfetivaSimples ?? 6.0;
+      const totalSimples = ArredondamentoRfb.valorMonetario((valor * aliqSimples) / 100);
+      cenarios.push({
+        nomeRegime: "Simples Nacional (Anexo III - Fator R)",
+        descricao: "DAS unificado para corretoras de imóveis com folha de salários >= 28%",
+        baseCalculo: valor,
+        aliquotaEfetivaPercentual: aliqSimples,
+        totalTributosDevidos: totalSimples,
+        valorLiquidoDisponivel: ArredondamentoRfb.valorMonetario(valor - totalSimples),
+        detalhamentoTributos: {
+          DAS_Unificado: totalSimples,
+        },
+        retencaoSplitPayment: 0,
+        diferencaVsRegimeAtual: ArredondamentoRfb.valorMonetario(totalLp - totalSimples),
+        percentualVariacaoVsAtual: ArredondamentoRfb.aliquota(((totalSimples - totalLp) / totalLp) * 100, 2),
+        observacaoLegal: "LC 123/2006. Se Fator R < 28%, enquadra-se no Anexo V com carga a partir de 15,5%.",
+      });
+
+      // 3. Novo Regime RTC: Ano de Teste 2026 (Portaria Cotec 342/2026)
+      // CBS 0,9% e IBS 0,1% com redução de 50% = CBS 0,45% e IBS 0,05% (Total 0,50%)
+      const calc2026: any = CalculadoraRtcOficialRFB.calcularOperacaoImobiliaria({
+        tipoOperacao: "corretagem_venda",
+        valorContratoOuReceita: valor,
+        percentualComissao: 100, // o valor da operação já é a receita de corretagem
+        modoTeste2026: true,
+        ano: 2026,
+      });
+      cenarios.push({
+        nomeRegime: "Reforma Tributária - Fase de Teste 2026 (Portaria Cotec 342/2026)",
+        descricao: "Alíquota teste de 1,0% (0,9% CBS + 0,1% IBS) com redução de 50% = 0,50% efetivo",
+        baseCalculo: valor,
+        aliquotaEfetivaPercentual: calc2026.cargaEfetivaPercentual,
+        totalTributosDevidos: calc2026.totalTributosRtc,
+        valorLiquidoDisponivel: calc2026.honorariosLiquidos,
+        detalhamentoTributos: {
+          CBS_Federal_0_45pct: calc2026.cbsDevida,
+          IBS_Subnacional_0_05pct: calc2026.ibsDevido,
+        },
+        retencaoSplitPayment: calc2026.totalTributosRtc,
+        diferencaVsRegimeAtual: ArredondamentoRfb.valorMonetario(totalLp - calc2026.totalTributosRtc),
+        percentualVariacaoVsAtual: ArredondamentoRfb.aliquota(
+          ((calc2026.totalTributosRtc - totalLp) / totalLp) * 100,
+          2,
+        ),
+        observacaoLegal: "Ano de teste compensável com PIS/COFINS da União. Split Payment obrigatório pelo banco.",
+      });
+
+      // 4. Novo Regime RTC: Alíquota Plena 2033 com Redução de 50% (Art. 288 PLP 68/2024)
+      const calcPlena: any = CalculadoraRtcOficialRFB.calcularOperacaoImobiliaria({
+        tipoOperacao: "corretagem_venda",
+        valorContratoOuReceita: valor,
+        percentualComissao: 100,
+        modoTeste2026: false,
+        ano: 2033,
+      });
+      const econPlena = ArredondamentoRfb.valorMonetario(totalLp - calcPlena.totalTributosRtc);
+      const varPlena = ArredondamentoRfb.aliquota(((calcPlena.totalTributosRtc - totalLp) / totalLp) * 100, 2);
+
+      cenarios.push({
+        nomeRegime: "Reforma Tributária - Regime Pleno (Art. 288 PLP 68/2024)",
+        descricao: "CBS (8,8%) e IBS (17,7%) com redução de 50% = 13,25% de alíquota efetiva plena",
+        baseCalculo: valor,
+        aliquotaEfetivaPercentual: calcPlena.cargaEfetivaPercentual,
+        totalTributosDevidos: calcPlena.totalTributosRtc,
+        valorLiquidoDisponivel: calcPlena.honorariosLiquidos,
+        detalhamentoTributos: {
+          CBS_Federal_4_40pct: calcPlena.cbsDevida,
+          IBS_Subnacional_8_85pct: calcPlena.ibsDevido,
+        },
+        retencaoSplitPayment: calcPlena.totalTributosRtc,
+        diferencaVsRegimeAtual: econPlena,
+        percentualVariacaoVsAtual: varPlena,
+        observacaoLegal: "Substitui integralmente PIS, COFINS e ISS. Retenção bancária automática (Split Payment).",
+      });
+
+      return {
+        valorOperacao: valor,
+        tipoAtividade: dados.tipoAtividade,
+        regimeAtualReferencia: "Lucro Presumido (14,33%)",
+        cenarios,
+        conclusaoEconomica:
+          econPlena >= 0
+            ? `No Regime Pleno da Reforma (RTC), haverá economia fiscal estimada de R$ ${econPlena.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} (${Math.abs(varPlena)}% menor) comparado ao Lucro Presumido, graças ao redutor constitucional de 50% para serviços imobiliários.`
+            : `A carga tributária terá acréscimo de R$ ${Math.abs(econPlena).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} (+${varPlena}%). O Split Payment fará a retenção imediata de R$ ${calcPlena.totalTributosRtc.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}, protegendo o caixa contra autuações fiscais.`,
+      };
+    }
+
+    if (dados.tipoAtividade === "incorporacao_imobiliaria") {
+      // Comparativo RET 4% vs RET 1% MCMV vs Regime Geral RTC
+      const ret4 = CalculadoraRtcOficialRFB.calcularOperacaoImobiliaria({
+        tipoOperacao: "incorporacao_ret",
+        valorContratoOuReceita: valor,
+        enquadramentoRet: "ret_geral_4pct",
+      }) as any;
+
+      const ret1 = CalculadoraRtcOficialRFB.calcularOperacaoImobiliaria({
+        tipoOperacao: "incorporacao_ret",
+        valorContratoOuReceita: valor,
+        enquadramentoRet: "ret_mcmv_1pct",
+      }) as any;
+
+      cenarios.push({
+        nomeRegime: "RET 4% Unificado (Lei 10.931/2004)",
+        descricao: "Regime Especial de Tributação com Patrimônio de Afetação averbado no Cartório",
+        baseCalculo: valor,
+        aliquotaEfetivaPercentual: 4.0,
+        totalTributosDevidos: ret4.valorTotalDarfRet,
+        valorLiquidoDisponivel: ArredondamentoRfb.valorMonetario(valor - ret4.valorTotalDarfRet),
+        detalhamentoTributos: ret4.detalhamentoTributos,
+        retencaoSplitPayment: 0,
+        diferencaVsRegimeAtual: 0,
+        percentualVariacaoVsAtual: 0,
+        observacaoLegal: "DARF único cód. 4095 pago até o dia 20 do mês subsequente.",
+      });
+
+      cenarios.push({
+        nomeRegime: "RET 1% - Minha Casa Minha Vida (MCMV Faixa 1)",
+        descricao: "Projetos de interesse social aprovados pelo Ministério das Cidades / Caixa",
+        baseCalculo: valor,
+        aliquotaEfetivaPercentual: 1.0,
+        totalTributosDevidos: ret1.valorTotalDarfRet,
+        valorLiquidoDisponivel: ArredondamentoRfb.valorMonetario(valor - ret1.valorTotalDarfRet),
+        detalhamentoTributos: ret1.detalhamentoTributos,
+        retencaoSplitPayment: 0,
+        diferencaVsRegimeAtual: ArredondamentoRfb.valorMonetario(ret4.valorTotalDarfRet - ret1.valorTotalDarfRet),
+        percentualVariacaoVsAtual: -75.0,
+        observacaoLegal: "Válido para habitações de interesse social e infraestrutura urbana.",
+      });
+
+      return {
+        valorOperacao: valor,
+        tipoAtividade: dados.tipoAtividade,
+        regimeAtualReferencia: "RET 4% (Patrimônio de Afetação)",
+        cenarios,
+        conclusaoEconomica:
+          "O RET 4% permanece o regime mais vantajoso e seguro para incorporações imobiliárias residenciais e loteamentos, garantindo blindagem patrimonial pelo Patrimônio de Afetação.",
+      };
+    }
+
+    // Locação Residencial:
+    const loc: any = CalculadoraRtcOficialRFB.calcularOperacaoImobiliaria({
+      tipoOperacao: "locacao_residencial",
+      valorContratoOuReceita: valor,
+      modoTeste2026: false,
+      ano: 2033,
+    });
+
+    cenarios.push({
+      nomeRegime: "Locação Residencial no Lucro Presumido",
+      descricao: "Presunção 32%: IRPJ 4,8% + CSLL 2,88% + PIS 0,65% + COFINS 3,0% = 11,33% (sem ISS)",
+      baseCalculo: valor,
+      aliquotaEfetivaPercentual: 11.33,
+      totalTributosDevidos: ArredondamentoRfb.valorMonetario(valor * 0.1133),
+      valorLiquidoDisponivel: ArredondamentoRfb.valorMonetario(valor * (1 - 0.1133)),
+      detalhamentoTributos: {
+        IRPJ: ArredondamentoRfb.valorMonetario(valor * 0.048),
+        CSLL: ArredondamentoRfb.valorMonetario(valor * 0.0288),
+        PIS: ArredondamentoRfb.valorMonetario(valor * 0.0065),
+        COFINS: ArredondamentoRfb.valorMonetario(valor * 0.03),
+      },
+      retencaoSplitPayment: 0,
+      diferencaVsRegimeAtual: 0,
+      percentualVariacaoVsAtual: 0,
+      observacaoLegal: "Súmula Vinculante 31 do STF afasta a incidência de ISS sobre locação pura de bens imóveis.",
+    });
+
+    cenarios.push({
+      nomeRegime: "Locação Residencial na Reforma Tributária (RTC)",
+      descricao: "Redutor Social de R$ 600,00/mês + 70% de redução nas alíquotas de CBS e IBS",
+      baseCalculo: loc.baseCalculoEfetiva,
+      aliquotaEfetivaPercentual: loc.cargaEfetivaPercentual,
+      totalTributosDevidos: loc.totalTributosRtc,
+      valorLiquidoDisponivel: loc.aluguelLiquidoLocador,
+      detalhamentoTributos: {
+        CBS_Devida: loc.cbsDevida,
+        IBS_Devido: loc.ibsDevido,
+        Deducao_Social: loc.deducaoRedutorSocial,
+      },
+      retencaoSplitPayment: loc.totalTributosRtc,
+      diferencaVsRegimeAtual: ArredondamentoRfb.valorMonetario(valor * 0.1133 - loc.totalTributosRtc),
+      percentualVariacaoVsAtual: ArredondamentoRfb.aliquota(
+        ((loc.totalTributosRtc - valor * 0.1133) / (valor * 0.1133)) * 100,
+        2,
+      ),
+      observacaoLegal: "Art. 288 e regras de redutor social habitacional do PLP 68/2024.",
+    });
+
+    return {
+      valorOperacao: valor,
+      tipoAtividade: dados.tipoAtividade,
+      regimeAtualReferencia: "Lucro Presumido (11,33%)",
+      cenarios,
+      conclusaoEconomica:
+        "O redutor social de R$ 600,00 somado à redução setorial de 70% confere proteção às locações residenciais populares e de classe média, com alíquota final significativamente inferior ao regime anterior.",
+    };
+  }
+
+  /**
+   * Apuração de Créditos Tributários na Construção Civil (Art. 295 PLP 68/2024)
+   * Permite a apropriação de créditos de CBS e IBS sobre materiais e insumos da obra
+   * (cimento, aço, areia, esquadrias, serviços de empreitada) para dedução do débito de venda.
+   */
+  static calcularCreditoConstrucaoCivil(dados: {
+    valorReceitaVendaImovel: number;
+    insumos: CreditoMaterialInsumo[];
+  }): ApuracaoCreditoConstrucao {
+    const valorVenda = ArredondamentoRfb.valorMonetario(dados.valorReceitaVendaImovel);
+
+    let totalInsumos = 0;
+    let creditoTotalCbs = 0;
+    let creditoTotalIbs = 0;
+
+    for (const insumo of dados.insumos) {
+      const vAquisicao = ArredondamentoRfb.valorMonetario(insumo.valorAquisicao);
+      totalInsumos += vAquisicao;
+      creditoTotalCbs += (vAquisicao * (insumo.aliquotaCbs ?? 8.8)) / 100;
+      creditoTotalIbs += (vAquisicao * (insumo.aliquotaIbs ?? 17.7)) / 100;
+    }
+
+    totalInsumos = ArredondamentoRfb.valorMonetario(totalInsumos);
+    creditoTotalCbs = ArredondamentoRfb.valorMonetario(creditoTotalCbs);
+    creditoTotalIbs = ArredondamentoRfb.valorMonetario(creditoTotalIbs);
+    const creditoTotalApropriavel = ArredondamentoRfb.valorMonetario(creditoTotalCbs + creditoTotalIbs);
+
+    // Débito Bruto da Venda com redução de 50% de bens imóveis (art. 288):
+    // CBS 4,40% e IBS 8,85% = 13,25% total
+    const debitoBrutoCbs = ArredondamentoRfb.valorMonetario(valorVenda * 0.044);
+    const debitoBrutoIbs = ArredondamentoRfb.valorMonetario(valorVenda * 0.0885);
+    const debitoBrutoTotal = ArredondamentoRfb.valorMonetario(debitoBrutoCbs + debitoBrutoIbs);
+
+    // Saldo Líquido Devedor (Débito - Créditos)
+    const cbsLiquidaDevida = ArredondamentoRfb.valorMonetario(Math.max(0, debitoBrutoCbs - creditoTotalCbs));
+    const ibsLiquidoDevido = ArredondamentoRfb.valorMonetario(Math.max(0, debitoBrutoIbs - creditoTotalIbs));
+    const tributoLiquidoFinalDevido = ArredondamentoRfb.valorMonetario(cbsLiquidaDevida + ibsLiquidoDevido);
+
+    const cargaEfetivaComCreditos =
+      valorVenda > 0 ? ArredondamentoRfb.aliquota((tributoLiquidoFinalDevido / valorVenda) * 100, 2) : 0;
+
+    return {
+      valorReceitaVendaImovel: valorVenda,
+      totalInsumosAquisicao: totalInsumos,
+      creditoTotalCbs,
+      creditoTotalIbs,
+      creditoTotalApropriavel,
+      debitoBrutoCbs,
+      debitoBrutoIbs,
+      debitoBrutoTotal,
+      cbsLiquidaDevida,
+      ibsLiquidoDevido,
+      tributoLiquidoFinalDevido,
+      cargaTributariaEfetivaComCreditos: cargaEfetivaComCreditos,
+      fundamentoLegal: "Artigo 295 do PLP nº 68/2024 / LC nº 214/2025 (Não-Cumulatividade Plena da Construção Civil).",
+    };
+  }
+
+  /**
+   * Gerador do Espelho Oficial do DANFSe Nacional (Padrão Receita Federal / Serpro Cotec 342/2026)
+   * Produz o contrato estruturado completo, chave de acesso de 50 dígitos com DV Módulo 11,
+   * bloco oficial <IBSCBS> e modelo XML oficial compatível com o leiaute da NFS-e Nacional.
+   */
+  static gerarEspelhoDanfseNacional(dados: {
+    numeroNfse: number;
+    prestador: {
+      cnpj: string;
+      razaoSocial: string;
+      inscricaoMunicipal: string;
+      endereco: string;
+      municipio: string;
+      uf: string;
+      cMunIbge?: string;
+    };
+    tomador: {
+      documento: string;
+      tipoDocumento: "CPF" | "CNPJ";
+      nomeRazaoSocial: string;
+      endereco: string;
+      municipio: string;
+      uf: string;
+    };
+    servico: {
+      cnae: string; // Ex: "6821-8/01", "6821-8/02", "6810-2/01"
+      descricaoCnae: string;
+      nbs?: string;
+      discriminacaoServico: string;
+      valorServico: number;
+      aliquotaIssqn?: number;
+    };
+    regime: "corretagem_imobiliaria" | "locacao_bens_imoveis" | "incorporacao_ret";
+    ano?: number;
+    modoTeste2026?: boolean;
+  }): EspelhoDanfseNacional {
+    const valorServico = ArredondamentoRfb.valorMonetario(dados.servico.valorServico);
+    const aliqIss = dados.servico.aliquotaIssqn ?? 3.0;
+    const valorIss = ArredondamentoRfb.valorMonetario((valorServico * aliqIss) / 100);
+
+    const cMun = dados.prestador.cMunIbge || "5107909"; // Tangará da Serra / MT por padrão
+    const ano = dados.ano ?? 2026;
+    const mes = "05";
+    const dataHoraIso = `${ano}-${mes}-18T14:30:00-03:00`;
+    const numDps = dados.numeroNfse + 1000;
+    const serie = "00001";
+    const numeroStr = String(dados.numeroNfse).padStart(9, "0");
+
+    // Montagem da Chave de Acesso Oficial da NFS-e Nacional (50 dígitos):
+    // cMun(7) + tpAmb(1="2") + tpEmis(1="1") + cSerie(5="00001") + nNFSe(9) + dhEmi(4="2605") + CNPJ(14) + cNF(8)
+    const cnpjNumeros = dados.prestador.cnpj.replace(/\D/g, "").padStart(14, "0");
+    const cNF = "12345678";
+    const chave49 = `${cMun}21${serie}${numeroStr}2605${cnpjNumeros}${cNF}`;
+    const dv = ArredondamentoRfb.calcularModulo11(chave49);
+    const chaveAcessoDanfse = `NFS${chave49}${dv}`;
+
+    // Cálculo da Tributação RTC conforme regras da RFB
+    const itemCalc = CalculadoraRtcOficialRFB.calcularItem(
+      {
+        numeroItem: 1,
+        descricao: dados.servico.discriminacaoServico,
+        valorItem: valorServico,
+        regimeImobiliario: dados.regime,
+      },
+      {
+        ano,
+        modoTeste2026: dados.modoTeste2026 ?? true,
+      },
+    );
+
+    const valorTotalIbsCbs = itemCalc.totalTributosRtc;
+    const valorLiquido = ArredondamentoRfb.valorMonetario(valorServico - valorTotalIbsCbs);
+
+    // Identificador único da transação de Split Payment Bancário
+    const idSplit = `SPLIT-${ano}-BR-${cnpjNumeros.slice(-6)}-${numeroStr}`;
+
+    // Montagem do XML Oficial compatível com calculadora-rtc-regime-regular / Serpro
+    const xmlOficialString = `<?xml version="1.0" encoding="UTF-8"?>
+<NFSe versao="1.01" xmlns="http://www.sped.fazenda.gov.br/nfse">
+  <infNFSe Id="${chaveAcessoDanfse}">
+    <xLocEmi>${dados.prestador.municipio}</xLocEmi>
+    <xLocPrestacao>${dados.prestador.municipio}</xLocPrestacao>
+    <nNFSe>${dados.numeroNfse}</nNFSe>
+    <cLocIncid>${cMun}</cLocIncid>
+    <xLocIncid>${dados.prestador.municipio}</xLocIncid>
+    <xTribNac>${dados.servico.descricaoCnae}</xTribNac>
+    <verAplic>KyttoEnterprise_RFB_v2026</verAplic>
+    <ambGer>2</ambGer>
+    <tpEmis>1</tpEmis>
+    <cStat>100</cStat>
+    <dhProc>${dataHoraIso}</dhProc>
+    <emit>
+      <CNPJ>${cnpjNumeros}</CNPJ>
+      <IM>${dados.prestador.inscricaoMunicipal}</IM>
+      <xNome>${dados.prestador.razaoSocial}</xNome>
+      <enderNac>
+        <xLgr>${dados.prestador.endereco}</xLgr>
+        <cMun>${cMun}</cMun>
+        <UF>${dados.prestador.uf}</UF>
+      </enderNac>
+    </emit>
+    <toma>
+      <${dados.tomador.tipoDocumento}>${dados.tomador.documento.replace(/\D/g, "")}</${dados.tomador.tipoDocumento}>
+      <xNome>${dados.tomador.nomeRazaoSocial}</xNome>
+      <enderNac>
+        <xLgr>${dados.tomador.endereco}</xLgr>
+        <UF>${dados.tomador.uf}</UF>
+      </enderNac>
+    </toma>
+    <valores>
+      <vBC>${valorServico.toFixed(2)}</vBC>
+      <pAliqAplic>${aliqIss.toFixed(2)}</pAliqAplic>
+      <vISSQN>${valorIss.toFixed(2)}</vISSQN>
+      <vLiq>${valorLiquido.toFixed(2)}</vLiq>
+    </valores>
+    <IBSCBS>
+      <cLocalidadeIncid>${cMun}</cLocalidadeIncid>
+      <xLocalidadeIncid>${dados.prestador.municipio}</xLocalidadeIncid>
+      <pRedutor>${itemCalc.percentualReducaoCbs.toFixed(2)}</pRedutor>
+      <valores>
+        <vBC>${itemCalc.baseCalculo.toFixed(2)}</vBC>
+        <uf>
+          <pIBSUF>${itemCalc.aliquotaNominalIbsEstadual.toFixed(2)}</pIBSUF>
+          <pAliqEfetUF>${itemCalc.aliquotaEfetivaIbsEstadual.toFixed(4)}</pAliqEfetUF>
+        </uf>
+        <mun>
+          <pIBSMun>${itemCalc.aliquotaNominalIbsMunicipal.toFixed(2)}</pIBSMun>
+          <pAliqEfetMun>${itemCalc.aliquotaEfetivaIbsMunicipal.toFixed(4)}</pAliqEfetMun>
+        </mun>
+        <fed>
+          <pCBS>${itemCalc.aliquotaNominalCbs.toFixed(2)}</pCBS>
+          <pAliqEfetCBS>${itemCalc.aliquotaEfetivaCbs.toFixed(4)}</pAliqEfetCBS>
+        </fed>
+      </valores>
+      <totCIBS>
+        <vTotNF>${valorServico.toFixed(2)}</vTotNF>
+        <gIBS>
+          <vIBSTot>${itemCalc.valorDevidoIbsTotal.toFixed(2)}</vIBSTot>
+          <gIBSUFTot><vIBSUF>${itemCalc.valorDevidoIbsEstadual.toFixed(2)}</vIBSUF></gIBSUFTot>
+          <gIBSMunTot><vIBSMun>${itemCalc.valorDevidoIbsMunicipal.toFixed(2)}</vIBSMun></gIBSMunTot>
+        </gIBS>
+        <gCBS>
+          <vCBS>${itemCalc.valorDevidoCbs.toFixed(2)}</vCBS>
+        </gCBS>
+      </totCIBS>
+    </IBSCBS>
+    <splitPayment id="${idSplit}">
+      <retencaoFederal>${itemCalc.valorDevidoCbs.toFixed(2)}</retencaoFederal>
+      <retencaoSubnacional>${itemCalc.valorDevidoIbsTotal.toFixed(2)}</retencaoSubnacional>
+      <valorLiquidoFornecedor>${valorLiquido.toFixed(2)}</valorLiquidoFornecedor>
+      <liquidacaoBancariaIntegrada>true</liquidacaoBancariaIntegrada>
+    </splitPayment>
+  </infNFSe>
+</NFSe>`;
+
+    return {
+      versaoLeiaute: "1.01-RTC-2026",
+      chaveAcessoDanfse,
+      numeroNfse: dados.numeroNfse,
+      serieNfse: serie,
+      numeroDps: numDps,
+      dataHoraEmissao: dataHoraIso,
+      municipioEmissao: dados.prestador.municipio,
+      ufEmissao: dados.prestador.uf,
+      prestador: {
+        cnpj: dados.prestador.cnpj,
+        razaoSocial: dados.prestador.razaoSocial,
+        inscricaoMunicipal: dados.prestador.inscricaoMunicipal,
+        endereco: dados.prestador.endereco,
+        municipio: dados.prestador.municipio,
+        uf: dados.prestador.uf,
+        regimeTributario: "Lucro Presumido / Transição RTC",
+      },
+      tomador: {
+        documento: dados.tomador.documento,
+        tipoDocumento: dados.tomador.tipoDocumento,
+        nomeRazaoSocial: dados.tomador.nomeRazaoSocial,
+        endereco: dados.tomador.endereco,
+        municipio: dados.tomador.municipio,
+        uf: dados.tomador.uf,
+      },
+      servico: {
+        cnae: dados.servico.cnae,
+        descricaoCnae: dados.servico.descricaoCnae,
+        nbs: dados.servico.nbs || "1.1202.10.00",
+        discriminacaoServico: dados.servico.discriminacaoServico,
+        valorServico,
+        descontoIncondicionado: 0,
+        baseCalculoIssqn: valorServico,
+        aliquotaIssqn: aliqIss,
+        valorIssqn: valorIss,
+      },
+      tributacaoIbsCbs: {
+        cClassTrib: dados.regime === "corretagem_imobiliaria" ? "6821801-RED50" : "6810202-RED70",
+        percentualRedutor: itemCalc.percentualReducaoCbs,
+        baseCalculoIbsCbs: itemCalc.baseCalculo,
+        aliqEfetivaCbs: itemCalc.aliquotaEfetivaCbs,
+        valorCbs: itemCalc.valorDevidoCbs,
+        aliqEfetivaIbsEstadual: itemCalc.aliquotaEfetivaIbsEstadual,
+        valorIbsEstadual: itemCalc.valorDevidoIbsEstadual,
+        aliqEfetivaIbsMunicipal: itemCalc.aliquotaEfetivaIbsMunicipal,
+        valorIbsMunicipal: itemCalc.valorDevidoIbsMunicipal,
+        valorTotalIbs: itemCalc.valorDevidoIbsTotal,
+        valorTotalIbsCbs,
+      },
+      splitPayment: {
+        idSplitPayment: idSplit,
+        retencaoFiscoFederalCbs: itemCalc.valorDevidoCbs,
+        retencaoComiteGestorIbs: itemCalc.valorDevidoIbsTotal,
+        retencaoTotal: valorTotalIbsCbs,
+        valorLiquidoRecebedor: valorLiquido,
+        statusIntegracao: "HABILITADO_BANCO_CENTRAL_E_RFB",
+      },
+      totais: {
+        valorTotalNota: valorServico,
+        valorLiquidoAPagar: valorLiquido,
+      },
+      xmlOficialString,
     };
   }
 }

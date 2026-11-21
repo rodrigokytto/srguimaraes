@@ -443,25 +443,23 @@ export default function PainelObrasCronogramaSinapi() {
       .query()
       .then((res) => {
         if (res?.obras && res.obras.length > 0) {
-          const doServidor: ObraConstrucao[] = res.obras.map((o) => ({
+          const doServidor: ObraConstrucao[] = res.obras.map((o: any) => ({
             id: o.id,
             nome: o.nome,
-            localizacao: `${o.endereco.logradouro}, ${o.endereco.numero}`,
-            bairro: o.endereco.bairro,
-            cidade: o.endereco.cidade,
-            artCrea: "ART-MT-2026-001289",
-            alvaraNumero: "ALV-PMTS-2026-442",
-            responsavelTecnico: "Engenharia Kytto Construtora",
-            dataInicio: o.criadaEm.slice(0, 10),
+            localizacao: `${o.endereco?.logradouro || "Avenida Brasil"}, ${o.endereco?.numero || "S/N"}`,
+            bairro: o.endereco?.bairro || "Centro",
+            tipo: "Residencial Alto Padrão",
+            areaM2: 180,
+            engenheiroResponsavel: "Engenharia Kytto Construtora",
+            creaRt: "CREA-MT 12.845/D",
+            artNumero: "ART-MT-2026-001289",
+            dataInicio: o.criadaEm ? o.criadaEm.slice(0, 10) : "2026-01-15",
             previsaoTermino: o.prazoPrevisto ?? "2026-12-31",
-            status:
-              o.status === "planejada" ? "em_planejamento" : o.status === "concluida" ? "concluida" : "em_andamento",
-            progressoFisicoPct: 25.0,
-            progressoFinanceiroPct: 22.0,
-            orcamentoTotal: 450000,
-            areaConstruidaM2: 180,
-            padraoSinapi: "R1-N",
-            bdiPct: 22.5,
+            percentualConcluido: 25.0,
+            percentualPrevisto: 30.0,
+            custoOrcadoSinapi: 450000,
+            custoRealizado: 112500,
+            status: "No Prazo",
             etapas: [
               {
                 nome: "1. Serviços Preliminares & Sondagem",
@@ -1242,7 +1240,7 @@ export default function PainelObrasCronogramaSinapi() {
                   </tr>
                 </thead>
                 <tbody>
-                  {obraAtiva.etapas.map((et, idx) => (
+                  {obraAtiva.etapas.map((et, _idx) => (
                     <tr key={et.nome} style={{ borderBottom: "1px solid #f1f5f9" }}>
                       <td style={{ padding: "12px 14px", fontWeight: 600, color: "#0f172a" }}>{et.nome}</td>
                       <td style={{ padding: "12px 14px", fontWeight: 700, color: "#64748b" }}>{et.pesoPct}%</td>

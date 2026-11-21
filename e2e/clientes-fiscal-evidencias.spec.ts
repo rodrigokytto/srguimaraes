@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("Modo Clientes 360 e Calculadora Oficial RFB (RTC 2026)", async ({ page, request, baseURL }) => {
-  test.setTimeout(90000);
+test("Modo Clientes 360, Cadência Casito, Proposta, Visita e Calculadora Oficial RFB (RTC)", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  test.setTimeout(120000);
   if (!baseURL || new URL(baseURL).hostname !== "localhost") {
     throw new Error("Somente instalação local isolada.");
   }
@@ -28,7 +32,7 @@ test("Modo Clientes 360 e Calculadora Oficial RFB (RTC 2026)", async ({ page, re
     fullPage: false,
   });
 
-  // 3. Marcar checkboxes individuais de clientes
+  // 3. Marcar checkboxes individuais de clientes para ativar a Floating Bar
   const botoesCheck = page.locator(".gestao-cliente button[title='Selecionar']");
   const count = await botoesCheck.count();
   if (count > 0) {
@@ -41,74 +45,164 @@ test("Modo Clientes 360 e Calculadora Oficial RFB (RTC 2026)", async ({ page, re
     // Evidência 2: Seleção em Lote com Floating Action Bar ativa
     await page.screenshot({
       path: "evidencias/02-modo-clientes-selecao-em-lote.png",
-      fullPage: true,
+      fullPage: false,
     });
   }
 
-  // 4. Abrir Modal de Nova Atividade CRM
-  const btnNovaAtividade = page.locator("button", { hasText: "Nova Atividade CRM" }).first();
-  if (await btnNovaAtividade.isVisible()) {
-    await btnNovaAtividade.click();
+  // 4. Abrir Painel da Cadência Autônoma do Casito com Régua Multi-Etapas (D+0 a D+15)
+  const btnCadencia = page.locator("button", { hasText: "Cadência Casito" }).first();
+  if (await btnCadencia.isVisible()) {
+    await btnCadencia.click();
     await page.waitForTimeout(1000);
 
-    // Evidência 3: Modal de Nova Atividade CRM
+    // Rolar para visualizar a régua completa e o preview do WhatsApp
+    await page.evaluate(() => window.scrollBy(0, 320));
+    await page.waitForTimeout(500);
+
+    // Clicar na etapa 3 (Convite Visita/Tour) para alternar o preview do WhatsApp
+    const btnEtapa3 = page.locator("button", { hasText: "Convite Visita/Tour" }).first();
+    if (await btnEtapa3.isVisible()) {
+      await btnEtapa3.click();
+      await page.waitForTimeout(500);
+    }
+
+    // Evidência 3: Painel da Cadência com Régua Multi-Etapas e Preview do WhatsApp
     await page.screenshot({
-      path: "evidencias/03-modal-nova-atividade-crm.png",
+      path: "evidencias/03-painel-cadencia-casito-multietapas.png",
+      fullPage: false,
+    });
+  }
+
+  // 5. Abrir Modal de Nova Proposta Comercial Completa
+  const btnNovaProposta = page.locator("button", { hasText: "+ Nova Proposta" }).first();
+  if (await btnNovaProposta.isVisible()) {
+    await btnNovaProposta.click();
+    await page.waitForTimeout(800);
+
+    // Evidência 4: Modal de Elaboração de Proposta Comercial Completa
+    await page.screenshot({
+      path: "evidencias/04-modal-proposta-comercial-completa.png",
     });
 
-    const btnCancelarAtividade = page.locator("button", { hasText: "Cancelar" }).first();
-    if (await btnCancelarAtividade.isVisible()) {
-      await btnCancelarAtividade.click();
+    const btnCancelarProp = page.locator("button", { hasText: "Cancelar" }).first();
+    if (await btnCancelarProp.isVisible()) {
+      await btnCancelarProp.click();
       await page.waitForTimeout(500);
     }
   }
 
-  // 5. Abrir Modal da Calculadora Fiscal Oficial da Receita Federal
+  // 6. Abrir Modal de Agendamento de Visita com a Equipe
+  const btnAgendarVisita = page.locator("button", { hasText: "+ Agendar Visita" }).first();
+  if (await btnAgendarVisita.isVisible()) {
+    await btnAgendarVisita.click();
+    await page.waitForTimeout(800);
+
+    // Evidência 5: Modal de Agendamento de Visita com Agenda da Equipe
+    await page.screenshot({
+      path: "evidencias/05-modal-agendamento-visita-equipe.png",
+    });
+
+    const btnCancelarVis = page.locator("button", { hasText: "Cancelar" }).first();
+    if (await btnCancelarVis.isVisible()) {
+      await btnCancelarVis.click();
+      await page.waitForTimeout(500);
+    }
+  }
+
+  // 7. Abrir Modal da Calculadora Fiscal Oficial da Receita Federal (RTC)
   const btnSimuladorRfb = page.locator("button", { hasText: "Simulador Fiscal RFB" }).first();
   if (await btnSimuladorRfb.isVisible()) {
     await btnSimuladorRfb.click();
     await page.waitForTimeout(1000);
 
-    // Evidência 4: Aba Corretagem Imobiliária (-50%) com resultado
+    // Evidência 6: Aba Corretagem (-50%) com Split Payment
     await page.screenshot({
-      path: "evidencias/04-modal-calculadora-corretagem.png",
+      path: "evidencias/06-modal-calculadora-corretagem.png",
     });
 
-    // Clicar na aba Incorporação (RET 4%)
-    const btnRet = page.locator("button", { hasText: "Incorporação (RET 4%)" });
+    // Clicar na aba Incorporação RET 4%
+    const btnRet = page.locator("button", { hasText: "RET 4% (Obra)" });
     if (await btnRet.isVisible()) {
       await btnRet.click();
       await page.waitForTimeout(500);
-
-      // Calcular
       const btnCalcular = page.locator("button", { hasText: "Calcular Tributação Oficial (RTC)" }).first();
       await btnCalcular.click();
       await page.waitForTimeout(1000);
 
-      // Evidência 5: Aba Incorporação Imobiliária com Memória de Cálculo DARF 4095
+      // Evidência 7: Aba Incorporação (RET 4% / DARF 4095)
       await page.screenshot({
-        path: "evidencias/05-modal-calculadora-incorporacao-ret.png",
+        path: "evidencias/07-modal-calculadora-incorporacao-ret.png",
       });
     }
 
-    // Clicar na aba Locação Residencial
-    const btnLocacao = page.locator("button", { hasText: "Locação Residencial" });
+    // Clicar na aba Locação (-R$ 600)
+    const btnLocacao = page.locator("button", { hasText: "Locação (-R$ 600)" });
     if (await btnLocacao.isVisible()) {
       await btnLocacao.click();
       await page.waitForTimeout(500);
-
-      // Digitar valor de aluguel residencial de R$ 3.500,00
       const inputAluguel = page.locator("input[type='number']").first();
       await inputAluguel.fill("3500");
-
-      // Calcular
       const btnCalcular = page.locator("button", { hasText: "Calcular Tributação Oficial (RTC)" }).first();
       await btnCalcular.click();
       await page.waitForTimeout(1000);
 
-      // Evidência 6: Aba Locação Residencial com Redutor Social de R$ 600,00
+      // Evidência 8: Aba Locação Residencial com Redutor Social de R$ 600
       await page.screenshot({
-        path: "evidencias/06-modal-calculadora-locacao-redutor.png",
+        path: "evidencias/08-modal-calculadora-locacao-redutor.png",
+      });
+    }
+
+    // Clicar na aba Comparador Regimes
+    const btnCompRegimes = page.locator("button", { hasText: "Comparador Regimes" });
+    if (await btnCompRegimes.isVisible()) {
+      await btnCompRegimes.click();
+      await page.waitForTimeout(500);
+      const inputValor = page.locator("input[type='number']").first();
+      await inputValor.fill("30000");
+      const btnCalcular = page.locator("button", { hasText: "Calcular Tributação Oficial (RTC)" }).first();
+      await btnCalcular.click();
+      await page.waitForTimeout(1200);
+
+      // Evidência 9: Aba Comparador de Regimes (Lucro Presumido vs Simples vs RTC)
+      await page.screenshot({
+        path: "evidencias/09-modal-calculadora-comparador-regimes.png",
+      });
+    }
+
+    // Clicar na aba Créditos Insumos
+    const btnCreditos = page.locator("button", { hasText: "Créditos Insumos" });
+    if (await btnCreditos.isVisible()) {
+      await btnCreditos.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page.locator("button", { hasText: "Calcular Tributação Oficial (RTC)" }).first();
+      await btnCalcular.click();
+      await page.waitForTimeout(1000);
+
+      // Evidência 10: Aba Créditos de Insumos da Construção Civil (Art. 295 PLP 68)
+      await page.screenshot({
+        path: "evidencias/10-modal-calculadora-creditos-construcao.png",
+      });
+    }
+
+    // Clicar na aba Espelho DANFSe
+    const btnDanfse = page.locator("button", { hasText: "Espelho DANFSe" });
+    if (await btnDanfse.isVisible()) {
+      await btnDanfse.click();
+      await page.waitForTimeout(500);
+      const btnCalcular = page.locator("button", { hasText: "Calcular Tributação Oficial (RTC)" }).first();
+      await btnCalcular.click();
+      await page.waitForTimeout(1200);
+
+      // Clicar em Ver XML Oficial RFB
+      const btnVerXml = page.locator("button", { hasText: "Ver XML Oficial RFB" }).first();
+      if (await btnVerXml.isVisible()) {
+        await btnVerXml.click();
+        await page.waitForTimeout(500);
+      }
+
+      // Evidência 10: Aba Espelho DANFSe Nacional com Chave de 50 dígitos e XML
+      await page.screenshot({
+        path: "evidencias/11-modal-calculadora-espelho-danfse.png",
       });
     }
   }

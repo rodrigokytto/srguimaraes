@@ -20,6 +20,7 @@ import {
   Power,
   RefreshCw,
   Search,
+  Sparkles,
   Square,
   Users,
   Video,
@@ -129,18 +130,66 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const [msgSucessoAtividade, setMsgSucessoAtividade] = useState<string>("");
 
   const [modalCalculadoraRfb, setModalCalculadoraRfb] = useState<boolean>(false);
-  const [abaCalculadoraRfb, setAbaCalculadoraRfb] = useState<"corretagem" | "incorporacao_ret" | "locacao">(
-    "corretagem",
-  );
+  const [abaCalculadoraRfb, setAbaCalculadoraRfb] = useState<
+    "corretagem" | "incorporacao_ret" | "locacao" | "comparador_regimes" | "creditos_construcao" | "espelho_danfse"
+  >("corretagem");
   const [valorSimulacaoRfb, setValorSimulacaoRfb] = useState<number>(450000);
   const [percComissaoSimulacao, setPercComissaoSimulacao] = useState<number>(6);
   const [enquadramentoRetSimulacao, setEnquadramentoRetSimulacao] = useState<"ret_geral_4pct" | "ret_mcmv_1pct">(
     "ret_geral_4pct",
   );
   const [resultadoSimulacaoRfb, setResultadoSimulacaoRfb] = useState<any>(null);
+  const [resultadoComparativoRegimes, setResultadoComparativoRegimes] = useState<any>(null);
+  const [resultadoCreditosConstrucao, setResultadoCreditosConstrucao] = useState<any>(null);
+  const [resultadoEspelhoDanfse, setResultadoEspelhoDanfse] = useState<any>(null);
+  const [xmlDanfseVisivel, setXmlDanfseVisivel] = useState<boolean>(false);
   const [calculandoRfb, setCalculandoRfb] = useState<boolean>(false);
   const [processandoAcaoLote, setProcessandoAcaoLote] = useState<boolean>(false);
   const [notificacaoLote, setNotificacaoLote] = useState<string>("");
+
+  // Estados da Régua Multi-Etapas de Cadência Autônoma do Casito (D+0 a D+15)
+  const [etapaCadenciaAtiva, setEtapaCadenciaAtiva] = useState<number>(1);
+  const [clienteFocoCadencia, setClienteFocoCadencia] = useState<{ id: string; nome: string; imovel?: string } | null>(
+    null,
+  );
+
+  // Estados do Modal de Proposta Comercial Imobiliária Completa
+  const [modalPropostaAberto, setModalPropostaAberto] = useState<boolean>(false);
+  const [propostaPessoaId, setPropostaPessoaId] = useState<string>("");
+  const [propostaPessoaNome, setPropostaPessoaNome] = useState<string>("");
+  const [propostaImovelDescricao, setPropostaImovelDescricao] = useState<string>(
+    "Casa 3 Quartos (1 Suíte) - Residencial Manancial",
+  );
+  const [propostaValorAnunciado, setPropostaValorAnunciado] = useState<number>(450000);
+  const [propostaValorOfertado, setPropostaValorOfertado] = useState<number>(420000);
+  const [propostaValorEntrada, setPropostaValorEntrada] = useState<number>(84000);
+  const [propostaFinanciamentoCaixa, setPropostaFinanciamentoCaixa] = useState<number>(310000);
+  const [propostaValorFgts, setPropostaValorFgts] = useState<number>(26000);
+  const [propostaPermutaDescricao, setPropostaPermutaDescricao] = useState<string>(
+    "Veículo na Tabela FIPE (Tangará da Serra)",
+  );
+  const [propostaPermutaValor, setPropostaPermutaValor] = useState<number>(0);
+  const [propostaCondicoesEspeciais, setPropostaCondicoesEspeciais] = useState<string>(
+    "Saldo direto com a construtora / vendedor em 12 parcelas mensais.",
+  );
+  const [propostaValidadeDias, setPropostaValidadeDias] = useState<number>(5);
+  const [propostaStatus, _setPropostaStatus] = useState<string>("enviada");
+  const [_propostaMinutaGerada, _setPropostaMinutaGerada] = useState<string>("");
+  const [propostaSucesso, setPropostaSucesso] = useState<string>("");
+  const [salvandoProposta, setSalvandoProposta] = useState<boolean>(false);
+
+  // Estados do Modal de Agendamento de Visita com Agenda da Equipe
+  const [modalVisitaAberto, setModalVisitaAberto] = useState<boolean>(false);
+  const [visitaPessoaId, setVisitaPessoaId] = useState<string>("");
+  const [visitaPessoaNome, setVisitaPessoaNome] = useState<string>("");
+  const [visitaImovelTitulo, setVisitaImovelTitulo] = useState<string>("Sobrado Alto Padrão - Jardim Tarumã");
+  const [visitaData, setVisitaData] = useState<string>("2026-11-26");
+  const [visitaHorario, setVisitaHorario] = useState<string>("15:30");
+  const [visitaCorretor, setVisitaCorretor] = useState<string>("Kytto Consultoria Imobiliária (Corretor Plantão)");
+  const [visitaModalidade, setVisitaModalidade] = useState<"presencial" | "estande" | "tour_virtual">("presencial");
+  const [visitaLembreteWhatsapp, setVisitaLembreteWhatsapp] = useState<boolean>(true);
+  const [visitaSucesso, setVisitaSucesso] = useState<string>("");
+  const [salvandoVisita, setSalvandoVisita] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -524,23 +573,222 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     }
   };
 
+  const salvarPropostaComercial = async () => {
+    if (!propostaPessoaId) return;
+    setSalvandoProposta(true);
+    try {
+      const resumoProp = `Proposta Comercial enviada para ${propostaImovelDescricao}. Anunciado: R$ ${propostaValorAnunciado.toLocaleString("pt-BR")}, Ofertado: R$ ${propostaValorOfertado.toLocaleString("pt-BR")}. Entrada: R$ ${propostaValorEntrada.toLocaleString("pt-BR")}, Financiamento Caixa: R$ ${propostaFinanciamentoCaixa.toLocaleString("pt-BR")}, FGTS: R$ ${propostaValorFgts.toLocaleString("pt-BR")}${propostaPermutaValor > 0 ? `, Permuta: R$ ${propostaPermutaValor.toLocaleString("pt-BR")} (${propostaPermutaDescricao})` : ""}. Validade: ${propostaValidadeDias} dias. Condições: ${propostaCondicoesEspeciais}`;
+      await api.pessoas.clientes.prospeccao.registrarAtividade.mutate({
+        pessoaId: propostaPessoaId,
+        tipoAtividade: "proposta",
+        desfecho: "em_andamento",
+        canal: "whatsapp",
+        resumo: resumoProp,
+        gerarContatoAtivo: true,
+        empresaTipo: empresaProspeccao,
+      });
+      setPropostaSucesso("Proposta comercial gravada no CRM e gerada com sucesso!");
+      diagnosticoClientes.recarregar();
+      perfilPessoa.recarregar();
+      setTimeout(() => {
+        setModalPropostaAberto(false);
+        setPropostaSucesso("");
+      }, 1200);
+    } catch (e) {
+      alert(mensagemErro(e));
+    } finally {
+      setSalvandoProposta(false);
+    }
+  };
+
+  const salvarAgendamentoVisita = async () => {
+    if (!visitaPessoaId) return;
+    setSalvandoVisita(true);
+    try {
+      const resumoVis = `Visita (${visitaModalidade.toUpperCase()}) agendada para ${visitaData} às ${visitaHorario} com ${visitaCorretor} no imóvel "${visitaImovelTitulo}". Lembrete WhatsApp: ${visitaLembreteWhatsapp ? "Sim" : "Não"}.`;
+      await api.pessoas.clientes.prospeccao.registrarAtividade.mutate({
+        pessoaId: visitaPessoaId,
+        tipoAtividade: "reuniao_visita",
+        desfecho: "em_andamento",
+        canal: "whatsapp",
+        resumo: resumoVis,
+        gerarContatoAtivo: true,
+        empresaTipo: empresaProspeccao,
+      });
+      setVisitaSucesso("Visita confirmada e sincronizada com a agenda da equipe!");
+      diagnosticoClientes.recarregar();
+      perfilPessoa.recarregar();
+      setTimeout(() => {
+        setModalVisitaAberto(false);
+        setVisitaSucesso("");
+      }, 1200);
+    } catch (e) {
+      alert(mensagemErro(e));
+    } finally {
+      setSalvandoVisita(false);
+    }
+  };
+
+  // Gerador dinâmico de texto da Cadência Multi-Etapas do Casito
+  const obterTextoEtapaCadencia = (etapa: number, nomeCliente: string, imovelNome: string) => {
+    const primeiroNome = nomeCliente.split(" ")[0] || "Cliente";
+    switch (etapa) {
+      case 1:
+        return `Olá, ${primeiroNome}! Aqui é o Casito, assistente inteligente da ${nomeEmpresaAlvo} em Tangará da Serra. Identificamos seu interesse imobiliário e separamos opções sob medida para você. Você busca comprar ou investir?`;
+      case 2:
+        return `Oi, ${primeiroNome}! Com base no seu perfil, nossa IA selecionou a melhor oportunidade da semana: *${imovelNome}*. Veja fotos, vídeo e detalhes em: https://casanova.kytto.com.br/imovel/destaque`;
+      case 3:
+        return `${primeiroNome}, gostaria de agendar uma visita presencial ou tour virtual 1min no imóvel *${imovelNome}*? Nossos consultores têm disponibilidade nesta semana. Qual melhor horário para você?`;
+      case 4:
+        return `Olá, ${primeiroNome}! Realizamos uma pré-simulação de financiamento na Caixa Econômica Federal para você no imóvel *${imovelNome}*. É possível utilizar seu FGTS e entrada parcelada. Deseja conferir os valores?`;
+      case 5:
+        return `${primeiroNome}, oportunidade exclusiva de fechamento! O proprietário do imóvel *${imovelNome}* flexibilizou as condições para esta semana (aceita veículo na FIPE ou parcelamento facilitado). Podemos conversar?`;
+      default:
+        return `Olá, ${primeiroNome}! Como a ${nomeEmpresaAlvo} pode te apoiar hoje?`;
+    }
+  };
+
+  const _gravarPropostaComercial = async () => {
+    if (!propostaPessoaId) return;
+    setSalvandoProposta(true);
+    try {
+      const resumoProp = `PROPOSTA COMERCIAL: Imóvel: ${propostaImovelDescricao} · Valor Ofertado: R$ ${propostaValorOfertado.toLocaleString("pt-BR")} (Anunciado: R$ ${propostaValorAnunciado.toLocaleString("pt-BR")}) · Entrada: R$ ${propostaValorEntrada.toLocaleString("pt-BR")} · Financiamento Caixa: R$ ${propostaFinanciamentoCaixa.toLocaleString("pt-BR")} · FGTS: R$ ${propostaValorFgts.toLocaleString("pt-BR")} · Permuta: ${propostaPermutaDescricao} (R$ ${propostaPermutaValor.toLocaleString("pt-BR")}) · Validade: ${propostaValidadeDias} dias · Status: ${propostaStatus}`;
+      await api.pessoas.clientes.prospeccao.registrarAtividade.mutate({
+        pessoaId: propostaPessoaId,
+        tipoAtividade: "proposta",
+        desfecho:
+          propostaStatus === "aceita"
+            ? "aceita"
+            : propostaStatus === "em_negociacao"
+              ? "em_negociacao"
+              : "proposta_enviada",
+        canal: "email",
+        resumo: resumoProp,
+        gerarContatoAtivo: true,
+        empresaTipo: empresaProspeccao,
+      });
+      setPropostaSucesso("✓ Proposta comercial registrada com sucesso no CRM e gravada na linha do tempo!");
+      diagnosticoClientes.recarregar();
+      perfilPessoa.recarregar();
+      setTimeout(() => {
+        setModalPropostaAberto(false);
+        setPropostaSucesso("");
+      }, 1200);
+    } catch (e) {
+      alert(`Erro ao salvar proposta: ${mensagemErro(e)}`);
+    } finally {
+      setSalvandoProposta(false);
+    }
+  };
+
+  const _gravarAgendamentoVisita = async () => {
+    if (!visitaPessoaId) return;
+    setSalvandoVisita(true);
+    try {
+      const resumoVis = `VISITA AGENDADA: Imóvel: ${visitaImovelTitulo} · Data/Hora: ${visitaData} às ${visitaHorario} · Corretor: ${visitaCorretor} · Modalidade: ${visitaModalidade === "presencial" ? "Presencial no Imóvel" : visitaModalidade === "estande" ? "Estande de Vendas" : "Tour Virtual 1min"} · Lembrete WhatsApp: ${visitaLembreteWhatsapp ? "Sim" : "Não"}`;
+      await api.pessoas.clientes.prospeccao.registrarAtividade.mutate({
+        pessoaId: visitaPessoaId,
+        tipoAtividade: "reuniao_visita",
+        desfecho: "visita_agendada",
+        canal: "presencial",
+        resumo: resumoVis,
+        gerarContatoAtivo: true,
+        empresaTipo: empresaProspeccao,
+      });
+      setVisitaSucesso("✓ Visita confirmada e sincronizada na agenda da equipe!");
+      diagnosticoClientes.recarregar();
+      perfilPessoa.recarregar();
+      setTimeout(() => {
+        setModalVisitaAberto(false);
+        setVisitaSucesso("");
+      }, 1200);
+    } catch (e) {
+      alert(`Erro ao agendar visita: ${mensagemErro(e)}`);
+    } finally {
+      setSalvandoVisita(false);
+    }
+  };
+
   const rodarSimulacaoFiscalRfb = async () => {
     setCalculandoRfb(true);
     try {
-      const res = await api.fiscal.calculadoraRtc.calcularOperacaoImobiliaria.mutate({
-        tipoOperacao:
-          abaCalculadoraRfb === "corretagem"
-            ? "corretagem_venda"
-            : abaCalculadoraRfb === "incorporacao_ret"
-              ? "incorporacao_ret"
-              : "locacao_residencial",
-        valorContratoOuReceita: Number(valorSimulacaoRfb) || 100000,
-        percentualComissao: abaCalculadoraRfb === "corretagem" ? Number(percComissaoSimulacao) : undefined,
-        enquadramentoRet: abaCalculadoraRfb === "incorporacao_ret" ? enquadramentoRetSimulacao : undefined,
-        modoTeste2026: true,
-        ano: 2026,
-      });
-      setResultadoSimulacaoRfb(res);
+      if (abaCalculadoraRfb === "comparador_regimes") {
+        const comp = await api.fiscal.calculadoraRtc.compararRegimes.mutate({
+          tipoAtividade: "corretagem_imobiliaria",
+          valorOperacao: Number(valorSimulacaoRfb) || 30000,
+          aliquotaIssMunicipal: 3.0,
+          aliquotaEfetivaSimples: 6.0,
+        });
+        setResultadoComparativoRegimes(comp);
+      } else if (abaCalculadoraRfb === "creditos_construcao") {
+        const cred = await api.fiscal.calculadoraRtc.calcularCreditoConstrucao.mutate({
+          valorReceitaVendaImovel: Number(valorSimulacaoRfb) || 500000,
+          insumos: [
+            { descricao: "Aço CA-50 / Estrutural Gerdau", valorAquisicao: 60000, aliquotaCbs: 8.8, aliquotaIbs: 17.7 },
+            {
+              descricao: "Cimento CP II e Concreto Usinado",
+              valorAquisicao: 40000,
+              aliquotaCbs: 8.8,
+              aliquotaIbs: 17.7,
+            },
+            {
+              descricao: "Esquadrias de Alumínio e Vidros",
+              valorAquisicao: 30000,
+              aliquotaCbs: 8.8,
+              aliquotaIbs: 17.7,
+            },
+          ],
+        });
+        setResultadoCreditosConstrucao(cred);
+      } else if (abaCalculadoraRfb === "espelho_danfse") {
+        const danfse = await api.fiscal.calculadoraRtc.gerarEspelhoDanfse.mutate({
+          numeroNfse: 228,
+          prestador: {
+            cnpj: "00.000.000/0001-91",
+            razaoSocial: "CASA NOVA GESTAO IMOBILIARIA LTDA",
+            inscricaoMunicipal: "123456",
+            endereco: "Avenida Brasil, 500, Centro",
+            municipio: "Tangará da Serra",
+            uf: "MT",
+            cMunIbge: "5107909",
+          },
+          tomador: {
+            documento: "111.222.333-44",
+            tipoDocumento: "CPF",
+            nomeRazaoSocial: "Cliente Exemplo Comprador",
+            endereco: "Rua das Palmeiras, 120",
+            municipio: "Tangará da Serra",
+            uf: "MT",
+          },
+          servico: {
+            cnae: "6821-8/01",
+            descricaoCnae: "Corretagem na compra e venda e avaliação de imóveis",
+            discriminacaoServico:
+              "Honorários de Intermediação Imobiliária referente ao Loteamento Jardim Europa - Tangará da Serra/MT.",
+            valorServico: Number(valorSimulacaoRfb) || 25000,
+            aliquotaIssqn: 3.0,
+          },
+          regime: "corretagem_imobiliaria",
+          ano: 2026,
+          modoTeste2026: true,
+        });
+        setResultadoEspelhoDanfse(danfse);
+      } else {
+        const res = await api.fiscal.calculadoraRtc.calcularOperacaoImobiliaria.mutate({
+          tipoOperacao:
+            abaCalculadoraRfb === "corretagem"
+              ? "corretagem_venda"
+              : abaCalculadoraRfb === "incorporacao_ret"
+                ? "incorporacao_ret"
+                : "locacao_residencial",
+          valorContratoOuReceita: Number(valorSimulacaoRfb) || 100000,
+          percentualComissao: abaCalculadoraRfb === "corretagem" ? Number(percComissaoSimulacao) : undefined,
+          enquadramentoRet: abaCalculadoraRfb === "incorporacao_ret" ? enquadramentoRetSimulacao : undefined,
+          modoTeste2026: true,
+          ano: 2026,
+        });
+        setResultadoSimulacaoRfb(res);
+      }
     } catch (e) {
       console.error("Erro na simulação RFB:", e);
     } finally {
@@ -577,7 +825,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           `"${c.prospeccao.consentimento.motivo || ""}"`,
         ].join(";"),
       );
-      const csvContent = "data:text/csv;charset=utf-8,﻿" + [cabecalho, ...linhas].join("\n");
+      const csvContent = `data:text/csv;charset=utf-8,﻿${[cabecalho, ...linhas].join("\n")}`;
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement("a");
       link.setAttribute("href", encodedUri);
@@ -605,7 +853,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       perfilPessoa.recarregar();
       setTimeout(() => setNotificacaoLote(""), 4000);
     } catch (e) {
-      setErro("Erro no lote: " + mensagemErro(e));
+      setErro(`Erro no lote: ${mensagemErro(e)}`);
     } finally {
       setProcessandoAcaoLote(false);
     }
@@ -1958,6 +2206,115 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   </button>
                 </div>
 
+                {/* RÉGUA VISUAL MULTI-ETAPAS DA CADÊNCIA AUTÔNOMA DO CASITO (D+0 A D+15) */}
+                <div
+                  style={{ background: "#ffffff", borderRadius: "10px", padding: "14px", border: "1px solid #fde68a" }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    <strong
+                      style={{ fontSize: "12px", color: "#92400e", display: "flex", alignItems: "center", gap: "6px" }}
+                    >
+                      <Sparkles size={14} color="#d97706" />
+                      Régua de Abordagem Multicanal do Casito IA (5 Etapas):
+                    </strong>
+                    <span style={{ fontSize: "11px", color: "#b45309", fontWeight: 600 }}>
+                      Intervalo anti-fadiga: 48h entre disparos
+                    </span>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "6px" }}>
+                    {[
+                      { etapa: 1, dia: "D+0", titulo: "Boas-Vindas & Perfil", canal: "WhatsApp" },
+                      { etapa: 2, dia: "D+2", titulo: "Recomendação IA", canal: "WhatsApp/Link" },
+                      { etapa: 3, dia: "D+5", titulo: "Convite Visita/Tour", canal: "WhatsApp/Agenda" },
+                      { etapa: 4, dia: "D+10", titulo: "Simulação Caixa", canal: "WhatsApp/PDF" },
+                      { etapa: 5, dia: "D+15", titulo: "Oferta Exclusiva", canal: "WhatsApp/Fechamento" },
+                    ].map((item) => {
+                      const ativa = etapaCadenciaAtiva === item.etapa;
+                      return (
+                        <button
+                          key={item.etapa}
+                          type="button"
+                          onClick={() => setEtapaCadenciaAtiva(item.etapa)}
+                          style={{
+                            padding: "8px 6px",
+                            borderRadius: "8px",
+                            border: ativa ? "2px solid #d97706" : "1px solid #e2e8f0",
+                            background: ativa ? "#fffbeb" : "#f8fafc",
+                            cursor: "pointer",
+                            textAlign: "center",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "2px",
+                          }}
+                        >
+                          <span style={{ fontSize: "10px", fontWeight: 800, color: ativa ? "#b45309" : "#64748b" }}>
+                            {item.dia}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "11px",
+                              fontWeight: ativa ? 700 : 500,
+                              color: ativa ? "#78350f" : "#334155",
+                            }}
+                          >
+                            {item.titulo}
+                          </span>
+                          <span style={{ fontSize: "9px", color: "#94a3b8" }}>{item.canal}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* PREVIEW DO BALÃO WHATSAPP DA ETAPA SELECIONADA */}
+                  <div
+                    style={{
+                      marginTop: "12px",
+                      background: "#e5ddd5",
+                      padding: "12px",
+                      borderRadius: "8px",
+                      display: "flex",
+                      justifyContent: "flex-end",
+                    }}
+                  >
+                    <div
+                      style={{
+                        background: "#dcf8c6",
+                        borderRadius: "8px 8px 0px 8px",
+                        padding: "10px 14px",
+                        maxWidth: "480px",
+                        boxShadow: "0 1px 2px rgba(0,0,0,0.15)",
+                        fontSize: "12px",
+                        color: "#111827",
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
+                        <Bot size={13} color="#15803d" />
+                        <strong style={{ fontSize: "11px", color: "#15803d" }}>Casito IA · {nomeEmpresaAlvo}</strong>
+                      </div>
+                      <p style={{ margin: "0 0 6px" }}>
+                        {obterTextoEtapaCadencia(
+                          etapaCadenciaAtiva,
+                          clienteFocoCadencia?.nome || "Marcos Vinicius da Silva",
+                          clienteFocoCadencia?.imovel || "Casa no Jardim Europa",
+                        )}
+                      </p>
+                      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "4px" }}>
+                        <span style={{ fontSize: "10px", color: "#6b7280" }}>14:30</span>
+                        <span style={{ fontSize: "11px", color: "#2563eb", fontWeight: 700 }}>✓✓</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {ultimoRelatorioCadencia && (
                   <div
                     style={{
@@ -2443,6 +2800,86 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             border: "1px solid #e2e8f0",
                           }}
                         >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPropostaPessoaId(dadosP.pessoa.id);
+                              setPropostaPessoaNome(dadosP.pessoa.nome);
+                              setModalPropostaAberto(true);
+                              setPropostaSucesso("");
+                            }}
+                            style={{
+                              padding: "4px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #0284c7",
+                              background: "#f0f9ff",
+                              color: "#0369a1",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <FileText size={12} color="#0284c7" />
+                            <span>+ Nova Proposta</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setVisitaPessoaId(dadosP.pessoa.id);
+                              setVisitaPessoaNome(dadosP.pessoa.nome);
+                              setModalVisitaAberto(true);
+                              setVisitaSucesso("");
+                            }}
+                            style={{
+                              padding: "4px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #2563eb",
+                              background: "#eff6ff",
+                              color: "#1d4ed8",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <CalendarDays size={12} color="#2563eb" />
+                            <span>+ Agendar Visita</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPainelCadenciaAberto(true);
+                              setClienteFocoCadencia({
+                                id: dadosP.pessoa.id,
+                                nome: dadosP.pessoa.nome,
+                                imovel: "Imóvel de Interesse - Tangará da Serra",
+                              });
+                            }}
+                            style={{
+                              padding: "4px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #d97706",
+                              background: "#fffbeb",
+                              color: "#92400e",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <Sparkles size={12} color="#d97706" />
+                            <span>⚡ Cadência Casito</span>
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => {
@@ -3598,12 +4035,15 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
               </button>
             </div>
 
-            {/* Abas da Calculadora */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }}>
+            {/* Abas da Calculadora Oficial da Receita Federal (RTC) */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: "4px" }}>
               {[
-                { id: "corretagem" as const, nome: "Corretagem (Redução 50%)" },
-                { id: "incorporacao_ret" as const, nome: "Incorporação (RET 4%)" },
-                { id: "locacao" as const, nome: "Locação Residencial" },
+                { id: "corretagem" as const, nome: "Corretagem (-50%)" },
+                { id: "incorporacao_ret" as const, nome: "RET 4% (Obra)" },
+                { id: "locacao" as const, nome: "Locação (-R$ 600)" },
+                { id: "comparador_regimes" as const, nome: "Comparador Regimes" },
+                { id: "creditos_construcao" as const, nome: "Créditos Insumos" },
+                { id: "espelho_danfse" as const, nome: "Espelho DANFSe" },
               ].map((aba) => {
                 const ativa = abaCalculadoraRfb === aba.id;
                 return (
@@ -3642,7 +4082,13 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     ? "Valor da Venda do Imóvel (R$):"
                     : abaCalculadoraRfb === "incorporacao_ret"
                       ? "Receita Mensal de Vendas da Obra (R$):"
-                      : "Valor do Aluguel Mensal (R$):"}
+                      : abaCalculadoraRfb === "locacao"
+                        ? "Valor do Aluguel Mensal (R$):"
+                        : abaCalculadoraRfb === "comparador_regimes"
+                          ? "Valor dos Honorários / Receita para Comparativo (R$):"
+                          : abaCalculadoraRfb === "creditos_construcao"
+                            ? "Receita de Venda do Imóvel / Unidade (R$):"
+                            : "Valor dos Serviços / Honorários (R$):"}
                 </label>
                 <input
                   type="number"
@@ -3744,7 +4190,10 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
             </button>
 
             {/* Resultado da Simulação Fiscal */}
-            {resultadoSimulacaoRfb && (
+            {(resultadoSimulacaoRfb ||
+              resultadoComparativoRegimes ||
+              resultadoCreditosConstrucao ||
+              resultadoEspelhoDanfse) && (
               <div
                 style={{
                   background: "#f8fafc",
@@ -3767,12 +4216,17 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                 >
                   <strong style={{ color: "#0f172a" }}>Resultado da Memória de Cálculo da Receita Federal:</strong>
                   <span style={{ fontSize: "11px", color: "#059669", fontWeight: 700 }}>
-                    Carga Efetiva:{" "}
-                    {resultadoSimulacaoRfb.cargaEfetivaPercentual ?? resultadoSimulacaoRfb.aliquotaRetPercentual}%
+                    {abaCalculadoraRfb === "comparador_regimes"
+                      ? "Comparativo Multi-Regimes RFB"
+                      : abaCalculadoraRfb === "creditos_construcao"
+                        ? "Créditos Art. 295 PLP 68/2024"
+                        : abaCalculadoraRfb === "espelho_danfse"
+                          ? "NFS-e Nacional (50 dígitos)"
+                          : `Carga Efetiva: ${resultadoSimulacaoRfb?.cargaEfetivaPercentual ?? resultadoSimulacaoRfb?.aliquotaRetPercentual}%`}
                   </span>
                 </div>
 
-                {abaCalculadoraRfb === "corretagem" && (
+                {abaCalculadoraRfb === "corretagem" && resultadoSimulacaoRfb && (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                     <div>
                       <span style={{ color: "#64748b" }}>Honorários Brutos de Corretagem:</span>
@@ -3892,8 +4346,1047 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     </div>
                   </div>
                 )}
+
+                {/* ABA 4: COMPARADOR DE REGIMES TRIBUTÁRIOS */}
+                {abaCalculadoraRfb === "comparador_regimes" && resultadoComparativoRegimes && (
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div
+                      style={{
+                        background: "#eff6ff",
+                        border: "1px solid #bfdbfe",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        fontSize: "11px",
+                        color: "#1e40af",
+                      }}
+                    >
+                      <strong>Conclusão Econômica da Receita Federal:</strong>
+                      <p style={{ margin: "2px 0 0" }}>{resultadoComparativoRegimes.conclusaoEconomica}</p>
+                    </div>
+
+                    <div style={{ display: "grid", gap: "6px" }}>
+                      {resultadoComparativoRegimes.cenarios.map((cen: any, idx: number) => (
+                        <div
+                          key={cen.nomeRegime || idx}
+                          style={{
+                            background: "#ffffff",
+                            padding: "10px",
+                            borderRadius: "8px",
+                            border: cen.nomeRegime.includes("Regime Pleno") ? "2px solid #2563eb" : "1px solid #e2e8f0",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: "8px",
+                          }}
+                        >
+                          <div>
+                            <strong style={{ fontSize: "12px", color: "#0f172a" }}>{cen.nomeRegime}</strong>
+                            <p style={{ margin: "2px 0 0", fontSize: "11px", color: "#64748b" }}>{cen.descricao}</p>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <span style={{ fontSize: "11px", color: "#64748b" }}>Tributos: </span>
+                            <strong
+                              style={{
+                                fontSize: "13px",
+                                color: cen.nomeRegime.includes("Regime Pleno") ? "#2563eb" : "#0f172a",
+                              }}
+                            >
+                              R$ {cen.totalTributosDevidos.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} (
+                              {cen.aliquotaEfetivaPercentual}%)
+                            </strong>
+                            <div style={{ fontSize: "10px", color: "#059669", fontWeight: 700 }}>
+                              {cen.retencaoSplitPayment > 0
+                                ? `Split Payment Retido: R$ ${cen.retencaoSplitPayment.toLocaleString("pt-BR")}`
+                                : "Apuração Mensal Declaratória"}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 5: CRÉDITOS DA CONSTRUÇÃO CIVIL (ARTIGO 295) */}
+                {abaCalculadoraRfb === "creditos_construcao" && resultadoCreditosConstrucao && (
+                  <div style={{ display: "grid", gap: "8px" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Receita Venda da Unidade:</span>
+                        <strong style={{ display: "block", fontSize: "13px" }}>
+                          R$ {resultadoCreditosConstrucao.valorReceitaVendaImovel.toLocaleString("pt-BR")}
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Total Insumos (Aço/Cimento):</span>
+                        <strong style={{ display: "block", fontSize: "13px" }}>
+                          R$ {resultadoCreditosConstrucao.totalInsumosAquisicao.toLocaleString("pt-BR")}
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          background: "#f0fdf4",
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: "1px solid #86efac",
+                        }}
+                      >
+                        <span style={{ fontSize: "10px", color: "#166534" }}>Créditos Apropriados (CBS+IBS):</span>
+                        <strong style={{ display: "block", fontSize: "13px", color: "#166534" }}>
+                          R$ {resultadoCreditosConstrucao.creditoTotalApropriavel.toLocaleString("pt-BR")}
+                        </strong>
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        padding: "10px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                      }}
+                    >
+                      <span style={{ fontSize: "11px", color: "#475569" }}>
+                        Tributo Líquido a Recolher pós-Créditos:
+                      </span>
+                      <strong style={{ display: "block", fontSize: "16px", color: "#2563eb" }}>
+                        R${" "}
+                        {resultadoCreditosConstrucao.tributoLiquidoFinalDevido.toLocaleString("pt-BR", {
+                          minimumFractionDigits: 2,
+                        })}{" "}
+                        (Carga Efetiva: {resultadoCreditosConstrucao.cargaTributariaEfetivaComCreditos}%)
+                      </strong>
+                      <small style={{ color: "#64748b", fontSize: "10px" }}>
+                        {resultadoCreditosConstrucao.fundamentoLegal}
+                      </small>
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 6: ESPELHO DANFSE NACIONAL OFICIAL */}
+                {abaCalculadoraRfb === "espelho_danfse" && resultadoEspelhoDanfse && (
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "8px",
+                      padding: "12px",
+                      display: "grid",
+                      gap: "8px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        borderBottom: "1px solid #e2e8f0",
+                        paddingBottom: "6px",
+                      }}
+                    >
+                      <div>
+                        <strong style={{ fontSize: "12px", color: "#0f172a" }}>
+                          DANFSe Nacional · NFS-e nº {resultadoEspelhoDanfse.numeroNfse} (Série{" "}
+                          {resultadoEspelhoDanfse.serieNfse})
+                        </strong>
+                        <span style={{ display: "block", fontSize: "10px", color: "#64748b" }}>
+                          {resultadoEspelhoDanfse.prestador.razaoSocial} · CNPJ {resultadoEspelhoDanfse.prestador.cnpj}
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          background: "#f0fdf4",
+                          color: "#166534",
+                          padding: "2px 8px",
+                          borderRadius: "4px",
+                          fontSize: "10px",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {resultadoEspelhoDanfse.versaoLeiaute}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#f8fafc",
+                        padding: "8px",
+                        borderRadius: "6px",
+                        fontSize: "11px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <span style={{ color: "#64748b" }}>Chave de Acesso Oficial (Módulo 11):</span>
+                      <strong
+                        style={{
+                          display: "block",
+                          wordBreak: "break-all",
+                          fontFamily: "monospace",
+                          fontSize: "11px",
+                          color: "#1e40af",
+                        }}
+                      >
+                        {resultadoEspelhoDanfse.chaveAcessoDanfse}
+                      </strong>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                      <div>
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Serviço / CNAE:</span>
+                        <strong style={{ display: "block", fontSize: "11px" }}>
+                          {resultadoEspelhoDanfse.servico.cnae} - {resultadoEspelhoDanfse.servico.descricaoCnae}
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: "10px", color: "#64748b" }}>Valor Bruto dos Honorários:</span>
+                        <strong style={{ display: "block", fontSize: "13px", color: "#0f172a" }}>
+                          R${" "}
+                          {resultadoEspelhoDanfse.totais.valorTotalNota.toLocaleString("pt-BR", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Bloco IBS/CBS */}
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #86efac",
+                        borderRadius: "6px",
+                        padding: "8px",
+                        display: "grid",
+                        gridTemplateColumns: "repeat(3, 1fr)",
+                        gap: "6px",
+                      }}
+                    >
+                      <div>
+                        <span style={{ fontSize: "10px", color: "#166534" }}>Redutor Legal:</span>
+                        <strong style={{ display: "block", fontSize: "12px", color: "#166534" }}>
+                          {resultadoEspelhoDanfse.tributacaoIbsCbs.percentualRedutor}% (Art. 288)
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: "10px", color: "#166534" }}>CBS Devida:</span>
+                        <strong style={{ display: "block", fontSize: "12px", color: "#166534" }}>
+                          R$ {resultadoEspelhoDanfse.tributacaoIbsCbs.valorCbs.toFixed(2)}
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: "10px", color: "#166534" }}>IBS Total:</span>
+                        <strong style={{ display: "block", fontSize: "12px", color: "#166534" }}>
+                          R$ {resultadoEspelhoDanfse.tributacaoIbsCbs.valorTotalIbs.toFixed(2)}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Split Payment */}
+                    <div
+                      style={{
+                        background: "#eff6ff",
+                        border: "1px solid #bfdbfe",
+                        borderRadius: "6px",
+                        padding: "8px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <span style={{ fontSize: "10px", color: "#1e40af" }}>
+                          Liquidação Bancária Instantânea (Split Payment):
+                        </span>
+                        <strong style={{ display: "block", fontSize: "12px", color: "#1e40af" }}>
+                          ID: {resultadoEspelhoDanfse.splitPayment.idSplitPayment}
+                        </strong>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setXmlDanfseVisivel((ant) => !ant)}
+                        style={{
+                          padding: "4px 8px",
+                          borderRadius: "4px",
+                          border: "1px solid #2563eb",
+                          background: "#ffffff",
+                          color: "#2563eb",
+                          fontSize: "10px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {xmlDanfseVisivel ? "Ocultar XML" : "Ver XML Oficial RFB"}
+                      </button>
+                    </div>
+
+                    {xmlDanfseVisivel && (
+                      <pre
+                        style={{
+                          background: "#0f172a",
+                          color: "#38bdf8",
+                          padding: "10px",
+                          borderRadius: "6px",
+                          fontSize: "10px",
+                          overflowX: "auto",
+                          maxHeight: "150px",
+                        }}
+                      >
+                        {resultadoEspelhoDanfse.xmlOficialString}
+                      </pre>
+                    )}
+                  </div>
+                )}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE PROPOSTA COMERCIAL IMOBILIÁRIA COMPLETA */}
+      {modalPropostaAberto && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1050,
+            padding: "16px",
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              width: "100%",
+              maxWidth: "680px",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.35)",
+              border: "1px solid #e2e8f0",
+              padding: "24px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                borderBottom: "1px solid #f1f5f9",
+                paddingBottom: "12px",
+              }}
+            >
+              <div>
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: "18px",
+                    fontWeight: 800,
+                    color: "#0f172a",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <FileText size={20} color="#0284c7" />
+                  <span>Elaborar Proposta Comercial Imobiliária</span>
+                </h3>
+                <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b" }}>
+                  Cliente: <strong style={{ color: "#0f172a" }}>{propostaPessoaNome}</strong> · Casa Nova Imobiliária
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalPropostaAberto(false)}
+                style={{ background: "transparent", border: 0, cursor: "pointer", color: "#64748b", padding: "4px" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {propostaSucesso && (
+              <div
+                style={{
+                  padding: "10px 14px",
+                  borderRadius: "8px",
+                  background: "#f0fdf4",
+                  border: "1px solid #86efac",
+                  color: "#166534",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                }}
+              >
+                {propostaSucesso}
+              </div>
+            )}
+
+            {/* Imóvel e Valores */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "12px" }}>
+              <div>
+                <label
+                  style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}
+                >
+                  Imóvel de Interesse:
+                </label>
+                <input
+                  type="text"
+                  value={propostaImovelDescricao}
+                  onChange={(e) => setPropostaImovelDescricao(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Valor Anunciado (R$):
+                  </label>
+                  <input
+                    type="number"
+                    value={propostaValorAnunciado}
+                    onChange={(e) => setPropostaValorAnunciado(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Valor Ofertado / Proposto (R$):
+                  </label>
+                  <input
+                    type="number"
+                    value={propostaValorOfertado}
+                    onChange={(e) => setPropostaValorOfertado(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "2px solid #0284c7",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#0369a1",
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Composição Financeira */}
+            <div style={{ background: "#f8fafc", borderRadius: "10px", padding: "14px", border: "1px solid #e2e8f0" }}>
+              <span
+                style={{ fontSize: "12px", fontWeight: 800, color: "#334155", display: "block", marginBottom: "10px" }}
+              >
+                Composição Financeira da Proposta:
+              </span>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      color: "#64748b",
+                      marginBottom: "2px",
+                    }}
+                  >
+                    Entrada em Dinheiro (R$):
+                  </label>
+                  <input
+                    type="number"
+                    value={propostaValorEntrada}
+                    onChange={(e) => setPropostaValorEntrada(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "6px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      color: "#64748b",
+                      marginBottom: "2px",
+                    }}
+                  >
+                    Financiamento Caixa (R$):
+                  </label>
+                  <input
+                    type="number"
+                    value={propostaFinanciamentoCaixa}
+                    onChange={(e) => setPropostaFinanciamentoCaixa(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "6px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      color: "#64748b",
+                      marginBottom: "2px",
+                    }}
+                  >
+                    Saldo FGTS (R$):
+                  </label>
+                  <input
+                    type="number"
+                    value={propostaValorFgts}
+                    onChange={(e) => setPropostaValorFgts(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "6px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Permuta */}
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "10px", marginTop: "10px" }}>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      color: "#64748b",
+                      marginBottom: "2px",
+                    }}
+                  >
+                    Permuta (Veículo / Lote Tangará da Serra):
+                  </label>
+                  <input
+                    type="text"
+                    value={propostaPermutaDescricao}
+                    onChange={(e) => setPropostaPermutaDescricao(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "6px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      color: "#64748b",
+                      marginBottom: "2px",
+                    }}
+                  >
+                    Valor Avaliado (R$):
+                  </label>
+                  <input
+                    type="number"
+                    value={propostaPermutaValor}
+                    onChange={(e) => setPropostaPermutaValor(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "6px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Validação de Soma */}
+              {(() => {
+                const somaComponentes =
+                  propostaValorEntrada + propostaFinanciamentoCaixa + propostaValorFgts + propostaPermutaValor;
+                const diferenca = propostaValorOfertado - somaComponentes;
+                return (
+                  <div
+                    style={{
+                      marginTop: "10px",
+                      padding: "8px 12px",
+                      borderRadius: "6px",
+                      background: diferenca === 0 ? "#f0fdf4" : "#fef2f2",
+                      border: `1px solid ${diferenca === 0 ? "#bbf7d0" : "#fecaca"}`,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      fontSize: "11px",
+                    }}
+                  >
+                    <span>
+                      Soma dos Recursos:{" "}
+                      <strong>R$ {somaComponentes.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong>
+                    </span>
+                    <span style={{ fontWeight: 700, color: diferenca === 0 ? "#166534" : "#b91c1c" }}>
+                      {diferenca === 0
+                        ? "✓ Saldo 100% concilado com a oferta"
+                        : `Saldo a parcelar direto: R$ ${diferenca.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`}
+                    </span>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Condições e Validade */}
+            <div style={{ display: "grid", gridTemplateColumns: "3fr 1fr", gap: "10px" }}>
+              <div>
+                <label
+                  style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}
+                >
+                  Condições Especiais / Observações:
+                </label>
+                <input
+                  type="text"
+                  value={propostaCondicoesEspeciais}
+                  onChange={(e) => setPropostaCondicoesEspeciais(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "12px",
+                  }}
+                />
+              </div>
+              <div>
+                <label
+                  style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}
+                >
+                  Validade:
+                </label>
+                <select
+                  value={propostaValidadeDias}
+                  onChange={(e) => setPropostaValidadeDias(Number(e.target.value))}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                  }}
+                >
+                  <option value={3}>3 dias</option>
+                  <option value={5}>5 dias úteis</option>
+                  <option value={7}>7 dias</option>
+                  <option value={15}>15 dias</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Ações */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "10px",
+                borderTop: "1px solid #f1f5f9",
+                paddingTop: "14px",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setModalPropostaAberto(false)}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#475569",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={salvandoProposta}
+                onClick={salvarPropostaComercial}
+                style={{
+                  padding: "8px 20px",
+                  borderRadius: "8px",
+                  border: 0,
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <FileText size={14} />
+                <span>{salvandoProposta ? "Gravando Proposta..." : "Gravar e Formalizar Proposta"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE AGENDAMENTO DE VISITA COM A EQUIPE */}
+      {modalVisitaAberto && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1050,
+            padding: "16px",
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              width: "100%",
+              maxWidth: "560px",
+              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.35)",
+              border: "1px solid #e2e8f0",
+              padding: "24px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                borderBottom: "1px solid #f1f5f9",
+                paddingBottom: "12px",
+              }}
+            >
+              <div>
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: "18px",
+                    fontWeight: 800,
+                    color: "#0f172a",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <CalendarDays size={20} color="#2563eb" />
+                  <span>Agendar Visita com a Equipe</span>
+                </h3>
+                <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b" }}>
+                  Cliente: <strong style={{ color: "#0f172a" }}>{visitaPessoaNome}</strong> · Casa Nova Imobiliária
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalVisitaAberto(false)}
+                style={{ background: "transparent", border: 0, cursor: "pointer", color: "#64748b", padding: "4px" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {visitaSucesso && (
+              <div
+                style={{
+                  padding: "10px 14px",
+                  borderRadius: "8px",
+                  background: "#f0fdf4",
+                  border: "1px solid #86efac",
+                  color: "#166534",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                }}
+              >
+                {visitaSucesso}
+              </div>
+            )}
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div>
+                <label
+                  style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}
+                >
+                  Imóvel da Visita:
+                </label>
+                <input
+                  type="text"
+                  value={visitaImovelTitulo}
+                  onChange={(e) => setVisitaImovelTitulo(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Data da Visita:
+                  </label>
+                  <input
+                    type="date"
+                    value={visitaData}
+                    onChange={(e) => setVisitaData(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Horário:
+                  </label>
+                  <input
+                    type="time"
+                    value={visitaHorario}
+                    onChange={(e) => setVisitaHorario(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Corretor da Equipe:
+                  </label>
+                  <select
+                    value={visitaCorretor}
+                    onChange={(e) => setVisitaCorretor(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <option value="Kytto Consultoria Imobiliária (Corretor Plantão)">
+                      Corretor Plantão (Kytto / Casa Nova)
+                    </option>
+                    <option value="Mariana Souza (CRECI 12345/MT)">Mariana Souza (CRECI 12345/MT)</option>
+                    <option value="Carlos Eduardo (CRECI 98765/MT)">Carlos Eduardo (CRECI 98765/MT)</option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Modalidade:
+                  </label>
+                  <select
+                    value={visitaModalidade}
+                    onChange={(e) => setVisitaModalidade(e.target.value as any)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <option value="presencial">Presencial no Imóvel</option>
+                    <option value="estande">No Estande de Vendas</option>
+                    <option value="tour_virtual">Tour Virtual Guiado (WhatsApp / Vídeo)</option>
+                  </select>
+                </div>
+              </div>
+
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  fontSize: "12px",
+                  color: "#334155",
+                  cursor: "pointer",
+                  background: "#f8fafc",
+                  padding: "10px",
+                  borderRadius: "8px",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={visitaLembreteWhatsapp}
+                  onChange={(e) => setVisitaLembreteWhatsapp(e.target.checked)}
+                  style={{ accentColor: "#2563eb" }}
+                />
+                <span>Enviar confirmação e lembrete automático no WhatsApp do cliente (Casito IA)</span>
+              </label>
+            </div>
+
+            {/* Ações */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "10px",
+                borderTop: "1px solid #f1f5f9",
+                paddingTop: "14px",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setModalVisitaAberto(false)}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#475569",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={salvandoVisita}
+                onClick={salvarAgendamentoVisita}
+                style={{
+                  padding: "8px 20px",
+                  borderRadius: "8px",
+                  border: 0,
+                  background: "#2563eb",
+                  color: "#ffffff",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <CalendarDays size={14} />
+                <span>{salvandoVisita ? "Agendando..." : "Confirmar Agendamento"}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
