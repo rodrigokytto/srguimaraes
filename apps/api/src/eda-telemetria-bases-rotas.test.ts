@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
+import { registrarBarramentoEventosEdaRotas } from "./barramento-eventos-eda-rotas.ts";
 import { registrarPortal } from "./portal.ts";
 
 describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
@@ -10,6 +11,9 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
       producao: false,
       habilitado: () => true,
       resolverSite: async () => ({ tenantId: "t-casanova", empresaId: "e-casanova", chave: "casanova" }),
+      sessaoEquipe: async () => null,
+    });
+    await registrarBarramentoEventosEdaRotas(app, {
       sessaoEquipe: async () => null,
     });
     return app;
@@ -486,12 +490,138 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(resp.statusCode).toBe(200);
     const corpo = JSON.parse(resp.body);
     expect(corpo.sucesso).toBe(true);
-    expect(corpo.fasesExecutadas.length).toBe(8);
+    expect(corpo.fasesExecutadas.length).toBe(9);
     expect(corpo.resumoExecutivo.retencaoValidada).toBe(true);
+    expect(corpo.resumoExecutivo.backoffExponencialComJitterValidado).toBe(true);
+    expect(corpo.resumoExecutivo.circuitBreakerValidado).toBe(true);
+    expect(corpo.resumoExecutivo.fastFailProtegido).toBe(true);
     expect(corpo.resumoExecutivo.deadLetterQueueValidada).toBe(true);
     expect(corpo.resumoExecutivo.reprocessamentoIdempotenteValidado).toBe(true);
     expect(corpo.resumoExecutivo.zeroPerdaDados).toBe(true);
     expect(corpo.resumoExecutivo.zeroDuplicidades).toBe(true);
     expect(corpo.ackTokenFinal).toContain("ACK-ULTRA_CONSTRUTORA-CONFIRMADO");
+  });
+
+  it("valida calculo matematico de backoff exponencial com Full Jitter, Equal Jitter e Decorrelated Jitter", async () => {
+    const { calcularBackoffComJitter } = await import("./barramento-eventos-eda-rotas.ts");
+
+    // Full Jitter: tentativa 1 (base 200ms -> teto 200ms)
+    const resFull1 = calcularBackoffComJitter(1, { baseMs: 200, maxDelayCapMs: 4000, tipoJitter: "full_jitter" });
+    expect(resFull1.delayCalculadoMs).toBeGreaterThanOrEqual(0);
+    expect(resFull1.delayCalculadoMs).toBeLessThanOrEqual(200);
+    expect(resFull1.tetoExponencialMs).toBe(200);
+
+    // Full Jitter: tentativa 3 (base 200ms * 2^2 = 800ms)
+    const resFull3 = calcularBackoffComJitter(3, { baseMs: 200, maxDelayCapMs: 4000, tipoJitter: "full_jitter" });
+    expect(resFull3.delayCalculadoMs).toBeGreaterThanOrEqual(0);
+    expect(resFull3.delayCalculadoMs).toBeLessThanOrEqual(800);
+    expect(resFull3.tetoExponencialMs).toBe(800);
+
+    // Cap de 4000ms respeitado mesmo em retentativas altas (ex: tentativa 10)
+    const resFullCap = calcularBackoffComJitter(10, { baseMs: 200, maxDelayCapMs: 4000, tipoJitter: "full_jitter" });
+    expect(resFullCap.delayCalculadoMs).toBeLessThanOrEqual(4000);
+    expect(resFullCap.tetoExponencialMs).toBe(4000);
+
+    // Equal Jitter: base / 2 + random(0, base / 2)
+    const resEqual = calcularBackoffComJitter(2, { baseMs: 200, maxDelayCapMs: 4000, tipoJitter: "equal_jitter" });
+    expect(resEqual.delayCalculadoMs).toBeGreaterThanOrEqual(200); // 400/2
+    expect(resEqual.delayCalculadoMs).toBeLessThanOrEqual(400);
+
+    // Decorrelated Jitter: sempre >= baseMs e <= capMs
+    const resDecorrelated = calcularBackoffComJitter(2, {
+      baseMs: 200,
+      maxDelayCapMs: 4000,
+      tipoJitter: "decorrelated",
+    });
+    expect(resDecorrelated.delayCalculadoMs).toBeGreaterThanOrEqual(200);
+    expect(resDecorrelated.delayCalculadoMs).toBeLessThanOrEqual(4000);
+  });
+
+  it("valida maquina de estados do Circuit Breaker: FECHADO -> ABERTO -> Fast-Fail (503) -> RESET", async () => {
+    const app = await criarAppTeste();
+
+    // 1. Reseta o circuito para garantir estado FECHADO inicial
+    const respResetInicial = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/eda/circuit-breaker/reset",
+      headers: headersPortal,
+    });
+    expect(respResetInicial.statusCode).toBe(200);
+    expect(JSON.parse(respResetInicial.body).circuitBreaker.estado).toBe("FECHADO");
+
+    // 2. Consulta telemetria do Circuit Breaker
+    const respConsulta = await app.inject({
+      method: "GET",
+      url: "/api/gestao-portal/eda/circuit-breaker",
+      headers: headersPortal,
+    });
+    expect(respConsulta.statusCode).toBe(200);
+    const corpoConsulta = JSON.parse(respConsulta.body);
+    expect(corpoConsulta.ok).toBe(true);
+    expect(corpoConsulta.circuitBreaker.estado).toBe("FECHADO");
+    expect(corpoConsulta.circuitBreaker.limiarFalhasAbertura).toBe(3);
+    expect(corpoConsulta.circuitBreaker.politicaBackoff.tipoJitter).toBe("full_jitter");
+
+    // 3. Força abertura do Circuit Breaker (Disparo / Teste de Caos)
+    const respDisparar = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/eda/circuit-breaker/disparar",
+      headers: headersPortal,
+      payload: { motivo: "Teste de resiliencia Fast-Fail automatizado" },
+    });
+    expect(respDisparar.statusCode).toBe(200);
+    const corpoDisparar = JSON.parse(respDisparar.body);
+    expect(corpoDisparar.circuitBreaker.estado).toBe("ABERTO");
+    expect(corpoDisparar.circuitBreaker.historicoTransicoes[0].motivo).toContain(
+      "Teste de resiliencia Fast-Fail automatizado",
+    );
+
+    // 4. Valida proteção Fast-Fail: publicação é imediatamente rejeitada com 503
+    const respPubBloqueada = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/eda/publicar",
+      headers: headersPortal,
+      payload: {
+        tipo: "nossa_gente.colaborador.demanda_habitacional",
+        origem: "nossa_gente",
+        destino: "ultra_construtora",
+        payload: { colaboradorId: "colab_fastfail_01" },
+      },
+    });
+    expect(respPubBloqueada.statusCode).toBe(503);
+    const corpoFastFail = JSON.parse(respPubBloqueada.body);
+    expect(corpoFastFail.ok).toBe(false);
+    expect(corpoFastFail.fastFail).toBe(true);
+    expect(corpoFastFail.codigo).toBe("CIRCUIT_BREAKER_ABERTO");
+    expect(corpoFastFail.circuitBreaker.estado).toBe("ABERTO");
+
+    // 5. Verifica se o contador de chamadas bloqueadas foi incrementado
+    const respConsultaPosBloqueio = await app.inject({
+      method: "GET",
+      url: "/api/gestao-portal/eda/circuit-breaker",
+      headers: headersPortal,
+    });
+    const corpoPosBloqueio = JSON.parse(respConsultaPosBloqueio.body);
+    expect(corpoPosBloqueio.circuitBreaker.totalChamadasBloqueadasFastFail).toBeGreaterThanOrEqual(1);
+
+    // 6. Reseta o circuito para FECHADO e valida recuperação
+    const respResetFinal = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/eda/circuit-breaker/reset",
+      headers: headersPortal,
+    });
+    expect(respResetFinal.statusCode).toBe(200);
+    const corpoResetFinal = JSON.parse(respResetFinal.body);
+    expect(corpoResetFinal.circuitBreaker.estado).toBe("FECHADO");
+    expect(corpoResetFinal.circuitBreaker.falhasConsecutivas).toBe(0);
+
+    // 7. Valida que a rota no barramento principal /api/eda/circuit-breaker também responde
+    const respRotaEdaRaiz = await app.inject({
+      method: "GET",
+      url: "/api/eda/circuit-breaker",
+      headers: headersPortal,
+    });
+    expect(respRotaEdaRaiz.statusCode).toBe(200);
+    expect(JSON.parse(respRotaEdaRaiz.body).circuitBreaker.estado).toBe("FECHADO");
   });
 });

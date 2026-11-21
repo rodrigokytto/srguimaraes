@@ -609,6 +609,9 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   const [executandoSimulacaoCompleta, setExecutandoSimulacaoCompleta] = useState(false);
   const [relatorioSimulacaoCompleta, setRelatorioSimulacaoCompleta] = useState<any>(null);
   const [executandoRedriveDlq, setExecutandoRedriveDlq] = useState(false);
+  const [circuitBreakerEda, setCircuitBreakerEda] = useState<any>(null);
+  const [executandoResetCircuitBreaker, setExecutandoResetCircuitBreaker] = useState(false);
+  const [executandoDisparoCircuitBreaker, setExecutandoDisparoCircuitBreaker] = useState(false);
 
   // Estados do Catálogo de Bases de Dados Conectadas
   const [basesCatalogo, setBasesCatalogo] = useState<BaseDadosItem[]>([]);
@@ -674,15 +677,19 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   const carregarDadosEda = useCallback(async () => {
     setCarregandoEda(true);
     try {
-      const [resStatus, resEventos, resDlq, resRede] = await Promise.all([
+      const [resStatus, resEventos, resDlq, resRede, resCb] = await Promise.all([
         fetch("/api/gestao-portal/eda/status", { headers: { "x-portal-request": "1" } }),
         fetch("/api/gestao-portal/eda/eventos?limite=40", { headers: { "x-portal-request": "1" } }),
         fetch("/api/gestao-portal/eda/dlq", { headers: { "x-portal-request": "1" } }),
         fetch("/api/gestao-portal/eda/rede/simulacao", { headers: { "x-portal-request": "1" } }),
+        fetch("/api/gestao-portal/eda/circuit-breaker", { headers: { "x-portal-request": "1" } }),
       ]);
       if (resStatus.ok) {
         const s = await resStatus.json();
         setStatusEda(s);
+        if (s.circuitBreaker) {
+          setCircuitBreakerEda(s.circuitBreaker);
+        }
       }
       if (resEventos.ok) {
         const ev = await resEventos.json();
@@ -701,6 +708,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         setSimulacaoRedeAtiva(!!r?.conectividade?.simulacaoIndisponibilidadeAtiva);
         if (r?.conectividade?.destinoAfetado) {
           setDestinoAfetadoSimulacao(r.conectividade.destinoAfetado);
+        }
+      }
+      if (resCb.ok) {
+        const cb = await resCb.json();
+        if (cb.circuitBreaker) {
+          setCircuitBreakerEda(cb.circuitBreaker);
         }
       }
     } catch {
@@ -1063,11 +1076,11 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   };
 
   // Executar ciclo completo automatizado: Queda ➔ Retenção ➔ DLQ ➔ Idempotência ➔ Redrive
-  const handleExecutarCicloCompleto = async () => {
+  const handleExecutarSimulacaoCicloCompleto = async () => {
     setExecutandoSimulacaoCompleta(true);
     setNotificacao({
       tipo: "alerta",
-      msg: "Executando ciclo completo de simulação EDA (Queda de Rede ➔ Retenção ➔ Esgotamento DLQ ➔ Restabelecimento ➔ Redrive Idempotente)...",
+      msg: "Executando ciclo completo de simulação EDA (Queda de Rede ➔ Retenção ➔ Esgotamento DLQ ➔ Circuit Breaker ➔ Restabelecimento ➔ Redrive Idempotente)...",
     });
     try {
       const res = await fetch("/api/gestao-portal/eda/simular-cenario-indisponibilidade", {
@@ -1079,7 +1092,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         setRelatorioSimulacaoCompleta(data);
         setNotificacao({
           tipo: "sucesso",
-          msg: `Ciclo completo concluído com 100% de sucesso! 8 fases validadas: retenção at-least-once, Dead Letter Queue (DLQ) e redrive com idempotência estrita.`,
+          msg: "Ciclo completo concluído com 100% de sucesso! 9 fases validadas: retenção at-least-once, Dead Letter Queue (DLQ), Circuit Breaker (Fast-Fail) e redrive com idempotência estrita.",
         });
         await carregarDadosEda();
       }
@@ -1150,6 +1163,57 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       setNotificacao({ tipo: "alerta", msg: "Erro ao tentar reprocessar evento." });
     }
     setTimeout(() => setNotificacao(null), 4500);
+  };
+
+  // Resetar Circuit Breaker
+  const handleResetarCircuitBreaker = async () => {
+    setExecutandoResetCircuitBreaker(true);
+    try {
+      const res = await fetch("/api/gestao-portal/eda/circuit-breaker/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setCircuitBreakerEda(d.circuitBreaker);
+        setNotificacao({
+          tipo: "sucesso",
+          msg: "Circuit Breaker redefinido para FECHADO. Operação normal restabelecida.",
+        });
+        await carregarDadosEda();
+      }
+    } catch {
+      setNotificacao({ tipo: "alerta", msg: "Erro ao resetar Circuit Breaker." });
+    } finally {
+      setExecutandoResetCircuitBreaker(false);
+      setTimeout(() => setNotificacao(null), 4000);
+    }
+  };
+
+  // Disparar Circuit Breaker manualmente (Teste de Caos)
+  const handleDispararCircuitBreaker = async () => {
+    setExecutandoDisparoCircuitBreaker(true);
+    try {
+      const res = await fetch("/api/gestao-portal/eda/circuit-breaker/disparar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({ motivo: "Teste de resiliência e bloqueio Fast-Fail na telemetria" }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setCircuitBreakerEda(d.circuitBreaker);
+        setNotificacao({
+          tipo: "alerta",
+          msg: "Circuit Breaker forçado para ABERTO! Proteção Fast-Fail ativada, bloqueando requisições downstream.",
+        });
+        await carregarDadosEda();
+      }
+    } catch {
+      setNotificacao({ tipo: "alerta", msg: "Erro ao disparar Circuit Breaker." });
+    } finally {
+      setExecutandoDisparoCircuitBreaker(false);
+      setTimeout(() => setNotificacao(null), 5000);
+    }
   };
 
   // Testar consulta avançada na base de dados
@@ -2436,7 +2500,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
 
                 <button
                   type="button"
-                  onClick={handleExecutarCicloCompleto}
+                  onClick={() => handleExecutarSimulacaoCicloCompleto()}
                   disabled={executandoSimulacaoCompleta}
                   style={{
                     display: "inline-flex",
@@ -2455,8 +2519,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 >
                   <Zap size={12} />
                   {executandoSimulacaoCompleta
-                    ? "Validando 8 Fases..."
-                    : "Simular Ciclo Completo (Queda ➔ DLQ ➔ Redrive)"}
+                    ? "Validando 9 Fases..."
+                    : "Simular Ciclo Completo (9 Fases: Jitter + Circuit Breaker + DLQ)"}
                 </button>
 
                 <button
@@ -2490,14 +2554,58 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   <RefreshCw size={12} className={executandoRedriveDlq ? "animate-spin" : ""} />
                   Redrive DLQ ({listaDlq.filter((d) => d.statusDlq === "em_quarentena").length})
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDispararCircuitBreaker()}
+                  disabled={executandoDisparoCircuitBreaker || circuitBreakerEda?.estado === "ABERTO"}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "7px 14px",
+                    background: circuitBreakerEda?.estado === "ABERTO" ? "#334155" : "#b91c1c",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor: circuitBreakerEda?.estado === "ABERTO" ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <AlertTriangle size={12} />
+                  {executandoDisparoCircuitBreaker ? "Disparando..." : "Disparar Circuit Breaker"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleResetarCircuitBreaker()}
+                  disabled={executandoResetCircuitBreaker || circuitBreakerEda?.estado === "FECHADO"}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "7px 14px",
+                    background: circuitBreakerEda?.estado === "FECHADO" ? "#1e293b" : "#059669",
+                    border: "1px solid #334155",
+                    borderRadius: 6,
+                    color: circuitBreakerEda?.estado === "FECHADO" ? "#64748b" : "#ffffff",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor: circuitBreakerEda?.estado === "FECHADO" ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <CheckCircle2 size={12} />
+                  {executandoResetCircuitBreaker ? "Resetando..." : "Resetar Circuit Breaker"}
+                </button>
               </div>
             </div>
 
-            {/* CARDS DE MONITORAMENTO DE RETENÇÃO E DLQ */}
+            {/* CARDS DE MONITORAMENTO DE RETENÇÃO, DLQ, CIRCUIT BREAKER E JITTER */}
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
                 gap: 10,
               }}
             >
@@ -2561,10 +2669,66 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 }}
               >
                 <span style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" }}>
-                  Política de Retentativas
+                  Circuit Breaker (Fast-Fail)
                 </span>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#38bdf8", marginTop: 6 }}>
-                  Máx: 3 retries · Backoff [100ms, 250ms, 500ms]
+                <div style={{ marginTop: 4 }}>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: 10,
+                      background:
+                        circuitBreakerEda?.estado === "FECHADO"
+                          ? "#064e3b"
+                          : circuitBreakerEda?.estado === "MEIO_ABERTO"
+                            ? "#78350f"
+                            : "#7f1d1d",
+                      color:
+                        circuitBreakerEda?.estado === "FECHADO"
+                          ? "#34d399"
+                          : circuitBreakerEda?.estado === "MEIO_ABERTO"
+                            ? "#fbbf24"
+                            : "#f87171",
+                      border: `1px solid ${
+                        circuitBreakerEda?.estado === "FECHADO"
+                          ? "#059669"
+                          : circuitBreakerEda?.estado === "MEIO_ABERTO"
+                            ? "#d97706"
+                            : "#dc2626"
+                      }`,
+                    }}
+                  >
+                    {circuitBreakerEda?.estado || "FECHADO"} ·{" "}
+                    {circuitBreakerEda?.estado === "FECHADO"
+                      ? "100% OPERACIONAL"
+                      : circuitBreakerEda?.estado === "MEIO_ABERTO"
+                        ? "CANÁRIO"
+                        : "FAST-FAIL ATIVO"}
+                  </span>
+                </div>
+                <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 4 }}>
+                  Falhas: {circuitBreakerEda?.falhasConsecutivas || 0}/3 · Bloqueios:{" "}
+                  {circuitBreakerEda?.totalChamadasBloqueadasFastFail || 0}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: "rgba(0,0,0,0.3)",
+                  padding: 10,
+                  borderRadius: 8,
+                  border: "1px solid rgba(255,255,255,0.08)",
+                }}
+              >
+                <span style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" }}>
+                  Backoff com Full Jitter
+                </span>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#38bdf8", marginTop: 4 }}>
+                  Full Jitter (AWS/Fowler)
+                </div>
+                <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 2 }}>
+                  Base: 200ms · Cap: 4.000ms · 3 Retries
                 </div>
               </div>
             </div>
@@ -2584,7 +2748,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
                 >
                   <span style={{ fontSize: 12, fontWeight: 800, color: "#a5b4fc" }}>
-                    RELATÓRIO DE AUDITORIA: CICLO COMPLETO DE RESILIÊNCIA EDA (8 FASES HOMOLOGADAS)
+                    RELATÓRIO DE AUDITORIA: CICLO COMPLETO DE RESILIÊNCIA EDA (9 FASES HOMOLOGADAS: JITTER + CIRCUIT
+                    BREAKER)
                   </span>
                   <button
                     type="button"

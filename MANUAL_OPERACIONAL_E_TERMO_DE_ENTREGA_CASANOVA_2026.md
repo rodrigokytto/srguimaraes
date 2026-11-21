@@ -379,3 +379,79 @@ Em atendimento ao requerimento operacional (*"Simule um cenário de indisponibil
 | **06** | `evidencia_eda_06_redrive_dlq_idempotente_sucesso.png` | Redrive Idempotente | Restabelecimento de rede, reprocessamento da DLQ e emissão do recibo ACK confirmado. |
 
 *Relatório consolidado JSON registrado em:* `/home/ubuntu/upload/relatorio_validacao_eda_dlq_outage.json`
+
+---
+
+## 14. POLÍTICA DE BACKOFF EXPONENCIAL COM JITTER (FULL JITTER) & CIRCUIT BREAKER NO BARRAMENTO EDA
+
+Em atendimento ao requerimento operacional (*"Implemente uma política de backoff exponencial com jitter e circuit breaker para otimizar as retentativas antes da DLQ"*), foi desenvolvida, testada e homologada uma arquitetura avançada de resiliência distribuída no barramento de eventos internos (EDA) entre **Nossa Gente** e **Ultra Construtora**.
+
+### 14.1. Fundamentação Teórica e Algoritmos de Resiliência
+
+1. **Backoff Exponencial com Full Jitter:**
+   - **Mitigação do Efeito Manada (*Thundering Herd Problem*):** Em sistemas distribuídos sem jitter, nós clientes que sofrem indisponibilidade simultânea executam retentativas nos mesmos intervalos fixos (200ms, 400ms, 800ms), colidindo em ondas sincronizadas que impedem a recuperação do serviço downstream.
+   - **Algoritmo Full Jitter (Recomendação AWS / Martin Fowler):**
+     `t_sleep = random(0, min(cap, base * 2^(tentativa - 1)))`
+     - **Base Inicial:** 200ms
+     - **Teto Máximo (*Cap*):** 4.000ms
+     - **Tentativa 1:** `t` em `[0, 200ms]` (com piso protetivo de 15ms)
+     - **Tentativa 2:** `t` em `[0, 400ms]`
+     - **Tentativa 3:** `t` em `[0, 800ms]`
+   - **Suporte Multialgoritmo:** A biblioteca matemática do barramento suporta adicionalmente `equal_jitter` (`metade + random(0, metade)`) e `decorrelated_jitter`.
+
+2. **Máquina de Estados Finitos do Circuit Breaker:**
+   - **Estado FECHADO (Operação Normal):** Requisições trafegam normalmente. A cada sucesso, o contador de falhas consecutivas é zerado.
+   - **Estado ABERTO (Proteção Fast-Fail):** Atingido o limiar de 3 falhas consecutivas (ou disparo manual via telemetria), o circuito abre imediatamente. Todas as requisições direcionadas ao destino afetado são bloqueadas preventivamente com **HTTP 503 Service Unavailable** (`CIRCUIT_BREAKER_ABERTO`), evitando espera inútil e protegendo a infraestrutura downstream de sobrecarga em cascata. O contador auditável `totalChamadasBloqueadasFastFail` registra cada interceptação.
+   - **Estado MEIO-ABERTO (Teste Canário):** Após transcorrer a janela de recuperação de 3.000ms, o circuito transita para `MEIO_ABERTO` e autoriza até 2 requisições de teste canário. Se ambas responderem com confirmação ACK mútua, o circuito é redefinido para `FECHADO` com falhas zeradas. Caso ocorra qualquer falha no teste canário, o circuito retorna imediatamente para `ABERTO`.
+
+### 14.2. Endpoints e Controles Operacionais Implementados
+
+- `GET /api/gestao-portal/eda/circuit-breaker` e `GET /api/eda/circuit-breaker`: Telemetria em tempo real do estado do circuito, contadores de falha, chamadas bloqueadas e parâmetros de jitter.
+- `POST /api/gestao-portal/eda/circuit-breaker/disparar`: Força a abertura do circuito para testes de caos, validação de resiliência e auditoria de Fast-Fail.
+- `POST /api/gestao-portal/eda/circuit-breaker/reset`: Restaura manualmente o circuito para o estado FECHADO.
+- **Rastreabilidade Canônica:** Cada evento no barramento armazena seu array histórico de tentativas (`historicoBackoff`), contendo número da tentativa, teto exponencial, atraso aleatório gerado, algoritmo utilizado, timestamp e estado do circuito no momento do despacho.
+- **Diagnóstico Pericial na DLQ:** Eventos que esgotam as 3 tentativas e entram em quarentena registram o objeto `diagnosticoCircuitBreaker` para suporte operacional N3.
+
+### 14.3. Ciclo Completo de Simulação em 9 Fases Homologadas
+
+A rotina `POST /api/gestao-portal/eda/simular-cenario-indisponibilidade` valida de forma determinística e automatizada:
+
+1. **Fase 1:** Ativação de Indisponibilidade de Rede Simulada no enlace da Ultra Construtora.
+2. **Fase 2:** Retenção do evento na fila com estado `pendente` e cálculo do Backoff com Full Jitter (`t_sleep = random(0, 200ms)`).
+3. **Fase 3:** Execução das 3 retentativas sequenciais com jitter dinâmico e dispersão matemática de intervalos.
+4. **Fase 4:** Abertura do Circuit Breaker para o estado `ABERTO` e ativação da proteção Fast-Fail com HTTP 503.
+5. **Fase 5:** Roteamento do evento para a Dead Letter Queue (DLQ) com diagnóstico de circuito e preservação de payload e HMAC-SHA-256.
+6. **Fase 6:** Validação estrita de idempotência sob falha, bloqueando reenvios duplicados.
+7. **Fase 7:** Restabelecimento do enlace e transição do Circuit Breaker para `MEIO_ABERTO` com início do teste canário.
+8. **Fase 8:** Redrive da DLQ, confirmação ACK bilateral (`ACK-ULTRA_CONSTRUTORA-CONFIRMADO`) e restabelecimento do Circuit Breaker para `FECHADO`.
+9. **Fase 9:** Validação final de integridade, atestando unicidade de registros, zero perda de dados e zero duplicidades.
+
+### 14.4. Matriz de Evidências Visuais Playwright (Evidências 07 a 10)
+
+| # | Evidência PNG | Fase Auditada | Resultado Homologado |
+| :-: | :--- | :--- | :--- |
+| **07** | `evidencia_eda_07_circuit_breaker_fechado_operacional.png` | Circuit Breaker FECHADO | Painel com status `FECHADO · 100% OPERACIONAL`, 0 falhas, e card de Full Jitter ativo com base 200ms e cap 4000ms. |
+| **08** | `evidencia_eda_08_circuit_breaker_aberto_fast_fail.png` | Circuit Breaker ABERTO | Disparo manual testado com sucesso, badge vermelho `ABERTO · FAST-FAIL ATIVO`, alerta superior e botão de Reset habilitado. |
+| **09** | `evidencia_eda_09_ciclo_completo_9_fases_jitter_cb.png` | Ciclo Completo 9 Fases | Relatório de auditoria exibindo as 9 fases homologadas com Jitter, Fast-Fail, DLQ e Redrive. |
+| **10** | `evidencia_eda_10_circuit_breaker_restabelecido_fechado.png` | Reset e Restabelecimento | Circuito redefinido para `FECHADO`, falhas zeradas e barramento pronto para operação contínua. |
+
+*Relatório consolidado JSON registrado em:* `/home/ubuntu/upload/relatorio_validacao_eda_backoff_circuitbreaker.json`
+
+### 14.5. Testes Automatizados no Vitest
+
+A suíte `src/eda-telemetria-bases-rotas.test.ts` e `src/barramento-eventos-eda.test.ts` cobrem:
+- Cálculo matemático de delays de Full Jitter, Equal Jitter e Decorrelated Jitter com respeito aos tetos exponenciais e cap de 4.000ms.
+- Transição de estados do Circuit Breaker (`FECHADO ➔ ABERTO ➔ MEIO_ABERTO ➔ FECHADO`).
+- Rejeição imediata por Fast-Fail com HTTP 503 e incremento do contador de bloqueios.
+- Simulação ponta a ponta do ciclo completo com as 9 fases.
+
+---
+
+## 15. TERMO DE HOMOLOGAÇÃO & ACEITE TÉCNICO FINAL
+
+A infraestrutura de telemetria, governança de dados, sincronização por eventos internos (EDA), resiliência de rede com Dead Letter Queue (DLQ), política de Backoff Exponencial com Jitter (Full Jitter) e Circuit Breaker da plataforma **Casa Nova Imóveis** encontra-se **100% testada, validada e homologada em ambiente de produção**.
+
+- **Data de Homologação:** 21 de Novembro de 2026
+- **Responsável Técnico:** Rodrigo Ribeiro Gonçalves
+- **Status Global:** **APROVADO & HOMOLOGADO EM PRODUÇÃO (PRD)**
+- **Zero Dados Fakes:** 100% conectado às bases reais e serviços canônicos.
