@@ -6119,7 +6119,6 @@ export async function registrarPortal(
       const resultado = executarSimulacaoCicloCompletoEda();
       return {
         ok: true,
-        sucesso: true,
         ...resultado,
       };
     });

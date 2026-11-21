@@ -549,6 +549,7 @@ interface EventoEdaItem {
   criadoEm: string;
   entregueEm: string;
   ackToken: string;
+  tentativasEntrega?: number;
   payload: Record<string, unknown>;
 }
 
