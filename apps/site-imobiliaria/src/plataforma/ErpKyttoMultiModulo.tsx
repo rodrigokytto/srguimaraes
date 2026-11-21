@@ -51,7 +51,7 @@ import {
   finalizarOsComLaudo,
   sincronizarOrdensServicoComBackend,
 } from "../lib/resolveStorage";
-import AppTecnicoMobilidade from "../pages/AppTecnicoMobilidade";
+import AppTecnicoResolve from "../pages/AppTecnicoResolve";
 import FinanceiroRazao from "./financeiro/FinanceiroRazao";
 import PainelSincronizacaoEventosFinanceiro from "./financeiro/PainelSincronizacaoEventosFinanceiro";
 import ModalOrcamentoBalcaoWhatsappErpKytto from "./ModalOrcamentoBalcaoWhatsappErpKytto";
@@ -60,7 +60,6 @@ import PainelBarramentoEventosErpKytto from "./PainelBarramentoEventosErpKytto";
 import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
 import PainelCatalogoItensErp from "./PainelCatalogoItensErp";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
-import PainelComissoesRepassesErpKytto from "./PainelComissoesRepassesErpKytto";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
 import PainelConciliacaoTefErpKytto from "./PainelConciliacaoTefErpKytto";
 import PainelContratosMedicoesObrasErpKytto from "./PainelContratosMedicoesObrasErpKytto";
@@ -74,7 +73,6 @@ import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
 import PainelFretesRegioesErp from "./PainelFretesRegioesErp";
 import PainelFrotasOficinaErpKytto from "./PainelFrotasOficinaErpKytto";
 import PainelIaAdvisorForecastErpKytto from "./PainelIaAdvisorForecastErpKytto";
-import PainelMateriaisReparoErpKytto from "./PainelMateriaisReparoErpKytto";
 import PainelParceirosPrestadoresErpKytto from "./PainelParceirosPrestadoresErpKytto";
 import PainelPatrimonioAtivosErpKytto from "./PainelPatrimonioAtivosErpKytto";
 import PainelPdvBalcaoOfflineErpKytto from "./PainelPdvBalcaoOfflineErpKytto";
@@ -84,6 +82,7 @@ import PainelResolveEquipe from "./PainelResolveEquipe";
 import PainelRetencoesReinfErpKytto from "./PainelRetencoesReinfErpKytto";
 import PainelRhFolhaEsocialErpKytto from "./PainelRhFolhaEsocialErpKytto";
 import PainelServicosPrecosErpKytto from "./PainelServicosPrecosErpKytto";
+import ResolveOperacao from "./resolve/ResolveOperacao";
 
 export type AreaErp =
   | "visao_geral"
@@ -425,7 +424,7 @@ export default function ErpKyttoMultiModulo() {
   const [buscaOs, setBuscaOs] = useState<string>("");
 
   // Base de Ordens de Serviço (Resolve Casa Nova - Marido de Aluguel & Obras 360)
-  const [assinaturasClub, setAssinaturasClub] = useState<AssinaturaClub[]>([]);
+  const [, setAssinaturasClub] = useState<AssinaturaClub[]>([]);
   const [ordens, setOrdens] = useState<OrdemServico[]>([
     {
       id: "os-101",
@@ -714,35 +713,6 @@ export default function ErpKyttoMultiModulo() {
     setNovoFuncChavePix("");
     exibirToast(`Funcionário ${novo.nome} (${novo.matricula}) cadastrado com sucesso!`);
   };
-
-  // Roleta de Metas & Gamificação da Produtividade dos Técnicos
-  const [girandoRoleta, setGirandoRoleta] = useState(false);
-  const [anguloRoleta, setAnguloRoleta] = useState(0);
-  const [premioSorteado, setPremioSorteado] = useState<string | null>(null);
-  const [tecnicoSorteio, setTecnicoSorteio] = useState("Lucas Silveira");
-  const [historicoRoleta, setHistoricoRoleta] = useState([
-    {
-      id: "1",
-      tecnico: "Valdir Pereira",
-      premio: "Bônus R$ 150 no Pix Instantâneo",
-      data: "13/11/2026 18:20",
-      motivo: "12 OS concluídas sem retrabalho na semana",
-    },
-    {
-      id: "2",
-      tecnico: "Lucas Silveira",
-      premio: "Kit Parafusadeira de Impacto Makita",
-      data: "11/11/2026 17:45",
-      motivo: "NPS 100 em 15 atendimentos residenciais",
-    },
-    {
-      id: "3",
-      tecnico: "Mestre Carlos Santana",
-      premio: "Voucher Churrascaria Favo de Mel R$ 200",
-      data: "08/11/2026 19:10",
-      motivo: "Conclusão de obra pesada 2 dias antes do prazo",
-    },
-  ]);
 
   // Base de Pedidos da Loja Online
   const [pedidosLoja] = useState<PedidoLoja[]>([
@@ -1443,41 +1413,6 @@ export default function ErpKyttoMultiModulo() {
     exibirToast(`Ordem de Serviço ${nova.numero} gerada e despachada para a viatura oficial!`);
   };
 
-  const girarRoleta = () => {
-    if (girandoRoleta) return;
-    setGirandoRoleta(true);
-    setPremioSorteado(null);
-    const voltas = 5 + Math.floor(Math.random() * 5);
-    const novoAngulo = anguloRoleta + voltas * 360 + Math.floor(Math.random() * 360);
-    setAnguloRoleta(novoAngulo);
-
-    const premios = [
-      "Bônus R$ 100 no Pix Instantâneo",
-      "Kit Parafusadeira DeWalt c/ 2 Baterias",
-      "Voucher Combustível R$ 150 (Postos MT)",
-      "+5% de Comissão Turbinada na Semana",
-      "Folga Remunerada na Segunda-feira",
-      "Almoço de Confraternização com a Diretoria",
-    ];
-
-    setTimeout(() => {
-      const premio = premios[Math.floor(Math.random() * premios.length)]!;
-      setPremioSorteado(premio);
-      setGirandoRoleta(false);
-      setHistoricoRoleta([
-        {
-          id: String(Date.now()),
-          tecnico: tecnicoSorteio,
-          premio,
-          data: new Date().toLocaleString("pt-BR"),
-          motivo: "Metas de produtividade e qualidade 100% atingidas",
-        },
-        ...historicoRoleta,
-      ]);
-      exibirToast(`Parabéns ao técnico ${tecnicoSorteio}! Prêmio sorteado: ${premio}`);
-    }, 3200);
-  };
-
   // Filtragem de OS
   const ordensFiltradas = ordens.filter((o) => {
     if (filtroTipoImovel !== "todos" && o.tipoImovel !== filtroTipoImovel) return false;
@@ -1930,8 +1865,9 @@ export default function ErpKyttoMultiModulo() {
                 { id: "equipe_tecnicos", label: "Técnicos" },
                 { id: "os_tecnico_mobile", label: "📱 App do Técnico (Mobile)" },
                 { id: "planos_preventivos", label: "Planos Preventivos" },
-                { id: "comissoes_repasses", label: "Comissões Pix" },
-                { id: "metas_gamificacao", label: "Metas & Roleta" },
+                { id: "comissoes_repasses", label: "Repasses a parceiros" },
+                { id: "metas_gamificacao", label: "Financeiro & Metas" },
+                { id: "avaliacoes_garantias", label: "Avaliações & Garantias" },
                 { id: "copilot_ia", label: "Copilot Obras" },
               ].map((t) => (
                 <button
@@ -3810,174 +3746,9 @@ export default function ErpKyttoMultiModulo() {
             </div>
           )}
 
-          {/* Gamificação & Roleta da Produtividade */}
+          {/* SUB-ABA: metas_gamificacao (operação da Resolve gravada no servidor) */}
           {areaAtiva === "resolve_servicos" && subAba === "metas_gamificacao" && (
-            <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
-              <div style={{ marginBottom: 20 }}>
-                <h2
-                  style={{
-                    fontSize: 20,
-                    fontWeight: 800,
-                    margin: "0 0 4px",
-                    color: "#0f172a",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                  }}
-                >
-                  <Sparkles size={22} color="#f59e0b" />
-                  Roleta da Produtividade & Metas dos Técnicos
-                </h2>
-                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                  Incentivo contínuo por bater metas de qualidade, taxa zero de retrabalho e avaliações 5 estrelas em
-                  manutenções e obras.
-                </p>
-              </div>
-
-              <div className="roleta-container-grid" style={{ display: "grid", gap: 24, alignItems: "center" }}>
-                {/* Visual da Roleta */}
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    padding: "20px",
-                    background: "#f8fafc",
-                    borderRadius: 12,
-                    border: "1px solid #e2e8f0",
-                  }}
-                >
-                  <div style={{ marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: "#475569" }}>Técnico Elegível:</span>
-                    <select
-                      value={tecnicoSorteio}
-                      onChange={(e) => setTecnicoSorteio(e.target.value)}
-                      style={{
-                        padding: "6px 12px",
-                        borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        fontSize: 13,
-                        fontWeight: 600,
-                      }}
-                    >
-                      <option value="Lucas Silveira">Lucas Silveira (Marido de Aluguel)</option>
-                      <option value="Valdir Pereira">Valdir Pereira (Eletricista NR-10)</option>
-                      <option value="Mestre Carlos Santana">Mestre Carlos Santana (Obras Pesadas)</option>
-                      <option value="Fernando Souza">Fernando Souza (Encanador Master)</option>
-                      <option value="Marcos Rogério">Marcos Rogério (Pintura Airless)</option>
-                    </select>
-                  </div>
-
-                  {/* Círculo da Roleta */}
-                  <div
-                    style={{
-                      width: 260,
-                      height: 260,
-                      borderRadius: "50%",
-                      border: "8px solid #091e3a",
-                      position: "relative",
-                      transform: `rotate(${anguloRoleta}deg)`,
-                      transition: "transform 3.2s cubic-bezier(0.15, 0.9, 0.25, 1)",
-                      background:
-                        "conic-gradient(#10b981 0% 16.6%, #0284c7 16.6% 33.2%, #f59e0b 33.2% 49.8%, #8b5cf6 49.8% 66.4%, #ec4899 66.4% 83%, #06b6d4 83% 100%)",
-                      boxShadow: "0 10px 25px rgba(0,0,0,0.15)",
-                    }}
-                  >
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: "50%",
-                        left: "50%",
-                        transform: "translate(-50%, -50%)",
-                        width: 50,
-                        height: 50,
-                        borderRadius: "50%",
-                        background: "#ffffff",
-                        border: "4px solid #091e3a",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: 800,
-                        fontSize: 12,
-                        color: "#091e3a",
-                      }}
-                    >
-                      PROD
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={girarRoleta}
-                    disabled={girandoRoleta}
-                    style={{
-                      marginTop: 24,
-                      background: girandoRoleta ? "#94a3b8" : "#f59e0b",
-                      color: "#000000",
-                      border: "none",
-                      borderRadius: 8,
-                      padding: "12px 28px",
-                      fontWeight: 800,
-                      fontSize: 14,
-                      cursor: girandoRoleta ? "not-allowed" : "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      boxShadow: "0 4px 15px rgba(245, 158, 11, 0.3)",
-                    }}
-                  >
-                    <RotateCw size={18} className={girandoRoleta ? "girando" : ""} />
-                    {girandoRoleta ? "Sorteando Prêmio..." : "Girar Roleta da Produtividade"}
-                  </button>
-
-                  {premioSorteado && (
-                    <div
-                      style={{
-                        marginTop: 16,
-                        padding: "12px 18px",
-                        background: "#dcfce7",
-                        border: "1px solid #86efac",
-                        borderRadius: 8,
-                        color: "#166534",
-                        fontWeight: 700,
-                        textAlign: "center",
-                      }}
-                    >
-                      🎉 Prêmio Conquistado: <strong>{premioSorteado}</strong>
-                    </div>
-                  )}
-                </div>
-
-                {/* Histórico de Premiações */}
-                <div>
-                  <h3 style={{ fontSize: 15, fontWeight: 700, margin: "0 0 12px", color: "#0f172a" }}>
-                    Histórico de Reconhecimentos Recentes
-                  </h3>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    {historicoRoleta.map((h) => (
-                      <div
-                        key={h.id}
-                        style={{
-                          border: "1px solid #e2e8f0",
-                          borderRadius: 8,
-                          padding: "12px 16px",
-                          background: "#ffffff",
-                        }}
-                      >
-                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                          <span style={{ fontWeight: 700, color: "#0284c7", fontSize: 13 }}>{h.tecnico}</span>
-                          <span style={{ fontSize: 11, color: "#94a3b8" }}>{h.data}</span>
-                        </div>
-                        <div style={{ fontWeight: 800, color: "#0f172a", fontSize: 14, marginBottom: 2 }}>
-                          {h.premio}
-                        </div>
-                        <div style={{ fontSize: 12, color: "#64748b" }}>{h.motivo}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <ResolveOperacao abaInicial="financeiro" />
           )}
 
           {/* SUB-ABA: CADASTRO E GESTÃO DE FUNCIONÁRIOS / ESPECIALISTAS TÉCNICOS */}
@@ -4241,252 +4012,13 @@ export default function ErpKyttoMultiModulo() {
             </div>
           )}
 
-          {/* SUB-ABA: PLANOS PREVENTIVOS (RESOLVE CLUB MRR) */}
+          {/* SUB-ABA: planos_preventivos (operação da Resolve gravada no servidor) */}
           {areaAtiva === "resolve_servicos" && subAba === "planos_preventivos" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
-                    Resolve Club · Gestão de Assinaturas & Planos Preventivos
-                  </h2>
-                  <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                    Manutenção preventiva recorrente residencial e comercial em Tangará da Serra - MT.
-                  </p>
-                </div>
-                <Link
-                  to="/loja-resolve"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    background: "#0284c7",
-                    color: "#ffffff",
-                    padding: "8px 16px",
-                    borderRadius: 8,
-                    fontSize: 13,
-                    fontWeight: 700,
-                    textDecoration: "none",
-                  }}
-                >
-                  <Plus size={15} /> Nova Adesão na Loja
-                </Link>
-              </div>
-
-              {/* Indicadores MRR */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>MRR ATUAL (RECEITA MENSAL)</span>
-                  <div style={{ fontSize: 26, fontWeight: 900, color: "#0284c7", margin: "6px 0 2px" }}>
-                    {reais(assinaturasClub.reduce((acc, a) => acc + (a.status === "ativa" ? a.valorMensal : 0), 0))}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>+18.4% este trimestre</span>
-                </div>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>ASSINANTES ATIVOS</span>
-                  <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", margin: "6px 0 2px" }}>
-                    {assinaturasClub.filter((a) => a.status === "ativa").length}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#0284c7" }}>Tangará da Serra e região</span>
-                </div>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>VISITAS COBERTAS / MÊS</span>
-                  <div style={{ fontSize: 26, fontWeight: 900, color: "#16a34a", margin: "6px 0 2px" }}>
-                    {assinaturasClub.reduce((acc, a) => acc + a.visitasMensaisInclusas, 0)}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Capacidade operacional: 160 visitas/mês</span>
-                </div>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>TAXA DE ADIMPLÊNCIA</span>
-                  <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", margin: "6px 0 2px" }}>99.4%</div>
-                  <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>Cobrança Pix Automatizada</span>
-                </div>
-              </div>
-
-              {/* Tabela de Assinantes */}
-              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
-                <div
-                  style={{
-                    padding: "16px 20px",
-                    borderBottom: "1px solid #e2e8f0",
-                    fontWeight: 800,
-                    fontSize: 14,
-                    color: "#0f172a",
-                  }}
-                >
-                  Carteira Oficial de Assinantes Resolve Club
-                </div>
-                <div style={{ overflowX: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
-                    <thead>
-                      <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
-                        <th style={{ padding: "12px 16px" }}>CÓDIGO</th>
-                        <th style={{ padding: "12px 16px" }}>CLIENTE & CONTATO</th>
-                        <th style={{ padding: "12px 16px" }}>PLANO & VALOR</th>
-                        <th style={{ padding: "12px 16px" }}>BAIRRO (TGA)</th>
-                        <th style={{ padding: "12px 16px" }}>USO DE VISITAS</th>
-                        <th style={{ padding: "12px 16px" }}>VENCIMENTO</th>
-                        <th style={{ padding: "12px 16px" }}>STATUS</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {assinaturasClub.map((ass) => (
-                        <tr key={ass.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                          <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0284c7" }}>{ass.codigo}</td>
-                          <td style={{ padding: "12px 16px" }}>
-                            <div style={{ fontWeight: 700, color: "#0f172a" }}>{ass.clienteNome}</div>
-                            <div style={{ fontSize: 12, color: "#64748b" }}>{ass.clienteTelefone}</div>
-                          </td>
-                          <td style={{ padding: "12px 16px" }}>
-                            <div style={{ fontWeight: 600 }}>{ass.planoNome}</div>
-                            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>
-                              {reais(ass.valorMensal)}/mês
-                            </div>
-                          </td>
-                          <td style={{ padding: "12px 16px", color: "#334155" }}>{ass.bairro}</td>
-                          <td style={{ padding: "12px 16px" }}>
-                            <div style={{ fontSize: 12, color: "#334155", marginBottom: 3 }}>
-                              {ass.visitasUtilizadasEsteMes} de {ass.visitasMensaisInclusas} utilizadas
-                            </div>
-                            <div
-                              style={{
-                                height: 6,
-                                width: 90,
-                                background: "#e2e8f0",
-                                borderRadius: 3,
-                                overflow: "hidden",
-                              }}
-                            >
-                              <div
-                                style={{
-                                  height: "100%",
-                                  width: `${Math.min(100, (ass.visitasUtilizadasEsteMes / ass.visitasMensaisInclusas) * 100)}%`,
-                                  background: "#0284c7",
-                                }}
-                              />
-                            </div>
-                          </td>
-                          <td style={{ padding: "12px 16px", color: "#475569" }}>{ass.proximoVencimento}</td>
-                          <td style={{ padding: "12px 16px" }}>
-                            <span
-                              style={{
-                                display: "inline-block",
-                                padding: "3px 8px",
-                                borderRadius: 6,
-                                fontSize: 11,
-                                fontWeight: 800,
-                                background: ass.status === "ativa" ? "#dcfce7" : "#fee2e2",
-                                color: ass.status === "ativa" ? "#15803d" : "#b91c1c",
-                              }}
-                            >
-                              {ass.status.toUpperCase()}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
+            <ResolveOperacao abaInicial="planos" />
           )}
 
-          {/* SUB-ABA: ESCALA & ROTAS TANGARÁ DA SERRA */}
-          {areaAtiva === "resolve_servicos" && subAba === "agenda_rotas" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              <div>
-                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
-                  Escala de Plantão & Rotas Operacionais · Tangará da Serra - MT
-                </h2>
-                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                  Alocação geográfica das frotas por quadrantes urbanos para resposta rápida em até 45 minutos.
-                </p>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
-                {[
-                  {
-                    setor: "Quadrante 1 · Centro & Jardim Europa",
-                    tecnico: "Lucas Silveira (TEC-4482)",
-                    viatura: "Fiat Strada QBM-4A12",
-                    bairros: "Centro, Jd. Europa, Vila Alta, Jd. Itália",
-                    status: "Em Rota",
-                    cor: "#0284c7",
-                    osAtuais: 4,
-                  },
-                  {
-                    setor: "Quadrante 2 · Tarumã & Sul",
-                    tecnico: "Carlos Eduardo Santos (TEC-2091)",
-                    viatura: "Fiorino Refrigerada RAZ-7H90",
-                    bairros: "Tarumã, Cohab Tarumã, Morada do Sol",
-                    status: "Em Atendimento",
-                    cor: "#16a34a",
-                    osAtuais: 3,
-                  },
-                  {
-                    setor: "Quadrante 3 · Cidade Alta & Oeste",
-                    tecnico: "Márcio Roberto Silva (TEC-3104)",
-                    viatura: "Saveiro Cross NJV-8821",
-                    bairros: "Cidade Alta, Shangri-lá, Parque das Gemas",
-                    status: "Disponível",
-                    cor: "#f97316",
-                    osAtuais: 2,
-                  },
-                  {
-                    setor: "Quadrante 4 · Tangará II & Leste",
-                    tecnico: "Valdir Fernandes (TEC-1855)",
-                    viatura: "Strada Cabine Dupla RNT-3C44",
-                    bairros: "Tangará II, Alto da Boa Vista, Dona Júlia",
-                    status: "Disponível",
-                    cor: "#8b5cf6",
-                    osAtuais: 3,
-                  },
-                ].map((rota) => (
-                  <div
-                    key={rota.setor}
-                    style={{
-                      background: "#ffffff",
-                      borderRadius: 12,
-                      border: "1px solid #e2e8f0",
-                      padding: "20px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 10,
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ fontSize: 12, fontWeight: 800, color: rota.cor }}>{rota.setor}</span>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 700,
-                          padding: "2px 8px",
-                          borderRadius: 4,
-                          background: rota.status === "Disponível" ? "#dcfce7" : "#e0f2fe",
-                          color: rota.status === "Disponível" ? "#16a34a" : "#0284c7",
-                        }}
-                      >
-                        {rota.status}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>{rota.tecnico}</div>
-                    <div style={{ fontSize: 13, color: "#475569" }}>Viatura: {rota.viatura}</div>
-                    <div style={{ fontSize: 12, color: "#64748b" }}>Bairros: {rota.bairros}</div>
-                    <div
-                      style={{
-                        borderTop: "1px solid #f1f5f9",
-                        paddingTop: 8,
-                        fontSize: 12,
-                        color: "#0284c7",
-                        fontWeight: 700,
-                      }}
-                    >
-                      {rota.osAtuais} Ordens de Serviço programadas hoje
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {/* SUB-ABA: agenda_rotas (operação da Resolve gravada no servidor) */}
+          {areaAtiva === "resolve_servicos" && subAba === "agenda_rotas" && <ResolveOperacao abaInicial="roteiro" />}
 
           {/* SUB-ABA: CAIXA DO DIA & FECHAMENTO ESTILO BARBEARIA DINO / AVEC KYTTO */}
           {areaAtiva === "resolve_servicos" && (subAba === "caixa_fechamento" || subAba === "caixa_do_dia") && (
@@ -4501,74 +4033,22 @@ export default function ErpKyttoMultiModulo() {
             />
           )}
 
-          {/* SUB-ABA: ALMOXARIFADO DOS TÉCNICOS & MATERIAIS DE REPARO */}
+          {/* SUB-ABA: ALMOXARIFADO E VIATURAS (gravados no servidor) */}
           {areaAtiva === "resolve_servicos" && subAba === "materiais_reparo" && (
-            <PainelMateriaisReparoErpKytto
-              onNotificar={setMensagemToast}
-              onNavegarParaServicos={() => selecionarMenu("resolve_servicos", "catalogo_servicos")}
-            />
+            <ResolveOperacao abaInicial={searchParams.get("sub") === "viaturas" ? "viaturas" : "almoxarifado"} />
           )}
 
-          {/* SUB-ABA: COMISSÕES & REPASSES PIX */}
+          {/* SUB-ABA: comissoes_repasses (operação da Resolve gravada no servidor) */}
           {areaAtiva === "resolve_servicos" && subAba === "comissoes_repasses" && (
-            <PainelComissoesRepassesErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+            <ResolveOperacao abaInicial="repasses" />
           )}
 
-          {/* SUB-ABA: APP DO TÉCNICO DE CAMPO (MOBILIDADE 360) */}
-          {areaAtiva === "resolve_servicos" && subAba === "os_tecnico_mobile" && (
-            <div style={{ background: "#f8fafc", borderRadius: 16, border: "1px solid #e2e8f0", padding: "20px" }}>
-              <div
-                style={{
-                  marginBottom: 16,
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: "#0f172a" }}>
-                    📱 Central de Mobilidade do Técnico de Campo (PWA / Mobile)
-                  </h3>
-                  <p style={{ margin: 0, fontSize: 12, color: "#64748b" }}>
-                    Visão responsiva do aplicativo utilizado pelos técnicos da Resolve Casa Nova em trânsito por Tangará
-                    da Serra.
-                  </p>
-                </div>
-                <Link
-                  to="/resolve/tecnico"
-                  target="_blank"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    background: "#0284c7",
-                    color: "#ffffff",
-                    padding: "8px 16px",
-                    borderRadius: 8,
-                    fontSize: 12,
-                    fontWeight: 700,
-                    textDecoration: "none",
-                  }}
-                >
-                  <ExternalLink size={14} /> Abrir em Nova Janela no Celular
-                </Link>
-              </div>
-              <div
-                style={{
-                  maxWidth: 440,
-                  margin: "0 auto",
-                  boxShadow: "0 20px 40px rgba(15,23,42,0.25)",
-                  borderRadius: 24,
-                  overflow: "hidden",
-                  border: "8px solid #0f172a",
-                }}
-              >
-                <AppTecnicoMobilidade />
-              </div>
-            </div>
+          {/* SUB-ABA: AVALIAÇÕES E GARANTIAS (gravadas no servidor) */}
+          {areaAtiva === "resolve_servicos" && subAba === "avaliacoes_garantias" && (
+            <ResolveOperacao abaInicial="avaliacoes" />
           )}
+          {/* SUB-ABA: APP DO TÉCNICO (gravado no servidor) */}
+          {areaAtiva === "resolve_servicos" && subAba === "os_tecnico_mobile" && <AppTecnicoResolve />}
 
           {/* SUB-ABA: COPILOT IA PREDITIVO (OBRAS & REPAROS) */}
           {areaAtiva === "resolve_servicos" && subAba === "copilot_ia" && (
@@ -4650,7 +4130,8 @@ export default function ErpKyttoMultiModulo() {
             subAba !== "materiais_reparo" &&
             subAba !== "os_tecnico_mobile" &&
             subAba !== "comissoes_repasses" &&
-            subAba !== "copilot_ia" && (
+            subAba !== "copilot_ia" &&
+            subAba !== "avaliacoes_garantias" && (
               <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
                   <Wrench size={24} color="#0284c7" />
@@ -5174,9 +4655,7 @@ export default function ErpKyttoMultiModulo() {
           {areaAtiva === "gestao" && subAba === "ia_advisor_forecast" && (
             <PainelIaAdvisorForecastErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
-          {areaAtiva === "gestao" && subAba === "comissoes_repasses" && (
-            <PainelComissoesRepassesErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
-          )}
+          {areaAtiva === "gestao" && subAba === "comissoes_repasses" && <ResolveOperacao abaInicial="repasses" />}
           {areaAtiva === "gestao" && subAba === "rh_folha_esocial" && (
             <PainelRhFolhaEsocialErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}

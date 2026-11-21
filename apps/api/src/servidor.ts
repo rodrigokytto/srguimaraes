@@ -56,6 +56,7 @@ import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
+import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
@@ -76,6 +77,7 @@ import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
+import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
@@ -93,6 +95,7 @@ import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { lerTokenCliente, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
@@ -663,10 +666,55 @@ await registrarImoveisMidia(app, {
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
 });
-await registrarResolveServidor(app, {
+const razaoErp = await registrarRazaoErp(app, {
   repositorio: registros("dados"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
+});
+const servicoResolve = await registrarResolveServidor(app, {
+  repositorio: registros("dados"),
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessao: sessaoVigente,
+  // Pagamento confirmado na ordem vira receita baixada no razão do ERP (mesma chave não duplica).
+  aoConfirmarPagamento: async (tenant, empresa, o) => {
+    const valor = (o.valorCombinadoCentavos ?? o.estimativaCentavos) / 100;
+    if (valor <= 0 || !o.pagamento) return;
+    await razaoErp.lancar(tenant, empresa, {
+      chave: `resolve:ordem:${o.protocolo}`,
+      tipo: "receita",
+      categoria: "Serviços prestados",
+      descricao: `Resolve ${o.protocolo} · ${o.itens.map((i) => i.nome).join(", ")}`.slice(0, 300),
+      valor,
+      vencimento: o.pagamento.confirmadoEm.slice(0, 10),
+      status: "pago",
+      pagoEm: o.pagamento.confirmadoEm,
+      meioPagamento: o.pagamento.forma,
+      contraparteNome: o.cliente.nome,
+      documentoRef: o.protocolo,
+      origem: "resolve",
+      origemId: o.protocolo,
+    });
+  },
+});
+await registrarOperacaoResolve(app, {
+  repositorio: registros("dados"),
+  servico: servicoResolve,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessao: sessaoVigente,
+  lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+});
+await registrarExclusivasImobiliaria(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  imobiliaria: imobiliaria.repositorio,
+  registros: registros("dados"),
+  resolve: {
+    catalogo: (tenant, empresa, soAtivos) => servicoResolve.catalogo(tenant, empresa, soAtivos),
+    abrirPedido: (dados, origem, autor) => servicoResolve.abrirPedido(dados, origem, autor),
+    site: process.env.RESOLVE_SITE ?? "casanova",
+  },
+  lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+  urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
 });
 await registrarErpProtegido(app, sessaoVigente);
 await registrarErpCatalogo(app, {

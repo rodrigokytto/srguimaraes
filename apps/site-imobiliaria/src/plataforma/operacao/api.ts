@@ -7,7 +7,7 @@ export type Resposta<T> =
 
 export async function chamar<T>(
   url: string,
-  opcoes: { metodo?: "GET" | "POST" | "PUT"; corpo?: unknown } = {},
+  opcoes: { metodo?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; corpo?: unknown } = {},
 ): Promise<Resposta<T>> {
   const token = lerTokenPainel();
   try {

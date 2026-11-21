@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   type AcompanhamentoResolve,
   ROTULO_FAIXA,
@@ -6,6 +6,90 @@ import {
   reaisCentavos,
   resolvePublico,
 } from "../lib/resolveApi";
+import { resolveClienteApi } from "../lib/resolveOperacaoApi";
+
+type Garantia = { item: string; dias: number; validaAte: string; vigente: boolean };
+
+/** Garantia e avaliação depois da conclusão (mesma prova de posse: protocolo + final do telefone). */
+function PosServico({ protocolo, final4 }: { protocolo: string; final4: string }) {
+  const [garantias, setGarantias] = useState<Garantia[] | null>(null);
+  const [nota, setNota] = useState(0);
+  const [comentario, setComentario] = useState("");
+  const [publicar, setPublicar] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    resolveClienteApi.garantia(protocolo, final4).then((r) => r.ok && setGarantias(r.dados.garantias));
+  }, [protocolo, final4]);
+  return (
+    <div style={{ marginTop: 16, borderTop: "1px solid #e2e8f0", paddingTop: 12 }}>
+      {garantias && garantias.length > 0 && (
+        <>
+          <p style={{ margin: "0 0 6px", fontWeight: 800 }}>Garantia do serviço</p>
+          <ul style={{ margin: "0 0 10px", paddingLeft: 18, fontSize: 14 }}>
+            {garantias.map((g) => (
+              <li key={g.item}>
+                {g.item}: até {g.validaAte.split("-").reverse().join("/")} {g.vigente ? "(vigente)" : "(vencida)"}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p style={{ margin: "0 0 6px", fontWeight: 800 }}>Como foi o atendimento?</p>
+      <fieldset style={{ display: "flex", gap: 6, border: "none", padding: 0, margin: 0 }}>
+        <legend style={{ position: "absolute", left: -9999 }}>Nota de 1 a 5</legend>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={nota === n}
+            aria-label={`${n} de 5`}
+            onClick={() => setNota(n)}
+            style={{
+              fontSize: 22,
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              color: n <= nota ? "#f59e0b" : "#cbd5e1",
+            }}
+          >
+            ★
+          </button>
+        ))}
+      </fieldset>
+      <textarea
+        aria-label="Comentário"
+        value={comentario}
+        maxLength={500}
+        onChange={(e) => setComentario(e.target.value)}
+        placeholder="Conte como foi (opcional)"
+        style={{ width: "100%", minHeight: 60, marginTop: 6 }}
+      />
+      <label style={{ display: "block", fontSize: 13, margin: "6px 0" }}>
+        <input type="checkbox" checked={publicar} onChange={(e) => setPublicar(e.target.checked)} /> Autorizo publicar
+        minha avaliação no site com o primeiro nome e o bairro
+      </label>
+      <button
+        type="button"
+        disabled={nota === 0}
+        onClick={async () => {
+          const r = await resolveClienteApi.avaliar(protocolo, final4, nota, comentario, publicar);
+          setMsg(r.ok ? "Obrigado pela avaliação!" : r.erro);
+        }}
+        style={{
+          padding: "8px 14px",
+          borderRadius: 8,
+          background: "#0284c7",
+          color: "#fff",
+          border: "none",
+          fontWeight: 700,
+        }}
+      >
+        Enviar avaliação
+      </button>
+      {msg && <p style={{ fontSize: 13, marginTop: 6 }}>{msg}</p>}
+    </div>
+  );
+}
 
 /**
  * Acompanhamento do pedido pelo cliente: protocolo + 4 últimos dígitos do telefone, consulta ao servidor.
@@ -123,6 +207,7 @@ export default function RastreioResolve({ protocoloInicial = "" }: { protocoloIn
             {resultado.pago && (
               <p style={{ margin: "0 0 6px", fontSize: 14, color: "#15803d" }}>Pagamento confirmado.</p>
             )}
+            {resultado.status === "concluida" && <PosServico protocolo={resultado.protocolo} final4={final4} />}
             <ol style={{ margin: "12px 0 0", paddingLeft: 18, fontSize: 13, color: "#475569" }}>
               {resultado.linhaDoTempo.map((h) => (
                 <li key={h.em + h.status}>
