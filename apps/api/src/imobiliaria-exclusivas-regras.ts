@@ -340,6 +340,27 @@ export interface VersaoProposta {
   assinadoPor: string;
   em: string;
 }
+
+export interface SinalPixNegociacao {
+  valorReais: number;
+  status: "pendente" | "comprovado" | "confirmado" | "isento";
+  chavePix: string;
+  beneficiario: string;
+  cidade: string;
+  txid: string;
+  pixCopiaECola: string;
+  qrCodeUrl: string;
+  geradoEm: string;
+  comprovante?: {
+    autenticacaoBancaria?: string;
+    dataHora?: string;
+    nomePagador?: string;
+    em: string;
+  } | null;
+  confirmadoEm?: string | null;
+  confirmadoPor?: string | null;
+}
+
 export interface Negociacao {
   id: string;
   imovelCodigo: string;
@@ -349,6 +370,7 @@ export interface Negociacao {
   status: "aguardando_proprietario" | "aguardando_comprador" | "aceita" | "recusada" | "expirada";
   versoes: VersaoProposta[];
   aceite: { lado: LadoNegociacao; assinadoPor: string; em: string; versao: number; hashSha256: string } | null;
+  sinal?: SinalPixNegociacao | null;
   tokens: Record<LadoNegociacao, string>;
   criadaEm: string;
   criadaPor: string;
@@ -362,6 +384,139 @@ export function hashAceite(n: Negociacao, v: VersaoProposta, lado: LadoNegociaca
   return createHash("sha256")
     .update(JSON.stringify([n.id, n.imovelCodigo, v.numero, v.lado, v.valor, v.forma, v.condicoes, lado, nome, em]))
     .digest("hex");
+}
+
+/** Calcula o checksum CRC-16-CCITT (Polinômio 0x1021) do BR Code Pix conforme o Bacen. */
+export function calcularCrc16Pix(payloadSemCrc: string): string {
+  const polinomio = 0x1021;
+  let crc = 0xffff;
+  for (let i = 0; i < payloadSemCrc.length; i++) {
+    crc ^= payloadSemCrc.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      if ((crc & 0x8000) !== 0) {
+        crc = ((crc << 1) ^ polinomio) & 0xffff;
+      } else {
+        crc = (crc << 1) & 0xffff;
+      }
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function montarCampoTlv(tag: string, valor: string): string {
+  const tamanho = valor.length.toString().padStart(2, "0");
+  return `${tag}${tamanho}${valor}`;
+}
+
+/** Gera o payload oficial do Pix Copia e Cola (BR Code EMV) com validação CRC16. */
+export function gerarPayloadPixCopiaECola(params: {
+  chavePix: string;
+  nomeRecebedor: string;
+  cidadeRecebedor: string;
+  valorReais: number;
+  txid: string;
+}): { payloadCompleto: string; crc16: string } {
+  let payload = montarCampoTlv("00", "01");
+  const gui = montarCampoTlv("00", "br.gov.bcb.pix");
+  const chave = montarCampoTlv("01", params.chavePix);
+  payload += montarCampoTlv("26", `${gui}${chave}`);
+  payload += montarCampoTlv("52", "0000");
+  payload += montarCampoTlv("53", "986");
+  payload += montarCampoTlv("54", params.valorReais.toFixed(2));
+  payload += montarCampoTlv("58", "BR");
+  const nomeLimpo = params.nomeRecebedor
+    .substring(0, 25)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  payload += montarCampoTlv("59", nomeLimpo);
+  const cidadeLimpa = params.cidadeRecebedor
+    .substring(0, 15)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  payload += montarCampoTlv("60", cidadeLimpa);
+  const txidCampo = montarCampoTlv("05", params.txid.substring(0, 25));
+  payload += montarCampoTlv("62", txidCampo);
+  const payloadParaCrc = `${payload}6304`;
+  const crc = calcularCrc16Pix(payloadParaCrc);
+  return { payloadCompleto: `${payloadParaCrc}${crc}`, crc16: crc };
+}
+
+/** Cria ou recalcula o sinal Pix de reserva da proposta (arras). */
+export function criarSinalPix(
+  n: Negociacao,
+  config?: { valorReais?: number; chavePix?: string; beneficiario?: string; cidade?: string },
+  agora: Date = new Date(),
+): SinalPixNegociacao {
+  const ultima = n.versoes[n.versoes.length - 1];
+  const valorProposta = ultima?.valor ?? n.precoAnunciado ?? 100_000;
+  const valorReais = config?.valorReais ?? Math.max(1000, Math.round((valorProposta * 0.05) / 100) * 100);
+  const chavePix = config?.chavePix ?? "financeiro@casanovaimoveistga.com.br";
+  const beneficiario = config?.beneficiario ?? "CASA NOVA NEGOCIOS IMOB";
+  const cidade = config?.cidade ?? "TANGARA DA SERRA";
+  const txid = `SINAL${n.id
+    .replace(/[^A-Za-z0-9]/g, "")
+    .slice(0, 19)
+    .toUpperCase()}`;
+  const { payloadCompleto } = gerarPayloadPixCopiaECola({
+    chavePix,
+    nomeRecebedor: beneficiario,
+    cidadeRecebedor: cidade,
+    valorReais,
+    txid,
+  });
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=${encodeURIComponent(payloadCompleto)}`;
+  return {
+    valorReais,
+    status: "pendente",
+    chavePix,
+    beneficiario,
+    cidade,
+    txid,
+    pixCopiaECola: payloadCompleto,
+    qrCodeUrl,
+    geradoEm: agora.toISOString(),
+  };
+}
+
+/** Registra comprovante do pagamento do sinal pelo comprador. */
+export function comprovarSinalPix(
+  n: Negociacao,
+  comprovante: { autenticacaoBancaria?: string; dataHora?: string; nomePagador?: string },
+  agora: Date = new Date(),
+): Negociacao {
+  if (!n.sinal) throw new Error("Esta negociação não possui sinal Pix emitido.");
+  if (n.sinal.status === "confirmado") throw new Error("O sinal já foi confirmado anteriormente.");
+  const em = agora.toISOString();
+  return {
+    ...n,
+    sinal: {
+      ...n.sinal,
+      status: "comprovado",
+      comprovante: {
+        autenticacaoBancaria: comprovante.autenticacaoBancaria,
+        dataHora: comprovante.dataHora ?? em,
+        nomePagador: comprovante.nomePagador,
+        em,
+      },
+    },
+    atualizadaEm: em,
+  };
+}
+
+/** Confirma recebimento bancário do sinal pela equipe da imobiliária. */
+export function confirmarSinalPix(n: Negociacao, autorId: string, agora: Date = new Date()): Negociacao {
+  if (!n.sinal) throw new Error("Esta negociação não possui sinal Pix emitido.");
+  const em = agora.toISOString();
+  return {
+    ...n,
+    sinal: {
+      ...n.sinal,
+      status: "confirmado",
+      confirmadoEm: em,
+      confirmadoPor: autorId,
+    },
+    atualizadaEm: em,
+  };
 }
 
 /** Aplica uma resposta do lado da vez. Lança Error com mensagem para o usuário. */
@@ -392,6 +547,7 @@ export function responder(
     return {
       ...n,
       status: "aceita",
+      sinal: n.sinal ?? criarSinalPix(n, undefined, agora),
       aceite: {
         lado,
         assinadoPor: r.nome,

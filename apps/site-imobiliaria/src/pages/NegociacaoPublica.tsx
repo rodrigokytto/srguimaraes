@@ -16,6 +16,25 @@ interface Versao {
   assinadoPor: string;
   em: string;
 }
+interface SinalPix {
+  valorReais: number;
+  status: "pendente" | "comprovado" | "confirmado" | "isento";
+  chavePix: string;
+  beneficiario: string;
+  cidade: string;
+  txid: string;
+  pixCopiaECola: string;
+  qrCodeUrl: string;
+  geradoEm: string;
+  comprovante?: {
+    autenticacaoBancaria?: string;
+    dataHora?: string;
+    nomePagador?: string;
+    em: string;
+  } | null;
+  confirmadoEm?: string | null;
+  confirmadoPor?: string | null;
+}
 interface Visao {
   imovel: { codigo: string; titulo: string; precoAnunciado: number | null };
   voceE: "comprador" | "proprietario";
@@ -23,6 +42,7 @@ interface Visao {
   suaVez: boolean;
   versoes: Versao[];
   aceite: { versao: number; assinadoPor: string; em: string; hashSha256: string } | null;
+  sinal?: SinalPix | null;
   aviso: string;
 }
 const FORMAS: Record<string, string> = {
@@ -50,6 +70,9 @@ export default function NegociacaoPublica() {
   const [nome, setNome] = useState("");
   const [concordo, setConcordo] = useState(false);
   const [contra, setContra] = useState({ valor: "", forma: "a_vista", condicoes: "" });
+  const [autenticacaoPix, setAutenticacaoPix] = useState("");
+  const [copiadoPix, setCopiadoPix] = useState(false);
+  const [processandoPix, setProcessandoPix] = useState(false);
   const base = `/api/publico/negociacao/${encodeURIComponent(token)}`;
   const q = `?site=${encodeURIComponent(site)}`;
 
@@ -73,6 +96,53 @@ export default function NegociacaoPublica() {
     const j = (await r.json().catch(() => ({}))) as { negociacao?: Visao; erro?: string };
     if (r.ok && j.negociacao) setV(j.negociacao);
     else setErro(j.erro ?? "Não foi possível enviar.");
+  };
+
+  const gerarSinalPix = async () => {
+    setProcessandoPix(true);
+    setErro(null);
+    try {
+      const r = await fetch(`${base}/gerar-sinal${q}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const j = (await r.json().catch(() => ({}))) as { negociacao?: Visao; erro?: string };
+      if (r.ok && j.negociacao) setV(j.negociacao);
+      else setErro(j.erro ?? "Não foi possível gerar o Pix do sinal.");
+    } finally {
+      setProcessandoPix(false);
+    }
+  };
+
+  const enviarComprovantePix = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (autenticacaoPix.trim().length < 4) return;
+    setProcessandoPix(true);
+    setErro(null);
+    try {
+      const r = await fetch(`${base}/comprovar-sinal${q}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ autenticacaoBancaria: autenticacaoPix.trim() }),
+      });
+      const j = (await r.json().catch(() => ({}))) as { negociacao?: Visao; erro?: string };
+      if (r.ok && j.negociacao) {
+        setV(j.negociacao);
+        setAutenticacaoPix("");
+      } else {
+        setErro(j.erro ?? "Não foi possível registrar o comprovante do sinal.");
+      }
+    } finally {
+      setProcessandoPix(false);
+    }
+  };
+
+  const copiarCodigoPix = () => {
+    if (!v?.sinal?.pixCopiaECola) return;
+    navigator.clipboard.writeText(v.sinal.pixCopiaECola);
+    setCopiadoPix(true);
+    setTimeout(() => setCopiadoPix(false), 3000);
   };
 
   const ultima = v?.versoes.at(-1);
@@ -115,6 +185,204 @@ export default function NegociacaoPublica() {
               <small>Comprovante SHA-256: {v.aceite.hashSha256}</small>
             </p>
           )}
+
+          {/* Seção Oficial de Sinal de Reserva por Pix (Arras) */}
+          {v.sinal ? (
+            <section
+              style={{
+                border: "1px solid #cbd5e1",
+                borderRadius: 8,
+                padding: 16,
+                margin: "16px 0",
+                background: "#f8fafc",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                <h2 style={{ fontSize: 16, margin: 0, color: "#0f172a" }}>
+                  Sinal de Reserva por Pix (Arras — Lei 10.406/2002)
+                </h2>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    padding: "3px 8px",
+                    borderRadius: 999,
+                    background:
+                      v.sinal.status === "confirmado"
+                        ? "#dcfce7"
+                        : v.sinal.status === "comprovado"
+                          ? "#e0f2fe"
+                          : "#fef3c7",
+                    color:
+                      v.sinal.status === "confirmado"
+                        ? "#166534"
+                        : v.sinal.status === "comprovado"
+                          ? "#0369a1"
+                          : "#92400e",
+                  }}
+                >
+                  {v.sinal.status === "confirmado"
+                    ? "✓ Sinal Confirmado"
+                    : v.sinal.status === "comprovado"
+                      ? "⏳ Em Análise"
+                      : "● Aguardando Pagamento"}
+                </span>
+              </div>
+
+              <p style={{ margin: "4px 0 12px", fontSize: 14 }}>
+                Valor do sinal: <strong style={{ fontSize: 18, color: "#0f766e" }}>{reais(v.sinal.valorReais)}</strong>{" "}
+                · Beneficiário: <strong>{v.sinal.beneficiario}</strong> · Chave: <code>{v.sinal.chavePix}</code> ·
+                Cidade: {v.sinal.cidade}
+              </p>
+
+              {v.sinal.status === "confirmado" ? (
+                <div
+                  style={{
+                    background: "#ecfdf5",
+                    border: "1px solid #a7f3d0",
+                    color: "#065f46",
+                    padding: 12,
+                    borderRadius: 6,
+                    fontSize: 13,
+                  }}
+                >
+                  <strong>Reserva Concluída!</strong> O sinal de {reais(v.sinal.valorReais)} foi recebido e conciliado
+                  no Razão do ERP da imobiliária. O imóvel está reservado para a elaboração do contrato de compra e
+                  venda.
+                </div>
+              ) : (
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 16,
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      background: "#fff",
+                      padding: 12,
+                      borderRadius: 6,
+                      border: "1px solid #e2e8f0",
+                      marginBottom: 12,
+                    }}
+                  >
+                    <img
+                      src={v.sinal.qrCodeUrl}
+                      alt="QR Code Pix do Sinal"
+                      style={{ width: 160, height: 160, border: "1px solid #cbd5e1", borderRadius: 6 }}
+                    />
+                    <div style={{ flex: 1, minWidth: 240 }}>
+                      <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>
+                        Pix Copia e Cola (pague no app de qualquer banco)
+                      </label>
+                      <textarea
+                        readOnly
+                        value={v.sinal.pixCopiaECola}
+                        style={{
+                          width: "100%",
+                          height: 70,
+                          fontSize: 11,
+                          fontFamily: "monospace",
+                          padding: 6,
+                          border: "1px solid #cbd5e1",
+                          borderRadius: 4,
+                          background: "#f1f5f9",
+                          resize: "none",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={copiarCodigoPix}
+                        style={{
+                          marginTop: 6,
+                          padding: "6px 12px",
+                          background: copiadoPix ? "#16a34a" : "#0f766e",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: 4,
+                          cursor: "pointer",
+                          fontSize: 12,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {copiadoPix ? "✓ Código Pix Copiado!" : "Copiar Código Pix"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {v.sinal.comprovante ? (
+                    <p style={{ fontSize: 13, color: "#0369a1", margin: 0 }}>
+                      Comprovante enviado: Autenticação bancária{" "}
+                      <strong>{v.sinal.comprovante.autenticacaoBancaria}</strong> em{" "}
+                      {new Date(v.sinal.comprovante.em).toLocaleString("pt-BR")}. A imobiliária está conferindo a baixa.
+                    </p>
+                  ) : v.voceE === "comprador" ? (
+                    <form onSubmit={enviarComprovantePix} style={{ marginTop: 10 }}>
+                      <label style={{ display: "block", fontSize: 13, marginBottom: 6 }}>
+                        Já pagou o Pix? Informe a autenticação bancária ou código da transação para agilizar a baixa:
+                        <input
+                          type="text"
+                          placeholder="Ex.: E12345678202611211234abcd5678"
+                          value={autenticacaoPix}
+                          onChange={(e) => setAutenticacaoPix(e.target.value)}
+                          style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }}
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        disabled={processandoPix || autenticacaoPix.trim().length < 4}
+                        style={{
+                          padding: "6px 12px",
+                          background: "#0f766e",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: 4,
+                          cursor: "pointer",
+                          fontSize: 12,
+                        }}
+                      >
+                        {processandoPix ? "Enviando..." : "Confirmar Envio do Pagamento"}
+                      </button>
+                    </form>
+                  ) : null}
+                </div>
+              )}
+            </section>
+          ) : v.status === "aceita" && v.voceE === "comprador" ? (
+            <section
+              style={{
+                border: "1px dashed #0d9488",
+                borderRadius: 8,
+                padding: 16,
+                margin: "16px 0",
+                background: "#f0fdfa",
+              }}
+            >
+              <h3 style={{ fontSize: 15, margin: "0 0 6px", color: "#0f766e" }}>
+                Proposta Aceita! Deseja pagar o sinal de reserva via Pix?
+              </h3>
+              <p style={{ fontSize: 13, color: "#334155", margin: "0 0 10px" }}>
+                Garanta a preferência e reserva do imóvel com a emissão do QR Code Pix de sinal (5% arras
+                regulamentares).
+              </p>
+              <button
+                type="button"
+                onClick={gerarSinalPix}
+                disabled={processandoPix}
+                style={{
+                  padding: "8px 14px",
+                  background: "#0f766e",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: 6,
+                  cursor: "pointer",
+                  fontWeight: 600,
+                }}
+              >
+                {processandoPix ? "Gerando..." : "Gerar QR Code Pix do Sinal"}
+              </button>
+            </section>
+          ) : null}
+
           {v.suaVez && ultima && (
             <section style={{ borderTop: "1px solid #e2e8f0", paddingTop: 12 }}>
               <label style={{ display: "block", marginBottom: 8 }}>

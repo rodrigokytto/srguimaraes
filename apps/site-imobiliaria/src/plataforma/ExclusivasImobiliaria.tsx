@@ -450,12 +450,20 @@ interface NegociacaoResumo {
   status: string;
   versoes: { numero: number; lado: string; valor: number; em: string }[];
   aceite: { versao: number; em: string; hashSha256: string } | null;
+  sinal?: {
+    valorReais: number;
+    status: "pendente" | "comprovado" | "confirmado" | "isento";
+    txid: string;
+    pixCopiaECola: string;
+    comprovante?: { autenticacaoBancaria?: string; em: string } | null;
+    confirmadoEm?: string | null;
+  } | null;
   atualizadaEm: string;
 }
 
 function Negociacoes() {
   const [lista, setLista] = useState<NegociacaoResumo[] | null>(null);
-  const [novo, setNovo] = useState({ leadId: "", nome: "", valor: "", condicoes: "" });
+  const [novo, setNovo] = useState({ leadId: "", nome: "", valor: "", condicoes: "", sinalValor: "" });
   const [links, setLinks] = useState<{ comprador: string; proprietario: string } | null>(null);
   const { setAviso, caixa } = useAviso();
   const carregar = useCallback(async () => {
@@ -471,8 +479,8 @@ function Negociacoes() {
       <h2>Proposta digital com contraproposta</h2>
       <div className="op-aviso info">
         Cada parte recebe o próprio link (o servidor guarda só o hash). Comprador e proprietário alternam versões e o
-        aceite fica com assinatura eletrônica simples (Lei 14.063/2020). O sinal por Pix depende do provedor de cobrança
-        da imobiliária.
+        aceite fica com assinatura eletrônica simples (Lei 14.063/2020). O sinal de reserva por Pix (arras) pode ser
+        gerado automaticamente e integrado ao Razão contábil do ERP.
       </div>
       {caixa}
       <div className="op-form">
@@ -487,6 +495,14 @@ function Negociacoes() {
         <label>
           Valor (vazio = valor do lead)
           <input value={novo.valor} onChange={(e) => setNovo({ ...novo, valor: e.target.value })} />
+        </label>
+        <label>
+          Sinal Pix inicial (R$, opcional)
+          <input
+            value={novo.sinalValor}
+            placeholder="Ex.: 25.000 (vazio = 5% na aceitação)"
+            onChange={(e) => setNovo({ ...novo, sinalValor: e.target.value })}
+          />
         </label>
         <label className="op-inteiro">
           Condições
@@ -507,6 +523,9 @@ function Negociacoes() {
                   nomeComprador: novo.nome,
                   condicoes: novo.condicoes,
                   ...(novo.valor ? { valor: Number(novo.valor.replace(/\./g, "").replace(",", ".")) } : {}),
+                  ...(novo.sinalValor
+                    ? { sinalValor: Number(novo.sinalValor.replace(/\./g, "").replace(",", ".")) }
+                    : {}),
                 },
               },
             );
@@ -533,7 +552,9 @@ function Negociacoes() {
             <th>Imóvel</th>
             <th>Situação</th>
             <th className="op-num">Última versão</th>
+            <th>Sinal Pix (Arras)</th>
             <th>Atualizada</th>
+            <th>Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -549,7 +570,79 @@ function Negociacoes() {
               <td className="op-num">
                 {reais(n.versoes.at(-1)?.valor)} ({n.versoes.at(-1)?.lado})
               </td>
+              <td>
+                {n.sinal ? (
+                  <div>
+                    <span
+                      className={`op-selo ${
+                        n.sinal.status === "confirmado" ? "bom" : n.sinal.status === "comprovado" ? "alerta" : "ruim"
+                      }`}
+                    >
+                      {n.sinal.status === "confirmado"
+                        ? "✓ Confirmado"
+                        : n.sinal.status === "comprovado"
+                          ? "⏳ Comprovado"
+                          : "● Pendente"}{" "}
+                      {reais(n.sinal.valorReais)}
+                    </span>
+                    {n.sinal.comprovante?.autenticacaoBancaria && (
+                      <small style={{ display: "block", fontSize: 11, color: "#475569", marginTop: 2 }}>
+                        Autentic.: {n.sinal.comprovante.autenticacaoBancaria.slice(0, 16)}…
+                      </small>
+                    )}
+                  </div>
+                ) : (
+                  <span className="op-vazio">—</span>
+                )}
+              </td>
               <td>{dataBr(n.atualizadaEm)}</td>
+              <td>
+                {n.sinal && n.sinal.status !== "confirmado" ? (
+                  <button
+                    type="button"
+                    className="op-botao sec"
+                    style={{ fontSize: 11, padding: "3px 8px" }}
+                    onClick={async () => {
+                      if (
+                        !confirm(
+                          `Confirmar recebimento do sinal de ${reais(n.sinal?.valorReais)} e lançar receita no Razão do ERP?`,
+                        )
+                      )
+                        return;
+                      const r = await chamar(`/api/imobiliaria/negociacoes/${n.id}/confirmar-sinal`, {
+                        metodo: "POST",
+                      });
+                      if (r.ok) {
+                        setAviso({ tipo: "ok", texto: "Sinal confirmado e receita lançada no Razão do ERP!" });
+                        carregar();
+                      } else {
+                        setAviso({ tipo: "erro", texto: r.erro });
+                      }
+                    }}
+                  >
+                    Confirmar no Razão
+                  </button>
+                ) : !n.sinal ? (
+                  <button
+                    type="button"
+                    className="op-botao sec"
+                    style={{ fontSize: 11, padding: "3px 8px" }}
+                    onClick={async () => {
+                      const r = await chamar(`/api/imobiliaria/negociacoes/${n.id}/gerar-sinal`, { metodo: "POST" });
+                      if (r.ok) {
+                        setAviso({ tipo: "ok", texto: "Sinal Pix gerado com sucesso!" });
+                        carregar();
+                      } else {
+                        setAviso({ tipo: "erro", texto: r.erro });
+                      }
+                    }}
+                  >
+                    Gerar Pix
+                  </button>
+                ) : (
+                  <small style={{ color: "#166534", fontWeight: 600 }}>Baixado no ERP</small>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

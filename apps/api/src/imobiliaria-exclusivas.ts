@@ -17,6 +17,9 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import {
   analisarValorizacao,
+  comprovarSinalPix,
+  confirmarSinalPix,
+  criarSinalPix,
   demandaParaCaptacao,
   imoveisParados,
   type LadoNegociacao,
@@ -59,6 +62,26 @@ export interface DepsExclusivas {
     abrirPedido: (dados: unknown, origem: "equipe", autor: string) => Promise<{ protocolo: string }>;
     site: string;
   };
+  /** Lançamento contábil no razão do ERP ao confirmar recebimento de sinal Pix. */
+  lancarRazao?: (
+    tenant: string,
+    empresa: string,
+    lancamento: {
+      chave: string;
+      tipo: "receita" | "despesa";
+      categoria: string;
+      descricao: string;
+      valor: number;
+      vencimento: string;
+      status: "pendente" | "pago";
+      pagoEm?: string;
+      meioPagamento?: string;
+      contraparteNome?: string;
+      documentoRef?: string;
+      origem: string;
+      origemId: string;
+    },
+  ) => Promise<unknown>;
   urlPublica?: string;
   agora?: () => Date;
 }
@@ -363,6 +386,7 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
           condicoes: z.string().trim().max(1000).default(""),
           validadeDias: z.number().int().min(1).max(30).default(5),
           nomeComprador: z.string().trim().min(3).max(120),
+          sinalValor: z.number().positive().max(10_000_000).optional(),
         })
         .parse(req.body);
       const lead = await deps.imobiliaria.obterLead(e.tenantId, d.leadId);
@@ -372,12 +396,13 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
       if (!valor) throw new ErroHttp(422, "Informe o valor da proposta.");
       const im = await imovel(e, lead.imovelCodigo);
       const em = agora().toISOString();
+      const negId = randomUUID();
       const tokens = {
         comprador: randomBytes(24).toString("base64url"),
         proprietario: randomBytes(24).toString("base64url"),
       };
       const n: Negociacao = {
-        id: randomUUID(),
+        id: negId,
         imovelCodigo: im.codigo,
         imovelTitulo: im.titulo,
         precoAnunciado: im.precoVenda ?? null,
@@ -396,6 +421,18 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
           },
         ],
         aceite: null,
+        sinal: d.sinalValor
+          ? criarSinalPix(
+              {
+                id: negId,
+                imovelCodigo: im.codigo,
+                precoAnunciado: im.precoVenda ?? null,
+                versoes: [{ valor }],
+              } as Negociacao,
+              { valorReais: d.sinalValor },
+              agora(),
+            )
+          : null,
         tokens: { comprador: hashToken(tokens.comprador), proprietario: hashToken(tokens.proprietario) },
         criadaEm: em,
         criadaPor: e.usuarioId,
@@ -431,6 +468,59 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
     })),
   );
 
+  app.post(
+    "/api/imobiliaria/negociacoes/:id/gerar-sinal",
+    rota(GRAVAR, async (e, req) => {
+      const id = String((req.params as { id: string }).id);
+      const d = z
+        .object({
+          valorReais: z.number().positive().max(10_000_000).optional(),
+          chavePix: z.string().trim().min(3).max(100).optional(),
+        })
+        .parse(req.body ?? {});
+      const n = await repo.transacao(e.tenantId, (tx) => tx.obter<Negociacao>(TIPO.negociacao, `${e.empresaId}:${id}`));
+      if (!n) throw new ErroHttp(404, "Negociação não encontrada.");
+      n.sinal = criarSinalPix(n, d, agora());
+      n.atualizadaEm = agora().toISOString();
+      await salvarNegociacao(e.tenantId, e.empresaId, n);
+      return { ok: true, negociacao: semTokens(n) };
+    }),
+  );
+
+  app.post(
+    "/api/imobiliaria/negociacoes/:id/confirmar-sinal",
+    rota(GRAVAR, async (e, req) => {
+      const id = String((req.params as { id: string }).id);
+      const n = await repo.transacao(e.tenantId, (tx) => tx.obter<Negociacao>(TIPO.negociacao, `${e.empresaId}:${id}`));
+      if (!n) throw new ErroHttp(404, "Negociação não encontrada.");
+      let nova: Negociacao;
+      try {
+        nova = confirmarSinalPix(n, e.usuarioId, agora());
+      } catch (err) {
+        throw new ErroHttp(400, (err as Error).message);
+      }
+      if (deps.lancarRazao && nova.sinal) {
+        await deps.lancarRazao(e.tenantId, e.empresaId, {
+          chave: `imob:sinal:${nova.id}`,
+          tipo: "receita",
+          categoria: "Sinal e Arras Imobiliárias",
+          descricao: `Sinal Pix Proposta Imóvel ${nova.imovelCodigo} (TxId: ${nova.sinal.txid})`,
+          valor: nova.sinal.valorReais,
+          vencimento: agora().toISOString().slice(0, 10),
+          status: "pago",
+          pagoEm: agora().toISOString(),
+          meioPagamento: "pix",
+          contraparteNome: nova.aceite?.assinadoPor ?? nova.versoes[0]?.assinadoPor ?? "Comprador",
+          documentoRef: nova.imovelCodigo,
+          origem: "imobiliaria_negociacao",
+          origemId: nova.id,
+        });
+      }
+      await salvarNegociacao(e.tenantId, e.empresaId, nova);
+      return { ok: true, negociacao: semTokens(nova) };
+    }),
+  );
+
   // Link público: o token identifica a parte. Sem dado pessoal da outra parte (só valores e condições).
   const porToken = async (token: string, chaveSite: string) => {
     if (!/^[A-Za-z0-9_-]{32}$/.test(token)) throw new ErroHttp(404, "Link inválido ou expirado.");
@@ -457,8 +547,9 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
     aceite: n.aceite
       ? { ...n.aceite, assinadoPor: n.aceite.lado === lado ? n.aceite.assinadoPor : "outra parte" }
       : null,
+    sinal: n.sinal ?? null,
     aviso:
-      "Proposta e aceite com assinatura eletrônica simples (Lei 14.063/2020). O sinal e o contrato definitivo são combinados com a imobiliária.",
+      "Proposta e aceite com assinatura eletrônica simples (Lei 14.063/2020). Sinal oficial por Pix com garantia de reserva pela imobiliária.",
   });
   app.get("/api/publico/negociacao/:token", (req, reply) =>
     tratar(reply, async () => {
@@ -494,6 +585,47 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
         nova = responder(n, lado, r, agora());
       } catch (e) {
         throw new ErroHttp(409, (e as Error).message);
+      }
+      await salvarNegociacao(tenant, empresa, nova);
+      return { ok: true, negociacao: visaoPublica(nova, lado) };
+    }),
+  );
+
+  app.post("/api/publico/negociacao/:token/gerar-sinal", (req, reply) =>
+    tratar(reply, async () => {
+      const { n, lado, tenant, empresa } = await porToken(
+        String((req.params as { token: string }).token),
+        String((req.query as { site?: string }).site ?? "casanova"),
+      );
+      const d = z
+        .object({
+          valorReais: z.number().positive().max(10_000_000).optional(),
+        })
+        .parse(req.body ?? {});
+      n.sinal = criarSinalPix(n, d, agora());
+      n.atualizadaEm = agora().toISOString();
+      await salvarNegociacao(tenant, empresa, n);
+      return { ok: true, negociacao: visaoPublica(n, lado) };
+    }),
+  );
+
+  app.post("/api/publico/negociacao/:token/comprovar-sinal", (req, reply) =>
+    tratar(reply, async () => {
+      const { n, lado, tenant, empresa } = await porToken(
+        String((req.params as { token: string }).token),
+        String((req.query as { site?: string }).site ?? "casanova"),
+      );
+      const d = z
+        .object({
+          autenticacaoBancaria: z.string().trim().min(4).max(120),
+          dataHora: z.string().trim().max(50).optional(),
+        })
+        .parse(req.body);
+      let nova: Negociacao;
+      try {
+        nova = comprovarSinalPix(n, { ...d, nomePagador: lado }, agora());
+      } catch (e) {
+        throw new ErroHttp(400, (e as Error).message);
       }
       await salvarNegociacao(tenant, empresa, nova);
       return { ok: true, negociacao: visaoPublica(nova, lado) };

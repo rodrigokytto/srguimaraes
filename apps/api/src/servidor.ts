@@ -713,6 +713,7 @@ await registrarExclusivasImobiliaria(app, {
     abrirPedido: (dados, origem, autor) => servicoResolve.abrirPedido(dados, origem, autor),
     site: process.env.RESOLVE_SITE ?? "casanova",
   },
+  lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
   urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
 });
 await registrarErpProtegido(app, sessaoVigente);

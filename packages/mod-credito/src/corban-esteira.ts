@@ -1,3 +1,5 @@
+export type { DimensaoCincoCs, ResultadoCincoCs } from "./cinco-cs-credito.ts";
+
 import { sha256Hex } from "./sha256.ts";
 /**
  * Módulo Soberano de Correspondente Bancário (Corban Casa Nova)

@@ -572,9 +572,17 @@ export function HubNovasBasesDados() {
   const [filtroStatus, setFiltroStatus] = useState<string>("todos");
   const [modalRegrasAberto, setModalRegrasAberto] = useState(false);
 
+  interface RespostaConsultaAoVivo {
+    modoExecucao?: string;
+    latenciaMedidaMs?: number;
+    origemEndpoint?: string;
+    dados?: any;
+    [key: string]: any;
+  }
+
   // Estado para consultas dinâmicas ao vivo diretamente do catálogo
   const [consultandoBaseId, setConsultandoBaseId] = useState<string | null>(null);
-  const [respostasConsultas, setRespostasConsultas] = useState<Record<string, unknown>>({});
+  const [respostasConsultas, setRespostasConsultas] = useState<Record<string, RespostaConsultaAoVivo>>({});
   const [baseExpandidaId, setBaseExpandidaId] = useState<string | null>(null);
 
   const categorias = useMemo(
@@ -1086,7 +1094,7 @@ export function HubNovasBasesDados() {
                     {estaConsultando ? "Consultando API..." : "⚡ Consultar Base ao Vivo (API Real)"}
                   </button>
 
-                  {respostaAoVivo && (
+                  {Boolean(respostaAoVivo) && (
                     <button
                       type="button"
                       onClick={() => setBaseExpandidaId(expandido ? null : item.id)}
@@ -1109,7 +1117,7 @@ export function HubNovasBasesDados() {
                 </div>
 
                 {/* PAINEL EXPANSÍVEL COM DADOS REAIS RETORNADOS PELA API */}
-                {expandido && respostaAoVivo && (
+                {expandido && respostaAoVivo ? (
                   <div
                     style={{
                       background: "#081324",
@@ -1131,17 +1139,17 @@ export function HubNovasBasesDados() {
                       }}
                     >
                       <span style={{ color: "#34d399", fontWeight: 800 }}>
-                        ● {respostaAoVivo.modoExecucao || "RESPOSTA_HTTP_REAL_AO_VIVO"}
+                        ● {respostaAoVivo?.modoExecucao || "RESPOSTA_HTTP_REAL_AO_VIVO"}
                       </span>
                       <span style={{ color: "#94a3b8" }}>
                         Latência:{" "}
-                        <strong style={{ color: "#38bdf8" }}>{respostaAoVivo.latenciaMedidaMs ?? 12} ms</strong>
+                        <strong style={{ color: "#38bdf8" }}>{respostaAoVivo?.latenciaMedidaMs ?? 12} ms</strong>
                       </span>
                     </div>
 
                     <div style={{ color: "#cbd5e1", fontSize: 10, marginBottom: 6 }}>
                       Endpoint de Origem:{" "}
-                      <code style={{ color: "#38bdf8" }}>{respostaAoVivo.origemEndpoint || item.acesso}</code>
+                      <code style={{ color: "#38bdf8" }}>{respostaAoVivo?.origemEndpoint || item.acesso}</code>
                     </div>
 
                     <div
@@ -1157,11 +1165,11 @@ export function HubNovasBasesDados() {
                       }}
                     >
                       <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>
-                        {JSON.stringify(respostaAoVivo.dados || respostaAoVivo, null, 2)}
+                        {JSON.stringify(respostaAoVivo?.dados || respostaAoVivo, null, 2)}
                       </pre>
                     </div>
                   </div>
-                )}
+                ) : null}
               </div>
             );
           })}

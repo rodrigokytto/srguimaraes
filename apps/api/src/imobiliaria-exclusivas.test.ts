@@ -120,6 +120,7 @@ async function montar(imoveis: Imovel[] = acervoBase()) {
   });
   const registros = new RegistrosMemoria();
   const pedidos: unknown[] = [];
+  const lancamentosRazao: unknown[] = [];
   const app = Fastify();
   await registrarExclusivasImobiliaria(app, {
     sessao: async (cab) => (cab?.startsWith("Bearer ") ? (sessoes[cab.slice(7)] ?? null) : null),
@@ -140,10 +141,21 @@ async function montar(imoveis: Imovel[] = acervoBase()) {
       },
       site: "resolve",
     },
+    lancarRazao: async (_t, _e, l) => {
+      lancamentosRazao.push(l);
+      return l;
+    },
     urlPublica: "https://exemplo.test",
     agora: () => AGORA,
   });
-  return { app, repo, registros, pedidos, h: (s: keyof typeof sessoes) => ({ authorization: `Bearer ${s}` }) };
+  return {
+    app,
+    repo,
+    registros,
+    pedidos,
+    lancamentosRazao,
+    h: (s: keyof typeof sessoes) => ({ authorization: `Bearer ${s}` }),
+  };
 }
 
 describe("regras: imóvel parado", () => {
@@ -413,6 +425,36 @@ describe("rotas das exclusivas", () => {
       payload: { acao: "aceitar", nome: "Comprador Teste", concordo: true },
     });
     expect(ac.json().negociacao).toMatchObject({ status: "aceita", aceite: { versao: 2, lado: "comprador" } });
+    // O sinal Pix é gerado automaticamente na aceitação da proposta (5% de R$ 480.000 = R$ 24.000)
+    const sinal = ac.json().negociacao.sinal;
+    expect(sinal).toMatchObject({
+      status: "pendente",
+      valorReais: 24_000,
+      beneficiario: "CASA NOVA NEGOCIOS IMOB",
+      cidade: "TANGARA DA SERRA",
+    });
+    expect(sinal.pixCopiaECola).toContain("br.gov.bcb.pix");
+    expect(sinal.qrCodeUrl).toContain("create-qr-code");
+
+    // Comprador envia o comprovante de pagamento com autenticação bancária
+    const compResp = await app.inject({
+      method: "POST",
+      url: `${comp.split("?")[0]}/comprovar-sinal?site=a`,
+      payload: { autenticacaoBancaria: "E12345678202611211234abcd5678" },
+    });
+    expect(compResp.statusCode).toBe(200);
+    expect(compResp.json().negociacao.sinal.status).toBe("comprovado");
+    expect(compResp.json().negociacao.sinal.comprovante.autenticacaoBancaria).toBe("E12345678202611211234abcd5678");
+
+    // Gestor da imobiliária confirma o recebimento do sinal na esteira e lança no Razão do ERP
+    const confResp = await app.inject({
+      method: "POST",
+      url: `/api/imobiliaria/negociacoes/${negociacao.id}/confirmar-sinal`,
+      headers: h("gestor"),
+    });
+    expect(confResp.statusCode).toBe(200);
+    expect(confResp.json().negociacao.sinal.status).toBe("confirmado");
+    expect(confResp.json().negociacao.sinal.confirmadoPor).toBe("u-gestor");
     expect((await app.inject({ url: "/api/publico/negociacao/invalido?site=a" })).statusCode).toBe(404);
   });
 
