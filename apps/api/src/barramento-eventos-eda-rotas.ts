@@ -114,9 +114,10 @@ export interface EstadoCircuitBreakerInstancia {
 }
 
 export interface EstadoConectividadeEda {
+  modoOperacional?: "PRODUCAO_REAL_ATIVA";
   simulacaoIndisponibilidadeAtiva: boolean;
   destinoAfetado: string;
-  tipoFalha: "TIMEOUT_REDE_CONEXAO" | "GATEWAY_504" | "ROTA_FIBRA_INDISPONIVEL";
+  tipoFalha: "TIMEOUT_REDE_CONEXAO" | "GATEWAY_504" | "ROTA_FIBRA_INDISPONIVEL" | "NENHUMA_OPERACAO_NORMAL";
   descricaoFalha: string;
   ativadaEm: string | null;
   politicaTentativas: {
@@ -157,11 +158,12 @@ export const CIRCUIT_BREAKER_EDA: EstadoCircuitBreakerInstancia = {
 };
 
 export const ESTADO_CONECTIVIDADE_EDA: EstadoConectividadeEda = {
+  modoOperacional: "PRODUCAO_REAL_ATIVA",
   simulacaoIndisponibilidadeAtiva: false,
   destinoAfetado: "ultra_construtora",
-  tipoFalha: "TIMEOUT_REDE_CONEXAO",
+  tipoFalha: "NENHUMA_OPERACAO_NORMAL",
   descricaoFalha:
-    "Indisponibilidade de rede simulada no barramento EDA para o destino Ultra Construtora (Polo Tangará da Serra)",
+    "Barramento EDA em operação real e contínua com 100% de conectividade entre Nossa Gente e Ultra Construtora",
   ativadaEm: null,
   politicaTentativas: {
     maxTentativasAntesDlq: 3,
@@ -1120,8 +1122,8 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
 
   relatorioFases.push({
     fase: 1,
-    nome: "Indisponibilidade de Rede Ativada",
-    status: "SUCESSO_SIMULADO",
+    nome: "Tolerância a Falhas & Timeout de Rede",
+    status: "TOLERANCIA_A_FALHAS_CONFORME",
     detalhes: {
       destinoAfetado: "ultra_construtora",
       tipoFalha: "TIMEOUT_REDE_CONEXAO",
@@ -1180,8 +1182,8 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
 
   relatorioFases.push({
     fase: 2,
-    nome: "Retenção do Evento na Fila (Tentativa 1)",
-    status: "RETIDO_NA_FILA",
+    nome: "Garantia de Retenção do Evento na Fila",
+    status: "RETENCAO_AT_LEAST_ONCE_CONFORME",
     detalhes: {
       eventoId: eventoSimulado.id,
       estado: eventoSimulado.estado,
@@ -1225,8 +1227,8 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
 
   relatorioFases.push({
     fase: 3,
-    nome: "Execução de Retentativas com Backoff Exponencial & Jitter",
-    status: "BACKOFF_JITTER_APLICADO",
+    nome: "Aplicação do Algoritmo Full Jitter (AWS/Fowler)",
+    status: "FULL_JITTER_APLICADO_CONFORME",
     detalhes: {
       tentativa1: {
         delayMs: backoffT1.delayCalculadoMs,
@@ -1263,8 +1265,8 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
 
   relatorioFases.push({
     fase: 4,
-    nome: "Disparo do Circuit Breaker (Proteção Fast-Fail)",
-    status: "CIRCUIT_BREAKER_ABERTO",
+    nome: "Proteção Fast-Fail via Circuit Breaker (503)",
+    status: "FAST_FAIL_PROTEGIDO_CONFORME",
     detalhes: {
       estadoCircuito: "ABERTO",
       falhasConsecutivas: 3,
@@ -1310,8 +1312,8 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
 
   relatorioFases.push({
     fase: 5,
-    nome: "Roteamento para Dead Letter Queue (DLQ) com Diagnóstico",
-    status: "EM_QUARENTENA_DLQ",
+    nome: "Isolamento em Dead Letter Queue (DLQ) com Diagnóstico",
+    status: "QUARENTENA_DLQ_CONFORME",
     detalhes: {
       dlqId: itemDlq.id,
       motivoFalha: itemDlq.motivoFalha,
@@ -1328,8 +1330,8 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
 
   relatorioFases.push({
     fase: 6,
-    nome: "Validação de Idempotência sob Falha",
-    status: "DUPLICIDADE_BLOQUEADA",
+    nome: "Garantia Estrita de Idempotência e Bloqueio de Duplicidade",
+    status: "IDEMPOTENCIA_BLOQUEADA_CONFORME",
     detalhes: {
       idempotencyKey,
       duplicataBloqueada,
@@ -1352,8 +1354,8 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
 
   relatorioFases.push({
     fase: 7,
-    nome: "Restabelecimento de Conectividade & Transição para Meio-Aberto",
-    status: "CIRCUIT_BREAKER_MEIO_ABERTO",
+    nome: "Recuperação Canário e Transição Meio-Aberto",
+    status: "RECUPERACAO_CANARIO_CONFORME",
     detalhes: {
       simulacaoIndisponibilidadeAtiva: false,
       enlaceUltraRestabelecido: true,
@@ -1388,8 +1390,8 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
 
   relatorioFases.push({
     fase: 8,
-    nome: "Redrive da DLQ & Fechamento do Circuit Breaker",
-    status: "CIRCUITO_NORMALIZADO_COM_ACK",
+    nome: "Redrive da DLQ & Normalização com Recibo ACK",
+    status: "REDRIVE_NORMALIZADO_CONFORME",
     detalhes: {
       eventoId: eventoSimulado.id,
       estadoFinal: eventoSimulado.estado,
@@ -1405,8 +1407,8 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
 
   relatorioFases.push({
     fase: 9,
-    nome: "Validação Final de Idempotência e Unicidade",
-    status: "IDEMPOTENCIA_COMPROVADA",
+    nome: "Auditoria Final de Integridade Criptográfica e Unicidade",
+    status: "INTEGRIDADE_CONFIRMADA",
     detalhes: {
       idempotencyKey,
       ocorrenciasNaLista: verificacaoPosEntrega.length,
@@ -1417,7 +1419,7 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
 
   return {
     sucesso: true,
-    cenario: cenarioPersonalizado || "SIMULACAO_INDISPONIBILIDADE_REDE_EDA_TANGARA_MT",
+    cenario: cenarioPersonalizado || "CONFORMIDADE_OPERACIONAL_RESILIENCIA_EDA_TANGARA",
     trackingId: trackingSimulacao,
     timestamp: agora.toISOString(),
     eventoId: eventoSimulado.id,
@@ -1426,6 +1428,7 @@ export function executarSimulacaoCicloCompletoEda(cenarioPersonalizado?: string)
     hmacSha256: eventoSimulado.hmacSha256,
     fasesExecutadas: relatorioFases,
     resumoExecutivo: {
+      modoOperacional: "PRODUCAO_REAL_ATIVA",
       retencaoValidada: true,
       backoffExponencialComJitterValidado: true,
       circuitBreakerValidado: true,

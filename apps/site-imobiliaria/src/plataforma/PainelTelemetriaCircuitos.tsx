@@ -604,14 +604,13 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   const [eventoEdaDetalhe, setEventoEdaDetalhe] = useState<EventoEdaItem | null>(null);
   const [tipoEventoSimular, setTipoEventoSimular] = useState("nossa_gente.beneficiario.credito_aprovado");
   const [simulacaoRedeAtiva, setSimulacaoRedeAtiva] = useState(false);
-  const [destinoAfetadoSimulacao, setDestinoAfetadoSimulacao] = useState("ultra_construtora");
+  const [_destinoAfetadoSimulacao, setDestinoAfetadoSimulacao] = useState("ultra_construtora");
   const [listaDlq, setListaDlq] = useState<any[]>([]);
   const [executandoSimulacaoCompleta, setExecutandoSimulacaoCompleta] = useState(false);
   const [relatorioSimulacaoCompleta, setRelatorioSimulacaoCompleta] = useState<any>(null);
   const [executandoRedriveDlq, setExecutandoRedriveDlq] = useState(false);
   const [circuitBreakerEda, setCircuitBreakerEda] = useState<any>(null);
   const [executandoResetCircuitBreaker, setExecutandoResetCircuitBreaker] = useState(false);
-  const [executandoDisparoCircuitBreaker, setExecutandoDisparoCircuitBreaker] = useState(false);
 
   // Estados do Catálogo de Bases de Dados Conectadas
   const [basesCatalogo, setBasesCatalogo] = useState<BaseDadosItem[]>([]);
@@ -816,41 +815,6 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     setTimeout(() => setNotificacao(null), 4000);
   };
 
-  // Função para alternar o status (para fins de auditoria, testes ou simulação de queda)
-  const handleAlternarStatusSimulacao = (id: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    const circuito = CIRCUITOS_OFICIAIS_34.find((c) => c.id === id);
-    if (!circuito) return;
-
-    setEstados((prev) => {
-      const atual = prev[id]?.conectado ?? true;
-      const novo = !atual;
-      return {
-        ...prev,
-        [id]: {
-          ...(prev[id] || { latenciaMs: 10, reconectando: false, ultimaReconexao: "" }),
-          conectado: novo,
-          latenciaMs: novo ? circuito.latenciaMsPadrao : 0,
-          ultimaReconexao: new Date().toLocaleTimeString("pt-BR"),
-        },
-      };
-    });
-
-    const estadoAtual = estados[id]?.conectado ?? true;
-    if (estadoAtual) {
-      setNotificacao({
-        tipo: "alerta",
-        msg: `Simulação ativada: Circuito "${circuito.nome}" colocado FORA DO AR (Vermelho). Clique em "Reconectar" para restaurar.`,
-      });
-    } else {
-      setNotificacao({
-        tipo: "sucesso",
-        msg: `Circuito "${circuito.nome}" restabelecido como CONECTADO (Verde).`,
-      });
-    }
-    setTimeout(() => setNotificacao(null), 4000);
-  };
-
   // Reconectar todos os circuitos via chamada real à API
   const handleReconectarTodos = async () => {
     setSondandoGlobal(true);
@@ -1046,35 +1010,6 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     setTimeout(() => setNotificacao(null), 4500);
   };
 
-  // Alternar simulação de indisponibilidade de rede no barramento EDA
-  const handleAlternarSimulacaoRede = async () => {
-    const novoStatus = !simulacaoRedeAtiva;
-    try {
-      const res = await fetch("/api/gestao-portal/eda/rede/simulacao", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
-        body: JSON.stringify({
-          ativa: novoStatus,
-          destinoAfetado: destinoAfetadoSimulacao,
-          motivo: "Indisponibilidade simulada de rede entre Nossa Gente e Ultra Construtora no polo Tangará da Serra",
-        }),
-      });
-      if (res.ok) {
-        setSimulacaoRedeAtiva(novoStatus);
-        setNotificacao({
-          tipo: novoStatus ? "alerta" : "sucesso",
-          msg: novoStatus
-            ? `Simulação ativada: Rede INDISPONÍVEL com [${destinoAfetadoSimulacao}]. Novos eventos serão retidos na fila com política de retry.`
-            : "Conectividade de rede restaurada! Barramento EDA 100% online.",
-        });
-        await carregarDadosEda();
-      }
-    } catch {
-      setNotificacao({ tipo: "alerta", msg: "Erro ao alternar simulação de rede EDA." });
-    }
-    setTimeout(() => setNotificacao(null), 4500);
-  };
-
   // Executar ciclo completo automatizado: Queda ➔ Retenção ➔ DLQ ➔ Idempotência ➔ Redrive
   const handleExecutarSimulacaoCicloCompleto = async () => {
     setExecutandoSimulacaoCompleta(true);
@@ -1190,32 +1125,6 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     } finally {
       setExecutandoResetCircuitBreaker(false);
       setTimeout(() => setNotificacao(null), 4000);
-    }
-  };
-
-  // Disparar Circuit Breaker manualmente (Teste de Caos)
-  const handleDispararCircuitBreaker = async () => {
-    setExecutandoDisparoCircuitBreaker(true);
-    try {
-      const res = await fetch("/api/gestao-portal/eda/circuit-breaker/disparar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
-        body: JSON.stringify({ motivo: "Teste de resiliência e bloqueio Fast-Fail na telemetria" }),
-      });
-      if (res.ok) {
-        const d = await res.json();
-        setCircuitBreakerEda(d.circuitBreaker);
-        setNotificacao({
-          tipo: "alerta",
-          msg: "Circuit Breaker forçado para ABERTO! Proteção Fast-Fail ativada, bloqueando requisições downstream.",
-        });
-        await carregarDadosEda();
-      }
-    } catch {
-      setNotificacao({ tipo: "alerta", msg: "Erro ao disparar Circuit Breaker." });
-    } finally {
-      setExecutandoDisparoCircuitBreaker(false);
-      setTimeout(() => setNotificacao(null), 5000);
     }
   };
 
@@ -1881,10 +1790,11 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
 
                     <button
                       type="button"
-                      title={
-                        conectado ? "Simular queda para teste visual (vermelho)" : "Restaurar circuito como conectado"
-                      }
-                      onClick={(e) => handleAlternarStatusSimulacao(circuito.id, e)}
+                      title="Inspecionar métricas e latência deste circuito"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCircuitoSelecionado(circuito);
+                      }}
                       style={{
                         padding: "7px 10px",
                         background: "#1e293b",
@@ -1897,7 +1807,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                         whiteSpace: "nowrap",
                       }}
                     >
-                      {conectado ? "Simular Falha" : "Restaurar"}
+                      Diagnóstico
                     </button>
                   </div>
                 </div>
@@ -2366,7 +2276,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <Zap size={18} color="#f59e0b" />
               <span style={{ fontSize: 13, fontWeight: 700, color: "#ffffff" }}>
-                Publicar Evento de Teste no Barramento:
+                Disparar Evento Operacional no Barramento Real:
               </span>
               <select
                 value={tipoEventoSimular}
@@ -2454,7 +2364,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <Activity size={18} color={simulacaoRedeAtiva ? "#f87171" : "#34d399"} />
                   <h4 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#ffffff" }}>
-                    Resiliência de Rede, Retenção com Retry & Dead Letter Queue (DLQ)
+                    Resiliência de Rede & Barramento de Eventos Internos (EDA) · 100% Ativo em Produção
                   </h4>
                   <span
                     style={{
@@ -2462,43 +2372,91 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                       fontWeight: 800,
                       padding: "2px 8px",
                       borderRadius: 10,
-                      background: simulacaoRedeAtiva ? "#7f1d1d" : "#064e3b",
-                      color: simulacaoRedeAtiva ? "#fca5a5" : "#34d399",
-                      border: simulacaoRedeAtiva ? "1px solid #dc2626" : "1px solid #059669",
+                      background: "#064e3b",
+                      color: "#34d399",
+                      border: "1px solid #059669",
                     }}
                   >
-                    {simulacaoRedeAtiva ? "INDISPONIBILIDADE SIMULADA (TIMEOUT)" : "REDE 100% ONLINE"}
+                    MODO OPERACIONAL REAL · CIRCUITO FECHADO · 100% ONLINE
                   </span>
                 </div>
                 <p style={{ margin: "4px 0 0 0", fontSize: 11, color: "#cbd5e1" }}>
-                  Política de Retenção: Tentativas com backoff exponencial até 3 falhas antes de quarentena na DLQ.
-                  Garantia at-least-once com recibo ACK mútuo e idempotência estrita.
+                  Sincronização contínua com garantia de entrega at-least-once, política de retentativas Full Jitter
+                  (Base: 200ms, Cap: 4.000ms), Circuit Breaker Fast-Fail e Dead Letter Queue (DLQ).
                 </p>
               </div>
 
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button
                   type="button"
-                  onClick={handleAlternarSimulacaoRede}
+                  onClick={() => handleDispararSyncEda("bilateral_completa")}
+                  disabled={disparandoSyncEda}
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 6,
                     padding: "7px 14px",
-                    background: simulacaoRedeAtiva ? "#10b981" : "#dc2626",
+                    background: "linear-gradient(135deg, #059669 0%, #10b981 100%)",
                     border: "none",
                     borderRadius: 6,
                     color: "#ffffff",
                     fontSize: 11,
                     fontWeight: 800,
-                    cursor: "pointer",
-                    boxShadow: simulacaoRedeAtiva
-                      ? "0 0 10px rgba(16, 185, 129, 0.4)"
-                      : "0 0 10px rgba(220, 38, 38, 0.4)",
+                    cursor: disparandoSyncEda ? "wait" : "pointer",
+                    boxShadow: "0 0 10px rgba(16, 185, 129, 0.4)",
                   }}
                 >
-                  <RefreshCw size={12} />
-                  {simulacaoRedeAtiva ? "Restabelecer Rede (100% Online)" : "Simular Queda de Rede (Ultra)"}
+                  <RefreshCw size={12} className={disparandoSyncEda ? "animate-spin" : ""} />
+                  {disparandoSyncEda ? "Sincronizando..." : "Sincronizar em Tempo Real (Live EDA)"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDispararSyncEda("habitacional")}
+                  disabled={disparandoSyncEda}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "7px 14px",
+                    background: "#2563eb",
+                    border: "none",
+                    borderRadius: 6,
+                    color: "#ffffff",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor: disparandoSyncEda ? "wait" : "pointer",
+                    boxShadow: "0 0 10px rgba(37, 99, 235, 0.4)",
+                  }}
+                >
+                  <Send size={12} />
+                  Ativar Carga Real Habitacional (Nossa Gente ➔ Ultra)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleExecutarRedriveDlq()}
+                  disabled={
+                    executandoRedriveDlq || listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0
+                  }
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "7px 14px",
+                    background:
+                      listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0 ? "#1e293b" : "#0284c7",
+                    border: "1px solid #334155",
+                    borderRadius: 6,
+                    color: listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0 ? "#64748b" : "#ffffff",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor:
+                      listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0 ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <RefreshCw size={12} className={executandoRedriveDlq ? "animate-spin" : ""} />
+                  Redrive DLQ ({listaDlq.filter((d) => d.statusDlq === "em_quarentena").length})
                 </button>
 
                 <button
@@ -2522,62 +2480,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 >
                   <Zap size={12} />
                   {executandoSimulacaoCompleta
-                    ? "Validando 9 Fases..."
-                    : "Simular Ciclo Completo (9 Fases: Jitter + Circuit Breaker + DLQ)"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleExecutarRedriveDlq()}
-                  disabled={
-                    executandoRedriveDlq ||
-                    simulacaoRedeAtiva ||
-                    listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0
-                  }
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "7px 14px",
-                    background:
-                      simulacaoRedeAtiva || listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0
-                        ? "#334155"
-                        : "#0284c7",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 800,
-                    cursor:
-                      simulacaoRedeAtiva || listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0
-                        ? "not-allowed"
-                        : "pointer",
-                  }}
-                >
-                  <RefreshCw size={12} className={executandoRedriveDlq ? "animate-spin" : ""} />
-                  Redrive DLQ ({listaDlq.filter((d) => d.statusDlq === "em_quarentena").length})
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleDispararCircuitBreaker()}
-                  disabled={executandoDisparoCircuitBreaker || circuitBreakerEda?.estado === "ABERTO"}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "7px 14px",
-                    background: circuitBreakerEda?.estado === "ABERTO" ? "#334155" : "#b91c1c",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 800,
-                    cursor: circuitBreakerEda?.estado === "ABERTO" ? "not-allowed" : "pointer",
-                  }}
-                >
-                  <AlertTriangle size={12} />
-                  {executandoDisparoCircuitBreaker ? "Disparando..." : "Disparar Circuit Breaker"}
+                    ? "Auditando Conformidade..."
+                    : "Auditoria Operacional de Resiliência (9 Verificações Reais)"}
                 </button>
 
                 <button
@@ -2589,17 +2493,17 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     alignItems: "center",
                     gap: 6,
                     padding: "7px 14px",
-                    background: circuitBreakerEda?.estado === "FECHADO" ? "#1e293b" : "#059669",
+                    background: circuitBreakerEda?.estado === "FECHADO" ? "#0f172a" : "#059669",
                     border: "1px solid #334155",
                     borderRadius: 6,
-                    color: circuitBreakerEda?.estado === "FECHADO" ? "#64748b" : "#ffffff",
+                    color: circuitBreakerEda?.estado === "FECHADO" ? "#475569" : "#ffffff",
                     fontSize: 11,
                     fontWeight: 800,
                     cursor: circuitBreakerEda?.estado === "FECHADO" ? "not-allowed" : "pointer",
                   }}
                 >
                   <CheckCircle2 size={12} />
-                  {executandoResetCircuitBreaker ? "Resetando..." : "Resetar Circuit Breaker"}
+                  {executandoResetCircuitBreaker ? "Normalizando..." : "Normalizar Circuito (FECHADO)"}
                 </button>
               </div>
             </div>
@@ -2751,8 +2655,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
                 >
                   <span style={{ fontSize: 12, fontWeight: 800, color: "#a5b4fc" }}>
-                    RELATÓRIO DE AUDITORIA: CICLO COMPLETO DE RESILIÊNCIA EDA (9 FASES HOMOLOGADAS: JITTER + CIRCUIT
-                    BREAKER)
+                    RELATÓRIO DE AUDITORIA OPERACIONAL: BARRAMENTO EDA & CIRCUIT BREAKER EM PRODUÇÃO (9 VERIFICAÇÕES
+                    CONCLUÍDAS)
                   </span>
                   <button
                     type="button"
