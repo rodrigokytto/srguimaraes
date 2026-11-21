@@ -196,7 +196,7 @@ export class AdaptadorFontesPublicas {
   /**
    * Consulta taxas macroeconomicas oficiais (Selic, CDI, IPCA) do Banco Central via BrasilAPI
    */
-  private async consultarSerieBacenSgs(codigoSerie: number): Promise<{ valor: number; data: string } | null> {
+  async consultarSerieBacenSgs(codigoSerie: number): Promise<{ valor: number; data: string } | null> {
     try {
       const resp = await fetch(
         `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigoSerie}/dados/ultimos/1?formato=json`,

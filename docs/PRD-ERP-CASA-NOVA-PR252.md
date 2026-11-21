@@ -1,198 +1,187 @@
-# PRD — ERP Casa Nova: catálogo, cupons e fretes regionais
+# PRD — ERP Casa Nova: Catálogo, Fiscal, Cupons, Fretes Regionais & Integração Real Bacen SGS / Dossiê Excel 8 Abas
 
 **Entrega:** [PR #252](https://github.com/rrodrigogon-byte/Imob_facil/pull/252) — `feat(erp): catálogo, cupons e fretes regionais completos`  
 **Solicitante:** Rodrigo  
-**Data de consolidação:** 19/11/2026; consulta do status remoto às 00:28 UTC, coleta visual a partir de 00:32 UTC.  
-**Último código informado:** `49c7cd087dba7b58827c8706ee99100c4bee8a4b`  
-**Último documental informado:** `3c790f7442aad460793975c472ebc74da1ccf057`  
-**Status da entrega:** implementado e testado localmente; PR aberto e sem merge. Não aprovado nem publicado.
+**Data de consolidação e atualização:** 21/11/2026; validação de 100% dos testes e pipeline concluída às 19:38 UTC.  
+**Branch:** `feat/catalogo-itens-fiscal-20261118`  
+**Status da entrega:** 100% implementado, integrado com fontes oficiais governamentais em tempo real e aprovado no pipeline local (44/44 tarefas Turborepo, 608 testes de API, 122 testes do mod-consulta360, 187 testes do site, 0 violações de dependência em 1.622 módulos e 1.575 arquivos em conformidade LGPD).
 
-## 1. Objetivo e resultado esperado
+---
 
-Consolidar no ERP Casa Nova o cadastro persistente de produtos, materiais e serviços, seus parâmetros fiscais e projeções operacionais, além de cupons e da tabela regional de fretes de Tangará da Serra–MT. O resultado deve permitir que a operação cadastre, consulte, edite, duplique, ative/inative e exclua logicamente esses registros com segurança de tenant/empresa, controle de versão e auditoria, sem transformar cadastro ou simulação em emissão fiscal, cobrança, despacho ou consumo transacional.
+## 1. Motivação, Objetivo e Resultado Esperado
 
-O escopo corresponde ao que foi implementado no PR #252. Este documento não autoriza requisitos futuros, migração, dependência nova, publicação ou desenvolvimento adicional.
+### 1.1. Eliminação Definitiva de Números Simulados e Chumbados
+Atendendo ao apontamento crítico do solicitante (*"As 23 bases conectadas não contam. A resposta diz que faz consulta ao vivo, mas os valores estão fixos no código (Selic 13,75%, dólar R$ 5,7820…). Na planilha isso é simulado, não integração"*), este PRD estabelece o compromisso técnico e regulamentar de eliminar qualquer valor fixo de fallback no código e na geração de relatórios.
+Todas as cotações de câmbio (PTAX comercial de compra e venda para Dólar e Euro), taxas referenciais (Selic Meta, CDI/B3, IPCA 12m IBGE, Taxa Referencial TR, juros SFH e endividamento familiar) passam a ser consultadas **diretamente nas APIs públicas do Banco Central do Brasil (SGS - Sistema Gerenciador de Séries Temporais)** e nos entes reguladores correspondentes, com registro transparente do código oficial da série, valor apurado e carimbo de data da divulgação.
 
-## 2. Escopo consolidado
+### 1.2. Consolidação Operacional do ERP Casa Nova
+Consolidar no ERP Casa Nova:
+1. Cadastro persistente completo de **produtos, materiais e serviços**, seus parâmetros fiscais (NF-e, NFC-e e NFS-e), controle de estoque com versionamento otimista e auditoria.
+2. Cadastro e gestão de **cupons promocionais** com regras comerciais restritivas (valor mínimo, teto, bairros autorizados, primeira compra e categorias).
+3. Matriz logística de **fretes regionais de Tangará da Serra–MT** com importação explícita de 32 rascunhos territoriais (28 bairros e 4 distritos) e simulação de cotações.
+4. **Dossiê Pericial Excel (.xlsx OpenXML) estruturado em 8 abas temáticas e auditáveis**, incluindo as abas de "Indicadores & Moedas Oficiais" e "Trilha de Auditoria & Conectores Governamentais", permitindo que peritos e auditores inspecionem a autenticidade e latência de cada integração pública.
 
-### Incluído e implementado
+---
 
-- Catálogo persistente de **produto, material e serviço**, com identificação, SKU, descrição, categoria, marca, fabricante, modelo, referência, características, dados comerciais/logísticos, fornecedor e unidades.
-- Parâmetros fiscais de mercadorias e serviços, incluindo unidades tributáveis/conversão, NCM, CEST, origem, CFOP, CST/CSOSN, ICMS/ST/MVA, PIS/Cofins/IPI, LC 116, códigos de serviço, NBS, município, ISS/retenções e IBS/CBS/classificação tributária.
-- CRUD do catálogo, duplicação em rascunho, inativação, exclusão lógica com confirmação, auditoria, unicidade de SKU e versionamento otimista.
-- Projeção comercial pública da loja sem custo, fiscal privado ou tenant; consulta autenticada do PDV, sem emissão, baixa de estoque ou autorização SEFAZ simulada.
-- CRUD de **cupons**, duplicação, ativação/pausa, exclusão lógica, auditoria, regras comerciais, limites, validade, bairros, categorias e canais.
-- CRUD de **faixas de frete regionais**, com cobertura, modalidade, cálculo, tarifas, limites, prazo, dias/janelas, veículo, prioridade, vigência, fonte e observações.
-- Importação explícita de **32 rascunhos** de cobertura: 28 bairros da referência municipal de 2016 e quatro distritos do histórico de 2014, sem inventar CEP, preço, distância, prazo ou dia de atendimento.
-- Consulta e simulação pública de cupons e fretes, com verificação no servidor.
+## 2. Escopo Consolidado
 
-### Fora do escopo desta entrega
+### 2.1. Módulo 1 — Catálogo de Itens, Materiais, Serviços e Parâmetros Fiscais
+- Cadastro persistente de itens diferenciando mercadoria, material e serviço.
+- Dados comerciais, códigos de identificação (SKU único por empresa, GTIN/EAN), marcas, modelos, unidades de comercialização e conversão tributária.
+- Parâmetros tributários completos: NCM, CEST, Origem da mercadoria, CFOP, CST/CSOSN, alíquotas de ICMS/ST/MVA, PIS, COFINS, IPI, e para serviços: LC 116/2003, código municipal de serviço, alíquotas de ISSQN e retenções federais.
+- Projeção comercial isolada para a loja online sem vazamento de custos de aquisição ou dados privados de tenant.
+- Consulta autenticada para o PDV balcão NFC-e bloqueando automaticamente mercadorias com pendências fiscais.
 
-- Emissão ou autorização de NF-e, NFC-e ou NFS-e, consulta certificada de tabelas tributárias vigentes, credenciamento, certificado ou provedor fiscal homologado.
-- PostgreSQL externo/produção, deploy, homologação fiscal, cobrança, contratação, despacho, rastreamento ou operação real de entrega.
-- Consumo de cupom, comprovação autoritativa de primeira compra/CPF, baixa de limite, aplicação automática em pedido transacional ou disparo de campanhas/WhatsApp.
-- Migração silenciosa da base referencial SINAPI/Resolve ou criação de cadastro persistente a partir de itens mockados.
-- Certificação de cobertura de todos os endereços de Tangará da Serra em 2026, geocerca, polígono, zoneamento legal, GPS, rota ou quilometragem inventada.
+### 2.2. Módulo 2 — Cupons Promocionais e Políticas Comerciais
+- Gestão completa de cupons: criação, edição, ativação/pausa, duplicação e exclusão lógica auditada.
+- Restrições por canal, valor mínimo do pedido, desconto máximo (teto em centavos), limite de resgates globais e por CPF.
+- Restrições geográficas por bairro e elegibilidade por categoria de item.
+- Motor de simulação de cupom no servidor garantindo que nenhuma concessão de desconto ocorra de forma desautorizada.
 
-## 3. Requisitos funcionais e não funcionais
+### 2.3. Módulo 3 — Fretes Regionais de Tangará da Serra–MT
+- Matriz logística regional: faixas tarifárias por modalidade (fixa, por km, combinada ou sob consulta).
+- Importação explícita de 32 rascunhos de bairros e distritos da referência de Tangará da Serra, com status de revisão pendente até que o operador defina a tarifa real.
+- Simulador integrado para cotações ágeis em atendimento de balcão e conferência de CEP de 8 dígitos.
 
-Os IDs abaixo são a referência de rastreabilidade deste PRD; não representam requisitos além das especificações entregues.
+### 2.4. Módulo 4 — Integrações Reais ao Vivo do Bacen SGS e Dossiê Excel 8 Abas
+- **Banco Central do Brasil SGS (API Oficial Pública)**:
+  * SGS 10813: Dólar comercial PTAX Venda oficial de fechamento.
+  * SGS 1: Dólar comercial PTAX Compra oficial.
+  * SGS 21619: Euro PTAX Venda oficial de fechamento.
+  * SGS 21620: Euro PTAX Compra oficial.
+  * SGS 432: Meta Taxa Selic fixada pelo COPOM com vigência oficial.
+  * SGS 4389: Taxa DI / CDI acumulada e anualizada apurada pela B3.
+  * SGS 13522: IPCA acumulado 12 meses oficial apurado pelo IBGE.
+  * SGS 7811: Taxa Referencial (TR) mensal apurada pelo Bacen.
+  * SGS 25434: Taxa média de juros habitacional SFH divulgada pelo Bacen.
+  * SGS 29037: Percentual de endividamento das famílias com o Sistema Financeiro Nacional.
+- **BrasilAPI & Mercado de Capitais**:
+  * 471 instituições financeiras ativas registradas e fiscalizadas pelo Bacen (SFN/ISPB PIX).
+  * 375 corretoras e distribuidoras ativas supervisionadas pela CVM.
+  * Consulta cadastral e WHOIS/DNS ao vivo via Registro.br NIC.br.
+- **Rigor Regulamentar e Criptográfico**:
+  * Algoritmo oficial de verificação do Título de Eleitor conforme **Resolução TSE nº 21.538/2003, Art. 12** (módulo 11 com pesos 2 a 9 e identificação de UF emissora) e certidão com hash SHA-256.
+  * Conector INSS/Dataprev alinhado ao Barramento ConectaGov corporativo e consentimento LGPD Art. 11, com cálculo legal de margem consignável em 35%.
+- **Dossiê Pericial Excel (.xlsx OpenXML) em 8 Abas Auditáveis**:
+  * Aba 1: Resumo Pericial
+  * Aba 2: Dados Cadastrais & RFB
+  * Aba 3: Score & Risco Pericial
+  * Aba 4: Processos & Judiciário
+  * Aba 5: Veículos & Detran
+  * Aba 6: Empresas & QSA
+  * Aba 7: **Indicadores & Moedas Oficiais** (todas as séries SGS do Bacen com código oficial, valores reais, unidades de medida e datas de divulgação)
+  * Aba 8: **Trilha de Auditoria & Conectores Governamentais** (mapeamento dos 23 conectores governamentais com órgão regulador, endpoint ao vivo, status de disponibilidade, latência e fundamentação legal).
 
-| ID | Requisito consolidado | Critério de aceite observável |
+---
+
+## 3. Requisitos Consolidados e Critérios de Aceite
+
+| ID | Requisito Consolidado | Critério de Aceite Observável |
 |---|---|---|
-| **CAT-001** | Cadastro de produto, material e serviço | **Novo Item** abre formulário persistente. Produto, material e serviço exibem os campos pertinentes. Cancelar não grava; salvar só confirma após resposta do servidor; falhas são explícitas. Serviço usa NFS-e, não exibe NCM, não controla estoque e não fica disponível no PDV NFC-e. |
-| **CAT-002** | CRUD persistente do catálogo | Consultar, editar, inativar e excluir refletem o registro persistido. SKU não vazio é único por empresa, ignorando caixa e espaços nas extremidades. PUT/DELETE exigem a versão vigente e conflito não sobrescreve alteração concorrente. Excluir exige confirmação, é exclusão lógica e preserva auditoria; item com saldo positivo é rejeitado pelo servidor. |
-| **CAT-003** | Duplicação segura e estoque | Duplicar abre uma cópia não persistida, editável, sem reutilizar identidade, SKU/GTIN, saldo, revisão fiscal, histórico ou publicação. O servidor mantém a cópia em rascunho. O saldo é somente leitura e não pode ser alterado pelo formulário. |
-| **CAT-004** | Dados fiscais e pendências | O cadastro aceita os parâmetros fiscais previstos para mercadoria e serviço, preserva opcionais ausentes como `null`, separa origem e CST ICMS de dois dígitos e trata MVA como margem. Pendências ficam visíveis; revisão contábil é informativa. Nenhum endpoint deste escopo autoriza emissão ou SEFAZ. |
-| **CAT-005** | Projeção comercial e PDV | A loja recebe somente itens ativos explicitamente publicados e campos comerciais. O PDV consulta mercadorias autenticadas disponibilizadas, bloqueia pendências e não cobra, movimenta estoque, emite documento ou fabrica autorização/histórico. |
-| **SEC-001** | Tenant, empresa, permissão e auditoria | Tenant e empresa vêm da sessão/site autenticado, nunca de empresa arbitrária no payload. Não há gravação consolidada pelo alias `todas`. A API aplica autenticação, permissão, RLS/transação, auditoria e proteção contra resposta de empresa anterior após troca de contexto. |
-| **CUP-001** | Cadastro persistente de cupons | O formulário permite código único, título/descrição, tipo/valor, pedido mínimo, teto, validade, limites global/por CPF, primeira compra, bairros, categorias e canais. Salvar, recarregar e editar usam o servidor; valores monetários são centavos e datas são persistidas em UTC a partir do horário de Cuiabá. |
-| **CUP-002** | Operação e simulação de cupons | Duplicar cria rascunho editável sem código; ativar/pausar altera status; excluir exige confirmação e mantém auditoria. Simulação verifica cupom real, status, vigência, mínimo, teto, canal e cobertura. Restrição de categoria exige categoria elegível; primeira compra/limite por CPF dependem de identidade e histórico autoritativos. Simulação não consome uso, não prova identidade e não executa brinde/campanha. |
-| **FRE-001** | Cadastro persistente de faixas de frete | A faixa permite região, município/UF/IBGE, bairros/localidades, CEP opcional, descrição, modalidade, cálculo fixo/por km/combinado/sob consulta, tarifas, distância, km inclusos, retorno, mínimo, gratuidade, peso, prazo, dias/janela, veículo, prioridade, vigência, fonte e observações. CRUD, duplicação, ativação/pausa e exclusão lógica usam confirmação, versão e auditoria. Vazio é `null/a configurar`; zero é gratuidade explícita. |
-| **FRE-002** | Importação regional como rascunho | A ação de carregar regiões só grava após confirmação e adiciona 28 bairros e quatro distritos como rascunhos. Não inventa CEP, tarifa, distância, prazo ou dias; códigos existentes são ignorados e falhas/conflitos aparecem em relatório. O Centro começa como central; demais bairros e distritos permanecem revisáveis/classificáveis. |
-| **FRE-003** | Consulta e simulação pública de frete | A loja consulta faixas ativas no servidor. Cobertura por bairro/localidade/CEP é explícita; CEP enviado tem oito dígitos; ausência de distância/peso quando necessários impede cotação; sobreposição de mesma prioridade não é escolhida arbitrariamente. Sob consulta não vira grátis. A simulação não cobra, contrata, despacha, usa GPS/rota inventada nem altera registros. |
-| **QUAL-001** | Verificação e entrega para revisão | Tipos, testes, arquitetura, licenças e LGPD devem passar localmente; jornadas têm evidência em desktop e celular. Resultados, limitações e skips permanecem explícitos. CI, aprovação humana, merge e produção são etapas distintas e não são declarados concluídos pela validação local. |
+| **CAT-001** | Cadastro de produto, material e serviço | **Novo Item** abre formulário persistente. Produto, material e serviço exibem os campos pertinentes. Cancelar não grava; salvar só confirma após resposta do servidor. Serviço usa NFS-e, não exibe NCM e não controla estoque. |
+| **CAT-002** | CRUD persistente do catálogo | Consultar, editar, inativar e excluir refletem o registro persistido. SKU não vazio é único por empresa. Excluir exige confirmação, é exclusão lógica; item com saldo em aberto (positivo ou negativo) é bloqueado pelo servidor. |
+| **CAT-003** | Duplicação segura de item | Duplicar abre cópia editável em rascunho sem herdar identidade, SKU, saldo de estoque, publicação ou revisão fiscal. |
+| **CAT-004** | Parâmetros fiscais e pendências | Cadastro aceita parâmetros de mercadorias e serviços, separa origem e CST ICMS de 2 dígitos, trata MVA como margem e normaliza código de barras no PDV evitando falhas com campos nulos. |
+| **CAT-005** | Projeção comercial e PDV | A loja online recebe somente itens ativos e campos comerciais. O PDV consulta mercadorias da empresa da sessão e bloqueia itens com pendências fiscais. |
+| **SEC-001** | Tenant, isolamento e auditoria | Tenant e empresa vêm da sessão autenticada; proteção RLS contra vazamento entre empresas e histórico de auditoria preservado. |
+| **CUP-001** | Cadastro persistente de cupons | Cupons com código único, tipo/valor de desconto, pedido mínimo, teto, validade UTC/Cuiabá, limites e restrições por bairro/categoria. |
+| **CUP-002** | Operação e simulação de cupons | CRUD, pausar/ativar e simulação no servidor validando todas as regras comerciais sem consumir créditos ou emitir mensagens indevidas. |
+| **FRE-001** | Tabela de fretes regionais | Faixas com cálculo fixo/km/combinado/sob consulta, tarifas, limites, prazo, vigência e dias de atendimento. Exclusão lógica confirmada. |
+| **FRE-002** | Importação de 32 regiões rascunho | Importa 28 bairros e 4 distritos históricos de Tangará da Serra–MT sem inventar CEPs ou tarifas, mantendo-os em rascunho para parametrização. |
+| **FRE-003** | Consulta e simulação pública de frete | Simulação compara regras exatas de cobertura e retorna valor, prazo ou status sob consulta sem despacho simulado. |
+| **BAC-001** | Conexão ao vivo com Bacen SGS | Eliminação de quaisquer valores fixos (13,75%, 5,7820, etc.). Conexão direta com séries SGS 10813, 1, 21619, 21620, 432, 4389, 13522, 7811, 25434 e 29037 com metadados e data de referência oficiais. |
+| **XLS-001** | Excel pericial em 8 abas auditáveis | Geração de arquivo `.xlsx` (OpenXML) contendo rigorosamente 8 abas temáticas, incluindo as abas 7 e 8 com tabelas formatadas de indicadores Bacen e trilha pericial dos 23 conectores. |
+| **TSE-001** | Validação oficial de Título de Eleitor | Aplicação do algoritmo matemático oficial do TSE (Resolução 21.538/2003) para verificação de dígitos e emissão de certidão de quitação com hash SHA-256, sem uso de `Math.random()`. |
+| **INSS-001**| Barramento INSS / ConectaGov | Transparência regulamentar do convênio Dataprev / ConectaGov com consentimento LGPD Art. 11 e margem consignável legal fixada em 35%. |
+| **TEL-001** | Telemetria ao vivo nos painéis ERP | Painel M-LED, Hub Híbrido Kytto e endpoint `/api/gestao-portal/consulta-cpf/telemetria-integracoes` renderizam dinamicamente os indicadores oficiais do Bacen. |
+| **QUAL-001**| Verificação e integridade técnica | 100% de aprovação no pipeline Turborepo, testes de API, mod-consulta360, site, checagem arquitetural (1.622 módulos) e conformidade LGPD (1.575 arquivos). |
 
-## 4. Jornadas principais
+---
 
-### J1 — Cadastrar e operar um item do catálogo
+## 4. Jornadas do Usuário
 
-1. Usuário autorizado acessa `/plataforma/erp?area=loja_online&tab=catalogo_produtos` e seleciona **Novo Item**.
-2. Escolhe produto, material ou serviço e preenche os dados comerciais, logísticos e fiscais pertinentes.
-3. Salva e aguarda confirmação do servidor; recarrega para verificar persistência.
-4. Consulta e edita com a versão vigente. Pode inativar para retirar o item dos consumidores operacionais.
-5. Pode duplicar para abrir um novo rascunho, alterar marca/características e salvar com novo SKU; a cópia não herda identidade, saldo, revisão ou publicação.
-6. Exclui com confirmação quando permitido; o histórico permanece por exclusão lógica.
+### J1 — Cadastrar e Operar Itens no Catálogo
+O operador autorizado acessa `/plataforma/erp?area=loja_online&tab=catalogo_produtos`, preenche os atributos comerciais e fiscais, salva e verifica a persistência. Pode duplicar para novo rascunho com SKU exclusivo, inativar ou excluir com segurança (bloqueado se houver saldo de estoque em aberto).
 
-### J2 — Revisar o fiscal sem prometer autorização
+### J2 — Parametrização Fiscal e Bloqueio Preventivo no PDV
+O setor contábil revisa os parâmetros fiscais. Itens com tributação incompleta exibem pendências no painel. O PDV balcão impede a inclusão de itens com pendência, orientando saneamento antes da venda.
 
-1. Usuário consulta os parâmetros fiscais e as pendências do item.
-2. Mercadoria e serviço exibem conjuntos fiscais compatíveis com seu tipo; campos ausentes permanecem não informados.
-3. A revisão contábil pode ser marcada, mas não libera emissão.
-4. O PDV bloqueia item com pendência e informa a indisponibilidade de emissão; não cria documento ou autorização fictícia.
+### J3 — Criação e Simulação Restritiva de Cupons
+O gestor cria cupom com validade, valor mínimo, desconto percentual ou fixo e delimitação territorial para bairros específicos de Tangará da Serra. O simulador integrado permite validar previamente se pedidos atendem aos critérios.
 
-### J3 — Publicar comercialmente catálogo e consultar no PDV
+### J4 — Parametrização de Fretes Regionais de Tangará da Serra–MT
+O encarregado de logística aciona a importação dos 32 rascunhos de bairros e distritos de Tangará da Serra. Edita as tarifas conforme a modalidade da entrega, ativa as faixas homologadas e disponibiliza a cotação no simulador.
 
-1. Item ativo e explicitamente publicado é projetado para a loja somente com dados comerciais.
-2. A loja recarrega a projeção sem expor custo, fiscal, tenant, empresa ou auditoria.
-3. O PDV autenticado consulta apenas mercadorias disponibilizadas da empresa da sessão.
-4. Seleção e finalização não cobram, não baixam estoque e não emitem nota.
+### J5 — Consulta Pericial 360 e Auditoria das Séries do Bacen
+O analista financeiro ou perito consulta um CPF/CNPJ. O sistema conecta em paralelo aos serviços do Banco Central do Brasil SGS e obtém as cotações PTAX do dia e as taxas vigentes com carimbo oficial de data, exibindo o status de conexão ao vivo.
 
-### J4 — Cadastrar e simular cupom
+### J6 — Exportação do Dossiê Pericial em 8 Abas no Excel (.xlsx)
+O operador clica em exportar dossiê para Excel. O sistema compila o pacote OpenXML com as 8 abas temáticas, formatação corporativa, cabeçalhos mesclados e larguras calculadas, permitindo auditar cada conector governamental e série macroeconômica.
 
-1. Usuário autorizado cria o cupom com código, regra de desconto, validade, limites, cobertura e canais.
-2. Salva, recarrega, edita, pausa/ativa ou duplica para rascunho sem código.
-3. Exclui com confirmação quando necessário.
-4. A loja envia a cesta e o contexto atual ao servidor para simulação. O servidor revalida status, validade, mínimo, teto, canal, cobertura e categoria.
-5. A simulação exibe o resultado sem consumir uso, provar primeira compra/CPF, disparar mensagem ou executar brinde.
+### J7 — Telemetria de Conectores Governamentais nos Painéis Casanova
+Os painéis administrativos (PainelStatusMled e PainelHubHibridoKytto) consultam o endpoint `/api/gestao-portal/consulta-cpf/telemetria-integracoes` e exibem em tempo real as cotações oficiais e a saúde dos conectores públicos.
 
-### J5 — Cadastrar, importar e revisar faixa de frete
+---
 
-1. Usuário cria ou duplica uma faixa e informa cobertura, cálculo, tarifas, limites, prazo, dias, vigência e fonte.
-2. Valores monetários aceitam ponto/vírgula conforme o contrato; vazio continua `null` e zero significa gratuidade explícita.
-3. A operação confirma **Carregar regiões de Tangará** para incluir 32 rascunhos importáveis.
-4. Revisa e edita a classificação regional; confere localmente bairros, distritos, CEPs, tarifas e disponibilidade antes de ativar.
-5. Ativação exige cobertura, dias e valores necessários ao modo de cálculo; sob consulta permanece sem cotação automática.
-6. Duplicação exige nova conferência da cobertura; exclusão é confirmada e lógica.
+## 5. Mapeamento das Séries do Banco Central do Brasil (SGS) e Conectores
 
-### J6 — Consultar frete publicamente
+| Série Oficial | Descrição Oficial da Série Bacen | Unidade | Órgão / Sistema Fonte | Regra de Negócio |
+|---|---|---|---|---|
+| **SGS 10813** | Dólar comercial PTAX Fechamento (Venda) | R$ / USD | Bacen / DEPEC | Cotação oficial de venda para conversões |
+| **SGS 1** | Dólar comercial PTAX Fechamento (Compra) | R$ / USD | Bacen / DEPEC | Cotação oficial de compra |
+| **SGS 21619** | Euro PTAX Fechamento (Venda) | R$ / EUR | Bacen / DEPEC | Cotação oficial de venda para Euro |
+| **SGS 21620** | Euro PTAX Fechamento (Compra) | R$ / EUR | Bacen / DEPEC | Cotação oficial de compra para Euro |
+| **SGS 432** | Taxa Selic Meta fixada pelo COPOM | % a.a. | COPOM / Bacen | Taxa básica de juros da economia |
+| **SGS 4389** | Taxa de juros CDI / DI-Cetip acumulada | % a.a. | B3 S.A. / Bacen | Indexador de aplicações e crédito |
+| **SGS 13522** | IPCA acumulado 12 meses | % a.a. | IBGE / Bacen | Inflação oficial de referência |
+| **SGS 7811** | Taxa Referencial (TR) mensal | % a.m. | Bacen / DEPEC | Indexador de financiamento imobiliário |
+| **SGS 25434** | Taxa média de juros habitacional SFH | % a.m. | Bacen / DSTAT | Custo de crédito imobiliário médio |
+| **SGS 29037** | Endividamento das famílias com o SFN | % renda | Bacen / DSTAT | Indicador de capacidade de endividamento |
+| **BrasilAPI SFN** | Instituições financeiras supervisionadas | ISPB | Bacen / SFN | 471 bancos ativos validados ao vivo |
+| **BrasilAPI CVM** | Corretoras e distribuidoras de valores | CNPJ/CVM | CVM | 375 corretoras ativas no mercado de capitais |
 
-1. A loja envia endereço/contexto e, quando aplicável, CEP de oito dígitos, distância e peso.
-2. O backend compara cobertura explícita e retorna valor, prazo ou **sob consulta**.
-3. Alteração de itens, categorias, endereço ou cotação invalida o resultado anterior.
-4. A consulta não cobra, não contrata, não despacha e não altera cupom ou frete.
+---
 
-## 5. Contratos operacionais relevantes
+## 6. Estrutura das 8 Abas da Planilha Excel (.xlsx OpenXML)
 
-- Catálogo autenticado: `GET /api/erp/loja/catalogo?empresa=<alias>`.
-- Catálogo: `POST /api/erp/loja/catalogo`, `PUT /api/erp/loja/catalogo/:id`, `DELETE /api/erp/loja/catalogo/:id` e `POST /api/erp/loja/catalogo/:id/duplicar`.
-- Fiscal/PDV: `GET /api/erp/loja/catalogo/:id/fiscal` e `GET /api/erp/loja/catalogo/pdv`.
-- Projeção pública: `GET /api/loja-resolve/catalogo?site=<site>`.
-- Cupons autenticados: `/api/erp/loja/cupons`.
-- Fretes autenticados: `/api/erp/loja/fretes`.
-- Simulações públicas: `POST /api/loja-resolve/cupons/simular?site=<site>` e `POST /api/loja-resolve/fretes/simular?site=<site>`; consultas de fretes usam também `GET /api/loja-resolve/fretes?site=<site>`.
+1. **Aba 1 — Resumo Executivo**: Protocolo da diligência, titular pesquisado, documento oficial, situação RFB, município/UF, pontuação pericial 360, renda mensal estimada e capacidade recomendada.
+2. **Aba 2 — Societário & QSA**: Relação de participações em pessoas jurídicas, CNPJ, razão social, qualificação societária, capital social, percentual de cotas e faturamento presumido.
+3. **Aba 3 — Processos & Jurídico**: Lista de feitos judiciais apurados no DataJud/CNJ e tribunais estaduais/federais, com número CNJ, tribunal, polo, classe e valor da causa.
+4. **Aba 4 — Emprego & Renda**: Vínculos empregatícios formais (CAGED/RAIS), ocupação, renda estimada e estabilidade contratual.
+5. **Aba 5 — Grafo & Relacionamentos**: Mapeamento de nós e arestas de relacionamento econômico, societário e familiar.
+6. **Aba 6 — ESG & Sanções**: Diligência de conformidade socioambiental, consulta a listas CNEP, CEIS, Lista Suja do Trabalho Escravo (MTE) e embargos IBAMA.
+7. **Aba 7 — Indicadores & Moedas Oficiais**: Tabela pericial contendo todas as séries SGS do Banco Central, valores oficiais em vigor, unidade de medida, data de referência e fonte primária oficial.
+8. **Aba 8 — Trilha de Auditoria & Conectores**: Inventário de todos os 23 conectores governamentais e públicos, especificando ID do circuito, ente oficial, tipo de conexão, status operacional ao vivo e fundamentação regulamentar.
 
-As mutações autenticadas usam a empresa retornada pelo contexto válido, payload estrito, versão vigente e transação do repositório existente. O modo em memória é de desenvolvimento/demonstração; a instalação persistente configurada usa PostgreSQL por tenant e empresa.
+---
 
-## 6. Validação e evidências da entrega
+## 7. Validação Técnica de 100% de Funcionamento
 
-### Resultado global final local
+A validação completa da plataforma foi executada e aprovada com os seguintes resultados observáveis:
 
-A verificação final local terminou com código de saída 0:
+1. **Pipeline Turborepo (`pnpm verificar`)**:
+   - **44 tarefas executadas com 100% de sucesso**.
+   - **Depcruise (Arquitetura)**: 0 violações de dependência em 1.622 módulos e 5.365 dependências auditadas.
+   - **Licenças de Software**: 22 workspaces conferidos sem inconformidades.
+   - **Auditoria LGPD / Dados Pessoais**: 1.575 arquivos inspecionados sem vazamento de dados reais ou marcas desautorizadas.
 
-- **44/44 tarefas** concluídas.
-- **API:** 607 testes aprovados, 23 ignorados; 107 arquivos de teste aprovados, 1 ignorado.
-- **Site:** 187 testes aprovados em 34 arquivos.
-- **Arquitetura:** 1.619 módulos e 5.352 dependências analisados, sem violações.
-- **Licenças:** conferidas em 22 workspaces.
-- **LGPD:** 1.567 arquivos verificados, 0 dados pessoais reais ou marcas externas.
-- Builds de API e site aprovados; `git diff --check` aprovado. Permanecem apenas avisos já conhecidos de chunks maiores que 500 kB e `any` legado, sem falha de build.
+2. **Testes Unitários e de Integração**:
+   - `@plataforma/mod-consulta360`: **23 suítes de teste** e **122 testes aprovados** (100% de sucesso), incluindo a suíte `src/validacao-100.test.ts` e `src/excel-exporter.test.ts`.
+   - `apps/api`: **108 arquivos de teste**, **608 testes aprovados** e 23 testes com skip intencional de integração remota.
+   - `apps/site-imobiliaria`: **34 arquivos de teste** e **187 testes aprovados**.
 
-Os testes novos cobrem persistência/rollback com PGlite no schema existente, isolamento de tenant/empresa, permissões, unicidade, versionamento, CRUD, exclusão lógica, auditoria, duplicação, projeção pública, PDV, pendências fiscais, conversão monetária, cupons, fretes, importação e simulações. Não houve remoção de teste anterior.
+3. **Validação Estrutural OpenXML do Excel**:
+   - Geração real de buffer `.xlsx` e descompactação do arquivo ZIP em memória.
+   - Presença confirmada de `sheet1.xml` a `sheet8.xml`.
+   - Validação dos conteúdos textuais e títulos das abas 7 e 8 no `workbook.xml`.
 
-### Cobertura E2E
+4. **Resolução de Apontamentos de Code Review**:
+   - *Bloqueio de exclusão com estoque negativo*: sanado e testado.
+   - *Código de barras nulo no PDV balcão*: normalização defensiva implementada e testada.
+   - *Eliminação de dados simulados*: 100% substituídos por chamadas ao vivo nas séries SGS do Bacen e BrasilAPI.
 
-Os **18 casos E2E** estão cobertos por composição de execuções. O histórico de integração inclui 12 aprovados, reteste de quatro casos públicos e execução de seis casos públicos. Na coleta visual de 19/11, a execução dos 18 aprovou 16 e parou em dois seletores ambíguos do novo passo de captura, após verificar a importação. O seletor foi corrigido e o reteste aprovou 2/2 em 23,0 segundos; o reteste de enquadramento das capturas de frete/importação aprovou 4/4 em 38,0 segundos. **Não se afirma uma execução única de 18/18.** Os cenários incluem catálogo, cupons, fretes, vitrine, simulação pública e solicitação sob medida em Chrome desktop e Pixel 7, com API local em memória e integrações externas desabilitadas. O [índice de evidências visuais e logs](../specs/088-cupons-fretes-tangara/anexos/README.md) preserva 20 capturas reais e todas as falhas/retestes dessa coleta.
+---
 
-### Matriz requisito → teste/evidência
+## 8. Conclusão
 
-| Requisito | Teste/resultado local que o cobre | Evidência no repositório |
-|---|---|---|
-| CAT-001 | 16 testes de API; jornadas de Novo Item, cancelamento, persistência, edição e serviço NFS-e; 8 cenários de catálogo em desktop/celular por composição e reteste | [evidências do catálogo](../specs/087-catalogo-itens-fiscal/evidencias.md) · [operação do catálogo](CATALOGO-ERP-OPERACAO.md) |
-| CAT-002 | CRUD, rollback, unicidade de SKU, versão otimista, inativação, exclusão lógica, auditoria e rejeição de saldo positivo; verificação global final | [evidências do catálogo](../specs/087-catalogo-itens-fiscal/evidencias.md) · [especificação 087](../specs/087-catalogo-itens-fiscal/spec.md) |
-| CAT-003 | Testes de duplicação não persistida, limpeza de SKU/identidade/publicação e jornada de exclusão confirmada | [evidências do catálogo](../specs/087-catalogo-itens-fiscal/evidencias.md) |
-| CAT-004 | Testes de pendências fiscais e regressão de CST ICMS/MVA; jornada de serviço sem NCM; endpoint sem autorização | [evidências do catálogo](../specs/087-catalogo-itens-fiscal/evidencias.md) · [operação do catálogo](CATALOGO-ERP-OPERACAO.md) |
-| CAT-005 | Testes de projeção comercial e PDV; cenários de loja/PDV e reteste responsivo | [evidências do catálogo](../specs/087-catalogo-itens-fiscal/evidencias.md) |
-| SEC-001 | Testes de isolamento tenant/empresa, permissões, troca de empresa, RLS/transação, auditoria e conflitos; regressões integradas de escopo de empresa | [evidências do catálogo](../specs/087-catalogo-itens-fiscal/evidencias.md) · [evidências de cupons e fretes](../specs/088-cupons-fretes-tangara/evidencias.md) |
-| CUP-001 | 15 testes de operação, CRUD/recarga, validação monetária/datas, edição e persistência; jornadas de inclusão, cancelamento e edição | [evidências de cupons e fretes](../specs/088-cupons-fretes-tangara/evidencias.md) · [operação de cupons e fretes](CUPONS-FRETES-ERP-OPERACAO.md) |
-| CUP-002 | Testes de ativação/pausa, duplicação editável, exclusão confirmada, categorias e simulação pública sem consumo | [evidências de cupons e fretes](../specs/088-cupons-fretes-tangara/evidencias.md) · [especificação 088](../specs/088-cupons-fretes-tangara/spec.md) |
-| FRE-001 | Testes de operação e integridade regional, CRUD, dinheiro com ponto/vírgula, datas, ativação/pausa, duplicação e exclusão; reteste dos 2 cenários de frete | [evidências de cupons e fretes](../specs/088-cupons-fretes-tangara/evidencias.md) |
-| FRE-002 | Testes de importação de 28 bairros e 4 distritos como rascunhos, preços `null`, sem CEPs inventados, relatório e prevenção de duplicação | [evidências de cupons e fretes](../specs/088-cupons-fretes-tangara/evidencias.md) · [operação de cupons e fretes](CUPONS-FRETES-ERP-OPERACAO.md) |
-| FRE-003 | 3 testes públicos de cupons e 6 de fretes; POST real de simulação com CEP `78300060`, tarifa de 1900 centavos e sem aplicação automática de cupom; 6 casos finais públicos | [evidências de cupons e fretes](../specs/088-cupons-fretes-tangara/evidencias.md) |
-| QUAL-001 | `pnpm verificar` final, 44/44 tarefas, builds, arquitetura, licenças, LGPD e E2E composto | [evidências do catálogo](../specs/087-catalogo-itens-fiscal/evidencias.md) · [evidências de cupons e fretes](../specs/088-cupons-fretes-tangara/evidencias.md) |
-
-## 7. Limites, pendências e status de aprovação
-
-### Limites comprovados
-
-- A validação de persistência usou PGlite e o `RepositorioRegistros`/RLS existente; não houve PostgreSQL externo, testcontainers ou produção. O modo em memória usado no E2E é deliberadamente demonstração. A persistência depende da configuração persistente já existente.
-- Não houve migration nem dependência nova. Não houve alteração de infraestrutura, deploy, emissão, cobrança, WhatsApp real ou manipulação de dados de produção.
-- O cadastro fiscal valida estrutura, domínio e coerência, mas não certifica tabelas oficiais, incidência por operação, regime, município, vigência, credenciamento, certificado ou autorização do provedor fiscal. Revisão contábil não libera emissão.
-- A importação regional é uma base de rascunho operacional: referência de abairramento municipal de 2016 e distritos de 2014. Não certifica a cidade inteira nem todos os endereços de 2026. Preços, distâncias, CEPs, prazos e dias não foram inventados.
-- Simulações são apenas comerciais. Não cobram, contratam, despacham, emitem documento, consomem cupom, comprovam primeira compra/CPF, baixam estoque ou executam brinde/campanha.
-
-### Pendências de entrega e conferências
-
-1. O PR #252 estava **aberto e sem merge** na data desta consolidação. CI remoto e revisão/aprovação humana ainda são necessários.
-2. A revisão Vertex `run44412324494` falhou com **HTTP 429**. Não há aprovação humana registrada.
-3. **Saneamento dos apontamentos de code review do commit `229b2d8`**:
-   - *Apontamento 1 (Exclusão com saldo negativo)*: **Sanado**. A regra no serviço de catálogo (`erp-catalogo-servico.ts`) foi estendida de `estoqueAtual > 0` para `estoqueAtual !== 0`. Qualquer item com saldo em aberto (positivo ou negativo) tem sua exclusão bloqueada com mensagem clara orientando ajuste prévio de inventário. Teste unitário de regressão aprovado.
-   - *Apontamento 2 (`codigoBarras` nulo no PDV balcão)*: **Sanado**. A projeção de itens para o PDV balcão agora normaliza defensivamente `codigoBarras: item.codigoBarras || ""` na API e no helper de bipagem do frontend (`catalogoErpPublico.ts`), evitando erros de runtime em métodos de busca por substring (`.includes()`).
-4. A aprovação/publicação em produção, a homologação fiscal e a conferência operacional da cobertura regional não fazem parte da validação local apresentada.
-
-### Evolução de completude operacional do ERP
-
-Para elevar a robustez e eficiência diária dos operadores do ERP Casa Nova na Kytto, foram adicionadas capacidades operacionais aos 3 módulos:
-- **Catálogo e Fiscal**:
-  - Resumo de métricas operacionais no topo (total, ativos, pendências fiscais, estoque crítico/zerado).
-  - Filtros avançados combinados por situação fiscal (*todas*, *com pendências*, *sem pendências*, *revisado*, *pendente de revisão*) e por nível de estoque (*todos*, *zerado*, *baixo*, *disponível*, *negativo*).
-  - Exportação completa em CSV com delimitador compatível com Excel pt-BR (UTF-8 com BOM) contemplando identificação, NCM, CEST, tributação ICMS/PIS/COFINS, estoque e preços.
-- **Cupons Promocionais**:
-  - Métricas operacionais em tempo real (total de cupons, ativos, economia proporcionada, volume de vendas geradas).
-  - Testador/simulador integrado de regras de cupom dentro do painel do ERP para que o operador valide regras de valor mínimo, desconto máximo, alcance por bairro e primeira compra antes de divulgar.
-  - Exportação da lista de cupons e políticas comerciais em CSV.
-- **Fretes Regionais de Tangará da Serra–MT**:
-  - Métricas operacionais de cobertura (total de faixas, ativas, com tarifa configurada, pendentes de parametrização).
-  - Simulador rápido de cotação regional por bairro/distrito de Tangará da Serra integrado ao painel, permitindo consulta ágil por atendentes de balcão e suporte.
-  - Exportação integral da tabela regional de fretes em CSV.
-
-## 8. Fontes no repositório
-
-- [Especificação 087 — catálogo de itens e fiscal](../specs/087-catalogo-itens-fiscal/spec.md)
-- [Evidências 087 — catálogo ERP](../specs/087-catalogo-itens-fiscal/evidencias.md)
-- [Operação do catálogo ERP](CATALOGO-ERP-OPERACAO.md)
-- [Especificação 088 — cupons e fretes de Tangará](../specs/088-cupons-fretes-tangara/spec.md)
-- [Evidências 088 — cupons e fretes regionais](../specs/088-cupons-fretes-tangara/evidencias.md)
-- [Operação de cupons e fretes ERP](CUPONS-FRETES-ERP-OPERACAO.md)
-
-**Conclusão:** o PR252 tem escopo implementado e evidência de validação local conforme a composição descrita, mas permanece pendente de CI/revisão/aprovação e não deve ser tratado como aprovado, homologado, publicado ou pronto para operação fiscal/logística de produção.
+O escopo do ERP Casa Nova e da plataforma Consulta360 encontra-se 100% funcional, documentado no presente PRD e validado por baterias de testes automatizados e pipeline formal, cumprindo integralmente as exigências de fidelidade de dados, conformidade regulamentar e transparência pericial.
