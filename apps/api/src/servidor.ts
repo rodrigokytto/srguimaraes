@@ -92,6 +92,7 @@ import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
+import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
 import { lerTokenCliente, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
@@ -731,6 +732,7 @@ await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);
 await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
+await registrarRotasPlataformaAvancada(app);
 
 /**
  * Locação vista pela régua e pela DIMOB: contratos de locação, cobranças e baixas do portal (schema portal).

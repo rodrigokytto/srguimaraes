@@ -1715,6 +1715,7 @@ export { correspondeOferta, type OfertaComparavel } from "./correspondencias.ts"
 export * from "./crm-metadados.ts";
 export * from "./dimob.ts";
 export * from "./extrator-matricula-ia.ts";
+export * from "./imobiliaria-avancada.ts";
 export * from "./matchmaking-ia.ts";
 export * from "./opennavent.ts";
 export * from "./radar-prospeccao-clientes.ts";

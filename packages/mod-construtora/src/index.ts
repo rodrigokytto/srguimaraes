@@ -2992,6 +2992,7 @@ export * from "./atendimento-lancamentos-ia.ts";
 export * from "./auditoria-juridica-minutas.ts";
 export * from "./bim-ifc-integrador.ts";
 export * from "./comercial-vendas-planta.ts";
+export * from "./construtora-avancada.ts";
 export * from "./diario-obra.ts";
 export * from "./diario-obra.ts";
 export {
