@@ -10,7 +10,7 @@ print(f"Monitorando workflow de deploy {run_id} no GitHub Actions...")
 start_time = time.time()
 while True:
     cmd = f"gh run view {run_id} --json status,conclusion,jobs > /tmp/run_status.json"
-    ret = subprocess.run(cmd, shell=True, cwd="/home/ubuntu/Imob_facil")
+    ret = subprocess.run(cmd, shell=True, cwd="/home/ubuntu/repos/Imob_facil")
     if ret.returncode == 0:
         try:
             with open("/tmp/run_status.json", "rb") as f:

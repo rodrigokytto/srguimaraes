@@ -36,7 +36,8 @@
     "sigma": "3.0.2",
     "tesseract.js": "6.0.1",
     "tesseract.js-core": "6.1.2",
-    "three": "0.186.0"
+    "three": "0.186.0",
+    "@plataforma/mod-construtora": "workspace:*"
   },
   "devDependencies": {
     "@plataforma/api": "workspace:*",
