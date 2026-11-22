@@ -159,3 +159,34 @@ Time:  34.19s
 O desenvolvimento do anexo foi concluído de forma detalhada e profunda. A branch `feat/resolve-erp-imobiliaria-inteligencia` está com todos os commits aplicados, código formatado pelo Biome, conformidade arquitetural e de licenças validada, e zero pendências técnicas remanescentes.
 
 Para colocar em produção, basta realizar o push da branch para o repositório remoto, abrir o Pull Request e rodar o pipeline de deploy padrão do Cloud Run sem `modo_rapido`.
+
+---
+
+## 8. Homologação e Evidências em Produção (Cloud Run)
+
+### 8.1. Status da Publicação
+- **Pull Request:** [#263](https://github.com/rrodrigogon-byte/Imob_facil/pull/263) (integrado na `main`)
+- **Workflow GitHub Actions:** `deploy-casanova-auto.yml` (Run ID: `44965029452`)
+- **Commit em Produção:** `541ed84724e2e3ed87f6de48a912baf16d8546eb`
+- **Revisão Cloud Run:** `casanova-teste-00679-869`
+- **URL Pública:** `https://casanova.kytto.com.br`
+
+### 8.2. Resultados dos Endpoints de Negócio ao Vivo
+- **`/saude`:** HTTP 200 OK (17 módulos ativos, 33 ferramentas de IA, revisão `00679-869`)
+- **`/api/imobiliaria/imoveis-parados`:** HTTP 200 OK (290 imóveis analisados em Tangará da Serra com dias sem visita e sugestão de preço baseada no p75 do bairro)
+- **`/api/imobiliaria/captacao-demanda`:** HTTP 200 OK (Cruzamento de pedidos, encomendas e buscas sem oferta)
+- **`/api/imobiliaria/valorizacao/catalogo`:** HTTP 200 OK (24 serviços reais da Resolve integrados para pré-orçamento de reformas)
+- **`/api/imobiliaria/valorizacao/orcar`:** HTTP 200 OK (Cálculo analítico do impacto do serviço versus a mediana do m² no bairro)
+- **`/api/admin/razao/lancamentos`:** HTTP 200 OK (Razão contábil multi-empresa com partidas dobradas e controle de status)
+- **`/api/admin/razao/dre`:** HTTP 200 OK (DRE gerencial calculada em tempo real com regimes de caixa e competência)
+- **`/api/admin/razao/resumo`:** HTTP 200 OK (Saldo realizado, projetado e totalizadores mensais)
+- **`/resolve/tecnico`:** HTTP 200 OK (PWA para execução de ordens em campo com laudos, checklists e fotos)
+
+### 8.3. Capturas de Tela Salvas no Ambiente
+- `01-resolve-app-tecnico.png`: App do técnico em campo
+- `02-imobiliaria-parados.png`: Painel completo de imóveis parados com os 290 imóveis de Tangará da Serra
+- `inteligencia-aba-captacao.png`: Captação dirigida pela demanda
+- `inteligencia-aba-valorizacao.png`: Valorização antes de anunciar com catálogo Resolve
+- `inteligencia-aba-propostas-sinal-pix.png`: Proposta digital com Sinal Pix e conciliação contábil
+- `06-erp-razao-contabil.png`: Painel do ERP Financeiro & Razão Único com saldo e gráfico de fluxo de caixa
+- `erp-razao-tabela-lancamentos.png`: Tabela analítica de lançamentos contábeis no Razão do ERP
