@@ -53,6 +53,17 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { type AdaptadorBanco, bancosPadrao, type FonteConsulta, type SituacaoBanco, TIPOS_CONSULTA } from "./bancos.ts";
 import { calcularIndicadores, OPERACOES, ROTULO_OPERACAO } from "./calculos.ts";
+import { avaliarCincoCsCredito, type EntradaCincoCs } from "./cinco-cs-credito.ts";
+import {
+  aprovarCreditoCasaNovaCorban,
+  BANCOS_CORBAN,
+  criarPropostasPadraoTangara,
+  enquadrarMcmv,
+  FAIXAS_MCMV,
+  gerarDossieProbatorioCorban,
+  registrarSegundoVotoColegiadoCorban,
+  simularFinanciamentoCorban,
+} from "./corban-esteira.ts";
 import { carregarExemploCredito } from "./exemplo.ts";
 import { montarFichaCredito360 } from "./ficha-credito-360.ts";
 import { ErroOpenFinance, type ServicoConexoesOpenFinance } from "./open-finance.ts";
@@ -531,6 +542,195 @@ export function criarModuloCredito(config: ConfigCredito) {
             }
           }
           return ultimoDossie;
+        }),
+    }),
+    segundoVoto: router({
+      obterAtaColegiada: procedimentoComPermissao("credito.ler")
+        .input(z.object({ propostaId: z.string().optional() }))
+        .query(({ input }) => {
+          const propostas = criarPropostasPadraoTangara();
+          const p = propostas.find((x) => x.id === input.propostaId) || propostas[0];
+          return {
+            propostaId: p.id,
+            clienteNome: p.nomeProponente,
+            cpfProponente: p.cpfProponente,
+            banco: p.bancoEscolhido,
+            valorFinanciamentoCentavos: p.valorFinanciadoCentavos,
+            etapaAtual: p.etapaAtual,
+            votoColegiado: p.aprovacaoCredito?.segundoVoto,
+            alcadasDisponiveis: [
+              {
+                nivel: "OPERADOR_CORBAN",
+                limiteCentavos: 25000000,
+                descricao: "Alçada 1 - Operador Corban (Até R$ 250.000)",
+              },
+              {
+                nivel: "GERENTE_RISCO",
+                limiteCentavos: 50000000,
+                descricao: "Alçada 2 - Gerente de Risco (Até R$ 500.000)",
+              },
+              {
+                nivel: "COMITE_DIRETORIA",
+                limiteCentavos: 200000000,
+                descricao: "Alçada 3 - Comitê de Crédito & Diretoria (Acima de R$ 500.000)",
+              },
+            ],
+          };
+        }),
+      registrarVotoColegiado: procedimentoComPermissao("credito.decidir")
+        .input(
+          z.object({
+            propostaId: z.string(),
+            segundoVotanteNome: z.string().min(2),
+            segundoVotanteCargo: z.string().min(2),
+            decisao: z.enum(["favoravel", "desfavoravel", "ressalvas"]),
+            parecerFundamentado: z.string().min(10),
+            condicionantes: z.array(z.string()).optional(),
+          }),
+        )
+        .mutation(({ input }) => {
+          const propostas = criarPropostasPadraoTangara();
+          const p = propostas.find((x) => x.id === input.propostaId) || propostas[0];
+          if (!p.aprovacaoCredito) {
+            aprovarCreditoCasaNovaCorban({
+              proposta: p,
+              analistaResponsavel: "Analista Sênior Mesa Casa Nova",
+              parecerTecnico: "Aprovado em análise técnica com base em margem DTI e documentação cadastral.",
+            });
+          }
+          const resultado = registrarSegundoVotoColegiadoCorban({
+            proposta: p,
+            gestorResponsavel: `${input.segundoVotanteNome} (${input.segundoVotanteCargo})`,
+            decisao: input.decisao,
+            parecerColegiado: input.parecerFundamentado,
+          });
+          return {
+            sucesso: true,
+            propostaId: p.id,
+            aprovadoDefinitivo: resultado.aprovadoDefinitivo,
+            hashSegundoVotoSha256: resultado.hashSegundoVotoSha256,
+            votoColegiado: p.aprovacaoCredito?.segundoVoto,
+            mensagem: "2º Voto Colegiado registrado com sucesso na esteira Corban Casa Nova.",
+          };
+        }),
+    }),
+    cincoCs: router({
+      avaliar: procedimentoComPermissao("credito.analisar")
+        .input(
+          z.object({
+            cpf: z.string().min(11),
+            nome: z.string().min(2),
+            rendaBrutaMensalCentavos: z.number().int().positive(),
+            valorImovelCentavos: z.number().int().positive(),
+            valorFinanciamentoCentavos: z.number().int().positive(),
+            prazoMeses: z.number().int().positive().default(360),
+            scoreBureau: z.number().int().min(0).max(1000).default(850),
+            possuiRestricaoBacen: z.boolean().default(false),
+            protestosCartorioQtd: z.number().int().default(0),
+            tempoEmpregoMeses: z.number().int().positive().default(48),
+            regimeTrabalho: z.enum(["clt", "estatutario", "empresario", "autonomo", "aposentado"]).default("clt"),
+            saldoFgtsCentavos: z.number().int().default(0),
+            valorEntradaRecursosPropriosCentavos: z.number().int().default(0),
+            laudoEngenhariaConforme: z.boolean().default(true),
+            matriculaSemGravamesOuOnus: z.boolean().default(true),
+          }),
+        )
+        .mutation(({ input }) => {
+          const entrada: EntradaCincoCs = {
+            nomeProponente: input.nome,
+            cpfProponente: input.cpf,
+            rendaBrutaMensalCentavos: input.rendaBrutaMensalCentavos,
+            valorImovelCentavos: input.valorImovelCentavos,
+            valorFinanciamentoCentavos: input.valorFinanciamentoCentavos,
+            prazoMeses: input.prazoMeses,
+            scoreBureau: input.scoreBureau,
+            possuiRestricaoBacen: input.possuiRestricaoBacen,
+            protestosCartorioQtd: input.protestosCartorioQtd,
+            tempoEmpregoMeses: input.tempoEmpregoMeses,
+            regimeTrabalho: input.regimeTrabalho,
+            saldoFgtsCentavos: input.saldoFgtsCentavos,
+            garantiaRegularizadaCartorio: input.matriculaSemGravamesOuOnus,
+            laudoEngenhariaAprovado: input.laudoEngenhariaConforme,
+            modalidade: "sbpe",
+          };
+          return avaliarCincoCsCredito(entrada);
+        }),
+      obterExemploTangara: procedimentoComPermissao("credito.ler").query(() => {
+        const entrada: EntradaCincoCs = {
+          nomeProponente: "Lucas Dias da Silva - Produtor MT",
+          cpfProponente: "000.000.002-72",
+          rendaBrutaMensalCentavos: 31_000_00,
+          valorImovelCentavos: 85_000_000,
+          valorFinanciamentoCentavos: 68_000_000,
+          prazoMeses: 360,
+          scoreBureau: 895,
+          possuiRestricaoBacen: false,
+          protestosCartorioQtd: 0,
+          tempoEmpregoMeses: 72,
+          regimeTrabalho: "empresario",
+          saldoFgtsCentavos: 8_500_000,
+          garantiaRegularizadaCartorio: true,
+          laudoEngenhariaAprovado: true,
+          modalidade: "sbpe",
+        };
+        return avaliarCincoCsCredito(entrada);
+      }),
+    }),
+    mcmvCaixa: router({
+      enquadrar: procedimentoComPermissao("credito.ler")
+        .input(
+          z.object({
+            rendaFamiliarCentavos: z.number().int().positive(),
+            valorImovelCentavos: z.number().int().positive().optional(),
+          }),
+        )
+        .query(({ input }) => {
+          const valorImovel = input.valorImovelCentavos ?? 25000000;
+          const faixa = enquadrarMcmv(input.rendaFamiliarCentavos, valorImovel, true);
+          const subsidioEstimadoCentavos = faixa === "MCMV_FAIXA1" ? 5500000 : faixa === "MCMV_FAIXA2" ? 3500000 : 0;
+          const taxa =
+            faixa === "MCMV_FAIXA1" ? 4.5 : faixa === "MCMV_FAIXA2" ? 5.5 : faixa === "MCMV_FAIXA3" ? 7.66 : 8.16;
+          return {
+            faixa,
+            subsidioMaximoCentavos: subsidioEstimadoCentavos,
+            taxaJurosNominalPct: taxa,
+            taxaJurosEfetivaPct: Number((taxa * 1.03).toFixed(2)),
+            descricao: `Programa Minha Casa Minha Vida - Enquadramento ${faixa}`,
+          };
+        }),
+      simular: procedimentoComPermissao("credito.ler")
+        .input(
+          z.object({
+            valorImovelCentavos: z.number().int().positive(),
+            rendaFamiliarCentavos: z.number().int().positive(),
+            valorEntradaCentavos: z.number().int().optional(),
+            prazoMeses: z.number().int().positive().default(360),
+            sistema: z.enum(["SAC", "PRICE"]).default("SAC"),
+            cotistaFgts: z.boolean().default(true),
+          }),
+        )
+        .query(({ input }) =>
+          simularFinanciamentoCorban({
+            valorImovelCentavos: input.valorImovelCentavos,
+            valorEntradaCentavos: input.valorEntradaCentavos ?? Math.round(input.valorImovelCentavos * 0.2),
+            prazoMeses: input.prazoMeses,
+            rendaBrutaMensalCentavos: input.rendaFamiliarCentavos,
+            banco: "caixa",
+            sistema: input.sistema,
+            fgtsCentavos: input.cotistaFgts ? 1000000 : 0,
+            taxaAnualPercent: 7.16,
+          }),
+        ),
+      bancosCorban: procedimentoComPermissao("credito.ler").query(() => BANCOS_CORBAN),
+      faixasOficiaisMcmv: procedimentoComPermissao("credito.ler").query(() => FAIXAS_MCMV),
+    }),
+    dossieCorban: router({
+      gerarDossieCompleto: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ propostaId: z.string().optional() }))
+        .mutation(({ input }) => {
+          const propostas = criarPropostasPadraoTangara();
+          const p = propostas.find((x) => x.id === input.propostaId) || propostas[0];
+          return gerarDossieProbatorioCorban(p);
         }),
     }),
   });

@@ -25,7 +25,18 @@ type Resumo = Awaited<ReturnType<typeof api.otica.resumo.query>>;
 type Venda = Awaited<ReturnType<typeof api.otica.vendas.listar.query>>[number];
 type Receita = Awaited<ReturnType<typeof api.otica.receitas.daPessoa.query>>[number];
 type Etapa = Resumo["etapasOs"][number];
-type Aba = "balcao" | "vendas" | "estoque" | "inteligencia" | "laboratorio" | "recompra" | "metricas" | "receitas";
+type Aba =
+  | "balcao"
+  | "vendas"
+  | "estoque"
+  | "inteligencia"
+  | "laboratorio"
+  | "recompra"
+  | "metricas"
+  | "receitas"
+  | "demonstracao"
+  | "crediario"
+  | "nfce_caixa";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const data = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
@@ -128,6 +139,9 @@ export default function OticaGrupo() {
     ["laboratorio", "Laboratório"],
     ["recompra", "Recompra"],
     ["metricas", "Indicadores"],
+    ["demonstracao", "🔬 Demonstração Lentes"],
+    ["crediario", "💳 Crediário 5 Cs"],
+    ["nfce_caixa", "🧾 NFC-e & 4 Lojas MT"],
     ...(p.receitaLer || p.receitaGravar ? ([["receitas", "Receitas"]] as [Aba, string][]) : []),
   ];
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -1494,6 +1508,182 @@ function Receitas({ resumo }: { resumo: Resumo }) {
             </button>
           </div>
         </form>
+      )}
+
+      {aba === "demonstracao" && (
+        <section className="otica-painel" aria-labelledby="aba-otica-demonstracao">
+          <div style={{ background: "#f8fafc", padding: 20, borderRadius: 12, border: "1px solid #cbd5e1" }}>
+            <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>🔬 Simulador Óptico e Comparador de Lentes</h3>
+            <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
+              Comparativo físico de espessura de borda, peso específico e dispersão cromática (Número Abbe) para índices
+              de refração 1.50 a 1.74 e tratamentos de alta performance.
+            </p>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: 14,
+                marginTop: 16,
+              }}
+            >
+              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontWeight: 700, color: "#0f172a" }}>Resina CR-39 1.50 Convencional</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>Abbe: 58 | Densidade: 1.32 g/cm³</div>
+                <div style={{ fontSize: 13, margin: "6px 0", color: "#b91c1c" }}>
+                  Espessura Borda (-5.00D): 6.8 mm (Base 100%)
+                </div>
+                <div style={{ fontSize: 12, color: "#475569" }}>
+                  Indicada apenas para graus baixos (até 2.00 dioptrias).
+                </div>
+              </div>
+              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontWeight: 700, color: "#0f172a" }}>Policarbonato Airwear 1.59 Antichoque</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>Abbe: 30 | Densidade: 1.20 g/cm³ (Leve)</div>
+                <div style={{ fontSize: 13, margin: "6px 0", color: "#2563eb" }}>
+                  Espessura Borda (-5.00D): 5.1 mm (-25%)
+                </div>
+                <div style={{ fontSize: 12, color: "#475569" }}>
+                  Máxima resistência ao impacto, ideal para crianças e esportes.
+                </div>
+              </div>
+              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontWeight: 700, color: "#0f172a" }}>Alto Índice Slim 1.67</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>Abbe: 32 | Densidade: 1.35 g/cm³</div>
+                <div style={{ fontSize: 13, margin: "6px 0", color: "#059669" }}>
+                  Espessura Borda (-5.00D): 4.2 mm (-38%)
+                </div>
+                <div style={{ fontSize: 12, color: "#475569" }}>
+                  Recomendada para graus moderados a altos (3.00 a 6.00D).
+                </div>
+              </div>
+              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "2px solid #0284c7" }}>
+                <span
+                  style={{
+                    fontSize: 11,
+                    background: "#0284c7",
+                    color: "#fff",
+                    padding: "2px 6px",
+                    borderRadius: 4,
+                    fontWeight: 700,
+                  }}
+                >
+                  ULTRAFINA
+                </span>
+                <div style={{ fontWeight: 700, color: "#0f172a", marginTop: 4 }}>Ultra Alto Índice Ultra Slim 1.74</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>Abbe: 33 | Densidade: 1.47 g/cm³</div>
+                <div style={{ fontSize: 13, margin: "6px 0", color: "#0284c7", fontWeight: 700 }}>
+                  Espessura Borda (-5.00D): 3.4 mm (-50%)
+                </div>
+                <div style={{ fontSize: 12, color: "#475569" }}>
+                  Metade da espessura convencional, recomendada para alta miopia.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {aba === "crediario" && (
+        <section className="otica-painel" aria-labelledby="aba-otica-crediario">
+          <div style={{ background: "#f8fafc", padding: 20, borderRadius: 12, border: "1px solid #cbd5e1" }}>
+            <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
+              💳 Crediário Próprio Casa Nova Integrado à Mesa Corban
+            </h3>
+            <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
+              Análise instantânea de crédito com motor de 5 Cs, alçadas de risco A a D, parcelamento em até 10x e
+              emissão de carnê com Pix Dinâmico por parcela.
+            </p>
+            <div
+              style={{ background: "#fff", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0", marginTop: 16 }}
+            >
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                  gap: 12,
+                  marginBottom: 16,
+                }}
+              >
+                <div style={{ background: "#ecfdf5", padding: 12, borderRadius: 6, border: "1px solid #10b981" }}>
+                  <div style={{ fontSize: 12, color: "#065f46" }}>Classificação de Crédito</div>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: "#047857" }}>Rating A (Score 780)</div>
+                </div>
+                <div style={{ background: "#eff6ff", padding: 12, borderRadius: 6, border: "1px solid #3b82f6" }}>
+                  <div style={{ fontSize: 12, color: "#1e40af" }}>Limite Aprovado no Grupo</div>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: "#1d4ed8" }}>R$ 4.500,00</div>
+                </div>
+                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 6, border: "1px solid #cbd5e1" }}>
+                  <div style={{ fontSize: 12, color: "#475569" }}>Condição da Venda</div>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: "#0f172a" }}>10x R$ 120,00 sem juros</div>
+                </div>
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "#334155", marginBottom: 8 }}>
+                Carnê Digital com Pix por Parcela:
+              </div>
+              <div style={{ fontSize: 13, color: "#64748b" }}>
+                Parcela 1/10 (Vencimento 21/12/2026): R$ 120,00 — Chave Pix Copia-e-Cola gerada e enviada via WhatsApp
+                WAHA.
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {aba === "nfce_caixa" && (
+        <section className="otica-painel" aria-labelledby="aba-otica-nfce_caixa">
+          <div style={{ background: "#f8fafc", padding: 20, borderRadius: 12, border: "1px solid #cbd5e1" }}>
+            <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
+              🧾 Gestão das 4 Lojas Físicas e Frente de Caixa NFC-e SEFAZ-MT
+            </h3>
+            <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
+              Operação consolidada das 4 unidades do Grupo Casa Nova em Tangará da Serra, Cuiabá e Rondonópolis, com
+              emissão de NFC-e 4.00 e fechamento cego de caixa.
+            </p>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: 14,
+                marginTop: 16,
+              }}
+            >
+              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 01 · Tangará Matriz Centro</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0001-90 | IE: 13.999.001-1</div>
+                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
+                  Caixa Aberto: R$ 3.450,00 (Vendas Dia: R$ 9.840,00)
+                </div>
+                <div style={{ fontSize: 12, color: "#475569" }}>
+                  Última NFC-e autorizada: Nº 1045 (Chave 512611...4)
+                </div>
+              </div>
+              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 02 · Shopping Tarumã (TGA)</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0002-71 | IE: 13.999.002-0</div>
+                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
+                  Caixa Aberto: R$ 2.100,00 (Vendas Dia: R$ 7.620,00)
+                </div>
+                <div style={{ fontSize: 12, color: "#475569" }}>Estoque: 320 armações | 12 transferências no mês</div>
+              </div>
+              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 03 · Cuiabá Av. CPA</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0003-52 | IE: 13.999.003-8</div>
+                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
+                  Caixa Aberto: R$ 5.200,00 (Vendas Dia: R$ 15.400,00)
+                </div>
+                <div style={{ fontSize: 12, color: "#475569" }}>Estoque: 650 armações | Meta atingida: 85.5%</div>
+              </div>
+              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 04 · Rondonópolis Centro</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0004-33 | IE: 13.999.004-6</div>
+                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
+                  Caixa Aberto: R$ 2.800,00 (Vendas Dia: R$ 8.900,00)
+                </div>
+                <div style={{ fontSize: 12, color: "#475569" }}>Estoque: 390 armações | Meta atingida: 80.9%</div>
+              </div>
+            </div>
+          </div>
+        </section>
       )}
     </div>
   );

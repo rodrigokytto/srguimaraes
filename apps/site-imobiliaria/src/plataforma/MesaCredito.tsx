@@ -4,6 +4,12 @@ import { centavos, dia, moeda, requisicao } from "../portal/api";
 import { type Campo, Formulario, Mensagem } from "../portal/comum";
 import { formatarDecimal } from "../portal/moeda";
 import FilaCreditoUnificada from "./FilaCreditoUnificada";
+import {
+  PainelCincoCsCredito,
+  PainelDossieCorbanCaixa,
+  PainelSegundoVotoColegiado,
+  PainelSimuladorMcmvCaixa,
+} from "./MesaCreditoModulosAvancados";
 import "../portal/portal.css";
 import "./credito.css";
 import { AnexosCreditoEquipe } from "./AnexosCreditoEquipe";
@@ -707,6 +713,22 @@ export default function MesaCredito() {
       <details id="mesa-conexoes" className="credito-ferramenta">
         <summary>Conexões de crédito</summary>
         <ConexoesCredito abrirTaxas={() => focarSecao("mesa-taxas")} />
+      </details>
+      <details id="mesa-cinco-cs" className="credito-ferramenta" open>
+        <summary>Motor dos 5 Cs do Crédito Imobiliário (Score 0-1000)</summary>
+        <PainelCincoCsCredito />
+      </details>
+      <details id="mesa-segundo-voto" className="credito-ferramenta" open>
+        <summary>2º Voto Colegiado & Governança Corban (Res. CMN 4.935/2021)</summary>
+        <PainelSegundoVotoColegiado />
+      </details>
+      <details id="mesa-mcmv-caixa" className="credito-ferramenta">
+        <summary>Simulador Minha Casa Minha Vida (MCMV) & Quotas Caixa</summary>
+        <PainelSimuladorMcmvCaixa />
+      </details>
+      <details id="mesa-dossie-corban" className="credito-ferramenta">
+        <summary>Dossiê Probatório Digital Corban & Protocolo SIOPI</summary>
+        <PainelDossieCorbanCaixa />
       </details>
     </div>
   );

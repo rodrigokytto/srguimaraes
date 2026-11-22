@@ -4,6 +4,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import {
+  PainelAlmoxarifadoKardex,
+  PainelBimSinapiQto,
+  PainelLinhaBalancoLob,
+  PainelTributarioIndicesMt,
+} from "./ConstrutoraModulosAvancados";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./otica.css";
@@ -18,7 +24,17 @@ type Indicadores = Awaited<ReturnType<typeof api.construtora.indicadores.query>>
 type EntradaRascunho = Parameters<typeof api.construtora.orcamento.salvar.mutate>[0];
 type ItemEntrada = EntradaRascunho["etapas"][number]["itens"][number];
 type Semaforo = LinhaPainel["semaforoPrazo"];
-type Aba = "orcamento" | "cronograma" | "diario" | "medicoes" | "compras" | "vendas";
+type Aba =
+  | "orcamento"
+  | "cronograma"
+  | "diario"
+  | "medicoes"
+  | "compras"
+  | "vendas"
+  | "linhaBalanco"
+  | "estoqueKardex"
+  | "bimSinapi"
+  | "tributarioIndices";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const data = (d: string | null | undefined) =>
@@ -433,6 +449,10 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
     ["diario", "Diário"],
     ["medicoes", "Medições"],
     ["compras", "Compras"],
+    ["linhaBalanco", "Linha de Balanço (LOB)"],
+    ["estoqueKardex", "Almoxarifado & Kardex"],
+    ["bimSinapi", "BIM / IFC & SINAPI-MT"],
+    ["tributarioIndices", "DIFAL MT & Índices (INCC/CUB)"],
     ...(obra.tipo === "casa_venda" ? ([["vendas", "Vendas na planta"]] as [Aba, string][]) : []),
   ];
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -518,6 +538,10 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
         {aba === "medicoes" && <AbaMedicoes resumo={resumo} obra={obra} />}
         {aba === "compras" && <AbaCompras resumo={resumo} obra={obra} />}
         {aba === "vendas" && <AbaVendas resumo={resumo} obra={obra} />}
+        {aba === "linhaBalanco" && <PainelLinhaBalancoLob />}
+        {aba === "estoqueKardex" && <PainelAlmoxarifadoKardex />}
+        {aba === "bimSinapi" && <PainelBimSinapiQto />}
+        {aba === "tributarioIndices" && <PainelTributarioIndicesMt />}
       </section>
     </>
   );

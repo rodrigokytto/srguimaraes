@@ -168,6 +168,24 @@ export const resolveEquipe = {
   salvarTecnico: (t: Partial<TecnicoResolve> & { nome: string; telefone: string; categorias: string[] }) =>
     fetchPainel<{ tecnico: TecnicoResolve }>(`${P}/tecnicos`, enviar("PUT", t)),
   credenciamentos: () => fetchPainel<{ pedidos: CredenciamentoResolve[] }>(`${P}/credenciamentos`),
+  roteirizacao: (dados: unknown) =>
+    fetchPainel<{ sucesso: boolean; rota: any }>(`${P}/roteirizacao`, enviar("POST", dados)),
+  preditivoManutencao: (dados: unknown) =>
+    fetchPainel<{ sucesso: boolean; diagnostico: any }>(`${P}/preditivo-manutencao`, enviar("POST", dados)),
+  checklistViatura: (dados: unknown) =>
+    fetchPainel<{ sucesso: boolean; checklist: any; viaturaAtualizada: any }>(
+      `${P}/viaturas/checklist`,
+      enviar("POST", dados),
+    ),
+  planos: () => fetchPainel<{ sucesso: boolean; planos: any[] }>(`${P}/planos`),
+  calcularRepasse: (dados: unknown) =>
+    fetchPainel<{ sucesso: boolean; repasse: any }>(`${P}/repasses/calcular`, enviar("POST", dados)),
+  emitirNfse: (dados: unknown) =>
+    fetchPainel<{ sucesso: boolean; nfse: any }>(`${P}/nfse/emitir`, enviar("POST", dados)),
+  dreOperacional: (dados: unknown) =>
+    fetchPainel<{ sucesso: boolean; dre: any }>(`${P}/dre-operacional`, enviar("POST", dados)),
+  integracaoLocacao: (dados: unknown) =>
+    fetchPainel<{ sucesso: boolean; chamado: any }>(`${P}/integracao-locacao`, enviar("POST", dados)),
   decidir: (id: string, aprovar: boolean, motivo = "") =>
     fetchPainel<{ pedido: CredenciamentoResolve }>(
       `${P}/credenciamentos/${id}/decidir`,

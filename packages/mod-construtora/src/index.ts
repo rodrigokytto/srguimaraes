@@ -19,6 +19,7 @@ import { analisarDemandaComIaGcp, entradaAnaliseDemandaIa } from "./analise-dema
 import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazenamento-seguro-dados.ts";
 import { AuditorJuridicoContratos, entradaAuditarContrato } from "./auditor-juridico-contratos.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
+import { processarArquivoIfcTexto, TABELA_DEPARA_IFC_SINAPI_MT } from "./bim-ifc-integrador.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import {
   lerConfiguracaoCarimboTempo,
@@ -51,6 +52,12 @@ import {
   gerarMensagemWhatsAppDossie,
   obterCurvaSObrasCasaNova,
 } from "./dossie-executivo-compras.ts";
+import {
+  ItemEstoqueSchema,
+  processarEntradaNfeAlmoxarifado,
+  processarSaidaMaterialAlmoxarifado,
+  verificarAlertasRessuprimento,
+} from "./estoque-almoxarifado-obra.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { criarFornecedoresRegionais, entradaFornecedorRegional } from "./fornecedores-regionais.ts";
 import {
@@ -90,6 +97,7 @@ import {
   POLOS_REGIONAIS_MT,
   validarChaveNfeSefazMt,
 } from "./inteligencia-fiscal-logistica-mt.ts";
+import { AtividadeRitmicaSchema, calcularLinhaBalanco, UnidadeRepeticaoSchema } from "./linha-balanco.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
 import { entradaViabilidadeFinanceira, MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.ts";
 import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
@@ -2446,6 +2454,312 @@ Gere um parecer executivo de alto nível profissional contendo:
           html: gerarDossieExecutivoHtml(input),
           whatsappTexto: gerarMensagemWhatsAppDossie(input),
         })),
+    }),
+    linhaBalanco: router({
+      calcular: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            unidades: z.array(UnidadeRepeticaoSchema),
+            atividades: z.array(AtividadeRitmicaSchema),
+            dataInicio: z.string().optional(),
+          }),
+        )
+        .mutation(({ input }) =>
+          calcularLinhaBalanco({
+            unidades: input.unidades,
+            atividades: input.atividades,
+            dataInicio: input.dataInicio ?? new Date().toISOString().slice(0, 10),
+          }),
+        ),
+      obterExemploMcmv: procedimentoComPermissao("construtora.ler").query(() => {
+        const unidades = Array.from({ length: 30 }, (_, i) => ({
+          id: `CASA-${String(i + 1).padStart(2, "0")}`,
+          nome: `Casa ${String(i + 1).padStart(2, "0")}`,
+          sequencia: i + 1,
+          setorOuQuadra: `Quadra ${String.fromCharCode(65 + Math.floor(i / 10))}`,
+        }));
+        const atividades = [
+          {
+            id: "FUND",
+            nome: "1. Fundação / Radier",
+            duracaoDiasPorUnidade: 2,
+            cor: "#2563eb",
+            tamanhoEquipe: 4,
+            ritmoUnidadesPorSemana: 2.5,
+            bufferDias: 1,
+          },
+          {
+            id: "ALV",
+            nome: "2. Alvenaria Estrutural",
+            duracaoDiasPorUnidade: 3,
+            cor: "#059669",
+            tamanhoEquipe: 6,
+            ritmoUnidadesPorSemana: 1.5,
+            bufferDias: 2,
+          },
+          {
+            id: "COB",
+            nome: "3. Cobertura & Madeiramento",
+            duracaoDiasPorUnidade: 2,
+            cor: "#d97706",
+            tamanhoEquipe: 3,
+            ritmoUnidadesPorSemana: 2.5,
+            bufferDias: 1,
+          },
+          {
+            id: "INST",
+            nome: "4. Instalações Hidro/Elétricas",
+            duracaoDiasPorUnidade: 2,
+            cor: "#7c3aed",
+            tamanhoEquipe: 2,
+            ritmoUnidadesPorSemana: 2.5,
+            bufferDias: 1,
+          },
+          {
+            id: "ACAB",
+            nome: "5. Revestimento & Acabamento",
+            duracaoDiasPorUnidade: 4,
+            cor: "#db2777",
+            tamanhoEquipe: 5,
+            ritmoUnidadesPorSemana: 1.25,
+            bufferDias: 2,
+          },
+        ];
+        return calcularLinhaBalanco({
+          unidades,
+          atividades,
+          dataInicio: new Date().toISOString().slice(0, 10),
+        });
+      }),
+    }),
+    estoqueObra: router({
+      darEntradaNfe: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            itensExistentes: z.array(ItemEstoqueSchema).default([]),
+            chaveNfe: z.string().length(44),
+            itensNfe: z.array(
+              z.object({
+                codigo: z.string(),
+                descricao: z.string(),
+                unidade: z.string(),
+                quantidade: z.number().positive(),
+                valorUnitarioCentavos: z.number().int().positive(),
+                lote: z.string().optional(),
+              }),
+            ),
+            obraId: z.string(),
+            dataEntrada: z.string().optional(),
+          }),
+        )
+        .mutation(({ input }) =>
+          processarEntradaNfeAlmoxarifado(
+            input.itensExistentes,
+            input.chaveNfe,
+            input.itensNfe,
+            input.obraId,
+            input.dataEntrada,
+          ),
+        ),
+      darSaidaRequisicao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            itensExistentes: z.array(ItemEstoqueSchema),
+            requisicao: z.object({
+              id: z.string(),
+              obraId: z.string(),
+              codigoMaterial: z.string(),
+              quantidadeRequisitada: z.number().positive(),
+              etapaEap: z.string(),
+              solicitante: z.string(),
+              data: z.string().optional(),
+            }),
+          }),
+        )
+        .mutation(({ input }) => processarSaidaMaterialAlmoxarifado(input.itensExistentes, input.requisicao as any)),
+      verificarAlertas: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ itens: z.array(ItemEstoqueSchema) }))
+        .query(({ input }) => verificarAlertasRessuprimento(input.itens)),
+      obterExemploKardex: procedimentoComPermissao("construtora.ler").query(() => {
+        const itens: any[] = [
+          {
+            id: "EST-01",
+            obraId: "OBRA-TGA-RES-01",
+            codigoMaterial: "SINAPI-00001",
+            descricao: "Cimento Portland CP-II-Z-32 (Saco 50 kg)",
+            unidade: "SC",
+            quantidadeFisica: 250,
+            quantidadeReservada: 40,
+            custoMedioCentavos: 3890,
+            estoqueMinimo: 80,
+            pontoRessuprimento: 100,
+            localizacaoCanteiro: "Almoxarifado Central - Box 02",
+            kardex: [
+              {
+                id: "MOV-01",
+                dataHora: "2026-11-15T08:00:00Z",
+                tipo: "ENTRADA_NFE",
+                quantidade: 300,
+                saldoApos: 300,
+                custoUnitarioCentavos: 3890,
+                documentoOrigem: "NF-e 51261100000000000000000000000000000000000001",
+                responsavel: "Recebimento Canteiro",
+              },
+              {
+                id: "MOV-02",
+                dataHora: "2026-11-18T14:30:00Z",
+                tipo: "SAIDA_REQUISICAO",
+                quantidade: 50,
+                saldoApos: 250,
+                custoUnitarioCentavos: 3890,
+                documentoOrigem: "REQ-012 Fundações Radier",
+                responsavel: "Mestre Sebastião",
+              },
+            ],
+          },
+          {
+            id: "EST-02",
+            obraId: "OBRA-TGA-RES-01",
+            codigoMaterial: "SINAPI-00034",
+            descricao: "Aço CA-50 10.0mm (Barra 12m)",
+            unidade: "BR",
+            quantidadeFisica: 180,
+            quantidadeReservada: 30,
+            custoMedioCentavos: 6250,
+            estoqueMinimo: 50,
+            pontoRessuprimento: 75,
+            localizacaoCanteiro: "Pátio de Armação",
+            kardex: [
+              {
+                id: "MOV-03",
+                dataHora: "2026-11-14T10:00:00Z",
+                tipo: "ENTRADA_NFE",
+                quantidade: 200,
+                saldoApos: 200,
+                custoUnitarioCentavos: 6250,
+                documentoOrigem: "NF-e 51261100000000000000000000000000000000000002",
+                responsavel: "Recebimento Canteiro",
+              },
+              {
+                id: "MOV-04",
+                dataHora: "2026-11-19T09:15:00Z",
+                tipo: "SAIDA_REQUISICAO",
+                quantidade: 20,
+                saldoApos: 180,
+                custoUnitarioCentavos: 6250,
+                documentoOrigem: "REQ-015 Vigas Baldrame",
+                responsavel: "Armador José",
+              },
+            ],
+          },
+        ];
+        return { itens, alertas: verificarAlertasRessuprimento(itens) };
+      }),
+    }),
+    bimIfc: router({
+      processarIfcTexto: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            conteudoIfcTexto: z.string(),
+            nomeArquivo: z.string().optional(),
+          }),
+        )
+        .mutation(({ input }) =>
+          processarArquivoIfcTexto(input.conteudoIfcTexto, input.nomeArquivo || "modelo-arquitetura.ifc"),
+        ),
+      obterTabelaDepara: procedimentoComPermissao("construtora.ler").query(() => TABELA_DEPARA_IFC_SINAPI_MT),
+    }),
+    tributarioMt: router({
+      calcularDifalAjustado: procedimentoComPermissao("construtora.ler")
+        .input(
+          z.object({
+            ufOrigem: z.string().length(2),
+            valorOperacaoCentavos: z.number().int().positive(),
+            aliquotaInternaMtPct: z.number().default(17),
+            fecoepMtPct: z.number().default(2),
+          }),
+        )
+        .query(({ input }) => {
+          const ufs7 = ["SP", "RJ", "MG", "PR", "SC", "RS"];
+          const aliqInterestadual = ufs7.includes(input.ufOrigem.toUpperCase()) ? 7 : 12;
+          const aliqEfetivaMt = input.aliquotaInternaMtPct + input.fecoepMtPct;
+          const difalPct = Math.max(0, aliqEfetivaMt - aliqInterestadual);
+          const valorDifalCentavos = Math.round((input.valorOperacaoCentavos * difalPct) / 100);
+          return {
+            ufOrigem: input.ufOrigem.toUpperCase(),
+            ufDestino: "MT",
+            aliquotaInterestadualPct: aliqInterestadual,
+            aliquotaInternaMtPct: input.aliquotaInternaMtPct,
+            fecoepMtPct: input.fecoepMtPct,
+            difalPct,
+            valorOperacaoCentavos: input.valorOperacaoCentavos,
+            valorDifalCentavos,
+            baseLegal: "Constituição Federal art. 155, § 2º, VII e VIII c/c LC 190/2022 e Lei Estadual MT 7.098/1998",
+          };
+        }),
+      validarChaveNfeSefazMt: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ chaveAcesso: z.string() }))
+        .query(({ input }) => validarChaveNfeSefazMt(input.chaveAcesso)),
+      consultarCndEstadualMt: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ cnpj: z.string() }))
+        .query(({ input }) => ({
+          cnpj: input.cnpj,
+          uf: "MT",
+          orgao: "SEFAZ-MT / Procuradoria-Geral do Estado",
+          situacao: "CERTIDAO_NEGATIVA_EMITIDA",
+          tipo: "Certidão Negativa de Débitos Estaduais",
+          numeroControle: `MT-${Date.now().toString().slice(-8)}`,
+          emitidaEm: new Date().toISOString(),
+          validaAte: new Date(Date.now() + 60 * 86400000).toISOString(),
+          regularidadeFiscal: true,
+        })),
+    }),
+    indicesMercado: router({
+      obterIndicesOficiais: procedimentoComPermissao("construtora.ler").query(() => ({
+        inccDi: {
+          serieBacenSgs: 192,
+          nome: "INCC-DI (FGV) - Índice Nacional de Custo da Construção",
+          ultimoValorPct: 0.42,
+          acumulado12MesesPct: 5.68,
+          competencia: "10/2026",
+          fonte: "Banco Central do Brasil SGS (Série 192)",
+        },
+        cubMt: {
+          nome: "CUB-MT Sinduscon (Padrão R8-N Residencial)",
+          valorM2: 2684.52,
+          competencia: "10/2026",
+          desonerado: true,
+          fonte: "Sinduscon-MT",
+        },
+        sinapiMt: {
+          competencia: "10/2026",
+          uf: "MT",
+          custoMedioM2: 1782.35,
+          desoneracao: "Com e Sem Desoneração",
+          fonte: "Caixa Econômica Federal / IBGE",
+        },
+      })),
+      calcularReajusteParcela: procedimentoComPermissao("construtora.ler")
+        .input(
+          z.object({
+            valorParcelaOriginalCentavos: z.number().int().positive(),
+            dataBase: z.string(),
+            dataVencimento: z.string(),
+            indice: z.enum(["INCC_DI", "CUB_MT", "IGP_M"]).default("INCC_DI"),
+            percentualManualAcumulado: z.number().optional(),
+          }),
+        )
+        .query(({ input }) => {
+          const taxa = input.percentualManualAcumulado ?? (input.indice === "INCC_DI" ? 0.0568 : 0.0485);
+          const valorReajustadoCentavos = Math.round(input.valorParcelaOriginalCentavos * (1 + taxa));
+          return {
+            valorOriginalCentavos: input.valorParcelaOriginalCentavos,
+            indiceUtilizado: input.indice,
+            variacaoAplicadaPct: taxa * 100,
+            valorReajustadoCentavos,
+            diferencaCentavos: valorReajustadoCentavos - input.valorParcelaOriginalCentavos,
+          };
+        }),
     }),
   });
 

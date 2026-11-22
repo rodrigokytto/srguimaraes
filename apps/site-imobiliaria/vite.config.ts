@@ -26,6 +26,21 @@ export default defineConfig(({ mode }) => ({
   define: mode === "estatico" ? { "import.meta.env.VITE_MODO": JSON.stringify("estatico") } : {},
   resolve: {
     alias: {
+      "@plataforma/mod-construtora/linha-balanco": fileURLToPath(
+        new URL("../../packages/mod-construtora/src/linha-balanco.ts", import.meta.url),
+      ),
+      "@plataforma/mod-construtora/estoque": fileURLToPath(
+        new URL("../../packages/mod-construtora/src/estoque-almoxarifado-obra.ts", import.meta.url),
+      ),
+      "@plataforma/mod-construtora/bim": fileURLToPath(
+        new URL("../../packages/mod-construtora/src/bim-ifc-integrador.ts", import.meta.url),
+      ),
+      "@plataforma/mod-construtora/fiscal": fileURLToPath(
+        new URL("../../packages/mod-construtora/src/inteligencia-fiscal-logistica-mt.ts", import.meta.url),
+      ),
+      "@plataforma/mod-credito/cinco-cs": fileURLToPath(
+        new URL("../../packages/mod-credito/src/cinco-cs-credito.ts", import.meta.url),
+      ),
       "@plataforma/mod-credito/corban": fileURLToPath(
         new URL("../../packages/mod-credito/src/corban-esteira.ts", import.meta.url),
       ),

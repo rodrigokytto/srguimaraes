@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import zlib from "node:zlib";
+import { registrarErpAvancado } from "./erp-avancado-rotas.ts";
 /**
  * Rotas HTTP Fastify para o ERP Integrado Master e ERP Financeiro Razão Único.
  */
@@ -368,6 +369,7 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
 ];
 
 export async function registrarErp(app: FastifyInstance) {
+  await registrarErpAvancado(app);
   // -------------------------------------------------------------------------
   // Módulos Agro, Holding e Canhotos
   // -------------------------------------------------------------------------

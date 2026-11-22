@@ -15,6 +15,22 @@ import type { RepositorioRegistros } from "@plataforma/db";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
+import {
+  type AvaliacaoResolve,
+  acionarSinistroGarantia,
+  calcularRepasseTecnico,
+  calcularReputacaoPrestador,
+  consolidarDreResolve,
+  converterVistoriaEmChamadoResolve,
+  emitirNfseResolve,
+  gerarCertificadoGarantia,
+  gerarDiagnosticoPreditivo,
+  gerarOrcamentoExpress,
+  otimizarRotaTecnico,
+  PLANOS_CATALOGO_RESOLVE,
+  registrarChecklistViatura,
+  type ViaturaFrotaResolve,
+} from "./resolve-avancado.ts";
 
 export const STATUS_ORDEM = ["recebida", "agendada", "a_caminho", "em_execucao", "concluida", "cancelada"] as const;
 export type StatusOrdem = (typeof STATUS_ORDEM)[number];
@@ -613,7 +629,7 @@ export class ServicoResolve {
       tx.obter<OrdemResolve>(TIPO.ordem, `${empresaId}:${d.protocolo}`),
     );
     // Mesma resposta para protocolo inexistente e telefone errado (não revela se o protocolo existe).
-    if (!o || !o.cliente.telefone.endsWith(d.final4))
+    if (!o?.cliente.telefone.endsWith(d.final4))
       throw new ErroResolve("Protocolo não encontrado para este telefone.", 404);
     return {
       protocolo: o.protocolo,
@@ -837,6 +853,51 @@ const ROTULO: Record<StatusOrdem, string> = {
   cancelada: "Pedido cancelado.",
 };
 
+// Estado em memória compartilhado para homologação e auditoria avançada
+const AVALIACOES_RESOLVE: AvaliacaoResolve[] = [
+  {
+    id: "AV-001",
+    protocoloOrdem: "RES-2026-000001",
+    clienteNome: "Mariana Albuquerque",
+    tecnicoId: "tec-carlos",
+    tecnicoNome: "Carlos Eletricista",
+    notaGeral: 5,
+    notasCriterios: { pontualidade: 5, limpezaOrganizacao: 5, qualidadeExecucao: 5, cordialidade: 5 },
+    comentario: "Instalação impecável do chuveiro e quadro. Técnico super atencioso e limpo.",
+    respostaPrestador: "Muito obrigado pela confiança, Mariana! Conte sempre com a Resolve Casa Nova.",
+    dataAvaliacao: "2026-11-18",
+    publicada: true,
+  },
+  {
+    id: "AV-002",
+    protocoloOrdem: "RES-2026-000002",
+    clienteNome: "Paulo Henrique Silva",
+    tecnicoId: "tec-joao",
+    tecnicoNome: "João Encanador",
+    notaGeral: 5,
+    notasCriterios: { pontualidade: 4, limpezaOrganizacao: 5, qualidadeExecucao: 5, cordialidade: 5 },
+    comentario: "Resolveu o vazamento na laje em minutos. Preço justo tabelado pelo SINAPI.",
+    dataAvaliacao: "2026-11-19",
+    publicada: true,
+  },
+];
+
+const VIATURAS_RESOLVE: Record<string, ViaturaFrotaResolve> = {
+  "VIA-01": {
+    id: "VIA-01",
+    placa: "RRN-4E21",
+    modelo: "Fiat Strada Endurance 1.4",
+    ano: 2024,
+    tecnicoResponsavelId: "tec-carlos",
+    kmAtual: 28400,
+    nivelCombustivelPct: 85,
+    mediaConsumoKmL: 12.8,
+    statusManutencao: "em_dia",
+    checklistDiarioRealizado: true,
+    ultimoChecklistEm: "2026-11-21T07:45:00Z",
+  },
+};
+
 export async function registrarResolveServidor(app: FastifyInstance, deps: DepsResolve) {
   const servico = new ServicoResolve(deps);
   const limitePedido = limitador(20, 15 * 60_000);
@@ -969,5 +1030,175 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
       pedido: await servico.decidirCredenciamento(c.tenant, c.empresa, c.autor, id, req.body),
     }));
   });
+
+  // ==========================================
+  // ROTAS PÚBLICAS AVANÇADAS DA RESOLVE
+  // ==========================================
+  app.get("/api/publico/resolve/avaliacoes", async (_req, reply) => {
+    return responder(reply, async () => ({
+      sucesso: true,
+      avaliacoes: AVALIACOES_RESOLVE.filter((a) => a.publicada),
+      reputacaoGeral: calcularReputacaoPrestador("geral", "Equipe Resolve Casa Nova", AVALIACOES_RESOLVE),
+    }));
+  });
+
+  app.post("/api/publico/resolve/avaliar", async (req, reply) => {
+    return responder(reply, async () => {
+      const b = req.body as any;
+      const nova: AvaliacaoResolve = {
+        id: `AV-${Date.now().toString().slice(-6)}`,
+        protocoloOrdem: String(b.protocoloOrdem ?? ""),
+        clienteNome: String(b.clienteNome ?? "Cliente Anônimo"),
+        tecnicoId: String(b.tecnicoId ?? "tec-geral"),
+        tecnicoNome: String(b.tecnicoNome ?? "Técnico Resolve"),
+        notaGeral: Number(b.notaGeral ?? 5),
+        notasCriterios: b.notasCriterios ?? {
+          pontualidade: 5,
+          limpezaOrganizacao: 5,
+          qualidadeExecucao: 5,
+          cordialidade: 5,
+        },
+        comentario: String(b.comentario ?? ""),
+        dataAvaliacao: new Date().toISOString().slice(0, 10),
+        publicada: true,
+      };
+      AVALIACOES_RESOLVE.push(nova);
+      return { sucesso: true, avaliacao: nova };
+    });
+  });
+
+  app.post("/api/publico/resolve/orcamento-express", async (req, reply) => {
+    return responder(reply, async () => {
+      const orc = gerarOrcamentoExpress(req.body as any);
+      return { sucesso: true, orcamento: orc };
+    });
+  });
+
+  app.post("/api/publico/resolve/garantia/consultar", async (req, reply) => {
+    return responder(reply, async () => {
+      const b = req.body as any;
+      const cert = gerarCertificadoGarantia({
+        protocoloOrdem: b.protocoloOrdem,
+        clienteNome: b.clienteNome ?? "Cliente Resolve",
+        endereco: b.endereco ?? "Tangará da Serra MT",
+        servicosExecutados: b.servicosExecutados ?? ["Reparo Hidráulico / Elétrico"],
+      });
+      return { sucesso: true, garantia: cert };
+    });
+  });
+
+  app.post("/api/publico/resolve/garantia/acionar-sinistro", async (req, reply) => {
+    return responder(reply, async () => {
+      const b = req.body as any;
+      const cert = gerarCertificadoGarantia({
+        protocoloOrdem: b.protocoloOrdem,
+        clienteNome: b.clienteNome ?? "Cliente Resolve",
+        endereco: b.endereco ?? "Tangará da Serra MT",
+        servicosExecutados: b.servicosExecutados ?? ["Reparo Hidráulico / Elétrico"],
+      });
+      const sin = acionarSinistroGarantia({
+        garantia: cert,
+        motivo: b.motivo ?? "Retorno em garantia",
+        descricaoDefeito: b.descricaoDefeito ?? "Defeito reincidente",
+      });
+      return { sucesso: true, sinistro: sin };
+    });
+  });
+
+  // ==========================================
+  // ROTAS DA EQUIPE AVANÇADAS DA RESOLVE
+  // ==========================================
+  app.post(`${P}/roteirizacao`, async (req, reply) => {
+    const c = await equipe(req, reply);
+    if (!c) return;
+    return responder(reply, async () => {
+      const rota = otimizarRotaTecnico(req.body as any);
+      return { sucesso: true, rota };
+    });
+  });
+
+  app.post(`${P}/preditivo-manutencao`, async (req, reply) => {
+    const c = await equipe(req, reply);
+    if (!c) return;
+    return responder(reply, async () => {
+      const diag = gerarDiagnosticoPreditivo(req.body as any);
+      return { sucesso: true, diagnostico: diag };
+    });
+  });
+
+  app.post(`${P}/viaturas/checklist`, async (req, reply) => {
+    const c = await equipe(req, reply);
+    if (!c) return;
+    return responder(reply, async () => {
+      const b = req.body as any;
+      const v = VIATURAS_RESOLVE[b.viaturaId] ?? {
+        id: b.viaturaId,
+        placa: "RRN-4E21",
+        modelo: "Fiat Strada Endurance",
+        ano: 2024,
+        tecnicoResponsavelId: b.tecnicoId,
+        kmAtual: 28000,
+        nivelCombustivelPct: 80,
+        mediaConsumoKmL: 12.5,
+        statusManutencao: "em_dia",
+        checklistDiarioRealizado: false,
+      };
+      const res = registrarChecklistViatura({
+        viatura: v,
+        tecnicoId: b.tecnicoId,
+        kmInicial: b.kmInicial,
+        itens: b.itens,
+        observacoes: b.observacoes,
+      });
+      VIATURAS_RESOLVE[b.viaturaId] = res.viaturaAtualizada;
+      return { sucesso: true, ...res };
+    });
+  });
+
+  app.get(`${P}/planos`, async (req, reply) => {
+    const c = await equipe(req, reply);
+    if (!c) return;
+    return responder(reply, async () => ({
+      sucesso: true,
+      planos: PLANOS_CATALOGO_RESOLVE,
+    }));
+  });
+
+  app.post(`${P}/repasses/calcular`, async (req, reply) => {
+    const c = await equipe(req, reply);
+    if (!c) return;
+    return responder(reply, async () => {
+      const rep = calcularRepasseTecnico(req.body as any);
+      return { sucesso: true, repasse: rep };
+    });
+  });
+
+  app.post(`${P}/nfse/emitir`, async (req, reply) => {
+    const c = await equipe(req, reply);
+    if (!c) return;
+    return responder(reply, async () => {
+      const nfse = emitirNfseResolve(req.body as any);
+      return { sucesso: true, nfse };
+    });
+  });
+
+  app.post(`${P}/dre-operacional`, async (req, reply) => {
+    const c = await equipe(req, reply);
+    if (!c) return;
+    return responder(reply, async () => {
+      const dre = consolidarDreResolve(req.body as any);
+      return { sucesso: true, dre };
+    });
+  });
+
+  app.post(`${P}/integracao-locacao`, async (req, reply) => {
+    const c = await equipe(req, reply);
+    if (!c) return;
+    return responder(reply, async () => {
+      const chamado = converterVistoriaEmChamadoResolve(req.body as any);
+      return { sucesso: true, chamado };
+    });
+  });
+
   return servico;
 }

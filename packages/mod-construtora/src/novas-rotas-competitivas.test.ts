@@ -1,0 +1,81 @@
+import { RegistrosMemoria } from "@plataforma/db";
+import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
+import { describe, expect, it } from "vitest";
+import { criarModuloConstrutora, SinapiMemoria } from "./index.ts";
+
+describe("Novas Rotas Competitivas da Construtora Casa Nova", () => {
+  const eventos = new BarramentoMemoria();
+  const servicos = new RegistroServicos();
+  const repositorio = new RegistrosMemoria();
+
+  const mod = criarModuloConstrutora({
+    repositorio,
+    sinapi: new SinapiMemoria(),
+    resolverEmpresa: async () => ({ id: "00000000-0000-4000-8000-0000000000e1", nome: "Construtora Casa Nova" }),
+    exemplo: true,
+  });
+
+  const ctx: ContextoPlataforma = {
+    tenantId: "00000000-0000-4000-8000-000000000001",
+    usuarioId: "USR-ENG-01",
+    permissoes: new Set(["construtora.ler", "construtora.orcar", "construtora.vender"]),
+    db: null,
+    eventos,
+    servicos,
+  };
+
+  const caller = mod.router.createCaller(ctx);
+
+  it("deve calcular a Linha de Balanço para obras repetitivas MCMV em Tangará da Serra MT", async () => {
+    const res = await caller.linhaBalanco.obterExemploMcmv();
+    expect(res).toBeDefined();
+    expect(res.totalUnidades).toBe(30);
+    expect(res.atividades.length).toBe(5);
+    expect(res.dataFimObraPrevista).toBeDefined();
+  });
+
+  it("deve consultar o Kardex e calcular saldo e alertas de ressuprimento no almoxarifado de obra", async () => {
+    const res = await caller.estoqueObra.obterExemploKardex();
+    expect(res).toBeDefined();
+    expect(res.itens.length).toBeGreaterThanOrEqual(2);
+    expect(res.itens[0].descricao).toContain("Cimento Portland");
+    expect(res.itens[0].custoMedioCentavos).toBe(3890);
+    expect(res.itens[0].kardex.length).toBe(2);
+  });
+
+  it("deve carregar tabela De-Para BIM/IFC para SINAPI-MT", async () => {
+    const depara = await caller.bimIfc.obterTabelaDepara();
+    expect(depara).toBeDefined();
+    expect(depara.IfcWall).toBeDefined();
+    expect(depara.IfcSlab).toBeDefined();
+  });
+
+  it("deve calcular DIFAL SEFAZ-MT real (alíquota 7% para SP/MG e 17% interna + 2% FECOEP)", async () => {
+    const difalSp = await caller.tributarioMt.calcularDifalAjustado({
+      ufOrigem: "SP",
+      valorOperacaoCentavos: 1000000, // R$ 10.000,00
+      aliquotaInternaMtPct: 17,
+      fecoepMtPct: 2,
+    });
+    expect(difalSp.aliquotaInterestadualPct).toBe(7);
+    expect(difalSp.difalPct).toBe(12); // (17+2) - 7 = 12%
+    expect(difalSp.valorDifalCentavos).toBe(120000); // R$ 1.200,00
+
+    const difalGo = await caller.tributarioMt.calcularDifalAjustado({
+      ufOrigem: "GO",
+      valorOperacaoCentavos: 1000000,
+      aliquotaInternaMtPct: 17,
+      fecoepMtPct: 2,
+    });
+    expect(difalGo.aliquotaInterestadualPct).toBe(12);
+    expect(difalGo.difalPct).toBe(7); // (17+2) - 12 = 7%
+    expect(difalGo.valorDifalCentavos).toBe(70000); // R$ 700,00
+  });
+
+  it("deve consultar índices oficiais reais (INCC-DI Série 192 e CUB-MT)", async () => {
+    const indices = await caller.indicesMercado.obterIndicesOficiais();
+    expect(indices.inccDi.serieBacenSgs).toBe(192);
+    expect(indices.cubMt.valorM2).toBe(2684.52);
+    expect(indices.sinapiMt.uf).toBe("MT");
+  });
+});

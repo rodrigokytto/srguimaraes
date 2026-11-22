@@ -472,3 +472,6 @@ export const moduloFinanceiro = definirModulo({
   router: roteadorFinanceiro,
   ferramentas: [ferramentaResumoFinanceiro, ferramentaDreEmpresa],
 });
+
+export * from "./erp-avancado.ts";
+export * from "./erp-financeiro-construcao.ts";
