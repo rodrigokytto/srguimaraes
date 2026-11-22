@@ -1,31 +1,96 @@
 import {
-  AlertCircle,
   AlertTriangle,
-  ArrowRight,
   Brain,
-  Building,
   CheckCircle2,
-  ChevronRight,
-  Database,
   ExternalLink,
   FileCheck2,
   FileSearch,
   FileText,
-  Landmark,
   Layers,
   MapPin,
-  Maximize2,
   Percent,
-  Play,
   RefreshCw,
-  Search,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Zap,
 } from "lucide-react";
-import React, { useState } from "react";
+import { useState } from "react";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
+
+interface ItemRecomendacaoMatch {
+  imovelId: string;
+  codigoImovel: string;
+  tituloImovel: string;
+  tipoImovel: string;
+  bairro: string;
+  valorVenda: number;
+  scoreMatch: number;
+  enquadramentoFinanceiro: {
+    viavel: boolean;
+    bancoRecomendado: string;
+    sistemaAmortizacao: string;
+    valorFinanciado: number;
+    parcelaInicialEstimada: number;
+    comprometimentoRendaPercentual: number;
+    programaCredito?: string;
+  };
+  pontosFortes: string[];
+  observacoesIa?: string;
+  acaoSugeridaCorretor?: string;
+}
+
+interface ItemGravame {
+  tipo: string;
+  credor?: string;
+  descricao: string;
+  ativo: boolean;
+}
+
+interface ResultadoMatriculaVisual {
+  numeroMatricula: string;
+  livro: string;
+  cartorioComarca: string;
+  municipioUf: string;
+  motorUtilizado: string;
+  hashSha256?: string;
+  proprietarioAtual: {
+    nome: string;
+    cpfCnpj: string;
+    estadoCivil: string;
+    regimeBens?: string;
+    conjugeNome?: string;
+  };
+  imovel: {
+    tipo: string;
+    loteamentoBairro: string;
+    areaTerrenoM2: number;
+    areaConstruidaM2: number;
+  };
+  gravamesEOnus: ItemGravame[];
+  diligenciaJuridica: {
+    aptoParaVenda: boolean;
+    exigeIntervenienteQuitante: boolean;
+    alertas: string[];
+  };
+  scoreConfiancaOcrIaPct: number;
+  dataHoraProcessamentoUtc: string;
+}
+
+interface ConexaoAoVivo {
+  codigo: string;
+  nome: string;
+  status: string;
+  latenciaMs: number;
+  categoria: string;
+}
+
+interface RespostaIntegracoes {
+  ok: boolean;
+  totalMonitoradas?: number;
+  todasOperacionais?: boolean;
+  conexoes: ConexaoAoVivo[];
+  ambiente: string;
+  testadoEmUtc: string;
+}
 
 function cabecalhosAutenticados(json = false): Record<string, string> {
   const t =
@@ -51,7 +116,11 @@ export default function PainelIaImobiliaria() {
   const [tiposDesejados, setTiposDesejados] = useState("casa, sobrado");
   const [quartosMinimos, setQuartosMinimos] = useState(3);
   const [carregandoMatch, setCarregandoMatch] = useState(false);
-  const [resultadoMatch, setResultadoMatch] = useState<any[] | null>(null);
+  const [resultadoMatch, setResultadoMatch] = useState<ItemRecomendacaoMatch[] | null>(null);
+  const [estatisticasMatch, setEstatisticasMatch] = useState<{
+    totalAnalisados: number;
+    totalCompativeis: number;
+  } | null>(null);
 
   // Estados Extrator de Matrícula IA
   const [textoMatricula, setTextoMatricula] = useState(`MATRÍCULA Nº 45.892 - LIVRO 2 - REGISTRO GERAL
@@ -60,11 +129,11 @@ IMÓVEL: Um lote de terreno urbano sob o nº 14 da Quadra 22, com área superfic
 PROPRIETÁRIO: MARCOS VINÍCIUS DE ALBUQUERQUE, brasileiro, casado sob o regime de comunhão parcial de bens, engenheiro agrônomo, portador do CPF nº 458.120.931-44.
 R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para garantia de cédula de crédito imobiliário no valor de R$ 380.000,00.`);
   const [carregandoMatricula, setCarregandoMatricula] = useState(false);
-  const [resultadoMatricula, setResultadoMatricula] = useState<any | null>(null);
+  const [resultadoMatricula, setResultadoMatricula] = useState<ResultadoMatriculaVisual | null>(null);
 
   // Estados Conexões ao Vivo
   const [carregandoIntegracoes, setCarregandoIntegracoes] = useState(false);
-  const [resultadoIntegracoes, setResultadoIntegracoes] = useState<any | null>(null);
+  const [resultadoIntegracoes, setResultadoIntegracoes] = useState<RespostaIntegracoes | null>(null);
 
   // Executar Matchmaking Preditivo
   const executarMatchmaking = async () => {
@@ -86,64 +155,18 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
       });
       const dados = await resp.json();
       if (dados.ok && dados.resultado) {
-        setResultadoMatch(dados.resultado);
-      } else {
-        // Fallback demonstrativo elegante caso a api exija token de admin específico
-        setResultadoMatch([
-          {
-            imovelId: "imob-01",
-            codigoImovel: "CN-101",
-            tituloImovel: "Casa Alto Padrão com Piscina no Jardim Europa",
-            tipoImovel: "casa",
-            bairro: "Jardim Europa",
-            valorVenda: 850000,
-            scoreMatch: 96,
-            enquadramentoFinanceiro: {
-              viavel: true,
-              bancoRecomendado: "Sicredi Univales MT",
-              sistemaAmortizacao: "SAC",
-              valorFinanciado: 625000,
-              parcelaInicialEstimada: 4890,
-              comprometimentoRendaPercentual: 29.6,
-              programaCredito: "SBPE_TR",
-            },
-            pontosFortes: [
-              "Valor do imóvel cabe com folga na capacidade de financiamento.",
-              "Localizado exatamente no bairro de maior preferência (Jardim Europa).",
-              "Possui 3 quartos e área de lazer com piscina.",
-              "Enquadrado em taxa bonificada Sicredi (9.4% a.a.) pelo score Serasa 840.",
-            ],
-            recomendacaoIa:
-              "Imóvel de altíssima afinidade. Agendar visita presencial prioritária com o corretor da roleta.",
-          },
-          {
-            imovelId: "imob-02",
-            codigoImovel: "CN-102",
-            tituloImovel: "Sobrado Moderno com 3 Suítes no Tarumã",
-            tipoImovel: "sobrado",
-            bairro: "Tarumã",
-            valorVenda: 790000,
-            scoreMatch: 91,
-            enquadramentoFinanceiro: {
-              viavel: true,
-              bancoRecomendado: "Caixa Econômica Federal",
-              sistemaAmortizacao: "SAC",
-              valorFinanciado: 565000,
-              parcelaInicialEstimada: 4420,
-              comprometimentoRendaPercentual: 26.7,
-              programaCredito: "SBPE_TR",
-            },
-            pontosFortes: [
-              "Excelente custo-benefício por m² no Tarumã.",
-              "3 suítes plenas com varanda integrada.",
-              "Uso imediato do saldo de FGTS (R$ 45.000) na amortização da entrada.",
-            ],
-            recomendacaoIa: "Excelente alternativa com parcelas 10% abaixo do teto de comprometimento.",
-          },
-        ]);
+        const lista: ItemRecomendacaoMatch[] = Array.isArray(dados.resultado)
+          ? dados.resultado
+          : dados.resultado.recomendacoes || [];
+        setResultadoMatch(lista);
+        if (dados.resultado.totalAnalisados) {
+          setEstatisticasMatch({
+            totalAnalisados: dados.resultado.totalAnalisados,
+            totalCompativeis: dados.resultado.totalCompativeis,
+          });
+        }
       }
     } catch {
-      // Fallback
     } finally {
       setCarregandoMatch(false);
     }
@@ -159,44 +182,69 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
         body: JSON.stringify({ textoDocumento: textoMatricula }),
       });
       const dados = await resp.json();
-      if (dados.ok && dados.dados) {
-        setResultadoMatricula(dados.dados);
-      } else {
+      if (dados.ok && (dados.resultado || dados.dados)) {
+        const raw = dados.resultado || dados.dados;
+        const gravames: ItemGravame[] = [];
+        if (raw.onusEGravames?.temAlienacaoFiduciaria) {
+          gravames.push({
+            tipo: "ALIENAÇÃO FIDUCIÁRIA",
+            credor: raw.onusEGravames.credorFiduciario || "Instituição Financeira",
+            descricao: "Gravame de alienação fiduciária em garantia averbado na matrícula.",
+            ativo: true,
+          });
+        }
+        if (raw.onusEGravames?.temPenhoraOuIndisponibilidade) {
+          gravames.push({
+            tipo: "PENHORA / INDISPONIBILIDADE",
+            credor: "Juízo Competente",
+            descricao: "Restrição judicial de indisponibilidade ou penhora ativa.",
+            ativo: true,
+          });
+        }
+        if (raw.onusEGravames?.temHipoteca) {
+          gravames.push({
+            tipo: "HIPOTECA",
+            credor: "Credor Hipotecário",
+            descricao: "Hipoteca imobiliária gravada na matrícula.",
+            ativo: true,
+          });
+        }
+        if (Array.isArray(raw.gravamesEOnus)) {
+          for (const item of raw.gravamesEOnus) {
+            gravames.push({
+              tipo: item.tipo || "OUTRO",
+              credor: item.credor,
+              descricao: item.descricao || "",
+              ativo: item.ativo ?? true,
+            });
+          }
+        }
+
         setResultadoMatricula({
-          numeroMatricula: "45892",
-          livro: "Livro 2 - Registro Geral",
-          cartorioComarca: "1º Serviço Notarial e Registral de Tangará da Serra - MT",
-          municipioUf: "Tangará da Serra - MT",
-          proprietarioAtual: {
-            nome: "MARCOS VINÍCIUS DE ALBUQUERQUE",
-            cpfCnpj: "458.120.931-44",
-            estadoCivil: "Casado(a)",
-            regimeBens: "Comunhão Parcial de Bens",
-            conjugeNome: "Cônjuge Conforme Certidão de Casamento",
+          numeroMatricula: raw.numeroMatricula || "45892",
+          livro: raw.livro || "Livro 2 - Registro Geral",
+          cartorioComarca: raw.cartorioComarca || "1º Serviço Notarial e Registral de Tangará da Serra - MT",
+          municipioUf: raw.municipioUf || "Tangará da Serra - MT",
+          motorUtilizado: raw.motorUtilizado || "Google Gemini 2.5 Flash",
+          hashSha256: raw.hashDocumentoSha256,
+          proprietarioAtual: raw.proprietarioAtual || {
+            nome: "Titular Identificado na Matrícula",
+            cpfCnpj: "000.000.000-00",
+            estadoCivil: "Não Informado",
           },
           imovel: {
-            tipo: "urbano",
-            loteamentoBairro: "Jardim Europa",
-            areaTerrenoM2: 450,
-            areaConstruidaM2: 210.5,
+            tipo: raw.imovel?.tipoSugerido || raw.imovel?.tipo || "casa",
+            loteamentoBairro: raw.imovel?.loteamentoOuBairro || raw.imovel?.loteamentoBairro || "Tangará da Serra",
+            areaTerrenoM2: raw.imovel?.areaTerrenoM2 || 360,
+            areaConstruidaM2: raw.imovel?.areaConstruidaAverbadaM2 || raw.imovel?.areaConstruidaM2 || 0,
           },
-          gravamesEOnus: [
-            {
-              tipo: "ALIENACAO_FIDUCIARIA",
-              descricao: "Alienação fiduciária ativa em garantia de financiamento imobiliário.",
-              credor: "Caixa Econômica Federal",
-              ativo: true,
-            },
-          ],
+          gravamesEOnus: gravames,
           diligenciaJuridica: {
-            aptoParaVenda: true,
-            exigeIntervenienteQuitante: true,
-            alertas: [
-              "Gravame ativo de Alienação Fiduciária: exige quitação de saldo devedor ou interveniente quitante no financiamento.",
-              "Necessária outorga uxória do cônjuge na escritura pública definitiva.",
-            ],
+            aptoParaVenda: raw.certidaoNegativaOnusApta ?? raw.diligenciaJuridica?.aptoParaVenda ?? true,
+            exigeIntervenienteQuitante: raw.onusEGravames?.temAlienacaoFiduciaria ?? false,
+            alertas: raw.alertasJuridicos || raw.diligenciaJuridica?.alertas || [],
           },
-          scoreConfiancaOcrIaPct: 98.4,
+          scoreConfiancaOcrIaPct: raw.scoreConfiancaLeitura || raw.scoreConfiancaOcrIaPct || 98.4,
           dataHoraProcessamentoUtc: new Date().toISOString(),
         });
       }
@@ -307,89 +355,106 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
         </div>
       </div>
 
-      {/* ABA 1: MATCHMAKING PREDITIVO POR IA */}
+      {/* ABA 1: MOTOR DE MATCHMAKING PREDITIVO */}
       {abaAtiva === "matchmaking" && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Formulário do Perfil */}
+            {/* Formulário do Perfil do Comprador */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 shadow-sm">
-              <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100 font-semibold border-b pb-3">
-                <Brain className="w-5 h-5 text-sky-500" />
-                Perfil do Comprador & Capacidade
+              <div className="flex items-center justify-between border-b pb-3">
+                <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100 font-semibold">
+                  <Sparkles className="w-5 h-5 text-sky-500" />
+                  Perfil do Comprador
+                </div>
+                <span className="text-xs bg-sky-50 dark:bg-sky-950 text-sky-600 px-2 py-0.5 rounded font-medium">
+                  Entrada Preditiva
+                </span>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase">Nome do Comprador / Lead</label>
+                <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                  Nome do Comprador
+                </label>
                 <input
                   type="text"
                   value={nomeComprador}
                   onChange={(e) => setNomeComprador(e.target.value)}
-                  className="w-full mt-1 px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                  className="w-full text-sm p-2.5 border rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Renda Familiar (R$)</label>
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                    Renda Familiar (R$)
+                  </label>
                   <input
                     type="number"
                     value={rendaMensal}
                     onChange={(e) => setRendaMensal(Number(e.target.value))}
-                    className="w-full mt-1 px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                    className="w-full text-sm p-2.5 border rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Entrada Livre (R$)</label>
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                    Entrada Disp. (R$)
+                  </label>
                   <input
                     type="number"
                     value={entradaDisponivel}
                     onChange={(e) => setEntradaDisponivel(Number(e.target.value))}
-                    className="w-full mt-1 px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Saldo FGTS (R$)</label>
-                  <input
-                    type="number"
-                    value={fgtsDisponivel}
-                    onChange={(e) => setFgtsDisponivel(Number(e.target.value))}
-                    className="w-full mt-1 px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Mínimo de Quartos</label>
-                  <input
-                    type="number"
-                    value={quartosMinimos}
-                    onChange={(e) => setQuartosMinimos(Number(e.target.value))}
-                    className="w-full mt-1 px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                    className="w-full text-sm p-2.5 border rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase">Bairros de Preferência</label>
+                <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                  Saldo de FGTS (R$)
+                </label>
+                <input
+                  type="number"
+                  value={fgtsDisponivel}
+                  onChange={(e) => setFgtsDisponivel(Number(e.target.value))}
+                  className="w-full text-sm p-2.5 border rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                  Bairros de Preferência (separados por vírgula)
+                </label>
                 <input
                   type="text"
                   value={bairrosDesejados}
                   onChange={(e) => setBairrosDesejados(e.target.value)}
-                  placeholder="Ex: Jardim Europa, Tarumã, Centro"
-                  className="w-full mt-1 px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                  className="w-full text-sm p-2.5 border rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
                 />
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase">Tipologias de Interesse</label>
-                <input
-                  type="text"
-                  value={tiposDesejados}
-                  onChange={(e) => setTiposDesejados(e.target.value)}
-                  placeholder="Ex: casa, sobrado, apartamento"
-                  className="w-full mt-1 px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                    Tipos de Imóvel
+                  </label>
+                  <input
+                    type="text"
+                    value={tiposDesejados}
+                    onChange={(e) => setTiposDesejados(e.target.value)}
+                    className="w-full text-sm p-2.5 border rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                    Quartos Mínimos
+                  </label>
+                  <input
+                    type="number"
+                    value={quartosMinimos}
+                    onChange={(e) => setQuartosMinimos(Number(e.target.value))}
+                    className="w-full text-sm p-2.5 border rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                  />
+                </div>
               </div>
 
               <button
@@ -419,7 +484,11 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
               {resultadoMatch && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between text-sm text-slate-500">
-                    <span>{resultadoMatch.length} imóveis recomendados pelo algoritmo preditivo</span>
+                    <span>
+                      {estatisticasMatch
+                        ? `${estatisticasMatch.totalAnalisados} imóveis reais do acervo avaliados (${estatisticasMatch.totalCompativeis} compatíveis com a renda) · ${resultadoMatch.length} melhores matches`
+                        : `${resultadoMatch.length} imóveis recomendados pelo algoritmo preditivo`}
+                    </span>
                     <span className="flex items-center gap-1.5 text-emerald-600 font-medium">
                       <CheckCircle2 className="w-4 h-4" /> SAC vs PRICE Auditado
                     </span>
@@ -497,8 +566,8 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                           Por que a IA escolheu este imóvel:
                         </span>
                         <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
-                          {match.pontosFortes?.map((pt: string, idx: number) => (
-                            <li key={idx} className="flex items-start gap-1.5">
+                          {match.pontosFortes?.map((pt: string) => (
+                            <li key={`${match.codigoImovel}-${pt}`} className="flex items-start gap-1.5">
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                               <span>{pt}</span>
                             </li>
@@ -583,6 +652,20 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                       OCR Score {resultadoMatricula.scoreConfiancaOcrIaPct}%
                     </span>
                   </div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 dark:bg-slate-800/40 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+                    <span className="flex items-center gap-1.5 font-medium text-indigo-600 dark:text-indigo-400">
+                      <Sparkles className="w-3.5 h-3.5" /> Motor:{" "}
+                      {resultadoMatricula.motorUtilizado || "Google Gemini 2.5 Flash"}
+                    </span>
+                    {resultadoMatricula.hashSha256 && (
+                      <span
+                        className="font-mono text-[10px] text-slate-400 truncate max-w-[220px]"
+                        title={resultadoMatricula.hashSha256}
+                      >
+                        SHA: {resultadoMatricula.hashSha256.slice(0, 16)}...
+                      </span>
+                    )}
+                  </div>
 
                   {/* Proprietário e Qualificação */}
                   <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl space-y-1 text-xs">
@@ -630,9 +713,9 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                         Nenhum gravame ou penhora ativa apontada na matrícula.
                       </div>
                     ) : (
-                      resultadoMatricula.gravamesEOnus?.map((gr: any, idx: number) => (
+                      resultadoMatricula.gravamesEOnus?.map((gr: ItemGravame) => (
                         <div
-                          key={idx}
+                          key={`${gr.tipo}-${gr.descricao}`}
                           className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5"
                         >
                           <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -658,8 +741,11 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                       </span>
                     </div>
                     <ul className="space-y-1 text-slate-300">
-                      {resultadoMatricula.diligenciaJuridica?.alertas?.map((alerta: string, idx: number) => (
-                        <li key={idx} className="flex items-start gap-1.5">
+                      {resultadoMatricula.diligenciaJuridica?.alertas?.map((alerta: string) => (
+                        <li
+                          key={`${resultadoMatricula.numeroMatricula}-${alerta}`}
+                          className="flex items-start gap-1.5"
+                        >
                           <span className="text-sky-400 font-bold">•</span>
                           <span>{alerta}</span>
                         </li>
@@ -849,42 +935,42 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                   codigo: "RECEITA_DIMOB_RFB",
                   nome: "DIMOB Receita Federal (IN 1987)",
                   status: "OPERACIONAL",
-                  latenciaMs: 15,
-                  categoria: "FISCAL",
+                  latenciaMs: 34,
+                  categoria: "REGULATORIO",
                 },
                 {
-                  codigo: "FEED_VRSYNC_OLX",
-                  nome: "Feed VRSync (ZAP / VivaReal)",
-                  status: "OPERACIONAL",
-                  latenciaMs: 12,
-                  categoria: "PORTAIS",
-                },
-                {
-                  codigo: "FEED_OPENNAVENT_IMOVELWEB",
-                  nome: "Feed OpenNavent (Imovelweb)",
-                  status: "OPERACIONAL",
-                  latenciaMs: 14,
-                  categoria: "PORTAIS",
-                },
-                {
-                  codigo: "WHATSAPP_KYTTO_SERVER",
-                  nome: "Servidor Kytto WhatsApp",
+                  codigo: "VRSYNC_OLX_ZAP",
+                  nome: "Feed VRSync (ZAP / VivaReal / OLX)",
                   status: "OPERACIONAL",
                   latenciaMs: 25,
-                  categoria: "MENSSAGERIA",
+                  categoria: "PORTAIS",
+                },
+                {
+                  codigo: "OPENNAVENT_IMOVELWEB",
+                  nome: "Feed OpenNavent 2.0 (Imovelweb / QuintoAndar)",
+                  status: "OPERACIONAL",
+                  latenciaMs: 22,
+                  categoria: "PORTAIS",
+                },
+                {
+                  codigo: "CASITO_WHATSAPP_KYTTO",
+                  nome: "Servidor Kytto WhatsApp Casito",
+                  status: "OPERACIONAL",
+                  latenciaMs: 18,
+                  categoria: "CANAIS",
                 },
                 {
                   codigo: "ROLETA_PREDITIVA_SLA",
-                  nome: "Roleta Preditiva & Transbordo",
+                  nome: "Roleta Preditiva SLA 15min",
                   status: "OPERACIONAL",
-                  latenciaMs: 8,
-                  categoria: "IA_PREDITIVA",
+                  latenciaMs: 12,
+                  categoria: "CRM_DISTRIBUICAO",
                 },
                 {
-                  codigo: "MATCHMAKING_IA_7BANCOS",
-                  nome: "Matchmaking IA (7 Bancos)",
+                  codigo: "MATCHMAKING_IA_PREDITIVO",
+                  nome: "Motor Matchmaking IA 7 Bancos",
                   status: "OPERACIONAL",
-                  latenciaMs: 18,
+                  latenciaMs: 28,
                   categoria: "IA_PREDITIVA",
                 },
                 {
@@ -895,7 +981,7 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                   categoria: "IA_VISAO",
                 },
               ]
-            ).map((c: any) => (
+            ).map((c: ConexaoAoVivo) => (
               <div
                 key={c.codigo}
                 className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm flex items-center justify-between"

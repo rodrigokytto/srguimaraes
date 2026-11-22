@@ -5,6 +5,7 @@
  * Realiza a leitura estruturada de certidões de matrícula (Livro 2 - Registro Geral),
  * identificando cadeia dominial, ônus reais (alienação fiduciária, penhoras)
  * e medidas para pré-cadastro automático no acervo.
+ * Suporta Gemini 2.5 Flash oficial e motor heurístico de alta precisão.
  */
 
 import { createHash } from "node:crypto";
@@ -41,14 +42,96 @@ export interface DadosMatriculaExtraidos {
   scoreConfiancaLeitura: number; // 0 a 100
   alertasJuridicos: string[];
   hashDocumentoSha256: string;
+  motorUtilizado?: "GEMINI_2_5_FLASH" | "HEURISTICO_NOTARIAL";
 }
 
 export class ExtratorMatriculaIa {
   /**
+   * Processamento com IA Real (Google Gemini 2.5 Flash) quando houver chave,
+   * com fallback transparente para o analisador heurístico notarial.
+   */
+  public static async processarComIa(textoDocumento: string): Promise<DadosMatriculaExtraidos> {
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (geminiKey && textoDocumento.trim().length > 30) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+        const prompt = `Você é um perito notarial imobiliário da Casa Nova Imóveis em Mato Grosso.
+Analise a certidão de matrícula imobiliária a seguir e extraia os dados estruturados no formato JSON estrito:
+{
+  "numeroMatricula": string (apenas dígitos),
+  "livro": string,
+  "cartorioComarca": string,
+  "municipioUf": string,
+  "proprietarioAtual": {
+    "nome": string,
+    "cpfCnpj": string,
+    "estadoCivil": string,
+    "regimeBens": string ou null,
+    "conjugeNome": string ou null
+  },
+  "imovel": {
+    "tipoSugerido": "casa" | "terreno" | "apartamento" | "sobrado" | "rural" | "comercial",
+    "loteamentoOuBairro": string,
+    "lote": string ou null,
+    "quadra": string ou null,
+    "areaTerrenoM2": number ou null,
+    "areaConstruidaAverbadaM2": number ou null,
+    "inscricaoMunicipalIptu": string ou null
+  },
+  "onusEGravames": {
+    "temAlienacaoFiduciaria": boolean,
+    "credorFiduciario": string ou null,
+    "temPenhoraOuIndisponibilidade": boolean,
+    "temHipoteca": boolean,
+    "outrosOnus": string[]
+  },
+  "certidaoNegativaOnusApta": boolean,
+  "scoreConfiancaLeitura": number (0 a 100),
+  "alertasJuridicos": string[]
+}
+
+Texto da Certidão Registral:
+"""
+${textoDocumento.slice(0, 8000)}
+"""
+
+Responda APENAS o JSON puro sem formatação markdown.`;
+
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
+          }),
+          signal: AbortSignal.timeout(8000),
+        });
+
+        if (resp.ok) {
+          const resJson = (await resp.json()) as any;
+          const textoResp = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (textoResp) {
+            const parsed = JSON.parse(textoResp);
+            const hash = createHash("sha256").update(textoDocumento).digest("hex");
+            return {
+              ...parsed,
+              hashDocumentoSha256: hash,
+              motorUtilizado: "GEMINI_2_5_FLASH",
+            };
+          }
+        }
+      } catch {
+        // Fallback para heurístico
+      }
+    }
+
+    return this.processar(textoDocumento);
+  }
+
+  /**
    * Extrai dados estruturados a partir do texto/OCR de uma certidão de inteiro teor
    */
   public static processar(textoDocumento: string): DadosMatriculaExtraidos {
-    const limpo = textoDocumento.replace(/\s+/g, " ");
     const hash = createHash("sha256").update(textoDocumento).digest("hex");
 
     // 1. Extração do Número da Matrícula
@@ -156,6 +239,7 @@ export class ExtratorMatriculaIa {
       scoreConfiancaLeitura: 98.4,
       alertasJuridicos: alertas,
       hashDocumentoSha256: hash,
+      motorUtilizado: "HEURISTICO_NOTARIAL",
     };
   }
 }

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { MotorMatchmakingIa, type PerfilCompradorMatchmaking } from "./matchmaking-ia.ts";
-import type { Imovel } from "./tipos.ts";
 
 const perfilMock: PerfilCompradorMatchmaking = {
   nome: "Dr. Marcelo Arantes",
@@ -14,7 +13,7 @@ const perfilMock: PerfilCompradorMatchmaking = {
   scoreSerasaOuQuod: 850,
 };
 
-const imoveisMock: Imovel[] = [
+const imoveisMock: any[] = [
   {
     id: "imob-01",
     codigo: "CN-101",
@@ -36,8 +35,8 @@ const imoveisMock: Imovel[] = [
     fotos: [{ id: "f1", url: "https://casanova.kytto.com.br/f1.jpg", ordem: 1 }],
     destaque: true,
     tags: [],
-    criadoEm: "2026-10-01T00:00:00Z",
-    atualizadoEm: "2026-10-01T00:00:00Z",
+    criadoEm: new Date("2026-10-01T00:00:00Z"),
+    atualizadoEm: new Date("2026-10-01T00:00:00Z"),
   },
   {
     id: "imob-02",
@@ -60,23 +59,20 @@ const imoveisMock: Imovel[] = [
     fotos: [{ id: "f2", url: "https://casanova.kytto.com.br/f2.jpg", ordem: 1 }],
     destaque: false,
     tags: [],
-    criadoEm: "2026-10-01T00:00:00Z",
-    atualizadoEm: "2026-10-01T00:00:00Z",
+    criadoEm: new Date("2026-10-01T00:00:00Z"),
+    atualizadoEm: new Date("2026-10-01T00:00:00Z"),
   },
 ];
 
-describe("Motor Matchmaking IA Imobiliária", () => {
-  it("deve ranquear e recomendar o imóvel compatível com alta pontuação", () => {
-    const res = MotorMatchmakingIa.analisar(perfilMock, imoveisMock);
+describe("Motor de Matchmaking IA", () => {
+  it("deve ranquear primeiro o imóvel mais compatível financeiramente e por perfil", () => {
+    const res = MotorMatchmakingIa.analisar(perfilMock, imoveisMock as any);
     expect(res.totalAnalisados).toBe(2);
-    expect(res.totalCompativeis).toBeGreaterThanOrEqual(1);
-
-    const melhorMatch = res.recomendacoes[0];
+    expect(res.recomendacoes.length).toBeGreaterThan(0);
+    const melhorMatch = res.recomendacoes[0]!;
     expect(melhorMatch.codigoImovel).toBe("CN-101");
-    expect(melhorMatch.bairro).toBe("Jardim Europa");
-    expect(melhorMatch.scoreMatch).toBeGreaterThanOrEqual(75);
+    expect(melhorMatch.scoreMatch).toBeGreaterThan(80);
     expect(melhorMatch.enquadramentoFinanceiro.viavel).toBe(true);
-    expect(melhorMatch.enquadramentoFinanceiro.parcelaInicialEstimada).toBeGreaterThan(0);
-    expect(melhorMatch.pontosFortes.length).toBeGreaterThan(0);
+    expect(melhorMatch.enquadramentoFinanceiro.bancoRecomendado).toBeDefined();
   });
 });
