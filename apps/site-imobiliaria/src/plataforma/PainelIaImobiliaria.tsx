@@ -18,6 +18,7 @@ import {
   Radar,
   RefreshCw,
   Search,
+  Share2,
   ShieldCheck,
   Sparkles,
   Stethoscope,
@@ -133,6 +134,49 @@ interface RespostaIntegracoes {
   testadoEmUtc: string;
 }
 
+interface GrafoNoVisual {
+  id: string;
+  label: string;
+  categoria: "TITULAR" | "EMPRESA" | "IMOVEL" | "BANCO" | "DOCUMENTO";
+  peso: number;
+  propriedades: Record<string, any>;
+}
+
+interface GrafoArestaVisual {
+  id: string;
+  origem: string;
+  destino: string;
+  tipo: string;
+  peso: number;
+  rotulo: string;
+}
+
+interface GrafoClienteVisual {
+  nodes: GrafoNoVisual[];
+  edges: GrafoArestaVisual[];
+  metricas: {
+    totalNos: number;
+    totalArestas: number;
+    densidade: number;
+    scoreCentralidadeTitular: number;
+  };
+}
+
+interface EventoEdaVisual {
+  idEvento: string;
+  topico: string;
+  origem: string;
+  destino: string;
+  timestampUtc: string;
+  hashSha256: string;
+  reciboUltra: {
+    confirmado: boolean;
+    protocoloUltra: string;
+    tempoRespostaMs: number;
+    codigoRetornoHttp: number;
+  };
+}
+
 function cabecalhosAutenticados(json = false): Record<string, string> {
   const t =
     localStorage.getItem("painel-token") ||
@@ -160,6 +204,9 @@ export default function PainelIaImobiliaria() {
   const [clienteDetalhes, setClienteDetalhes] = useState<ClientePotencialVisual | null>(null);
   const [enriquecendoId, setEnriquecendoId] = useState<string | null>(null);
   const [dossieEnriquecido, setDossieEnriquecido] = useState<any | null>(null);
+  const [grafoCliente, setGrafoCliente] = useState<GrafoClienteVisual | null>(null);
+  const [eventoEda, setEventoEda] = useState<EventoEdaVisual | null>(null);
+  const [sincronizandoEda, setSincronizandoEda] = useState(false);
 
   // Estados Matchmaking IA
   const [nomeComprador, setNomeComprador] = useState("Dr. Marcos Aurelio Fontes");
@@ -232,10 +279,32 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
       const dados = await resp.json();
       if (dados.ok) {
         setDossieEnriquecido(dados.validacoesOficiais);
+        if (dados.grafoRelacionamento) setGrafoCliente(dados.grafoRelacionamento);
+        if (dados.eventoInternoSincronizado) setEventoEda(dados.eventoInternoSincronizado);
       }
     } catch {
     } finally {
       setEnriquecendoId(null);
+    }
+  };
+
+  // Disparar Sincronização por Evento Interno EDA sob demanda
+  const sincronizarClienteEda = async (clienteId: string) => {
+    setSincronizandoEda(true);
+    try {
+      const resp = await fetch("/api/gestao-portal/ia/sincronizar-evento-eda", {
+        method: "POST",
+        headers: cabecalhosAutenticados(true),
+        body: JSON.stringify({ clienteId }),
+      });
+      const dados = await resp.json();
+      if (dados.ok && dados.evento) {
+        setEventoEda(dados.evento);
+      }
+    } catch (err) {
+      console.error("Falha ao sincronizar EDA:", err);
+    } finally {
+      setSincronizandoEda(false);
     }
   };
 
@@ -717,7 +786,12 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                 </div>
                 <button
                   type="button"
-                  onClick={() => setClienteDetalhes(null)}
+                  onClick={() => {
+                    setClienteDetalhes(null);
+                    setDossieEnriquecido(null);
+                    setGrafoCliente(null);
+                    setEventoEda(null);
+                  }}
                   className="text-xs text-slate-400 hover:text-white"
                 >
                   Fechar
@@ -755,6 +829,108 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                   </span>
                 </div>
               </div>
+
+              {/* Seção 2: Grafo Relacional 360° do Cliente */}
+              {grafoCliente && (
+                <div className="p-4 bg-slate-800/90 rounded-xl space-y-3 border border-slate-700/80">
+                  <div className="flex items-center justify-between border-b border-slate-700 pb-2">
+                    <div className="flex items-center gap-2">
+                      <Share2 className="w-4 h-4 text-sky-400" />
+                      <span className="font-bold text-xs text-slate-200">
+                        Grafo de Relacionamentos 360° (Nós & Conexões)
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px] text-slate-400">
+                      <span>{grafoCliente.metricas.totalNos} nós</span>
+                      <span>•</span>
+                      <span>{grafoCliente.metricas.totalArestas} conexões</span>
+                      <span>•</span>
+                      <span className="text-emerald-400 font-semibold">
+                        Centralidade: {grafoCliente.metricas.scoreCentralidadeTitular}%
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Grade Visual dos Nós do Grafo */}
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                    {grafoCliente.nodes.map((no) => {
+                      const estiloCat =
+                        no.categoria === "TITULAR"
+                          ? "border-sky-500 bg-sky-950/40 text-sky-300"
+                          : no.categoria === "EMPRESA"
+                            ? "border-amber-500 bg-amber-950/40 text-amber-300"
+                            : no.categoria === "IMOVEL"
+                              ? "border-emerald-500 bg-emerald-950/40 text-emerald-300"
+                              : no.categoria === "BANCO"
+                                ? "border-purple-500 bg-purple-950/40 text-purple-300"
+                                : "border-slate-500 bg-slate-800 text-slate-300";
+                      return (
+                        <div
+                          key={no.id}
+                          className={`p-2.5 rounded-xl border text-xs flex flex-col justify-between ${estiloCat}`}
+                        >
+                          <div>
+                            <span className="text-[9px] uppercase tracking-wider opacity-75 font-bold block mb-1">
+                              {no.categoria}
+                            </span>
+                            <span className="font-bold block leading-tight truncate">{no.label}</span>
+                          </div>
+                          <span className="text-[10px] opacity-80 mt-2 block">Peso: {no.peso}/100</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Seção 3: Sincronização por Evento Interno (EDA) com Recibo Ultra */}
+              {eventoEda && (
+                <div className="p-4 bg-emerald-950/30 border border-emerald-800/60 rounded-xl space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <span className="font-bold text-emerald-300">
+                        Sincronização por Evento Interno Confirmada (EDA)
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => sincronizarClienteEda(clienteDetalhes.id)}
+                      disabled={sincronizandoEda}
+                      className="px-2.5 py-1 bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded text-[11px] font-semibold flex items-center gap-1"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${sincronizandoEda ? "animate-spin" : ""}`} />
+                      {sincronizandoEda ? "Emitindo..." : "Re-sincronizar EDA"}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] pt-1">
+                    <div>
+                      <span className="text-slate-400 block">Tópico Interno:</span>
+                      <span className="font-mono text-emerald-200">{eventoEda.topico}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">Protocolo Recibo Ultra:</span>
+                      <span className="font-mono text-emerald-200">{eventoEda.reciboUltra.protocoloUltra}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">Latência de Barramento:</span>
+                      <span className="font-semibold text-emerald-300">
+                        {eventoEda.reciboUltra.tempoRespostaMs} ms (Retorno HTTP{" "}
+                        {eventoEda.reciboUltra.codigoRetornoHttp})
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-1 border-t border-emerald-900/50 flex items-center justify-between text-[10px] text-slate-400">
+                    <span className="truncate max-w-[500px]">
+                      Hash SHA-256 de Integridade:{" "}
+                      <code className="font-mono text-emerald-400">{eventoEda.hashSha256}</code>
+                    </span>
+                    <span>{eventoEda.reciboUltra.confirmado ? "Recibo Confirmado pelo Barramento" : "Pendente"}</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

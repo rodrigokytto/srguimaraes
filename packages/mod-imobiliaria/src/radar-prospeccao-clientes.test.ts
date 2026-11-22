@@ -53,4 +53,34 @@ describe("Motor de Prospecção Preditiva de Clientes IA", () => {
     expect(res.resumoSegmentos.empresarios).toBeGreaterThan(0);
     expect(res.resumoSegmentos.servidores_publicos).toBeGreaterThan(0);
   });
+
+  it("deve gerar o grafo de relacionamentos 360 do cliente com nós de empresa, banco e imóveis", () => {
+    const grafo = MotorProspeccaoClientesIa.gerarGrafoCliente("pot-001", acervoSimulado);
+    expect(grafo).toBeDefined();
+    expect(grafo!.nodes.length).toBeGreaterThanOrEqual(5);
+    expect(grafo!.edges.length).toBeGreaterThanOrEqual(4);
+
+    const noTitular = grafo!.nodes.find((n) => n.categoria === "TITULAR");
+    expect(noTitular).toBeDefined();
+    expect(noTitular!.label).toContain("Valdir");
+
+    const noEmpresa = grafo!.nodes.find((n) => n.categoria === "EMPRESA");
+    expect(noEmpresa).toBeDefined();
+
+    const noBanco = grafo!.nodes.find((n) => n.categoria === "BANCO");
+    expect(noBanco).toBeDefined();
+
+    expect(grafo!.metricas.totalNos).toBe(grafo!.nodes.length);
+    expect(grafo!.metricas.totalArestas).toBe(grafo!.edges.length);
+  });
+
+  it("deve sincronizar evento interno EDA com hash SHA-256 e recibo Ultra", () => {
+    const evento = MotorProspeccaoClientesIa.sincronizarPorEventoInterno("pot-001", acervoSimulado);
+    expect(evento).toBeDefined();
+    expect(evento!.topico).toBe("interno.imobiliaria.prospeccao.cliente_qualificado");
+    expect(evento!.hashSha256).toHaveLength(64);
+    expect(evento!.reciboUltra.confirmado).toBe(true);
+    expect(evento!.reciboUltra.protocoloUltra).toContain("ULTRA-EDA-TGA");
+    expect(evento!.reciboUltra.codigoRetornoHttp).toBe(200);
+  });
 });

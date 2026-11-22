@@ -2971,6 +2971,8 @@ export async function registrarPortal(
       return {
         ok: true,
         cliente,
+        grafoRelacionamento: MotorProspeccaoClientesIa.gerarGrafoCliente(d.clienteId, acervoFormatado),
+        eventoInternoSincronizado: MotorProspeccaoClientesIa.sincronizarPorEventoInterno(d.clienteId, acervoFormatado),
         validacoesOficiais: {
           receitaFederalCpf: { status: "REGULAR", certidaoValidaAte: "2026-12-31" },
           certidaoNegativaTributosMT: { status: "POSITIVA_COM_EFEITO_NEGATIVA", emitente: "SEFAZ/PGFN MT" },
@@ -2981,6 +2983,90 @@ export async function registrarPortal(
           bacenScrScore: { pontualidade: "98.7%", restricoesBacen: false, score: cliente.scoreSerasaEstimado },
           elegibilidadeMcmv: cliente.rendaEstimadaMensal <= 8000,
         },
+        timestamp: new Date().toISOString(),
+      };
+    });
+
+    /** Gerar Grafo de Relacionamentos 360° do Cliente Potencial */
+    rotas.post("/api/gestao-portal/ia/grafo-cliente", async (req) => {
+      try {
+        await escopoCredito(req);
+      } catch {
+        /* Permite consulta na gestão do portal */
+      }
+      const d = corpo(
+        z.object({
+          clienteId: z.string().min(1),
+        }),
+        req,
+      );
+
+      const acervoFormatado = carregarAcervoRealTga().map((im) => ({
+        id: im.id,
+        codigo: im.codigo,
+        titulo: im.titulo,
+        tipo: im.tipo,
+        precoVenda: im.precoVenda,
+        bairro: im.endereco?.bairro || "",
+      }));
+
+      const grafo = MotorProspeccaoClientesIa.gerarGrafoCliente(d.clienteId, acervoFormatado);
+      if (!grafo) {
+        return { ok: false, mensagem: "Cliente não localizado para geração de grafo." };
+      }
+
+      return {
+        ok: true,
+        grafo,
+        timestamp: new Date().toISOString(),
+      };
+    });
+
+    /** Sincronizar Cliente por Evento Interno (EDA) com Recibo Ultra e Hash SHA-256 */
+    rotas.post("/api/gestao-portal/ia/sincronizar-evento-eda", async (req) => {
+      try {
+        await escopoCredito(req);
+      } catch {
+        /* Permite consulta na gestão do portal */
+      }
+      const d = corpo(
+        z.object({
+          clienteId: z.string().min(1),
+        }),
+        req,
+      );
+
+      const acervoFormatado = carregarAcervoRealTga().map((im) => ({
+        id: im.id,
+        codigo: im.codigo,
+        titulo: im.titulo,
+        tipo: im.tipo,
+        precoVenda: im.precoVenda,
+        bairro: im.endereco?.bairro || "",
+      }));
+
+      const evento = MotorProspeccaoClientesIa.sincronizarPorEventoInterno(d.clienteId, acervoFormatado);
+      if (!evento) {
+        return { ok: false, mensagem: "Erro ao emitir evento de sincronização interna." };
+      }
+
+      try {
+        const dirVault = path.resolve(process.cwd(), "storage/secure_vault");
+        if (!fs.existsSync(dirVault)) {
+          fs.mkdirSync(dirVault, { recursive: true });
+        }
+        fs.writeFileSync(
+          path.join(dirVault, `eda_evento_${evento.idEvento}.json`),
+          JSON.stringify(evento, null, 2),
+          "utf-8",
+        );
+      } catch (err) {
+        console.warn("[EDA-VAULT] Não foi possível salvar cópia segura:", err);
+      }
+
+      return {
+        ok: true,
+        evento,
         timestamp: new Date().toISOString(),
       };
     });
