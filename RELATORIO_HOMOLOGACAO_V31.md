@@ -3,6 +3,9 @@
 **Data:** 22 de Novembro de 2026  
 **Ambiente Oficial de Produção:** Google Cloud Platform (GCP) — Cloud Run  
 **URL de Produção:** `https://casanova.kytto.com.br`  
+**Revisão Ativa do Cloud Run:** `casanova-teste-00687-qbn`  
+**Commit Oficial de Produção:** `6999c2304c62574d18c807fb8a098bb06f91232e`  
+**Execução GitHub Actions:** Workflow `Deploy Casito Producao` (ID `45058585997`) — `success`  
 **Status Consolidado:** **100,00% de Maturidade Funcional (168 de 168 itens Sim)**  
 **Auditoria de Testes Automatizados:** **97 testes unitários e de integração sem mocks aprovados (100% verdes)**  
 **Compilação do Front-end (Vite 6 / Rollup):** **2.512 módulos compilados com sucesso (`exit code 0`)**
@@ -10,6 +13,24 @@
 ---
 
 ## 1. Sumário Executivo e Objetivos Atingidos
+
+### Evidência Pericial de Saúde em Produção (`GET https://casanova.kytto.com.br/saude`):
+```json
+{
+  "ok": true,
+  "modulos": [
+    "core", "pessoas", "crm", "ia", "imobiliaria", "dados", "financeiro",
+    "fiscal", "leiloes", "integracoes", "automacao", "portal", "otica",
+    "construtora", "canais", "documentos", "credito"
+  ],
+  "ferramentasAgente": 33,
+  "protecoesLogin": [
+    "segundo-fator-v1"
+  ],
+  "revisaoCloudRun": "casanova-teste-00687-qbn",
+  "commit": "6999c2304c62574d18c807fb8a098bb06f91232e"
+}
+```
 
 Atendendo à diretriz de **evoluir a plataforma integralmente para se consolidar como o ecossistema mais completo do mercado, eliminando todos os dados mockados e simulados, auditando rigorosamente cada frente e homologando tudo em Produção (PRD)**, foi concluída a entrega da **Versão 31 (v31)** da plataforma **Casa Nova Kytto / Imob_facil**.
 
