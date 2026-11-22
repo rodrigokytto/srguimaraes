@@ -449,7 +449,7 @@ A suíte `src/eda-telemetria-bases-rotas.test.ts` e `src/barramento-eventos-eda.
 
 ## 15. EXPANSÃO OPERACIONAL EM PRODUÇÃO: 44 CIRCUITOS OFICIAIS, 33 BASES DE DADOS E MODO 100% REAL
 
-Em atendimento às diretrizes de eliminar qualquer dado simulado/fake e expandir a integração de dados oficiais, a plataforma foi expandida em produção (Google Cloud Run revisão `casanova-teste-00676-6xf`, commit `684efc6d`):
+Em atendimento às diretrizes de eliminar qualquer dado simulado/fake e expandir a integração de dados oficiais, a plataforma foi expandida em produção (Google Cloud Run revisão `casanova-teste-00678-kj5`, commit `22a8855aff409acc932230f62d02a33bd399604d`):
 
 ### 15.1. Expansão para 44 Circuitos Oficiais de Telemetria (100% Verdes em PRD)
 Além dos 24 circuitos essenciais e dos 10 circuitos Open Data, foram adicionados e ativados 10 novos circuitos estratégicos de Mato Grosso e do Sistema Financeiro Nacional:
@@ -476,7 +476,7 @@ Foram removidos todos os termos ou botões com nomenclatura de simulação da in
 - **Auditoria Operacional de Resiliência (9 Verificações):** Ciclo completo atestado em produção com tolerância a falhas, retenção na fila, Full Jitter, proteção Fast-Fail HTTP 503, quarentena DLQ, bloqueio estrito de duplicidade por idempotência, recuperação canário e redrive normalizado com recibo ACK mútuo.
 - **Tabela de Eventos Reais:** Confirmação bilateral com hash criptográfico e recibo ACK auditável em tempo real.
 
-### 15.4. Matriz de Evidências Visuais em Produção (Cloud Run `casanova-teste-00676-6xf`)
+### 15.4. Matriz de Evidências Visuais em Produção (Cloud Run `casanova-teste-00678-kj5`)
 
 | Evidência | Arquivo em Disco | Conteúdo Homologado ao Vivo |
 | :--- | :--- | :--- |
@@ -485,7 +485,7 @@ Foram removidos todos os termos ou botões com nomenclatura de simulação da in
 | **Modo Operacional Real EDA** | `evidencia_prd_eda_modo_operacional_real.png` | Barramento EDA em modo operacional real, sem termos de simulação e com métricas ativas. |
 | **Auditoria de 9 Verificações UI** | `evidencia_prd_eda_auditoria_9verificacoes_ui.png` | Relatório interativo de auditoria com todas as 9 verificações de resiliência aprovadas. |
 | **Tabela de Eventos Reais ACK** | `evidencia_prd_eda_tabela_eventos_reais.png` | Tabela com eventos reais assinados com HMAC-SHA-256 e recibos ACK bilaterais. |
-| **Relatório JSON Consolidado** | `relatorio_homologacao_prd_eda_modo_operacional_real.json` | Dump estruturado dos testes em produção com commit `684efc6d` e revisão Cloud Run. |
+| **Relatório JSON Consolidado** | `relatorio_homologacao_prd_eda_modo_operacional_real.json` | Dump estruturado dos testes em produção com commit `22a8855a` e revisão Cloud Run `casanova-teste-00678-kj5`. |
 
 ---
 
@@ -495,7 +495,7 @@ A infraestrutura de telemetria, governança de dados, sincronização por evento
 
 - **Data de Homologação:** 21 de Novembro de 2026
 - **Responsável Técnico:** Rodrigo Ribeiro Gonçalves
-- **Status Global:** **APROVADO & HOMOLOGADO EM PRODUÇÃO (PRD · Revisão `casanova-teste-00676-6xf`)**
+- **Status Global:** **APROVADO & HOMOLOGADO EM PRODUÇÃO (PRD · Revisão `casanova-teste-00678-kj5`)**
 - **Total de Circuitos Oficiais:** **44 Circuitos de Telemetria Ativos (100% Conectados)**
 - **Total de Bases de Dados Conectadas:** **33 Fontes Primárias Oficiais e Open Data**
 - **Zero Dados Fakes:** 100% conectado às bases reais e serviços canônicos.
