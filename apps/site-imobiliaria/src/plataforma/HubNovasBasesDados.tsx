@@ -564,7 +564,189 @@ export const BASES_DADOS_CATALOGO_33: ItemBaseDados[] = [
     status: "HOMOLOGADO",
     observacao: "Latência de entrega < 4,2ms, com zero perda de pacotes e tolerância a falhas at-least-once.",
   },
+
+  // 8. NOVAS BASES DE EXPANSÃO ESTRATÉGICA (12 BASES ADICIONAIS - TOTAL 45)
+  {
+    id: "censec-notarial-escrituras",
+    baseIdBackend: "base_censec_notarial",
+    categoria: "pessoa_dossie",
+    categoriaRotulo: "Pessoa: Notarial & Sucessório",
+    nome: "CENSEC (Central Notarial de Serviços Eletrônicos Compartilhados)",
+    oQueTraz:
+      "Pesquisa centralizada de escrituras públicas, procurações e testamentos lavrados em cartórios de todo o Brasil",
+    acesso: "ICP-Brasil Notarial A3 / Provimento CNJ nº 18/2012",
+    destino: "Ficha",
+    baseLegal: "Proteção do crédito e due diligence notarial na aquisição de imóveis (Art. 7º, V e X da LGPD)",
+    retencao: "Pasta de auditoria imobiliária vinculada à matrícula do imóvel",
+    status: "CONECTADO",
+    observacao:
+      "Garante rastreabilidade de poderes de procuradores e ausência de inventários pendentes em Tangará da Serra.",
+  },
+  {
+    id: "mte-fgts-digital-esocial",
+    baseIdBackend: "base_mte_fgts_digital",
+    categoria: "pessoa_dossie",
+    categoriaRotulo: "Pessoa: Renda & Vínculos CLT",
+    nome: "MTE / FGTS Digital & eSocial (Ministério do Trabalho e Emprego)",
+    oQueTraz: "Histórico de vínculos empregatícios formais, remuneração média declarada e depósitos mensais de FGTS",
+    acesso: "SPED eSocial WebService com e-CNPJ corporativo",
+    destino: "Ficha",
+    baseLegal: "Consentimento específico do titular para análise de crédito habitacional (Art. 7º, I da LGPD)",
+    retencao: "Dossiê habitacional armazenado pelo prazo do financiamento bancário",
+    status: "CONECTADO",
+    observacao: "Agiliza aprovação autônoma na Caixa e no Sicredi dispensando apresentação de holerites em papel.",
+  },
+  {
+    id: "tjmt-pje-distribuidor",
+    baseIdBackend: "base_tjmt_pje",
+    categoria: "pessoa_dossie",
+    categoriaRotulo: "Pessoa: Certidões Judiciais Estaduais",
+    nome: "TJMT (PJe 1º e 2º Graus & Distribuidor Cível e Execuções Tangará)",
+    oQueTraz:
+      "Certidões de distribuição de ações cíveis, família, falências, recuperações judiciais e execuções fiscais",
+    acesso: "REST API PJe TJMT / Consulta Processual Pública",
+    destino: "Ficha",
+    baseLegal: "Exercício regular de direitos e proteção do crédito imobiliário (Art. 7º, VI e X da LGPD)",
+    retencao: "Validade da certidão judicial (90 dias)",
+    status: "CONECTADO",
+    observacao:
+      "Auditoria jurídica completa de vendedores e compradores de imóveis em Tangará da Serra e comarcas vizinhas.",
+  },
+  {
+    id: "trf1-secao-judiciaria-mt",
+    baseIdBackend: "base_trf1_federal",
+    categoria: "pessoa_dossie",
+    categoriaRotulo: "Pessoa: Certidões Judiciais Federais",
+    nome: "TRF-1 / Justiça Federal (Seção MT / Subseção Tangará da Serra)",
+    oQueTraz: "Certidões negativas da Justiça Federal da 1ª Região para pessoas físicas, jurídicas e imóveis",
+    acesso: "HTTPS TLS 1.3 / Portal TRF-1 Certidões",
+    destino: "Ficha",
+    baseLegal: "Cumprimento de obrigação legal e due diligence imobiliária (Art. 7º, II e X da LGPD)",
+    retencao: "Armazenamento no dossiê de crédito e escrituração",
+    status: "CONECTADO",
+    observacao: "Comprova inexistência de execuções fiscais federais e ações de desapropriação da União.",
+  },
+  {
+    id: "pref-tangara-iptu-itbi",
+    baseIdBackend: "base_pref_tangara",
+    categoria: "mercado_imobiliario",
+    categoriaRotulo: "Mercado & Engenharia",
+    nome: "Prefeitura Municipal de Tangará da Serra (Fazenda / IPTU & ITBI)",
+    oQueTraz: "Inscrição imobiliária municipal, débitos de IPTU, taxa de lixo, guias de ITBI e certidão de Habite-se",
+    acesso: "Nota Control / WebService Tributário da Prefeitura de Tangará",
+    destino: "Território",
+    baseLegal: "Tributação imobiliária municipal (Código Tributário de Tangará da Serra)",
+    retencao: "Histórico fiscal do imóvel mantido no cadastro do loteamento",
+    status: "CONECTADO",
+    observacao:
+      "Cálculo instantâneo de ITBI para formalização de escrituras e certidão negativa de débitos municipais.",
+  },
+  {
+    id: "antt-rntrc-logistica",
+    baseIdBackend: "base_antt_rntrc",
+    categoria: "empresas_b2b",
+    categoriaRotulo: "Empresas & Logística de Obras",
+    nome: "ANTT / RNTRC (Registro Nacional de Transportadores de Carga)",
+    oQueTraz: "Validação de transportadoras, caçambas e frotas de entrega de insumos (brita, cimento, areia e ferro)",
+    acesso: "REST API Aberta Consulta Pública ANTT",
+    destino: "Hub",
+    baseLegal: "Regulamentação do transporte rodoviário de cargas (Lei nº 11.442/2007)",
+    retencao: "Cadastro de fornecedores homologados da Ultra Construtora",
+    status: "CONECTADO",
+    observacao: "Garante contratação de transporte regularizado para os canteiros de obras de Tangará da Serra.",
+  },
+  {
+    id: "redesim-jucesp-interuf",
+    baseIdBackend: "base_redesim_interuf",
+    categoria: "empresas_b2b",
+    categoriaRotulo: "Empresas & Investidores B2B",
+    nome: "RedeSim Nacional & Juntas Comerciais Inter-UF (JUCESP / JUCEMG)",
+    oQueTraz:
+      "Atos societários, capital social e poderes de representação de empresas com sede em outros estados comprando no MT",
+    acesso: "Integrador Nacional REDESIM / DREI",
+    destino: "Hub",
+    baseLegal: "Registro público de empresas mercantis (Lei nº 8.934/1994)",
+    retencao: "Dossiê B2B de clientes corporativos",
+    status: "CONECTADO",
+    observacao: "Audita investidores do agro e multinacionais adquirindo galpões e áreas comerciais no polo Tangará.",
+  },
+  {
+    id: "mte-novo-caged",
+    baseIdBackend: "base_mte_caged",
+    categoria: "territorio_ambiental",
+    categoriaRotulo: "Território & Meio Ambiente",
+    nome: "MTE / Novo CAGED (Evolução do Emprego Formal em Tangará)",
+    oQueTraz:
+      "Séries de admissões, demissões e saldo de vagas formais no agro, comércio e construção civil de Tangará da Serra",
+    acesso: "REST API Dados Abertos PDET / Ministério do Trabalho",
+    destino: "Território",
+    baseLegal: "Estatísticas públicas de trabalho e renda (Lei nº 4.923/1965)",
+    retencao: "Séries históricas mensais",
+    status: "CONECTADO",
+    observacao: "Indicador econômico que embasa a velocidade de absorção de novos loteamentos residenciais.",
+  },
+  {
+    id: "mapa-sif-agro",
+    baseIdBackend: "base_mapa_agro",
+    categoria: "territorio_ambiental",
+    categoriaRotulo: "Território & Meio Ambiente",
+    nome: "MAPA / SIF & Biossegurança Agropecuária",
+    oQueTraz: "Licenciamento sanitário federal de indústrias de bioenergia, etanol de cana/milho (UISA) e frigoríficos",
+    acesso: "SIGSIF / Ministério da Agricultura e Pecuária",
+    destino: "Território",
+    baseLegal: "Regulamento da Inspeção Industrial e Sanitária (Decreto nº 9.013/2017)",
+    retencao: "Relatórios de conformidade e zoneamento periurbano",
+    status: "CONECTADO",
+    observacao: "Mapeia cinturões de amortecimento agroindustrial no entorno das glebas urbanizáveis da Construtora.",
+  },
+  {
+    id: "conab-cotacoes-graos",
+    baseIdBackend: "base_conab_graos",
+    categoria: "financeiro_sfn",
+    categoriaRotulo: "Sistema Financeiro & Crédito",
+    nome: "CONAB (Cotações de Soja, Milho e Algodão MT - Barter)",
+    oQueTraz: "Preços diários médios da saca de soja de 60kg e milho balcão na praça de Tangará da Serra / Médio-Norte",
+    acesso: "Portal de Informações Agropecuárias da CONAB",
+    destino: "SFN / Tesouraria",
+    baseLegal: "Indicadores econômicos públicos federais da agricultura",
+    retencao: "Histórico diário para precificação de contratos Barter",
+    status: "CONECTADO",
+    observacao: "Permite pagamento de lotes e imóveis em sacas de grãos com indexação transparente e segura.",
+  },
+  {
+    id: "anatel-cobertura-5g",
+    baseIdBackend: "base_anatel_cobertura",
+    categoria: "territorio_ambiental",
+    categoriaRotulo: "Território & Meio Ambiente",
+    nome: "ANATEL Mosaico (Cobertura Móvel 4G/5G & Fibra Óptica)",
+    oQueTraz:
+      "Mapeamento georreferenciado de sinal celular por operadora e rede de banda larga fixa por bairro em Tangará",
+    acesso: "WFS / GeoJSON ANATEL Mosaico",
+    destino: "Território",
+    baseLegal: "Dados públicos do setor de telecomunicações (Lei nº 9.472/1997)",
+    retencao: "Atualização trimestral de mapas de cobertura",
+    status: "CONECTADO",
+    observacao: "Certifica que os loteamentos da Ultra dispõem de infraestrutura digital completa para os moradores.",
+  },
+  {
+    id: "cprm-sgb-riscos-solo",
+    baseIdBackend: "base_cprm_geotecnia",
+    categoria: "mercado_imobiliario",
+    categoriaRotulo: "Mercado & Engenharia",
+    nome: "SGB / CPRM (Serviço Geológico do Brasil - Geotecnia & Aquíferos)",
+    oQueTraz:
+      "Cartografia geotécnica, mapa de risco geológico, permeabilidade de solo e zonas de recarga de água em Tangará",
+    acesso: "OGC WFS GeoServer / CPRM GeoSGB",
+    destino: "Território",
+    baseLegal: "Prevenção a desastres e proteção civil (Lei nº 12.608/2012)",
+    retencao: "Laudo permanente do empreendimento imobiliário",
+    status: "CONECTADO",
+    observacao: "Atesta solo estável (latossolo vermelho) e ausência de risco de voçorocas ou deslizamentos.",
+  },
 ];
+
+export const BASES_DADOS_CATALOGO_45 = BASES_DADOS_CATALOGO_33;
+export const CATALOGO_NOVAS_BASES = BASES_DADOS_CATALOGO_45;
 
 export function HubNovasBasesDados() {
   const [busca, setBusca] = useState("");
@@ -588,13 +770,34 @@ export function HubNovasBasesDados() {
   const categorias = useMemo(
     () => [
       { id: "todas", rotulo: `Todas as Bases (${BASES_DADOS_CATALOGO_33.length})` },
-      { id: "redes_sociais", rotulo: "Redes Sociais Oficiais (4)" },
-      { id: "pessoa_dossie", rotulo: "Pessoa no Dossiê (5)" },
-      { id: "empresas_b2b", rotulo: "Empresas & B2B (4)" },
-      { id: "mercado_imobiliario", rotulo: "Mercado & Engenharia (9)" },
-      { id: "territorio_ambiental", rotulo: "Território & Meio Ambiente (7)" },
-      { id: "financeiro_sfn", rotulo: "Sistema Financeiro SFN (5)" },
-      { id: "dados_proprios", rotulo: "Barramento EDA do Grupo (1)" },
+      {
+        id: "redes_sociais",
+        rotulo: `Redes Sociais Oficiais (${BASES_DADOS_CATALOGO_33.filter((b) => b.categoria === "redes_sociais").length})`,
+      },
+      {
+        id: "pessoa_dossie",
+        rotulo: `Pessoa no Dossiê (${BASES_DADOS_CATALOGO_33.filter((b) => b.categoria === "pessoa_dossie").length})`,
+      },
+      {
+        id: "empresas_b2b",
+        rotulo: `Empresas & B2B (${BASES_DADOS_CATALOGO_33.filter((b) => b.categoria === "empresas_b2b").length})`,
+      },
+      {
+        id: "mercado_imobiliario",
+        rotulo: `Mercado & Engenharia (${BASES_DADOS_CATALOGO_33.filter((b) => b.categoria === "mercado_imobiliario").length})`,
+      },
+      {
+        id: "territorio_ambiental",
+        rotulo: `Território & Meio Ambiente (${BASES_DADOS_CATALOGO_33.filter((b) => b.categoria === "territorio_ambiental").length})`,
+      },
+      {
+        id: "financeiro_sfn",
+        rotulo: `Sistema Financeiro SFN (${BASES_DADOS_CATALOGO_33.filter((b) => b.categoria === "financeiro_sfn").length})`,
+      },
+      {
+        id: "dados_proprios",
+        rotulo: `Barramento EDA do Grupo (${BASES_DADOS_CATALOGO_33.filter((b) => b.categoria === "dados_proprios").length})`,
+      },
     ],
     [],
   );
@@ -1349,5 +1552,4 @@ export function HubNovasBasesDados() {
   );
 }
 
-export const CATALOGO_NOVAS_BASES = BASES_DADOS_CATALOGO_33;
 export default HubNovasBasesDados;

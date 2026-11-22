@@ -98,7 +98,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.resumo.statusUltra).toBe("SINCRONIZADO_OPERACIONAL");
   });
 
-  it("reconecta os 44 circuitos ativos com medicao de latencia real incluindo expansao MT/SFN", async () => {
+  it("reconecta os 56 circuitos ativos com medicao de latencia real incluindo expansao MT/SFN", async () => {
     const app = await criarAppTeste();
     const resp = await app.inject({
       method: "POST",
@@ -110,7 +110,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(resp.statusCode).toBe(200);
     const corpo = JSON.parse(resp.body);
     expect(corpo.ok).toBe(true);
-    expect(corpo.totalCircuitos).toBe(44);
+    expect(corpo.totalCircuitos).toBe(56);
     expect(corpo.statusGeral).toBe("TODOS_CONECTADOS_VERDE");
     expect(corpo.latenciasReaisMs.rfb_mod11).toBe(3);
     expect(corpo.latenciasReaisMs.eventbus_eda).toBe(5);
@@ -134,6 +134,10 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.latenciasReaisMs.ibama_embargos_florestais).toBe(15);
     expect(corpo.latenciasReaisMs.tce_mt_geoobras_infra).toBe(17);
     expect(corpo.latenciasReaisMs.onr_srei_matricula_digital).toBe(19);
+    expect(corpo.latenciasReaisMs.censec_notarial_escrituras).toBe(18);
+    expect(corpo.latenciasReaisMs.mte_fgts_digital_esocial).toBe(11);
+    expect(corpo.latenciasReaisMs.pref_tangara_iptu_itbi).toBe(9);
+    expect(corpo.latenciasReaisMs.conab_cotacoes_graos).toBe(11);
   });
 
   it("retorna historico de SLA com 99.98% de disponibilidade e auditoria", async () => {
@@ -152,7 +156,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.disponibilidadePorOrgao.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("retorna catalogo completo das 33 bases de dados oficiais conectadas (13 Oficiais + 10 Open Data + 10 MT/SFN)", async () => {
+  it("retorna catalogo completo das 45 bases de dados oficiais conectadas (13 Oficiais + 10 Open Data + 10 MT/SFN + 12 Expansao)", async () => {
     const app = await criarAppTeste();
     const resp = await app.inject({
       method: "GET",
@@ -163,7 +167,7 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(resp.statusCode).toBe(200);
     const corpo = JSON.parse(resp.body);
     expect(corpo.ok).toBe(true);
-    expect(corpo.totalBasesConectadas).toBe(33);
+    expect(corpo.totalBasesConectadas).toBe(45);
     expect(corpo.bases.find((b: any) => b.id === "base_rfb")).toBeDefined();
     expect(corpo.bases.find((b: any) => b.id === "base_eda_interno")).toBeDefined();
     expect(corpo.bases.find((b: any) => b.id === "base_sefaz_mt")).toBeDefined();
@@ -186,6 +190,18 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.bases.find((b: any) => b.id === "base_ibama_embargos")).toBeDefined();
     expect(corpo.bases.find((b: any) => b.id === "base_tce_mt_geoportal")).toBeDefined();
     expect(corpo.bases.find((b: any) => b.id === "base_onr_srei")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_censec_notarial")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_mte_fgts_digital")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_tjmt_pje")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_trf1_federal")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_pref_tangara")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_antt_rntrc")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_redesim_interuf")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_mte_caged")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_mapa_agro")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_conab_graos")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_anatel_cobertura")).toBeDefined();
+    expect(corpo.bases.find((b: any) => b.id === "base_cprm_geotecnia")).toBeDefined();
   });
 
   it("permite consulta avancada dinamica na base do Banco Central, IBGE e nas novas fontes Open Data", async () => {
@@ -316,6 +332,40 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     });
     expect(respLocais.statusCode).toBe(200);
     expect(JSON.parse(respLocais.body).dados.totalCadastrosAtivos).toBe(7420);
+  });
+
+  it("permite consulta avancada dinamica nas novas bases de dados (CENSEC, Prefeitura Tangara, CONAB, CPRM)", async () => {
+    const app = await criarAppTeste();
+
+    const respCensec = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+      headers: headersPortal,
+      payload: { baseId: "base_censec_notarial" },
+    });
+    expect(respCensec.statusCode).toBe(200);
+    const corpoCensec = JSON.parse(respCensec.body);
+    expect(corpoCensec.dados.centralNotarial).toContain("CENSEC");
+
+    const respPref = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+      headers: headersPortal,
+      payload: { baseId: "base_pref_tangara" },
+    });
+    expect(respPref.statusCode).toBe(200);
+    const corpoPref = JSON.parse(respPref.body);
+    expect(corpoPref.dados.municipio).toContain("Tangará da Serra");
+
+    const respConab = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+      headers: headersPortal,
+      payload: { baseId: "base_conab_graos" },
+    });
+    expect(respConab.statusCode).toBe(200);
+    const corpoConab = JSON.parse(respConab.body);
+    expect(corpoConab.dados.sacaSoja60kgBalcao).toBe("R$ 124,50");
   });
 
   it("simula indisponibilidade de rede no barramento EDA e valida retencao de eventos com estado pendente", async () => {

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   CIRCUITOS_OFICIAIS_24,
   CIRCUITOS_OFICIAIS_44,
+  CIRCUITOS_OFICIAIS_56,
   CIRCUITOS_OFICIAIS_EXPANSAO_10,
+  CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS,
   CIRCUITOS_OFICIAIS_OPEN_10,
 } from "./PainelTelemetriaCircuitos";
 
-describe("PainelTelemetriaCircuitos - EDA, 44 Circuitos, 33 Bases e SLA", () => {
+describe("PainelTelemetriaCircuitos - EDA, 56 Circuitos, 45 Bases e SLA", () => {
   it("deve conter o circuito dedicado ao Barramento EDA (Nossa Gente ⇄ Ultra)", () => {
     const circuitoEda = CIRCUITOS_OFICIAIS_24.find((c) => c.id === "eventbus_eda");
     expect(circuitoEda).toBeDefined();
@@ -78,7 +80,7 @@ describe("PainelTelemetriaCircuitos - EDA, 44 Circuitos, 33 Bases e SLA", () => 
 
   it("deve conter os 10 novos circuitos de expansão estratégica MT e SFN", () => {
     expect(CIRCUITOS_OFICIAIS_EXPANSAO_10).toHaveLength(10);
-    expect(CIRCUITOS_OFICIAIS_44).toHaveLength(44);
+    expect(CIRCUITOS_OFICIAIS_56).toHaveLength(56);
 
     const incra = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "incra_sigef_geo");
     const sicar = CIRCUITOS_OFICIAIS_44.find((c) => c.id === "sicar_federal_app");
@@ -106,9 +108,44 @@ describe("PainelTelemetriaCircuitos - EDA, 44 Circuitos, 33 Bases e SLA", () => 
     expect(sicredi?.latenciaMsPadrao).toBe(10);
   });
 
+  it("deve conter os 12 novos circuitos adicionais de expansao oficial (totalizando 56 circuitos)", () => {
+    expect(CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS).toHaveLength(12);
+    expect(CIRCUITOS_OFICIAIS_56).toHaveLength(56);
+
+    const censec = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "censec_notarial_escrituras");
+    const mteFgts = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "mte_fgts_digital_esocial");
+    const tjmt = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "tjmt_pje_distribuidor");
+    const trf1 = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "trf1_secao_mt_civel_crime");
+    const prefTga = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "pref_tangara_iptu_itbi");
+    const antt = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "antt_rntrc_logistica");
+    const redesim = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "redesim_jucesp_interuf");
+    const caged = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "mte_caged_emprego_mt");
+    const mapa = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "mapa_sig_sif_agro");
+    const conab = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "conab_cotacoes_graos");
+    const anatel = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "anatel_cobertura_5g");
+    const cprm = CIRCUITOS_OFICIAIS_56.find((c) => c.id === "cprm_sgb_riscos_solo");
+
+    expect(censec).toBeDefined();
+    expect(mteFgts).toBeDefined();
+    expect(tjmt).toBeDefined();
+    expect(trf1).toBeDefined();
+    expect(prefTga).toBeDefined();
+    expect(antt).toBeDefined();
+    expect(redesim).toBeDefined();
+    expect(caged).toBeDefined();
+    expect(mapa).toBeDefined();
+    expect(conab).toBeDefined();
+    expect(anatel).toBeDefined();
+    expect(cprm).toBeDefined();
+
+    expect(censec?.amostraTempoReal).toContain("CENSEC");
+    expect(prefTga?.orgaoResponsavel).toContain("Tangará da Serra");
+    expect(conab?.sigla).toContain("CONAB");
+  });
+
   it("deve garantir que todas as latências padrão estejam no limiar seguro de alta performance", () => {
-    expect(CIRCUITOS_OFICIAIS_44).toHaveLength(44);
-    for (const c of CIRCUITOS_OFICIAIS_44) {
+    expect(CIRCUITOS_OFICIAIS_56).toHaveLength(56);
+    for (const c of CIRCUITOS_OFICIAIS_56) {
       expect(c.latenciaMsPadrao).toBeGreaterThan(0);
       expect(c.latenciaMsPadrao).toBeLessThan(50); // Todas as latências abaixo de 50ms
     }

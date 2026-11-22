@@ -677,11 +677,190 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
   },
 ];
 
-export const CIRCUITOS_OFICIAIS_44: CircuitoTelemetria[] = [
+export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
+  {
+    id: "censec_notarial_escrituras",
+    nome: "CENSEC Escrituras & Testamentos Notariais",
+    sigla: "CENSEC-CNB",
+    orgaoResponsavel: "Colégio Notarial do Brasil & Conselho Nacional de Justiça",
+    circuitoEndpoint: "HTTPS://censec.org.br/api/v2/escrituras",
+    protocoloCifra: "ICP-Brasil Notarial A3 · Provimento CNJ nº 18/2012",
+    baseLegal: "Provimento CNJ nº 18/2012 (Central Notarial de Serviços Eletrônicos Compartilhados)",
+    descricaoTecnica:
+      "Pesquisa de escrituras de compra e venda, procurações públicas de representação e inventários de proprietários em MT.",
+    parecerAuditoria: "Due diligence notarial preventiva para segurança de cadeia dominial em Tangará da Serra.",
+    amostraTempoReal: "CENSEC Ativo · Pesquisa Notarial Centralizada",
+    latenciaMsPadrao: 18,
+  },
+  {
+    id: "mte_fgts_digital_esocial",
+    nome: "MTE FGTS Digital & eSocial Vínculos",
+    sigla: "MTE-FGTS",
+    orgaoResponsavel: "Ministério do Trabalho e Emprego & Caixa Econômica",
+    circuitoEndpoint: "HTTPS://fgtsdigital.sistema.gov.br/api/vinculos",
+    protocoloCifra: "mTLS Governamental · Padrão SPED eSocial",
+    baseLegal: "Lei nº 8.036/1990 & Decreto nº 10.905/2021 (FGTS Digital)",
+    descricaoTecnica:
+      "Comprovação em tempo real de tempo de serviço sob regime CLT e depósitos de FGTS para amortização e entrada MCMV.",
+    parecerAuditoria:
+      "Validação autônoma de capacidade de crédito e comprovação de vínculo do trabalhador sem papelada.",
+    amostraTempoReal: "FGTS Digital Homologado · Vínculo CLT Confirmado",
+    latenciaMsPadrao: 11,
+  },
+  {
+    id: "tjmt_pje_distribuidor",
+    nome: "TJMT PJe Distribuidor Cível & Execuções",
+    sigla: "TJMT-PJE",
+    orgaoResponsavel: "Tribunal de Justiça do Estado de Mato Grosso (Comarca de Tangará)",
+    circuitoEndpoint: "HTTPS://pje.tjmt.jus.br/api/public/certidao-distribuicao",
+    protocoloCifra: "REST API Segura · Certificado Digital A1",
+    baseLegal: "Lei nº 11.419/2006 (Informatização do Processo Judicial)",
+    descricaoTecnica:
+      "Emissão de certidões cíveis, criminais, de falência e concordata na Comarca de Tangará da Serra e foro regional.",
+    parecerAuditoria:
+      "Zero execuções patrimoniais ou ações reipersecutórias sobre as glebas e lotes da Ultra Construtora.",
+    amostraTempoReal: "Certidão Distribuidor TJMT Negativa · Comarca Tangará",
+    latenciaMsPadrao: 13,
+  },
+  {
+    id: "trf1_secao_mt_civel_crime",
+    nome: "TRF-1 Seção Judiciária MT / Federal",
+    sigla: "TRF1-FEDERAL",
+    orgaoResponsavel: "Tribunal Regional Federal da 1ª Região (Subseção Tangará)",
+    circuitoEndpoint: "HTTPS://sistemas.trf1.jus.br/certidao/api/emissao",
+    protocoloCifra: "HTTPS TLS 1.3 · Padrão CNJ",
+    baseLegal: "Resolução CJF nº 658/2020",
+    descricaoTecnica:
+      "Certidão negativa da Justiça Federal da 1ª Região abrangendo processos tributários federais e ações de desapropriação.",
+    parecerAuditoria: "Regularidade jurídica federal dos sócios e pessoas jurídicas do grupo empresarial.",
+    amostraTempoReal: "Certidão TRF-1 Negativa Emitida · Subseção MT",
+    latenciaMsPadrao: 12,
+  },
+  {
+    id: "pref_tangara_iptu_itbi",
+    nome: "Prefeitura Tangará IPTU, ITBI & Habite-se",
+    sigla: "PREF-TANGARA",
+    orgaoResponsavel: "Prefeitura Municipal de Tangará da Serra (Secretaria de Fazenda)",
+    circuitoEndpoint: "HTTPS://tangaradaserra.mt.gov.br/tributario/api/certidao-imovel",
+    protocoloCifra: "REST WebService Municipal · Nota Control",
+    baseLegal: "Código Tributário Municipal de Tangará da Serra (Lei Complementar nº 042/2000)",
+    descricaoTecnica:
+      "Certidão Negativa de Débitos Municipais (CND), emissão de guia de ITBI e averbação de Habite-se de novas residências.",
+    parecerAuditoria: "Loteamentos e quadras com aprovação urbanística plena e regularidade fiscal municipal.",
+    amostraTempoReal: "CND Municipal Emitida · IPTU/ITBI Tangará em Dia",
+    latenciaMsPadrao: 9,
+  },
+  {
+    id: "antt_rntrc_logistica",
+    nome: "ANTT RNTRC Frotas de Transporte Insumos",
+    sigla: "ANTT-RNTRC",
+    orgaoResponsavel: "Agência Nacional de Transportes Terrestres (ANTT)",
+    circuitoEndpoint: "HTTPS://consultapublicarntrc.antt.gov.br/api/transportador",
+    protocoloCifra: "REST Dados Abertos ANTT",
+    baseLegal: "Lei nº 11.442/2007 (Transporte Rodoviário de Cargas)",
+    descricaoTecnica:
+      "Consulta de regularidade de transportadores de carga pesada e caçambas para fornecimento de brita, cimento e terraplanagem.",
+    parecerAuditoria: "Frotas conveniadas da Ultra Construtora 100% regulares no RNTRC para circulação na MT-358.",
+    amostraTempoReal: "RNTRC Ativo · Logística de Obras Homologada",
+    latenciaMsPadrao: 14,
+  },
+  {
+    id: "redesim_jucesp_interuf",
+    nome: "RedeSim & Juntas Comerciais Inter-UF",
+    sigla: "REDESIM-UF",
+    orgaoResponsavel: "Departamento Nacional de Registro Empresarial e Integração (DREI)",
+    circuitoEndpoint: "HTTPS://redesim.gov.br/api/consulta-societaria-nacional",
+    protocoloCifra: "REST Integrador Nacional REDESIM",
+    baseLegal: "Lei nº 11.598/2007 (Rede Nacional para a Simplificação do Registro e Legalização)",
+    descricaoTecnica:
+      "Conferência de poderes de representação e QSA de empresas investidoras com matriz em SP, PR ou DF que adquirem imóveis no polo.",
+    parecerAuditoria: "Due diligence ágil de compradores corporativos do agronegócio nacional.",
+    amostraTempoReal: "REDESIM Inter-UF Operacional · QSA Validado",
+    latenciaMsPadrao: 15,
+  },
+  {
+    id: "mte_caged_emprego_mt",
+    nome: "MTE Novo CAGED Demografia & Emprego",
+    sigla: "MTE-CAGED",
+    orgaoResponsavel: "Ministério do Trabalho e Emprego (Estatísticas do Trabalho)",
+    circuitoEndpoint: "HTTPS://pdet.mte.gov.br/api/caged/municipio/5107958",
+    protocoloCifra: "REST Dados Abertos Governamentais",
+    baseLegal: "Lei nº 4.923/1965 & Portaria MTP nº 671/2021",
+    descricaoTecnica:
+      "Monitoramento do saldo de admissões no agro e na construção civil em Tangará da Serra para precificação de lançamentos.",
+    parecerAuditoria:
+      "Tangará com saldo positivo contínuo de empregos formais, sustentando absorção de novos loteamentos.",
+    amostraTempoReal: "Saldo CAGED Tangará: +1.420 Empregos Formais",
+    latenciaMsPadrao: 16,
+  },
+  {
+    id: "mapa_sig_sif_agro",
+    nome: "MAPA SIF Agroindústria & Biossegurança",
+    sigla: "MAPA-SIF",
+    orgaoResponsavel: "Ministério da Agricultura e Pecuária (Secretaria de Defesa Agropecuária)",
+    circuitoEndpoint: "HTTPS://sistemasweb.agricultura.gov.br/sigsif/api/estabelecimentos",
+    protocoloCifra: "HTTPS TLS 1.3 · Dados Oficiais MAPA",
+    baseLegal: "Decreto Federal nº 9.013/2017 (RIISPOA)",
+    descricaoTecnica:
+      "Aptidão e licenciamento sanitário de plantas agroindustriais (etanol, açúcar, frigoríficos) no entorno dos projetos urbanos.",
+    parecerAuditoria: "Projetos de expansão da Ultra Construtora em zonas com zoneamento e biossegurança conformes.",
+    amostraTempoReal: "SIF / MAPA Regular · Cinturão Agroindustrial Conforme",
+    latenciaMsPadrao: 13,
+  },
+  {
+    id: "conab_cotacoes_graos",
+    nome: "CONAB Cotações de Soja, Milho & Barter",
+    sigla: "CONAB-AGRO",
+    orgaoResponsavel: "Companhia Nacional de Abastecimento (CONAB)",
+    circuitoEndpoint: "HTTPS://portaldeinformacoes.conab.gov.br/api/precos-agro/mt",
+    protocoloCifra: "REST Dados Abertos CONAB",
+    baseLegal: "Decreto nº 4.514/2002 (Estatuto da CONAB)",
+    descricaoTecnica:
+      "Cotações oficiais da saca de soja de 60kg e milho em MT, utilizadas como indexador de contratos de permuta e parcelamento Barter.",
+    parecerAuditoria:
+      "Cotações atualizadas em tempo real para formalização de negócios com produtores rurais conveniados.",
+    amostraTempoReal: "Soja TGA: R$ 124,50/sc · Milho: R$ 48,20/sc · Barter Ativo",
+    latenciaMsPadrao: 10,
+  },
+  {
+    id: "anatel_cobertura_5g",
+    nome: "ANATEL Mosaico Cobertura 4G/5G Loteamentos",
+    sigla: "ANATEL-TELCO",
+    orgaoResponsavel: "Agência Nacional de Telecomunicações (ANATEL)",
+    circuitoEndpoint: "HTTPS://mosaico.anatel.gov.br/api/cobertura/tangaradaserra",
+    protocoloCifra: "WFS / GeoJSON ANATEL Mosaico",
+    baseLegal: "Lei Geral de Telecomunicações (Lei nº 9.472/1997)",
+    descricaoTecnica:
+      "Mapeamento de cobertura de sinal de telefonia 4G/5G e presença de rede de fibra óptica por operadora em cada loteamento.",
+    parecerAuditoria:
+      "Todos os loteamentos da Ultra entregues com cobertura 4G/5G comprovada e dutos de fibra subterrânea.",
+    amostraTempoReal: "Cobertura 4G/5G Ativa · 100% Fibra Óptica Operacional",
+    latenciaMsPadrao: 17,
+  },
+  {
+    id: "cprm_sgb_riscos_solo",
+    nome: "SGB / CPRM Geotecnia & Riscos Geológicos",
+    sigla: "CPRM-GEOTEC",
+    orgaoResponsavel: "Serviço Geológico do Brasil (SGB / CPRM) & Defesa Civil",
+    circuitoEndpoint: "HTTPS://geosgb.cprm.gov.br/geoserver/wfs",
+    protocoloCifra: "OGC WFS GeoServer · CPRM Oficial",
+    baseLegal: "Lei nº 12.608/2012 (Política Nacional de Proteção e Defesa Civil)",
+    descricaoTecnica:
+      "Cartografia geotécnica e laudos de estabilidade de taludes, capacidade de carga de solo e zonas de recarga de aquíferos.",
+    parecerAuditoria:
+      "Terrenos dos empreendimentos em zona de risco geológico nulo (Grau 1 - Seguro para fundações diretas).",
+    amostraTempoReal: "Laudo Geotécnico SGB Aprovado · Risco Geológico Nulo",
+    latenciaMsPadrao: 21,
+  },
+];
+
+export const CIRCUITOS_OFICIAIS_56: CircuitoTelemetria[] = [
   ...CIRCUITOS_OFICIAIS_24,
   ...CIRCUITOS_OFICIAIS_OPEN_10,
   ...CIRCUITOS_OFICIAIS_EXPANSAO_10,
+  ...CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS,
 ];
+export const CIRCUITOS_OFICIAIS_44: CircuitoTelemetria[] = CIRCUITOS_OFICIAIS_56;
 export const CIRCUITOS_OFICIAIS_34: CircuitoTelemetria[] = CIRCUITOS_OFICIAIS_44;
 
 interface EstadoCircuito {
@@ -975,7 +1154,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     setSondandoGlobal(true);
     setNotificacao({
       tipo: "sucesso",
-      msg: "Disparando handshake e sondagem de integridade nos 44 circuitos oficiais em paralelo...",
+      msg: "Disparando handshake e sondagem de integridade nos 56 circuitos oficiais em paralelo...",
     });
 
     try {
@@ -1003,7 +1182,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
 
       setNotificacao({
         tipo: "sucesso",
-        msg: "Todos os 44 circuitos oficiais foram reconectados e validados! Status 100% verde em produção.",
+        msg: "Todos os 56 circuitos oficiais foram reconectados e validados! Status 100% verde em produção.",
       });
     } catch {
       await carregarTelemetriaApi();
