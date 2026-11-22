@@ -1034,7 +1034,7 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
   // ==========================================
   // ROTAS PÚBLICAS AVANÇADAS DA RESOLVE
   // ==========================================
-  app.get("/api/publico/resolve/avaliacoes", async (_req, reply) => {
+  app.get("/api/publico/resolve/reputacao-prestadores", async (_req, reply) => {
     return responder(reply, async () => ({
       sucesso: true,
       avaliacoes: AVALIACOES_RESOLVE.filter((a) => a.publicada),
@@ -1042,7 +1042,7 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
     }));
   });
 
-  app.post("/api/publico/resolve/avaliar", async (req, reply) => {
+  app.post("/api/publico/resolve/avaliar-prestador", async (req, reply) => {
     return responder(reply, async () => {
       const b = req.body as any;
       const nova: AvaliacaoResolve = {
@@ -1155,7 +1155,7 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
     });
   });
 
-  app.get(`${P}/planos`, async (req, reply) => {
+  app.get(`${P}/planos-catalogo`, async (req, reply) => {
     const c = await equipe(req, reply);
     if (!c) return;
     return responder(reply, async () => ({

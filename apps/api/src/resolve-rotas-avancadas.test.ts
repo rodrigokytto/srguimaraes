@@ -23,11 +23,11 @@ async function montar() {
 }
 
 describe("Rotas Fastify Avançadas do Módulo Resolve Casa Nova", () => {
-  it("GET /api/publico/resolve/avaliacoes deve listar avaliações públicas e reputação geral", async () => {
+  it("GET /api/publico/resolve/reputacao-prestadores deve listar avaliações públicas e reputação geral", async () => {
     const { app } = await montar();
     const resp = await app.inject({
       method: "GET",
-      url: "/api/publico/resolve/avaliacoes",
+      url: "/api/publico/resolve/reputacao-prestadores",
     });
     expect(resp.statusCode).toBe(200);
     const body = resp.json();
@@ -112,11 +112,11 @@ describe("Rotas Fastify Avançadas do Módulo Resolve Casa Nova", () => {
     expect(body.rota.totalParadas).toBe(1);
   });
 
-  it("GET /api/resolve/equipe/planos deve listar planos preventivos recorrentes", async () => {
+  it("GET /api/resolve/equipe/planos-catalogo deve listar planos preventivos recorrentes", async () => {
     const { app, equipe } = await montar();
     const resp = await app.inject({
       method: "GET",
-      url: "/api/resolve/equipe/planos",
+      url: "/api/resolve/equipe/planos-catalogo",
       headers: equipe,
     });
     expect(resp.statusCode).toBe(200);
