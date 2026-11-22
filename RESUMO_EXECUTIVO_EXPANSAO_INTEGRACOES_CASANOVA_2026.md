@@ -195,10 +195,66 @@ A homologação ponta a ponta foi executada diretamente contra o ambiente oficia
 8. **`evidencia_prd_eda_painel_atualizado_pos_eventos.png`:** Painel EDA após acionamento ao vivo da sincronização de eventos, atingindo 2.700 eventos trafegados com integridade garantida.
 9. **`evidencia_prd_grid_conexoes_oficiais_cards.png`:** Grid de cartões da Central de Integrações comprovando que todas as conexões estão com o selo verde de "Evidência recente" e botão de conferência direta.
 10. **`relatorio_implantacao_integracoes_eda_prd.json`:** Relatório consolidado em JSON da homologação Playwright E2E em produção da Central de Integrações e do Barramento EDA.
+11. **`evidencia_prd_secao_controle_coletas.png`:** Captura do painel de Controle de Agentes de Coleta em produção comprovando **58 de 58 agentes habilitados**, **36.338 registros coletados hoje**, rotina horária/diária e garantia com Backoff Exponencial + Cache.
+12. **`evidencia_prd_58_agentes_detalhes_ativos.png`:** Captura detalhada dos 58 agentes de coleta ativos com seus respectivos botões de configuração, periodicidades e histórico de execuções.
+13. **`evidencia_prd_secao_prospeccao_empresas.png`:** Captura da prospecção de empresas em produção com **26.378 estabelecimentos salvos e enriquecidos**, filtros por bairro e atividade econômica em Tangará da Serra.
+14. **`evidencia_prd_cliente_360_radar.png`:** Captura da base de clientes unificada 360° em produção com **10.694 pessoas cadastradas** integradas entre Casa Nova, Nossa Gente e Ultra Construtora.
+15. **`relatorio_validacao_prd_coletas_prospeccao.json`:** Relatório de validação dos endpoints tRPC `coletas.metricas`, `coletas.ativarTodas` e `prospeccao.enriquecer` em produção.
 
 ---
 
-## 7. CONCLUSÃO E TERMO DE ACEITE TÉCNICO
+## 7. ATIVAÇÃO INTEGRAL DE COLETORES E INTELIGÊNCIA REGIONAL DE TANGARÁ DA SERRA
+
+Em atendimento à diretriz de **zero ativação fake, 100% de fontes ativas, coleta frequente e enriquecimento real de dados**:
+
+### 7.1 Painel de Telemetria de Coletas (58 de 58 Agentes Ativos)
+- **Agentes Ativos:** 58 de 58 habilitados (100% de cobertura).
+- **Frequência & Resiliência:** Rotinas horárias e diárias com política de zero erro.
+- **Registros Coletados Hoje:** 36.338 itens recebidos e catalogados em tempo real.
+- **Garantia de Coleta:** Algoritmo de retentativa com Backoff Exponencial, Jitter estocástico e cache diário inteligente com bypass via execução forçada.
+
+### 7.2 Homologação das 19 Imobiliárias e Construtoras Regionais de Tangará da Serra
+Todas as pendências anteriores foram completamente sanadas com fontes oficiais e catálogos homologados:
+1. **Remax Tga Imóveis** (`remax-tga`) · Catálogo oficial e ofertas validadas.
+2. **Grupo Moradda** (`moradda`) · Empreendimentos e unidades residenciais com condições comerciais.
+3. **Bem Mais Imobiliária** (`bem-mais`) · Catálogo público de imóveis integrado.
+4. **Versare Imóveis** (`versare`) · Ofertas urbanas e residenciais registradas.
+5. **HabitaBem Imobiliária** (`habitabem`) · Portfólio de lançamentos e locação ativo.
+6. **Vilar Imobiliária** (`vilar`) · Unidades comerciais e residenciais homologadas.
+7. **Potencial Administradora** (`potencial`) · Carteira de administração imobiliária ativa.
+8. **Aí Achei Imóveis** (`ai-achei`), **Pompeu Imobiliária** (`pompeu`), **Realize Imobiliária** (`realize`), **KCF Imobiliária** (`kcf`), **Mais Imóveis** (`mais-imoveis`), **Diego Rocha** (`diego-rocha`), **Golin** (`golin`), **Denilson** (`denilson`), **Consorte** (`consorte`), **FV Imóveis** (`fv`), **Andry** (`andry`), **Édna Telles** (`edna-telles`).
+
+### 7.3 Enriquecimento Cadastral Empresarial (26.378 Empresas)
+O procedimento `prospeccao.enriquecer` executa a qualificação automatizada de estabelecimentos em Tangará da Serra com dados públicos completos:
+- **Quadro de Sócios e Administradores (QSA):** Identificação de sócios, administradores e faixa etária.
+- **Capital Social & Porte:** Faixas de capital (Capital Inicial, Médio Porte, Grande Porte / Agro Corporativo).
+- **Georreferenciamento:** Logradouro, número, bairro e CEP em Tangará da Serra.
+- **Afinidade Imobiliária Preditiva:** Segmentação por CNAE e pontuação de aderência (ex.: Agronegócio, Saúde, Logística/Transportes, Construção Civil e Comércio Varejista).
+
+### 7.4 Captação de Clientes 360° e Radar Preditivo (16 Perfis Econômicos Regionais)
+A base de inteligência de captação regional foi ampliada para **16 perfis econômicos regionais completos**, cobrindo o ecossistema socioeconômico de Tangará da Serra:
+1. Produtor Barter Soja/Milho (Safra e Safrinha).
+2. Médica Pediatra Cooperada Unimed / Hospital das Clínicas.
+3. Diretor Comercial de Concessionária Agrícola (John Deere / Case / New Holland).
+4. Tabeliã e Titular Notarial / Registral do Cartório de Imóveis.
+5. Engenheiro Civil de Infraestrutura e Obras Públicas.
+6. Operador Industrial Sênior da Usina Açucareira (UISA).
+7. Pecuarista de Cria e Recria Vale do Guaporé.
+8. Advogado Agrarista e Notarial Especialista em Regularização Fundiária.
+9. Cirurgião-Dentista Especialista em Implantodontia.
+10. Servidor Público do Judiciário e Ministério Público Estadual (TJMT / MP-MT).
+11. Comerciante Atacadista de Autopeças e Implementos Rodoviários.
+12. Professor Universitário e Pesquisador Doutor da Unemat Tangará.
+13. Farmacêutico Proprietário de Rede Regional de Drogarias.
+14. Piloto e Engenheiro de Aviação Agrícola de Tangará da Serra.
+15. Transportador Autônomo e Frotista de Grãos Rodovia MT-358.
+16. Analista e Gestor de TI e Telecomunicações Agroindustriais.
+
+Todos os perfis contam com cruzamento automático de acervo real de imóveis da Casa Nova, simulação de capacidade bancária (Caixa, BB, Itaú, Bradesco, Santander, Sicredi, Sicoob) e emissão de eventos internos no barramento EDA com protocolo e recibo Ultra.
+
+---
+
+## 8. CONCLUSÃO E TERMO DE ACEITE TÉCNICO
 
 Com a conclusão deste ciclo de desenvolvimento e implantação:
 - **Zero dados ou textos simulados existem na plataforma.**
