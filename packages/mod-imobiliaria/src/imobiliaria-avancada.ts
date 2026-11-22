@@ -80,9 +80,11 @@ export function calcularSimilaridadeCosseno(v1: number[], v2: number[]): number 
   let norm1 = 0;
   let norm2 = 0;
   for (let i = 0; i < v1.length; i++) {
-    dotProduct += v1[i] * v2[i];
-    norm1 += v1[i] * v1[i];
-    norm2 += v2[i] * v2[i];
+    const val1 = v1[i] ?? 0;
+    const val2 = v2[i] ?? 0;
+    dotProduct += val1 * val2;
+    norm1 += val1 * val1;
+    norm2 += val2 * val2;
   }
   if (norm1 === 0 || norm2 === 0) return 0;
   return dotProduct / (Math.sqrt(norm1) * Math.sqrt(norm2));
@@ -95,8 +97,9 @@ export function buscarImoveisPorSimilaridadeMulticriterio(
 ): ResultadoSimilaridadeImovel[] {
   if (!acervo || acervo.length === 0) return [];
 
-  const centroTga = COORDENADAS_BAIRROS_TGA["Centro"];
-  const coordsAlvo = (criterios.bairroPreferencia && COORDENADAS_BAIRROS_TGA[criterios.bairroPreferencia]) || centroTga;
+  const centroTga = COORDENADAS_BAIRROS_TGA["Centro"] ?? { lat: -14.6231, lng: -57.4912 };
+  const coordsAlvo =
+    (criterios.bairroPreferencia ? COORDENADAS_BAIRROS_TGA[criterios.bairroPreferencia] : null) ?? centroTga;
 
   // Vetor de referência normalizado do cliente
   // Dimensões: [Preço normalizado (ref 500k), Área normalizada (ref 150m²), Quartos (ref 3), Suítes (ref 1), Vagas (ref 2)]
@@ -115,7 +118,7 @@ export function buscarImoveisPorSimilaridadeMulticriterio(
   ];
 
   const avaliados: ResultadoSimilaridadeImovel[] = acervo.map((im) => {
-    const coordsImovel = COORDENADAS_BAIRROS_TGA[im.bairro] || centroTga;
+    const coordsImovel = COORDENADAS_BAIRROS_TGA[im.bairro] ?? centroTga;
     const distKm = calcularDistanciaHaversineKm(coordsAlvo.lat, coordsAlvo.lng, coordsImovel.lat, coordsImovel.lng);
 
     // Vetor normalizado do imóvel
@@ -213,15 +216,15 @@ export function extrairDadosImovelPorTextoOuMatricula(textoEntrada: string): Dad
   const matchAreaPriv = t.match(
     /(\d+(?:[.,]\d+)?)\s*(?:m[²2]|metros\s+quadrados)\s+(?:de\s+[áa]rea\s+)?(?:constru[íi]da|privativa|útil)/i,
   );
-  if (matchAreaPriv) {
+  if (matchAreaPriv?.[1]) {
     areaPrivativa = parseFloat(matchAreaPriv[1].replace(",", "."));
   } else {
     const matchAreaGeral = t.match(/(\d+(?:[.,]\d+)?)\s*(?:m[²2]|metros\s+quadrados)/i);
-    if (matchAreaGeral) areaPrivativa = parseFloat(matchAreaGeral[1].replace(",", "."));
+    if (matchAreaGeral?.[1]) areaPrivativa = parseFloat(matchAreaGeral[1].replace(",", "."));
   }
 
   const matchAreaTerreno = t.match(/terreno\s+(?:de\s+)?(\d+(?:[.,]\d+)?)\s*(?:m[²2]|metros)/i);
-  if (matchAreaTerreno) areaTerreno = parseFloat(matchAreaTerreno[1].replace(",", "."));
+  if (matchAreaTerreno?.[1]) areaTerreno = parseFloat(matchAreaTerreno[1].replace(",", "."));
 
   // Quartos / Suítes / Vagas
   let quartos = 0;
@@ -229,20 +232,20 @@ export function extrairDadosImovelPorTextoOuMatricula(textoEntrada: string): Dad
   let vagas = 0;
 
   const mQuartos = t.match(/(\d+)\s*(?:quartos|dormit[óo]rios)/i);
-  if (mQuartos) quartos = parseInt(mQuartos[1], 10);
+  if (mQuartos?.[1]) quartos = parseInt(mQuartos[1], 10);
 
   const mSuites = t.match(/(\d+)\s*(?:su[íi]tes?)/i);
-  if (mSuites) suites = parseInt(mSuites[1], 10);
+  if (mSuites?.[1]) suites = parseInt(mSuites[1], 10);
 
   const mVagas = t.match(/(\d+)\s*(?:vagas?|garagens?)/i);
-  if (mVagas) vagas = parseInt(mVagas[1], 10);
+  if (mVagas?.[1]) vagas = parseInt(mVagas[1], 10);
 
   // Valores Financeiros
   let precoVendaCentavos: number | undefined;
   let precoLocacaoCentavos: number | undefined;
 
   const mVenda = t.match(/(?:venda|valor|pre[çc]o|r\$)\s*[:=]?\s*(?:r\$\s*)?([\d.,]+)(?:\s*(?:mil|milh[õo]es))?/i);
-  if (mVenda) {
+  if (mVenda?.[1]) {
     const numStr = mVenda[1].replace(/\./g, "").replace(",", ".");
     let val = parseFloat(numStr);
     if (tLower.includes("milhão") || tLower.includes("milhoes")) val *= 1000000;
@@ -251,7 +254,7 @@ export function extrairDadosImovelPorTextoOuMatricula(textoEntrada: string): Dad
   }
 
   const mLocacao = t.match(/(?:aluguel|loca[çc][ãa]o)\s*[:=]?\s*(?:r\$\s*)?([\d.,]+)/i);
-  if (mLocacao) {
+  if (mLocacao?.[1]) {
     const valLoc = parseFloat(mLocacao[1].replace(/\./g, "").replace(",", "."));
     if (valLoc > 0) precoLocacaoCentavos = Math.round(valLoc * 100);
   }

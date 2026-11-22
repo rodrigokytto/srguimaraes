@@ -209,9 +209,11 @@ export function consultarBaseCanonicaComCitacao(pergunta: string): ResultadoCons
     }
   }
 
+  const docPadrao = ACERVO_DOCUMENTOS_CANONICOS[0]!;
+  const secaoPadrao = docPadrao.secoes[0]!;
   const selecionado = melhorSecao || {
-    doc: ACERVO_DOCUMENTOS_CANONICOS[0],
-    secao: ACERVO_DOCUMENTOS_CANONICOS[0].secoes[0],
+    doc: docPadrao,
+    secao: secaoPadrao,
     score: 1,
   };
 
@@ -330,14 +332,14 @@ export function validarCpfMódulo11(cpfRaw: string): boolean {
   if (/^(\d)\1{10}$/.test(cpf)) return false; // Elimina sequências iguais (11111111111, etc.)
 
   let soma1 = 0;
-  for (let i = 0; i < 9; i++) soma1 += parseInt(cpf[i], 10) * (10 - i);
+  for (let i = 0; i < 9; i++) soma1 += parseInt(cpf.charAt(i), 10) * (10 - i);
   let resto1 = (soma1 * 10) % 11;
   if (resto1 === 10 || resto1 === 11) resto1 = 0;
-  if (resto1 !== parseInt(cpf[9], 10)) return false;
+  if (resto1 !== parseInt(cpf.charAt(9), 10)) return false;
 
   let soma2 = 0;
-  for (let i = 0; i < 10; i++) soma2 += parseInt(cpf[i], 10) * (11 - i);
+  for (let i = 0; i < 10; i++) soma2 += parseInt(cpf.charAt(i), 10) * (11 - i);
   let resto2 = (soma2 * 10) % 11;
   if (resto2 === 10 || resto2 === 11) resto2 = 0;
-  return resto2 === parseInt(cpf[10], 10);
+  return resto2 === parseInt(cpf.charAt(10), 10);
 }

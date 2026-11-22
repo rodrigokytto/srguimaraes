@@ -291,7 +291,8 @@ export function auditarMinutaContratualConstrutora(params: AnaliseMinutaContratu
   let diasTolerancia = 180;
   let toleranciaConforme = false;
   if (matchTolerancia) {
-    diasTolerancia = parseInt(matchTolerancia[2], 10);
+    const valTolerancia = matchTolerancia[2] ?? matchTolerancia[1] ?? "180";
+    diasTolerancia = parseInt(valTolerancia, 10);
     toleranciaConforme = diasTolerancia <= 180;
   } else if (/180\s+dias/i.test(texto) && /toler[âa]ncia/i.test(texto)) {
     toleranciaConforme = true;
@@ -321,7 +322,8 @@ export function auditarMinutaContratualConstrutora(params: AnaliseMinutaContratu
   let retencaoConforme = false;
 
   if (matchRetencao) {
-    percentualRetencaoIdentificado = parseInt(matchRetencao[1] || matchRetencao[2], 10);
+    const valRetencao = matchRetencao[1] ?? matchRetencao[2] ?? "0";
+    percentualRetencaoIdentificado = parseInt(valRetencao, 10);
     retencaoConforme = percentualRetencaoIdentificado <= limiteRetencaoLegalPermitidoPct;
   } else {
     // Se não encontrou valor numérico abusivo mas cita distrato regular
@@ -371,7 +373,10 @@ export function auditarMinutaContratualConstrutora(params: AnaliseMinutaContratu
   const totalConformes = requisitos.filter((r) => r.conforme).length;
   const scoreConformidadePct = Math.round((totalConformes / requisitos.length) * 100);
   const aptoParaAssinatura =
-    scoreConformidadePct >= 80 && requisitos[0].conforme && requisitos[1].conforme && requisitos[2].conforme;
+    scoreConformidadePct >= 80 &&
+    Boolean(requisitos[0]?.conforme) &&
+    Boolean(requisitos[1]?.conforme) &&
+    Boolean(requisitos[2]?.conforme);
 
   const hashAuditoriaSha256 = createHash("sha256")
     .update(`auditoria-contrato-casanova:${texto.slice(0, 500)}:${scoreConformidadePct}:${Date.now()}`)
@@ -382,7 +387,7 @@ export function auditarMinutaContratualConstrutora(params: AnaliseMinutaContratu
     scoreConformidadePct,
     totalRequisitosAuditados: requisitos.length,
     totalRequisitosConformes: totalConformes,
-    aderenciaLeiDistrato13786: requisitos[0].conforme && requisitos[2].conforme,
+    aderenciaLeiDistrato13786: Boolean(requisitos[0]?.conforme) && Boolean(requisitos[2]?.conforme),
     limiteRetencaoLegalPermitidoPct,
     toleranciaAtrasoPrazoDias: diasTolerancia,
     analiseRequisitos: requisitos,

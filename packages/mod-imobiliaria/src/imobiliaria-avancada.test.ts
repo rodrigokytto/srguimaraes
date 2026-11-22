@@ -84,9 +84,9 @@ describe("Módulo Imobiliária Avançada - Casa Nova Kytto (Similaridade, Parser
 
     expect(resultados.length).toBe(3);
     // A casa do Tarumã deve ser a primeira por extrema similaridade de perfil e localização
-    expect(resultados[0].imovel.codigoReferencia).toBe("CA-101");
-    expect(resultados[0].scoreSimilaridadePct).toBeGreaterThan(85);
-    expect(resultados[0].componentesExplicabilidade.compatibilidadePrecoPct).toBeGreaterThan(90);
+    expect(resultados[0]!.imovel.codigoReferencia).toBe("CA-101");
+    expect(resultados[0]!.scoreSimilaridadePct).toBeGreaterThan(85);
+    expect(resultados[0]!.componentesExplicabilidade.compatibilidadePrecoPct).toBeGreaterThan(90);
   });
 
   // 2. Testes de Parser Semântico de Imóveis (Texto / Matrícula)

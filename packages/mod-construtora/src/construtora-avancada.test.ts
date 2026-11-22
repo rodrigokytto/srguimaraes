@@ -169,8 +169,8 @@ describe("Módulo Construtora Avançada - Casa Nova Kytto (Engenharia, Controlad
     // Total sem BDI = 30.000.000. Com BDI 25% = 37.500.000
     expect(curvaS.totalOrcadoComBdiCentavos).toBe(37500000);
     expect(curvaS.cronogramaCurvaS.length).toBe(2);
-    expect(curvaS.cronogramaCurvaS[0].avancoFisicoPlanejadoPct).toBeLessThan(
-      curvaS.cronogramaCurvaS[1].avancoFisicoPlanejadoPct,
+    expect(curvaS.cronogramaCurvaS[0]!.avancoFisicoPlanejadoPct).toBeLessThan(
+      curvaS.cronogramaCurvaS[1]!.avancoFisicoPlanejadoPct,
     );
   });
 });
