@@ -768,8 +768,8 @@ export default function CorbanEsteira() {
         dataNascimento: p.coproponente.dataNascimento || "",
         parentesco: p.coproponente.parentesco,
         rendaBrutaCentavos: p.coproponente.rendaBrutaCentavos,
-        regimeTrabalho: p.coproponente.regimeTrabalho,
-        percentualParticipacao: p.coproponente.percentualParticipacao,
+        regimeTrabalho: p.coproponente.regimeTrabalho || "CLT",
+        percentualParticipacao: p.coproponente.percentualParticipacao ?? 50,
       });
     } else {
       setFormCoproponente({

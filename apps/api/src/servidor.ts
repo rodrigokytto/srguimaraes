@@ -1298,6 +1298,15 @@ app.get<{ Params: { site: string }; Querystring: { token?: string } }>(
   },
 );
 
+app.get<{ Params: { site: string }; Querystring: { token?: string } }>(
+  "/imobiliaria/:site/opennavent.xml",
+  async (req, reply) => {
+    const xml = await imobiliaria.http.feedOpennavent(req.params.site, req.query.token);
+    if (!xml) return reply.code(404).send("Feed OpenNavent não encontrado.");
+    return reply.type("application/xml; charset=utf-8").send(xml);
+  },
+);
+
 app.get("/canais/whatsapp/status", async (_req, reply) => {
   const secretConfigurado = !!(process.env.WHATSAPP_APP_SECRET || process.env.WHATSAPP_SECRET);
   const tokenConfigurado = !!(process.env.WHATSAPP_VERIFY_TOKEN || process.env.WHATSAPP_TOKEN);

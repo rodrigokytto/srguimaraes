@@ -16,6 +16,7 @@ export function Importar() {
   } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const urlFeed = `${site.urlPublica.replace(/\/$/, "")}/imobiliaria/${site.chave}/vrsync.xml?token=…`;
+  const urlFeedOpennavent = `${site.urlPublica.replace(/\/$/, "")}/imobiliaria/${site.chave}/opennavent.xml?token=…`;
 
   const lerArquivo = async (arquivo: File | undefined) => {
     if (arquivo) {
@@ -57,10 +58,21 @@ export function Importar() {
           dependem de cada portal. Cadastre-o na área do anunciante de cada portal; a senha do endereço fica com o
           administrador do sistema.
         </p>
-        <code className="codigo-bloco">{urlFeed}</code>
+        <div style={{ marginBottom: "1rem" }}>
+          <strong>Padrão VRSync (ZAP Imóveis, VivaReal, OLX Brasil):</strong>
+          <code className="codigo-bloco" style={{ display: "block", marginTop: "0.25rem" }}>
+            {urlFeed}
+          </code>
+        </div>
+        <div style={{ marginBottom: "1rem" }}>
+          <strong>Padrão OpenNavent 2.0 (Imovelweb, Navent, Grupo QuintoAndar):</strong>
+          <code className="codigo-bloco" style={{ display: "block", marginTop: "0.25rem" }}>
+            {urlFeedOpennavent}
+          </code>
+        </div>
         <p className="nota">
-          Entram só imóveis no site e com foto. O endereço exato nunca vai para os portais: eles mostram bairro e
-          cidade.
+          Entram apenas imóveis ativos com fotos cadastradas. O endereço exato é preservado sob sigilo notarial: os
+          portais exibem apenas o bairro e a cidade.
         </p>
       </section>
       <section className="painel-bloco">

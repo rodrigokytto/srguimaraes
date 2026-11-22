@@ -308,7 +308,7 @@ export interface ResultadoSimulacaoBanco {
   observacaoOperacional: string;
 }
 
-export interface ResultadoSimulacaoMultiBancos {
+export interface ResultadoSimulacaoMultiBancosCorban {
   valorImovelCentavos: number;
   valorEntradaCentavos: number;
   valorFinanciadoCentavos: number;
@@ -975,7 +975,7 @@ export class ServicoConectoresCorban {
     prazoMeses: number;
     sistema: "SAC" | "PRICE";
     rendaFamiliarTotalCentavos: number;
-  }): ResultadoSimulacaoMultiBancos {
+  }): ResultadoSimulacaoMultiBancosCorban {
     const { valorImovelCentavos, valorEntradaCentavos, prazoMeses, sistema, rendaFamiliarTotalCentavos } = params;
 
     const valorFinanciadoCentavos = Math.max(0, valorImovelCentavos - valorEntradaCentavos);
@@ -1175,7 +1175,7 @@ export class ServicoConectoresCorban {
       rendaFamiliarTotalCentavos,
       capacidadeMaximaParcelaCentavos,
       bancos: resultadosBancos,
-      melhorOpcaoGeral: melhorOpcao,
+      melhorOpcaoGeral: (melhorOpcao || resultadosBancos[0])!,
       dataSimulacaoUtc: agora.toISOString(),
       hashComparativo: `sha256_${hashComp.substring(0, 16)}`,
     };

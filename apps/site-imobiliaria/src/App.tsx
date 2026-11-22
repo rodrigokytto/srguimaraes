@@ -147,6 +147,7 @@ const FotografoIaAcervoPage = lazy(() => import("./plataforma/FotografoIaAcervoP
 const PortaisLeadPushCorretorPage = lazy(() => import("./plataforma/PortaisLeadPushCorretorPage"));
 const OpenFinanceConciliacaoCreditoPage = lazy(() => import("./plataforma/OpenFinanceConciliacaoCreditoPage"));
 const McpPerguntarDadosIaPage = lazy(() => import("./plataforma/McpPerguntarDadosIaPage"));
+const PainelIaImobiliaria = lazy(() => import("./plataforma/PainelIaImobiliaria"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -767,6 +768,18 @@ export function App() {
             </Suspense>
           }
         />
+        {/* Centro de IA Imobiliária, Matchmaking, Matrícula Pericial & Feeds */}
+        <Route
+          path="ia-imobiliaria"
+          element={
+            <Suspense fallback={espera}>
+              <PainelIaImobiliaria />
+            </Suspense>
+          }
+        />
+        <Route path="matchmaking-ia" element={<Navigate to="/plataforma/ia-imobiliaria" replace />} />
+        <Route path="extrator-matricula" element={<Navigate to="/plataforma/ia-imobiliaria" replace />} />
+
         {/* Roleta de Leads com SLA 15 min e Ingestão de Portais */}
         <Route
           path="roleta-leads"

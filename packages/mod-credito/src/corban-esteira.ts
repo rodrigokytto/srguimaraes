@@ -485,7 +485,15 @@ export interface PropostaFinanciamentoCorban {
   email: string;
   rendaBrutaMensalCentavos: number;
   rendaComprovadaCentavos?: number;
-  coproponente?: any;
+  coproponente?: {
+    nome: string;
+    cpf: string;
+    rendaBrutaCentavos: number;
+    parentesco: string;
+    dataNascimento?: string;
+    regimeTrabalho?: string;
+    percentualParticipacao?: number;
+  };
   composicaoRenda?: Array<{
     nome: string;
     cpf: string;

@@ -28,6 +28,7 @@ import {
 } from "./financiamento.ts";
 import { interpretarBusca } from "./linguagem.ts";
 import { type IndicadorMercado, indicadoresMercado } from "./mercado.ts";
+import { gerarFeedOpennavent, validarFeedOpennavent } from "./opennavent.ts";
 import { criarRouterPlataforma } from "./plataforma.ts";
 import { entradaPreAnalise, preAnalisarCompra } from "./pre-analise.ts";
 import { lerTokenProprietario, tokenProprietario } from "./proprietario-token.ts";
@@ -1661,6 +1662,11 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       if (!s?.tokenFeed || token !== s.tokenFeed) return null;
       return gerarFeedVrsync(s, await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS), agora());
     },
+    async feedOpennavent(chaveSite: string, token: string | undefined): Promise<string | null> {
+      const s = await repo.resolverSite(chaveSite);
+      if (!s?.tokenFeed || token !== s.tokenFeed) return null;
+      return gerarFeedOpennavent(s, await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS), agora());
+    },
     /** Chamado pelo agendador (Cloud Scheduler) com token próprio; ver servidor.ts. */
     async rodarAgentes(chaveSite: string) {
       const s = await repo.resolverSite(chaveSite);
@@ -1707,5 +1713,10 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
 export * from "./controle-chaves.ts";
 export { correspondeOferta, type OfertaComparavel } from "./correspondencias.ts";
 export * from "./crm-metadados.ts";
+export * from "./dimob.ts";
+export * from "./extrator-matricula-ia.ts";
+export * from "./matchmaking-ia.ts";
+export * from "./opennavent.ts";
+export * from "./roleta-preditiva.ts";
 export * from "./termo-visita.ts";
 export * from "./vistoria-locacao.ts";
