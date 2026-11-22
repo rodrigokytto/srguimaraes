@@ -22,5 +22,12 @@
     "@electric-sql/pglite": "^0.3.0",
     "@faker-js/faker": "^10.6.0",
     "@types/pdfkit": "0.17.6"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./linha-balanco": "./src/linha-balanco.ts",
+    "./estoque": "./src/estoque-almoxarifado-obra.ts",
+    "./bim": "./src/bim-ifc-integrador.ts",
+    "./*": "./src/*.ts"
   }
 }
