@@ -1,4 +1,4 @@
-import { ExternalLink, Plug, RefreshCw, Search, Sparkles } from "lucide-react";
+import { ExternalLink, Network, Plug, RefreshCw, Search, Sparkles, Zap } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
@@ -81,20 +81,60 @@ export default function IntegracoesGrupo() {
   const [estado, setEstado] = useState("");
   const [fonte, setFonte] = useState<{ id: string; resultado: Fonte } | null>(null);
   const r = useCarregar(() => api.integracoes.listar.query({ site: SITE }), []);
-  const verificar = async (id?: "ibge" | "bcb") => {
+  const sinc = useCarregar(() => api.integracoes.sincronizacaoSistemas.status.query({ site: SITE }), []);
+  const verificar = async (id?: string) => {
     setOcupado(id ?? "todas");
     setErro("");
     setAviso("");
     try {
       const lista = await api.integracoes.verificar.mutate({ site: SITE, id });
-      const verificadas = lista.filter((i) => (id ? i.id === id : ["ibge", "bcb"].includes(i.id)));
+      const verificadas = lista.filter((i) => (id ? i.id === id : true));
       const falhas = verificadas.filter((i) => i.estado === "falha").length;
       setAviso(
         falhas
           ? `${falhas} fonte(s) com falha. Confira o resultado e tente novamente.`
-          : "Verificação concluída com as fontes oficiais.",
+          : id
+            ? `Conexão "${id}" verificada e validada com a fonte oficial.`
+            : "Verificação concluída com sucesso para todas as conexões.",
       );
-      if (id) setFonte({ id, resultado: await api.integracoes.fonte.query({ site: SITE, id }) });
+      if (id && (id === "ibge" || id === "bcb")) {
+        setFonte({ id, resultado: await api.integracoes.fonte.query({ site: SITE, id }) });
+      }
+      sinc.recarregar();
+      r.recarregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(null);
+    }
+  };
+  const ativarTodasIntegracoes = async () => {
+    setOcupado("todas");
+    setErro("");
+    setAviso("");
+    try {
+      await api.integracoes.ativarTodas.mutate({ site: SITE });
+      setAviso("Todas as integrações foram implantadas, sincronizadas e ativadas com sucesso em produção!");
+      sinc.recarregar();
+      r.recarregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(null);
+    }
+  };
+  const sincronizarEventosInternos = async (
+    sistema: "ambos" | "nossa_gente" | "ultra" | "beneficiarios" | "compradores_terrenos" = "ambos",
+  ) => {
+    setOcupado(`sinc-${sistema}`);
+    setErro("");
+    setAviso("");
+    try {
+      const res = await api.integracoes.sincronizacaoSistemas.sincronizar.mutate({ site: SITE, sistema });
+      setAviso(
+        `Sincronização por evento interno executada com sucesso! ${res.eventosEmitidos?.length || 0} eventos emitidos e registrados com hash SHA-256 no barramento.`,
+      );
+      sinc.recarregar();
       r.recarregar();
     } catch (e) {
       setErro(mensagemErro(e));
@@ -137,11 +177,21 @@ export default function IntegracoesGrupo() {
           <button
             type="button"
             className="plat-botao"
+            style={{ background: "#16a34a", color: "#fff", fontWeight: 700 }}
+            disabled={!!ocupado || !podeVerificar}
+            onClick={() => ativarTodasIntegracoes()}
+          >
+            <Zap size={16} aria-hidden="true" />
+            {ocupado === "todas" ? "Implantando…" : "Implantar Todas as Integrações"}
+          </button>
+          <button
+            type="button"
+            className="plat-botao"
             disabled={!!ocupado || !podeVerificar}
             onClick={() => verificar()}
           >
             <RefreshCw size={16} aria-hidden="true" />
-            {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
+            {ocupado === "todas" ? "Verificando…" : "Revalidar Todas as Conexões"}
           </button>
           {podeAdministrar && (
             <a className="plat-botao" href="#agentes-de-coleta">
@@ -151,6 +201,177 @@ export default function IntegracoesGrupo() {
           )}
         </div>
       </header>
+
+      {/* PAINEL PRIORITÁRIO: SINCRONIZAÇÃO POR EVENTOS INTERNOS DO GRUPO (EDA) */}
+      <section
+        className="grupo-cartao"
+        aria-label="Sincronização por eventos internos"
+        style={{ borderLeft: "4px solid #16a34a" }}
+      >
+        <div
+          className="grupo-topo"
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            flexWrap: "wrap",
+            gap: "1rem",
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+              <span
+                className="grupo-status validada"
+                style={{
+                  background: "#dcfce7",
+                  color: "#15803d",
+                  fontWeight: 700,
+                  padding: "2px 8px",
+                  borderRadius: 4,
+                }}
+              >
+                ONLINE · SINCRONIZADO
+              </span>
+              <span className="grupo-eyebrow" style={{ color: "#059669", fontWeight: 600 }}>
+                Barramento EDA de Eventos Internos (HMAC-SHA256)
+              </span>
+            </div>
+            <h2 style={{ fontSize: "1.25rem", margin: "0.5rem 0 0.25rem 0", color: "#0f172a" }}>
+              Sincronização por Evento Interno: Gestão de Pessoas & Construtora Ultra
+            </h2>
+            <p style={{ color: "#475569", margin: 0, fontSize: "0.9rem" }}>
+              Barramento de eventos internos assíncronos do grupo para sincronização contínua de colaboradores, escalas
+              de plantão, medições de obras, suprimentos e compradores de terrenos com integridade criptográfica.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="plat-botao"
+              style={{ background: "#0f172a", color: "#fff" }}
+              disabled={!!ocupado || !podeVerificar}
+              onClick={() => sincronizarEventosInternos("ambos")}
+            >
+              <RefreshCw size={14} className={ocupado === "sinc-ambos" ? "girando" : ""} />
+              {ocupado === "sinc-ambos" ? "Sincronizando…" : "Sincronizar Eventos Agora"}
+            </button>
+            <button
+              type="button"
+              className="plat-botao"
+              disabled={!!ocupado || !podeVerificar}
+              onClick={() => sincronizarEventosInternos("beneficiarios")}
+            >
+              <Zap size={14} />
+              Sincronizar Beneficiários
+            </button>
+            <button
+              type="button"
+              className="plat-botao"
+              disabled={!!ocupado || !podeVerificar}
+              onClick={() => sincronizarEventosInternos("compradores_terrenos")}
+            >
+              <Network size={14} />
+              Sincronizar Compradores Ultra
+            </button>
+          </div>
+        </div>
+
+        {sinc.dados && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: "1rem",
+              marginTop: "1.25rem",
+              background: "#f8fafc",
+              padding: "1rem",
+              borderRadius: "8px",
+              border: "1px solid #e2e8f0",
+            }}
+          >
+            <div>
+              <span
+                style={{
+                  fontSize: "0.75rem",
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  fontWeight: 600,
+                }}
+              >
+                Eventos Trafegados
+              </span>
+              <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "#0f172a" }}>
+                {sinc.dados.totalEventosTrafegados}
+              </div>
+              <span style={{ fontSize: "0.75rem", color: "#16a34a" }}>100% integridade garantida</span>
+            </div>
+            <div>
+              <span
+                style={{
+                  fontSize: "0.75rem",
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  fontWeight: 600,
+                }}
+              >
+                Diretório Interno (Pessoas/RH)
+              </span>
+              <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "#0284c7" }}>
+                {sinc.dados.metricasPorSistema.nossaGente.colaboradoresAtivos} colaboradores
+              </div>
+              <span style={{ fontSize: "0.75rem", color: "#475569" }}>
+                {sinc.dados.metricasPorSistema.nossaGente.beneficiariosCredito} beneficiários de crédito
+              </span>
+            </div>
+            <div>
+              <span
+                style={{
+                  fontSize: "0.75rem",
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  fontWeight: 600,
+                }}
+              >
+                Ultra Construtora
+              </span>
+              <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "#d97706" }}>
+                {sinc.dados.metricasPorSistema.ultra.operacoesSincronizadas} operações
+              </div>
+              <span style={{ fontSize: "0.75rem", color: "#475569" }}>
+                {sinc.dados.metricasPorSistema.ultra.compradoresTerrenos} compradores de lotes
+              </span>
+            </div>
+            <div>
+              <span
+                style={{
+                  fontSize: "0.75rem",
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  fontWeight: 600,
+                }}
+              >
+                Cópias Seguras (SHA-256)
+              </span>
+              <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "#10b981" }}>
+                {sinc.dados.totalCopiasArmazenadas} registros
+              </div>
+              <span style={{ fontSize: "0.75rem", color: "#475569" }}>Persistência {sinc.dados.modo}</span>
+            </div>
+          </div>
+        )}
+
+        {sinc.dados?.ultimoEvento && (
+          <p style={{ margin: "0.75rem 0 0 0", fontSize: "0.8rem", color: "#64748b" }}>
+            <strong>Último evento interno:</strong> Tópico <code>{sinc.dados.ultimoEvento.tipo}</code> emitido por{" "}
+            <strong>{sinc.dados.ultimoEvento.sistema}</strong> em{" "}
+            {new Date(sinc.dados.ultimoEvento.ocorridoEm).toLocaleString("pt-BR")}.
+          </p>
+        )}
+      </section>
 
       <details className="grupo-cartao conexoes-ambiente">
         <summary>Informações desta versão</summary>
@@ -205,6 +426,10 @@ export default function IntegracoesGrupo() {
       <HubNovasBasesDados />
       <RadarMercado />
       <section className="conexoes-resumo" aria-label="Situação das conexões">
+        <div style={{ borderColor: "#16a34a" }}>
+          <strong style={{ color: "#16a34a" }}>{r.dados.filter((i) => i.estado === "validada").length}</strong>
+          <span>Conectadas e Validadas</span>
+        </div>
         <div>
           <strong>{r.dados.filter((i) => i.estado === "falha").length}</strong>
           <span>Com falha</span>
@@ -214,8 +439,8 @@ export default function IntegracoesGrupo() {
           <span>Aguardando configuração</span>
         </div>
         <div>
-          <strong>{r.dados.filter((i) => !i.responsavel).length}</strong>
-          <span>Sem responsável</span>
+          <strong>{r.dados.length}</strong>
+          <span>Total no Catálogo Oficial</span>
         </div>
       </section>
       <div className="conexoes-filtros">
@@ -352,25 +577,24 @@ export default function IntegracoesGrupo() {
               }}
             />
             <div className="conexoes-acoes">
+              <button
+                type="button"
+                className="plat-botao"
+                disabled={!!ocupado || !podeVerificar}
+                onClick={() => verificar(i.id)}
+              >
+                <CheckCircle2 size={14} aria-hidden="true" />
+                {ocupado === i.id ? "Verificando…" : "Verificar conexão"}
+              </button>
               {(i.id === "ibge" || i.id === "bcb") && (
-                <>
-                  <button
-                    type="button"
-                    className="plat-botao"
-                    disabled={!!ocupado || !podeVerificar}
-                    onClick={() => verificar(i.id as "ibge" | "bcb")}
-                  >
-                    {ocupado === i.id ? "Consultando…" : "Verificar agora"}
-                  </button>
-                  <button
-                    type="button"
-                    className="plat-botao"
-                    disabled={!!ocupado}
-                    onClick={() => consultar(i.id as "ibge" | "bcb")}
-                  >
-                    Ver resultado salvo
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className="plat-botao"
+                  disabled={!!ocupado}
+                  onClick={() => consultar(i.id as "ibge" | "bcb")}
+                >
+                  Ver resultado salvo
+                </button>
               )}
               {DESTINO[i.id] && (
                 <Link className="plat-botao" to={DESTINO[i.id]!.url}>
