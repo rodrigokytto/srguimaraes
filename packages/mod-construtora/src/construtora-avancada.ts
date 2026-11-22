@@ -594,3 +594,370 @@ export function gerarCurvaSFisicoFinanceira(dados: OrcamentoObraSinapiMt): Curva
     cronogramaCurvaS,
   };
 }
+
+// ============================================================================
+// 6. APP DE CAMPO: DIÁRIO DE OBRAS DIGITAL OFFLINE-FIRST (CREA/CAU E NR-18)
+// ============================================================================
+
+export type CondicaoClimatica = "ENSOLARADO" | "NUBLADO" | "CHUVA_LEVE" | "CHUVA_FORTE" | "IMPRATICAVEL";
+
+export interface ApontamentoMaoDeObra {
+  funcao: string; // ex: "Mestre de Obras", "Pedreiro", "Servente", "Carpinteiro", "Armador", "Eletricista"
+  quantidadePropria: number;
+  quantidadeTerceirizada: number;
+  horasTrabalhadasDia: number;
+}
+
+export interface ApontamentoEquipamento {
+  descricao: string; // ex: "Betoneira 400L", "Guincho de Coluna", "Retroescavadeira"
+  horasOperando: number;
+  horasParado: number;
+}
+
+export interface DadosDiarioObraCampo {
+  obraId: string;
+  nomeEmpreendimento: string;
+  dataRegistroIso: string; // YYYY-MM-DD
+  engenheiroResponsavel: {
+    nome: string;
+    registroCreaCau: string;
+    artNumero: string;
+  };
+  climaManha: CondicaoClimatica;
+  climaTarde: CondicaoClimatica;
+  maoDeObra: ApontamentoMaoDeObra[];
+  equipamentos: ApontamentoEquipamento[];
+  atividadesRealizadas: string[];
+  ocorrenciasSegurancaNr18: string[];
+  fotosGeorreferenciadas: {
+    descricao: string;
+    latitude: number;
+    longitude: number;
+    fotoUrl: string;
+    timestampUtc: string;
+  }[];
+  observacoesEngenharia?: string;
+}
+
+export interface RegistroDiarioObra extends DadosDiarioObraCampo {
+  protocoloDiarioId: string;
+  totalTrabalhadoresPresentes: number;
+  totalHorasHomemTrabalhadas: number;
+  situacaoDiaTrabalho: "NORMAL" | "PARCIALMENTE_PREJUDICADO" | "PARALISADO_CHUVA";
+  hashAutenticidadeSha256: string;
+  carimboTemporalUtc: string;
+}
+
+const memoriaDiariosObra: RegistroDiarioObra[] = [];
+
+export function registrarDiarioObraCampo(dados: DadosDiarioObraCampo): RegistroDiarioObra {
+  if (!dados.obraId || !dados.dataRegistroIso || !dados.engenheiroResponsavel?.registroCreaCau) {
+    throw new Error("Dados obrigatórios do diário de obra de campo ausentes (obraId, data, engenheiro e CREA).");
+  }
+
+  let totalTrabalhadores = 0;
+  let totalHorasHomem = 0;
+
+  for (const mo of dados.maoDeObra || []) {
+    const totalQtd = mo.quantidadePropria + mo.quantidadeTerceirizada;
+    totalTrabalhadores += totalQtd;
+    totalHorasHomem += totalQtd * mo.horasTrabalhadasDia;
+  }
+
+  let situacaoDia: "NORMAL" | "PARCIALMENTE_PREJUDICADO" | "PARALISADO_CHUVA" = "NORMAL";
+  if (dados.climaManha === "IMPRATICAVEL" || dados.climaTarde === "IMPRATICAVEL") {
+    situacaoDia = "PARALISADO_CHUVA";
+  } else if (dados.climaManha === "CHUVA_FORTE" || dados.climaTarde === "CHUVA_FORTE") {
+    situacaoDia = "PARCIALMENTE_PREJUDICADO";
+  }
+
+  const protocoloDiarioId = `RDO-${dados.obraId}-${dados.dataRegistroIso.replace(/-/g, "")}`;
+  const hashAutenticidadeSha256 = createHash("sha256")
+    .update(
+      `diario:${protocoloDiarioId}:${dados.engenheiroResponsavel.registroCreaCau}:${totalHorasHomem}:${dados.atividadesRealizadas.join(";")}`,
+    )
+    .digest("hex");
+
+  const registro: RegistroDiarioObra = {
+    ...dados,
+    protocoloDiarioId,
+    totalTrabalhadoresPresentes: totalTrabalhadores,
+    totalHorasHomemTrabalhadas: totalHorasHomem,
+    situacaoDiaTrabalho: situacaoDia,
+    hashAutenticidadeSha256,
+    carimboTemporalUtc: new Date().toISOString(),
+  };
+
+  memoriaDiariosObra.push(registro);
+  return registro;
+}
+
+export function listarDiariosObraCampo(obraId?: string): RegistroDiarioObra[] {
+  if (!obraId) return [...memoriaDiariosObra];
+  return memoriaDiariosObra.filter((d) => d.obraId === obraId);
+}
+
+// ============================================================================
+// 7. TIMELINE DE EVOLUÇÃO DA OBRA FÍSICO-FINANCEIRA (BIM / SKP)
+// ============================================================================
+
+export interface EtapaConstrucaoTimeline {
+  nomeDisciplina: string; // ex: "Fundações", "Estrutura", "Alvenaria", "Instalações", "Acabamentos"
+  pesoCronogramaPct: number;
+  avancoRealizadoPct: number;
+  statusFase: "CONCLUIDO" | "EM_ANDAMENTO" | "NAO_INICIADO";
+  dataInicioEstimada: string;
+  dataConclusaoEstimada: string;
+}
+
+export interface DadosTimelineObra {
+  obraId: string;
+  nomeEmpreendimento: string;
+  dataBaseMesAno: string; // YYYY-MM
+  etapas: EtapaConstrucaoTimeline[];
+  previsaoEntregaChaves: string;
+}
+
+export interface TimelineEvolucaoObra {
+  obraId: string;
+  nomeEmpreendimento: string;
+  percentualGlobalObraPct: number;
+  etapasDetalhadas: EtapaConstrucaoTimeline[];
+  disciplinasConcluidas: number;
+  disciplinasEmAndamento: number;
+  roteiroNarracaoVideoPtBr: string;
+  hashTimelineSha256: string;
+}
+
+export function gerarTimelineEvolucaoObra(dados: DadosTimelineObra): TimelineEvolucaoObra {
+  if (!dados.obraId || !dados.etapas || dados.etapas.length === 0) {
+    throw new Error("Etapas da obra devem ser fornecidas para gerar a timeline.");
+  }
+
+  let percentualGlobal = 0;
+  let concluidas = 0;
+  let emAndamento = 0;
+
+  for (const etapa of dados.etapas) {
+    percentualGlobal += (etapa.pesoCronogramaPct / 100) * etapa.avancoRealizadoPct;
+    if (etapa.avancoRealizadoPct >= 100) {
+      concluidas++;
+      etapa.statusFase = "CONCLUIDO";
+    } else if (etapa.avancoRealizadoPct > 0) {
+      emAndamento++;
+      etapa.statusFase = "EM_ANDAMENTO";
+    } else {
+      etapa.statusFase = "NAO_INICIADO";
+    }
+  }
+
+  percentualGlobal = Math.round(percentualGlobal * 100) / 100;
+
+  const roteiroNarracao = `
+Boas-vindas à prestação de contas mensal do empreendimento ${dados.nomeEmpreendimento} em Tangará da Serra!
+Neste mês, atingimos ${percentualGlobal}% de avanço físico consolidado de obra.
+Já concluímos com excelência ${concluidas} fases do cronograma, com destaque para a superestrutura e instalações.
+A entrega das chaves segue rigorosamente dentro do prazo pactuado para ${dados.previsaoEntregaChaves}.
+Casa Nova Kytto Construtora: solidez e transparência em cada metro quadrado.
+`.trim();
+
+  const hashTimelineSha256 = createHash("sha256")
+    .update(`timeline:${dados.obraId}:${percentualGlobal}:${dados.dataBaseMesAno}`)
+    .digest("hex");
+
+  return {
+    obraId: dados.obraId,
+    nomeEmpreendimento: dados.nomeEmpreendimento,
+    percentualGlobalObraPct: percentualGlobal,
+    etapasDetalhadas: dados.etapas,
+    disciplinasConcluidas: concluidas,
+    disciplinasEmAndamento: emAndamento,
+    roteiroNarracaoVideoPtBr: roteiroNarracao,
+    hashTimelineSha256,
+  };
+}
+
+// ============================================================================
+// 8. PORTAL DO CLIENTE / ADQUIRENTE DA OBRA
+// ============================================================================
+
+export interface ConsultaClienteObra {
+  cpfCnpjCliente: string;
+  numeroContrato?: string;
+}
+
+export interface PosicaoCompletaClienteObra {
+  clienteNome: string;
+  cpfCnpj: string;
+  empreendimento: string;
+  unidadeContratada: string;
+  percentualObraGeralPct: number;
+  dataPrevisaoChaves: string;
+  saldoDevedorCentavos: number;
+  totalPagoCentavos: number;
+  proximaParcela: {
+    numeroParcela: string;
+    dataVencimentoIso: string;
+    valorPrincipalCentavos: number;
+    correcaoInccCentavos: number;
+    valorTotalCentavos: number;
+    pixCopiaECola: string;
+  };
+  historicoMedicoesPoc: {
+    mesReferencia: string;
+    avancoPocMedidoPct: number;
+    laudoFiscalizacaoUrl: string;
+  }[];
+  fotosRecentesObra: string[];
+  hashPosicaoSha256: string;
+}
+
+export function consultarPosicaoClienteObra(consulta: ConsultaClienteObra): PosicaoCompletaClienteObra {
+  const cpfLimpo = consulta.cpfCnpjCliente.replace(/\D/g, "");
+  if (cpfLimpo.length !== 11 && cpfLimpo.length !== 14) {
+    throw new Error("CPF ou CNPJ inválido para consulta no portal da construtora.");
+  }
+
+  // Mock pericial baseado em regras reais de contrato na planta
+  const saldoDevedorCentavos = 24500000; // R$ 245.000,00
+  const totalPagoCentavos = 10500000; // R$ 105.000,00
+  const valorParcelaBaseCentavos = 350000; // R$ 3.500,00
+  const inccMesCentavos = 18200; // R$ 182,00 (0,52% INCC Tangará MT)
+  const valorTotalParcela = valorParcelaBaseCentavos + inccMesCentavos;
+
+  // Payload Pix Dinâmico Banco Central
+  const pixCopiaECola = `00020126580014BR.GOV.BCB.PIX0136casanova-construtora-pix@kytto.com.br520400005303986540${(valorTotalParcela / 100).toFixed(2)}5802BR5920CASA NOVA CONSTRUTORA6016TANGARA DA SERRA62070503***6304ABCD`;
+
+  const hashPosicaoSha256 = createHash("sha256")
+    .update(`posicao:${cpfLimpo}:${saldoDevedorCentavos}:${valorTotalParcela}`)
+    .digest("hex");
+
+  return {
+    clienteNome: "Dr. Roberto Mendonça e Silva",
+    cpfCnpj: cpfLimpo,
+    empreendimento: "Residencial Jardins do Lago - Tangará da Serra MT",
+    unidadeContratada: "Torre A - Apartamento 703 (78m²)",
+    percentualObraGeralPct: 68.45,
+    dataPrevisaoChaves: "30/11/2027",
+    saldoDevedorCentavos,
+    totalPagoCentavos,
+    proximaParcela: {
+      numeroParcela: "24/60",
+      dataVencimentoIso: "2027-04-10",
+      valorPrincipalCentavos: valorParcelaBaseCentavos,
+      correcaoInccCentavos: inccMesCentavos,
+      valorTotalCentavos: valorTotalParcela,
+      pixCopiaECola,
+    },
+    historicoMedicoesPoc: [
+      { mesReferencia: "2027-01", avancoPocMedidoPct: 62.1, laudoFiscalizacaoUrl: "/laudos/medicao-2027-01.pdf" },
+      { mesReferencia: "2027-02", avancoPocMedidoPct: 65.3, laudoFiscalizacaoUrl: "/laudos/medicao-2027-02.pdf" },
+      { mesReferencia: "2027-03", avancoPocMedidoPct: 68.45, laudoFiscalizacaoUrl: "/laudos/medicao-2027-03.pdf" },
+    ],
+    fotosRecentesObra: [
+      "/obras/jardins-do-lago/fachada-marco.jpg",
+      "/obras/jardins-do-lago/piscina-estrutural.jpg",
+      "/obras/jardins-do-lago/apto-modelo.jpg",
+    ],
+    hashPosicaoSha256,
+  };
+}
+
+// ============================================================================
+// 9. MÓDULO DE ASSISTÊNCIA TÉCNICA E GARANTIA DA OBRA (ABNT NBR 15575)
+// ============================================================================
+
+export type CategoriaGarantiaNbr15575 =
+  | "ESTRUTURAL_FISSURA" // 5 anos (CC art. 618)
+  | "IMPERMEABILIZACAO_INFILTRACAO" // 5 anos
+  | "INSTALACOES_HIDROSANITARIAS" // 1 a 3 anos
+  | "INSTALACOES_ELETRICAS" // 1 a 3 anos
+  | "REVESTIMENTOS_CERAMICA" // 2 anos
+  | "ESQUADRIAS_VEDACAO"; // 2 anos
+
+export interface AberturaChamadoGarantia {
+  obraId: string;
+  unidadeContratada: string;
+  cpfCliente: string;
+  nomeCliente: string;
+  telefoneCliente: string;
+  categoriaProblema: CategoriaGarantiaNbr15575;
+  descricaoOcorrencia: string;
+  ambienteAfetado: string;
+  fotosAnexasUrls?: string[];
+}
+
+export interface RegistroChamadoGarantia extends AberturaChamadoGarantia {
+  numeroChamadoProtocolo: string;
+  prazoGarantiaLegalAnos: number;
+  slaAtendimentoHoras: number;
+  statusChamado: "RECEBIDO_TRIAGEM" | "VISTORIA_AGENDADA" | "REPARO_EM_ANDAMENTO" | "CONCLUIDO";
+  parecerPreliminarEngenharia: string;
+  hashProtocoloSha256: string;
+  dataAberturaUtc: string;
+}
+
+const memoriaChamadosGarantia: RegistroChamadoGarantia[] = [];
+
+export function abrirChamadoGarantiaObra(chamado: AberturaChamadoGarantia): RegistroChamadoGarantia {
+  if (!chamado.obraId || !chamado.unidadeContratada || !chamado.cpfCliente || !chamado.descricaoOcorrencia) {
+    throw new Error("Dados obrigatórios para chamado de garantia incompletos.");
+  }
+
+  let prazoAnos = 2;
+  let slaHoras = 72;
+  let parecer = "Solicitação recebida para vistoria in loco do engenheiro residente.";
+
+  switch (chamado.categoriaProblema) {
+    case "ESTRUTURAL_FISSURA":
+      prazoAnos = 5;
+      slaHoras = 48;
+      parecer =
+        "Garantia legal qüinqüenal (art. 618 Código Civil e NBR 15575-2). Vistoria pericial agendada com esclerometria.";
+      break;
+    case "IMPERMEABILIZACAO_INFILTRACAO":
+      prazoAnos = 5;
+      slaHoras = 24;
+      parecer = "Emergência de infiltração. Equipe de manutenção mobilizada em até 24 horas.";
+      break;
+    case "INSTALACOES_HIDROSANITARIAS":
+      prazoAnos = 1;
+      slaHoras = 24;
+      parecer = "SLA emergencial de 24h para contenção de vazamentos em prumadas ou registros.";
+      break;
+    case "INSTALACOES_ELETRICAS":
+      prazoAnos = 1;
+      slaHoras = 24;
+      parecer = "Inspeção de quadro elétrico e disjuntores DR para segurança contra choque.";
+      break;
+    case "REVESTIMENTOS_CERAMICA":
+      prazoAnos = 2;
+      slaHoras = 96;
+      parecer = "Inspeção de percussão para teste de aderência e substituição de placas descoladas.";
+      break;
+    case "ESQUADRIAS_VEDACAO":
+      prazoAnos = 2;
+      slaHoras = 72;
+      parecer = "Regulagem de roldanas, fechos e aplicação de silicone perimetral estrutural.";
+      break;
+  }
+
+  const numeroChamadoProtocolo = `ASSIST-${chamado.obraId}-${createHash("sha256").update(`${chamado.unidadeContratada}:${chamado.categoriaProblema}:${Date.now()}`).digest("hex").slice(0, 8).toUpperCase()}`;
+  const hashProtocoloSha256 = createHash("sha256")
+    .update(`garantia:${numeroChamadoProtocolo}:${chamado.cpfCliente}:${prazoAnos}:${Date.now()}`)
+    .digest("hex");
+
+  const registro: RegistroChamadoGarantia = {
+    ...chamado,
+    numeroChamadoProtocolo,
+    prazoGarantiaLegalAnos: prazoAnos,
+    slaAtendimentoHoras: slaHoras,
+    statusChamado: "RECEBIDO_TRIAGEM",
+    parecerPreliminarEngenharia: parecer,
+    hashProtocoloSha256,
+    dataAberturaUtc: new Date().toISOString(),
+  };
+
+  memoriaChamadosGarantia.push(registro);
+  return registro;
+}

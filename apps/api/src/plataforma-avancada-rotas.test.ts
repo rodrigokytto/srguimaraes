@@ -96,4 +96,286 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     expect(body.ok).toBe(true);
     expect(body.auditoria.toleranciaAtrasoPrazoDias).toBe(180);
   });
+
+  it("6. Executa ciclo de plano de automação e deliberação humana", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+
+    const resGerar = await app.inject({
+      method: "POST",
+      url: "/api/admin/ia/automacoes/gerar-plano",
+      payload: {
+        especialista: "ESPECIALISTA_ESTOQUE_OTICA",
+        contextoOperacional: "Ressuprimento de lentes 1.67 e armações",
+        solicitanteId: "GERENTE-LOJA-01",
+      },
+    });
+
+    expect(resGerar.statusCode).toBe(200);
+    const plano = resGerar.json().plano;
+    expect(plano.planoId).toContain("PLANO-ESTOQUE_OTICA");
+
+    const resDeliberar = await app.inject({
+      method: "POST",
+      url: "/api/admin/ia/automacoes/deliberar-plano",
+      payload: {
+        planoId: plano.planoId,
+        aprovado: true,
+        aprovadorNome: "Rodrigo Gonçalves",
+        aprovadorCpf: "52998224725",
+        justificativa: "Aprovado ressuprimento para evitar ruptura.",
+      },
+    });
+
+    expect(resDeliberar.statusCode).toBe(200);
+    expect(resDeliberar.json().plano.status).toBe("APROVADO");
+  });
+
+  it("7. Executa inferência em modelo aberto privado e consulta catálogo do GCP", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+
+    const resCat = await app.inject({
+      method: "GET",
+      url: "/api/publico/ia/modelos-abertos/catalogo-status",
+    });
+    expect(resCat.statusCode).toBe(200);
+    expect(resCat.json().catalogo.modelosAtivos.length).toBeGreaterThanOrEqual(3);
+
+    const resInf = await app.inject({
+      method: "POST",
+      url: "/api/publico/ia/modelos-abertos/inferencia",
+      payload: {
+        modeloId: "llama-3.1-8b-instruct",
+        prompt: "Vocação imobiliária para condomínios no Jardim Tarumã",
+      },
+    });
+    expect(resInf.statusCode).toBe(200);
+    expect(resInf.json().resultado.garantiaSoberaniaGcp.zeroDataRetentionTerceiros).toBe(true);
+  });
+
+  it("8. Extrai dados periciais de documento por visão (Matrícula RGI)", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/publico/ia/visao/extrair-documento",
+      payload: {
+        tipoDocumento: "MATRICULA_IMOVEL_RGI",
+        conteudoTextoOuBase64: "LIVRO 2 REGISTRO GERAL MATRICULA 42890 1 OFICIO TANGARA DA SERRA MT",
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.resultado.camposExtraidos.numeroMatricula).toBe("42.890");
+  });
+
+  it("9. Processa webhook de Meta Lead Ads no CRM", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/publico/integracoes/meta-leads/webhook",
+      payload: {
+        leadgenId: "LEAD-META-12345",
+        formId: "FORM-01",
+        pageId: "PAGE-01",
+        createdTimeIso: "2026-11-22T10:00:00Z",
+        nomeCompleto: "Fernanda Ribeiro",
+        telefoneWhatsapp: "65996112233",
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().lead.telefoneWhatsappNormalizado).toBe("+5565996112233");
+  });
+
+  it("10. Renderiza vídeo de marketing e agenda publicação em redes sociais", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+
+    const resVid = await app.inject({
+      method: "POST",
+      url: "/api/publico/marketing/estudio/renderizar-video",
+      payload: {
+        projetoOuImovelId: "IMOV-101",
+        titulo: "Casa Nova no Jardim Tarumã",
+        descricao: "Sobrado com 3 suítes",
+        valorFormatado: "R$ 750.000,00",
+        bairroTangaraMt: "Jardim Tarumã",
+        fotosUrls: ["/foto1.jpg"],
+        vozLocucaoSotaqueMt: true,
+      },
+    });
+
+    expect(resVid.statusCode).toBe(200);
+    const videoUrl = resVid.json().video.urlVideoCompilado;
+
+    const resPub = await app.inject({
+      method: "POST",
+      url: "/api/admin/marketing/redes/publicar-agendar",
+      payload: {
+        canal: "TIKTOK_VIDEO",
+        videoUrl,
+        legendaPost: "Sobrado dos sonhos em Tangará da Serra MT!",
+        hashtags: ["#casanova", "#tangará"],
+        dataHoraPublicacaoIso: "2026-11-22T20:00:00Z",
+      },
+    });
+
+    expect(resPub.statusCode).toBe(200);
+    expect(resPub.json().agendamento.status).toBe("AGENDADO");
+  });
+
+  it("11. Realiza curadoria de fotos imobiliárias por IA", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/publico/imoveis/fotos/analisar-qualidade",
+      payload: {
+        fotos: [
+          {
+            id: "F1",
+            nomeArquivo: "fachada_sol.jpg",
+            larguraPx: 1920,
+            alturaPx: 1080,
+            tamanhoBytes: 2000000,
+            brilhoMedio: 150,
+            contraste: 80,
+            nitidez: 85,
+          },
+        ],
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().curadoria.totalFotos).toBe(1);
+    expect(res.json().curadoria.fotoCapaSugerida?.fotoId).toBe("F1");
+  });
+
+  it("12. Processa webhook de lead de portais imobiliários (ZAP / Viva Real)", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/publico/portais/webhook/lead-recebido",
+      payload: {
+        portal: "VIVA_REAL",
+        portalLeadId: "VR-99881",
+        codigoImovelPortal: "IMOV-200",
+        nomeLead: "Ricardo Peixoto",
+        telefoneLead: "65999001122",
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().lead.portalOrigem).toBe("VIVA_REAL");
+  });
+
+  it("13. Inscreve corretor em Web Push e dispara notificação operacional", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+
+    const resInsc = await app.inject({
+      method: "POST",
+      url: "/api/corretor/notificacoes/inscrever-push",
+      payload: {
+        corretorId: "CORR-01",
+        corretorNome: "Marcos",
+        dispositivo: "PWA Android",
+        endpoint: "https://push.example.com/send/123",
+        p256dh: "key-123",
+        auth: "auth-123",
+      },
+    });
+    expect(resInsc.statusCode).toBe(200);
+
+    const resDisp = await app.inject({
+      method: "POST",
+      url: "/api/admin/corretor/notificacoes/disparar-alerta",
+      payload: {
+        corretorId: "CORR-01",
+        titulo: "Novo Lead Atribuído",
+        corpo: "Cliente Ricardo quer agendar visita.",
+      },
+    });
+    expect(resDisp.statusCode).toBe(200);
+    expect(resDisp.json().disparo.status).toBe("ENTREGUE");
+  });
+
+  it("14. Registra diário de obra de campo e gera timeline de evolução", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+
+    const resDiario = await app.inject({
+      method: "POST",
+      url: "/api/admin/construtora/campo/diario-obra/registrar",
+      payload: {
+        obraId: "OBRA-01",
+        nomeEmpreendimento: "Residencial Tarumã",
+        dataRegistroIso: "2026-11-22",
+        engenheiroResponsavel: { nome: "Lucas", registroCreaCau: "CREA-MT 123", artNumero: "ART-1" },
+        climaManha: "ENSOLARADO",
+        climaTarde: "ENSOLARADO",
+        maoDeObra: [{ funcao: "Pedreiro", quantidadePropria: 5, quantidadeTerceirizada: 0, horasTrabalhadasDia: 8 }],
+        equipamentos: [],
+        atividadesRealizadas: ["Armação de vigas"],
+        ocorrenciasSegurancaNr18: [],
+        fotosGeorreferenciadas: [],
+      },
+    });
+    expect(resDiario.statusCode).toBe(200);
+    expect(resDiario.json().diario.protocoloDiarioId).toBe("RDO-OBRA-01-20261122");
+
+    const resTimeline = await app.inject({
+      method: "POST",
+      url: "/api/publico/construtora/campo/gerar-timeline-obra",
+      payload: {
+        obraId: "OBRA-01",
+        nomeEmpreendimento: "Residencial Tarumã",
+        dataBaseMesAno: "2026-11",
+        previsaoEntregaChaves: "2027-12",
+        etapas: [{ nomeDisciplina: "Fundações", pesoCronogramaPct: 100, avancoRealizadoPct: 100 }],
+      },
+    });
+    expect(resTimeline.statusCode).toBe(200);
+    expect(resTimeline.json().timeline.percentualGlobalObraPct).toBe(100);
+  });
+
+  it("15. Consulta posição no portal da construtora com Pix e abre chamado NBR 15575", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+
+    const resPos = await app.inject({
+      method: "POST",
+      url: "/api/publico/construtora/portal-cliente/consultar-posicao",
+      payload: { cpfCnpjCliente: "529.982.247-25" },
+    });
+    expect(resPos.statusCode).toBe(200);
+    expect(resPos.json().posicao.proximaParcela.pixCopiaECola).toContain("BR.GOV.BCB.PIX");
+
+    const resCham = await app.inject({
+      method: "POST",
+      url: "/api/publico/construtora/portal-cliente/abrir-chamado-garantia",
+      payload: {
+        obraId: "OBRA-01",
+        unidadeContratada: "Apto 302",
+        cpfCliente: "52998224725",
+        nomeCliente: "Carlos",
+        telefoneCliente: "65999887766",
+        categoriaProblema: "IMPERMEABILIZACAO_INFILTRACAO",
+        descricaoOcorrencia: "Vazamento na junta da prumada",
+        ambienteAfetado: "Área de Serviço",
+      },
+    });
+    expect(resCham.statusCode).toBe(200);
+    expect(resCham.json().chamado.prazoGarantiaLegalAnos).toBe(5);
+  });
 });

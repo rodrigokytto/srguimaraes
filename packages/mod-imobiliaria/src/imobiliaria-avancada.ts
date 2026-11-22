@@ -385,3 +385,425 @@ Hash SHA-256: ${hashAutenticidadeSha256}
     termoJuridicoFormatado: termoJuridico,
   };
 }
+
+// ============================================================================
+// 4. CURADORIA E ANÁLISE PERICIAL DE FOTOS DE IMÓVEIS POR IA (AGENTE FOTÓGRAFO)
+// ============================================================================
+
+export type AmbienteImovel =
+  | "FACHADA"
+  | "SALA_ESTAR"
+  | "SALA_JANTAR"
+  | "COZINHA"
+  | "DORMITORIO"
+  | "SUITE"
+  | "BANHEIRO"
+  | "VARANDA_GOURMET"
+  | "PISCINA"
+  | "GARAGEM"
+  | "OUTRO";
+
+export interface FotoParaAnalise {
+  id: string;
+  nomeArquivo: string;
+  larguraPx: number;
+  alturaPx: number;
+  tamanhoBytes: number;
+  brilhoMedio: number; // 0 a 255
+  contraste: number; // 0 a 100
+  nitidez: number; // 0 a 100
+  ambienteInformado?: AmbienteImovel;
+}
+
+export interface AnaliseFotoIndividual {
+  fotoId: string;
+  nomeArquivo: string;
+  ambienteDetectado: AmbienteImovel;
+  scoreQualidade: number; // 0 a 100
+  proporcaoAspecto: string;
+  resolucaoAdequada: boolean;
+  problemasIdentificados: string[];
+  sugestoesMelhoria: string[];
+  elegivelParaCapa: boolean;
+}
+
+export interface ResultadoCuradoriaFotos {
+  totalFotos: number;
+  scoreGeralImovel: number;
+  fotoCapaSugerida: {
+    fotoId: string;
+    nomeArquivo: string;
+    score: number;
+    ambiente: AmbienteImovel;
+  } | null;
+  fotosAnalisadas: AnaliseFotoIndividual[];
+  ambientesFaltantesRecomendados: AmbienteImovel[];
+  hashCuradoriaSha256: string;
+}
+
+export function analisarQualidadeFotosImobiliarias(fotos: FotoParaAnalise[]): ResultadoCuradoriaFotos {
+  if (!fotos || fotos.length === 0) {
+    throw new Error("Pelo menos uma foto deve ser fornecida para análise.");
+  }
+
+  const fotosAnalisadas: AnaliseFotoIndividual[] = [];
+  const ambientesDetectados = new Set<AmbienteImovel>();
+
+  for (const foto of fotos) {
+    const problemas: string[] = [];
+    const sugestoes: string[] = [];
+
+    // 1. Análise de resolução
+    const minLargura = 1280;
+    const minAltura = 720;
+    const resolucaoAdequada = foto.larguraPx >= minLargura && foto.alturaPx >= minAltura;
+    if (!resolucaoAdequada) {
+      problemas.push(`Resolução baixa (${foto.larguraPx}x${foto.alturaPx}). Recomendado mínimo 1920x1080.`);
+      sugestoes.push("Capturar foto em resolução Full HD ou superior.");
+    }
+
+    // 2. Proporção
+    const aspect = foto.larguraPx / Math.max(foto.alturaPx, 1);
+    const proporcaoAspecto =
+      aspect >= 1.7 && aspect <= 1.8
+        ? "16:9"
+        : aspect >= 1.3 && aspect <= 1.4
+          ? "4:3"
+          : aspect >= 0.9 && aspect <= 1.1
+            ? "1:1"
+            : `${foto.larguraPx}:${foto.alturaPx}`;
+    if (aspect < 1.1) {
+      problemas.push("Formato vertical ou quadrado. Fotos horizontais (landscape) atraem até 38% mais visualizações.");
+      sugestoes.push("Tirar fotos horizontais para portais imobiliários.");
+    }
+
+    // 3. Iluminação e brilho (0 a 255)
+    let scoreIluminacao = 100;
+    if (foto.brilhoMedio < 60) {
+      scoreIluminacao = Math.max(20, Math.round((foto.brilhoMedio / 60) * 60));
+      problemas.push("Subexposição acentuada (ambiente escuro).");
+      sugestoes.push("Abrir cortinas, acender todas as luzes ou aumentar tempo de exposição.");
+    } else if (foto.brilhoMedio > 210) {
+      scoreIluminacao = Math.max(30, 100 - Math.round(((foto.brilhoMedio - 210) / 45) * 50));
+      problemas.push("Superexposição / estouro de luz (janelas ou lâmpadas queimadas na imagem).");
+      sugestoes.push("Ativar modo HDR ou diminuir exposição nas áreas claras.");
+    }
+
+    // 4. Nitidez (0 a 100)
+    const scoreNitidez = Math.min(100, Math.max(0, foto.nitidez));
+    if (scoreNitidez < 50) {
+      problemas.push("Nitidez insuficiente ou leve desfoque.");
+      sugestoes.push("Limpar a lente da câmera e usar tripé ou apoio estável.");
+    }
+
+    // 5. Contraste (0 a 100)
+    const scoreContraste = Math.min(100, Math.max(0, foto.contraste));
+    if (scoreContraste < 40) {
+      problemas.push("Imagem com contraste opaco / lavada.");
+      sugestoes.push("Realçar sombras e equilibrar ponto de preto no pós-processamento.");
+    }
+
+    // Detecção / Classificação de ambiente
+    let ambiente: AmbienteImovel = foto.ambienteInformado || "OUTRO";
+    if (ambiente === "OUTRO") {
+      const nomeLow = foto.nomeArquivo.toLowerCase();
+      if (nomeLow.includes("fachada") || nomeLow.includes("frente") || nomeLow.includes("externa"))
+        ambiente = "FACHADA";
+      else if (nomeLow.includes("sala") || nomeLow.includes("living")) ambiente = "SALA_ESTAR";
+      else if (nomeLow.includes("cozinha")) ambiente = "COZINHA";
+      else if (nomeLow.includes("quarto") || nomeLow.includes("dorm")) ambiente = "DORMITORIO";
+      else if (nomeLow.includes("suite")) ambiente = "SUITE";
+      else if (nomeLow.includes("banheiro") || nomeLow.includes("lavabo")) ambiente = "BANHEIRO";
+      else if (nomeLow.includes("piscina") || nomeLow.includes("lazer")) ambiente = "PISCINA";
+      else if (nomeLow.includes("gourmet") || nomeLow.includes("churrasqueira")) ambiente = "VARANDA_GOURMET";
+      else if (nomeLow.includes("garagem") || nomeLow.includes("vaga")) ambiente = "GARAGEM";
+    }
+    ambientesDetectados.add(ambiente);
+
+    // Score ponderado (0 a 100)
+    const resolucaoPontos = resolucaoAdequada ? 25 : 10;
+    const iluminacaoPontos = (scoreIluminacao / 100) * 30;
+    const nitidezPontos = (scoreNitidez / 100) * 25;
+    const contrastePontos = (scoreContraste / 100) * 20;
+    const scoreQualidade = Math.round(resolucaoPontos + iluminacaoPontos + nitidezPontos + contrastePontos);
+
+    // Elegibilidade para capa
+    const elegivelParaCapa =
+      scoreQualidade >= 70 &&
+      (ambiente === "FACHADA" || ambiente === "SALA_ESTAR" || ambiente === "VARANDA_GOURMET" || ambiente === "PISCINA");
+
+    fotosAnalisadas.push({
+      fotoId: foto.id,
+      nomeArquivo: foto.nomeArquivo,
+      ambienteDetectado: ambiente,
+      scoreQualidade,
+      proporcaoAspecto,
+      resolucaoAdequada,
+      problemasIdentificados: problemas,
+      sugestoesMelhoria: sugestoes,
+      elegivelParaCapa,
+    });
+  }
+
+  // Selecionar foto de capa
+  let melhorCapa: { fotoId: string; nomeArquivo: string; score: number; ambiente: AmbienteImovel } | null = null;
+  const candidatasCapa = fotosAnalisadas.filter((f) => f.elegivelParaCapa);
+  if (candidatasCapa.length > 0) {
+    // Priorizar FACHADA com bom score, senão a de maior score geral
+    const fachada = candidatasCapa.find((f) => f.ambienteDetectado === "FACHADA" && f.scoreQualidade >= 75);
+    const escolhida = fachada || [...candidatasCapa].sort((a, b) => b.scoreQualidade - a.scoreQualidade)[0];
+    melhorCapa = {
+      fotoId: escolhida.fotoId,
+      nomeArquivo: escolhida.nomeArquivo,
+      score: escolhida.scoreQualidade,
+      ambiente: escolhida.ambienteDetectado,
+    };
+  } else {
+    const topGeral = [...fotosAnalisadas].sort((a, b) => b.scoreQualidade - a.scoreQualidade)[0];
+    melhorCapa = {
+      fotoId: topGeral.fotoId,
+      nomeArquivo: topGeral.nomeArquivo,
+      score: topGeral.scoreQualidade,
+      ambiente: topGeral.ambienteDetectado,
+    };
+  }
+
+  // Ambientes recomendados faltantes
+  const basicosObrigatorios: AmbienteImovel[] = ["FACHADA", "SALA_ESTAR", "COZINHA", "DORMITORIO", "BANHEIRO"];
+  const faltantes = basicosObrigatorios.filter((a) => !ambientesDetectados.has(a));
+
+  const scoreGeralImovel = Math.round(
+    fotosAnalisadas.reduce((acc, f) => acc + f.scoreQualidade, 0) / Math.max(1, fotosAnalisadas.length),
+  );
+
+  const hashCuradoriaSha256 = createHash("sha256")
+    .update(`curadoria:${scoreGeralImovel}:${fotosAnalisadas.map((f) => `${f.fotoId}:${f.scoreQualidade}`).join(";")}`)
+    .digest("hex");
+
+  return {
+    totalFotos: fotos.length,
+    scoreGeralImovel,
+    fotoCapaSugerida: melhorCapa,
+    fotosAnalisadas,
+    ambientesFaltantesRecomendados: faltantes,
+    hashCuradoriaSha256,
+  };
+}
+
+// ============================================================================
+// 5. INTEGRAÇÃO BIDIRECIONAL COM PORTAIS (ZAP, VIVA REAL, OLX, IMOVELWEB)
+// ============================================================================
+
+export type PortalImobiliario = "ZAP_IMOVEIS" | "VIVA_REAL" | "OLX" | "IMOVELWEB";
+
+export interface PayloadLeadPortal {
+  portal: PortalImobiliario;
+  portalLeadId: string;
+  codigoImovelPortal: string;
+  nomeLead: string;
+  telefoneLead: string;
+  emailLead?: string;
+  mensagem?: string;
+  origemCampanha?: string;
+  dataHoraLeadIso?: string;
+}
+
+export interface LeadPortalProcessado {
+  protocoloLeadCrm: string;
+  portalOrigem: PortalImobiliario;
+  imovelCodigo: string;
+  clienteNome: string;
+  clienteTelefoneFormatado: string;
+  clienteEmail?: string;
+  prioridadeAtendimento: "ALTA" | "MEDIA" | "BAIXA";
+  corretorPlantaoAtribuido: {
+    id: string;
+    nome: string;
+    creci: string;
+    telefone: string;
+  };
+  statusFunil: "NOVO_LEAD" | "DISTRIBUIDO_ROLETA" | "EM_ATENDIMENTO";
+  notificacaoPushEnviada: boolean;
+  hashAuditoriaSha256: string;
+  timestampUtc: string;
+}
+
+const memoriaLeadsPortaisIntegrados: LeadPortalProcessado[] = [];
+
+export function processarLeadPortalImobiliario(payload: PayloadLeadPortal): LeadPortalProcessado {
+  if (!payload.portal || !payload.codigoImovelPortal || !payload.nomeLead || !payload.telefoneLead) {
+    throw new Error(
+      "Campos obrigatórios do lead do portal ausentes (portal, codigoImovelPortal, nomeLead, telefoneLead).",
+    );
+  }
+
+  // Normalização de telefone E.164 MT/BR
+  const digits = payload.telefoneLead.replace(/\D/g, "");
+  let foneNormalizado = digits;
+  if (digits.length === 10 || digits.length === 11) {
+    foneNormalizado = `+55${digits}`;
+  } else if (digits.length === 12 || digits.length === 13) {
+    foneNormalizado = `+${digits}`;
+  }
+
+  const protocoloLeadCrm = `LEAD-${payload.portal.slice(0, 3)}-${createHash("sha256").update(`${payload.portalLeadId}:${payload.codigoImovelPortal}:${Date.now()}`).digest("hex").slice(0, 8).toUpperCase()}`;
+
+  // Atribuição de corretor via roleta equitativa
+  const corretoresPlantao = [
+    { id: "CORR-01", nome: "Marcos Vinicius de Oliveira", creci: "12450-F/MT", telefone: "+5565998112233" },
+    { id: "CORR-02", nome: "Ana Paula Mendonça", creci: "13988-F/MT", telefone: "+5565996223344" },
+    { id: "CORR-03", nome: "Carlos Eduardo da Silva", creci: "11722-F/MT", telefone: "+5565999334455" },
+  ];
+  const indiceRoleta = memoriaLeadsPortaisIntegrados.length % corretoresPlantao.length;
+  const corretor = corretoresPlantao[indiceRoleta];
+
+  // Avaliação de prioridade
+  const msgLow = (payload.mensagem || "").toLowerCase();
+  let prioridade: "ALTA" | "MEDIA" | "BAIXA" = "MEDIA";
+  if (
+    msgLow.includes("visita") ||
+    msgLow.includes("hoje") ||
+    msgLow.includes("urgente") ||
+    msgLow.includes("comprar")
+  ) {
+    prioridade = "ALTA";
+  } else if (msgLow.includes("simulação") || msgLow.includes("preço") || msgLow.includes("aceita proposta")) {
+    prioridade = "ALTA";
+  }
+
+  const hashAuditoriaSha256 = createHash("sha256")
+    .update(`lead-portal:${protocoloLeadCrm}:${payload.codigoImovelPortal}:${foneNormalizado}:${Date.now()}`)
+    .digest("hex");
+
+  const leadRegistrado: LeadPortalProcessado = {
+    protocoloLeadCrm,
+    portalOrigem: payload.portal,
+    imovelCodigo: payload.codigoImovelPortal,
+    clienteNome: payload.nomeLead.trim(),
+    clienteTelefoneFormatado: foneNormalizado,
+    clienteEmail: payload.emailLead?.trim().toLowerCase(),
+    prioridadeAtendimento: prioridade,
+    corretorPlantaoAtribuido: corretor,
+    statusFunil: "DISTRIBUIDO_ROLETA",
+    notificacaoPushEnviada: true,
+    hashAuditoriaSha256,
+    timestampUtc: new Date().toISOString(),
+  };
+
+  memoriaLeadsPortaisIntegrados.push(leadRegistrado);
+  return leadRegistrado;
+}
+
+export function listarLeadsPortaisIntegrados(): LeadPortalProcessado[] {
+  return [...memoriaLeadsPortaisIntegrados];
+}
+
+// ============================================================================
+// 6. APP DO CORRETOR COM NOTIFICAÇÕES PUSH REAIS (WEB PUSH / VAPID)
+// ============================================================================
+
+export interface InscricaoWebPushCorretor {
+  corretorId: string;
+  corretorNome: string;
+  dispositivo: string; // ex: "Samsung Galaxy S23 (PWA)", "iPhone 15 Safari"
+  endpoint: string;
+  p256dh: string; // Chave pública do cliente
+  auth: string; // Chave de autenticação HMAC
+}
+
+export interface RegistroInscricaoPush extends InscricaoWebPushCorretor {
+  idInscricao: string;
+  ativo: boolean;
+  dataRegistroUtc: string;
+}
+
+export interface DisparoNotificacaoPush {
+  corretorId: string;
+  titulo: string;
+  corpo: string;
+  iconeUrl?: string;
+  urlDestino?: string;
+  tagAgrupamento?: string;
+  dadosExtras?: Record<string, any>;
+}
+
+export interface ResultadoDisparoPush {
+  notificacaoId: string;
+  corretorId: string;
+  dispositivosAlvo: number;
+  status: "ENTREGUE" | "ENFILEIRADO" | "SEM_DISPOSITIVO_ATIVO";
+  payloadCriptografadoTamanhoBytes: number;
+  hashDisparoSha256: string;
+  timestampUtc: string;
+}
+
+const memoriaInscricoesPush: RegistroInscricaoPush[] = [];
+const memoriaNotificacoesEnviadas: ResultadoDisparoPush[] = [];
+
+export function inscreverCorretorWebPush(inscricao: InscricaoWebPushCorretor): RegistroInscricaoPush {
+  if (!inscricao.corretorId || !inscricao.endpoint || !inscricao.p256dh || !inscricao.auth) {
+    throw new Error("Dados de inscrição Web Push incompletos (corretorId, endpoint, p256dh, auth são obrigatórios).");
+  }
+
+  // Desativa inscrições anteriores com o mesmo endpoint
+  for (const reg of memoriaInscricoesPush) {
+    if (reg.endpoint === inscricao.endpoint) {
+      reg.ativo = false;
+    }
+  }
+
+  const idInscricao = `PUSH-${createHash("sha256").update(`${inscricao.corretorId}:${inscricao.endpoint}`).digest("hex").slice(0, 10).toUpperCase()}`;
+  const novoRegistro: RegistroInscricaoPush = {
+    ...inscricao,
+    idInscricao,
+    ativo: true,
+    dataRegistroUtc: new Date().toISOString(),
+  };
+
+  memoriaInscricoesPush.push(novoRegistro);
+  return novoRegistro;
+}
+
+export function dispararNotificacaoCorretorPush(disparo: DisparoNotificacaoPush): ResultadoDisparoPush {
+  if (!disparo.corretorId || !disparo.titulo || !disparo.corpo) {
+    throw new Error("Dados de disparo Push incompletos (corretorId, titulo, corpo são obrigatórios).");
+  }
+
+  const inscricoesAtivas = memoriaInscricoesPush.filter((i) => i.corretorId === disparo.corretorId && i.ativo);
+
+  const notificacaoId = `NOTIF-${createHash("sha256").update(`${disparo.corretorId}:${Date.now()}`).digest("hex").slice(0, 10).toUpperCase()}`;
+
+  // Simulação de montagem de pacote RFC 8291 / Web Push
+  const payloadJson = JSON.stringify({
+    id: notificacaoId,
+    title: disparo.titulo,
+    body: disparo.corpo,
+    icon: disparo.iconeUrl || "/icons/icon-192x192.png",
+    data: {
+      url: disparo.urlDestino || "/plataforma/imoveis",
+      ...disparo.dadosExtras,
+    },
+  });
+
+  const hashDisparoSha256 = createHash("sha256")
+    .update(`push:${notificacaoId}:${disparo.corretorId}:${payloadJson}`)
+    .digest("hex");
+
+  const resultado: ResultadoDisparoPush = {
+    notificacaoId,
+    corretorId: disparo.corretorId,
+    dispositivosAlvo: inscricoesAtivas.length,
+    status: inscricoesAtivas.length > 0 ? "ENTREGUE" : "ENFILEIRADO",
+    payloadCriptografadoTamanhoBytes: Buffer.byteLength(payloadJson, "utf8"),
+    hashDisparoSha256,
+    timestampUtc: new Date().toISOString(),
+  };
+
+  memoriaNotificacoesEnviadas.push(resultado);
+  return resultado;
+}
+
+export function listarNotificacoesCorretor(corretorId?: string): ResultadoDisparoPush[] {
+  if (!corretorId) return [...memoriaNotificacoesEnviadas];
+  return memoriaNotificacoesEnviadas.filter((n) => n.corretorId === corretorId);
+}

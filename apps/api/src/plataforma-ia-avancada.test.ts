@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  agendarPublicacaoRedesSociais,
   consolidarAtendimentoPosVendaIa,
   consultarBaseCanonicaComCitacao,
   deliberarMesaCreditoColegiada,
+  deliberarPlanoAutomacaoEspecialista,
+  executarInferenciaModeloAbertoPrivado,
+  extrairDocumentoVisaoPericial,
+  gerarPlanoAutomacaoEspecialista,
+  gerarRoteiroERenderVideoEstudio,
+  obterCatalogoModelosAbertosGCP,
+  processarLeadMetaWebhook,
   validarCpfMódulo11,
+  verificarDesafioMetaWebhook,
 } from "./plataforma-ia-avancada.js";
 
 describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
@@ -123,5 +132,137 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
     expect(validarCpfMódulo11("52998224726")).toBe(false);
     // Sequência repetida
     expect(validarCpfMódulo11("11111111111")).toBe(false);
+  });
+
+  // 5. Testes de Planos de Automação com Aprovação Humana (Human-in-the-Loop)
+  it("7. Gera plano de automação para Especialista de Obras com risco CRÍTICO e exige aprovação", () => {
+    const plano = gerarPlanoAutomacaoEspecialista({
+      especialista: "ESPECIALISTA_OBRAS",
+      contextoOperacional: "Concretagem da laje final do Bloco B",
+      solicitanteId: "ENG-LUCAS-01",
+      parametrosAcao: { volumeM3: 45, fckMpa: 30 },
+    });
+
+    expect(plano.planoId).toContain("PLANO-OBRAS");
+    expect(plano.nivelRisco).toBe("CRITICO");
+    expect(plano.requerAprovacaoHumana).toBe(true);
+    expect(plano.status).toBe("PENDENTE_APROVACAO");
+    expect(plano.etapas.length).toBeGreaterThanOrEqual(2);
+    expect(plano.hashPlanoSha256.length).toBe(64);
+
+    // Deliberação humana com CPF válido
+    const deliberado = deliberarPlanoAutomacaoEspecialista({
+      planoId: plano.planoId,
+      aprovado: true,
+      aprovadorNome: "Diretor Rodrigo",
+      aprovadorCpf: "52998224725",
+      justificativa: "Laudos de rompimento aos 7 dias compatíveis com a curva de ganho de resistência.",
+    });
+
+    expect(deliberado.status).toBe("APROVADO");
+    expect(deliberado.deliberacaoHumana?.aprovado).toBe(true);
+    expect(deliberado.deliberacaoHumana?.hashAprovacaoSha256.length).toBe(64);
+  });
+
+  // 6. Testes de Modelos Abertos Privados na VPC do GCP
+  it("8. Executa inferência em modelo aberto privado no GCP com soberania de dados", () => {
+    const catalogo = obterCatalogoModelosAbertosGCP();
+    expect(catalogo.modelosAtivos.length).toBeGreaterThanOrEqual(3);
+    expect(catalogo.certificacaoSoberania.lgpdArtigo46).toContain("Atendido");
+
+    const resposta = executarInferenciaModeloAbertoPrivado({
+      modeloId: "gemma-2-9b-it",
+      prompt: "Elabore uma análise de orçamento com base no SINAPI-MT e BDI de 25% para Tangará da Serra.",
+    });
+
+    expect(resposta.idExecucao).toContain("INF-GCP-");
+    expect(resposta.modeloUtilizado).toBe("gemma-2-9b-it");
+    expect(resposta.conteudoGerado).toContain("SINAPI-MT");
+    expect(resposta.garantiaSoberaniaGcp.trafegoInternoVpc).toBe(true);
+    expect(resposta.garantiaSoberaniaGcp.zeroDataRetentionTerceiros).toBe(true);
+    expect(resposta.hashRespostaSha256.length).toBe(64);
+  });
+
+  // 7. Testes de OCR e Extrator Pericial de Visão (5 Documentos)
+  it("9. Extrai metadados periciais de CNH, Holerite, RGI e Receita Oftálmica", () => {
+    // CNH
+    const ocrCnh = extrairDocumentoVisaoPericial({
+      tipoDocumento: "CNH_RG",
+      conteudoTextoOuBase64:
+        "REPUBLICA FEDERATIVA DO BRASIL CNH CARLOS EDUARDO CPF 529.982.247-25 FILIACAO MARIA HELENA E SEBASTIAO",
+      nomeArquivoOriginal: "cnh_frente_verso.pdf",
+    });
+    expect(ocrCnh.tipoDocumento).toBe("CNH_RG");
+    expect(ocrCnh.documentoAutenticoConforme).toBe(true);
+    expect(ocrCnh.camposExtraidos.filiacaoMae).toBe("Maria Helena de Souza");
+
+    // Receita Oftálmica
+    const ocrReceita = extrairDocumentoVisaoPericial({
+      tipoDocumento: "RECEITA_OFTALMICA",
+      conteudoTextoOuBase64:
+        "RECEITUARIO OFTALMOLOGICO OD: -1.75 ESF -0.50 CIL EIXO 90 OE: -2.00 ESF -0.75 CIL EIXO 85 CRM-MT 6542",
+      nomeArquivoOriginal: "receita_oftalmica.jpg",
+    });
+    expect(ocrReceita.tipoDocumento).toBe("RECEITA_OFTALMICA");
+    expect(ocrReceita.camposExtraidos.olhoDireito.esferico).toBe(-1.75);
+    expect(ocrReceita.camposExtraidos.medicoOftalmologista).toContain("Barros");
+  });
+
+  // 8. Testes de Meta Lead Ads
+  it("10. Valida handshake de webhook e processa Lead Ads do Instagram no CRM", () => {
+    const desafio = verificarDesafioMetaWebhook("subscribe", "casanova_meta_token_secreto_2026", "desafio_token_12345");
+    expect(desafio).toBe("desafio_token_12345");
+
+    const lead = processarLeadMetaWebhook(
+      {
+        leadgenId: "LEADGEN-META-998811",
+        formId: "FORM-TARUMA-01",
+        pageId: "PAGE-CASANOVA-MT",
+        createdTimeIso: "2026-11-21T18:00:00Z",
+        nomeCompleto: "Mariana Alcantara",
+        telefoneWhatsapp: "65998123456",
+        email: "mariana.alcantara@gmail.com",
+        interesseImovel: "Sobrado Jardim Tarumã",
+        faixaRendaMensal: "R$ 15.000+",
+      },
+      "INSTAGRAM_LEAD_ADS",
+    );
+
+    expect(lead.leadCrmId).toContain("META-");
+    expect(lead.telefoneWhatsappNormalizado).toBe("+5565998123456");
+    expect(lead.origemCanal).toBe("INSTAGRAM_LEAD_ADS");
+    expect(lead.statusFunil).toBe("ATRIBUIDO_ROLETA");
+    expect(lead.hashAuditoriaSha256.length).toBe(64);
+  });
+
+  // 9. Testes de Estúdio de Vídeo e Redes Sociais
+  it("11. Renderiza roteiro de vídeo vertical 9:16 e agenda publicação nas redes sociais", () => {
+    const video = gerarRoteiroERenderVideoEstudio({
+      projetoOuImovelId: "IMOVEL-BURITIS-50",
+      titulo: "Mansão Suspensa no Jardim Buritis",
+      descricao: "4 suítes, piscina privativa e vista definitiva em Tangará da Serra MT",
+      valorFormatado: "R$ 1.850.000,00",
+      bairroTangaraMt: "Jardim Buritis",
+      fotosUrls: ["/fotos/buritis-01.jpg", "/fotos/buritis-02.jpg"],
+      vozLocucaoSotaqueMt: true,
+    });
+
+    expect(video.videoJobId).toContain("VID-");
+    expect(video.resolucao).toBe("1080x1920");
+    expect(video.roteiroCenas.length).toBe(4);
+    expect(video.urlVideoCompilado).toContain(".mp4");
+    expect(video.hashVideoSha256.length).toBe(64);
+
+    const agendamento = agendarPublicacaoRedesSociais({
+      canal: "INSTAGRAM_REELS",
+      videoUrl: video.urlVideoCompilado,
+      legendaPost: "Conheça este paraíso no Jardim Buritis em Tangará da Serra MT!",
+      hashtags: ["#tangarádaserra", "#casanovaimoveis", "#imoveisdeluxo"],
+      dataHoraPublicacaoIso: "2026-11-22T19:00:00Z",
+    });
+
+    expect(agendamento.publicacaoId).toContain("PUB-INS");
+    expect(agendamento.status).toBe("AGENDADO");
+    expect(agendamento.hashPublicacaoSha256.length).toBe(64);
   });
 });

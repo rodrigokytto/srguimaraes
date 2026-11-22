@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  abrirChamadoGarantiaObra,
   analisarControleTecnologicoConcreto,
   apurarPocContabilERet,
   auditarMinutaContratualConstrutora,
+  consultarPosicaoClienteObra,
   gerarCurvaSFisicoFinanceira,
+  gerarTimelineEvolucaoObra,
+  listarDiariosObraCampo,
+  registrarDiarioObraCampo,
   simularVendaNaPlanta,
 } from "./construtora-avancada.js";
 
@@ -172,5 +177,133 @@ describe("Módulo Construtora Avançada - Casa Nova Kytto (Engenharia, Controlad
     expect(curvaS.cronogramaCurvaS[0]!.avancoFisicoPlanejadoPct).toBeLessThan(
       curvaS.cronogramaCurvaS[1]!.avancoFisicoPlanejadoPct,
     );
+  });
+
+  // 6. Teste de App de Campo: Diário de Obras Digital
+  it("8. Registra diário de obra com clima, mão de obra, equipamentos e ART do CREA", () => {
+    const diario = registrarDiarioObraCampo({
+      obraId: "OBRA-TARUMA-01",
+      nomeEmpreendimento: "Residencial Tarumã Park",
+      dataRegistroIso: "2026-11-20",
+      engenheiroResponsavel: {
+        nome: "Eng. Lucas Silveira",
+        registroCreaCau: "CREA-MT 12345/D",
+        artNumero: "ART-MT-2026-9988",
+      },
+      climaManha: "ENSOLARADO",
+      climaTarde: "CHUVA_LEVE",
+      maoDeObra: [
+        { funcao: "Pedreiro", quantidadePropria: 4, quantidadeTerceirizada: 2, horasTrabalhadasDia: 8 },
+        { funcao: "Servente", quantidadePropria: 6, quantidadeTerceirizada: 4, horasTrabalhadasDia: 8 },
+      ],
+      equipamentos: [{ descricao: "Betoneira 400L", horasOperando: 7, horasParado: 1 }],
+      atividadesRealizadas: ["Concretagem da laje do 4º pavimento", "Levantamento de alvenaria no 2º pavimento"],
+      ocorrenciasSegurancaNr18: ["Uso obrigatório de cinto tipo paraquedista em altura validado"],
+      fotosGeorreferenciadas: [
+        {
+          descricao: "Concretagem de viga",
+          latitude: -14.615,
+          longitude: -57.482,
+          fotoUrl: "/fotos/obra-01.jpg",
+          timestampUtc: "2026-11-20T14:30:00Z",
+        },
+      ],
+    });
+
+    expect(diario.protocoloDiarioId).toBe("RDO-OBRA-TARUMA-01-20261120");
+    expect(diario.totalTrabalhadoresPresentes).toBe(16); // 6 pedreiros + 10 serventes
+    expect(diario.totalHorasHomemTrabalhadas).toBe(128); // 16 * 8
+    expect(diario.situacaoDiaTrabalho).toBe("NORMAL");
+    expect(diario.hashAutenticidadeSha256.length).toBe(64);
+
+    const lista = listarDiariosObraCampo("OBRA-TARUMA-01");
+    expect(lista.length).toBeGreaterThanOrEqual(1);
+  });
+
+  // 7. Teste de Timeline e Evolução Físico-Financeira da Obra
+  it("9. Gera timeline de evolução físico-financeira e roteiro de vídeo para compradores", () => {
+    const timeline = gerarTimelineEvolucaoObra({
+      obraId: "OBRA-TARUMA-01",
+      nomeEmpreendimento: "Residencial Tarumã Park",
+      dataBaseMesAno: "2026-11",
+      previsaoEntregaChaves: "Dezembro de 2027",
+      etapas: [
+        {
+          nomeDisciplina: "Fundações e Contenções",
+          pesoCronogramaPct: 20,
+          avancoRealizadoPct: 100,
+          statusFase: "CONCLUIDO",
+          dataInicioEstimada: "2026-01-10",
+          dataConclusaoEstimada: "2026-04-30",
+        },
+        {
+          nomeDisciplina: "Estrutura de Concreto Armado",
+          pesoCronogramaPct: 35,
+          avancoRealizadoPct: 80,
+          statusFase: "EM_ANDAMENTO",
+          dataInicioEstimada: "2026-05-01",
+          dataConclusaoEstimada: "2026-12-15",
+        },
+        {
+          nomeDisciplina: "Alvenarias e Fechamentos",
+          pesoCronogramaPct: 25,
+          avancoRealizadoPct: 20,
+          statusFase: "EM_ANDAMENTO",
+          dataInicioEstimada: "2026-09-01",
+          dataConclusaoEstimada: "2027-04-30",
+        },
+        {
+          nomeDisciplina: "Instalações e Acabamentos",
+          pesoCronogramaPct: 20,
+          avancoRealizadoPct: 0,
+          statusFase: "NAO_INICIADO",
+          dataInicioEstimada: "2027-02-01",
+          dataConclusaoEstimada: "2027-11-30",
+        },
+      ],
+    });
+
+    // 20*1.0 + 35*0.8 + 25*0.2 + 20*0.0 = 20 + 28 + 5 = 53%
+    expect(timeline.percentualGlobalObraPct).toBe(53);
+    expect(timeline.disciplinasConcluidas).toBe(1);
+    expect(timeline.disciplinasEmAndamento).toBe(2);
+    expect(timeline.roteiroNarracaoVideoPtBr).toContain("Residencial Tarumã Park");
+    expect(timeline.roteiroNarracaoVideoPtBr).toContain("53%");
+    expect(timeline.hashTimelineSha256.length).toBe(64);
+  });
+
+  // 8. Teste de Portal do Cliente da Obra
+  it("10. Consulta posição do adquirente no portal com medição POC e Pix copia e cola", () => {
+    const posicao = consultarPosicaoClienteObra({
+      cpfCnpjCliente: "123.456.789-00",
+    });
+
+    expect(posicao.clienteNome).toBeDefined();
+    expect(posicao.unidadeContratada).toContain("Apartamento");
+    expect(posicao.saldoDevedorCentavos).toBeGreaterThan(0);
+    expect(posicao.proximaParcela.valorTotalCentavos).toBeGreaterThan(0);
+    expect(posicao.proximaParcela.pixCopiaECola).toContain("BR.GOV.BCB.PIX");
+    expect(posicao.historicoMedicoesPoc.length).toBeGreaterThanOrEqual(1);
+    expect(posicao.hashPosicaoSha256.length).toBe(64);
+  });
+
+  // 9. Teste de Assistência Técnica e Garantia (ABNT NBR 15575)
+  it("11. Abre chamado de garantia com enquadramento de SLA e parecer NBR 15575", () => {
+    const chamado = abrirChamadoGarantiaObra({
+      obraId: "OBRA-TARUMA-01",
+      unidadeContratada: "Apto 703",
+      cpfCliente: "12345678900",
+      nomeCliente: "Roberto Mendonça",
+      telefoneCliente: "65999887766",
+      categoriaProblema: "IMPERMEABILIZACAO_INFILTRACAO",
+      descricaoOcorrencia: "Infiltração no teto do banheiro social após chuva intensa.",
+      ambienteAfetado: "Banheiro Social",
+    });
+
+    expect(chamado.numeroChamadoProtocolo).toContain("ASSIST-OBRA-TARUMA-01");
+    expect(chamado.prazoGarantiaLegalAnos).toBe(5);
+    expect(chamado.slaAtendimentoHoras).toBe(24); // Emergencial de infiltração
+    expect(chamado.statusChamado).toBe("RECEBIDO_TRIAGEM");
+    expect(chamado.hashProtocoloSha256.length).toBe(64);
   });
 });

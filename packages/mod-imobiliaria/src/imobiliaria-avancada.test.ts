@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  analisarQualidadeFotosImobiliarias,
   buscarImoveisPorSimilaridadeMulticriterio,
   calcularDistanciaHaversineKm,
   calcularSimilaridadeCosseno,
+  dispararNotificacaoCorretorPush,
   emitirTermoCoCorretagem,
   extrairDadosImovelPorTextoOuMatricula,
   type ImovelVetorizavel,
+  inscreverCorretorWebPush,
+  listarLeadsPortaisIntegrados,
+  processarLeadPortalImobiliario,
 } from "./imobiliaria-avancada.js";
 
 describe("Módulo Imobiliária Avançada - Casa Nova Kytto (Similaridade, Parser e Parcerias)", () => {
@@ -139,5 +144,106 @@ describe("Módulo Imobiliária Avançada - Casa Nova Kytto (Similaridade, Parser
     expect(termo.retencaoIssqnCaptadorCentavos).toBe(44550);
     expect(termo.termoJuridicoFormatado).toContain("TERMO DE PARCERIA IMOBILIÁRIA E CO-CORRETAGEM");
     expect(termo.hashAutenticidadeSha256.length).toBe(64);
+  });
+
+  // 4. Testes de Curadoria e Análise de Fotos de Imóveis (Agente Fotógrafo)
+  it("6. Analisa lote de fotos, calcula score de qualidade e elege capa ideal", () => {
+    const fotos = [
+      {
+        id: "FOTO-01",
+        nomeArquivo: "fachada_principal_dia.jpg",
+        larguraPx: 1920,
+        alturaPx: 1080,
+        tamanhoBytes: 2500000,
+        brilhoMedio: 140,
+        contraste: 85,
+        nitidez: 90,
+      },
+      {
+        id: "FOTO-02",
+        nomeArquivo: "sala_estar_ampla.jpg",
+        larguraPx: 1920,
+        alturaPx: 1080,
+        tamanhoBytes: 2100000,
+        brilhoMedio: 130,
+        contraste: 80,
+        nitidez: 88,
+      },
+      {
+        id: "FOTO-03",
+        nomeArquivo: "banheiro_escuro.jpg",
+        larguraPx: 800,
+        alturaPx: 600,
+        tamanhoBytes: 400000,
+        brilhoMedio: 45, // Muito escuro
+        contraste: 35,
+        nitidez: 40,
+      },
+    ];
+
+    const curadoria = analisarQualidadeFotosImobiliarias(fotos);
+
+    expect(curadoria.totalFotos).toBe(3);
+    expect(curadoria.scoreGeralImovel).toBeGreaterThan(60);
+    expect(curadoria.fotoCapaSugerida?.fotoId).toBe("FOTO-01");
+    expect(curadoria.fotoCapaSugerida?.ambiente).toBe("FACHADA");
+    expect(curadoria.fotosAnalisadas[2].problemasIdentificados.length).toBeGreaterThan(0);
+    expect(curadoria.ambientesFaltantesRecomendados).toContain("COZINHA");
+    expect(curadoria.ambientesFaltantesRecomendados).toContain("DORMITORIO");
+    expect(curadoria.hashCuradoriaSha256.length).toBe(64);
+  });
+
+  // 5. Testes de Integração de Portais (ZAP / Viva Real / OLX / Imovelweb)
+  it("7. Processa webhook de lead de portal imobiliário com normalização e roleta", () => {
+    const payload = {
+      portal: "ZAP_IMOVEIS" as const,
+      portalLeadId: "ZAP-LEAD-998822",
+      codigoImovelPortal: "CA-101",
+      nomeLead: "João da Silva Sauro",
+      telefoneLead: "65999887766",
+      emailLead: "joao.silva@teste.com",
+      mensagem: "Olá, tenho muito interesse neste imóvel no Jardim Tarumã. Quero agendar uma visita urgente hoje!",
+    };
+
+    const lead = processarLeadPortalImobiliario(payload);
+
+    expect(lead.protocoloLeadCrm).toContain("LEAD-ZAP");
+    expect(lead.clienteTelefoneFormatado).toBe("+5565999887766");
+    expect(lead.prioridadeAtendimento).toBe("ALTA");
+    expect(lead.corretorPlantaoAtribuido.nome).toBeDefined();
+    expect(lead.corretorPlantaoAtribuido.creci).toContain("MT");
+    expect(lead.notificacaoPushEnviada).toBe(true);
+
+    const lista = listarLeadsPortaisIntegrados();
+    expect(lista.length).toBeGreaterThanOrEqual(1);
+  });
+
+  // 6. Testes de Web Push do Corretor
+  it("8. Inscreve dispositivo de corretor e dispara notificação push RFC 8291", () => {
+    const inscricao = {
+      corretorId: "CORR-01",
+      corretorNome: "Marcos Vinicius",
+      dispositivo: "Samsung Galaxy S23 (PWA)",
+      endpoint: "https://fcm.googleapis.com/fcm/send/fake-token-marcos",
+      p256dh: "BM95817295719572918571928571928571928571",
+      auth: "auth-secret-123",
+    };
+
+    const registro = inscreverCorretorWebPush(inscricao);
+    expect(registro.idInscricao).toContain("PUSH-");
+    expect(registro.ativo).toBe(true);
+
+    const disparo = dispararNotificacaoCorretorPush({
+      corretorId: "CORR-01",
+      titulo: "Novo Lead ZAP Imóveis!",
+      corpo: "Cliente João da Silva solicitou visita urgente para o imóvel CA-101 no Tarumã.",
+      urlDestino: "/plataforma/crm/leads",
+    });
+
+    expect(disparo.notificacaoId).toContain("NOTIF-");
+    expect(disparo.status).toBe("ENTREGUE");
+    expect(disparo.dispositivosAlvo).toBe(1);
+    expect(disparo.payloadCriptografadoTamanhoBytes).toBeGreaterThan(0);
+    expect(disparo.hashDisparoSha256.length).toBe(64);
   });
 });

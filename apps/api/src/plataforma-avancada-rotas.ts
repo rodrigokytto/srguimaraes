@@ -4,23 +4,46 @@
  */
 
 import {
+  abrirChamadoGarantiaObra,
   analisarControleTecnologicoConcreto,
   apurarPocContabilERet,
   auditarMinutaContratualConstrutora,
+  consultarPosicaoClienteObra,
   gerarCurvaSFisicoFinanceira,
+  gerarTimelineEvolucaoObra,
+  listarDiariosObraCampo,
+  registrarDiarioObraCampo,
   simularVendaNaPlanta,
 } from "@plataforma/mod-construtora";
 import {
+  analisarQualidadeFotosImobiliarias,
   buscarImoveisPorSimilaridadeMulticriterio,
+  dispararNotificacaoCorretorPush,
   emitirTermoCoCorretagem,
   extrairDadosImovelPorTextoOuMatricula,
   type ImovelVetorizavel,
+  inscreverCorretorWebPush,
+  listarLeadsPortaisIntegrados,
+  listarNotificacoesCorretor,
+  processarLeadPortalImobiliario,
 } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
+  agendarPublicacaoRedesSociais,
   consolidarAtendimentoPosVendaIa,
   consultarBaseCanonicaComCitacao,
   deliberarMesaCreditoColegiada,
+  deliberarPlanoAutomacaoEspecialista,
+  executarInferenciaModeloAbertoPrivado,
+  extrairDocumentoVisaoPericial,
+  gerarPlanoAutomacaoEspecialista,
+  gerarRoteiroERenderVideoEstudio,
+  listarLeadsMetaCrm,
+  listarPlanosAutomacao,
+  listarPublicacoesRedes,
+  obterCatalogoModelosAbertosGCP,
+  processarLeadMetaWebhook,
+  verificarDesafioMetaWebhook,
 } from "./plataforma-ia-avancada.js";
 
 export async function registrarRotasPlataformaAvancada(app: FastifyInstance) {
@@ -200,4 +223,253 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance) {
     const curvaS = gerarCurvaSFisicoFinanceira(params);
     return reply.send({ ok: true, curvaS });
   });
+
+  // --------------------------------------------------------------------------
+  // 12. IA: PLANOS DE AUTOMAÇÃO COM APROVAÇÃO HUMANA (HUMAN-IN-THE-LOOP)
+  // --------------------------------------------------------------------------
+  app.post("/api/admin/ia/automacoes/gerar-plano", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.especialista || !params.contextoOperacional) {
+      return reply.code(400).send({ ok: false, erro: "Especialista e contexto operacional são obrigatórios." });
+    }
+    const plano = gerarPlanoAutomacaoEspecialista(params);
+    return reply.send({ ok: true, plano });
+  });
+
+  app.post("/api/admin/ia/automacoes/deliberar-plano", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.planoId || params.aprovado === undefined || !params.aprovadorCpf) {
+      return reply.code(400).send({ ok: false, erro: "Dados de deliberação do plano incompletos." });
+    }
+    try {
+      const plano = deliberarPlanoAutomacaoEspecialista(params);
+      return reply.send({ ok: true, plano });
+    } catch (err: any) {
+      return reply.code(400).send({ ok: false, erro: err.message });
+    }
+  });
+
+  app.get("/api/admin/ia/automacoes/listar-planos", async (_req: FastifyRequest, reply: FastifyReply) => {
+    const planos = listarPlanosAutomacao();
+    return reply.send({ ok: true, total: planos.length, planos });
+  });
+
+  // --------------------------------------------------------------------------
+  // 13. IA: MODELOS ABERTOS PRIVADOS NA VPC DO GCP (SOBERANIA DE DADOS)
+  // --------------------------------------------------------------------------
+  app.post("/api/publico/ia/modelos-abertos/inferencia", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.prompt) {
+      return reply.code(400).send({ ok: false, erro: "Prompt obrigatório para inferência privada." });
+    }
+    const resultado = executarInferenciaModeloAbertoPrivado({
+      modeloId: params.modeloId || "gemma-2-9b-it",
+      prompt: params.prompt,
+      temperatura: params.temperatura,
+      maxTokens: params.maxTokens,
+      contextoCorporativo: params.contextoCorporativo,
+    });
+    return reply.send({ ok: true, resultado });
+  });
+
+  app.get("/api/publico/ia/modelos-abertos/catalogo-status", async (_req: FastifyRequest, reply: FastifyReply) => {
+    const catalogo = obterCatalogoModelosAbertosGCP();
+    return reply.send({ ok: true, catalogo });
+  });
+
+  // --------------------------------------------------------------------------
+  // 14. IA: EXTRATOR PERICIAL DE VISÃO E OCR (5 DOCUMENTOS)
+  // --------------------------------------------------------------------------
+  app.post("/api/publico/ia/visao/extrair-documento", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.tipoDocumento || !params.conteudoTextoOuBase64) {
+      return reply.code(400).send({ ok: false, erro: "tipoDocumento e conteudoTextoOuBase64 são obrigatórios." });
+    }
+    const resultado = extrairDocumentoVisaoPericial({
+      tipoDocumento: params.tipoDocumento,
+      conteudoTextoOuBase64: params.conteudoTextoOuBase64,
+      nomeArquivoOriginal: params.nomeArquivoOriginal || "documento.pdf",
+    });
+    return reply.send({ ok: true, resultado });
+  });
+
+  // --------------------------------------------------------------------------
+  // 15. INTEGRAÇÕES: META LEAD ADS (FACEBOOK / INSTAGRAM) NO CRM
+  // --------------------------------------------------------------------------
+  app.get("/api/publico/integracoes/meta-leads/webhook", async (req: FastifyRequest, reply: FastifyReply) => {
+    const query = req.query as any;
+    const mode = query["hub.mode"];
+    const token = query["hub.verify_token"];
+    const challenge = query["hub.challenge"];
+
+    const verificado = verificarDesafioMetaWebhook(mode, token, challenge);
+    if (verificado) {
+      return reply.code(200).send(verificado);
+    }
+    return reply.code(403).send("Token de verificação inválido.");
+  });
+
+  app.post("/api/publico/integracoes/meta-leads/webhook", async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = req.body as any;
+    if (!body || !body.leadgenId || !body.nomeCompleto) {
+      return reply.code(400).send({ ok: false, erro: "Payload de Lead Ads inválido." });
+    }
+    const lead = processarLeadMetaWebhook(body, body.origemCanal || "INSTAGRAM_LEAD_ADS");
+    return reply.send({ ok: true, lead });
+  });
+
+  app.get("/api/admin/crm/meta-leads/historico", async (_req: FastifyRequest, reply: FastifyReply) => {
+    const leads = listarLeadsMetaCrm();
+    return reply.send({ ok: true, total: leads.length, leads });
+  });
+
+  // --------------------------------------------------------------------------
+  // 16. MARKETING: ESTÚDIO DE VÍDEO E PUBLICAÇÃO AUTOMÁTICA EM REDES
+  // --------------------------------------------------------------------------
+  app.post("/api/publico/marketing/estudio/renderizar-video", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.projetoOuImovelId || !params.titulo || !params.bairroTangaraMt) {
+      return reply.code(400).send({ ok: false, erro: "Dados para o estúdio de vídeo incompletos." });
+    }
+    const video = gerarRoteiroERenderVideoEstudio(params);
+    return reply.send({ ok: true, video });
+  });
+
+  app.post("/api/admin/marketing/redes/publicar-agendar", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.canal || !params.videoUrl || !params.legendaPost) {
+      return reply.code(400).send({ ok: false, erro: "Dados de agendamento em redes sociais incompletos." });
+    }
+    const agendamento = agendarPublicacaoRedesSociais(params);
+    return reply.send({ ok: true, agendamento });
+  });
+
+  app.get("/api/admin/marketing/redes/fila-publicacoes", async (_req: FastifyRequest, reply: FastifyReply) => {
+    const fila = listarPublicacoesRedes();
+    return reply.send({ ok: true, total: fila.length, fila });
+  });
+
+  // --------------------------------------------------------------------------
+  // 17. IMOBILIÁRIA: CURADORIA E ANÁLISE DE FOTOS POR IA (AGENTE FOTÓGRAFO)
+  // --------------------------------------------------------------------------
+  app.post("/api/publico/imoveis/fotos/analisar-qualidade", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.fotos || !Array.isArray(params.fotos) || params.fotos.length === 0) {
+      return reply.code(400).send({ ok: false, erro: "Array de fotos obrigatório para análise." });
+    }
+    const curadoria = analisarQualidadeFotosImobiliarias(params.fotos);
+    return reply.send({ ok: true, curadoria });
+  });
+
+  // --------------------------------------------------------------------------
+  // 18. IMOBILIÁRIA: WEBHOOK DE LEADS DE PORTAIS (ZAP, VIVA REAL, OLX, IMOVELWEB)
+  // --------------------------------------------------------------------------
+  app.post("/api/publico/portais/webhook/lead-recebido", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.portal || !params.codigoImovelPortal || !params.nomeLead || !params.telefoneLead) {
+      return reply.code(400).send({ ok: false, erro: "Dados obrigatórios do lead ausentes." });
+    }
+    const lead = processarLeadPortalImobiliario(params);
+    return reply.send({ ok: true, lead });
+  });
+
+  app.get("/api/admin/portais/leads-integrados", async (_req: FastifyRequest, reply: FastifyReply) => {
+    const leads = listarLeadsPortaisIntegrados();
+    return reply.send({ ok: true, total: leads.length, leads });
+  });
+
+  // --------------------------------------------------------------------------
+  // 19. IMOBILIÁRIA: APP DO CORRETOR COM NOTIFICAÇÃO PUSH (VAPID / RFC 8291)
+  // --------------------------------------------------------------------------
+  app.post("/api/corretor/notificacoes/inscrever-push", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.corretorId || !params.endpoint || !params.p256dh || !params.auth) {
+      return reply.code(400).send({ ok: false, erro: "Dados da inscrição Push incompletos." });
+    }
+    const registro = inscreverCorretorWebPush(params);
+    return reply.send({ ok: true, registro });
+  });
+
+  app.post("/api/admin/corretor/notificacoes/disparar-alerta", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.corretorId || !params.titulo || !params.corpo) {
+      return reply.code(400).send({ ok: false, erro: "Dados do disparo Push incompletos." });
+    }
+    const disparo = dispararNotificacaoCorretorPush(params);
+    return reply.send({ ok: true, disparo });
+  });
+
+  app.get("/api/corretor/notificacoes/historico", async (req: FastifyRequest, reply: FastifyReply) => {
+    const query = req.query as any;
+    const historico = listarNotificacoesCorretor(query?.corretorId);
+    return reply.send({ ok: true, total: historico.length, historico });
+  });
+
+  // --------------------------------------------------------------------------
+  // 20. CONSTRUTORA: APP DE CAMPO (DIÁRIO DE OBRAS DIGITAL OFFLINE-FIRST)
+  // --------------------------------------------------------------------------
+  app.post("/api/admin/construtora/campo/diario-obra/registrar", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.obraId || !params.dataRegistroIso || !params.engenheiroResponsavel) {
+      return reply.code(400).send({ ok: false, erro: "Dados do diário de obra incompletos." });
+    }
+    const diario = registrarDiarioObraCampo(params);
+    return reply.send({ ok: true, diario });
+  });
+
+  app.get("/api/admin/construtora/campo/diario-obra/listar", async (req: FastifyRequest, reply: FastifyReply) => {
+    const query = req.query as any;
+    const diarios = listarDiariosObraCampo(query?.obraId);
+    return reply.send({ ok: true, total: diarios.length, diarios });
+  });
+
+  // --------------------------------------------------------------------------
+  // 21. CONSTRUTORA: TIMELINE E VÍDEO DE EVOLUÇÃO FÍSICO-FINANCEIRA (BIM / SKP)
+  // --------------------------------------------------------------------------
+  app.post("/api/publico/construtora/campo/gerar-timeline-obra", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    if (!params || !params.obraId || !params.etapas) {
+      return reply.code(400).send({ ok: false, erro: "Dados da timeline de evolução incompletos." });
+    }
+    const timeline = gerarTimelineEvolucaoObra(params);
+    return reply.send({ ok: true, timeline });
+  });
+
+  // --------------------------------------------------------------------------
+  // 22. CONSTRUTORA: PORTAL DO CLIENTE / ADQUIRENTE COM POC E PIX
+  // --------------------------------------------------------------------------
+  app.post(
+    "/api/publico/construtora/portal-cliente/consultar-posicao",
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const params = req.body as any;
+      if (!params || !params.cpfCnpjCliente) {
+        return reply.code(400).send({ ok: false, erro: "CPF ou CNPJ obrigatório para consulta do cliente." });
+      }
+      try {
+        const posicao = consultarPosicaoClienteObra(params);
+        return reply.send({ ok: true, posicao });
+      } catch (err: any) {
+        return reply.code(400).send({ ok: false, erro: err.message });
+      }
+    },
+  );
+
+  // --------------------------------------------------------------------------
+  // 23. CONSTRUTORA: ASSISTÊNCIA TÉCNICA E GARANTIA (ABNT NBR 15575)
+  // --------------------------------------------------------------------------
+  app.post(
+    "/api/publico/construtora/portal-cliente/abrir-chamado-garantia",
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const params = req.body as any;
+      if (!params || !params.obraId || !params.unidadeContratada || !params.cpfCliente || !params.descricaoOcorrencia) {
+        return reply.code(400).send({ ok: false, erro: "Dados obrigatórios do chamado de garantia ausentes." });
+      }
+      try {
+        const chamado = abrirChamadoGarantiaObra(params);
+        return reply.send({ ok: true, chamado });
+      } catch (err: any) {
+        return reply.code(400).send({ ok: false, erro: err.message });
+      }
+    },
+  );
 }
