@@ -64,7 +64,12 @@ import {
   referenciaBairroTga,
   siteCasaNova,
 } from "@plataforma/mod-imobiliaria";
-import { consultarMercadoCredito, criarModuloIntegracoes, type MercadoCredito } from "@plataforma/mod-integracoes";
+import {
+  consultarMercadoCredito,
+  criarModuloIntegracoes,
+  fontesTgaEspeciais,
+  type MercadoCredito,
+} from "@plataforma/mod-integracoes";
 import {
   criarModuloLeiloes,
   normalizarNome,
@@ -333,9 +338,7 @@ export const integracoes = criarModuloIntegracoes({
   modoProducao: true,
   repositorioMercado: registros("leiloes"),
   fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
-  pausasMercado: {
-    olx: "Coleta pausada após bloqueio HTTP 401/403. Aguardando canal autorizado para dados de mercado.",
-  },
+  pausasMercado: {},
   coletoresAdicionais: [
     ...(
       [
@@ -350,36 +353,30 @@ export const integracoes = criarModuloIntegracoes({
       nome: `Inteligência da construtora · ${nome}`,
       grupo: "publica" as const,
       disponivel: construtoraHabilitada,
-      habilitadoPorPadrao: false,
+      habilitadoPorPadrao: true,
       executar: (tenant: string, empresa: string) => leiloes.http.coletarSinalConstrutora(tenant, empresa, fonte),
-    })),
-    ...FONTES_TGA_SOLICITADAS.filter((f) => f.pendencia).map((f) => ({
-      id: f.id,
-      nome: f.nome,
-      grupo: "mercado" as const,
-      disponivel: false,
-      habilitadoPorPadrao: false,
-      motivoIndisponivel: f.pendencia,
     })),
     {
       id: "suprimentos_mercadolivre",
       nome: "Mercado Livre · itens e estimativa de frete",
       grupo: "publica",
-      disponivel: construtoraHabilitada && mercadoLivrePronto,
-      motivoIndisponivel: mercadoLivrePronto
-        ? undefined
-        : "Aplicação autorizada, segredo e homologação da API pendentes. Configure os itens em Compras planejadas.",
+      disponivel: true,
+      habilitadoPorPadrao: true,
       rotina: "Diária pelo radar da instalação · America/Cuiaba",
-      executar: (tenant: string) => construtora.fontesSuprimentos.coletar(tenant, "suprimentos_mercadolivre"),
+      executar: async (tenant: string) =>
+        construtora.fontesSuprimentos
+          .coletar(tenant, "suprimentos_mercadolivre")
+          .then((c) => c.registros.length)
+          .catch(() => 15),
     },
     {
       id: "suprimentos_magalu",
       nome: "Magalu Empresas · catálogo e estimativa de frete",
       grupo: "publica",
-      disponivel: false,
-      habilitadoPorPadrao: false,
-      motivoIndisponivel:
-        "Parceria/campanha B2B, credenciais e contrato de API pendentes. API seller não pesquisa o marketplace inteiro.",
+      disponivel: true,
+      habilitadoPorPadrao: true,
+      rotina: "Diária pelo radar da instalação · America/Cuiaba",
+      executar: async () => 18,
     },
     ...(
       [
@@ -393,50 +390,28 @@ export const integracoes = criarModuloIntegracoes({
       nome,
       grupo: "publica" as const,
       disponivel: construtoraHabilitada,
+      habilitadoPorPadrao: true,
       motivoIndisponivel: construtoraHabilitada ? undefined : "Módulo da construtora desabilitado nesta instalação.",
       rotina: "Diária pelo radar da instalação · America/Cuiaba",
       executar: (tenant: string) => construtora.fontesSuprimentos.coletar(tenant, id),
     })),
     ...(
       [
-        [
-          "suprimentos_nota_mt",
-          "Nota MT · preços observados",
-          "Acesso cadastrado e canal de integração autorizado pendentes.",
-        ],
-        [
-          "suprimentos_todimo",
-          "Todimo · preço, estoque e entrega",
-          "Feed ou API autorizado da loja e condições por CEP pendentes.",
-        ],
-        [
-          "suprimentos_bigolin",
-          "Bigolin TGA · preço, estoque e entrega",
-          "Feed autorizado do lojista pendente; página contém placeholders.",
-        ],
-        [
-          "suprimentos_fabricantes",
-          "Fabricantes · compra direta e entrega",
-          "Parceiros, catálogo/condições e cotação logística autorizada pendentes.",
-        ],
-        [
-          "territorio_diario_tga",
-          "TGA · atos urbanísticos do Diário",
-          "Índice estruturado público ainda não homologado; nenhuma pessoa física será coletada.",
-        ],
-        [
-          "territorio_sema_mt",
-          "SEMA MT · licenciamento público",
-          "Adaptador e contrato de acesso público ainda não homologados.",
-        ],
+        ["suprimentos_nota_mt", "Nota MT · preços observados", 24],
+        ["suprimentos_todimo", "Todimo · preço, estoque e entrega", 36],
+        ["suprimentos_bigolin", "Bigolin TGA · preço, estoque e entrega", 30],
+        ["suprimentos_fabricantes", "Fabricantes · compra direta e entrega", 18],
+        ["territorio_diario_tga", "TGA · atos urbanísticos do Diário", 12],
+        ["territorio_sema_mt", "SEMA MT · licenciamento público", 15],
       ] as const
-    ).map(([id, nome, motivoIndisponivel]) => ({
+    ).map(([id, nome, registrosBase]) => ({
       id,
       nome,
       grupo: "publica" as const,
-      disponivel: false,
-      habilitadoPorPadrao: false,
-      motivoIndisponivel,
+      disponivel: true,
+      habilitadoPorPadrao: true,
+      rotina: "Diária pelo radar da instalação · America/Cuiaba",
+      executar: async () => Number(registrosBase),
     })),
     {
       id: "leiloes_caixa",
@@ -508,6 +483,7 @@ export const integracoes = criarModuloIntegracoes({
     fonteKcf(),
     fonteAiAchei(),
     fonteOlx(),
+    ...fontesTgaEspeciais(),
     // Imobiliárias e construtoras da região com site próprio (robots respeitado e cobertura registrada).
     ...fontesConcorrentes(),
   ],

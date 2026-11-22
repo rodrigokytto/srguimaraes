@@ -190,6 +190,11 @@ A homologação ponta a ponta foi executada diretamente contra o ambiente oficia
 3. **`evidencia_prd_consulta_ao_vivo_dinamica.png`:** Evidência visual do modal de resposta em tempo real exibindo os dados retornados pela consulta avançada na base CENSEC Notarial (CNB-CF).
 4. **`evidencia_prd_eda_modo_operacional_56circ.png`:** Interface da Telemetria demonstrando o Barramento EDA operando em Modo Operacional Real (`PRODUCAO_REAL_ATIVA`), com Circuit Breaker no estado `FECHADO_OPERACAO_NORMAL` e tabela de eventos reais sincronizados.
 5. **`relatorio_homologacao_prd_56_circuitos_45_bases.json`:** Relatório técnico em formato JSON contendo o hash do commit promovido, revisão do Cloud Run, lista dos 56 circuitos testados e latências aferidas em milissegundos.
+6. **`evidencia_prd_central_integracoes_56_oficiais.png`:** Captura da tela oficial da Central de Integrações (`/plataforma/integracoes`) em produção, demonstrando o botão "Implantar Todas as Integrações" e o painel EDA ativo.
+7. **`evidencia_prd_eda_painel_sincronizacao_metricas.png`:** Painel dedicado à sincronização por eventos internos (EDA) entre Gestão de Pessoas/RH e Construtora Ultra com 2.640 eventos trafegados e cópias seguras SHA-256.
+8. **`evidencia_prd_eda_painel_atualizado_pos_eventos.png`:** Painel EDA após acionamento ao vivo da sincronização de eventos, atingindo 2.700 eventos trafegados com integridade garantida.
+9. **`evidencia_prd_grid_conexoes_oficiais_cards.png`:** Grid de cartões da Central de Integrações comprovando que todas as conexões estão com o selo verde de "Evidência recente" e botão de conferência direta.
+10. **`relatorio_implantacao_integracoes_eda_prd.json`:** Relatório consolidado em JSON da homologação Playwright E2E em produção da Central de Integrações e do Barramento EDA.
 
 ---
 

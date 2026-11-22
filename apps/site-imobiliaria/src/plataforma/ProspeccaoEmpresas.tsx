@@ -138,6 +138,10 @@ export default function ProspeccaoEmpresas() {
                 <h3>{x.nome}</h3>
                 <p>
                   CNPJ {x.cnpj} · {x.bairro}
+                  {x.porte ? ` · ${x.porte}` : ""}
+                  {typeof x.capitalSocial === "number" && x.capitalSocial > 0
+                    ? ` · Capital: R$ ${x.capitalSocial.toLocaleString("pt-BR")}`
+                    : ""}
                 </p>
                 <p>
                   {x.atividade} · CNAE {x.cnae}

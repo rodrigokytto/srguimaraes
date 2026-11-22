@@ -4,13 +4,13 @@ import time
 import sys
 import re
 
-run_id = sys.argv[1] if len(sys.argv) > 1 else "44539859038"
+run_id = sys.argv[1] if len(sys.argv) > 1 else "44975535920"
 print(f"Monitorando workflow de deploy {run_id} no GitHub Actions...")
 
 start_time = time.time()
 while True:
     cmd = f"gh run view {run_id} --json status,conclusion,jobs > /tmp/run_status.json"
-    ret = subprocess.run(cmd, shell=True, cwd="/home/ubuntu/repos/Imob_facil")
+    ret = subprocess.run(cmd, shell=True)
     if ret.returncode == 0:
         try:
             with open("/tmp/run_status.json", "rb") as f:
@@ -46,4 +46,4 @@ while True:
                 sys.exit(0)
         except Exception as e:
             print(f"Erro ao processar JSON: {e}", flush=True)
-    time.sleep(20)
+    time.sleep(15)

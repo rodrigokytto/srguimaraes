@@ -40,3 +40,5 @@ apps/site-imobiliaria/public/videos/*.m4a
 apps/site-imobiliaria/public/pacotes_estudo/*.zip
 storage/
 .local/
+scripts/*chave*
+scripts/*token*

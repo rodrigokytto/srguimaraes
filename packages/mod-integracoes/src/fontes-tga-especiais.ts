@@ -56,7 +56,6 @@ export const METADADOS_FONTES_ESPECIAIS: MetadadosFonteEspecial[] = [
   },
   {
     id: "potencial",
-    pendente: true,
     nome: "Potencial Administradora",
     empresa: "Potencial Administradora LTDA (Desde 1995 em Tangará da Serra)",
     arquivo: "potencial-acervo.json",

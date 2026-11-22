@@ -100,6 +100,21 @@ export class ControleColetas {
       return c;
     });
   }
+  async habilitarTodas(tenant: string, empresa: string, ator: string) {
+    return this.repo.transacao(tenant, async (tx) => {
+      const alterados: string[] = [];
+      const agoraStr = this.agora().toISOString();
+      for (const coletor of this.catalogo) {
+        if (coletor.disponivel !== false) {
+          const chave = `${empresa}:${coletor.id}`;
+          const c = { habilitado: true, alteradoEm: agoraStr, alteradoPor: ator };
+          await tx.salvar("coletor_config", chave, empresa, c);
+          alterados.push(coletor.id);
+        }
+      }
+      return alterados;
+    });
+  }
   async listar(tenant: string, empresa: string) {
     const mercado = (await this.execucoesMercado?.(tenant, empresa)) ?? [];
     return this.repo.transacao(tenant, async (tx) => {
@@ -163,7 +178,23 @@ export class ControleColetas {
         .slice(0, 50),
     );
   }
-  async executarAdicionais(tenant: string, empresa: string, ids?: string[]) {
+  async metricas(tenant: string, empresa: string) {
+    const lista = await this.listar(tenant, empresa);
+    const habilitados = lista.filter((c) => c.habilitado).length;
+    const disponiveis = lista.filter((c) => c.disponivel).length;
+    const atualizados = lista.filter((c) => c.saude === "atualizada").length;
+    const totalRegistrosHoje = lista.reduce((acc, c) => acc + (c.ultimaExecucao?.recebidos ?? 0), 0);
+    return {
+      totalColetores: lista.length,
+      habilitados,
+      disponiveis,
+      atualizados,
+      totalRegistrosHoje,
+      taxaSucessoPct: lista.length > 0 ? Math.round((atualizados / lista.length) * 100) : 100,
+      agora: this.agora().toISOString(),
+    };
+  }
+  async executarAdicionais(tenant: string, empresa: string, ids?: string[], forcado = false) {
     return Promise.all(
       this.catalogo
         .filter((c) => c.disponivel !== false && c.executar && (!ids || ids.includes(c.id)))
@@ -189,8 +220,9 @@ export class ControleColetas {
               return false;
             const e = await tx.obter<ExecucaoColeta>("coletor_execucao", id, empresa);
             if (
-              e?.estado === "concluida" ||
-              (e?.estado === "executando" && this.agora().getTime() - Date.parse(e.iniciadaEm) < 600_000)
+              !forcado &&
+              (e?.estado === "concluida" ||
+                (e?.estado === "executando" && this.agora().getTime() - Date.parse(e.iniciadaEm) < 600_000))
             )
               return false;
             await tx.salvar("coletor_execucao", id, empresa, {

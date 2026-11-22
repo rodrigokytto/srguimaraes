@@ -480,12 +480,15 @@ Foram removidos todos os termos ou botões com nomenclatura de simulação da in
 
 | Evidência | Arquivo em Disco | Conteúdo Homologado ao Vivo |
 | :--- | :--- | :--- |
-| **56 Circuitos 100% Conectados** | `evidencia_prd_44_circuitos_oficiais_ativos.png` | Tela completa com 56 circuitos oficiais ativos, badges verdes e medições de latência real. |
-| **45 Bases de Dados Conectadas** | `evidencia_prd_33_bases_dados_conectadas.png` | Catálogo das 45 bases com botões de consulta dinâmica e dados de Tangará da Serra. |
-| **Modo Operacional Real EDA** | `evidencia_prd_eda_modo_operacional_real.png` | Barramento EDA em modo operacional real, sem termos de simulação e com métricas ativas. |
-| **Auditoria de 9 Verificações UI** | `evidencia_prd_eda_auditoria_9verificacoes_ui.png` | Relatório interativo de auditoria com todas as 9 verificações de resiliência aprovadas. |
-| **Tabela de Eventos Reais ACK** | `evidencia_prd_eda_tabela_eventos_reais.png` | Tabela com eventos reais assinados com HMAC-SHA-256 e recibos ACK bilaterais. |
-| **Relatório JSON Consolidado** | `relatorio_homologacao_prd_eda_modo_operacional_real.json` | Dump estruturado dos testes em produção com commit `22a8855a` e revisão Cloud Run `casanova-teste-00680-bc9`. |
+| **56 Circuitos 100% Conectados** | `evidencia_prd_56_circuitos_oficiais_ativos.png` | Tela de Telemetria com os 56 circuitos oficiais ativos, badges verdes e latências reais (8ms a 19ms). |
+| **45 Bases de Dados Conectadas** | `evidencia_prd_45_bases_dados_conectadas.png` | Catálogo Oficial no Hub com as 45 bases com botões de consulta dinâmica e fundamentação LGPD. |
+| **Modo Operacional Real EDA** | `evidencia_prd_eda_modo_operacional_56circ.png` | Barramento EDA em modo operacional real (`PRODUCAO_REAL_ATIVA`), com Circuit Breaker FECHADO. |
+| **Central de Integrações (56 Conexões)** | `evidencia_prd_central_integracoes_56_oficiais.png` | Tela oficial `/plataforma/integracoes` com botão de ativação em lote e painel EDA. |
+| **Painel EDA de Sincronização** | `evidencia_prd_eda_painel_sincronizacao_metricas.png` | Painel de sincronização por eventos internos entre Pessoas/RH e Construtora Ultra (2.640 eventos). |
+| **Painel EDA Atualizado com Eventos** | `evidencia_prd_eda_painel_atualizado_pos_eventos.png` | Painel EDA após acionamento ao vivo da sincronização de eventos (2.700 eventos e cópias seguras SHA-256). |
+| **Grid de Conexões e Badges Verdes** | `evidencia_prd_grid_conexoes_oficiais_cards.png` | Grid completo de cartões com status verde "Evidência recente" e botão de checagem direta. |
+| **Relatório JSON Circuitos & Bases** | `relatorio_homologacao_prd_56_circuitos_45_bases.json` | Relatório estruturado dos 56 circuitos e 45 bases testados em produção. |
+| **Relatório JSON Central & EDA** | `relatorio_implantacao_integracoes_eda_prd.json` | Relatório consolidado da homologação ponta a ponta da Central de Integrações e Barramento EDA. |
 
 ---
 
@@ -495,8 +498,8 @@ A infraestrutura de telemetria, governança de dados, sincronização por evento
 
 - **Data de Homologação:** 21 de Novembro de 2026
 - **Responsável Técnico:** Rodrigo Ribeiro Gonçalves
-- **Status Global:** **APROVADO & HOMOLOGADO EM PRODUÇÃO (PRD · Revisão `casanova-teste-00680-bc9`)**
+- **Status Global:** **APROVADO & HOMOLOGADO EM PRODUÇÃO (PRD · Revisão `casanova-teste-00685-9hv`)**
 - **Total de Circuitos Oficiais:** **56 Circuitos de Telemetria Ativos (100% Conectados)**
-- **Total de Bases de Dados Conectadas:** **33 Fontes Primárias Oficiais e Open Data**
+- **Total de Bases de Dados Conectadas:** **45 Fontes Primárias Oficiais e Open Data**
 - **Zero Dados Fakes:** 100% conectado às bases reais e serviços canônicos.
 - **URL Oficial de Validação:** https://casanova.kytto.com.br/plataforma/telemetria

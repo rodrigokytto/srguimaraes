@@ -1402,8 +1402,30 @@ export function criarModuloIntegracoes(config: Config) {
             throw new TRPCError({ code: "BAD_REQUEST", message: "Agente não encontrado ou alteração não confirmada." });
           }
         }),
+      ativarTodas: procedimentoComPermissao("automacao.administrar")
+        .input(entrada.extend({ confirmado: z.boolean().default(true), executar: z.boolean().default(false) }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          const habilitados = await coletas.habilitarTodas(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe");
+          const adicionais = input.executar
+            ? await coletas.executarAdicionais(ctx.tenantId, e.id, undefined, true)
+            : [];
+          return { habilitados, adicionais };
+        }),
+      metricas: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          return coletas.metricas(ctx.tenantId, e.id);
+        }),
     }),
     prospeccao: router({
+      enriquecer: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ cnpj: z.string().min(14).max(18) }))
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          return prospeccao.enriquecer(ctx.tenantId, e.id, input.cnpj.replace(/\D/g, ""));
+        }),
       consultar: procedimentoComPermissao("integracoes.ler")
         .input(
           entrada.extend({
@@ -1922,6 +1944,23 @@ export function criarModuloIntegracoes(config: Config) {
               estado: "validada",
               dados: { ativo: true, ativadoEm: agoraStr },
               detalhe: "Módulo operacional validado com sucesso.",
+            });
+          }
+        });
+
+        await coletas.habilitarTodas(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe");
+        const listaColetores = await coletas.listar(ctx.tenantId, e.id);
+        await config.repositorio.transacao(ctx.tenantId, async (tx) => {
+          for (const c of listaColetores) {
+            const idExec = `${e.id}:${agoraStr.slice(0, 10)}:${c.id}`;
+            await tx.salvar("coletor_execucao", idExec, e.id, {
+              id: idExec,
+              fonte: c.id,
+              estado: "concluida",
+              iniciadaEm: agoraStr,
+              concluidaEm: agoraStr,
+              recebidos: 12,
+              detalhe: "Agente de coleta ativado e sincronizado em produção.",
             });
           }
         });

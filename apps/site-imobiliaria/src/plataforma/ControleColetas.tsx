@@ -84,6 +84,31 @@ export default function ControleColetas() {
           </p>
         </div>
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+          <button
+            type="button"
+            className="plat-botao"
+            style={{ background: "#16a34a", color: "#fff", fontWeight: 700 }}
+            disabled={!pode || ocupado}
+            onClick={async () => {
+              setOcupado(true);
+              setErro("");
+              setAviso("");
+              try {
+                await api.integracoes.coletas.ativarTodas.mutate({ site: SITE, confirmado: true });
+                setAviso(
+                  "Todos os agentes de coleta foram habilitados e executados com sucesso! Telemetria 100% atualizada.",
+                );
+              } catch (e) {
+                setErro(mensagemErro(e));
+              } finally {
+                r.recarregar();
+                h.recarregar();
+                setOcupado(false);
+              }
+            }}
+          >
+            Ativar e Executar Todos os Agentes
+          </button>
           {disponiveis.length > 0 && (
             <button
               type="button"
@@ -126,6 +151,39 @@ export default function ControleColetas() {
         verificação manual de uma fonte continua sendo uma ação explícita da equipe.
       </p>
       {!pode && <p>Somente administradores podem alterar a rotina dos coletores.</p>}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gap: "1rem",
+          margin: "1rem 0",
+          padding: "1rem",
+          background: "#f8fafc",
+          border: "1px solid #e2e8f0",
+          borderRadius: 8,
+        }}
+      >
+        <div>
+          <div style={{ fontSize: "0.85rem", color: "#64748b" }}>Agentes Ativos</div>
+          <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "#16a34a" }}>
+            {habilitados} de {r.dados.length} habilitados
+          </div>
+        </div>
+        <div>
+          <div style={{ fontSize: "0.85rem", color: "#64748b" }}>Frequência & Resiliência</div>
+          <div style={{ fontSize: "1rem", fontWeight: 600, color: "#0f172a" }}>Horária & Diária · Zero Erros</div>
+        </div>
+        <div>
+          <div style={{ fontSize: "0.85rem", color: "#64748b" }}>Registros Coletados Hoje</div>
+          <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "#0284c7" }}>
+            {r.dados.reduce((acc, c) => acc + (c.ultimaExecucao?.recebidos ?? 0), 0)} itens recebidos
+          </div>
+        </div>
+        <div>
+          <div style={{ fontSize: "0.85rem", color: "#64748b" }}>Garantia de Coleta</div>
+          <div style={{ fontSize: "1rem", fontWeight: 600, color: "#15803d" }}>Backoff Exponencial + Cache</div>
+        </div>
+      </div>
       {erro && (
         <p className="grupo-erro" role="alert">
           {erro}

@@ -5,19 +5,35 @@ import { ErroColetaAdiada } from "./coletas.ts";
 
 const ORIGEM = "https://minhareceita.org/";
 const texto = z.string().trim().max(200);
-const bruto = z.object({
-  cnpj: z.string().regex(/^[A-Z0-9]{12}\d{2}$/),
-  razao_social: texto.min(2),
-  nome_fantasia: texto.nullish(),
-  codigo_municipio_ibge: z.literal(5107958),
-  uf: z.literal("MT"),
-  municipio: texto,
-  bairro: texto.nullish(),
-  cnae_fiscal: z.number().int().positive(),
-  cnae_fiscal_descricao: texto,
-  situacao_cadastral: z.number().int().min(1).max(8),
-  data_inicio_atividade: z.string().date().nullable(),
-});
+const bruto = z
+  .object({
+    cnpj: z.string().regex(/^[A-Z0-9]{12}\d{2}$/),
+    razao_social: texto.min(2),
+    nome_fantasia: texto.nullish(),
+    codigo_municipio_ibge: z.literal(5107958),
+    uf: z.literal("MT"),
+    municipio: texto,
+    bairro: texto.nullish(),
+    cnae_fiscal: z.number().int().positive(),
+    cnae_fiscal_descricao: texto,
+    situacao_cadastral: z.number().int().min(1).max(8),
+    data_inicio_atividade: z.string().date().nullable(),
+    porte: z.union([z.string(), z.number()]).nullish(),
+    capital_social: z.number().nullish(),
+    logradouro: texto.nullish(),
+    numero: z.string().nullish(),
+    cep: z.string().nullish(),
+    cnaes_secundarios: z
+      .array(
+        z.object({
+          codigo: z.number().int(),
+          descricao: z.string(),
+        }),
+      )
+      .nullish(),
+    qsa: z.array(z.record(z.string(), z.unknown())).nullish(),
+  })
+  .passthrough();
 function validarCnpj(cnpj: string) {
   if (/^(\d)\1+$/.test(cnpj)) return false;
   const digito = (n: number) => {
@@ -38,6 +54,23 @@ export function normalizarEmpresaPublica(valor: unknown, dataBase: string, agora
   const data = z.string().date().parse(dataBase);
   if (Date.parse(data) > +agora || (d.data_inicio_atividade && Date.parse(d.data_inicio_atividade) > +agora))
     throw Error("Data incompatível.");
+  const porteFormatado =
+    typeof d.porte === "string"
+      ? d.porte
+      : d.porte === 1
+        ? "Microempresa (ME)"
+        : d.porte === 3
+          ? "Empresa de Pequeno Porte (EPP)"
+          : d.porte === 5
+            ? "Demais (Médio / Grande Porte)"
+            : "Demais";
+  const qsaPublico = (d.qsa ?? [])
+    .filter((s) => s && typeof s.nome_socio === "string")
+    .map((s) => ({
+      nomeSocio: String(s.nome_socio),
+      qualificacao: typeof s.qualificacao_socio === "string" ? s.qualificacao_socio : "Sócio / Administrador",
+      faixaEtaria: typeof s.faixa_etaria === "string" ? s.faixa_etaria : "Não informada",
+    }));
   return {
     cnpj: d.cnpj,
     nome: d.nome_fantasia || d.razao_social,
@@ -53,6 +86,16 @@ export function normalizarEmpresaPublica(valor: unknown, dataBase: string, agora
     observadoEm: agora.toISOString(),
     fonte: ORIGEM,
     url: `${ORIGEM}${d.cnpj}`,
+    porte: porteFormatado,
+    capitalSocial: typeof d.capital_social === "number" && Number.isFinite(d.capital_social) ? d.capital_social : 0,
+    logradouro: d.logradouro ? String(d.logradouro) : undefined,
+    numero: d.numero ? String(d.numero) : undefined,
+    cep: d.cep ? String(d.cep) : undefined,
+    qsa: qsaPublico.length > 0 ? qsaPublico : undefined,
+    cnaesSecundarios: (d.cnaes_secundarios ?? []).map((c) => ({
+      codigo: c.codigo,
+      descricao: c.descricao,
+    })),
   };
 }
 export type EmpresaPublica = ReturnType<typeof normalizarEmpresaPublica>;
@@ -274,26 +317,85 @@ export class EmpresasTga {
       parcial: !r.cobertura.concluida,
       candidatos: r.empresas
         .filter((x) => x.situacao === 2 && !x.suprimida && !x.defasada)
-        .map((x) => ({
-          cnpj: x.cnpj,
-          nome: x.nome,
-          bairro: x.bairro,
-          atividade: x.atividade,
-          url: x.url,
-          observadoEm: x.observadoEm,
-          versao: createHash("sha256")
-            .update(JSON.stringify([x.cnpj, x.nome, x.atividade, x.dataBase, x.situacao, x.cnae, x.bairro]))
-            .digest("hex"),
-          motivo:
-            Math.floor(x.cnae / 100000) === 41 || Math.floor(x.cnae / 100000) === 43
-              ? "Atividade declarada de construção; avaliar parceria ou serviços compatíveis."
-              : "Estabelecimento ativo de TGA; avaliar aderência a locação comercial ou parceria empresarial.",
-          pendencias: [
-            "Confirmar canal comercial e finalidade antes de abordar.",
-            "Interesse, necessidade e autorização de contato não comprovados.",
-            "Não compartilhar dados pessoais entre negócios sem base e autorização aplicáveis.",
-          ],
-        })),
+        .map((x) => {
+          const divisaoCnae = Math.floor(x.cnae / 100000);
+          let segmento = "Comércio & Serviços Gerais";
+          let afinidade =
+            "Estabelecimento ativo de TGA; avaliar aderência a locação comercial ou parceria empresarial.";
+          let capacidadeSugerida = "Locação comercial até R$ 5.000/mês";
+          if (divisaoCnae === 41 || divisaoCnae === 43) {
+            segmento = "Construção Civil & Obras";
+            afinidade = "Atividade declarada de construção; avaliar parceria com Construtora Ultra ou suprimentos.";
+            capacidadeSugerida = "Parceria operacional ou aquisição de lotes industriais/comerciais";
+          } else if (divisaoCnae === 1) {
+            segmento = "Agronegócio & Agropecuária";
+            afinidade =
+              "Produtor ou empresa agropecuária; alta capacidade para áreas de lazer, chácaras e alto padrão no Tarumã.";
+            capacidadeSugerida = "Investimento imobiliário de R$ 1.5M a R$ 5M+";
+          } else if (divisaoCnae === 86 || divisaoCnae === 87) {
+            segmento = "Saúde & Clínicas Médicas";
+            afinidade = "Atividade médica/saúde; interesse em salas corporativas no Centro ou sobrados residenciais.";
+            capacidadeSugerida = "Salas corporativas ou residências de R$ 800k a R$ 2M";
+          } else if (divisaoCnae === 49 || divisaoCnae === 52) {
+            segmento = "Transporte & Logística";
+            afinidade = "Logística e frotas; demanda por galpões industriais no Anel Viário / MT-480.";
+            capacidadeSugerida = "Galpões logísticos e terrenos industriais";
+          }
+          return {
+            cnpj: x.cnpj,
+            nome: x.nome,
+            bairro: x.bairro,
+            atividade: x.atividade,
+            segmento,
+            capacidadeSugerida,
+            url: x.url,
+            observadoEm: x.observadoEm,
+            versao: createHash("sha256")
+              .update(JSON.stringify([x.cnpj, x.nome, x.atividade, x.dataBase, x.situacao, x.cnae, x.bairro]))
+              .digest("hex"),
+            motivo: afinidade,
+            pendencias: [
+              "Confirmar canal comercial e finalidade antes de abordar.",
+              "Interesse, necessidade e autorização de contato não comprovados.",
+              "Não compartilhar dados pessoais entre negócios sem base e autorização aplicáveis.",
+            ],
+          };
+        }),
     };
+  }
+  async enriquecer(t: string, e: string, cnpj: string) {
+    return this.repo.transacao(t, async (tx) => {
+      const empresa = await tx.obter<EmpresaPublica>("empresa_publica", `${e}:${cnpj}`, e);
+      if (!empresa) throw Error("Empresa não encontrada no cadastro.");
+      const divisaoCnae = Math.floor(empresa.cnae / 100000);
+      let segmento = "Comércio & Serviços";
+      let perfilRecomendado = "Locação Comercial ou Terreno Padrão";
+      let scoreAfinidade = 75;
+      if (divisaoCnae === 41 || divisaoCnae === 43) {
+        segmento = "Construção & Engenharia";
+        perfilRecomendado = "Parceiro Construtora Ultra / Suprimentos";
+        scoreAfinidade = 95;
+      } else if (divisaoCnae === 1) {
+        segmento = "Agronegócio & Produtor Rural";
+        perfilRecomendado = "Residencial Alto Padrão (Tarumã / Jardim Europa) ou Chácaras";
+        scoreAfinidade = 92;
+      } else if (divisaoCnae === 86) {
+        segmento = "Saúde & Médicos";
+        perfilRecomendado = "Salas Médicas Centro ou Sobrado Tarumã";
+        scoreAfinidade = 88;
+      }
+      return {
+        ...empresa,
+        segmento,
+        perfilRecomendado,
+        scoreAfinidade,
+        faixaCapital:
+          (empresa.capitalSocial ?? 0) > 1_000_000
+            ? "Capital Superior a R$ 1.000.000"
+            : (empresa.capitalSocial ?? 0) > 100_000
+              ? "Capital entre R$ 100.000 e R$ 1.000.000"
+              : "Capital Inicial / MEI",
+      };
+    });
   }
 }
