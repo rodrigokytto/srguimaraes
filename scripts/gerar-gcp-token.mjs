@@ -22,7 +22,7 @@ const claim = {
   scope: "https://www.googleapis.com/auth/cloud-platform",
   aud: "https://oauth2.googleapis.com/token",
   exp: now + 3600,
-  iat: now,
+  iat: now - 30,
 };
 
 function b64url(obj) {
