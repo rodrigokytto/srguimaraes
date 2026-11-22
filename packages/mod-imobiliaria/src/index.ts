@@ -28,7 +28,7 @@ import {
 } from "./financiamento.ts";
 import { interpretarBusca } from "./linguagem.ts";
 import { type IndicadorMercado, indicadoresMercado } from "./mercado.ts";
-import { gerarFeedOpennavent, validarFeedOpennavent } from "./opennavent.ts";
+import { gerarFeedOpennavent } from "./opennavent.ts";
 import { criarRouterPlataforma } from "./plataforma.ts";
 import { entradaPreAnalise, preAnalisarCompra } from "./pre-analise.ts";
 import { lerTokenProprietario, tokenProprietario } from "./proprietario-token.ts";
@@ -1717,6 +1717,7 @@ export * from "./dimob.ts";
 export * from "./extrator-matricula-ia.ts";
 export * from "./matchmaking-ia.ts";
 export * from "./opennavent.ts";
+export * from "./radar-prospeccao-clientes.ts";
 export * from "./roleta-preditiva.ts";
 export * from "./termo-visita.ts";
 export * from "./vistoria-locacao.ts";

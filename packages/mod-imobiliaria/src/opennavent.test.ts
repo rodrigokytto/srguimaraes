@@ -63,10 +63,10 @@ describe("Feed OpenNavent Imovelweb", () => {
     expect(xml).toContain("<ListingDataFeed");
     expect(xml).toContain("<Provider>Casa Nova Imóveis</Provider>");
     expect(xml).toContain("<ListingID>CN-101</ListingID>");
-    expect(xml).toContain('<Price currency="BRL">850000</Price>');
+    expect(xml).toContain('<ListPrice currency="BRL">850000</ListPrice>');
     expect(xml).toContain("<City>Tangará da Serra</City>");
-    expect(xml).toContain("<State>MT</State>");
-    expect(xml).toContain("<Location>Jardim Europa</Location>");
+    expect(xml).toContain('<State code="MT">MT</State>');
+    expect(xml).toContain("<Neighborhood>Jardim Europa</Neighborhood>");
   });
 
   it("deve validar conformidade técnica do feed", () => {
