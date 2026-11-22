@@ -140,18 +140,11 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   { label: "Feed e importação", icon: FileInput, path: "/importar", permissao: "imobiliaria.ler" },
   {
-    label: "Matchmaking IA Preditivo",
+    label: "Inteligência Artificial Imobiliária",
     icon: Sparkles,
     path: "/ia-imobiliaria",
     permissao: "imobiliaria.ler",
-    outrosCaminhos: ["/plataforma/ia-imobiliaria", "/matchmaking-ia"],
-  },
-  {
-    label: "Extrator de Matrícula IA",
-    icon: FileSearch,
-    path: "/ia-imobiliaria",
-    permissao: "imobiliaria.ler",
-    outrosCaminhos: ["/extrator-matricula"],
+    outrosCaminhos: ["/plataforma/ia-imobiliaria", "/matchmaking-ia", "/extrator-matricula"],
   },
   { label: "Site e portais", icon: Globe, path: "/site", permissao: "imobiliaria.ler" },
   { label: "Indicadores", icon: ChartColumn, path: "/indicadores", permissao: "imobiliaria.ler" },
@@ -968,7 +961,12 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Operação e locação",
     icon: BarChart3,
-    sections: ["Painel da operação", "Inteligência comercial", "Garantias e reajustes"],
+    sections: [
+      "Painel da operação",
+      "Inteligência comercial",
+      "Garantias e reajustes",
+      "Inteligência Artificial Imobiliária",
+    ],
   },
   {
     label: "Atendimento",
@@ -990,8 +988,6 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     sections: [
       "Imóveis",
       "Cadastro por IA (Áudio/RI)",
-      "Matchmaking IA Preditivo",
-      "Extrator de Matrícula IA",
       "Feed e importação",
       "Site e portais",
       "Indicadores",
