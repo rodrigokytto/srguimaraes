@@ -240,6 +240,7 @@ export default function PainelResolveEquipe({ abaInicial = "ordens" }: { abaInic
           ))}
         </div>
       )}
+      <PaineisAvancadosResolve aba={aba} ordens={ordens} />
     </div>
   );
 }
@@ -550,7 +551,21 @@ function Tecnicos({ tecnicos, agir, botao }: { tecnicos: TecnicoResolve[]; agir:
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
 
+function PaineisAvancadosResolve({ aba, ordens }: { aba: Aba; ordens: OrdemResolve[] }) {
+  const botao: React.CSSProperties = {
+    padding: "8px 14px",
+    borderRadius: 6,
+    border: "1px solid #cbd5e1",
+    cursor: "pointer",
+    fontWeight: 600,
+    fontSize: 13,
+  };
+  return (
+    <>
       {aba === "roteirizacao" && (
         <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#f8fafc" }}>
           <h3 style={{ margin: "0 0 12px 0", color: "#0f172a" }}>
@@ -971,6 +986,6 @@ function Tecnicos({ tecnicos, agir, botao }: { tecnicos: TecnicoResolve[]; agir:
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

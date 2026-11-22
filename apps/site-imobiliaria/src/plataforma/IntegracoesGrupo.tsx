@@ -1,4 +1,4 @@
-import { ExternalLink, Network, Plug, RefreshCw, Search, Sparkles, Zap } from "lucide-react";
+import { CheckCircle2, ExternalLink, Network, Plug, RefreshCw, Search, Sparkles, Zap } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";

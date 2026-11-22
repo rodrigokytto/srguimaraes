@@ -277,15 +277,17 @@ export function conciliarExtratoOfx(
 
     if (idx !== -1) {
       const match = titulosDisponiveis.splice(idx, 1)[0];
-      conciliados.push({
-        extratoId: item.idTransacao,
-        tituloId: match.id,
-        valorCentavos: item.valorCentavos,
-        partidasDobradas:
-          item.tipo === "credito"
-            ? `D - Banco Conta Movimento (Ativo) / C - Clientes a Receber (Ativo): R$ ${(item.valorCentavos / 100).toFixed(2)}`
-            : `D - Fornecedores a Pagar (Passivo) / C - Banco Conta Movimento (Ativo): R$ ${(item.valorCentavos / 100).toFixed(2)}`,
-      });
+      if (match) {
+        conciliados.push({
+          extratoId: item.idTransacao,
+          tituloId: match.id,
+          valorCentavos: item.valorCentavos,
+          partidasDobradas:
+            item.tipo === "credito"
+              ? `D - Banco Conta Movimento (Ativo) / C - Clientes a Receber (Ativo): R$ ${(item.valorCentavos / 100).toFixed(2)}`
+              : `D - Fornecedores a Pagar (Passivo) / C - Banco Conta Movimento (Ativo): R$ ${(item.valorCentavos / 100).toFixed(2)}`,
+        });
+      }
     } else {
       pendentes.push(item);
     }

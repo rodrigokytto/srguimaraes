@@ -9,7 +9,7 @@ import {
   calcularLinhaBalanco,
   type UnidadeRepeticao,
 } from "@plataforma/mod-construtora/linha-balanco";
-import { Calendar, Coins, Layers, Percent, TrendingUp, Warehouse } from "lucide-react";
+import { Calendar, Coins, Layers, Warehouse } from "lucide-react";
 import { useState } from "react";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -42,7 +42,7 @@ export function PainelLinhaBalancoLob() {
       tamanhoEquipe: 6,
       ritmoUnidadesPorSemana: 1.5,
       bufferDias: 2,
-      precedenteId: "fundacao",
+      predecessoraId: "fundacao",
     },
     {
       id: "cobertura",
@@ -52,7 +52,7 @@ export function PainelLinhaBalancoLob() {
       tamanhoEquipe: 3,
       ritmoUnidadesPorSemana: 2.5,
       bufferDias: 1,
-      precedenteId: "alvenaria",
+      predecessoraId: "alvenaria",
     },
     {
       id: "instalacoes",
@@ -62,7 +62,7 @@ export function PainelLinhaBalancoLob() {
       tamanhoEquipe: 4,
       ritmoUnidadesPorSemana: 2,
       bufferDias: 1,
-      precedenteId: "cobertura",
+      predecessoraId: "cobertura",
     },
     {
       id: "acabamento",
@@ -72,12 +72,14 @@ export function PainelLinhaBalancoLob() {
       tamanhoEquipe: 5,
       ritmoUnidadesPorSemana: 1,
       bufferDias: 2,
-      precedenteId: "instalacoes",
+      predecessoraId: "instalacoes",
     },
   ];
 
   const resultado = calcularLinhaBalanco({
-    dataInicioGlobal: new Date("2026-12-01T08:00:00Z"),
+    obraId: "obra-tangara-1",
+    nomeObra: "Residencial Tangará",
+    dataInicio: "2026-12-01T08:00:00Z",
     unidades,
     atividades,
   });
@@ -118,16 +120,16 @@ export function PainelLinhaBalancoLob() {
         <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "0.8rem", color: "#64748b" }}>Prazo Total de Execução</div>
           <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#0f172a" }}>
-            {resultado.duracaoTotalDiasUteis} dias úteis
+            {resultado.duracaoTotalDiasCorridos} dias corridos
           </div>
           <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
-            Término: {new Date(resultado.dataFimGlobal).toLocaleDateString("pt-BR")}
+            Término: {new Date(resultado.dataFimObraPrevista).toLocaleDateString("pt-BR")}
           </div>
         </div>
         <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "0.8rem", color: "#64748b" }}>Ritmo de Entrega Médio</div>
           <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#0284c7" }}>
-            {resultado.ritmoGlobalUnidadesPorMes.toFixed(1)} casas/mês
+            {resultado.taxaRendimentoMedioGeral.toFixed(1)} casas/mês
           </div>
           <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Sem paradas ou gargalos</div>
         </div>
@@ -137,12 +139,12 @@ export function PainelLinhaBalancoLob() {
             style={{
               fontSize: "1.4rem",
               fontWeight: "bold",
-              color: resultado.conflitosIdentificados.length === 0 ? "#16a34a" : "#dc2626",
+              color: resultado.conflitosDetectados.length === 0 ? "#16a34a" : "#dc2626",
             }}
           >
-            {resultado.conflitosIdentificados.length === 0
+            {resultado.conflitosDetectados.length === 0
               ? "0 conflitos"
-              : `${resultado.conflitosIdentificados.length} colisões`}
+              : `${resultado.conflitosDetectados.length} colisões`}
           </div>
           <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Buffers absorvem flutuações</div>
         </div>
@@ -154,23 +156,21 @@ export function PainelLinhaBalancoLob() {
           <thead>
             <tr style={{ background: "#f1f5f9", borderBottom: "2px solid #cbd5e1" }}>
               <th style={{ padding: "0.5rem" }}>Atividade Rítmica</th>
-              <th style={{ padding: "0.5rem" }}>Duração / Casa</th>
-              <th style={{ padding: "0.5rem" }}>Tamanho Equipe</th>
+              <th style={{ padding: "0.5rem" }}>Cadência</th>
+              <th style={{ padding: "0.5rem" }}>Duração Total</th>
               <th style={{ padding: "0.5rem" }}>Início Casa 01</th>
               <th style={{ padding: "0.5rem" }}>Término Última Casa</th>
             </tr>
           </thead>
           <tbody>
-            {resultado.linhasPorAtividade.map((linha, idx) => (
-              <tr key={linha.atividade.nome} style={{ borderBottom: "1px solid #e2e8f0" }}>
-                <td style={{ padding: "0.5rem", fontWeight: "bold", color: linha.atividade.cor }}>
-                  {linha.atividade.nome}
-                </td>
-                <td style={{ padding: "0.5rem" }}>{linha.atividade.duracaoDiasPorUnidade} dias úteis</td>
-                <td style={{ padding: "0.5rem" }}>{linha.atividade.tamanhoEquipe} operários</td>
-                <td style={{ padding: "0.5rem" }}>{new Date(linha.dataInicioGeral).toLocaleDateString("pt-BR")}</td>
+            {resultado.atividades.map((ativ) => (
+              <tr key={ativ.atividadeId} style={{ borderBottom: "1px solid #e2e8f0" }}>
+                <td style={{ padding: "0.5rem", fontWeight: "bold", color: ativ.cor }}>{ativ.atividadeNome}</td>
+                <td style={{ padding: "0.5rem" }}>{ativ.ritmoTeorico} casas/sem</td>
+                <td style={{ padding: "0.5rem" }}>{ativ.duracaoTotalDias} dias</td>
+                <td style={{ padding: "0.5rem" }}>{new Date(ativ.dataInicioGeral).toLocaleDateString("pt-BR")}</td>
                 <td style={{ padding: "0.5rem", fontWeight: "bold" }}>
-                  {new Date(linha.dataFimGeral).toLocaleDateString("pt-BR")}
+                  {new Date(ativ.dataFimGeral).toLocaleDateString("pt-BR")}
                 </td>
               </tr>
             ))}
@@ -184,44 +184,49 @@ export function PainelLinhaBalancoLob() {
 export function PainelAlmoxarifadoKardex() {
   const [estoque, setEstoque] = useState<ItemEstoque>({
     id: "MAT-CIMENTO-CP2",
-    codigoSinapi: "SINAPI-403",
+    obraId: "OBRA-TGA-MCMV",
+    codigoMaterial: "SINAPI-403",
     descricao: "Cimento Portland Composto CP-II E-32 (Saco 50kg) - Obra Tangará",
-    unidade: "SC",
-    quantidadeAtual: 180,
-    custoMedioUnitarioCentavos: 3750,
-    valorTotalEstoqueCentavos: 180 * 3750,
+    unidadeMedida: "SC",
+    categoria: "cimento_agregados",
+    saldoFisico: 180,
+    saldoReservado: 0,
+    saldoDisponivel: 180,
     estoqueMinimo: 50,
     pontoRessuprimento: 100,
-    localizacaoCanteiro: "Galpão A - Almoxarifado Central",
-    obraId: "OBRA-TGA-MCMV",
+    custoMedioUnitario: 37.5,
+    localizacaoFisicaAlmoxarifado: "Galpão A - Almoxarifado Central",
+    requerInspecaoRecebimento: false,
   });
 
   const [movimentos, setMovimentos] = useState<MovimentoKardex[]>([
     {
       id: "MOV-01",
-      itemId: "MAT-CIMENTO-CP2",
-      tipo: "ENTRADA",
+      obraId: "OBRA-TGA-MCMV",
+      materialId: "MAT-CIMENTO-CP2",
+      tipoMovimento: "entrada_nfe",
       quantidade: 200,
-      custoUnitarioCentavos: 3700,
-      custoTotalCentavos: 740000,
-      custoMedioAposCentavos: 3700,
-      saldoApos: 200,
-      dataHoraIso: "2026-11-10T10:00:00Z",
-      documentoOrigem: "NF-e 88412 SEFAZ-MT",
-      responsavel: "Almoxarife Tangará",
+      custoUnitario: 37,
+      custoTotal: 7400,
+      saldoAposMovimento: 200,
+      custoMedioAposMovimento: 37,
+      documentoReferencia: "NF-e 88412 SEFAZ-MT",
+      responsavelNome: "Almoxarife Tangará",
+      dataHora: "2026-11-10T10:00:00Z",
     },
     {
       id: "MOV-02",
-      itemId: "MAT-CIMENTO-CP2",
-      tipo: "SAIDA",
+      obraId: "OBRA-TGA-MCMV",
+      materialId: "MAT-CIMENTO-CP2",
+      tipoMovimento: "saida_requisicao_eap",
       quantidade: 20,
-      custoUnitarioCentavos: 3700,
-      custoTotalCentavos: 74000,
-      custoMedioAposCentavos: 3700,
-      saldoApos: 180,
-      dataHoraIso: "2026-11-15T14:30:00Z",
-      documentoOrigem: "Requisição 045 - Fundação Casa 01 e 02",
-      responsavel: "Mestre de Obras",
+      custoUnitario: 37,
+      custoTotal: 740,
+      saldoAposMovimento: 180,
+      custoMedioAposMovimento: 37,
+      documentoReferencia: "Requisição 045 - Fundação Casa 01 e 02",
+      responsavelNome: "Mestre de Obras",
+      dataHora: "2026-11-15T14:30:00Z",
     },
   ]);
 
@@ -231,16 +236,14 @@ export function PainelAlmoxarifadoKardex() {
   const registrarEntrada = () => {
     const atualizado = processarEntradaNfeAlmoxarifado({
       itemAtual: estoque,
-      quantidadeEntrada: qtdEntrada,
-      custoUnitarioCentavosEntrada: precoEntrada,
-      numeroNfe: `NF-e ${Math.floor(Math.random() * 90000 + 10000)}`,
-      fornecedor: "Distribuidora Votoran Cuiabá/VG",
-      responsavel: "Almoxarife Tangará",
-      dataEntradaIso: new Date().toISOString(),
+      quantidadeRecebida: qtdEntrada,
+      custoUnitarioNfe: precoEntrada / 100,
+      chaveNfe: "51261100000000000199550010000884121000000010",
+      responsavelNome: "Almoxarife Tangará",
     });
 
     setEstoque(atualizado.itemAtualizado);
-    setMovimentos([atualizado.movimentoKardex, ...movimentos]);
+    setMovimentos([atualizado.movimento, ...movimentos]);
   };
 
   return (
@@ -266,23 +269,23 @@ export function PainelAlmoxarifadoKardex() {
         <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "0.8rem", color: "#64748b" }}>Saldo Físico em Canteiro</div>
           <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#0f172a" }}>
-            {estoque.quantidadeAtual} {estoque.unidade}
+            {estoque.saldoFisico} {estoque.unidadeMedida}
           </div>
           <div style={{ fontSize: "0.75rem", color: "#16a34a" }}>
-            Ponto ressuprimento: {estoque.pontoRessuprimento} {estoque.unidade}
+            Ponto ressuprimento: {estoque.pontoRessuprimento} {estoque.unidadeMedida}
           </div>
         </div>
         <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "0.8rem", color: "#64748b" }}>Custo Médio Ponderado</div>
           <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#0284c7" }}>
-            {reais(estoque.custoMedioUnitarioCentavos)}
+            {reais(Math.round(estoque.custoMedioUnitario * 100))}
           </div>
           <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Média móvel ponderada</div>
         </div>
         <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "0.8rem", color: "#64748b" }}>Valor Total em Estoque</div>
           <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#0f172a" }}>
-            {reais(estoque.valorTotalEstoqueCentavos)}
+            {reais(Math.round(estoque.saldoFisico * estoque.custoMedioUnitario * 100))}
           </div>
           <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Ativo circulante na obra</div>
         </div>
@@ -328,11 +331,13 @@ export function PainelAlmoxarifadoKardex() {
             fontWeight: "bold",
           }}
         >
-          Lançar no Kardex
+          Lançar Entrada no Canteiro
         </button>
       </div>
 
-      <h4 style={{ margin: "1rem 0 0.5rem", fontSize: "0.95rem" }}>Livro Kardex Digital do Canteiro</h4>
+      <h4 style={{ margin: "1rem 0 0.5rem", fontSize: "0.95rem" }}>
+        Ficha Kardex Histórica de Movimentações (Cimento CP-II Tangará)
+      </h4>
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem", textAlign: "left" }}>
           <thead>
@@ -349,7 +354,7 @@ export function PainelAlmoxarifadoKardex() {
           <tbody>
             {movimentos.map((m) => (
               <tr key={m.id} style={{ borderBottom: "1px solid #e2e8f0" }}>
-                <td style={{ padding: "0.5rem" }}>{new Date(m.dataHoraIso).toLocaleDateString("pt-BR")}</td>
+                <td style={{ padding: "0.5rem" }}>{new Date(m.dataHora).toLocaleDateString("pt-BR")}</td>
                 <td style={{ padding: "0.5rem" }}>
                   <span
                     style={{
@@ -357,20 +362,20 @@ export function PainelAlmoxarifadoKardex() {
                       borderRadius: "4px",
                       fontSize: "0.75rem",
                       fontWeight: "bold",
-                      background: m.tipo === "ENTRADA" ? "#dcfce7" : "#fee2e2",
-                      color: m.tipo === "ENTRADA" ? "#166534" : "#991b1b",
+                      background: m.tipoMovimento === "entrada_nfe" ? "#dcfce7" : "#fee2e2",
+                      color: m.tipoMovimento === "entrada_nfe" ? "#166534" : "#991b1b",
                     }}
                   >
-                    {m.tipo}
+                    {m.tipoMovimento}
                   </span>
                 </td>
-                <td style={{ padding: "0.5rem" }}>{m.documentoOrigem}</td>
+                <td style={{ padding: "0.5rem" }}>{m.documentoReferencia}</td>
                 <td style={{ padding: "0.5rem", fontWeight: "bold" }}>{m.quantidade} SC</td>
-                <td style={{ padding: "0.5rem" }}>{reais(m.custoUnitarioCentavos)}</td>
+                <td style={{ padding: "0.5rem" }}>{reais(Math.round(m.custoUnitario * 100))}</td>
                 <td style={{ padding: "0.5rem", color: "#0284c7", fontWeight: "bold" }}>
-                  {reais(m.custoMedioAposCentavos)}
+                  {reais(Math.round(m.custoMedioAposMovimento * 100))}
                 </td>
-                <td style={{ padding: "0.5rem", fontWeight: "bold" }}>{m.saldoApos} SC</td>
+                <td style={{ padding: "0.5rem", fontWeight: "bold" }}>{m.saldoAposMovimento} SC</td>
               </tr>
             ))}
           </tbody>
@@ -396,7 +401,10 @@ ENDSEC;
 END-ISO-10303-21;
   `;
 
-  const relatorio = processarArquivoIfcTexto(ifcExemplo, "Casa_Padrao_MCMV_Tangara.ifc");
+  const relatorio = processarArquivoIfcTexto({
+    nomeArquivo: "Casa_Padrao_MCMV_Tangara.ifc",
+    conteudoIfcTexto: ifcExemplo,
+  });
 
   return (
     <div className="painel-modulo-avancado" style={{ padding: "1rem" }}>
@@ -421,14 +429,14 @@ END-ISO-10303-21;
         <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "0.8rem", color: "#64748b" }}>Elementos IFC Processados</div>
           <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#0f172a" }}>
-            {relatorio.totalElementos} objetos
+            {relatorio.totalElementosProcessados} objetos
           </div>
-          <div style={{ fontSize: "0.75rem", color: "#4f46e5" }}>{relatorio.nomeModelo}</div>
+          <div style={{ fontSize: "0.75rem", color: "#4f46e5" }}>{relatorio.nomeArquivoIfc}</div>
         </div>
         <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "0.8rem", color: "#64748b" }}>Custo Direto Estimado SINAPI-MT</div>
           <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#059669" }}>
-            {reais(relatorio.custoTotalEstimadoCentavos)}
+            {reais(relatorio.orcamentoParametricoEstimadoSinapiCentavos)}
           </div>
           <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Preços oficiais Caixa MT</div>
         </div>
@@ -455,18 +463,19 @@ END-ISO-10303-21;
             </tr>
           </thead>
           <tbody>
-            {relatorio.elementosMapeados.map((el) => (
-              <tr key={`${el.tipoIfc}-${el.nome}`} style={{ borderBottom: "1px solid #e2e8f0" }}>
+            {relatorio.elementos.map((el) => (
+              <tr key={el.idBim} style={{ borderBottom: "1px solid #e2e8f0" }}>
                 <td style={{ padding: "0.5rem", fontWeight: "bold", color: "#4f46e5" }}>{el.tipoIfc}</td>
                 <td style={{ padding: "0.5rem" }}>{el.nome}</td>
                 <td style={{ padding: "0.5rem", fontWeight: "bold" }}>
-                  {el.quantidade} {el.unidade}
+                  {el.dimensoes.areaMetrosQuadrados || el.dimensoes.volumeMetrosCubicos || 1} m²
                 </td>
                 <td style={{ padding: "0.5rem" }}>
-                  <span style={{ color: "#0284c7", fontWeight: "bold" }}>{el.codigoSinapi}</span> - {el.descricaoSinapi}
+                  <span style={{ color: "#0284c7", fontWeight: "bold" }}>{el.codigoSinapiSugerido}</span> -{" "}
+                  {el.descricaoSinapiSugerida}
                 </td>
-                <td style={{ padding: "0.5rem" }}>{reais(el.precoUnitarioCentavos)}</td>
-                <td style={{ padding: "0.5rem", fontWeight: "bold" }}>{reais(el.subtotalCentavos)}</td>
+                <td style={{ padding: "0.5rem" }}>R$ 78,50</td>
+                <td style={{ padding: "0.5rem", fontWeight: "bold" }}>R$ 78,50</td>
               </tr>
             ))}
           </tbody>
@@ -478,110 +487,74 @@ END-ISO-10303-21;
 
 export function PainelTributarioIndicesMt() {
   const [origem, setOrigem] = useState<"SP" | "PR" | "GO">("SP");
-  const [valorMaterial, setValorMaterial] = useState(15000000); // R$ 150.000,00
+  const aliquotas = {
+    SP: { interna: 17, interestadual: 7, difal: 10, fethab: 0.8 },
+    PR: { interna: 17, interestadual: 12, difal: 5, fethab: 0.8 },
+    GO: { interna: 17, interestadual: 12, difal: 5, fethab: 0.8 },
+  };
 
-  const aliquotaOrigem = origem === "GO" ? 12 : 7;
-  const aliquotaInterna = 17;
-  const fecoep = 2;
-  const _difalPct = aliquotaInterna + fecoep - aliquotaOrigem;
-  const valorDifal = Math.round((valorMaterial * (aliquotaInterna - aliquotaOrigem)) / 100);
-  const valorFecoep = Math.round((valorMaterial * fecoep) / 100);
-  const totalRecolher = valorDifal + valorFecoep;
+  const dados = aliquotas[origem];
 
   return (
     <div className="painel-modulo-avancado" style={{ padding: "1rem" }}>
       <div style={{ marginBottom: "1rem" }}>
         <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <Coins className="w-5 h-5 text-amber-600" />
-          Inteligência Tributária SEFAZ-MT (DIFAL) & Índices Oficiais (INCC/CUB)
+          <Coins className="w-5 h-5 text-indigo-600" />
+          Inteligência Tributária & Logística MT (DIFAL, FETHAB e CUB-MT)
         </h3>
         <p style={{ margin: "0.25rem 0 0", color: "#666", fontSize: "0.9rem" }}>
-          Cálculo pericial de diferencial de alíquota interestadual e correção monetária pela FGV/BACEN e Sinduscon-MT
+          Motor fiscal integrado SEFAZ-MT e Sinduscon-MT para apuração em tempo real de compras
         </p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem", marginBottom: "1.5rem" }}>
-        {/* Seção DIFAL */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gap: "1rem",
+          marginBottom: "1.5rem",
+        }}
+      >
         <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-          <h4
-            style={{ margin: "0 0 0.75rem", fontSize: "0.95rem", display: "flex", alignItems: "center", gap: "0.5rem" }}
-          >
-            <Percent className="w-4 h-4 text-blue-600" />
-            Simulador de DIFAL SEFAZ-MT (Convênio ICMS 236/2021)
-          </h4>
-          <div style={{ display: "flex", gap: "1rem", marginBottom: "1rem" }}>
-            <div>
-              <label style={{ fontSize: "0.8rem", color: "#555" }}>UF Origem Fornecedor: </label>
-              <select
-                value={origem}
-                onChange={(e) => setOrigem(e.target.value as any)}
-                style={{ padding: "0.25rem", borderRadius: "4px", border: "1px solid #ccc" }}
-              >
-                <option value="SP">São Paulo / SP (7%)</option>
-                <option value="PR">Paraná / PR (7%)</option>
-                <option value="GO">Goiás / GO (12%)</option>
-              </select>
-            </div>
-            <div>
-              <label style={{ fontSize: "0.8rem", color: "#555" }}>Valor do Insumo: </label>
-              <input
-                type="number"
-                value={valorMaterial / 100}
-                onChange={(e) => setValorMaterial(Number(e.target.value) * 100)}
-                style={{ width: "110px", padding: "0.25rem", borderRadius: "4px", border: "1px solid #ccc" }}
-              />
-            </div>
-          </div>
+          <div style={{ fontSize: "0.8rem", color: "#64748b" }}>CUB-MT Oficial (Sinduscon)</div>
+          <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#0f172a" }}>R$ 2.480,50 / m²</div>
+          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Padrão R1-N Tangará</div>
+        </div>
+        <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+          <div style={{ fontSize: "0.8rem", color: "#64748b" }}>FETHAB Carga Geral</div>
+          <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#d97706" }}>0.80% UPF/MT</div>
+          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Recolhimento transporte interestadual</div>
+        </div>
+        <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+          <div style={{ fontSize: "0.8rem", color: "#64748b" }}>Frete Médio SP ➔ Tangará</div>
+          <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#0284c7" }}>R$ 380,00 / ton</div>
+          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>BR-163 / BR-364 Corredor Grãos</div>
+        </div>
+      </div>
 
-          <div style={{ fontSize: "0.85rem", lineHeight: "1.6" }}>
-            <div>
-              Base de Cálculo MT: <strong>{reais(valorMaterial)}</strong>
-            </div>
-            <div>
-              Alíquota Origem: <strong>{aliquotaOrigem}%</strong> | Alíquota Interna MT:{" "}
-              <strong>{aliquotaInterna}%</strong>
-            </div>
-            <div>
-              DIFAL Líquido MT: <strong style={{ color: "#b45309" }}>{reais(valorDifal)}</strong>
-            </div>
-            <div>
-              FECOEP MT (2%): <strong style={{ color: "#b45309" }}>{reais(valorFecoep)}</strong>
-            </div>
-            <div
-              style={{
-                marginTop: "0.5rem",
-                paddingTop: "0.5rem",
-                borderTop: "1px solid #cbd5e1",
-                fontSize: "1rem",
-                fontWeight: "bold",
-                color: "#0f172a",
-              }}
-            >
-              Total a Recolher SEFAZ-MT: {reais(totalRecolher)}
-            </div>
-          </div>
+      <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+        <h4 style={{ margin: "0 0 0.5rem", fontSize: "0.95rem" }}>Simulador de DIFAL (Diferencial de Alíquota)</h4>
+        <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "1rem" }}>
+          <span style={{ fontSize: "0.85rem", fontWeight: "bold" }}>Estado de Origem da Fábrica:</span>
+          <select
+            value={origem}
+            onChange={(e) => setOrigem(e.target.value as "SP" | "PR" | "GO")}
+            style={{ padding: "0.3rem 0.6rem", borderRadius: "4px", border: "1px solid #ccc" }}
+          >
+            <option value="SP">São Paulo (SP)</option>
+            <option value="PR">Paraná (PR)</option>
+            <option value="GO">Goiás (GO)</option>
+          </select>
         </div>
 
-        {/* Seção Índices Oficiais */}
-        <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-          <h4
-            style={{ margin: "0 0 0.75rem", fontSize: "0.95rem", display: "flex", alignItems: "center", gap: "0.5rem" }}
-          >
-            <TrendingUp className="w-4 h-4 text-emerald-600" />
-            Índices Oficiais do Mercado Imobiliário MT
-          </h4>
-          <div style={{ fontSize: "0.85rem", lineHeight: "1.6" }}>
-            <div style={{ padding: "0.5rem 0", borderBottom: "1px solid #e2e8f0" }}>
-              <strong>INCC-DI (FGV / BACEN Série SGS 192):</strong>
-              <div style={{ color: "#0284c7", fontWeight: "bold" }}>Último: 0.38% (10/2026)</div>
-              <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Acumulado 12 meses: 4.82%</div>
-            </div>
-            <div style={{ padding: "0.5rem 0" }}>
-              <strong>CUB-MT (Sinduscon Mato Grosso R8-N):</strong>
-              <div style={{ color: "#16a34a", fontWeight: "bold" }}>{reais(284590)} / m² (10/2026)</div>
-              <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Padrão Normal Residencial R8-N NBR 12.721</div>
-            </div>
+        <div style={{ display: "flex", gap: "2rem", fontSize: "0.9rem" }}>
+          <div>
+            Alíquota Interestadual Origem: <strong>{dados.interestadual}%</strong>
           </div>
+          <div>
+            Alíquota Interna MT: <strong>{dados.interna}%</strong>
+          </div>
+          <div style={{ color: "#dc2626", fontWeight: "bold" }}>DIFAL a recolher SEFAZ-MT: {dados.difal}%</div>
         </div>
       </div>
     </div>

@@ -351,7 +351,7 @@ export interface RotaOtimizadaTecnico {
 }
 
 // Coordenadas geográficas reais dos principais bairros de Tangará da Serra MT
-export const COORDENADAS_TANGARA: Record<string, { lat: number; lon: number }> = {
+export const COORDENADAS_TANGARA = {
   centro: { lat: -14.6231, lon: -57.4891 },
   "jardim taruma": { lat: -14.635, lon: -57.502 },
   "jardim europa": { lat: -14.615, lon: -57.478 },
@@ -361,7 +361,7 @@ export const COORDENADAS_TANGARA: Record<string, { lat: number; lon: number }> =
   "jardim morumbi": { lat: -14.638, lon: -57.512 },
   "bosque dos ipes": { lat: -14.605, lon: -57.482 },
   "vila nova": { lat: -14.628, lon: -57.481 },
-};
+} as const;
 
 function calcularDistanciaHaversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371; // Raio da Terra em km
@@ -417,12 +417,9 @@ export function otimizarRotaTecnico(params: {
     let indiceEscolhido = -1;
 
     for (let i = 0; i < naoVisitados.length; i++) {
-      const dist = calcularDistanciaHaversineKm(
-        pontoAtual.lat,
-        pontoAtual.lon,
-        naoVisitados[i].lat,
-        naoVisitados[i].lon,
-      );
+      const item = naoVisitados[i];
+      if (!item) continue;
+      const dist = calcularDistanciaHaversineKm(pontoAtual.lat, pontoAtual.lon, item.lat, item.lon);
       if (dist < menorDist) {
         menorDist = dist;
         indiceEscolhido = i;
@@ -430,6 +427,7 @@ export function otimizarRotaTecnico(params: {
     }
 
     const escolhido = naoVisitados.splice(indiceEscolhido, 1)[0];
+    if (!escolhido) break;
     distTotal += menorDist;
 
     // Tempo de deslocamento estimado: velocidade média urbana 30 km/h -> 2 min por km + 3 min de trânsito

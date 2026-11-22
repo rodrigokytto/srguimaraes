@@ -2466,6 +2466,8 @@ Gere um parecer executivo de alto nível profissional contendo:
         )
         .mutation(({ input }) =>
           calcularLinhaBalanco({
+            obraId: "OBRA-PADRAO",
+            nomeObra: "Obra Residencial Padrão",
             unidades: input.unidades,
             atividades: input.atividades,
             dataInicio: input.dataInicio ?? new Date().toISOString().slice(0, 10),
@@ -2526,57 +2528,89 @@ Gere um parecer executivo de alto nível profissional contendo:
           },
         ];
         return calcularLinhaBalanco({
+          obraId: "OBRA-EXEMPLO-MCMV",
+          nomeObra: "Residencial Flor de Tangará (MCMV)",
           unidades,
           atividades,
           dataInicio: new Date().toISOString().slice(0, 10),
         });
       }),
     }),
+    almoxarifado: router({
+      darEntradaNfe: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            itemAtual: ItemEstoqueSchema,
+            quantidadeRecebida: z.number().positive(),
+            custoUnitarioNfe: z.number().positive(),
+            chaveNfe: z.string(),
+            responsavelNome: z.string(),
+            lote: z.string().optional(),
+            dataValidade: z.string().optional(),
+          }),
+        )
+        .mutation(({ input }) => processarEntradaNfeAlmoxarifado(input)),
+      darSaidaRequisicao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            itemAtual: ItemEstoqueSchema,
+            quantidadeRetirada: z.number().positive(),
+            numeroRequisicao: z.string(),
+            etapaEap: z.string(),
+            unidadeObra: z.string(),
+            mestreObrasNome: z.string(),
+          }),
+        )
+        .mutation(({ input }) => processarSaidaMaterialAlmoxarifado(input)),
+      verificarAlertas: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ itens: z.array(ItemEstoqueSchema) }))
+        .query(({ input }) => verificarAlertasRessuprimento(input.itens)),
+      obterExemploKardex: procedimentoComPermissao("construtora.ler").query(() => {
+        const itens: any[] = [
+          {
+            id: "MAT-CIM-CP2",
+            obraId: "OBRA-01",
+            codigo: "CIM-01",
+            descricao: "Cimento Portland CP-II 50kg",
+            unidadeMedida: "SC",
+            saldoFisico: 450,
+            saldoReservado: 50,
+            saldoDisponivel: 400,
+            pontoPedido: 100,
+            loteEconomico: 200,
+            custoMedioUnitario: 38.5,
+            status: "normal",
+          },
+        ];
+        return { itens, totalItens: itens.length };
+      }),
+    }),
     estoqueObra: router({
       darEntradaNfe: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({
-            itensExistentes: z.array(ItemEstoqueSchema).default([]),
-            chaveNfe: z.string().length(44),
-            itensNfe: z.array(
-              z.object({
-                codigo: z.string(),
-                descricao: z.string(),
-                unidade: z.string(),
-                quantidade: z.number().positive(),
-                valorUnitarioCentavos: z.number().int().positive(),
-                lote: z.string().optional(),
-              }),
-            ),
-            obraId: z.string(),
-            dataEntrada: z.string().optional(),
+            itemAtual: ItemEstoqueSchema,
+            quantidadeRecebida: z.number().positive(),
+            custoUnitarioNfe: z.number().positive(),
+            chaveNfe: z.string(),
+            responsavelNome: z.string(),
+            lote: z.string().optional(),
+            dataValidade: z.string().optional(),
           }),
         )
-        .mutation(({ input }) =>
-          processarEntradaNfeAlmoxarifado(
-            input.itensExistentes,
-            input.chaveNfe,
-            input.itensNfe,
-            input.obraId,
-            input.dataEntrada,
-          ),
-        ),
+        .mutation(({ input }) => processarEntradaNfeAlmoxarifado(input)),
       darSaidaRequisicao: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({
-            itensExistentes: z.array(ItemEstoqueSchema),
-            requisicao: z.object({
-              id: z.string(),
-              obraId: z.string(),
-              codigoMaterial: z.string(),
-              quantidadeRequisitada: z.number().positive(),
-              etapaEap: z.string(),
-              solicitante: z.string(),
-              data: z.string().optional(),
-            }),
+            itemAtual: ItemEstoqueSchema,
+            quantidadeRetirada: z.number().positive(),
+            numeroRequisicao: z.string(),
+            etapaEap: z.string(),
+            unidadeObra: z.string(),
+            mestreObrasNome: z.string(),
           }),
         )
-        .mutation(({ input }) => processarSaidaMaterialAlmoxarifado(input.itensExistentes, input.requisicao as any)),
+        .mutation(({ input }) => processarSaidaMaterialAlmoxarifado(input)),
       verificarAlertas: procedimentoComPermissao("construtora.ler")
         .input(z.object({ itens: z.array(ItemEstoqueSchema) }))
         .query(({ input }) => verificarAlertasRessuprimento(input.itens)),
@@ -2665,7 +2699,10 @@ Gere um parecer executivo de alto nível profissional contendo:
           }),
         )
         .mutation(({ input }) =>
-          processarArquivoIfcTexto(input.conteudoIfcTexto, input.nomeArquivo || "modelo-arquitetura.ifc"),
+          processarArquivoIfcTexto({
+            nomeArquivo: input.nomeArquivo || "modelo-arquitetura.ifc",
+            conteudoIfcTexto: input.conteudoIfcTexto,
+          }),
         ),
       obterTabelaDepara: procedimentoComPermissao("construtora.ler").query(() => TABELA_DEPARA_IFC_SINAPI_MT),
     }),

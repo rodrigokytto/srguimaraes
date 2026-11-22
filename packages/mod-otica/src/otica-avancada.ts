@@ -395,21 +395,21 @@ export function extrairPrescricaoOftalmicaOcr(textoOuFotoOcr: string): Prescrica
   // Busca padrões como OD: -2.50 -1.00 90 / OE: -3.00 -0.50 85 / Adição: +2.00
   const matchOd = textoOuFotoOcr.match(/OD[:\s]+([+-]?\d+[.,]\d{2})\s+([+-]?\d+[.,]\d{2})?\s*(\d{1,3})?/i);
   if (matchOd) {
-    esfOd = parseFloat(matchOd[1].replace(",", "."));
+    if (matchOd[1]) esfOd = parseFloat(matchOd[1].replace(",", "."));
     if (matchOd[2]) cilOd = parseFloat(matchOd[2].replace(",", "."));
     if (matchOd[3]) eixoOd = parseInt(matchOd[3], 10);
   }
 
   const matchOe = textoOuFotoOcr.match(/OE[:\s]+([+-]?\d+[.,]\d{2})\s+([+-]?\d+[.,]\d{2})?\s*(\d{1,3})?/i);
   if (matchOe) {
-    esfOe = parseFloat(matchOe[1].replace(",", "."));
+    if (matchOe[1]) esfOe = parseFloat(matchOe[1].replace(",", "."));
     if (matchOe[2]) cilOe = parseFloat(matchOe[2].replace(",", "."));
     if (matchOe[3]) eixoOe = parseInt(matchOe[3], 10);
   }
 
   const matchAdd = textoOuFotoOcr.match(/Ad(?:i[çc][ãa]o)?[:\s]+([+]?\d+[.,]\d{2})/i);
   if (matchAdd) {
-    adicao = parseFloat(matchAdd[1].replace(",", "."));
+    if (matchAdd[1]) adicao = parseFloat(matchAdd[1].replace(",", "."));
   }
 
   const matchCrm = textoOuFotoOcr.match(/CRM(?:-MT)?[:\s]+(\d+)/i);
@@ -731,7 +731,7 @@ export function emitirNfceOticaMt(params: {
   let soma = 0;
   let peso = 2;
   for (let i = chave43.length - 1; i >= 0; i--) {
-    soma += parseInt(chave43[i], 10) * peso;
+    soma += parseInt(chave43[i] ?? "0", 10) * peso;
     peso = peso === 9 ? 2 : peso + 1;
   }
   const resto = soma % 11;

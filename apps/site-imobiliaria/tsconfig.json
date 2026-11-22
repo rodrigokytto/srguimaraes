@@ -11,6 +11,11 @@
     "types": ["vite/client"],
     "paths": {
       "@transporte": ["./src/lib/transporte-trpc.ts"],
+      "@plataforma/mod-construtora": ["../../packages/mod-construtora/src/index.ts"],
+      "@plataforma/mod-construtora/linha-balanco": ["../../packages/mod-construtora/src/linha-balanco.ts"],
+      "@plataforma/mod-construtora/estoque": ["../../packages/mod-construtora/src/estoque-almoxarifado-obra.ts"],
+      "@plataforma/mod-construtora/bim": ["../../packages/mod-construtora/src/bim-ifc-integrador.ts"],
+      "@plataforma/mod-construtora/fiscal": ["../../packages/mod-construtora/src/inteligencia-fiscal-logistica-mt.ts"],
       "@plataforma/mod-credito": ["../../packages/mod-credito/src/index.ts"],
       "@plataforma/mod-credito/boletos": ["../../packages/mod-credito/src/boletos-febraban.ts"],
       "@plataforma/mod-credito/corban": ["../../packages/mod-credito/src/corban-esteira.ts"],

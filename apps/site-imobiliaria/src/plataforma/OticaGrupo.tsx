@@ -206,6 +206,7 @@ export default function OticaGrupo() {
         {aba === "recompra" && <Recompra resumo={resumo} />}
         {aba === "metricas" && <Metricas />}
         {aba === "receitas" && <Receitas resumo={resumo} />}
+        <PaineisAvancadosOtica aba={aba} />
       </section>
     </div>
   );
@@ -1509,7 +1510,13 @@ function Receitas({ resumo }: { resumo: Resumo }) {
           </div>
         </form>
       )}
+    </div>
+  );
+}
 
+function PaineisAvancadosOtica({ aba }: { aba: Aba }) {
+  return (
+    <>
       {aba === "demonstracao" && (
         <section className="otica-painel" aria-labelledby="aba-otica-demonstracao">
           <div style={{ background: "#f8fafc", padding: 20, borderRadius: 12, border: "1px solid #cbd5e1" }}>
@@ -1685,6 +1692,6 @@ function Receitas({ resumo }: { resumo: Resumo }) {
           </div>
         </section>
       )}
-    </div>
+    </>
   );
 }

@@ -473,5 +473,6 @@ export const moduloFinanceiro = definirModulo({
   ferramentas: [ferramentaResumoFinanceiro, ferramentaDreEmpresa],
 });
 
+export type { TituloFinanceiro } from "./erp-avancado.ts";
 export * from "./erp-avancado.ts";
 export * from "./erp-financeiro-construcao.ts";
