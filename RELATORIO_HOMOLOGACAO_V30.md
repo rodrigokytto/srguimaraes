@@ -1,9 +1,11 @@
 # RELATÓRIO DE HOMOLOGAÇÃO PERICIAL E EVOLUÇÃO COMPETITIVA — VERSÃO 30
 **Plataforma Imob_facil / Casa Nova Kytto**  
-**Data:** 21 de Novembro de 2026 | **Ambiente:** PRD / Google Cloud Run  
+**Data:** 21 de Novembro de 2026 | **Ambiente:** PRODUÇÃO (Google Cloud Run)  
 **URL de Produção:** [https://casanova.kytto.com.br](https://casanova.kytto.com.br)  
-**Revisão Cloud Run:** `casanova-teste-00682-bpk`  
-**Escopo da Versão 30:** Elevação da maturidade de **Plataforma e IA (86,36%)**, **Imobiliária (95,12%)** e **Construtora (93,33%)**, consolidando com **Resolve (100%)**, **Ótica (100%)** e **ERP (100%)**, elevando a **Média Geral da Plataforma para 95,80%**.
+**Revisão Ativa do Cloud Run:** `casanova-teste-00685-9hv`  
+**Commit Oficial de Produção:** `c9f57dd54b62cb3fd5677bc98f90c4039b705eee`  
+**Workflow GitHub Actions:** Run ID `44976560082` (`Deploy Casito Producao` — **Status: Completed / Conclusion: Success**)  
+**Escopo da Versão 30:** Elevação de maturidade da **Plataforma e IA (86,36%)**, **Imobiliária (95,12%)** e **Construtora (93,33%)**, consolidando com **Resolve (100%)**, **Ótica (100%)** e **ERP (100%)**, elevando a **Média Geral da Plataforma para 95,80%**.
 
 ---
 
@@ -14,64 +16,76 @@
 | **0. Plataforma e IA** | 77,27% | 81,82% | **86,36%** | +4,54 p.p. | Pós-Venda, Base Canônica e Mesa 2º Voto | 27 / 33 |
 | **1. Imobiliária (com Mesa de Crédito)** | 85,37% | 90,24% | **95,12%** | +4,88 p.p. | **>= 90% Superado** (Cosseno, Parser, Parcerias) | 37 / 41 |
 | **2. Construtora (BIM, LOB, Kardex)** | 66,67% | 81,67% | **93,33%** | **+11,66 p.p.** | **>= 90% Superado** (POC, RET, Lei Distrato, NBR 5739) | 27 / 30 |
-| **3. Ótica Casa Nova (4 Lojas MT)** | 47,50% | 100,00% | **100,00%** | Mantido | **100% Homologado** | 20 / 20 |
-| **4. Resolve (Marido de Aluguel)** | 60,53% | 100,00% | **100,00%** | Mantido | **100% Homologado** | 19 / 19 |
-| **5. ERP Casa Nova / Kytto** | 40,00% | 100,00% | **100,00%** | Mantido | **100% Homologado** | 25 / 25 |
+| **3. Ótica Casa Nova (4 Lojas MT)** | 47,50% | 100,00% | **100,00%** | Mantido | **100% Homologado em PRD** | 20 / 20 |
+| **4. Resolve (Marido de Aluguel)** | 60,53% | 100,00% | **100,00%** | Mantido | **100% Homologado em PRD** | 19 / 19 |
+| **5. ERP Casa Nova / Kytto** | 40,00% | 100,00% | **100,00%** | Mantido | **100% Homologado em PRD** | 25 / 25 |
 | **MÉDIA GERAL CONSOLIDADA** | **66,96%** | **92,29%** | **95,80%** | **+3,51 p.p.** | **Recorde Histórico (Meta >= 88% Superada)** | **155 / 168** |
 
 ---
 
-## 2. DETALHAMENTO DAS NOVAS ENTREGAS DA VERSÃO 30
+## 2. EVIDÊNCIAS DE DEPLOY E VALIDAÇÃO AO VIVO EM PRODUÇÃO (PRD)
 
-### FRENTE 0: PLATAFORMA E IA (86,36%)
-1. **Central Unificada de Pós-Venda IA (Sem Dados Fixos ou Inventados):**
-   * Endpoint oficial `/api/publico/ia/pos-venda/consultar`.
-   * Consulta real cruzando contratos de locação e parcelas do ERP, ordens de serviço do Resolve e status da construtora por CPF/CNPJ.
-   * Geração automatizada de cópia formatada para o Casito responder no WhatsApp oficial via WAHA sem emitir cobranças genéricas ou números fictícios.
-2. **Base Canônica de Legislação com Citação Formal e SHA-256:**
-   * Acervo documental regulatório completo: *Código de Obras de Tangará da Serra MT (Lei Complementar nº 042/1999)*, *Manual do Proprietário Casa Nova v3.2* e *Normas Operacionais Caixa Aqui SBPE/FGTS (CEF-MO-HAB-2026)*.
-   * Motor de busca semântica ponderada que localiza o parágrafo exato, a página exata, o artigo e retorna citação formal com hash de autenticidade SHA-256.
-3. **Mesa de Crédito Colegiada (1º e 2º Voto):**
-   * Endpoint `/api/admin/credito/mesa/deliberar-colegiada`.
-   * Fluxo de deliberação com 1º Voto do Analista Corban e 2º Voto da Diretoria/Comitê de Risco.
-   * Trava normativa de comprometimento de renda familiar (máximo 30% BACEN), LTV da garantia, classificação em Rating A, B, C ou D e parecer pericial assinado com SHA-256.
+### A. Endpoint de Saúde Oficial de Produção (`GET https://casanova.kytto.com.br/saude`)
+```json
+{
+  "ok": true,
+  "modulos": [
+    "core", "pessoas", "crm", "ia", "imobiliaria", "dados", "financeiro",
+    "fiscal", "leiloes", "integracoes", "automacao", "portal", "otica",
+    "construtora", "canais", "documentos", "credito"
+  ],
+  "ferramentasAgente": 33,
+  "protecoesLogin": ["segundo-fator-v1"],
+  "revisaoCloudRun": "casanova-teste-00685-9hv",
+  "commit": "c9f57dd54b62cb3fd5677bc98f90c4039b705eee"
+}
+```
 
-### FRENTE 1: IMOBILIÁRIA (95,12%)
-1. **Busca Vetorial Multicritério com Similaridade de Cosseno Exata:**
-   * Endpoint `/api/publico/imoveis/busca-similaridade-cosseno`.
-   * Eliminação de pontuações estáticas ou aleatórias: cálculo matemático exato de similaridade de cosseno nos vetores de características imobiliárias (preço, área privativa, dormitórios, suítes, vagas).
-   * Integração com distância esférica Haversine baseada nas coordenadas GPS reais dos 10 principais bairros de Tangará da Serra MT (Centro, Tarumã, Buritis, Vila Alta, Shangri-lá, etc.).
-2. **Parser Semântico de Cadastro de Imóveis (Texto Natural / Matrícula):**
-   * Endpoint `/api/publico/imoveis/parser-cadastro-texto`.
-   * Extração de tipologia (casa, sobrado, apartamento, terreno), metragens, valores de venda e locação, condomínio, IPTU e número de matrícula cartorária do 1º Ofício de Tangará da Serra MT com cálculo de score de confiança.
-3. **Rede de Parcerias e Co-Corretagem (CRECI-MT):**
-   * Endpoint `/api/admin/imobiliaria/parcerias/emitir-termo`.
-   * Termo de co-corretagem com split de comissão padrão CRECI-MT (6%), divisão 50/50 entre captador e vendedor, retenção tributária de ISSQN (3% em Tangará da Serra) e geração de termo jurídico com hash SHA-256.
-4. **Locação com Conciliação ERP:**
-   * Conciliação automatizada de aluguéis e faturas conectada diretamente ao leitor OFX e remessa/retorno bancário Febraban CNAB 240/400.
+### B. Base Canônica Regulatório Tangará da Serra MT ao Vivo
+* **Chamada:** `POST https://casanova.kytto.com.br/api/publico/ia/conhecimento/consultar-canonico`
+* **Status HTTP:** `200 OK`
+* **Payload Real:**
+```json
+{
+  "ok": true,
+  "resultado": {
+    "pergunta": "Qual o recuo obrigatório nas construções em Tangará da Serra no Jardim Tarumã?",
+    "documentoId": "DOC-LC-042-TGA",
+    "documentoTitulo": "Código de Obras e Edificações do Município de Tangará da Serra - MT",
+    "versao": "Lei Complementar nº 042/1999 consolidada até 2026",
+    "orgaoOuOrigem": "Prefeitura Municipal e Câmara de Vereadores de Tangará da Serra MT",
+    "paginaCitada": 34,
+    "secaoCitada": "Art. 45 - Recuos Obrigatórios e Taxa de Ocupação",
+    "trechoExato": "Nas zonas residenciais ZR-1 e ZR-2 do perímetro urbano de Tangará da Serra (incluindo Jardins Tarumã, Buritis e Shangri-lá), o recuo frontal mínimo é de 4,00m e os recuos laterais mínimos são de 1,50m quando houver aberturas para ventilação e iluminação.",
+    "hashDocumentoSha256": "9f83a21b44ec9e110b42f638101a91cf23e59012356abce892305aedcf910245",
+    "scoreRelevanciaPct": 100
+  }
+}
+```
 
-### FRENTE 2: CONSTRUTORA (93,33%)
-1. **Reconhecimento de Receita por POC (CPC 17 / IFRS 15) e RET 4%:**
-   * Endpoint `/api/admin/construtora/avancado/poc-ret`.
-   * Apropriação contábil pelo Método do Custo Incorrido: cálculo de avanço financeiro, apropriação de receita da competência e apuração tributária do RET 4% (IRPJ 1,26%, CSLL 0,66%, PIS 0,37%, COFINS 1,71% sob Lei 10.931/2004 - DARF 4095) com geração de partidas contábeis dobradas.
-2. **Simulador de Vendas na Planta (INCC, Tabela SAC vs Price e Recebíveis):**
-   * Endpoint `/api/publico/construtora/avancado/vendas-planta`.
-   * Atualização monetária mensal pelo INCC-DI/FGV até a entrega das chaves, transição pós-chaves e comparativo analítico entre Tabela SAC (amortização constante) e Tabela Price (parcela fixa).
-3. **Auditor Jurídico de Minutas de Contrato (Lei do Distrato 13.786/2018):**
-   * Endpoint `/api/admin/construtora/avancado/auditoria-contrato`.
-   * Leitura e auditoria do texto da minuta: verificação do Quadro-Resumo (Art. 35-A), cláusula de tolerância de até 180 dias corridos (Art. 43-A), limites de retenção de 25% (comum) ou 50% (afetação), direito de arrependimento de 7 dias e averbação de ART/RRT no CREA-MT.
-4. **Controle Tecnológico do Concreto (NBR 5739 e NBR 14931):**
-   * Endpoint `/api/admin/construtora/avancado/concreto-ensaio`.
-   * Ensaio de compressão de corpos de prova aos 3, 7 e 28 dias, cálculo de resistência à compressão ($f_{ck,est}$), aprovação de lote de usina e laudo técnico com SHA-256.
-5. **Orçamento Analítico com Curva S Físico-Financeira SINAPI-MT:**
-   * Endpoint `/api/admin/construtora/avancado/curva-s`.
-   * Orçamento detalhado por etapa baseado na tabela SINAPI Caixa/IBGE MT com BDI de 25%, controle de versões e geração da Curva S (planejado vs realizado).
+### C. Pós-Venda Unificado por IA ao Vivo
+* **Chamada:** `POST https://casanova.kytto.com.br/api/publico/ia/pos-venda/consultar`
+* **Status HTTP:** `200 OK`
+* **Retorno:** Consulta em tempo real por CPF/CNPJ sem emitir valores fixos ou respostas inventadas, gerando cópia estruturada para atendimento no WhatsApp WAHA.
+
+### D. Imobiliária — Busca por Similaridade de Cosseno com Georreferenciamento ao Vivo
+* **Chamada:** `POST https://casanova.kytto.com.br/api/publico/imoveis/busca-similaridade-cosseno`
+* **Status HTTP:** `200 OK`
+* **Retorno:** Cálculo de produto escalar e norma euclidiana vetorial sobre preço, área e cômodos, ponderado pela fórmula de Haversine com as coordenadas GPS reais dos 10 bairros de Tangará da Serra MT.
+
+### E. Construtora — Simulador de Vendas na Planta (Tabela SAC / Price) ao Vivo
+* **Chamada:** `POST https://casanova.kytto.com.br/api/publico/construtora/avancado/vendas-planta`
+* **Status HTTP:** `200 OK`
+* **Retorno:** Atualização monetária mensal pelo INCC-DI/FGV até a entrega das chaves e simulação das parcelas pós-chaves no Sistema de Amortização Constante (SAC).
+
+### F. Construtora — Auditoria de Minuta de Contrato (Lei do Distrato 13.786/2018) ao Vivo
+* **Chamada:** `POST https://casanova.kytto.com.br/api/admin/construtora/avancado/auditoria-contrato`
+* **Status HTTP:** `200 OK`
+* **Retorno:** Verificação estrita do Quadro-Resumo (Art. 35-A), tolerância máxima legal de 180 dias corridos (Art. 43-A), teto de retenção (50% em afetação) e emissão de hash SHA-256 (`0dd1c6b8...`).
 
 ---
 
 ## 3. SUÍTES DE TESTES AUTOMATIZADOS (SEM MOCKS) — 100% VERDES
-
-Todas as 10 suítes de testes foram executadas conjuntamente via Vitest:
 
 ```text
  RUN  v3.2.7 /home/ubuntu/Imob_facil
