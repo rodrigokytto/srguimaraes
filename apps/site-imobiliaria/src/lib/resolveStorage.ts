@@ -669,7 +669,8 @@ export function adicionarOrdemManualErp(dados: {
   const protocoloNum = Math.floor(100000 + Math.random() * 900000);
   const osNum = Math.floor(100 + Math.random() * 900);
   const idGerado = `os-erp-${Date.now().toString(36)}`;
-  const tecnico = TECNICOS_TANGARA.find((t) => t.nome.includes(dados.tecnicoNome || "")) || TECNICOS_TANGARA[0]!;
+  const tecnico =
+    TECNICOS_TANGARA.find((t) => t.nome.includes(dados.tecnicoNome || "")) || TECNICOS_TANGARA[0] || TECNICO_A_DEFINIR;
 
   const novaOs: AgendamentoOsResolve = {
     id: idGerado,

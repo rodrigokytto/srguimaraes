@@ -976,9 +976,9 @@ export default function ModalAgendamentoAtendente({ aberto, aoFechar, aoSucesso 
                         background: "#ffffff",
                       }}
                     >
-                      {TECNICOS_TANGARA.map((t) => (
+                      {(TECNICOS_TANGARA.length > 0 ? TECNICOS_TANGARA : [TECNICO_A_DEFINIR]).map((t) => (
                         <option key={t.id} value={t.id}>
-                          {t.nome} - {t.veiculo.split("(")[0]}
+                          {t.nome} {t.veiculo ? `- ${t.veiculo.split("(")[0]}` : ""}
                         </option>
                       ))}
                     </select>

@@ -384,24 +384,45 @@ export default function ErpKyttoMultiModulo() {
             .filter((s) => !idsState.has(s.id))
             .map((s) => ({
               id: s.id,
-              numero: s.numeroOs,
-              cliente: s.clienteNome,
-              telefone: s.clienteTelefone,
+              numero: s.numeroOs || `OS-2026-${s.id}`,
+              cliente: s.clienteNome || "Cliente Resolve",
+              telefone: s.clienteTelefone || "(65) 99999-0000",
               tipoImovel: (s.tipoImovel === "Comércio"
                 ? "Loja Comercial"
                 : s.tipoImovel === "Rural"
                   ? "Casa"
-                  : s.tipoImovel) as OrdemServico["tipoImovel"],
-              categoria: s.servicos.map((it) => it.titulo).join(", ") || "Reparos Gerais",
-              descricao: s.descricaoDetalhada || s.servicos.map((it) => it.titulo).join(" + "),
-              tecnico: `${s.tecnicoAlocado.nome} (${s.tecnicoAlocado.especialidade})`,
-              endereco: `${s.endereco}, ${s.numero}`,
-              bairro: `${s.bairro}, Tangará da Serra`,
-              total: s.valorTotal,
+                  : s.tipoImovel || "Casa") as OrdemServico["tipoImovel"],
+              categoria:
+                (s.servicos && Array.isArray(s.servicos)
+                  ? s.servicos
+                      .map((it) => it?.titulo)
+                      .filter(Boolean)
+                      .join(", ")
+                  : "") || "Reparos Gerais",
+              descricao:
+                s.descricaoDetalhada ||
+                (s.servicos && Array.isArray(s.servicos)
+                  ? s.servicos
+                      .map((it) => it?.titulo)
+                      .filter(Boolean)
+                      .join(" + ")
+                  : "") ||
+                "Ordem de serviço aberta",
+              tecnico: s.tecnicoAlocado?.nome
+                ? `${s.tecnicoAlocado.nome} (${s.tecnicoAlocado.especialidade || "Especialista"})`
+                : "Equipe Oficial Resolve",
+              endereco: s.endereco ? `${s.endereco}, ${s.numero || "S/N"}` : "Tangará da Serra",
+              bairro: s.bairro ? `${s.bairro}, Tangará da Serra` : "Centro, Tangará da Serra",
+              total: Number(s.valorTotal) || 0,
               status: s.status === "concluido" ? "concluido" : s.status === "em_execucao" ? "em_execucao" : "triagem",
-              prioridade: s.urgencia === "urgente" ? "Urgente" : "Normal",
-              dataAbertura: s.criadoEm ? s.criadoEm.slice(0, 16).replace("T", " ") : "Hoje",
-              previsao: `${s.dataAgendada} (${s.slotHorario})`,
+              prioridade:
+                s.urgencia === "urgente" || s.urgencia === "imediato_24h"
+                  ? s.urgencia === "imediato_24h"
+                    ? "Imediato 24h"
+                    : "Urgente"
+                  : "Normal",
+              dataAbertura: typeof s.criadoEm === "string" ? s.criadoEm.slice(0, 16).replace("T", " ") : "Hoje",
+              previsao: `${s.dataAgendada || "Hoje"} (${s.slotHorario || "Comercial"})`,
             }));
           return [...novas, ...atualizadas];
         });
@@ -1170,6 +1191,7 @@ export default function ErpKyttoMultiModulo() {
   const obterColunaDespacho = (
     os: OrdemServico,
   ): "triagem" | "alocada_rota" | "em_execucao" | "vistoria" | "concluido" => {
+    if (!os) return "triagem";
     if (os.colunaDespacho) return os.colunaDespacho;
     if (os.status === "concluido") return "concluido";
     if (os.status === "vistoria") return "vistoria";
@@ -1415,15 +1437,16 @@ export default function ErpKyttoMultiModulo() {
 
   // Filtragem de OS
   const ordensFiltradas = ordens.filter((o) => {
+    if (!o) return false;
     if (filtroTipoImovel !== "todos" && o.tipoImovel !== filtroTipoImovel) return false;
     if (filtroStatusOs !== "todos" && o.status !== filtroStatusOs) return false;
     if (buscaOs) {
       const b = buscaOs.toLowerCase();
       return (
-        o.cliente.toLowerCase().includes(b) ||
-        o.numero.toLowerCase().includes(b) ||
-        o.tecnico.toLowerCase().includes(b) ||
-        o.bairro.toLowerCase().includes(b)
+        (o.cliente || "").toLowerCase().includes(b) ||
+        (o.numero || "").toLowerCase().includes(b) ||
+        (o.tecnico || "").toLowerCase().includes(b) ||
+        (o.bairro || "").toLowerCase().includes(b)
       );
     }
     return true;
@@ -2760,7 +2783,8 @@ export default function ErpKyttoMultiModulo() {
                         {ordensFiltradas.length} OSs Ativas
                       </div>
                       <div style={{ fontSize: 12, color: "#cbd5e1", marginTop: 4 }}>
-                        Volume: <strong>{reais(ordensFiltradas.reduce((acc, o) => acc + o.total, 0))}</strong>
+                        Volume:{" "}
+                        <strong>{reais(ordensFiltradas.reduce((acc, o) => acc + (Number(o?.total) || 0), 0))}</strong>
                       </div>
                     </div>
                     <div
@@ -2897,7 +2921,7 @@ export default function ErpKyttoMultiModulo() {
                         .filter(
                           (v) =>
                             filtroQuadranteDespacho === "todos" ||
-                            v.quadrante.toLowerCase().includes(filtroQuadranteDespacho.toLowerCase()),
+                            (v.quadrante && v.quadrante.toLowerCase().includes(filtroQuadranteDespacho.toLowerCase())),
                         )
                         .map((v) => (
                           <div

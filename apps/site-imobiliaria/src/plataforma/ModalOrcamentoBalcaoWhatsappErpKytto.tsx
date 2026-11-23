@@ -5,7 +5,7 @@ import { buscarCatalogo, type ItemCatalogoFiscal } from "../lib/catalogoObras";
 import { consultarCepBrasil, formatarCep, type ResultadoCep } from "../lib/cepsBrasil";
 import { BAIRROS_TANGARA, buscarBairroPorCepTangara } from "../lib/cepsTangara";
 import { reais } from "../lib/formato";
-import { adicionarOrdemManualErp, TECNICOS_TANGARA } from "../lib/resolveStorage";
+import { adicionarOrdemManualErp, TECNICO_A_DEFINIR, TECNICOS_TANGARA } from "../lib/resolveStorage";
 
 interface ModalOrcamentoBalcaoProps {
   aoFechar: () => void;
@@ -33,7 +33,7 @@ export default function ModalOrcamentoBalcaoWhatsappErpKytto({
   const [endereco, setEndereco] = useState("");
   const [numeroResidencia, setNumeroResidencia] = useState("");
   const [tipoImovel, setTipoImovel] = useState<"Casa" | "Apartamento" | "Comércio" | "Condomínio">("Casa");
-  const [tecnicoDesignado, setTecnicoDesignado] = useState(TECNICOS_TANGARA[0]!.nome);
+  const [tecnicoDesignado, setTecnicoDesignado] = useState(TECNICOS_TANGARA[0]?.nome || TECNICO_A_DEFINIR.nome);
   const [prioridade, setPrioridade] = useState<"normal" | "urgente" | "imediato_24h">("normal");
 
   // Modal de Meios de Pagamento
@@ -505,9 +505,9 @@ Para aprovar e agendar o deslocamento imediato da viatura, responda com *SIM*!`;
                     background: "#ffffff",
                   }}
                 >
-                  {TECNICOS_TANGARA.map((t) => (
+                  {(TECNICOS_TANGARA.length > 0 ? TECNICOS_TANGARA : [TECNICO_A_DEFINIR]).map((t) => (
                     <option key={t.id} value={t.nome}>
-                      {t.nome} ({t.veiculo.split(" ")[0]})
+                      {t.nome} {t.veiculo ? `(${t.veiculo.split(" ")[0]})` : ""}
                     </option>
                   ))}
                 </select>
