@@ -7,7 +7,7 @@ import {
   registrarSegundoVotoColegiadoCorban,
   simularFinanciamentoCorban,
 } from "@plataforma/mod-credito/corban";
-import { Award, Building, CheckCircle2, FileCheck2, Lock, Scale } from "lucide-react";
+import { Award, Building, CheckCircle2, CreditCard, FileCheck2, Landmark, Lock, Scale } from "lucide-react";
 import { useState } from "react";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -472,6 +472,309 @@ export function PainelDossieCorbanCaixa() {
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             <span>{doc.replace(/_/g, " ").toUpperCase()}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function PainelMargemConsignavel() {
+  const [tipoConvenio, setTipoConvenio] = useState<"servidor_mt" | "inss_beneficio" | "clt_privado" | "siape_federal">(
+    "servidor_mt",
+  );
+  const [salarioBruto, setSalarioBruto] = useState(8500.0);
+  const [descontosCompulsorios, setDescontosCompulsorios] = useState(1450.0); // IRRF + Previdência
+  const [parcelasAtuais, setParcelasAtuais] = useState(850.0);
+
+  const baseLiquida = Math.max(0, salarioBruto - descontosCompulsorios);
+  const margemEmprestimoPct = 35; // Lei 14.431/22
+  const _margemRmcPct = 5;
+  const _margemRccPct = 5;
+
+  const parcelaMaximaEmprestimo = baseLiquida * (margemEmprestimoPct / 100);
+  const margemLivreEmprestimo = Math.max(0, parcelaMaximaEmprestimo - parcelasAtuais);
+
+  // Taxa média mensal de 1.68% a.m. para 84 e 96 meses
+  const taxaMensal = 0.0168;
+  const prazoMeses = tipoConvenio === "inss_beneficio" ? 84 : 96;
+  // PV = PMT * [(1 - (1 + i)^-n) / i]
+  const fatorPv = (1 - (1 + taxaMensal) ** -prazoMeses) / taxaMensal;
+  const valorLiberadoEstimado = margemLivreEmprestimo * fatorPv;
+
+  return (
+    <div style={{ padding: "1rem" }}>
+      <div style={{ marginBottom: "1rem" }}>
+        <h4 style={{ margin: 0, display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "1.05rem" }}>
+          <CreditCard className="w-5 h-5 text-emerald-600" />
+          Calculadora Pericial de Margem Consignável (Lei 14.431/2022 & 14.509/2023)
+        </h4>
+        <p style={{ margin: "0.25rem 0 0", color: "#666", fontSize: "0.85rem" }}>
+          Apuração da margem consignável legal de 35% empréstimo + 5% RMC + 5% RCC para servidores MT, INSS e SIAPE
+        </p>
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gap: "1rem",
+          marginBottom: "1rem",
+        }}
+      >
+        <div>
+          <label style={{ fontSize: "0.75rem", color: "#555" }}>Convênio / Regime Jurídico:</label>
+          <select
+            value={tipoConvenio}
+            onChange={(e) => setTipoConvenio(e.target.value as any)}
+            style={{
+              width: "100%",
+              padding: "0.35rem",
+              borderRadius: "4px",
+              border: "1px solid #ccc",
+              fontSize: "0.85rem",
+            }}
+          >
+            <option value="servidor_mt">Servidor Público Estadual (MT) / Prefeitura Tangará</option>
+            <option value="inss_beneficio">Aposentado / Pensionista INSS</option>
+            <option value="siape_federal">Servidor Federal SIAPE</option>
+            <option value="clt_privado">CLT Empresa Privada / E-Consig</option>
+          </select>
+        </div>
+        <div>
+          <label style={{ fontSize: "0.75rem", color: "#555" }}>Remuneração Bruta (R$):</label>
+          <input
+            type="number"
+            value={salarioBruto}
+            onChange={(e) => setSalarioBruto(Number(e.target.value))}
+            style={{
+              width: "100%",
+              padding: "0.35rem",
+              borderRadius: "4px",
+              border: "1px solid #ccc",
+              fontSize: "0.85rem",
+            }}
+          />
+        </div>
+        <div>
+          <label style={{ fontSize: "0.75rem", color: "#555" }}>Descontos Compulsórios (IRRF + Prev):</label>
+          <input
+            type="number"
+            value={descontosCompulsorios}
+            onChange={(e) => setDescontosCompulsorios(Number(e.target.value))}
+            style={{
+              width: "100%",
+              padding: "0.35rem",
+              borderRadius: "4px",
+              border: "1px solid #ccc",
+              fontSize: "0.85rem",
+            }}
+          />
+        </div>
+        <div>
+          <label style={{ fontSize: "0.75rem", color: "#555" }}>Parcelas Consignadas Já Ativas (R$):</label>
+          <input
+            type="number"
+            value={parcelasAtuais}
+            onChange={(e) => setParcelasAtuais(Number(e.target.value))}
+            style={{
+              width: "100%",
+              padding: "0.35rem",
+              borderRadius: "4px",
+              border: "1px solid #ccc",
+              fontSize: "0.85rem",
+            }}
+          />
+        </div>
+      </div>
+
+      {/* CARDS DE MARGEM */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gap: "1rem",
+          marginBottom: "1rem",
+        }}
+      >
+        <div
+          style={{ background: "#f8fafc", padding: "0.75rem 1rem", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+        >
+          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Base Líquida de Cálculo</div>
+          <div style={{ fontSize: "1.2rem", fontWeight: "bold", color: "#0f172a" }}>
+            {baseLiquida.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          </div>
+          <div style={{ fontSize: "0.7rem", color: "#64748b" }}>Bruto (-) Descontos Legais</div>
+        </div>
+        <div
+          style={{ background: "#f8fafc", padding: "0.75rem 1rem", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+        >
+          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Margem 35% Livre (Parcela)</div>
+          <div style={{ fontSize: "1.2rem", fontWeight: "bold", color: "#16a34a" }}>
+            {margemLivreEmprestimo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          </div>
+          <div style={{ fontSize: "0.7rem", color: "#16a34a" }}>Disponível para novos contratos</div>
+        </div>
+        <div
+          style={{ background: "#f8fafc", padding: "0.75rem 1rem", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+        >
+          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Crédito Líquido Liberado Estimado</div>
+          <div style={{ fontSize: "1.25rem", fontWeight: "bold", color: "#0284c7" }}>
+            {valorLiberadoEstimado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          </div>
+          <div style={{ fontSize: "0.7rem", color: "#0284c7" }}>Prazo: {prazoMeses}x @ 1,68% a.m.</div>
+        </div>
+        <div
+          style={{ background: "#f8fafc", padding: "0.75rem 1rem", borderRadius: "6px", border: "1px solid #e2e8f0" }}
+        >
+          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Cartão Benefício RCC / RMC (5% + 5%)</div>
+          <div style={{ fontSize: "1.1rem", fontWeight: "bold", color: "#7c3aed" }}>
+            {(baseLiquida * 0.1).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          </div>
+          <div style={{ fontSize: "0.7rem", color: "#7c3aed" }}>Saque complementar e compras</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PainelEsteiraMultiBancos() {
+  const esteiras = [
+    {
+      banco: "Caixa Econômica Federal",
+      codigo: "104",
+      proposta: "PRP-2026-CAIXA-0941",
+      cliente: "Lucas Dias da Silva",
+      modalidade: "SBPE Imobiliário (SAC)",
+      valor: 680000.0,
+      etapaAtual: "Laudo de Engenharia Concluído",
+      progressoPct: 65,
+      status: "em_andamento",
+      proximoPasso: "Emissão da Minuta Contratual e Guia de ITBI",
+    },
+    {
+      banco: "Banco do Brasil",
+      codigo: "001",
+      proposta: "PRP-2026-BB-0412",
+      cliente: "Marcos Vinicius Rezende",
+      modalidade: "Crédito Imobiliário Fácil",
+      valor: 520000.0,
+      etapaAtual: "Análise Jurídica e Certidões Cartorárias",
+      progressoPct: 50,
+      status: "em_andamento",
+      proximoPasso: "Validação de CND Trabalhista e Fazendária",
+    },
+    {
+      banco: "Sicredi Univales MT",
+      codigo: "748",
+      proposta: "PRP-2026-SICREDI-118",
+      cliente: "Juliana Andrade Ramos",
+      modalidade: "Construção Individual Agro / Urbana",
+      valor: 450000.0,
+      etapaAtual: "Registro no Cartório de Imóveis (RGI)",
+      progressoPct: 90,
+      status: "fase_final",
+      proximoPasso: "Prenotação RGI Tangará da Serra concluída. Liberação em 48h",
+    },
+    {
+      banco: "Sicoob MT",
+      codigo: "756",
+      proposta: "PRP-2026-SICOOB-032",
+      cliente: "Renato Silveira Pinto",
+      modalidade: "Financiamento Habitacional Pró-Cotista",
+      valor: 380000.0,
+      etapaAtual: "Contrato Assinado com Força de Escritura",
+      progressoPct: 80,
+      status: "em_andamento",
+      proximoPasso: "Protocolo digital via e-Notariado e ONR",
+    },
+  ];
+
+  return (
+    <div style={{ padding: "1rem" }}>
+      <div style={{ marginBottom: "1rem" }}>
+        <h4 style={{ margin: 0, display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "1.05rem" }}>
+          <Landmark className="w-5 h-5 text-blue-600" />
+          Esteira Operacional Multi-Bancos (Caixa, BB, Sicredi, Sicoob, Bradesco, Itaú)
+        </h4>
+        <p style={{ margin: "0.25rem 0 0", color: "#666", fontSize: "0.85rem" }}>
+          Rastreamento pericial dos 6 estágios da contratação imobiliária e correspondente bancário
+        </p>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+        {esteiras.map((e) => (
+          <div
+            key={e.proposta}
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "8px",
+              padding: "1rem",
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.5rem",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "0.5rem",
+              }}
+            >
+              <div>
+                <strong style={{ fontSize: "0.95rem", color: "#0f172a" }}>{e.banco}</strong>
+                <span style={{ fontSize: "0.8rem", color: "#64748b", marginLeft: "0.5rem" }}>({e.proposta})</span>
+              </div>
+              <div style={{ fontWeight: "bold", color: "#0284c7", fontSize: "1rem" }}>
+                {e.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </div>
+            </div>
+
+            <div style={{ fontSize: "0.85rem", color: "#334155" }}>
+              <strong>Proponente:</strong> {e.cliente} · <strong>Modalidade:</strong> {e.modalidade}
+            </div>
+
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  fontSize: "0.8rem",
+                  marginBottom: "0.25rem",
+                }}
+              >
+                <span style={{ color: "#166534", fontWeight: 700 }}>Estágio Atual: {e.etapaAtual}</span>
+                <span style={{ fontWeight: "bold" }}>{e.progressoPct}%</span>
+              </div>
+              <div
+                style={{
+                  width: "100%",
+                  background: "#e2e8f0",
+                  borderRadius: "999px",
+                  height: "8px",
+                  overflow: "hidden",
+                }}
+              >
+                <div style={{ width: `${e.progressoPct}%`, background: "#16a34a", height: "100%" }} />
+              </div>
+            </div>
+
+            <div
+              style={{
+                fontSize: "0.8rem",
+                background: "#f8fafc",
+                padding: "0.5rem",
+                borderRadius: "4px",
+                border: "1px solid #e2e8f0",
+                color: "#475569",
+              }}
+            >
+              <strong>Próxima Ação:</strong> {e.proximoPasso}
+            </div>
           </div>
         ))}
       </div>

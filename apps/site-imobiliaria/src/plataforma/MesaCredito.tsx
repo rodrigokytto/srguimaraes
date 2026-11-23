@@ -7,6 +7,8 @@ import FilaCreditoUnificada from "./FilaCreditoUnificada";
 import {
   PainelCincoCsCredito,
   PainelDossieCorbanCaixa,
+  PainelEsteiraMultiBancos,
+  PainelMargemConsignavel,
   PainelSegundoVotoColegiado,
   PainelSimuladorMcmvCaixa,
 } from "./MesaCreditoModulosAvancados";
@@ -729,6 +731,14 @@ export default function MesaCredito() {
       <details id="mesa-dossie-corban" className="credito-ferramenta">
         <summary>Dossiê Probatório Digital Corban & Protocolo SIOPI</summary>
         <PainelDossieCorbanCaixa />
+      </details>
+      <details id="mesa-margem-consignavel" className="credito-ferramenta" open>
+        <summary>Calculadora Pericial de Margem Consignável (Lei 14.431/22 & 14.509/23)</summary>
+        <PainelMargemConsignavel />
+      </details>
+      <details id="mesa-esteira-multibancos" className="credito-ferramenta" open>
+        <summary>Esteira Operacional Multi-Bancos (Caixa, BB, Sicredi, Sicoob, Bradesco, Itaú)</summary>
+        <PainelEsteiraMultiBancos />
       </details>
     </div>
   );

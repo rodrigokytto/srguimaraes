@@ -1,6 +1,5 @@
 import {
   Building2,
-  Camera,
   CheckCircle2,
   Download,
   Edit,
@@ -9,6 +8,8 @@ import {
   Layers,
   Paperclip,
   Plus,
+  Printer,
+  ShieldAlert,
   Sun,
   Trash2,
   Upload,
@@ -32,6 +33,43 @@ export interface EtapaObra {
   previstoPct: number;
   realizadoPct: number;
   status: "concluido" | "em_andamento" | "pendente";
+}
+
+export interface MedicaoObraItem {
+  id: string;
+  obraId: string;
+  numero: string;
+  dataMedicao: string;
+  etapaReferencia: string;
+  percentualAvanco: number;
+  valorBruto: number;
+  retencaoCaucaoPct: number;
+  retencaoCaucaoValor: number;
+  retencaoInssPct: number;
+  retencaoInssValor: number;
+  retencaoIssPct: number;
+  retencaoIssValor: number;
+  valorLiquidoLiberado: number;
+  status: "paga" | "aprovada" | "em_analise";
+  observacoes: string;
+}
+
+export interface RdoObraItem {
+  id: string;
+  obraId: string;
+  data: string;
+  climaManha: "ensolarado" | "nublado" | "chuva_fraca" | "chuva_forte";
+  climaTarde: "ensolarado" | "nublado" | "chuva_fraca" | "chuva_forte";
+  praticabilidade: "praticavel" | "impraticavel";
+  temperaturaGraus: number;
+  efetivoTotal: number;
+  detalheEfetivo: string;
+  equipamentosAtivos: string;
+  ddsRealizado: boolean;
+  temaDds: string;
+  acidentes: number;
+  atividadesDia: string;
+  fotosQtd: number;
 }
 
 interface ResultadoConcretoUsina {
@@ -426,7 +464,151 @@ export default function PainelObrasCronogramaSinapi() {
 
   const obraAtiva = obras.find((o) => o.id === obraAtivaId) || obras[0]!;
 
-  const [abaSecao, setAbaSecao] = useState<"cronograma" | "sinapi" | "incc" | "diario" | "concreto">("cronograma");
+  const [abaSecao, setAbaSecao] = useState<"cronograma" | "sinapi" | "incc" | "diario" | "concreto" | "medicoes">(
+    "cronograma",
+  );
+
+  // MÓDULO MEDIÇÕES E RETENÇÕES TÉCNICAS (Caução 5%, INSS RFB 2110/22, ISSQN Tangará LC 163/12)
+  const [medicoes, setMedicoes] = useState<MedicaoObraItem[]>([
+    {
+      id: "med-taruma-01",
+      obraId: "obra-01",
+      numero: "BM-01",
+      dataMedicao: "15/04/2026",
+      etapaReferencia: "Serviços Preliminares & Sondagem (100%)",
+      percentualAvanco: 5.0,
+      valorBruto: 34370.0,
+      retencaoCaucaoPct: 5.0,
+      retencaoCaucaoValor: 1718.5,
+      retencaoInssPct: 4.4,
+      retencaoInssValor: 1512.28,
+      retencaoIssPct: 1.2,
+      retencaoIssValor: 412.44,
+      valorLiquidoLiberado: 30726.78,
+      status: "paga",
+      observacoes: "Homologado pelo Eng. Paulo Henrique Zanin com liberação Caixa.",
+    },
+    {
+      id: "med-taruma-02",
+      obraId: "obra-01",
+      numero: "BM-02",
+      dataMedicao: "20/07/2026",
+      etapaReferencia: "Fundações Profundas e Baldrames (100%)",
+      percentualAvanco: 12.0,
+      valorBruto: 82488.0,
+      retencaoCaucaoPct: 5.0,
+      retencaoCaucaoValor: 4124.4,
+      retencaoInssPct: 4.4,
+      retencaoInssValor: 3629.47,
+      retencaoIssPct: 1.2,
+      retencaoIssValor: 989.86,
+      valorLiquidoLiberado: 73744.27,
+      status: "paga",
+      observacoes: "Ensaio de esclerometria e corpos de prova de concreto aprovados.",
+    },
+    {
+      id: "med-taruma-03",
+      obraId: "obra-01",
+      numero: "BM-03",
+      dataMedicao: "15/10/2026",
+      etapaReferencia: "Estrutura de Concreto Armado e Lajes (100%)",
+      percentualAvanco: 25.0,
+      valorBruto: 171850.0,
+      retencaoCaucaoPct: 5.0,
+      retencaoCaucaoValor: 8592.5,
+      retencaoInssPct: 4.4,
+      retencaoInssValor: 7561.4,
+      retencaoIssPct: 1.2,
+      retencaoIssValor: 2062.2,
+      valorLiquidoLiberado: 153633.9,
+      status: "paga",
+      observacoes: "Desforma concluída sem patologias ou flechas.",
+    },
+    {
+      id: "med-taruma-04",
+      obraId: "obra-01",
+      numero: "BM-04",
+      dataMedicao: "15/11/2026",
+      etapaReferencia: "Alvenaria Estrutural (95%) e Instalações (75%)",
+      percentualAvanco: 27.75,
+      valorBruto: 190753.0,
+      retencaoCaucaoPct: 5.0,
+      retencaoCaucaoValor: 9537.65,
+      retencaoInssPct: 4.4,
+      retencaoInssValor: 8393.13,
+      retencaoIssPct: 1.2,
+      retencaoIssValor: 2289.04,
+      valorLiquidoLiberado: 170533.18,
+      status: "aprovada",
+      observacoes: "Medição aprovada pela fiscalização. Aguardando crédito em conta escrow.",
+    },
+  ]);
+
+  // MÓDULO RDO INTERATIVO (DIÁRIO DE OBRA NR-18 / CREA-MT)
+  const [rdos, setRdos] = useState<RdoObraItem[]>([
+    {
+      id: "rdo-01",
+      obraId: "obra-01",
+      data: "17/11/2026",
+      climaManha: "ensolarado",
+      climaTarde: "ensolarado",
+      praticabilidade: "praticavel",
+      temperaturaGraus: 34,
+      efetivoTotal: 14,
+      detalheEfetivo: "1 Eng. RT, 1 Mestre, 6 Pedreiros, 4 Serventes, 2 Eletricistas",
+      equipamentosAtivos: "1 Betoneira 400L, Andaimes fachadeiros, Serra circular de bancada",
+      ddsRealizado: true,
+      temaDds: "NR-35: Trabalho em altura e inspeção do cinto paraquedista",
+      acidentes: 0,
+      atividadesDia: "Assentamento de porcelanatos nos banheiros suítes e enfiação elétrica do pavimento superior.",
+      fotosQtd: 4,
+    },
+    {
+      id: "rdo-02",
+      obraId: "obra-01",
+      data: "16/11/2026",
+      climaManha: "ensolarado",
+      climaTarde: "nublado",
+      praticabilidade: "praticavel",
+      temperaturaGraus: 32,
+      efetivoTotal: 14,
+      detalheEfetivo: "1 Eng. RT, 1 Mestre, 6 Pedreiros, 4 Serventes, 2 Eletricistas",
+      equipamentosAtivos: "1 Betoneira 400L, Martelete rompedor 5kg",
+      ddsRealizado: true,
+      temaDds: "NR-10: Segurança em instalações e desenergização de circuitos",
+      acidentes: 0,
+      atividadesDia: "Passagem de tubulações de água fria e quente (PPR) e fixação de caixas 4x2.",
+      fotosQtd: 3,
+    },
+  ]);
+
+  // ESTADO DE FORMULÁRIO DE NOVA MEDIÇÃO
+  const [formMedicao, setFormMedicao] = useState({
+    numero: "BM-05",
+    etapaReferencia: "Acabamentos, Porcelanatos & Pintura",
+    percentualAvanco: 10,
+    valorBruto: 68740,
+    retencaoCaucaoPct: 5,
+    retencaoInssPct: 4.4,
+    retencaoIssPct: 1.2,
+    observacoes: "Medição de avanço quinzenal de acabamento.",
+  });
+  const [modalNovaMedicaoAberto, setModalNovaMedicaoAberto] = useState(false);
+
+  // ESTADO DE FORMULÁRIO DE NOVO RDO
+  const [formRdo, setFormRdo] = useState({
+    data: new Date().toLocaleDateString("pt-BR"),
+    climaManha: "ensolarado" as const,
+    climaTarde: "ensolarado" as const,
+    temperaturaGraus: 33,
+    efetivoTotal: 12,
+    detalheEfetivo: "1 Mestre, 5 Pedreiros, 4 Serventes, 2 Eletricistas",
+    equipamentosAtivos: "1 Betoneira 400L, Andaime metálico",
+    ddsRealizado: true,
+    temaDds: "NR-06: Higienização e conservação de protetores auriculares e óculos",
+    atividadesDia: "",
+  });
+  const [modalNovoRdoAberto, setModalNovoRdoAberto] = useState(false);
   const [fckConcreto, setFckConcreto] = useState<number>(30);
   const [volConcreto, setVolConcreto] = useState<number>(24);
   const [tipoLancamento, setTipoLancamento] = useState<"bombeado" | "convencional">("bombeado");
@@ -916,6 +1098,23 @@ export default function PainelObrasCronogramaSinapi() {
               }}
             >
               Diário de Obras (RDO)
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbaSecao("medicoes")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "none",
+                background: abaSecao === "medicoes" ? "#ffffff" : "transparent",
+                color: abaSecao === "medicoes" ? "#0f172a" : "#64748b",
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: abaSecao === "medicoes" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+              }}
+            >
+              Medições & Retenções Técnicas
             </button>
           </div>
         </div>
@@ -1513,68 +1712,185 @@ export default function PainelObrasCronogramaSinapi() {
       {/* ABA 4: DIÁRIO DE OBRAS (RDO) */}
       {abaSecao === "diario" && (
         <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 16,
+              flexWrap: "wrap",
+              gap: 10,
+            }}
+          >
             <div>
               <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: 0 }}>
                 Relatório Diário de Obra (RDO) — {obraAtiva.nome}
               </h3>
               <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>
-                Registro formal de efetivo em canteiro, intempéries climáticas, fornecimento de concreto usinado e fotos
-                de campo.
+                Registro pericial diário de efetivo, intempéries climáticas, DDS (NR-18/NR-35), equipamentos ativos e
+                fotos do canteiro.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setModalAnexosAberto(true)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: 12,
-                fontWeight: 700,
-                color: "#0f172a",
-                cursor: "pointer",
-              }}
-            >
-              <Camera size={14} /> Anexar Fotos / RDO
-            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setModalNovoRdoAberto(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "8px 14px",
+                  borderRadius: 6,
+                  border: "none",
+                  background: "#0284c7",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#ffffff",
+                  cursor: "pointer",
+                }}
+              >
+                <Plus size={14} /> Novo RDO do Dia
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "8px 14px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#0f172a",
+                  cursor: "pointer",
+                }}
+              >
+                <Printer size={14} /> Imprimir Diário
+              </button>
+            </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14, marginBottom: 20 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+              gap: 14,
+              marginBottom: 20,
+            }}
+          >
             <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#d97706" }}>
                 <Sun size={18} />
-                <strong style={{ fontSize: 13 }}>Condições do Tempo:</strong>
+                <strong style={{ fontSize: 13 }}>Clima & Temperatura (Tangará da Serra)</strong>
               </div>
               <p style={{ margin: "6px 0 0", fontSize: 12, color: "#475569" }}>
-                Bom / Ensolarado · Temperatura: 34°C · Sem paralisação por chuva.
+                Manhã: Ensolarado (31°C) · Tarde: Ensolarado (34°C) · Sem chuvas impeditivas. Condição: Canteiro 100%
+                praticável.
               </p>
             </div>
 
             <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#0284c7" }}>
                 <HardHat size={18} />
-                <strong style={{ fontSize: 13 }}>Efetivo no Canteiro:</strong>
+                <strong style={{ fontSize: 13 }}>Efetivo Total em Canteiro</strong>
               </div>
               <p style={{ margin: "6px 0 0", fontSize: 12, color: "#475569" }}>
-                1 Mestre, 6 Pedreiros, 4 Serventes, 2 Eletricistas, 1 Eng. RT.
+                14 profissionais: 1 Eng. RT, 1 Mestre de Obras, 6 Pedreiros, 4 Serventes, 2 Eletricistas prediais.
               </p>
             </div>
 
             <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#16a34a" }}>
-                <CheckCircle2 size={18} />
-                <strong style={{ fontSize: 13 }}>Atividades do Dia:</strong>
+                <ShieldAlert size={18} />
+                <strong style={{ fontSize: 13 }}>Segurança do Trabalho (SSO / NR-18)</strong>
               </div>
               <p style={{ margin: "6px 0 0", fontSize: 12, color: "#475569" }}>
-                Concretagem de laje superior, montagem de ferragens CA-50 e passagens elétricas.
+                DDS Realizado (NR-35 Trabalho em Altura) · 0 Acidentes de trabalho com ou sem afastamento · 100% EPIs
+                ativos.
               </p>
             </div>
+          </div>
+
+          <h4 style={{ fontSize: 14, fontWeight: 700, color: "#1e293b", margin: "16px 0 10px" }}>
+            Histórico de RDOs Homologados da Obra:
+          </h4>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {rdos.map((r) => (
+              <div
+                key={r.id}
+                style={{
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 8,
+                  padding: "12px 16px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontWeight: 800, fontSize: 13, color: "#0f172a" }}>Data: {r.data}</span>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        background: "#e0f2fe",
+                        color: "#0369a1",
+                        padding: "2px 6px",
+                        borderRadius: 4,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {r.temperaturaGraus}°C · {r.climaManha} / {r.climaTarde}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        background: "#dcfce7",
+                        color: "#15803d",
+                        padding: "2px 6px",
+                        borderRadius: 4,
+                        fontWeight: 700,
+                      }}
+                    >
+                      ✓ 0 Acidentes
+                    </span>
+                  </div>
+                  <p style={{ margin: "6px 0 0", fontSize: 12, color: "#475569" }}>
+                    <strong>Atividades:</strong> {r.atividadesDia}
+                  </p>
+                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                    Efetivo ({r.efetivoTotal} prof.): {r.detalheEfetivo} | DDS: "{r.temaDds}"
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exibirToast(`✓ RDO do dia ${r.data} assinado digitalmente pelo RT CREA-MT ${obraAtiva.creaRt}`)
+                    }
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      padding: "6px 10px",
+                      borderRadius: 6,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: "#334155",
+                      cursor: "pointer",
+                    }}
+                  >
+                    📋 Ver Assinatura RT
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -1876,6 +2192,218 @@ export default function PainelObrasCronogramaSinapi() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* ABA 6: MEDIÇÕES & RETENÇÕES TÉCNICAS (Caução 5%, INSS RFB 2110/22, ISSQN LC 163/12) */}
+      {abaSecao === "medicoes" && (
+        <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 16,
+              flexWrap: "wrap",
+              gap: 10,
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span
+                  style={{
+                    background: "#dbeafe",
+                    color: "#1e40af",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    padding: "2px 8px",
+                    borderRadius: 999,
+                  }}
+                >
+                  IN RFB 2.110/2022 · LC Tangará 163/2012 · Garantia Contratual
+                </span>
+                <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0f172a", margin: 0 }}>
+                  Boletins de Medição & Retenções Técnicas — {obraAtiva.nome}
+                </h3>
+              </div>
+              <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>
+                Controle físico-financeiro de medições, caução técnica de garantia (5%), retenção de INSS patronal e
+                ISSQN com dedução de materiais.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setModalNovaMedicaoAberto(true)}
+                style={{
+                  background: "#16a34a",
+                  color: "#ffffff",
+                  border: "none",
+                  padding: "8px 14px",
+                  borderRadius: 6,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <Plus size={14} /> Nova Medição Técnica
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #cbd5e1",
+                  padding: "8px 14px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#0f172a",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <Printer size={14} /> Folha de Medição
+              </button>
+            </div>
+          </div>
+
+          {/* CARDS EXECUTIVOS DE MEDIÇÕES */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 14,
+              marginBottom: 20,
+            }}
+          >
+            <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+              <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>Total Medido Bruto</span>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>
+                {medicoes
+                  .reduce((acc, m) => acc + m.valorBruto, 0)
+                  .toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </div>
+              <small style={{ fontSize: 11, color: "#64748b" }}>{medicoes.length} boletins homologados</small>
+            </div>
+
+            <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+              <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>Caução Técnica Retida (5%)</span>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#d97706", marginTop: 4 }}>
+                {medicoes
+                  .reduce((acc, m) => acc + m.retencaoCaucaoValor, 0)
+                  .toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </div>
+              <small style={{ fontSize: 11, color: "#d97706" }}>Garantia até entrega final da obra</small>
+            </div>
+
+            <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+              <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>Tributos Retidos na Fonte</span>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#7c3aed", marginTop: 4 }}>
+                {medicoes
+                  .reduce((acc, m) => acc + m.retencaoInssValor + m.retencaoIssValor, 0)
+                  .toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </div>
+              <small style={{ fontSize: 11, color: "#7c3aed" }}>INSS (RFB) + ISSQN Tangará da Serra</small>
+            </div>
+
+            <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+              <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>Líquido Total Pago / Liberado</span>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#16a34a", marginTop: 4 }}>
+                {medicoes
+                  .reduce((acc, m) => acc + m.valorLiquidoLiberado, 0)
+                  .toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </div>
+              <small style={{ fontSize: 11, color: "#16a34a" }}>Crédito financeiro ao construtor</small>
+            </div>
+          </div>
+
+          {/* TABELA DE BOLETINS DE MEDIÇÃO */}
+          <div style={{ overflowX: "auto", border: "1px solid #e2e8f0", borderRadius: 8 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+              <thead>
+                <tr style={{ background: "#f1f5f9", textAlign: "left", color: "#475569" }}>
+                  <th style={{ padding: "10px 12px" }}>Boletim</th>
+                  <th style={{ padding: "10px 12px" }}>Data</th>
+                  <th style={{ padding: "10px 12px" }}>Etapa / Avanço</th>
+                  <th style={{ padding: "10px 12px", textAlign: "right" }}>Valor Bruto</th>
+                  <th style={{ padding: "10px 12px", textAlign: "right" }}>Caução (5%)</th>
+                  <th style={{ padding: "10px 12px", textAlign: "right" }}>INSS Retido (4.4%)</th>
+                  <th style={{ padding: "10px 12px", textAlign: "right" }}>ISSQN (1.2%)</th>
+                  <th style={{ padding: "10px 12px", textAlign: "right" }}>Valor Líquido</th>
+                  <th style={{ padding: "10px 12px", textAlign: "center" }}>Status</th>
+                  <th style={{ padding: "10px 12px", textAlign: "center" }}>Ação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {medicoes.map((m) => (
+                  <tr key={m.id} style={{ borderTop: "1px solid #e2e8f0" }}>
+                    <td style={{ padding: "10px 12px", fontWeight: 700, color: "#0f172a" }}>{m.numero}</td>
+                    <td style={{ padding: "10px 12px", color: "#64748b" }}>{m.dataMedicao}</td>
+                    <td style={{ padding: "10px 12px" }}>
+                      <div style={{ fontWeight: 600, color: "#1e293b" }}>{m.etapaReferencia}</div>
+                      <small style={{ color: "#64748b" }}>{m.observacoes}</small>
+                    </td>
+                    <td style={{ padding: "10px 12px", textAlign: "right", fontWeight: 700 }}>
+                      {m.valorBruto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </td>
+                    <td style={{ padding: "10px 12px", textAlign: "right", color: "#d97706" }}>
+                      {m.retencaoCaucaoValor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </td>
+                    <td style={{ padding: "10px 12px", textAlign: "right", color: "#7c3aed" }}>
+                      {m.retencaoInssValor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </td>
+                    <td style={{ padding: "10px 12px", textAlign: "right", color: "#0284c7" }}>
+                      {m.retencaoIssValor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </td>
+                    <td style={{ padding: "10px 12px", textAlign: "right", fontWeight: 800, color: "#16a34a" }}>
+                      {m.valorLiquidoLiberado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </td>
+                    <td style={{ padding: "10px 12px", textAlign: "center" }}>
+                      <span
+                        style={{
+                          padding: "3px 8px",
+                          borderRadius: 999,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          background: m.status === "paga" ? "#dcfce7" : "#fef3c7",
+                          color: m.status === "paga" ? "#166534" : "#b45309",
+                        }}
+                      >
+                        {m.status === "paga" ? "✓ Pago" : "Aprovado"}
+                      </span>
+                    </td>
+                    <td style={{ padding: "10px 12px", textAlign: "center" }}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          exibirToast(`✓ Folha de Liberação do ${m.numero} emitida com assinatura do RT CREA-MT!`)
+                        }
+                        style={{
+                          background: "#ffffff",
+                          border: "1px solid #cbd5e1",
+                          padding: "4px 8px",
+                          borderRadius: 4,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        📄 Recibo
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -2704,6 +3232,535 @@ export default function PainelObrasCronogramaSinapi() {
                 </div>
               </form>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 5: NOVA MEDIÇÃO TÉCNICA COM RETENÇÕES */}
+      {modalNovaMedicaoAberto && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.65)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 14,
+              maxWidth: 580,
+              width: "100%",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                background: "#15803d",
+                color: "#ffffff",
+                padding: "16px 20px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>+ Lançar Nova Medição Técnica</h3>
+                <span style={{ fontSize: 12, opacity: 0.9 }}>
+                  {obraAtiva.nome} · Apuração com Retenções Técnicas e Fiscais
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalNovaMedicaoAberto(false)}
+                style={{ background: "none", border: "none", color: "#ffffff", cursor: "pointer" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const bruto = Number(formMedicao.valorBruto) || 0;
+                const caucao = (bruto * (Number(formMedicao.retencaoCaucaoPct) || 5)) / 100;
+                const inss = (bruto * (Number(formMedicao.retencaoInssPct) || 4.4)) / 100;
+                const iss = (bruto * (Number(formMedicao.retencaoIssPct) || 1.2)) / 100;
+                const liquido = bruto - caucao - inss - iss;
+
+                const nova: MedicaoObraItem = {
+                  id: `med-${Date.now()}`,
+                  obraId: obraAtiva.id,
+                  numero: formMedicao.numero,
+                  dataMedicao: new Date().toLocaleDateString("pt-BR"),
+                  etapaReferencia: formMedicao.etapaReferencia,
+                  percentualAvanco: Number(formMedicao.percentualAvanco) || 10,
+                  valorBruto: bruto,
+                  retencaoCaucaoPct: Number(formMedicao.retencaoCaucaoPct) || 5,
+                  retencaoCaucaoValor: Math.round(caucao * 100) / 100,
+                  retencaoInssPct: Number(formMedicao.retencaoInssPct) || 4.4,
+                  retencaoInssValor: Math.round(inss * 100) / 100,
+                  retencaoIssPct: Number(formMedicao.retencaoIssPct) || 1.2,
+                  retencaoIssValor: Math.round(iss * 100) / 100,
+                  valorLiquidoLiberado: Math.round(liquido * 100) / 100,
+                  status: "aprovada",
+                  observacoes: formMedicao.observacoes,
+                };
+
+                setMedicoes([...medicoes, nova]);
+                setModalNovaMedicaoAberto(false);
+                exibirToast(
+                  `✓ ${nova.numero} homologado com sucesso! Líquido liberado: R$ ${nova.valorLiquidoLiberado.toLocaleString("pt-BR")}`,
+                );
+              }}
+              style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}
+            >
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                    Número do Boletim
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formMedicao.numero}
+                    onChange={(e) => setFormMedicao({ ...formMedicao, numero: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                    Avanço da Medição (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={formMedicao.percentualAvanco}
+                    onChange={(e) => setFormMedicao({ ...formMedicao, percentualAvanco: Number(e.target.value) })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Etapa de Referência
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formMedicao.etapaReferencia}
+                  onChange={(e) => setFormMedicao({ ...formMedicao, etapaReferencia: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Valor Bruto Medido (R$)
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  value={formMedicao.valorBruto}
+                  onChange={(e) => setFormMedicao({ ...formMedicao, valorBruto: Number(e.target.value) })}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 14,
+                    fontWeight: 700,
+                  }}
+                />
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr 1fr",
+                  gap: 10,
+                  background: "#f8fafc",
+                  padding: 12,
+                  borderRadius: 8,
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <div>
+                  <span style={{ fontSize: 11, color: "#64748b" }}>Retenção Caução (5%)</span>
+                  <div style={{ fontWeight: 700, color: "#d97706", fontSize: 13 }}>
+                    R${" "}
+                    {(Number(formMedicao.valorBruto) * 0.05 || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  </div>
+                </div>
+                <div>
+                  <span style={{ fontSize: 11, color: "#64748b" }}>INSS (4.4% s/ total)</span>
+                  <div style={{ fontWeight: 700, color: "#7c3aed", fontSize: 13 }}>
+                    R${" "}
+                    {(Number(formMedicao.valorBruto) * 0.044 || 0).toLocaleString("pt-BR", {
+                      minimumFractionDigits: 2,
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <span style={{ fontSize: 11, color: "#64748b" }}>ISSQN Tangará (1.2%)</span>
+                  <div style={{ fontWeight: 700, color: "#0284c7", fontSize: 13 }}>
+                    R${" "}
+                    {(Number(formMedicao.valorBruto) * 0.012 || 0).toLocaleString("pt-BR", {
+                      minimumFractionDigits: 2,
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Observações do Engenheiro RT
+                </label>
+                <textarea
+                  rows={2}
+                  value={formMedicao.observacoes}
+                  onChange={(e) => setFormMedicao({ ...formMedicao, observacoes: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                  }}
+                />
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: 10,
+                  marginTop: 10,
+                  borderTop: "1px solid #e2e8f0",
+                  paddingTop: 14,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setModalNovaMedicaoAberto(false)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#f8fafc",
+                    fontWeight: 600,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "8px 20px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#15803d",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  Homologar Medição
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 6: NOVO RDO DO DIA */}
+      {modalNovoRdoAberto && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.65)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 14,
+              maxWidth: 580,
+              width: "100%",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                background: "#0284c7",
+                color: "#ffffff",
+                padding: "16px 20px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>+ Novo Relatório Diário de Obra (RDO)</h3>
+                <span style={{ fontSize: 12, opacity: 0.9 }}>
+                  {obraAtiva.nome} · Apontamento de Canteiro e Segurança NR-18
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalNovoRdoAberto(false)}
+                style={{ background: "none", border: "none", color: "#ffffff", cursor: "pointer" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const novo: RdoObraItem = {
+                  id: `rdo-${Date.now()}`,
+                  obraId: obraAtiva.id,
+                  data: formRdo.data,
+                  climaManha: formRdo.climaManha,
+                  climaTarde: formRdo.climaTarde,
+                  praticabilidade: "praticavel",
+                  temperaturaGraus: Number(formRdo.temperaturaGraus) || 33,
+                  efetivoTotal: Number(formRdo.efetivoTotal) || 12,
+                  detalheEfetivo: formRdo.detalheEfetivo,
+                  equipamentosAtivos: formRdo.equipamentosAtivos,
+                  ddsRealizado: formRdo.ddsRealizado,
+                  temaDds: formRdo.temaDds,
+                  acidentes: 0,
+                  atividadesDia: formRdo.atividadesDia || "Execução de alvenaria e instalações prediais.",
+                  fotosQtd: 1,
+                };
+                setRdos([novo, ...rdos]);
+                setModalNovoRdoAberto(false);
+                exibirToast(`✓ RDO do dia ${novo.data} salvo com sucesso!`);
+              }}
+              style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}
+            >
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                    Data do Apontamento
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formRdo.data}
+                    onChange={(e) => setFormRdo({ ...formRdo, data: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                    Temperatura (°C)
+                  </label>
+                  <input
+                    type="number"
+                    value={formRdo.temperaturaGraus}
+                    onChange={(e) => setFormRdo({ ...formRdo, temperaturaGraus: Number(e.target.value) })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                    Clima Manhã
+                  </label>
+                  <select
+                    value={formRdo.climaManha}
+                    onChange={(e) => setFormRdo({ ...formRdo, climaManha: e.target.value as any })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="ensolarado">Ensolarado / Bom</option>
+                    <option value="nublado">Nublado</option>
+                    <option value="chuva_fraca">Chuva Fraca</option>
+                    <option value="chuva_forte">Chuva Forte / Impeditiva</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                    Clima Tarde
+                  </label>
+                  <select
+                    value={formRdo.climaTarde}
+                    onChange={(e) => setFormRdo({ ...formRdo, climaTarde: e.target.value as any })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="ensolarado">Ensolarado / Bom</option>
+                    <option value="nublado">Nublado</option>
+                    <option value="chuva_fraca">Chuva Fraca</option>
+                    <option value="chuva_forte">Chuva Forte / Impeditiva</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Efetivo em Campo ({formRdo.efetivoTotal} prof.)
+                </label>
+                <input
+                  type="text"
+                  value={formRdo.detalheEfetivo}
+                  onChange={(e) => setFormRdo({ ...formRdo, detalheEfetivo: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Tema do DDS (Diálogo Diário de Segurança)
+                </label>
+                <input
+                  type="text"
+                  value={formRdo.temaDds}
+                  onChange={(e) => setFormRdo({ ...formRdo, temaDds: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Atividades Realizadas no Dia
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="Descreva as tarefas e frentes avançadas no dia..."
+                  value={formRdo.atividadesDia}
+                  onChange={(e) => setFormRdo({ ...formRdo, atividadesDia: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                  }}
+                />
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: 10,
+                  marginTop: 10,
+                  borderTop: "1px solid #e2e8f0",
+                  paddingTop: 14,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setModalNovoRdoAberto(false)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#f8fafc",
+                    fontWeight: 600,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "8px 20px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  Salvar RDO
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
