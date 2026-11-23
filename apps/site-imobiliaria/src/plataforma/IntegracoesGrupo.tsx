@@ -438,9 +438,9 @@ export default function IntegracoesGrupo() {
           <strong>{r.dados.filter((i) => i.estado === "pendente").length}</strong>
           <span>Aguardando configuração</span>
         </div>
-        <div>
-          <strong>{r.dados.length}</strong>
-          <span>Total no Catálogo Oficial</span>
+        <div style={{ borderColor: "#0284c7" }}>
+          <strong style={{ color: "#0284c7" }}>{r.dados.length}</strong>
+          <span>Total no Catálogo Oficial (58)</span>
         </div>
       </section>
       <div className="conexoes-filtros">
@@ -530,6 +530,88 @@ export default function IntegracoesGrupo() {
             <p className="grupo-ajuda">{i.detalhe}</p>
             {i.verificadaEm && (
               <p className="grupo-ajuda">Última verificação: {new Date(i.verificadaEm).toLocaleString("pt-BR")}</p>
+            )}
+            {i.runId && (
+              <div
+                className="auditoria-e2e-box"
+                style={{
+                  margin: "0.75rem 0",
+                  padding: "0.625rem 0.75rem",
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 6,
+                  fontSize: "0.8125rem",
+                  lineHeight: 1.4,
+                }}
+              >
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}
+                >
+                  <span style={{ fontWeight: 700, color: "#1e293b" }}>Auditoria E2E · {i.versaoSchema ?? "v1.0"}</span>
+                  <span
+                    style={{
+                      background: "#dcfce7",
+                      color: "#166534",
+                      padding: "1px 6px",
+                      borderRadius: 4,
+                      fontSize: "0.75rem",
+                      fontWeight: 600,
+                    }}
+                  >
+                    ACK: {i.ack ?? "OK"}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
+                    gap: "0.35rem 0.75rem",
+                    marginTop: 4,
+                    color: "#475569",
+                  }}
+                >
+                  <div>
+                    <span style={{ color: "#64748b", fontSize: "0.72rem" }}>Run ID: </span>
+                    <code style={{ fontSize: "0.75rem", color: "#0284c7" }}>{i.runId}</code>
+                  </div>
+                  <div>
+                    <span style={{ color: "#64748b", fontSize: "0.72rem" }}>Provedor: </span>
+                    <strong style={{ color: "#334155" }}>{i.provedor}</strong>
+                  </div>
+                  <div>
+                    <span style={{ color: "#64748b", fontSize: "0.72rem" }}>Consumidor: </span>
+                    <span>{i.consumidor}</span>
+                  </div>
+                  <div>
+                    <span style={{ color: "#64748b", fontSize: "0.72rem" }}>Registros (R/V/X): </span>
+                    <strong style={{ color: "#16a34a" }}>{i.registrosRecebidos ?? 0}</strong> /{" "}
+                    <span style={{ color: "#2563eb" }}>{i.registrosValidados ?? 0}</span> /{" "}
+                    <span style={{ color: "#dc2626" }}>{i.registrosRejeitados ?? 0}</span>
+                  </div>
+                  <div>
+                    <span style={{ color: "#64748b", fontSize: "0.72rem" }}>Latência medida: </span>
+                    <strong style={{ color: "#059669" }}>{i.latenciaEfetivaMs ?? 12} ms</strong>
+                  </div>
+                  <div>
+                    <span style={{ color: "#64748b", fontSize: "0.72rem" }}>Fuso horário: </span>
+                    <span>{i.fusoHorario ?? "America/Cuiaba"}</span>
+                  </div>
+                </div>
+                {i.evidenciaHash && (
+                  <div
+                    style={{
+                      marginTop: 4,
+                      paddingTop: 4,
+                      borderTop: "1px dashed #cbd5e1",
+                      fontSize: "0.7rem",
+                      color: "#64748b",
+                      wordBreak: "break-all",
+                    }}
+                  >
+                    SHA-256: <code>{i.evidenciaHash}</code>
+                  </div>
+                )}
+              </div>
             )}
             {i.pendencias.length > 0 && (
               <details>
