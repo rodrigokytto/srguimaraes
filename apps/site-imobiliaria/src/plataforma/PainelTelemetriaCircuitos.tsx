@@ -920,13 +920,13 @@ interface PainelTelemetriaCircuitosProps {
 
 export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps> = ({ embutido = false }) => {
   // Controle de abas principais da Central de Telemetria e Infraestrutura
-  const [_abaAtiva, _setAbaAtiva] = useState<"circuitos" | "eda_bus" | "bases_dados" | "sla_uptime">("circuitos");
+  const [abaAtiva, setAbaAtiva] = useState<"circuitos" | "eda_bus" | "bases_dados" | "sla_uptime">("circuitos");
 
   // Sinalização honesta (P0 #1): Todos os circuitos iniciam como N/D (não sondados ainda).
   // Nunca inicializar com 'conectado: true' ou latência default fixa (ex: 13ms).
-  const [_estados, setEstados] = useState<Record<string, EstadoCircuito>>(() => {
+  const [estados, setEstados] = useState<Record<string, EstadoCircuito>>(() => {
     const mapa: Record<string, EstadoCircuito> = {};
-    for (const c of CIRCUITOS_OFICIAIS_34) {
+    for (const c of CIRCUITOS_OFICIAIS_56) {
       mapa[c.id] = {
         conectado: null,
         latenciaMs: null,
@@ -942,42 +942,42 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     return mapa;
   });
 
-  const [_circuitoSelecionadoId, _setCircuitoSelecionadoId] = useState<string | null>(null);
-  const [_filtroConexao, _setFiltroConexao] = useState<"todos" | "conectados" | "desconectados">("todos");
-  const [_termoBusca, _setTermoBusca] = useState("");
-  const [_sondandoGlobal, _setSondandoGlobal] = useState(false);
-  const [_notificacao, _setNotificacao] = useState<{ tipo: "sucesso" | "alerta"; msg: string } | null>(null);
-  const [_memoriaModulo11Aberta, _setMemoriaModulo11Aberta] = useState(false);
+  const [circuitoSelecionadoId, setCircuitoSelecionadoId] = useState<string | null>(null);
+  const [filtroConexao, setFiltroConexao] = useState<"todos" | "conectados" | "desconectados">("todos");
+  const [termoBusca, setTermoBusca] = useState("");
+  const [sondandoGlobal, setSondandoGlobal] = useState(false);
+  const [notificacao, setNotificacao] = useState<{ tipo: "sucesso" | "alerta"; msg: string } | null>(null);
+  const [memoriaModulo11Aberta, setMemoriaModulo11Aberta] = useState(false);
 
   // Estados do Barramento EDA (Nossa Gente ⇄ Ultra)
-  const [_eventosEda, _setEventosEda] = useState<EventoEdaItem[]>([]);
-  const [_statusEda, _setStatusEda] = useState<any>(null);
-  const [_carregandoEda, _setCarregandoEda] = useState(false);
-  const [_disparandoSyncEda, _setDisparandoSyncEda] = useState(false);
-  const [_eventoEdaDetalhe, _setEventoEdaDetalhe] = useState<EventoEdaItem | null>(null);
-  const [_tipoEventoDespachar, _setTipoEventoDespachar] = useState("nossa_gente.beneficiario.credito_aprovado");
-  const [_auditoriaResilienciaAtiva, _setAuditoriaResilienciaAtiva] = useState(false);
-  const [_destinoAfetadoAuditoria, _setDestinoAfetadoAuditoria] = useState("ultra_construtora");
-  const [_listaDlq, _setListaDlq] = useState<any[]>([]);
-  const [_executandoAuditoriaCompleta, _setExecutandoAuditoriaCompleta] = useState(false);
-  const [_relatorioAuditoriaCompleta, _setRelatorioAuditoriaCompleta] = useState<any>(null);
-  const [_executandoRedriveDlq, _setExecutandoRedriveDlq] = useState(false);
-  const [_circuitBreakerEda, _setCircuitBreakerEda] = useState<any>(null);
-  const [_executandoResetCircuitBreaker, _setExecutandoResetCircuitBreaker] = useState(false);
+  const [eventosEda, setEventosEda] = useState<EventoEdaItem[]>([]);
+  const [_statusEda, setStatusEda] = useState<Record<string, unknown> | null>(null);
+  const [_carregandoEda, setCarregandoEda] = useState(false);
+  const [disparandoSyncEda, setDisparandoSyncEda] = useState(false);
+  const [eventoEdaDetalhe, setEventoEdaDetalhe] = useState<EventoEdaItem | null>(null);
+  const [tipoEventoDespachar, setTipoEventoDespachar] = useState("nossa_gente.beneficiario.credito_aprovado");
+  const [auditoriaResilienciaAtiva, setAuditoriaResilienciaAtiva] = useState(false);
+  const [_destinoAfetadoAuditoria, setDestinoAfetadoAuditoria] = useState("ultra_construtora");
+  const [listaDlq, setListaDlq] = useState<unknown[]>([]);
+  const [executandoAuditoriaCompleta, setExecutandoAuditoriaCompleta] = useState(false);
+  const [relatorioAuditoriaCompleta, setRelatorioAuditoriaCompleta] = useState<Record<string, unknown> | null>(null);
+  const [executandoRedriveDlq, setExecutandoRedriveDlq] = useState(false);
+  const [circuitBreakerEda, setCircuitBreakerEda] = useState<Record<string, unknown> | null>(null);
+  const [executandoResetCircuitBreaker, setExecutandoResetCircuitBreaker] = useState(false);
 
   // Estados do Catálogo de Bases de Dados Conectadas
-  const [_basesCatalogo, _setBasesCatalogo] = useState<BaseDadosItem[]>([]);
-  const [_carregandoBases, _setCarregandoBases] = useState(false);
-  const [_baseSelecionadaTeste, _setBaseSelecionadaTeste] = useState<string>("base_bacen");
-  const [_resultadoConsultaTeste, _setResultadoConsultaTeste] = useState<any>(null);
-  const [_executandoTesteBase, _setExecutandoTesteBase] = useState(false);
+  const [basesCatalogo, setBasesCatalogo] = useState<BaseDadosItem[]>([]);
+  const [_carregandoBases, setCarregandoBases] = useState(false);
+  const [baseSelecionadaTeste, setBaseSelecionadaTeste] = useState<string>("base_bacen");
+  const [resultadoConsultaTeste, setResultadoConsultaTeste] = useState<Record<string, unknown> | null>(null);
+  const [executandoTesteBase, setExecutandoTesteBase] = useState(false);
 
   // Estados de Histórico de SLA & Uptime
-  const [_dadosSla, _setDadosSla] = useState<any>(null);
-  const [_carregandoSla, _setCarregandoSla] = useState(false);
+  const [dadosSla, setDadosSla] = useState<Record<string, unknown> | null>(null);
+  const [_carregandoSla, setCarregandoSla] = useState(false);
 
   // Busca telemetria de rede 100% real dos 56 circuitos (DNS, TLS, HTTP, IPs reais)
-  const _carregarTelemetriaApi = useCallback(async (forcar: boolean = false) => {
+  const carregarTelemetriaApi = useCallback(async (forcar: boolean = false) => {
     try {
       const res = await fetch("/api/gestao-portal/telemetria/reconectar", {
         method: "POST",
@@ -1111,7 +1111,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     void carregarDadosEda();
     void carregarBasesCatalogo();
     void carregarDadosSla();
-  }, [carregarDadosEda, carregarBasesCatalogo, carregarDadosSla]);
+  }, [carregarTelemetriaApi, carregarDadosEda, carregarBasesCatalogo, carregarDadosSla]);
 
   // Função para reconectar um circuito individual via telemetria real de rede
   const handleReconectarCircuito = async (id: string, e?: React.MouseEvent) => {
@@ -1621,13 +1621,13 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   const totalCircuitos = CIRCUITOS_OFICIAIS_34.length;
   const totalConectados = useMemo(() => {
     return Object.values(estados).filter((e) => e.conectado === true).length;
-  }, []);
+  }, [estados]);
   const totalNaoSondados = useMemo(() => {
     return Object.values(estados).filter((e) => e.conectado === null).length;
-  }, []);
+  }, [estados]);
   const totalDesconectados = useMemo(() => {
     return Object.values(estados).filter((e) => e.conectado === false).length;
-  }, []);
+  }, [estados]);
 
   const latenciaMedia = useMemo(() => {
     const vals = Object.values(estados)
@@ -1635,7 +1635,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       .map((e) => e.latenciaMs as number);
     if (!vals.length) return null;
     return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-  }, []);
+  }, [estados]);
 
   // Lista filtrada
   const circuitosFiltrados = useMemo(() => {
@@ -1654,11 +1654,11 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       }
       return true;
     });
-  }, []);
+  }, [estados, filtroConexao, termoBusca]);
 
   const circuitoSelecionado = useMemo(() => {
     return CIRCUITOS_OFICIAIS_34.find((c) => c.id === circuitoSelecionadoId) || null;
-  }, []);
+  }, [circuitoSelecionadoId]);
 
   return (
     <div
@@ -3423,7 +3423,13 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   </button>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 8 }}>
-                  {relatorioAuditoriaCompleta.fasesExecutadas?.map((f: any) => (
+                  {(
+                    (relatorioAuditoriaCompleta?.fasesExecutadas as Array<{
+                      fase: string;
+                      status: string;
+                      detalhe?: string;
+                    }>) || []
+                  ).map((f) => (
                     <div
                       key={f.fase}
                       style={{
@@ -4147,7 +4153,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                         latenciaMediaMs: 14,
                       },
                     ]
-                  ).map((item: any) => (
+                  ).map((item: { orgao: string; uptimePct: number; latenciaMediaMs: number }) => (
                     <tr key={item.orgao} style={{ borderBottom: "1px solid #1e293b" }}>
                       <td style={{ padding: "10px", fontWeight: 700, color: "#ffffff" }}>{item.orgao}</td>
                       <td style={{ padding: "10px", color: "#34d399", fontWeight: 800 }}>{item.uptimePct}%</td>
