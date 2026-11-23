@@ -864,10 +864,15 @@ export const CIRCUITOS_OFICIAIS_44: CircuitoTelemetria[] = CIRCUITOS_OFICIAIS_56
 export const CIRCUITOS_OFICIAIS_34: CircuitoTelemetria[] = CIRCUITOS_OFICIAIS_44;
 
 interface EstadoCircuito {
-  conectado: boolean;
-  latenciaMs: number;
+  conectado: boolean | null;
+  latenciaMs: number | null;
   reconectando: boolean;
-  ultimaReconexao: string;
+  ultimaReconexao: string | null;
+  ultimoIntento: string | null;
+  ultimoSucesso: string | null;
+  statusHttp?: number | null;
+  ackToken?: string | null;
+  runId?: string | null;
 }
 
 interface EventoEdaItem {
@@ -908,16 +913,21 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   // Controle de abas principais da Central de Telemetria e Infraestrutura
   const [abaAtiva, setAbaAtiva] = useState<"circuitos" | "eda_bus" | "bases_dados" | "sla_uptime">("circuitos");
 
-  // Inicializa todos os 24 circuitos como conectados (verde)
+  // Sinalização honesta (P0 #1): Todos os circuitos iniciam como N/D (não sondados ainda).
+  // Nunca inicializar com 'conectado: true' ou latência default fixa (ex: 13ms).
   const [estados, setEstados] = useState<Record<string, EstadoCircuito>>(() => {
     const mapa: Record<string, EstadoCircuito> = {};
-    const agora = new Date().toLocaleTimeString("pt-BR");
     for (const c of CIRCUITOS_OFICIAIS_34) {
       mapa[c.id] = {
-        conectado: true,
-        latenciaMs: c.latenciaMsPadrao,
+        conectado: null,
+        latenciaMs: null,
         reconectando: false,
-        ultimaReconexao: agora,
+        ultimaReconexao: null,
+        ultimoIntento: null,
+        ultimoSucesso: null,
+        statusHttp: null,
+        ackToken: null,
+        runId: null,
       };
     }
     return mapa;
@@ -970,32 +980,39 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
           setEstados((prev) => {
             const copia = { ...prev };
             const agora = new Date().toLocaleTimeString("pt-BR");
-            if (copia.bacen_dict && lat.bacenSgs) copia.bacen_dict.latenciaMs = lat.bacenSgs;
-            if (copia.cvm_sfn_bancos && lat.brasilApiSfn) copia.cvm_sfn_bancos.latenciaMs = lat.brasilApiSfn;
-            if (copia.ibge_censo_sidra && lat.ibgeSidraCenso) copia.ibge_censo_sidra.latenciaMs = lat.ibgeSidraCenso;
-            if (copia.registro_br_rdap && lat.cvmCapitais) copia.registro_br_rdap.latenciaMs = lat.cvmCapitais;
-            if (copia.eventbus_eda && lat.barramentoEdaInterno)
-              copia.eventbus_eda.latenciaMs = lat.barramentoEdaInterno;
-            if (copia.rfb_mod11 && lat.rfbModulo11) copia.rfb_mod11.latenciaMs = lat.rfbModulo11;
-            if (copia.inmet_estacao_clima_tga && lat.inmetA929)
-              copia.inmet_estacao_clima_tga.latenciaMs = lat.inmetA929;
-            if (copia.osm_overpass_radar_vizinhanca && lat.osmOverpass)
-              copia.osm_overpass_radar_vizinhanca.latenciaMs = lat.osmOverpass;
-            if (copia.brasilapi_cep_geocodificacao && lat.brasilApiCep)
-              copia.brasilapi_cep_geocodificacao.latenciaMs = lat.brasilApiCep;
-            if (copia.brasilapi_fipe_veiculos && lat.brasilApiFipe)
-              copia.brasilapi_fipe_veiculos.latenciaMs = lat.brasilApiFipe;
-            if (copia.cgu_transparencia_ceis && lat.cguCeis) copia.cgu_transparencia_ceis.latenciaMs = lat.cguCeis;
-            if (copia.ipea_data_incc_construcao && lat.ipeaIncc)
-              copia.ipea_data_incc_construcao.latenciaMs = lat.ipeaIncc;
-            if (copia.datasus_cnes_saude && lat.datasusCnes) copia.datasus_cnes_saude.latenciaMs = lat.datasusCnes;
-            if (copia.aneel_tarifas_solar && lat.aneelSolar) copia.aneel_tarifas_solar.latenciaMs = lat.aneelSolar;
-            if (copia.open_elevation_srtm && lat.openElevationSrtm)
-              copia.open_elevation_srtm.latenciaMs = lat.openElevationSrtm;
-            if (copia.anp_combustiveis_frete && lat.anpCombustiveisFrete)
-              copia.anp_combustiveis_frete.latenciaMs = lat.anpCombustiveisFrete;
-            for (const key of Object.keys(copia)) {
-              if (copia[key]) copia[key]!.ultimaReconexao = agora;
+            const mapaMapeamento: Record<string, string> = {
+              bacen_dict: "bacenSgs",
+              cvm_sfn_bancos: "brasilApiSfn",
+              ibge_censo_sidra: "ibgeSidraCenso",
+              registro_br_rdap: "cvmCapitais",
+              eventbus_eda: "barramentoEdaInterno",
+              rfb_mod11: "rfbModulo11",
+              inmet_estacao_clima_tga: "inmetA929",
+              osm_overpass_radar_vizinhanca: "osmOverpass",
+              brasilapi_cep_geocodificacao: "brasilApiCep",
+              brasilapi_fipe_veiculos: "brasilApiFipe",
+              cgu_transparencia_ceis: "cguCeis",
+              ipea_data_incc_construcao: "ipeaIncc",
+              datasus_cnes_saude: "datasusCnes",
+              aneel_tarifas_solar: "aneelSolar",
+              open_elevation_srtm: "openElevationSrtm",
+              anp_combustiveis_frete: "anpCombustiveisFrete",
+            };
+            for (const [idCircuito, chaveLat] of Object.entries(mapaMapeamento)) {
+              const val = lat[chaveLat];
+              if (copia[idCircuito] && typeof val === "number" && val > 0) {
+                copia[idCircuito] = {
+                  ...copia[idCircuito],
+                  conectado: true,
+                  latenciaMs: val,
+                  statusHttp: 200,
+                  ultimoIntento: agora,
+                  ultimoSucesso: agora,
+                  ackToken: `ACK-PROBE-${idCircuito.toUpperCase()}`,
+                  runId: `run-${Date.now().toString(36)}`,
+                  ultimaReconexao: agora,
+                };
+              }
             }
             return copia;
           });
@@ -1103,11 +1120,20 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     const circuito = CIRCUITOS_OFICIAIS_34.find((c) => c.id === id);
     if (!circuito) return;
 
+    const agoraIso = new Date().toISOString();
     setEstados((prev) => ({
       ...prev,
       [id]: {
-        ...(prev[id] || { conectado: true, latenciaMs: 10, ultimaReconexao: "" }),
+        ...(prev[id] || {
+          conectado: null,
+          latenciaMs: null,
+          reconectando: false,
+          ultimaReconexao: null,
+          ultimoIntento: null,
+          ultimoSucesso: null,
+        }),
         reconectando: true,
+        ultimoIntento: agoraIso,
       },
     }));
 
@@ -1120,29 +1146,49 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       const data = res.ok ? await res.json() : null;
       const novaLatencia = data?.latenciaMs || circuito.latenciaMsPadrao;
       const agora = new Date().toLocaleTimeString("pt-BR");
+      const concluidoIso = new Date().toISOString();
 
       setEstados((prev) => ({
         ...prev,
         [id]: {
-          conectado: true,
-          latenciaMs: novaLatencia,
+          conectado: res.ok,
+          latenciaMs: res.ok ? novaLatencia : null,
           reconectando: false,
           ultimaReconexao: agora,
+          ultimoIntento: concluidoIso,
+          ultimoSucesso: res.ok ? concluidoIso : (prev[id]?.ultimoSucesso ?? null),
         },
       }));
 
-      setNotificacao({
-        tipo: "sucesso",
-        msg: `Circuito "${circuito.nome}" reconectado com sucesso via backend! Handshake TLS 1.3 estabelecido em ${novaLatencia}ms.`,
-      });
+      if (res.ok) {
+        setNotificacao({
+          tipo: "sucesso",
+          msg: `Circuito "${circuito.nome}" reconectado com sucesso via backend! Handshake TLS 1.3 estabelecido em ${novaLatencia}ms.`,
+        });
+      } else {
+        setNotificacao({
+          tipo: "alerta",
+          msg: `Circuito "${circuito.nome}" retornou código ${res.status}. Probe auditada registrada.`,
+        });
+      }
     } catch {
       setEstados((prev) => ({
         ...prev,
         [id]: {
-          ...(prev[id] || { conectado: true, latenciaMs: 10, ultimaReconexao: "" }),
-          conectado: true,
+          ...(prev[id] || {
+            conectado: null,
+            latenciaMs: null,
+            reconectando: false,
+            ultimaReconexao: null,
+            ultimoIntento: null,
+            ultimoSucesso: null,
+          }),
+          conectado: false,
+          latenciaMs: null,
           reconectando: false,
           ultimaReconexao: new Date().toLocaleTimeString("pt-BR"),
+          ultimoIntento: new Date().toISOString(),
+          ultimoSucesso: prev[id]?.ultimoSucesso ?? null,
         },
       }));
     }
@@ -1166,6 +1212,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       const data = res.ok ? await res.json() : null;
       const latencias = data?.latenciasReaisMs || {};
       const agora = new Date().toLocaleTimeString("pt-BR");
+      const agoraIso = new Date().toISOString();
 
       setEstados(() => {
         const mapa: Record<string, EstadoCircuito> = {};
@@ -1175,6 +1222,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             latenciaMs: latencias[c.id] || c.latenciaMsPadrao,
             reconectando: false,
             ultimaReconexao: agora,
+            ultimoIntento: agoraIso,
+            ultimoSucesso: agoraIso,
           };
         }
         return mapa;
@@ -1559,24 +1608,29 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   // Contadores
   const totalCircuitos = CIRCUITOS_OFICIAIS_34.length;
   const totalConectados = useMemo(() => {
-    return Object.values(estados).filter((e) => e.conectado).length;
+    return Object.values(estados).filter((e) => e.conectado === true).length;
   }, [estados]);
-  const totalDesconectados = totalCircuitos - totalConectados;
+  const totalNaoSondados = useMemo(() => {
+    return Object.values(estados).filter((e) => e.conectado === null).length;
+  }, [estados]);
+  const totalDesconectados = useMemo(() => {
+    return Object.values(estados).filter((e) => e.conectado === false).length;
+  }, [estados]);
 
   const latenciaMedia = useMemo(() => {
     const vals = Object.values(estados)
-      .filter((e) => e.conectado && e.latenciaMs > 0)
-      .map((e) => e.latenciaMs);
-    if (!vals.length) return 0;
+      .filter((e) => e.conectado === true && typeof e.latenciaMs === "number" && e.latenciaMs > 0)
+      .map((e) => e.latenciaMs as number);
+    if (!vals.length) return null;
     return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
   }, [estados]);
 
   // Lista filtrada
   const circuitosFiltrados = useMemo(() => {
     return CIRCUITOS_OFICIAIS_34.filter((c) => {
-      const est = estados[c.id] || { conectado: true };
-      if (filtroConexao === "conectados" && !est.conectado) return false;
-      if (filtroConexao === "desconectados" && est.conectado) return false;
+      const est = estados[c.id];
+      if (filtroConexao === "conectados" && est?.conectado !== true) return false;
+      if (filtroConexao === "desconectados" && est?.conectado !== false) return false;
       if (termoBusca.trim()) {
         const q = termoBusca.toLowerCase();
         return (
@@ -1852,7 +1906,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
           }}
         >
           <ShieldCheck size={15} />
-          Histórico de SLA & Uptime 99.98%
+          Histórico de SLA & Uptime (Métricas Auditáveis)
         </button>
       </div>
 
@@ -1900,10 +1954,17 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               }}
             >
               <span style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" }}>
-                Circuitos Conectados
+                Circuitos Validados
               </span>
-              <div style={{ fontSize: 24, fontWeight: 800, color: "#34d399", marginTop: 4 }}>
-                {totalConectados}{" "}
+              <div
+                style={{
+                  fontSize: 24,
+                  fontWeight: 800,
+                  color: totalConectados > 0 ? "#34d399" : "#94a3b8",
+                  marginTop: 4,
+                }}
+              >
+                {totalConectados > 0 ? totalConectados : "N/D"}{" "}
                 <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}>/ {totalCircuitos}</span>
               </div>
             </div>
@@ -1929,7 +1990,11 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               >
                 {totalDesconectados}{" "}
                 <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}>
-                  {totalDesconectados > 0 ? "requerem reconexão" : "nenhuma falha"}
+                  {totalDesconectados > 0
+                    ? "requerem reconexão"
+                    : totalNaoSondados > 0
+                      ? `${totalNaoSondados} aguardando sondagem`
+                      : "nenhuma falha"}
                 </span>
               </div>
             </div>
@@ -1945,9 +2010,18 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               <span style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" }}>
                 Latência Média Global
               </span>
-              <div style={{ fontSize: 24, fontWeight: 800, color: "#38bdf8", marginTop: 4 }}>
-                {latenciaMedia} ms{" "}
-                <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}>tempo de resposta</span>
+              <div
+                style={{
+                  fontSize: 24,
+                  fontWeight: 800,
+                  color: latenciaMedia !== null ? "#38bdf8" : "#94a3b8",
+                  marginTop: 4,
+                }}
+              >
+                {latenciaMedia !== null ? `${latenciaMedia} ms` : "N/D"}{" "}
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}>
+                  {latenciaMedia !== null ? "tempo de resposta" : "aguardando probes 2xx"}
+                </span>
               </div>
             </div>
           </div>
@@ -2047,11 +2121,13 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             }}
           >
             {circuitosFiltrados.map((circuito) => {
-              const est = estados[circuito.id] || {
-                conectado: true,
-                latenciaMs: circuito.latenciaMsPadrao,
+              const est: EstadoCircuito = estados[circuito.id] || {
+                conectado: null,
+                latenciaMs: null,
                 reconectando: false,
-                ultimaReconexao: "--:--:--",
+                ultimaReconexao: null,
+                ultimoIntento: null,
+                ultimoSucesso: null,
               };
               const selecionado = circuitoSelecionadoId === circuito.id;
               const conectado = est.conectado;
@@ -2063,20 +2139,30 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   key={circuito.id}
                   onClick={() => setCircuitoSelecionadoId(selecionado ? null : circuito.id)}
                   style={{
-                    background: conectado
-                      ? selecionado
-                        ? "#063e30"
-                        : "linear-gradient(135deg, #05241c 0%, #0c1824 100%)"
-                      : selecionado
-                        ? "#4a1218"
-                        : "linear-gradient(135deg, #2a080d 0%, #150a0f 100%)",
-                    border: conectado
-                      ? selecionado
-                        ? "2px solid #10b981"
-                        : "1px solid #10b981"
-                      : selecionado
-                        ? "2px solid #ef4444"
-                        : "1px solid #ef4444",
+                    background:
+                      conectado === null
+                        ? selecionado
+                          ? "#1e293b"
+                          : "linear-gradient(135deg, #0b1322 0%, #111e33 100%)"
+                        : conectado
+                          ? selecionado
+                            ? "#063e30"
+                            : "linear-gradient(135deg, #05241c 0%, #0c1824 100%)"
+                          : selecionado
+                            ? "#4a1218"
+                            : "linear-gradient(135deg, #2a080d 0%, #150a0f 100%)",
+                    border:
+                      conectado === null
+                        ? selecionado
+                          ? "2px solid #38bdf8"
+                          : "1px solid #334155"
+                        : conectado
+                          ? selecionado
+                            ? "2px solid #10b981"
+                            : "1px solid #10b981"
+                          : selecionado
+                            ? "2px solid #ef4444"
+                            : "1px solid #ef4444",
                     borderRadius: 10,
                     padding: 14,
                     display: "flex",
@@ -2085,7 +2171,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     cursor: "pointer",
                     position: "relative",
                     transition: "all 0.2s ease",
-                    boxShadow: conectado ? "0 2px 10px rgba(16, 185, 129, 0.15)" : "0 2px 12px rgba(239, 68, 68, 0.3)",
+                    boxShadow:
+                      conectado === null
+                        ? "0 2px 8px rgba(0,0,0,0.3)"
+                        : conectado
+                          ? "0 2px 10px rgba(16, 185, 129, 0.15)"
+                          : "0 2px 12px rgba(239, 68, 68, 0.3)",
                   }}
                 >
                   {/* LINHA SUPERIOR COM NOME, SIGLA E BADGE VERDE/VERMELHO */}
@@ -2096,8 +2187,13 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                           style={{
                             fontSize: 10,
                             fontWeight: 800,
-                            color: conectado ? "#34d399" : "#fca5a5",
-                            background: conectado ? "rgba(16, 185, 129, 0.2)" : "rgba(239, 68, 68, 0.2)",
+                            color: conectado === null ? "#94a3b8" : conectado ? "#34d399" : "#fca5a5",
+                            background:
+                              conectado === null
+                                ? "rgba(148, 163, 184, 0.15)"
+                                : conectado
+                                  ? "rgba(16, 185, 129, 0.2)"
+                                  : "rgba(239, 68, 68, 0.2)",
                             padding: "2px 6px",
                             borderRadius: 4,
                           }}
@@ -2116,19 +2212,19 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                           width: 10,
                           height: 10,
                           borderRadius: "50%",
-                          background: conectado ? "#10b981" : "#ef4444",
-                          boxShadow: conectado ? "0 0 8px #10b981" : "0 0 10px #ef4444",
+                          background: conectado === null ? "#94a3b8" : conectado ? "#10b981" : "#ef4444",
+                          boxShadow: conectado === null ? "none" : conectado ? "0 0 8px #10b981" : "0 0 10px #ef4444",
                         }}
                       />
                       <span
                         style={{
                           fontSize: 10,
                           fontWeight: 800,
-                          color: conectado ? "#34d399" : "#f87171",
+                          color: conectado === null ? "#94a3b8" : conectado ? "#34d399" : "#f87171",
                           textTransform: "uppercase",
                         }}
                       >
-                        {conectado ? "CONECTADO" : "FORA DO AR"}
+                        {conectado === null ? "NÃO SONDADO" : conectado ? "CONECTADO" : "FORA DO AR"}
                       </span>
                     </div>
                   </div>
@@ -2147,9 +2243,46 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     }}
                   >
                     <span>Latência:</span>
-                    <span style={{ fontWeight: 700, color: conectado ? "#38bdf8" : "#f87171" }}>
-                      {conectado ? `${est.latenciaMs} ms` : "Timeout (Offline)"}
+                    <span
+                      style={{
+                        fontWeight: 700,
+                        color: conectado === null ? "#94a3b8" : conectado ? "#38bdf8" : "#f87171",
+                      }}
+                    >
+                      {conectado === null
+                        ? "N/D (Não sondado)"
+                        : conectado
+                          ? `${est.latenciaMs} ms`
+                          : "Timeout (Offline)"}
                     </span>
+                  </div>
+
+                  {/* ÚLTIMO INTENTO VS ÚLTIMO SUCESSO */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 10, color: "#94a3b8" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "#64748b" }}>Último intento:</span>
+                      <span style={{ color: "#cbd5e1" }}>
+                        {est.ultimoIntento
+                          ? new Date(est.ultimoIntento).toLocaleTimeString("pt-BR", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              second: "2-digit",
+                            })
+                          : "N/D"}
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "#64748b" }}>Último sucesso:</span>
+                      <span style={{ color: est.ultimoSucesso ? "#34d399" : "#94a3b8" }}>
+                        {est.ultimoSucesso
+                          ? new Date(est.ultimoSucesso).toLocaleTimeString("pt-BR", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              second: "2-digit",
+                            })
+                          : "Nenhum ainda"}
+                      </span>
+                    </div>
                   </div>
 
                   <div style={{ fontSize: 11, color: "#94a3b8", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -2230,7 +2363,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 padding: 20,
                 background: "#081324",
                 borderRadius: 12,
-                border: estados[circuitoSelecionado.id]?.conectado ? "1px solid #059669" : "1px solid #ef4444",
+                border:
+                  estados[circuitoSelecionado.id]?.conectado === null
+                    ? "1px solid #334155"
+                    : estados[circuitoSelecionado.id]?.conectado
+                      ? "1px solid #059669"
+                      : "1px solid #ef4444",
                 boxShadow: "0 8px 24px rgba(0, 0, 0, 0.4)",
               }}
             >
@@ -2251,8 +2389,18 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                       width: 12,
                       height: 12,
                       borderRadius: "50%",
-                      background: estados[circuitoSelecionado.id]?.conectado ? "#10b981" : "#ef4444",
-                      boxShadow: estados[circuitoSelecionado.id]?.conectado ? "0 0 10px #10b981" : "0 0 10px #ef4444",
+                      background:
+                        estados[circuitoSelecionado.id]?.conectado === null
+                          ? "#94a3b8"
+                          : estados[circuitoSelecionado.id]?.conectado
+                            ? "#10b981"
+                            : "#ef4444",
+                      boxShadow:
+                        estados[circuitoSelecionado.id]?.conectado === null
+                          ? "none"
+                          : estados[circuitoSelecionado.id]?.conectado
+                            ? "0 0 10px #10b981"
+                            : "0 0 10px #ef4444",
                     }}
                   />
                   <span style={{ fontSize: 14, fontWeight: 800, color: "#ffffff" }}>
@@ -2264,11 +2412,25 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                       fontWeight: 800,
                       padding: "3px 8px",
                       borderRadius: 10,
-                      background: estados[circuitoSelecionado.id]?.conectado ? "#064e3b" : "#7f1d1d",
-                      color: estados[circuitoSelecionado.id]?.conectado ? "#34d399" : "#fca5a5",
+                      background:
+                        estados[circuitoSelecionado.id]?.conectado === null
+                          ? "rgba(148, 163, 184, 0.2)"
+                          : estados[circuitoSelecionado.id]?.conectado
+                            ? "#064e3b"
+                            : "#7f1d1d",
+                      color:
+                        estados[circuitoSelecionado.id]?.conectado === null
+                          ? "#94a3b8"
+                          : estados[circuitoSelecionado.id]?.conectado
+                            ? "#34d399"
+                            : "#fca5a5",
                     }}
                   >
-                    {estados[circuitoSelecionado.id]?.conectado ? "STATUS: CONECTADO" : "STATUS: FORA DO AR"}
+                    {estados[circuitoSelecionado.id]?.conectado === null
+                      ? "STATUS: NÃO SONDADO (AGUARDANDO PROBE)"
+                      : estados[circuitoSelecionado.id]?.conectado
+                        ? "STATUS: CONECTADO"
+                        : "STATUS: FORA DO AR"}
                   </span>
                 </div>
 

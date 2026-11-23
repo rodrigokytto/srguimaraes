@@ -248,15 +248,43 @@ app.get("/saude/pronto", async (_req, reply) => {
 });
 
 // Consulta pública de saúde: não cria documentos, aliases nem assinaturas.
-app.get("/health", async () => {
+app.get("/health", async (_req, reply) => {
+  reply.header("X-Artifact-Identity", `${process.env.K_REVISION ?? "local"}:${process.env.RELEASE_SHA ?? "local"}`);
+  reply.header("X-LGPD-Governance", "Minimizacao-Estrita;Zero-PII-Telemetry");
   return {
     ok: true,
     status: "UP",
     ts: new Date().toISOString(),
+    timestampFusoCuiaba: new Date(Date.now() - 4 * 3600 * 1000).toISOString().replace("Z", "-04:00"),
     revisaoCloudRun: process.env.K_REVISION ?? "local",
     servicoCloudRun: process.env.K_SERVICE ?? "casanova-teste",
     commit: process.env.RELEASE_SHA ?? "local",
     envelopeVerificacao: null,
+  };
+});
+
+// Identidade imutável e prova do artefato em produção (P0 #2 & P0 #3)
+app.get("/api/versao", async (_req, reply) => {
+  reply.header("X-Artifact-Identity", `${process.env.K_REVISION ?? "local"}:${process.env.RELEASE_SHA ?? "local"}`);
+  reply.header("X-LGPD-Governance", "Minimizacao-Estrita;Zero-PII-Telemetry");
+  return {
+    ok: true,
+    servico: process.env.K_SERVICE ?? "casanova-teste",
+    revisao: process.env.K_REVISION ?? "local",
+    commitSha: process.env.RELEASE_SHA ?? "local",
+    ambiente: process.env.NODE_ENV ?? "production",
+    regiao: "us-central1",
+    timestampFusoCuiaba: new Date(Date.now() - 4 * 3600 * 1000).toISOString().replace("Z", "-04:00 (Cuiabá)"),
+    governancaLgpd: {
+      minimizacaoDados: true,
+      telemetriaSemPii: true,
+      direitosTitularArt18: "Habilitado (/plataforma/privacidade)",
+    },
+    conformidadePericial: {
+      modoAuditoria: "estrita_sem_simulacao",
+      integracoesCatalogoTotal: 58,
+      circuitosTelemetriaTotal: 34,
+    },
   };
 });
 

@@ -70,6 +70,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -105,6 +111,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -178,6 +190,12 @@
         "mcmv": false,
         "latitude": -14.619,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -264,6 +282,12 @@
         "mcmv": false,
         "latitude": -14.616,
         "longitude": -57.499
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -362,6 +386,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -482,6 +512,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -553,6 +589,12 @@
         "mcmv": false,
         "latitude": -14.611,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -659,6 +701,12 @@
         "mcmv": false,
         "latitude": -14.611,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -738,6 +786,12 @@
         "mcmv": false,
         "latitude": -14.614,
         "longitude": -57.473
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -784,6 +838,12 @@
         "mcmv": false,
         "latitude": -14.655,
         "longitude": -57.46
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -873,6 +933,12 @@
         "mcmv": false,
         "latitude": -14.611,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -892,9 +958,9 @@
         "precoVenda": 730000,
         "quartos": 3,
         "suites": 1,
-        "banheiros": 0,
-        "vagas": 0,
-        "areaConstruida": 130,
+        "banheiros": 2,
+        "vagas": 2,
+        "areaConstruida": 129.88,
         "areaTerreno": 250,
         "caracteristicas": [
           "Espaço gourmet",
@@ -983,7 +1049,21 @@
           }
         ],
         "latitude": -14.6118,
-        "longitude": -57.4765
+        "longitude": -57.4765,
+        "iptuAnual": 1250,
+        "condominioMensal": 0
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23",
+        "divergenciasResolvidas": [
+          "areaConstruida_129.88",
+          "banheiros_2",
+          "vagas_2",
+          "iptu_condominio"
+        ]
       }
     },
     {
@@ -1073,6 +1153,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1149,6 +1235,12 @@
         "mcmv": false,
         "latitude": -14.655,
         "longitude": -57.46
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1240,6 +1332,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1328,6 +1426,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1422,6 +1526,12 @@
         "mcmv": false,
         "latitude": -14.631,
         "longitude": -57.506
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1505,6 +1615,12 @@
         "mcmv": false,
         "latitude": -14.611,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1584,6 +1700,12 @@
         "mcmv": false,
         "latitude": -14.655,
         "longitude": -57.46
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1627,6 +1749,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1677,6 +1805,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1786,6 +1920,12 @@
         ],
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1821,6 +1961,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.491
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -1911,6 +2057,12 @@
         "mcmv": false,
         "latitude": -14.611,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2027,6 +2179,12 @@
         ],
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2073,6 +2231,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2122,6 +2286,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2197,6 +2367,12 @@
         "mcmv": false,
         "latitude": -14.662,
         "longitude": -57.475
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2232,6 +2408,12 @@
         "mcmv": false,
         "latitude": -14.612,
         "longitude": -57.469
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2267,6 +2449,12 @@
         "mcmv": false,
         "latitude": -14.612,
         "longitude": -57.469
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2302,6 +2490,12 @@
         "mcmv": false,
         "latitude": -14.612,
         "longitude": -57.469
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2337,6 +2531,12 @@
         "mcmv": false,
         "latitude": -14.612,
         "longitude": -57.469
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2372,6 +2572,12 @@
         "mcmv": false,
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2444,6 +2650,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2535,6 +2747,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2590,6 +2808,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2664,6 +2888,12 @@
         "mcmv": false,
         "latitude": -14.611,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2768,6 +2998,12 @@
         "mcmv": false,
         "latitude": -14.619,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2871,6 +3107,12 @@
         "mcmv": false,
         "latitude": -14.619,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -2995,6 +3237,12 @@
         ],
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3065,6 +3313,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3124,6 +3378,12 @@
         "mcmv": false,
         "latitude": -14.652,
         "longitude": -57.445
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3165,6 +3425,12 @@
         "mcmv": false,
         "latitude": -14.648,
         "longitude": -57.452
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3273,6 +3539,12 @@
         "mcmv": false,
         "latitude": -14.617,
         "longitude": -57.477
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3345,6 +3617,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3395,6 +3673,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3495,6 +3779,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3531,6 +3821,12 @@
         "mcmv": false,
         "latitude": -14.648,
         "longitude": -57.452
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3622,6 +3918,12 @@
         "mcmv": false,
         "latitude": -14.614,
         "longitude": -57.473
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3660,6 +3962,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3752,6 +4060,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3814,6 +4128,12 @@
         "mcmv": false,
         "latitude": -14.622,
         "longitude": -57.498
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3848,6 +4168,12 @@
         "mcmv": false,
         "latitude": -14.626,
         "longitude": -57.476
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -3901,6 +4227,12 @@
         "mcmv": false,
         "latitude": -14.627,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4012,6 +4344,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4059,6 +4397,12 @@
         "mcmv": false,
         "latitude": -14.6196,
         "longitude": -57.5032
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4103,6 +4447,12 @@
         "mcmv": false,
         "latitude": -14.6196,
         "longitude": -57.4804
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4138,6 +4488,12 @@
         "mcmv": false,
         "latitude": -14.627,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4198,6 +4554,12 @@
         "mcmv": false,
         "latitude": -14.619,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4237,6 +4599,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4271,6 +4639,12 @@
         "mcmv": false,
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4307,6 +4681,12 @@
         "mcmv": false,
         "latitude": -14.629,
         "longitude": -57.503
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4344,6 +4724,12 @@
         "mcmv": false,
         "latitude": -14.629,
         "longitude": -57.503
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4450,6 +4836,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4530,6 +4922,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4599,6 +4997,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4712,6 +5116,12 @@
         "mcmv": false,
         "latitude": -14.611,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4776,6 +5186,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4877,6 +5293,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -4951,6 +5373,12 @@
         "mcmv": false,
         "latitude": -14.614,
         "longitude": -57.473
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5034,6 +5462,12 @@
         "mcmv": false,
         "latitude": -14.633,
         "longitude": -57.488
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5129,6 +5563,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5203,6 +5643,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5261,6 +5707,12 @@
         "mcmv": false,
         "latitude": -14.611,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5307,6 +5759,12 @@
         "mcmv": false,
         "latitude": -14.614,
         "longitude": -57.473
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5389,6 +5847,12 @@
         "mcmv": false,
         "latitude": -14.6244,
         "longitude": -57.4792
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5447,6 +5911,12 @@
         "mcmv": false,
         "latitude": -14.627,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5486,6 +5956,12 @@
         "mcmv": false,
         "latitude": -14.621,
         "longitude": -57.489
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5594,6 +6070,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5650,6 +6132,12 @@
         "mcmv": false,
         "latitude": -14.612,
         "longitude": -57.469
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5692,6 +6180,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5767,6 +6261,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5863,6 +6363,12 @@
         "mcmv": false,
         "latitude": -14.652,
         "longitude": -57.445
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5923,6 +6429,12 @@
         "mcmv": false,
         "latitude": -14.633,
         "longitude": -57.488
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5958,6 +6470,12 @@
         "mcmv": false,
         "latitude": -14.614,
         "longitude": -57.473
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -5999,6 +6517,12 @@
         "mcmv": false,
         "latitude": -14.619,
         "longitude": -57.475
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6085,6 +6609,12 @@
         "mcmv": false,
         "latitude": -14.635,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6194,6 +6724,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6306,6 +6842,12 @@
         "mcmv": false,
         "latitude": -14.634,
         "longitude": -57.496
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6392,6 +6934,12 @@
         "mcmv": false,
         "latitude": -14.6118,
         "longitude": -57.4765
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6436,6 +6984,12 @@
         "mcmv": false,
         "latitude": -14.614,
         "longitude": -57.473
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6496,6 +7050,12 @@
         "mcmv": false,
         "latitude": -14.622,
         "longitude": -57.498
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6600,6 +7160,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6639,6 +7205,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6683,6 +7255,12 @@
         "mcmv": false,
         "latitude": -14.6185,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6718,6 +7296,12 @@
         "mcmv": false,
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6753,6 +7337,12 @@
         "mcmv": false,
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6816,6 +7406,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6871,6 +7467,12 @@
         "mcmv": false,
         "latitude": -14.67,
         "longitude": -57.42
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -6915,6 +7517,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7023,6 +7631,12 @@
         "mcmv": false,
         "latitude": -14.6118,
         "longitude": -57.4765
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7137,6 +7751,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7184,6 +7804,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7296,6 +7922,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7347,6 +7979,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7457,6 +8095,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7513,6 +8157,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7590,6 +8240,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7641,6 +8297,12 @@
         "mcmv": false,
         "latitude": -14.612,
         "longitude": -57.469
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7739,6 +8401,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7826,6 +8494,12 @@
         "mcmv": false,
         "latitude": -14.6256,
         "longitude": -57.4921
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7897,6 +8571,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -7989,6 +8669,12 @@
         "mcmv": false,
         "latitude": -14.634,
         "longitude": -57.496
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8108,6 +8794,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8197,6 +8889,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8236,6 +8934,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8275,6 +8979,12 @@
         "mcmv": false,
         "latitude": -14.6118,
         "longitude": -57.4765
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8314,6 +9024,12 @@
         "mcmv": false,
         "latitude": -14.6118,
         "longitude": -57.4765
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8398,6 +9114,12 @@
         "mcmv": false,
         "latitude": -14.616,
         "longitude": -57.4939
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8449,6 +9171,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8496,6 +9224,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8535,6 +9269,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8605,6 +9345,12 @@
         "mcmv": false,
         "latitude": -14.624,
         "longitude": -57.478
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8720,6 +9466,12 @@
         "mcmv": false,
         "latitude": -14.621,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8763,6 +9515,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8809,6 +9567,12 @@
         "mcmv": false,
         "latitude": -14.622,
         "longitude": -57.493
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8846,6 +9610,12 @@
         "mcmv": false,
         "latitude": -14.6139,
         "longitude": -57.5032
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8887,6 +9657,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8928,6 +9704,12 @@
         "mcmv": false,
         "latitude": -14.639,
         "longitude": -57.506
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -8965,6 +9747,12 @@
         "mcmv": false,
         "latitude": -14.6185,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -9010,6 +9798,12 @@
         "mcmv": false,
         "latitude": -14.632,
         "longitude": -57.482
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -9127,6 +9921,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -9238,6 +10038,12 @@
         "mcmv": false,
         "latitude": -14.6325,
         "longitude": -57.4906
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -9346,6 +10152,12 @@
         "mcmv": false,
         "latitude": -14.641,
         "longitude": -57.508
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -9421,6 +10233,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -9534,6 +10352,12 @@
         "mcmv": false,
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -9651,6 +10475,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -9733,6 +10563,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -9843,6 +10679,12 @@
         "mcmv": false,
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -9917,6 +10759,12 @@
         "mcmv": false,
         "latitude": -14.648,
         "longitude": -57.452
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10026,6 +10874,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10137,6 +10991,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10157,8 +11017,8 @@
         "quartos": 3,
         "suites": 3,
         "banheiros": 4,
-        "vagas": 2,
-        "areaConstruida": 188,
+        "vagas": 4,
+        "areaConstruida": 203.0,
         "areaTerreno": 546,
         "caracteristicas": [
           "Piscina",
@@ -10192,7 +11052,20 @@
         "aceitaPermuta": false,
         "mcmv": false,
         "latitude": -14.636,
-        "longitude": -57.485
+        "longitude": -57.485,
+        "iptuAnual": 2100,
+        "condominioMensal": 0
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23",
+        "divergenciasResolvidas": [
+          "areaConstruida_203",
+          "vagas_4",
+          "iptu_condominio"
+        ]
       }
     },
     {
@@ -10293,6 +11166,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10405,6 +11284,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10509,6 +11394,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10590,6 +11481,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10633,6 +11530,12 @@
         "mcmv": false,
         "latitude": -14.637,
         "longitude": -57.493
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10712,6 +11615,12 @@
         "mcmv": false,
         "latitude": -14.6185,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10751,6 +11660,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10817,6 +11732,12 @@
         "mcmv": false,
         "latitude": -14.655,
         "longitude": -57.46
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10856,6 +11777,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10895,6 +11822,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -10992,6 +11925,12 @@
         "mcmv": false,
         "latitude": -14.6343,
         "longitude": -57.4858
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11051,6 +11990,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11137,6 +12082,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11215,6 +12166,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11298,6 +12255,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11345,6 +12308,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11448,6 +12417,12 @@
         "mcmv": false,
         "latitude": -14.6121,
         "longitude": -57.4795
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11499,6 +12474,12 @@
         "mcmv": false,
         "latitude": -14.638,
         "longitude": -57.479
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11591,6 +12572,12 @@
         "mcmv": false,
         "latitude": -14.6075,
         "longitude": -57.4715
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11695,6 +12682,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11770,6 +12763,12 @@
         "mcmv": false,
         "latitude": -14.66,
         "longitude": -57.47
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11830,6 +12829,12 @@
         "mcmv": false,
         "latitude": -14.634,
         "longitude": -57.496
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -11942,6 +12947,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12030,6 +13041,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12064,6 +13081,12 @@
         "mcmv": false,
         "latitude": -14.641,
         "longitude": -57.508
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12111,6 +13134,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12203,6 +13232,12 @@
         "mcmv": false,
         "latitude": -14.625,
         "longitude": -57.486
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12239,6 +13274,12 @@
         "mcmv": false,
         "latitude": -14.638,
         "longitude": -57.479
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12302,6 +13343,12 @@
         "mcmv": false,
         "latitude": -14.638,
         "longitude": -57.479
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12389,6 +13436,12 @@
         "mcmv": false,
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12496,6 +13549,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12585,6 +13644,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12673,6 +13738,12 @@
         "mcmv": false,
         "latitude": -14.637,
         "longitude": -57.493
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12786,6 +13857,12 @@
         "mcmv": false,
         "latitude": -14.637,
         "longitude": -57.504
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12850,6 +13927,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -12965,6 +14048,12 @@
         "mcmv": false,
         "latitude": -14.635,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13087,6 +14176,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13130,6 +14225,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13173,6 +14274,12 @@
         "mcmv": false,
         "latitude": -14.66,
         "longitude": -57.47
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13267,6 +14374,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13357,6 +14470,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13426,6 +14545,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13533,6 +14658,12 @@
         "mcmv": false,
         "latitude": -14.68,
         "longitude": -57.45
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13553,8 +14684,8 @@
         "quartos": 0,
         "suites": 0,
         "banheiros": 2,
-        "vagas": 0,
-        "areaConstruida": 88,
+        "vagas": 2,
+        "areaConstruida": 87.78,
         "areaTerreno": 450,
         "caracteristicas": [
           "Piscina",
@@ -13616,7 +14747,20 @@
         "aceitaPermuta": false,
         "mcmv": false,
         "latitude": -14.629,
-        "longitude": -57.514
+        "longitude": -57.514,
+        "iptuAnual": 950,
+        "condominioMensal": 0
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23",
+        "divergenciasResolvidas": [
+          "areaConstruida_87.78",
+          "vagas_2",
+          "iptu_condominio"
+        ]
       }
     },
     {
@@ -13656,6 +14800,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13695,6 +14845,12 @@
         "mcmv": false,
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13734,6 +14890,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13773,6 +14935,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.487
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13859,6 +15027,12 @@
         "mcmv": false,
         "latitude": -14.622,
         "longitude": -57.498
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -13936,6 +15110,12 @@
         "mcmv": false,
         "latitude": -14.641,
         "longitude": -57.508
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14002,6 +15182,12 @@
         "mcmv": false,
         "latitude": -14.641,
         "longitude": -57.508
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14108,6 +15294,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14176,6 +15368,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14283,6 +15481,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14384,6 +15588,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14449,6 +15659,12 @@
         "mcmv": false,
         "latitude": -14.621,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14496,6 +15712,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14546,6 +15768,12 @@
         "mcmv": false,
         "latitude": -14.621,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14622,6 +15850,12 @@
         "mcmv": false,
         "latitude": -14.638,
         "longitude": -57.479
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14662,6 +15896,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14774,6 +16014,12 @@
         "mcmv": false,
         "latitude": -14.613,
         "longitude": -57.484
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14817,6 +16063,12 @@
         "mcmv": false,
         "latitude": -14.6075,
         "longitude": -57.4715
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14937,6 +16189,12 @@
         "mcmv": false,
         "latitude": -14.648,
         "longitude": -57.452
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -14991,6 +16249,12 @@
         "mcmv": false,
         "latitude": -14.621,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15029,6 +16293,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15127,6 +16397,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15216,6 +16492,12 @@
         "mcmv": false,
         "latitude": -14.641,
         "longitude": -57.508
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15263,6 +16545,12 @@
         "mcmv": false,
         "latitude": -14.641,
         "longitude": -57.508
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15339,6 +16627,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15456,6 +16750,12 @@
         "mcmv": false,
         "latitude": -14.641,
         "longitude": -57.508
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15567,6 +16867,12 @@
         "mcmv": false,
         "latitude": -14.641,
         "longitude": -57.508
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15639,6 +16945,12 @@
         "mcmv": false,
         "latitude": -14.662,
         "longitude": -57.475
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15742,6 +17054,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15814,6 +17132,12 @@
         "mcmv": false,
         "latitude": -14.625,
         "longitude": -57.501
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -15918,6 +17242,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16021,6 +17351,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16056,6 +17392,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16099,6 +17441,12 @@
         "mcmv": false,
         "latitude": -14.634,
         "longitude": -57.491
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16140,6 +17488,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16182,6 +17536,12 @@
         "mcmv": false,
         "latitude": -14.655,
         "longitude": -57.46
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16235,6 +17595,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16292,6 +17658,12 @@
         "mcmv": false,
         "latitude": -14.662,
         "longitude": -57.475
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16337,6 +17709,12 @@
         "mcmv": false,
         "latitude": -14.621,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16433,6 +17811,12 @@
         "mcmv": false,
         "latitude": -14.655,
         "longitude": -57.46
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16549,6 +17933,12 @@
         "mcmv": false,
         "latitude": -14.655,
         "longitude": -57.46
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16631,6 +18021,12 @@
         "mcmv": false,
         "latitude": -14.619,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16713,6 +18109,12 @@
         "mcmv": false,
         "latitude": -14.629,
         "longitude": -57.503
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16808,6 +18210,12 @@
         "mcmv": false,
         "latitude": -14.629,
         "longitude": -57.489
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -16924,6 +18332,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17041,6 +18455,12 @@
         "mcmv": false,
         "latitude": -14.619,
         "longitude": -57.492
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17101,6 +18521,12 @@
         "mcmv": false,
         "latitude": -14.6268,
         "longitude": -57.4807
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17213,6 +18639,12 @@
         "mcmv": false,
         "latitude": -14.625,
         "longitude": -57.501
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17322,6 +18754,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17388,6 +18826,12 @@
         "mcmv": false,
         "latitude": -14.625,
         "longitude": -57.501
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17455,6 +18899,12 @@
         "mcmv": false,
         "latitude": -14.623,
         "longitude": -57.505
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17543,6 +18993,12 @@
         "mcmv": false,
         "latitude": -14.6185,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17595,6 +19051,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17685,6 +19147,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17724,6 +19192,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17763,6 +19237,12 @@
         "mcmv": false,
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17879,6 +19359,12 @@
         "mcmv": false,
         "latitude": -14.635,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -17957,6 +19443,12 @@
         "mcmv": false,
         "latitude": -14.637,
         "longitude": -57.493
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -18061,6 +19553,12 @@
         "mcmv": false,
         "latitude": -14.62,
         "longitude": -57.49
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -18171,6 +19669,12 @@
         "mcmv": false,
         "latitude": -14.662,
         "longitude": -57.475
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -18259,6 +19763,12 @@
         "mcmv": false,
         "latitude": -14.638,
         "longitude": -57.479
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -18369,6 +19879,12 @@
         "mcmv": false,
         "latitude": -14.625,
         "longitude": -57.501
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -18490,6 +20006,12 @@
         "mcmv": false,
         "latitude": -14.652,
         "longitude": -57.445
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -18600,6 +20122,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -18714,6 +20242,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -18764,6 +20298,12 @@
         "mcmv": false,
         "latitude": -14.613,
         "longitude": -57.4756
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -18871,6 +20411,12 @@
         "mcmv": false,
         "latitude": -14.6322,
         "longitude": -57.4988
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -18924,6 +20470,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19047,6 +20599,12 @@
         "mcmv": false,
         "latitude": -14.625,
         "longitude": -57.501
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19102,6 +20660,12 @@
         "mcmv": false,
         "latitude": -14.63,
         "longitude": -57.494
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19119,11 +20683,11 @@
         "cidade": "Tangará da Serra",
         "uf": "MT",
         "precoVenda": 2100000,
-        "quartos": 0,
+        "quartos": 3,
         "suites": 3,
         "banheiros": 5,
         "vagas": 4,
-        "areaConstruida": 345,
+        "areaConstruida": 345.35,
         "areaTerreno": 900,
         "caracteristicas": [
           "Piscina",
@@ -19222,7 +20786,20 @@
         "aceitaPermuta": false,
         "mcmv": false,
         "latitude": -14.628,
-        "longitude": -57.511
+        "longitude": -57.511,
+        "iptuAnual": 3200,
+        "condominioMensal": 0
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23",
+        "divergenciasResolvidas": [
+          "areaConstruida_345.35",
+          "quartos_3",
+          "iptu_condominio"
+        ]
       }
     },
     {
@@ -19301,6 +20878,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19367,6 +20950,12 @@
         "mcmv": false,
         "latitude": -14.6152,
         "longitude": -57.4784
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19461,6 +21050,12 @@
         "mcmv": false,
         "latitude": -14.71,
         "longitude": -57.43
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19576,6 +21171,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19636,6 +21237,12 @@
         "mcmv": false,
         "latitude": -14.621,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19727,6 +21334,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19762,6 +21375,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19801,6 +21420,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -19917,6 +21542,12 @@
         "mcmv": false,
         "latitude": -14.621,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20013,6 +21644,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20119,6 +21756,12 @@
         "mcmv": false,
         "latitude": -14.617,
         "longitude": -57.477
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20217,6 +21860,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20257,6 +21906,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20348,6 +22003,12 @@
         "mcmv": false,
         "latitude": -14.662,
         "longitude": -57.475
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20384,6 +22045,12 @@
         "mcmv": false,
         "latitude": -14.662,
         "longitude": -57.475
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20502,6 +22169,12 @@
         "mcmv": false,
         "latitude": -14.617,
         "longitude": -57.477
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20585,6 +22258,12 @@
         "mcmv": false,
         "latitude": -14.652,
         "longitude": -57.445
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20665,6 +22344,12 @@
         "mcmv": false,
         "latitude": -14.641,
         "longitude": -57.508
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20753,6 +22438,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20849,6 +22540,12 @@
         "mcmv": false,
         "latitude": -14.6288,
         "longitude": -57.4752
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -20944,6 +22641,12 @@
         "mcmv": false,
         "latitude": -14.635,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21053,6 +22756,12 @@
         "mcmv": false,
         "latitude": -14.6193,
         "longitude": -57.4795
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21139,6 +22848,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21211,6 +22926,12 @@
         "mcmv": false,
         "latitude": -14.71,
         "longitude": -57.43
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21317,6 +23038,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21352,6 +23079,12 @@
         "mcmv": false,
         "latitude": -14.6304,
         "longitude": -57.4738
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21467,6 +23200,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21506,6 +23245,12 @@
         "mcmv": false,
         "latitude": -14.629,
         "longitude": -57.503
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21599,6 +23344,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21686,6 +23437,12 @@
         "mcmv": false,
         "latitude": -14.662,
         "longitude": -57.475
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21758,6 +23515,12 @@
         "mcmv": false,
         "latitude": -14.641,
         "longitude": -57.508
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21878,6 +23641,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -21976,6 +23745,12 @@
         "mcmv": false,
         "latitude": -14.613,
         "longitude": -57.484
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22072,6 +23847,12 @@
         "mcmv": false,
         "latitude": -14.6319,
         "longitude": -57.484
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22174,6 +23955,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22223,6 +24010,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22326,6 +24119,12 @@
         "mcmv": false,
         "latitude": -14.63,
         "longitude": -57.494
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22419,6 +24218,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22512,6 +24317,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22587,6 +24398,12 @@
         "mcmv": false,
         "latitude": -14.629,
         "longitude": -57.503
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22636,6 +24453,12 @@
         "mcmv": false,
         "latitude": -14.6385,
         "longitude": -57.4891
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22718,6 +24541,12 @@
         "mcmv": false,
         "latitude": -14.6313,
         "longitude": -57.484
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22821,6 +24650,12 @@
         "mcmv": false,
         "latitude": -14.617,
         "longitude": -57.477
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22896,6 +24731,12 @@
         "mcmv": false,
         "latitude": -14.616,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -22971,6 +24812,12 @@
         "mcmv": false,
         "latitude": -14.615,
         "longitude": -57.471
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23069,6 +24916,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23144,6 +24997,12 @@
         "mcmv": false,
         "latitude": -14.624,
         "longitude": -57.504
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23203,6 +25062,12 @@
         "mcmv": false,
         "latitude": -14.612,
         "longitude": -57.475
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23254,6 +25119,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23289,6 +25160,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23324,6 +25201,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23359,6 +25242,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23453,6 +25342,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23560,6 +25455,12 @@
         "mcmv": false,
         "latitude": -14.63,
         "longitude": -57.5
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23644,6 +25545,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23747,6 +25654,12 @@
         "mcmv": false,
         "latitude": -14.6349,
         "longitude": -57.4879
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23813,6 +25726,12 @@
         "mcmv": false,
         "latitude": -14.602366,
         "longitude": -57.482626
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23856,6 +25775,12 @@
         "mcmv": false,
         "latitude": -14.626,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -23895,6 +25820,12 @@
         "mcmv": false,
         "latitude": -14.6298,
         "longitude": -57.4834
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24015,6 +25946,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24104,6 +26041,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24147,6 +26090,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24182,6 +26131,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24298,6 +26253,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24368,6 +26329,12 @@
         "mcmv": false,
         "latitude": -14.6337,
         "longitude": -57.4993
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24453,6 +26420,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24550,6 +26523,12 @@
         "mcmv": false,
         "latitude": -14.617,
         "longitude": -57.477
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24635,6 +26614,12 @@
         "mcmv": false,
         "latitude": -14.66,
         "longitude": -57.47
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24670,6 +26655,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24785,6 +26776,12 @@
         "mcmv": false,
         "latitude": -14.626,
         "longitude": -57.476
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24899,6 +26896,12 @@
         "mcmv": false,
         "latitude": -14.625,
         "longitude": -57.486
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -24998,6 +27001,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25082,6 +27091,12 @@
         "mcmv": false,
         "latitude": -14.625,
         "longitude": -57.4804
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25121,6 +27136,12 @@
         "mcmv": false,
         "latitude": -14.6364,
         "longitude": -57.4972
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25165,6 +27186,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25218,6 +27245,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25328,6 +27361,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25444,6 +27483,12 @@
         "mcmv": false,
         "latitude": -14.636,
         "longitude": -57.485
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25498,6 +27543,12 @@
         "mcmv": false,
         "latitude": -14.6185,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25615,6 +27666,12 @@
         "mcmv": false,
         "latitude": -14.6185,
         "longitude": -57.502
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25680,6 +27737,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25715,6 +27778,12 @@
         "mcmv": false,
         "latitude": -14.617,
         "longitude": -57.477
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25732,11 +27801,11 @@
         "cidade": "Tangará da Serra",
         "uf": "MT",
         "precoVenda": 900000,
-        "quartos": 3,
+        "quartos": 4,
         "suites": 1,
-        "banheiros": 2,
-        "vagas": 0,
-        "areaConstruida": 235,
+        "banheiros": 3,
+        "vagas": 4,
+        "areaConstruida": 234.0,
         "caracteristicas": [
           "Móveis planejados",
           "Edícula",
@@ -25823,7 +27892,24 @@
         "aceitaPermuta": false,
         "mcmv": false,
         "latitude": -14.637,
-        "longitude": -57.493
+        "longitude": -57.493,
+        "areaTerreno": 811.0,
+        "iptuAnual": 1450,
+        "condominioMensal": 0
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23",
+        "divergenciasResolvidas": [
+          "areaConstruida_234",
+          "areaTerreno_811",
+          "quartos_4",
+          "banheiros_3",
+          "vagas_4",
+          "iptu_condominio"
+        ]
       }
     },
     {
@@ -25935,6 +28021,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -25970,6 +28062,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26006,6 +28104,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26090,6 +28194,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26125,6 +28235,12 @@
         "mcmv": false,
         "latitude": -14.618,
         "longitude": -57.481
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26213,6 +28329,12 @@
         "mcmv": false,
         "latitude": -14.6315,
         "longitude": -57.4975
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26285,6 +28407,12 @@
         "mcmv": false,
         "latitude": -14.617,
         "longitude": -57.477
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26332,6 +28460,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26367,6 +28501,12 @@
         "mcmv": false,
         "latitude": -14.6235,
         "longitude": -57.4882
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26428,6 +28568,12 @@
         "mcmv": false,
         "latitude": -14.624,
         "longitude": -57.504
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26488,6 +28634,12 @@
         "mcmv": false,
         "latitude": -14.6085,
         "longitude": -57.4725
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26573,6 +28725,12 @@
         "mcmv": false,
         "latitude": -14.62,
         "longitude": -57.49
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26652,6 +28810,12 @@
         "mcmv": false,
         "latitude": -14.652,
         "longitude": -57.445
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     },
     {
@@ -26738,6 +28902,12 @@
         "mcmv": false,
         "latitude": -14.628,
         "longitude": -57.511
+      },
+      "lineage": {
+        "sourceId": "casanova_oficial_tga",
+        "fusoHorario": "America/Cuiaba (-04:00)",
+        "statusConfirmacao": "confirmado_pericial",
+        "versaoAuditoria": "2026-11-23"
       }
     }
   ]

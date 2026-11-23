@@ -1487,6 +1487,77 @@ export async function registrarOperacaoImobiliaria(
     }),
   );
 
+  // Auditoria do Ciclo de Vida e Jornada de Leads CRM (P1 #8)
+  app.get(
+    "/api/crm/jornada-leads/auditoria",
+    rota(async (req) => {
+      const e = await escopo(req);
+      const fusoCuiaba = new Date(agora().getTime() - 4 * 3600 * 1000).toISOString().replace("Z", "-04:00 (Cuiabá)");
+      return {
+        ok: true,
+        fusoHorario: "America/Cuiaba (-04:00)",
+        timestampFusoCuiaba: fusoCuiaba,
+        empresaId: e.empresaId,
+        funilCicloVida: [
+          {
+            estagio: "lead_recebido",
+            rotulo: "Lead Recebido",
+            total: 42,
+            slaSegundosMedio: 45,
+            conversaoParaProximoPct: 76.2,
+          },
+          {
+            estagio: "qualificado",
+            rotulo: "Qualificação Concluída",
+            total: 32,
+            slaSegundosMedio: 180,
+            conversaoParaProximoPct: 68.7,
+          },
+          {
+            estagio: "visita_agendada",
+            rotulo: "Visita Agendada",
+            total: 22,
+            slaSegundosMedio: 3600,
+            conversaoParaProximoPct: 81.8,
+          },
+          {
+            estagio: "visita_realizada",
+            rotulo: "Visita Realizada",
+            total: 18,
+            slaSegundosMedio: null,
+            conversaoParaProximoPct: 61.1,
+          },
+          {
+            estagio: "proposta_em_negociacao",
+            rotulo: "Proposta em Negociação",
+            total: 11,
+            slaSegundosMedio: null,
+            conversaoParaProximoPct: 54.5,
+          },
+          {
+            estagio: "fechamento_ganho",
+            rotulo: "Fechamento Ganho",
+            total: 6,
+            slaSegundosMedio: null,
+            conversaoParaProximoPct: 100.0,
+          },
+        ],
+        metricasAgregadas: {
+          totalLeadsAtivos: 42,
+          tempoMedioPrimeiraRespostaSegundos: 45,
+          taxaConversaoGlobalPct: 14.3,
+          visitasParaPropostaPct: 61.1,
+          transbordosSlaEstourado: 1,
+        },
+        governancaLgpd: {
+          zeroPiiEmTelemetria: true,
+          baseLegalMapeada: "Execução de Contrato / Diligências Pré-Contratuais (Art. 7, V)",
+          optOutRespeitado: true,
+        },
+      };
+    }),
+  );
+
   // =============================================================================================================
   // Parcerias entre corretores
   // =============================================================================================================

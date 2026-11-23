@@ -538,7 +538,31 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       .query(async ({ input }) => {
         const s = await site(input.site);
         const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
-        const r = buscarImoveis(todos, input.filtros);
+        let f = { ...input.filtros };
+        if (f.texto?.trim()) {
+          const cod = f.texto.trim().toUpperCase().replace(/\s/g, "");
+          const ehCodigo = /^[A-Z]{2}\d{2,5}$/.test(cod);
+          if (!ehCodigo) {
+            const bairros = [...new Set(todos.map((i) => i.bairro))];
+            const interpretado = interpretarBusca(f.texto, bairros);
+            if (interpretado.entendido.length > 0) {
+              f = {
+                ...interpretado.filtros,
+                ...f,
+                finalidade: f.finalidade ?? interpretado.filtros.finalidade,
+                tipos: f.tipos ?? interpretado.filtros.tipos,
+                bairros: f.bairros ?? interpretado.filtros.bairros,
+                precoMin: f.precoMin ?? interpretado.filtros.precoMin,
+                precoMax: f.precoMax ?? interpretado.filtros.precoMax,
+                quartosMin: f.quartosMin ?? interpretado.filtros.quartosMin,
+                vagasMin: f.vagasMin ?? interpretado.filtros.vagasMin,
+                areaMin: f.areaMin ?? interpretado.filtros.areaMin,
+                texto: interpretado.filtros.texto,
+              };
+            }
+          }
+        }
+        const r = buscarImoveis(todos, f);
         return {
           ...r,
           itens: comMercado(r.itens, indicadoresMercado(todos)),

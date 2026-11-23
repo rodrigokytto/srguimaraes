@@ -649,6 +649,54 @@ export default function IntegracoesGrupo() {
                 ))}
               </ul>
             </details>
+            {i.evidencia && (
+              <details
+                style={{
+                  background: "#f8fafc",
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  border: "1px solid #e2e8f0",
+                  margin: "8px 0",
+                }}
+              >
+                <summary style={{ fontSize: "11px", fontWeight: 700, color: "#0369a1", cursor: "pointer" }}>
+                  Contrato de Evidência Auditável (P0 #4) · {i.evidencia.statusAck}
+                </summary>
+                <div style={{ fontSize: "11px", color: "#334155", display: "grid", gap: "4px", marginTop: "6px" }}>
+                  <div>
+                    <strong>Run ID:</strong> <code>{i.evidencia.runId}</code>
+                  </div>
+                  <div>
+                    <strong>Provedor:</strong> {i.evidencia.provedor} · <strong>Versão:</strong>{" "}
+                    {i.evidencia.versaoContrato}
+                  </div>
+                  <div>
+                    <strong>Data/Hora Oficial:</strong> <time>{i.evidencia.timestampFusoCuiaba}</time>
+                  </div>
+                  <div>
+                    <strong>Schema:</strong> <code>{i.evidencia.schemaValidacao}</code>
+                  </div>
+                  <div>
+                    <strong>Contagens:</strong> {i.evidencia.contagemRecebida} recebida(s) ·{" "}
+                    {i.evidencia.contagemAceita} aceita(s)
+                  </div>
+                  <div>
+                    <strong>Status ACK:</strong>{" "}
+                    <span
+                      style={{
+                        color: i.evidencia.statusAck === "CONFIRMADO_2XX" ? "#16a34a" : "#ca8a04",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {i.evidencia.statusAck}
+                    </span>
+                  </div>
+                  <div>
+                    <strong>Hash Evidência:</strong> <code>{i.evidencia.hashEvidenciaRedigida}</code>
+                  </div>
+                </div>
+              </details>
+            )}
             <Responsavel
               key={`${i.id}:${i.responsavel ?? ""}`}
               integracao={i}

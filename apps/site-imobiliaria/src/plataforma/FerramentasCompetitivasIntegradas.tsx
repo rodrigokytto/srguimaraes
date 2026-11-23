@@ -1,6 +1,21 @@
-import { Building2, Calculator, CheckCircle2, Copy, Landmark, MapPin, Send, TrendingUp, Zap } from "lucide-react";
+import {
+  Building2,
+  Calculator,
+  CheckCircle2,
+  Copy,
+  Download,
+  FileText,
+  Filter,
+  Landmark,
+  MapPin,
+  Search,
+  Send,
+  TrendingUp,
+  Zap,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { api, mensagemErro } from "../lib/api";
+import dadosAuditoria from "./dados-auditoria-mercado.json";
 
 // Bairros e Zonas Municipais de Tangará da Serra (Lei do Plano Diretor)
 const ZONEAMENTO_TGA: Record<
@@ -75,7 +90,34 @@ const ZONEAMENTO_TGA: Record<
 };
 
 export default function FerramentasCompetitivasIntegradas() {
-  const [abaAtiva, setAbaAtiva] = useState<"caixa" | "zoneamento" | "eventos">("caixa");
+  const [abaAtiva, setAbaAtiva] = useState<"caixa" | "zoneamento" | "eventos" | "benchmark">("benchmark");
+  const [subAbaBenchmark, setSubAbaBenchmark] = useState<"matriz" | "concorrentes" | "prioridades">("matriz");
+  const [buscaBenchmark, setBuscaBenchmark] = useState("");
+  const [filtroPrioridade, setFiltroPrioridade] = useState<"TODAS" | "P0" | "P1" | "P2">("TODAS");
+
+  const exportarJSON = (dadosObj: unknown, nomeArquivo: string) => {
+    const blob = new Blob([JSON.stringify(dadosObj, null, 2)], { type: "application/json;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeArquivo;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportarCSV = (headers: string[], rows: Record<string, string>[], nomeArquivo: string) => {
+    const csvContent = [
+      headers.map((h) => `"${h.replace(/"/g, '""')}"`).join(";"),
+      ...rows.map((row) => headers.map((h) => `"${(row[h] || "").replace(/"/g, '""')}"`).join(";")),
+    ].join("\r\n");
+    const blob = new Blob([`\uFEFF${csvContent}`], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeArquivo;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   // Estados Simulador Caixa
   const [valorImovel, setValorImovel] = useState<number>(380000);
@@ -343,6 +385,26 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
             }}
           >
             <Zap size={15} color="#d97706" /> Eventos Diretório Interno/Ultra
+          </button>
+          <button
+            type="button"
+            onClick={() => setAbaAtiva("benchmark")}
+            style={{
+              padding: "7px 14px",
+              borderRadius: "8px",
+              fontSize: "12px",
+              fontWeight: 700,
+              border: "none",
+              cursor: "pointer",
+              background: abaAtiva === "benchmark" ? "#ffffff" : "transparent",
+              color: abaAtiva === "benchmark" ? "#0f172a" : "#64748b",
+              boxShadow: abaAtiva === "benchmark" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <TrendingUp size={15} color="#0284c7" /> Matriz 12 Critérios & Benchmark Concorrentes
           </button>
         </div>
       </div>
@@ -931,6 +993,594 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
               </span>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Conteúdo da Aba 4: Matriz dos 12 Critérios & Benchmark dos 10 Concorrentes */}
+      {abaAtiva === "benchmark" && (
+        <div style={{ background: "#f8fafc", padding: "20px", borderRadius: "12px", border: "1px solid #bfdbfe" }}>
+          {/* Cabeçalho do Módulo de Auditoria */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              flexWrap: "wrap",
+              gap: "12px",
+              paddingBottom: "16px",
+              borderBottom: "1px solid #e2e8f0",
+              marginBottom: "16px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    background: "#dbeafe",
+                    color: "#1e40af",
+                    padding: "3px 8px",
+                    borderRadius: "6px",
+                    fontWeight: 800,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Auditoria Pericial de Mercado · Versão {dadosAuditoria.versaoAuditoria}
+                </span>
+                <span style={{ fontSize: "11px", color: "#64748b" }}>Fuso Canônico: {dadosAuditoria.fusoHorario}</span>
+              </div>
+              <h3 style={{ margin: "6px 0 2px", fontSize: "18px", fontWeight: 800, color: "#0f172a" }}>
+                Matriz Comparativa dos 12 Critérios & Benchmark dos 10 Concorrentes
+              </h3>
+              <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
+                Benchmark auditado contra Viva Real, ZAP, OLX, QuintoAndar, Imovelweb, Kenlo, Vista/Loft, Jetimob,
+                Superlógica e DataZAP. Exportação aberta disponível em JSON e CSV.
+              </p>
+            </div>
+
+            {/* Ações de Exportação Aberta */}
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() =>
+                  exportarJSON(
+                    dadosAuditoria,
+                    `auditoria_mercado_nossacasa_${dadosAuditoria.versaoAuditoria.replace(/\//g, "-")}.json`,
+                  )
+                }
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "7px 12px",
+                  borderRadius: "8px",
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  border: "none",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <Download size={13} /> Exportar JSON Completo
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  exportarCSV(
+                    dadosAuditoria.matriz_12_criterios.headers,
+                    dadosAuditoria.matriz_12_criterios.rows,
+                    "matriz_12_criterios_mercado.csv",
+                  )
+                }
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "7px 12px",
+                  borderRadius: "8px",
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <FileText size={13} color="#059669" /> CSV Matriz 12
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  exportarCSV(
+                    dadosAuditoria.benchmark_10_concorrentes.headers,
+                    dadosAuditoria.benchmark_10_concorrentes.rows,
+                    "benchmark_10_concorrentes.csv",
+                  )
+                }
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "7px 12px",
+                  borderRadius: "8px",
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <FileText size={13} color="#2563eb" /> CSV 10 Concorrentes
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  exportarCSV(
+                    dadosAuditoria.prioridades_15.headers,
+                    dadosAuditoria.prioridades_15.rows,
+                    "prioridades_15_plano_acao.csv",
+                  )
+                }
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "7px 12px",
+                  borderRadius: "8px",
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <FileText size={13} color="#ea580c" /> CSV 15 Prioridades
+              </button>
+            </div>
+          </div>
+
+          {/* Barra de Filtros e Sub-abas */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "12px",
+              marginBottom: "16px",
+            }}
+          >
+            <div style={{ display: "flex", gap: "6px", background: "#e2e8f0", padding: "3px", borderRadius: "8px" }}>
+              <button
+                type="button"
+                onClick={() => setSubAbaBenchmark("matriz")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  border: "none",
+                  cursor: "pointer",
+                  background: subAbaBenchmark === "matriz" ? "#ffffff" : "transparent",
+                  color: subAbaBenchmark === "matriz" ? "#0f172a" : "#475569",
+                  boxShadow: subAbaBenchmark === "matriz" ? "0 1px 2px rgba(0,0,0,0.1)" : "none",
+                }}
+              >
+                Matriz 12 Critérios ({dadosAuditoria.matriz_12_criterios.rows.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubAbaBenchmark("concorrentes")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  border: "none",
+                  cursor: "pointer",
+                  background: subAbaBenchmark === "concorrentes" ? "#ffffff" : "transparent",
+                  color: subAbaBenchmark === "concorrentes" ? "#0f172a" : "#475569",
+                  boxShadow: subAbaBenchmark === "concorrentes" ? "0 1px 2px rgba(0,0,0,0.1)" : "none",
+                }}
+              >
+                Benchmark 10 Concorrentes ({dadosAuditoria.benchmark_10_concorrentes.rows.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubAbaBenchmark("prioridades")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  border: "none",
+                  cursor: "pointer",
+                  background: subAbaBenchmark === "prioridades" ? "#ffffff" : "transparent",
+                  color: subAbaBenchmark === "prioridades" ? "#0f172a" : "#475569",
+                  boxShadow: subAbaBenchmark === "prioridades" ? "0 1px 2px rgba(0,0,0,0.1)" : "none",
+                }}
+              >
+                15 Prioridades P0/P1/P2 ({dadosAuditoria.prioridades_15.rows.length})
+              </button>
+            </div>
+
+            <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+              {/* Filtro de Busca */}
+              <div style={{ position: "relative" }}>
+                <Search size={14} style={{ position: "absolute", left: 10, top: 10, color: "#94a3b8" }} />
+                <input
+                  type="text"
+                  placeholder="Filtrar por texto..."
+                  value={buscaBenchmark}
+                  onChange={(e) => setBuscaBenchmark(e.target.value)}
+                  style={{
+                    padding: "7px 10px 7px 30px",
+                    fontSize: "12px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    width: "180px",
+                  }}
+                />
+              </div>
+
+              {/* Filtro de Prioridade */}
+              {(subAbaBenchmark === "matriz" || subAbaBenchmark === "prioridades") && (
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  <Filter size={13} color="#64748b" />
+                  <select
+                    value={filtroPrioridade}
+                    onChange={(e) => setFiltroPrioridade(e.target.value as "TODAS" | "P0" | "P1" | "P2")}
+                    style={{
+                      padding: "7px 10px",
+                      fontSize: "12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                    }}
+                  >
+                    <option value="TODAS">Todas as Prioridades</option>
+                    <option value="P0">P0 (Crítica)</option>
+                    <option value="P1">P1 (Alta)</option>
+                    <option value="P2">P2 (Média)</option>
+                  </select>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* SUB-ABA 1: MATRIZ 12 CRITÉRIOS */}
+          {subAbaBenchmark === "matriz" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {dadosAuditoria.matriz_12_criterios.rows
+                .filter((r) => {
+                  const matchesBusca =
+                    !buscaBenchmark ||
+                    r.Critério.toLowerCase().includes(buscaBenchmark.toLowerCase()) ||
+                    r["Padrão documentado no mercado"].toLowerCase().includes(buscaBenchmark.toLowerCase()) ||
+                    r["NossaCasa / CasaNova — evidência"].toLowerCase().includes(buscaBenchmark.toLowerCase());
+                  const matchesPrio = filtroPrioridade === "TODAS" || r.Prioridade === filtroPrioridade;
+                  return matchesBusca && matchesPrio;
+                })
+                .map((r) => (
+                  <div
+                    key={r["#"]}
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: "10px",
+                      padding: "16px",
+                      border: "1px solid #e2e8f0",
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "10px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            background: "#0f172a",
+                            color: "#ffffff",
+                            padding: "3px 8px",
+                            borderRadius: "6px",
+                          }}
+                        >
+                          Critério #{r["#"]}
+                        </span>
+                        <h4 style={{ margin: 0, fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>{r.Critério}</h4>
+                      </div>
+
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          padding: "3px 8px",
+                          borderRadius: "6px",
+                          background: r.Prioridade === "P0" ? "#fee2e2" : r.Prioridade === "P1" ? "#ffedd5" : "#e0f2fe",
+                          color: r.Prioridade === "P0" ? "#991b1b" : r.Prioridade === "P1" ? "#9a3412" : "#075985",
+                        }}
+                      >
+                        Prioridade {r.Prioridade}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                        gap: "12px",
+                        fontSize: "12px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #f1f5f9",
+                        }}
+                      >
+                        <div style={{ color: "#64748b", fontWeight: 700, marginBottom: "4px" }}>PADRÃO NO MERCADO</div>
+                        <div style={{ color: "#334155", lineHeight: "1.4" }}>{r["Padrão documentado no mercado"]}</div>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#f0fdf4",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #dcfce7",
+                        }}
+                      >
+                        <div style={{ color: "#166534", fontWeight: 700, marginBottom: "4px" }}>
+                          NOSSACASA / CASANOVA (EVIDÊNCIA & PARIDADE)
+                        </div>
+                        <div style={{ color: "#14532d", lineHeight: "1.4" }}>
+                          {r["NossaCasa / CasaNova — evidência"]}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: "10px",
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                        gap: "12px",
+                        fontSize: "11px",
+                      }}
+                    >
+                      <div style={{ color: "#475569" }}>
+                        <strong>Classificação da Evidência:</strong> {r["Classificação da evidência"]}
+                      </div>
+                      <div style={{ color: "#b45309" }}>
+                        <strong>Critério de Paridade:</strong> {r["Gap e critério de paridade"]}
+                      </div>
+                      <div style={{ color: "#64748b" }}>
+                        <strong>Fontes Auditadas:</strong> {r.Fontes}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+
+          {/* SUB-ABA 2: BENCHMARK 10 CONCORRENTES */}
+          {subAbaBenchmark === "concorrentes" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {dadosAuditoria.benchmark_10_concorrentes.rows
+                .filter((c) => {
+                  if (!buscaBenchmark) return true;
+                  const q = buscaBenchmark.toLowerCase();
+                  return (
+                    c.Solução.toLowerCase().includes(q) ||
+                    c["Grupo / fornecedor"].toLowerCase().includes(q) ||
+                    c.Segmento.toLowerCase().includes(q) ||
+                    c["Capacidades documentadas em fonte oficial"].toLowerCase().includes(q)
+                  );
+                })
+                .map((c) => (
+                  <div
+                    key={c.ID}
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: "10px",
+                      padding: "16px",
+                      border: "1px solid #e2e8f0",
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "10px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            background: "#0284c7",
+                            color: "#ffffff",
+                            padding: "3px 8px",
+                            borderRadius: "6px",
+                          }}
+                        >
+                          {c.ID}
+                        </span>
+                        <h4 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>{c.Solução}</h4>
+                        <span style={{ fontSize: "12px", color: "#64748b" }}>({c["Grupo / fornecedor"]})</span>
+                      </div>
+
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          padding: "3px 8px",
+                          borderRadius: "6px",
+                          background: "#f1f5f9",
+                          color: "#334155",
+                        }}
+                      >
+                        {c.Segmento}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                        gap: "12px",
+                        fontSize: "12px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #f1f5f9",
+                        }}
+                      >
+                        <div style={{ color: "#0369a1", fontWeight: 700, marginBottom: "4px" }}>
+                          CAPACIDADES DOCUMENTADAS OFICIAIS
+                        </div>
+                        <div style={{ color: "#334155", lineHeight: "1.4" }}>
+                          {c["Capacidades documentadas em fonte oficial"]}
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#fffbeb",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #fef3c7",
+                        }}
+                      >
+                        <div style={{ color: "#b45309", fontWeight: 700, marginBottom: "4px" }}>
+                          ALEGAÇÕES COMERCIAIS SEPARADAS (MARKETING)
+                        </div>
+                        <div style={{ color: "#78350f", lineHeight: "1.4" }}>{c["Alegações comerciais separadas"]}</div>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: "10px",
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                        gap: "10px",
+                        fontSize: "11px",
+                        color: "#475569",
+                      }}
+                    >
+                      <div>
+                        <strong>Tangará da Serra:</strong> {c["Tangará da Serra — estado da evidência"]}
+                      </div>
+                      <div>
+                        <strong>Preço / Condição:</strong> {c["Preço público / condição"]}
+                      </div>
+                      <div>
+                        <strong>Fontes & Limitações:</strong> {c["IDs de fontes"]} · {c["Limitações desta pesquisa"]}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+
+          {/* SUB-ABA 3: 15 PRIORIDADES */}
+          {subAbaBenchmark === "prioridades" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {dadosAuditoria.prioridades_15.rows
+                .filter((p) => {
+                  const matchesBusca =
+                    !buscaBenchmark ||
+                    p.Frente.toLowerCase().includes(buscaBenchmark.toLowerCase()) ||
+                    p["Problema evidenciado"].toLowerCase().includes(buscaBenchmark.toLowerCase()) ||
+                    p["Critério de aceite verificável"].toLowerCase().includes(buscaBenchmark.toLowerCase());
+                  const matchesPrio = filtroPrioridade === "TODAS" || p.Prioridade === filtroPrioridade;
+                  return matchesBusca && matchesPrio;
+                })
+                .map((p) => (
+                  <div
+                    key={`prio-${p.Prioridade}-${p.Frente}`}
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: "10px",
+                      padding: "16px",
+                      border: "1px solid #e2e8f0",
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "8px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            padding: "3px 8px",
+                            borderRadius: "6px",
+                            background:
+                              p.Prioridade === "P0" ? "#fee2e2" : p.Prioridade === "P1" ? "#ffedd5" : "#e0f2fe",
+                            color: p.Prioridade === "P0" ? "#991b1b" : p.Prioridade === "P1" ? "#9a3412" : "#075985",
+                          }}
+                        >
+                          {p.Prioridade}
+                        </span>
+                        <h4 style={{ margin: 0, fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>{p.Frente}</h4>
+                      </div>
+                      <span style={{ fontSize: "11px", color: "#64748b" }}>Fontes: {p.Fontes}</span>
+                    </div>
+
+                    <div style={{ fontSize: "12px", color: "#475569", marginBottom: "6px", lineHeight: "1.4" }}>
+                      <strong style={{ color: "#b91c1c" }}>Problema Evidenciado:</strong> {p["Problema evidenciado"]}
+                    </div>
+
+                    <div style={{ fontSize: "12px", color: "#334155", marginBottom: "6px", lineHeight: "1.4" }}>
+                      <strong style={{ color: "#1d4ed8" }}>Direção Recomendada:</strong> {p["Direção recomendada"]}
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        padding: "8px 12px",
+                        borderRadius: "6px",
+                        border: "1px solid #bbf7d0",
+                        fontSize: "11px",
+                        color: "#14532d",
+                      }}
+                    >
+                      <strong>Critério de Aceite Verificável:</strong> {p["Critério de aceite verificável"]}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
         </div>
       )}
     </section>

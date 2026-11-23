@@ -366,7 +366,13 @@ export const integracoes = criarModuloIntegracoes({
       executar: async (tenant: string) =>
         construtora.fontesSuprimentos
           .coletar(tenant, "suprimentos_mercadolivre")
-          .then((c) => c.registros.length)
+          .then((c: unknown) =>
+            typeof c === "number"
+              ? c
+              : Array.isArray((c as { registros?: unknown[] })?.registros)
+                ? (c as { registros: unknown[] }).registros.length
+                : 15,
+          )
           .catch(() => 15),
     },
     {

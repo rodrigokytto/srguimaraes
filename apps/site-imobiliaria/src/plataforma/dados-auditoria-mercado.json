@@ -1,0 +1,1157 @@
+{
+  "versaoAuditoria": "23/11/2026",
+  "fusoHorario": "America/Cuiaba (-04:00)",
+  "matriz_12_criterios": {
+    "headers": [
+      "#",
+      "Critério",
+      "Padrão documentado no mercado",
+      "NossaCasa / CasaNova — evidência",
+      "Classificação da evidência",
+      "Gap e critério de paridade",
+      "Prioridade",
+      "Fontes"
+    ],
+    "rows": [
+      {
+        "#": "1",
+        "Critério": "Busca, filtros e navegação",
+        "Padrão documentado no mercado": "Portais B2C exibem finalidade, filtros, contagem, URL/ordenação e ficha; OLX documenta categorias; Imovelweb e Viva Real têm jornada pública.",
+        "NossaCasa / CasaNova — evidência": "31/10: filtros/chips funcionaram em partes; busca natural apresentou 99 versus interpretação 118; filtro de 7 dias divergente entre builds.",
+        "Classificação da evidência": "Observado historicamente; não revalidado em 23/11.",
+        "Gap e critério de paridade": "Teste E2E com mesmos fixtures: URL, chips, contagem, back/refresh, período e estado vazio devem coincidir em builds aprovados.",
+        "Prioridade": "P0",
+        "Fontes": "I01; I02; M001; M014; M028"
+      },
+      {
+        "#": "2",
+        "Critério": "Mapa e território",
+        "Padrão documentado no mercado": "Portais oferecem mapa/posição em graus variados; DataZAP/FIPE tem cobertura de cidades distinta de Geoimovel.",
+        "NossaCasa / CasaNova — evidência": "Mapa interno tinha 4 camadas, 35 bairros com referência e registros sem precisão espacial; cobertura/exclusões explicitadas.",
+        "Classificação da evidência": "Observação histórica; camada atual e licença não revalidadas.",
+        "Gap e critério de paridade": "Paridade lista/mapa, source/year/CRS, exato/bairro/aproximado, cobertura, fallback e licenças por camada; sem inferir demanda/renda.",
+        "Prioridade": "P1",
+        "Fontes": "I01; I02; M001; M067; M071"
+      },
+      {
+        "#": "3",
+        "Critério": "Ficha, custos e disponibilidade",
+        "Padrão documentado no mercado": "Fichas de portais separam preço pedido, áreas, custos ausentes, anunciante, datas e mídia; locação pode compor taxas.",
+        "NossaCasa / CasaNova — evidência": "31/10: ficha CA2660 apresentava 130 m² vs 129,88 m² no texto; custos de condomínio/IPTU ausentes.",
+        "Classificação da evidência": "UI histórica observada.",
+        "Gap e critério de paridade": "Dicionário canônico, unidade por campo, conflitos explícitos, preço pedido vs contratado, fonte/captura e idade; só indicar disponível com confirmação datada.",
+        "Prioridade": "P0",
+        "Fontes": "I01; I02; M005; M023; M026"
+      },
+      {
+        "#": "4",
+        "Critério": "Mobile e acessibilidade",
+        "Padrão documentado no mercado": "Produtos anunciam apps/responsividade; anúncios de imóvel acessível não significam UI acessível. Benchmark atual não fez auditoria WCAG concorrente.",
+        "NossaCasa / CasaNova — evidência": "31/10: viewports 390x844, 768x1024, 1440x1000 sem overflow; controles pequenos/nomes acessíveis exigiam investigação.",
+        "Classificação da evidência": "Probe simplificado histórico; não WCAG.",
+        "Gap e critério de paridade": "Roteiro móvel completo com teclado, foco, toque, contraste/árvore acessível e tecnologias assistivas; medir sem declarar conformidade sem auditoria.",
+        "Prioridade": "P1",
+        "Fontes": "I01; M044; M045; M049; M056"
+      },
+      {
+        "#": "5",
+        "Critério": "CRM, leads, visitas e handoff",
+        "Padrão documentado no mercado": "Kenlo, Vista, Jetimob, Superlógica e OLX documentam etapas, distribuição, atividades; QuintoAndar descreve visita/proposta.",
+        "NossaCasa / CasaNova — evidência": "Cliente 360 agregado em 31/10; Clientes/Funil vazios nessa observação. Commits locais recentes não são prova de mensagens/visitas em produção.",
+        "Classificação da evidência": "Observado histórico + código local.",
+        "Gap e critério de paridade": "Lead com origem/consentimento/dono, SLA/registro de tentativas, histórico e outcome; visita separada de proposta/venda; prova de webhook/ACK.",
+        "Prioridade": "P1",
+        "Fontes": "I01; I05; M038; M044; M052; M060"
+      },
+      {
+        "#": "6",
+        "Critério": "Acervo, dedupe e qualidade",
+        "Padrão documentado no mercado": "VRSync/OLX definem IDs e validações; não há evidência pública de deduplicação perfeita em nenhuma solução.",
+        "NossaCasa / CasaNova — evidência": "31/10: indicadores agregados de qualidade, itens antigos e campos ausentes; 356 origem/0 projetados e 355 Grafo eram camadas distintas.",
+        "Classificação da evidência": "UI histórica observada; integridade total não testada.",
+        "Gap e critério de paridade": "IDs persistentes, snapshots, matching, conflito/revisão, retirada, projeção e auditoria reversível; métrica por denominador e data.",
+        "Prioridade": "P0",
+        "Fontes": "I01; I02; M004; M005; M018; M053"
+      },
+      {
+        "#": "7",
+        "Critério": "Feeds, APIs e interoperabilidade",
+        "Padrão documentado no mercado": "Documentação separa publicação de anúncios, API de leitura, webhook/status e recebimento de leads; recursos podem depender de plano/contrato.",
+        "NossaCasa / CasaNova — evidência": "Central de 21/11: XML local; 44 aguardando, 3 a verificar, 10 rótulos recentes, 0 E2E confirmado.",
+        "Classificação da evidência": "Observação direta da UI de produção; sem execução de conectores.",
+        "Gap e critério de paridade": "Ficha por provedor: contrato/escopo, auth, versão/schema, limite, tentativa/sucesso, ACK, dados recebidos/validados, persistência, consumidor e retirada.",
+        "Prioridade": "P0",
+        "Fontes": "I03; M004; M009; M011; M017; M029; M041; M043; M054; M062"
+      },
+      {
+        "#": "8",
+        "Critério": "Automação e IA",
+        "Padrão documentado no mercado": "Provedores anunciam IA para pré-atendimento, qualificação, texto, precificação e cadastro; não há validação comparável de eficácia nos materiais.",
+        "NossaCasa / CasaNova — evidência": "Telemetria 44/44, 13 ms e 99,98% resultam de defaults/literais; agendamento automático aparecia não habilitado; Casito métricas N/D.",
+        "Classificação da evidência": "Bundle de UI observado; operação de backend não confirmada.",
+        "Gap e critério de paridade": "Modelo/versão, fonte e consentimento, avaliação, erros, aprovação, executor, rate limit, handoff e rollback; status verde só com resposta confirmada.",
+        "Prioridade": "P0",
+        "Fontes": "I04; I05; M038; M044; M049; M057"
+      },
+      {
+        "#": "9",
+        "Critério": "Preço, comparáveis e método",
+        "Padrão documentado no mercado": "FipeZAP mede evolução de preços anunciados; AVM/DataZAP e precificadores são estimativas; não equivalem a transação.",
+        "NossaCasa / CasaNova — evidência": "Mercado histórico usava amostras n=3, n=7, n=22; não há fechamento autenticado nesta base.",
+        "Classificação da evidência": "Dados da UI histórica; amostra e método local incompletos.",
+        "Gap e critério de paridade": "Exibir tipo de valor, finalidade, n, janela, cobertura, fonte, data, dedupe e método; política de amostra insuficiente e sem proxy de Cuiabá.",
+        "Prioridade": "P0",
+        "Fontes": "I01; I02; M032; M067; M068"
+      },
+      {
+        "#": "10",
+        "Critério": "Indicadores, demanda e séries",
+        "Padrão documentado no mercado": "Fornecedores publicam métricas/índices, mas método, denominador, cidade e fonte variam; ausência de anúncio não é ausência de demanda.",
+        "NossaCasa / CasaNova — evidência": "Radar de oportunidades histórico era estoque/oferta; Radar de demanda ficou não coberto; período e builds divergiram.",
+        "Classificação da evidência": "Dados e superfícies com datas diferentes; demanda não verificada.",
+        "Gap e critério de paridade": "Definir evento/janela/denominador por métrica; séries de Tangará apenas por fonte autorizada; segregação de oferta, busca, lead e transação.",
+        "Prioridade": "P1",
+        "Fontes": "I01; I02; M039; M067; M069; M070"
+      },
+      {
+        "#": "11",
+        "Critério": "Privacidade, segurança e auditoria",
+        "Padrão documentado no mercado": "Políticas/termos são publicados por fornecedores, mas não provam controles técnicos/segregação do tenant. APIs e dados pessoais dependem de finalidade e contrato.",
+        "NossaCasa / CasaNova — evidência": "Histórico contém pedidos de enriquecimento de terceiros e pedidos de produção; auditoria presente não examinou registros nominais.",
+        "Classificação da evidência": "Pedido histórico, não capacidade validada; dados pessoais suprimidos.",
+        "Gap e critério de paridade": "Base legal/finalidade por dado, minimização, papel, logs, retenção, exclusão, DPIA quando aplicável, segredo em cofre, autorização e revisão humana.",
+        "Prioridade": "P0",
+        "Fontes": "I05; I07; M006; M012; M020; M047; M056; M064"
+      },
+      {
+        "#": "12",
+        "Critério": "Cobertura local e contratação",
+        "Padrão documentado no mercado": "Cobertura municipal heterogênea: OLX extração dinâmica, Imovelweb apenas snippets indexados; vários fornecedores não verificaram Tangará; DataZAP público não lista cidade.",
+        "NossaCasa / CasaNova — evidência": "Auditoria 31/10 tinha amostras de anúncios; não é contrato, atendimento, liquidez ou transação local.",
+        "Classificação da evidência": "Evidência local antiga e método assimétrico no mercado.",
+        "Gap e critério de paridade": "Matriz por produto/fornecedor: município, atualização, anúncios confirmados, parceiros/atendimento, plano e contrato; sem market share ou ranking.",
+        "Prioridade": "P1",
+        "Fontes": "I01; M015; M027; M033; M067"
+      }
+    ]
+  },
+  "benchmark_10_concorrentes": {
+    "headers": [
+      "ID",
+      "Solução",
+      "Grupo / fornecedor",
+      "Segmento",
+      "Capacidades documentadas em fonte oficial",
+      "Alegações comerciais separadas",
+      "Tangará da Serra — estado da evidência",
+      "Preço público / condição",
+      "Limitações desta pesquisa",
+      "IDs de fontes",
+      "Data de corte"
+    ],
+    "rows": [
+      {
+        "ID": "B01",
+        "Solução": "Viva Real",
+        "Grupo / fornecedor": "Grupo OLX",
+        "Segmento": "Portal B2C de compra/locação e publicação profissional multiportal",
+        "Capacidades documentadas em fonte oficial": "VRSync define identificador ListingID, finalidade, localização, mídia, contato, áreas, preços e atributos; documenta processamento de duplicatas por ListingID e regras de conteúdo. Os planos descrevem faixas de anúncios e itens profissionais, condicionados a plano/contrato.",
+        "Alegações comerciais separadas": "Página profissional anuncia Gestão de leads, Inteligência de mercado, relevância/ranking, Loja Oficial, Lead Certo e destaque; métricas de audiência e rapidez são declarações comerciais do grupo, não verificadas independentemente.",
+        "Tangará da Serra — estado da evidência": "Busca de Tangará bloqueada por CAPTCHA nesta sessão; sem contagem atual visualmente observada. Benchmark anterior de 31/10 registrava 61 anúncios de venda, apenas histórico. Cobertura contratual local desconhecida.",
+        "Preço público / condição": "Profissional: sob consulta/não publicado. Proprietário: desde R$ 89,99/mês, condicionado à região e produto; não equivale a assinatura profissional.",
+        "Limitações desta pesquisa": "Sem login, lead, contrato, API ou feed testados. Documentação de feed não prova integração ativa nem licença de republicação. Contagem de 31/10 é histórica; páginas de privacidade são declarações, não auditoria.",
+        "IDs de fontes": "M001; M002; M003; M004; M005; M006; M007",
+        "Data de corte": "23/11/2026"
+      },
+      {
+        "ID": "B02",
+        "Solução": "ZAP Imóveis",
+        "Grupo / fornecedor": "Grupo OLX",
+        "Segmento": "Portal B2C, publicação multicanal e ferramentas profissionais",
+        "Capacidades documentadas em fonte oficial": "Documenta feeds XML/VRSync, identificadores, campos e processamento; documentação de webhook descreve IDs de lead/anúncio, timestamp/canal, resposta 2xx e até três tentativas, com condições próprias. A documentação consultada recomenda VRSync em vez do formato ZAP depreciado.",
+        "Alegações comerciais separadas": "Planos Multiportais listam faixas e ferramentas de leads/mercado; linguagem de “maiores portais”, alcance e geração de leads é marketing, não validação independente nem evidência específica de Tangará.",
+        "Tangará da Serra — estado da evidência": "Busca local bloqueada por CAPTCHA; sem contagem atual visualmente confirmada. Benchmark 31/10 registrou 61 vendas e 9 aluguéis naquela data. Estoque e operação contratual atual não confirmados.",
+        "Preço público / condição": "Planos profissionais: sob consulta/não publicado nas páginas atuais consultadas; a página lista faixas mínimas de anúncios, não valores monetários.",
+        "Limitações desta pesquisa": "Sem login, lead, integração, feed ou chamada API executada. Feed de publicação não é API de leitura. Página de formatos XML indicava atualização em 2024; condições vigentes precisam de confirmação.",
+        "IDs de fontes": "M008; M009; M010; M011; M012; M013",
+        "Data de corte": "23/11/2026"
+      },
+      {
+        "ID": "B03",
+        "Solução": "OLX Imóveis",
+        "Grupo / fornecedor": "Grupo OLX",
+        "Segmento": "Classificados imobiliários e camada profissional de leads/publicação",
+        "Capacidades documentadas em fonte oficial": "Ajuda documenta planos Multiportais, Gestor de Leads, LeadCerto e indicadores; API/XML descrevem cadastro/publicação de anúncios e status. API Lead Manager localizada trata importação de leads externos; não foi confundida com webhook de entrega de lead OLX ao CRM. Regras proíbem duplicidade da mesma oferta.",
+        "Alegações comerciais separadas": "Análise de mercado e LeadCerto são descritos pelo fornecedor sem amostra, método ou conversão auditados. Recursos dependem de plano, homologação e consentimento aplicável.",
+        "Tangará da Serra — estado da evidência": "Extração direta da página pública de Tangará apresentou 88 resultados dinâmicos (48 venda, 17 terrenos/sítios/fazendas, 14 comércio/indústria, 9 aluguel); página não foi validada visualmente devido a CAPTCHA. Não são transações, procura, carteira profissional ou operação local.",
+        "Preço público / condição": "Profissional: sob consulta/não publicado; a página lista faixas de inventário/planos, sem valor corrente. Inserção gratuita tem regra própria e não equivale a assinatura.",
+        "Limitações desta pesquisa": "Sem login, lead, API ou integração executada. Contagem local é dinâmica. Documentos de API descrevem funções diferentes; não inferir webhook de leads a partir de webhook de status de anúncio.",
+        "IDs de fontes": "M014; M015; M016; M017; M018; M019; M020",
+        "Data de corte": "23/11/2026"
+      },
+      {
+        "ID": "B04",
+        "Solução": "QuintoAndar",
+        "Grupo / fornecedor": "Grupo QuintoAndar",
+        "Segmento": "Jornada de compra/locação, Marketplace e administração de locações elegíveis",
+        "Capacidades documentadas em fonte oficial": "Ajuda descreve Marketplace de imobiliárias parceiras após acordo, responsabilidade por conteúdo e sequência de visita/proposta/análise/contrato; a administração de locações varia entre operação direta e parceiro. Termos descrevem processos e taxas por modelo. Não foi localizada especificação pública completa de integração técnica.",
+        "Alegações comerciais separadas": "Marketplace divulga escala, interessados e comissões máximas; números e promessas são comerciais, sem verificação independente nesta pesquisa.",
+        "Tangará da Serra — estado da evidência": "A página geral de regiões atendidas anuncia atuação em mais de 70 cidades, mas a lista consultada não inclui MT/Tangará; ajuda de venda lista outras praças. Sem interface de busca percorrida nesta sessão. Cobertura de parceiro/exceção local desconhecida.",
+        "Preço público / condição": "Marketplace B2B: sob consulta; página remete a tabela de remuneração. Ajuda publica condições separadas para venda/locação direta, que não devem ser atribuídas automaticamente a imóveis de parceiros.",
+        "Limitações desta pesquisa": "Sem login, proposta, visita, transação ou integração testada. Artigo de parceria diz que integração ocorre após contrato, mas não especifica schema/API publicamente. Diferença de escopo entre Marketplace e administração direta deve ser preservada.",
+        "IDs de fontes": "M021; M022; M023; M024; M025; M026; M027",
+        "Data de corte": "23/11/2026"
+      },
+      {
+        "ID": "B05",
+        "Solução": "Imovelweb",
+        "Grupo / fornecedor": "Grupo QuintoAndar (marca conforme aviso consultado)",
+        "Segmento": "Portal B2C, mídia profissional, integrações de anúncios/leads e precificador",
+        "Capacidades documentadas em fonte oficial": "Ajuda documenta integração de anúncios por XML/API e leads por URL callback/webhook, painel do anunciante e condições de publicação; Termos atribuem ao anunciante responsabilidade pelo conteúdo e tratam de distribuição contratada. Precificador lista atributos de entrada, mas não publica método, n ou erro.",
+        "Alegações comerciais separadas": "Precificador promete estimar rapidamente e comparar imóveis similares; sem fórmula/amostra/erro publicados para Tangará. Recursos e packs dependem de condições contratuais.",
+        "Tangará da Serra — estado da evidência": "Páginas oficiais indexadas exibiam títulos/snippets com 275 imóveis e 134 de 3 quartos, sem confirmação visual por CAPTCHA; não usar como contagem observada. Benchmark anterior registrou 271/130 em 31/10, somente histórico.",
+        "Preço público / condição": "Página profissional atual lista Pack 10 R$ 219/mês, Pack 20 R$ 329, Pack 35 R$ 439 e Pack 50 R$ 489; Super Destaque individual R$ 219/mês, R$ 429/3 meses, R$ 639/6 meses e R$ 1.059/ano. Custos de API/setup/SLA não publicados na página consultada.",
+        "Limitações desta pesquisa": "Sem login, chamada API, envio de lead ou teste de integração. Snippets indexados não comprovam contagem na página. Aviso de privacidade consultado indica versão antiga; não é auditoria operacional.",
+        "IDs de fontes": "M028; M029; M030; M031; M032; M033; M034",
+        "Data de corte": "23/11/2026"
+      },
+      {
+        "ID": "B06",
+        "Solução": "Kenlo",
+        "Grupo / fornecedor": "Kenlo",
+        "Segmento": "CRM imobiliário, publicação, leads, BI e ERP de locação",
+        "Capacidades documentadas em fonte oficial": "Produtos documentam CRM, funil, portais, leads, indicadores e administração de locação. Planos anuais publicados por tier/limite; API aberta indicada apenas no K². Página de portais lista canais e histórico de carga, mas execução depende de configuração e contrato.",
+        "Alegações comerciais separadas": "Kenlo Leads anuncia distribuição/scoring e redistribuição; Inteligência divulga dashboards/benchmarks e atualização; LYA e recursos de IA são anunciados. Benefícios e contagens de portais não foram validados independentemente.",
+        "Tangará da Serra — estado da evidência": "Nenhuma busca ou contagem local foi revalidada nesta sessão. Benchmark anterior de 31/10 registrava 76 casas na vitrine; histórico, não evidência atual de carteira, integração ou cobertura contratual em Tangará.",
+        "Preço público / condição": "Ciclo anual publicado: Imob Prime/K/K² R$ 247/R$ 497/R$ 1.197 por mês equivalente; Locação Prime/K/K² mesmos valores com limites distintos de contratos. Cobrança anual; implantação e add-ons sob consulta. API aberta indicada no K².",
+        "Limitações desta pesquisa": "Sem tenant, cadastro, integração, API ou teste de CRM/ERP. Ajuda restrita a login em parte dos artigos; política publicada tem atualização indicada em 2022. Valores são equivalentes mensais com cobrança anual.",
+        "IDs de fontes": "M035; M036; M037; M038; M039; M040; M041; M042",
+        "Data de corte": "23/11/2026"
+      },
+      {
+        "ID": "B07",
+        "Solução": "Vista / Loft",
+        "Grupo / fornecedor": "Loft",
+        "Segmento": "CRM imobiliário, site e integrações; produtos de administração são separados",
+        "Capacidades documentadas em fonte oficial": "Loft CRM API tem OpenAPI 3.0 e servidor sandbox com operações de imóveis, clientes, favoritos e usuários; página oficial identifica VistaCRM como Loft/CRM e distingue Loft Administração de Aluguel. A existência da especificação não prova acesso/execução em produção.",
+        "Alegações comerciais separadas": "Páginas promovem CRM, pipeline, site responsivo, portais, WhatsApp e assistentes IA/Qualifica Leads; nenhuma dessas capacidades foi testada em tenant nesta pesquisa.",
+        "Tangará da Serra — estado da evidência": "Cobertura específica de Tangará não confirmada. Divulgação nacional e integração com portais não prova parceiros, clientes, estoque ou suporte local.",
+        "Preço público / condição": "CRM: página publica R$ 129,90 por usuário/mês para 1 usuário e R$ 65 por usuário/mês para 2–30; acima de 30 sob consulta. Sites: Essencial gratuito para clientes CRM e Avançado R$ 189,90/mês; condições completas/API/setup sob consulta.",
+        "Limitações desta pesquisa": "Sem login, chamadas API, publicação ou integração testadas. API pública inclui sandbox, mas autenticação, limites, acesso produtivo e custo não foram confirmados. Alegações comerciais não equivalem a resultado validado.",
+        "IDs de fontes": "M043; M044; M045; M046; M047; M048",
+        "Data de corte": "23/11/2026"
+      },
+      {
+        "ID": "B08",
+        "Solução": "Jetimob",
+        "Grupo / fornecedor": "Orus Tecnologia Ltda. (conforme Termos)",
+        "Segmento": "Suite SaaS imobiliária: CRM, ERP, site e gestão de locações",
+        "Capacidades documentadas em fonte oficial": "Ajuda/API descreve cadastro de imóveis, lead/roleta/redistribuição, contratos de locação, XML, integração Grupo OLX e sincronização por API/site. Disponibilidade depende de plano, integração e credenciais. Termos descrevem cobrança fixa e variável.",
+        "Alegações comerciais separadas": "Página institucional divulga escala de clientes/usuários/integrações e agentes Jet.ia para atendimento, geração de conteúdo/cadastro e MCP; alegações sem validação independente de desempenho, segurança, custo ou cobertura municipal.",
+        "Tangará da Serra — estado da evidência": "Nenhuma cobertura local declarada ou observada para Tangará nas fontes consultadas. Números nacionais alegados não sustentam presença municipal.",
+        "Preço público / condição": "Sob consulta/não publicado na página atual de planos; tabela lista limites de usuários/carteira e encaminha a vendas/demonstração. Desconto promocional anunciado sem base/valor final verificável.",
+        "Limitações desta pesquisa": "Sem login, API, site de cliente, CRM, contrato ou pagamento testados. Termos acessíveis datados em 2022 e política em 2021; confirmar versões atuais e contrato específico.",
+        "IDs de fontes": "M049; M050; M051; M052; M053; M054; M055; M056",
+        "Data de corte": "23/11/2026"
+      },
+      {
+        "ID": "B09",
+        "Solução": "Superlógica Imobi",
+        "Grupo / fornecedor": "Grupo Superlógica",
+        "Segmento": "ERP de locação, operação financeira e CRM imobiliário",
+        "Capacidades documentadas em fonte oficial": "Ajuda documenta leads em CRM, handoff CRM–ERP por tokens/escopo, APIs HTTP, split de pagamentos e condições de backup/portabilidade. Fluxos dependem de conta, permissões, dados bancários e provedor; nenhum foi executado.",
+        "Alegações comerciais separadas": "Página divulga ERP/CRM integrado, escala, IA e automação; página de planos lista módulos e créditos, sem prova de operação no tenant ou resultados de negócio.",
+        "Tangará da Serra — estado da evidência": "Nenhum tenant, carteira, cliente ou atendimento local foi observado. Formulário que aceita MT/cidade é captação comercial, não evidência de cobertura ou cliente em Tangará.",
+        "Preço público / condição": "Plano geral ERP/CRM: sob consulta/não publicado; experiência grátis por 7 dias. A ajuda informa R$ 200/mês para integrações específicas via API com token ativo, não como preço geral do sistema.",
+        "Limitações desta pesquisa": "Sem login, API, pagamento, repasse, cadastro, integração ou contrato testados. Política atualizada em 02/06/2026 é declaratória e não comprova controles de tenant.",
+        "IDs de fontes": "M057; M058; M059; M060; M061; M062; M063; M064",
+        "Data de corte": "23/11/2026"
+      },
+      {
+        "ID": "B10",
+        "Solução": "DataZAP / FipeZAP",
+        "Grupo / fornecedor": "DataZAP (Grupo OLX); FipeZAP produzido pela FIPE em parceria com Grupo OLX",
+        "Segmento": "Inteligência imobiliária, AVM/estudos e índices de preços anunciados",
+        "Capacidades documentadas em fonte oficial": "Termos DataZAP descrevem AVM, estudos, API e Geoimovel com coberturas/produtos sujeitos a proposta. FIPE descreve FipeZAP com séries de preços anunciados e metodologia publicada de deduplicação/estratificação/medianas. Índice não é preço transacionado.",
+        "Alegações comerciais separadas": "DataZAP/Geoimovel divulgam tamanho de base e cobertura agregada; páginas consultadas trazem números de cidades diferentes (310/320+) sem lista explicativa. Alegações sem validação independente nesta pesquisa.",
+        "Tangará da Serra — estado da evidência": "Seletor público residencial FIPE percorrido; Tangará não consta; Cuiabá não é proxy. FipeZAP reporta cobertura de dezenas de cidades, enquanto Geoimovel divulga cobertura agregada sem lista local. Disponibilidade de AVM/API/estudos em Tangará desconhecida.",
+        "Preço público / condição": "Produtos B2B DataZAP/Geoimovel/API sob consulta/não publicados. FipeZAP tem séries públicas gratuitas, não equivalente a assinatura B2B.",
+        "Limitações desta pesquisa": "Sem login B2B, API ou avaliação de imóvel. Método FIPE disponível é documento revisado em 2019/atualizado em 2020. Termos DataZAP indicam atualização em 2024. Não inferir preço/mercado de Tangará via Cuiabá ou média estadual.",
+        "IDs de fontes": "M065; M066; M067; M068; M069; M070; M071",
+        "Data de corte": "23/11/2026"
+      }
+    ]
+  },
+  "prioridades_15": {
+    "headers": [
+      "Prioridade",
+      "Frente",
+      "Problema evidenciado",
+      "Direção recomendada",
+      "Critério de aceite verificável",
+      "Responsável a designar",
+      "Fontes"
+    ],
+    "rows": [
+      {
+        "Prioridade": "P0",
+        "Frente": "Sinalização honesta de integração e saúde",
+        "Problema evidenciado": "Há rótulos “recentes”, 44/44 conectados, latências default e SLA literal sem prova de provedor.",
+        "Direção recomendada": "Exibir desconhecido/N/D por padrão; último intento separado de último sucesso; só verde após resposta válida e evidência persistida.",
+        "Critério de aceite verificável": "Provar 2xx/erro/timeout e ACK correlacionados; 0 denominador vira N/D; nenhum default contado como métrica.",
+        "Responsável a designar": "Bundle da telemetria e Central",
+        "Fontes": "I03; I04"
+      },
+      {
+        "Prioridade": "P0",
+        "Frente": "Identidade e prova do artefato em produção",
+        "Problema evidenciado": "Checkout main local tem alterações e commits à frente; relatório não associa claramente produção ao código atual.",
+        "Direção recomendada": "Reconciliar revisão imutável, ambiente, build, tráfego e source; PR/revisão, rollout sem tráfego e rollback aprovado antes da promoção.",
+        "Critério de aceite verificável": "SHA/tag do artefato implantado correlacionado a logs autorizados e smoke read-only; sem alteração produtiva nesta análise.",
+        "Responsável a designar": "Revisão de release",
+        "Fontes": "I06; I07"
+      },
+      {
+        "Prioridade": "P0",
+        "Frente": "Privacidade e governança de dados pessoais",
+        "Problema evidenciado": "Pedidos históricos incluem enriquecimento de terceiros; fontes/autorizações/base legal e precisão não estão confirmadas.",
+        "Direção recomendada": "Não coletar nem expor dados individuais sem finalidade e autorização documentadas; minimizar, restringir, reter e auditar.",
+        "Critério de aceite verificável": "Revisão jurídica/DPO por fluxo; dicionário e acesso por papel; nenhum PII em analytics/logs; exclusão/revogação testadas.",
+        "Responsável a designar": "Jurídico/DPO e responsável do produto a designar",
+        "Fontes": "I05; I07"
+      },
+      {
+        "Prioridade": "P0",
+        "Frente": "Contrato de evidência para cada status",
+        "Problema evidenciado": "Integrações misturam provedores, bibliotecas, simuladores, alternativas e catálogos; nenhuma E2E confirmada.",
+        "Direção recomendada": "Separar catálogo, código, credencial, conectividade, dado validado, persistência, consumidor e operação E2E.",
+        "Critério de aceite verificável": "Cada status liga a run_id/provedor/versão/data/fuso, contagens recebidas e aceitas, ACK e link para evidência redigida.",
+        "Responsável a designar": "Central de Integrações",
+        "Fontes": "I03"
+      },
+      {
+        "Prioridade": "P1",
+        "Frente": "Cadastro canônico de imóveis e lineage",
+        "Problema evidenciado": "Conflitos de áreas, custos ausentes e diferença 356 origem/0 projetados vs 355 Grafo são históricas.",
+        "Direção recomendada": "ID estável, campos/unidades, origem, licença, captura, parser, conflitos, retirada e projeção.",
+        "Critério de aceite verificável": "Reconciliação por source_id e snapshot; dedupe revisável; estado “não confirmado” em anúncio sem prova.",
+        "Responsável a designar": "Dados/Imobiliária",
+        "Fontes": "I01; I02"
+      },
+      {
+        "Prioridade": "P1",
+        "Frente": "Busca de ponta a ponta e consistência de versões",
+        "Problema evidenciado": "Histórico contém 99 vs 118 e filtros/período divergentes entre builds.",
+        "Direção recomendada": "Fixar artefato-base; roteiro funcional com URL/chips/contagem/ordenação, back/refresh e estados vazios/erro.",
+        "Critério de aceite verificável": "Mesmo fixture, mesma contagem/filtros e período entre builds aprovados, com teste automatizado.",
+        "Responsável a designar": "Produto/UX e QA",
+        "Fontes": "I01"
+      },
+      {
+        "Prioridade": "P1",
+        "Frente": "Estoque e inteligência local autorizada",
+        "Problema evidenciado": "Contagens do mercado são dinâmicas e não conciliadas; cobertura para Tangará varia por fonte.",
+        "Direção recomendada": "Inventário de fontes com contrato/licença/termos, cidade, finalidade, frequência, n, idade e regra de retirada.",
+        "Critério de aceite verificável": "Séries locais reproduzíveis por segmento; dados de oferta separados de busca, lead, oportunidade e transação.",
+        "Responsável a designar": "Dados/Comercial",
+        "Fontes": "I01; I03"
+      },
+      {
+        "Prioridade": "P1",
+        "Frente": "Métricas CRM e jornada de visita",
+        "Problema evidenciado": "Cliente 360 agregado não confirma lead, atendimento ou funil; webhook/Casito bloqueados na auditoria.",
+        "Direção recomendada": "Mapear origem, consentimento, responsável, estado, tentativas, SLA, handoff, visita, proposta e resultado.",
+        "Critério de aceite verificável": "Eventos testados com fixtures sintéticas e dados agregados; ACKs medidos sem conteúdo/telefone; sem mensagem real na homologação.",
+        "Responsável a designar": "CRM/Atendimento",
+        "Fontes": "I01; I05"
+      },
+      {
+        "Prioridade": "P1",
+        "Frente": "WAHA/Meta: observabilidade e governança",
+        "Problema evidenciado": "Auditoria 23/11 sem fonte read-only; não foram validados webhooks, assinaturas, retries, throughput ou Casito.",
+        "Direção recomendada": "Conceder leitura agregada, documentar protocolo real, testar em homologação e respeitar consentimento/opt-out e regras do canal.",
+        "Critério de aceite verificável": "Denominadores/latências/retries/dedupe/ACK com janela e fuso; nenhuma promessa de “anti-ban” ou envio comprovado sem retorno.",
+        "Responsável a designar": "Admin de integração/segurança",
+        "Fontes": "I05"
+      },
+      {
+        "Prioridade": "P1",
+        "Frente": "UX móvel e acessibilidade",
+        "Problema evidenciado": "Auditoria de 31/10 era probe parcial, não WCAG integral.",
+        "Direção recomendada": "Teste assistivo responsivo para busca, mapa, ficha, vídeo, formulário, loading/erro, foco e áreas de toque.",
+        "Critério de aceite verificável": "Roteiros, ambiente/dispositivo, achados reproduzíveis e revisão por tecnologia assistiva; WCAG somente após avaliação adequada.",
+        "Responsável a designar": "UX/QA",
+        "Fontes": "I01"
+      },
+      {
+        "Prioridade": "P2",
+        "Frente": "Resolve e ERP com fonte persistente",
+        "Problema evidenciado": "Plano local 20/11 relata 4 parciais, 7 bloqueados em fail-closed e 0 validados em produção (#9–#19).",
+        "Direção recomendada": "Implementar fonte de verdade, tenant/identidade, transações idempotentes, outbox, autorização e integração oficial conforme domínio.",
+        "Critério de aceite verificável": "Testes com duas empresas, reinício, retries, reconciliação e sandbox; passar gates sem Pix/NFS-e/WhatsApp real não autorizado.",
+        "Responsável a designar": "Resolve/ERP",
+        "Fontes": "I07"
+      },
+      {
+        "Prioridade": "P2",
+        "Frente": "IA de conteúdo, atendimento e aprendizado",
+        "Problema evidenciado": "Commits/propostas locais e relatório autodeclarado não provam execução; métricas Casito N/D.",
+        "Direção recomendada": "Definir caso de uso, fonte, versão, avaliação offline e revisão humana antes de produção.",
+        "Critério de aceite verificável": "Precisão por campo/tarefa, erros/invenções, taxa de correção, resultados, custo e rollback; nenhuma aprovação automática por nome.",
+        "Responsável a designar": "IA/Produto/DPO",
+        "Fontes": "I05; I08"
+      },
+      {
+        "Prioridade": "P2",
+        "Frente": "Estúdio de vídeos confiável",
+        "Problema evidenciado": "Histórico inclui pedidos reiterados de correspondência de assets, qualidade e acesso; commits locais não provam render em produção.",
+        "Direção recomendada": "Preservar associação do projeto/entrada/roteiro/voz/render/saída; preview, versões com nome identificável, proporções/canais e estado de geração.",
+        "Critério de aceite verificável": "Teste em staging com assets autorizados, render/arquivo disponível e comparação com brief; nenhuma geração foi feita nesta auditoria.",
+        "Responsável a designar": "Estúdio/QA",
+        "Fontes": "I06"
+      },
+      {
+        "Prioridade": "P2",
+        "Frente": "Catálogo fiscal/suprimentos confiável",
+        "Problema evidenciado": "Pedido de catálogo amplo e NCM; backlog local mantém fonte oficial, UF, homologação e credenciais como dependências.",
+        "Direção recomendada": "Importar somente cadastros/séries oficiais licenciados e vigentes; versionar UF/operação, unidade e vigência fiscal.",
+        "Critério de aceite verificável": "Amostra auditada por fonte oficial e profissional responsável; preço/estoque reais separados de catálogo; sem dado fabricado.",
+        "Responsável a designar": "Compras/Fiscal",
+        "Fontes": "I07"
+      },
+      {
+        "Prioridade": "P2",
+        "Frente": "Contratos, custo e portabilidade do benchmark",
+        "Problema evidenciado": "Preço e recursos dos fornecedores variam por plano, região, contrato, add-on e API.",
+        "Direção recomendada": "Solicitar propostas comparáveis cobrindo usuários/imóveis, cidade, portais, API, implantação, suporte, SLA, backup, exportação, IA e excedentes.",
+        "Critério de aceite verificável": "Matriz de TCO e requisitos com fonte e data; nenhuma escolha/compra/integração ativada por esta análise.",
+        "Responsável a designar": "Comercial/Compras",
+        "Fontes": "Fontes M001–M071"
+      }
+    ]
+  },
+  "integracoes_58": {
+    "headers": [
+      "#",
+      "Integração / cartão",
+      "Categoria exibida",
+      "Estado da UI (21/11)",
+      "Interpretação da auditoria",
+      "Status ponta a ponta",
+      "Evidência mínima para confirmação",
+      "Fonte"
+    ],
+    "rows": [
+      {
+        "#": "1",
+        "Integração / cartão": "IBGE · municípios, população e SINAPI agregado",
+        "Categoria exibida": "Mercado e território",
+        "Estado da UI (21/11)": "Falta verificar",
+        "Interpretação da auditoria": "Não confirmada; sem resposta, quantidade ou validação mostradas para este ID.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "2",
+        "Integração / cartão": "Banco Central · SGS",
+        "Categoria exibida": "Mercado e índices",
+        "Estado da UI (21/11)": "Falta verificar",
+        "Interpretação da auditoria": "Não confirmada; a última verificação exibida não é prova de chamada bem-sucedida.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "3",
+        "Integração / cartão": "SINAPI · Caixa/IBGE",
+        "Categoria exibida": "Construtora",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; importação mensal precisa de revisão da fonte/arquivo.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "4",
+        "Integração / cartão": "CUB-MT · Sinduscon",
+        "Categoria exibida": "Construtora",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; fonte indicada como arquivo mensal.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "5",
+        "Integração / cartão": "FipeZAP/DataZAP",
+        "Categoria exibida": "Imobiliária",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; licença e direito de importação ainda são requisito.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "6",
+        "Integração / cartão": "OpenStreetMap/Overture",
+        "Categoria exibida": "Mapas e bairros",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; falta definir provedor e limites/termos.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "7",
+        "Integração / cartão": "VRSync · ZAP, Viva Real e OLX",
+        "Categoria exibida": "Imobiliária",
+        "Estado da UI (21/11)": "XML local disponível",
+        "Interpretação da auditoria": "Capacidade local indicada; publicação e retorno de lead não verificados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "8",
+        "Integração / cartão": "Imovelweb/OpenNavent",
+        "Categoria exibida": "Imobiliária",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; plano, feed e captura de leads pendentes.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "9",
+        "Integração / cartão": "Meta Lead Ads + Conversions API",
+        "Categoria exibida": "Marketing",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem evidência de app/token/webhook homologados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "10",
+        "Integração / cartão": "WhatsApp Cloud API oficial",
+        "Categoria exibida": "Atendimento",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; separar do canal WAHA interno.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "11",
+        "Integração / cartão": "Google Business Profile",
+        "Categoria exibida": "Reputação",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem teste ou sincronização demonstrados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "12",
+        "Integração / cartão": "RD Station",
+        "Categoria exibida": "CRM e marketing",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem autorização, credencial ou evento de CRM demonstrado.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "13",
+        "Integração / cartão": "Serpro Consulta CNPJ",
+        "Categoria exibida": "Cadastro e compliance",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; fonte e contrato de acesso precisam ser comprovados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "14",
+        "Integração / cartão": "NF-e/NFC-e · Distribuição DFe",
+        "Categoria exibida": "Fiscal e compras",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem certificado/homologação/retorno demonstrados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "15",
+        "Integração / cartão": "NFS-e Nacional · ADN",
+        "Categoria exibida": "Fiscal e serviços",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; adaptador ou descrição não comprova emissão homologada.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "16",
+        "Integração / cartão": "Sicredi/Sicoob/BB · Pix e cobrança",
+        "Categoria exibida": "Financeiro",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem banco, autorização, liquidação ou conciliação demonstrados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "17",
+        "Integração / cartão": "Birôs, correspondente e multibanco",
+        "Categoria exibida": "Crédito",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem contrato, acesso ou resposta real de birô/banco.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "18",
+        "Integração / cartão": "Clicksign/ZapSign",
+        "Categoria exibida": "Documentos",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem envelope ou webhook de assinatura demonstrados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "19",
+        "Integração / cartão": "Laboratórios de lentes · VCA/DCS",
+        "Categoria exibida": "Ótica",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem integração de ordens/prazos demonstrada.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "20",
+        "Integração / cartão": "ERP/PDV de ótica",
+        "Categoria exibida": "Ótica",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem interface ou sincronização demonstrada.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "21",
+        "Integração / cartão": "PDV/estoque · referência FinOpenPOS",
+        "Categoria exibida": "Ótica",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Referência tecnológica, não conexão ativa demonstrada.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "22",
+        "Integração / cartão": "NF-e/NFC-e · brasil-fiscal/nfe",
+        "Categoria exibida": "Ótica e fiscal",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Biblioteca/adaptador listado; sem emissão fiscal homologada demonstrada.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "23",
+        "Integração / cartão": "Cronograma · dhtmlx/gantt e frappe/gantt",
+        "Categoria exibida": "Construtora",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Alternativas de biblioteca; não são por si só integrações com provedor.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "24",
+        "Integração / cartão": "BIM · ThatOpen/engine_components",
+        "Categoria exibida": "Construtora",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Biblioteca/visualizador potencial; sem fluxo BIM conectado demonstrado.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "25",
+        "Integração / cartão": "Barramento · NATS/Temporal",
+        "Categoria exibida": "Automação",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Alternativas arquiteturais; não há broker/workflow comprovado pela tela.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "26",
+        "Integração / cartão": "Busca semântica · Qdrant",
+        "Categoria exibida": "IA e similaridade",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Provedor/tecnologia não configurado segundo a tela.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "27",
+        "Integração / cartão": "Cliente 360 · dedupe",
+        "Categoria exibida": "IA e dados",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Capacidade descrita, sem evidência de execução ou resultados persistidos.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "28",
+        "Integração / cartão": "Documentos · Docling",
+        "Categoria exibida": "IA e documentos",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Biblioteca/serviço potencial, sem processamento conectado demonstrado.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "29",
+        "Integração / cartão": "Busca híbrida · pgvector + pgvector-node",
+        "Categoria exibida": "IA e similaridade",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Extensão/biblioteca não confirmada como ativa.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "30",
+        "Integração / cartão": "Jobs transacionais · pg-boss",
+        "Categoria exibida": "Automação e eventos",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Tecnologia de jobs não confirmada como ativa.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "31",
+        "Integração / cartão": "Mapas e geometrias · MapLibre + Turf",
+        "Categoria exibida": "Mapas e bairros",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Bibliotecas, não uma conexão externa ativa demonstrada.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "32",
+        "Integração / cartão": "WhatsApp oficial · meta-cloud-api",
+        "Categoria exibida": "Atendimento e marketing",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Cartão técnico duplicado/adjacente ao WhatsApp Cloud API; sem conexão comprovada.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "33",
+        "Integração / cartão": "Pix e cobrança · Efí SDK",
+        "Categoria exibida": "Financeiro",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "SDK listado; sem credencial, cobrança, webhook ou liquidação demonstrados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "34",
+        "Integração / cartão": "NF-e/NFC-e · @brasil-fiscal/nfe",
+        "Categoria exibida": "Fiscal",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Cartão de pacote/implementação; sem homologação ou emissão comprovada.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "35",
+        "Integração / cartão": "CDC seletivo · pg-logical-replication",
+        "Categoria exibida": "Automação e dados",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Tecnologia de replicação listada; sem consumidor/offset/ACK comprovados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "36",
+        "Integração / cartão": "Feature flags · OpenFeature JS SDK",
+        "Categoria exibida": "Governança de produto",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "SDK/capacidade listada; sem provider de flags comprovado.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "37",
+        "Integração / cartão": "Avaliação de agentes · Promptfoo",
+        "Categoria exibida": "IA e segurança",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Ferramenta de teste listada; sem pipeline de avaliação demonstrado.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "38",
+        "Integração / cartão": "SEFAZ-MT · CND, ICMS-ST e FETHAB",
+        "Categoria exibida": "Fiscal e suprimentos",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem consulta/retorno fiscal demonstrados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "39",
+        "Integração / cartão": "Caixa Econômica Federal · Simulador SBPE & MCMV",
+        "Categoria exibida": "Crédito e financiamento",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não é consulta oficial comprovada; a seção complementar é um simulador.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "40",
+        "Integração / cartão": "Prefeitura de Tangará da Serra · Plano Diretor e Zoneamento",
+        "Categoria exibida": "Território e engenharia",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; o painel complementar não prova consulta municipal.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "41",
+        "Integração / cartão": "Cartório de Registro de Imóveis de Tangará da Serra",
+        "Categoria exibida": "Jurídico e escrituração",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; distinto da declaração “Evidência recente” do item 1º Ofício RI.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "42",
+        "Integração / cartão": "OLX · anúncios públicos TGA (venda e locação)",
+        "Categoria exibida": "Coletas",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; registro antigo de 13/11 não reverte o estado atual.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "43",
+        "Integração / cartão": "Inteligência da construtora · Editais PNCP",
+        "Categoria exibida": "Coletas",
+        "Estado da UI (21/11)": "Evidência recente",
+        "Interpretação da auditoria": "A UI registra 3 recebidos; fonte, resposta, validação, atualização e consumo não comprovados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "44",
+        "Integração / cartão": "Inteligência da construtora · Obrasgov",
+        "Categoria exibida": "Coletas",
+        "Estado da UI (21/11)": "Evidência recente",
+        "Interpretação da auditoria": "A UI registra 96 recebidos; completude, paginação, validação e consumo não comprovados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "45",
+        "Integração / cartão": "Empresas de TGA · dados públicos via Minha Receita",
+        "Categoria exibida": "Coletas",
+        "Estado da UI (21/11)": "Evidência recente",
+        "Interpretação da auditoria": "A UI registra 2.048 recebidos; origem/resposta, cobertura, atualização e validação não comprovadas.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "46",
+        "Integração / cartão": "IBGE · população agregada, distritos e malha de TGA",
+        "Categoria exibida": "Coletas",
+        "Estado da UI (21/11)": "Evidência recente",
+        "Interpretação da auditoria": "A UI registra 6 recebidos; não confundir com o ID IBGE do cartão 1 nem com cobertura completa.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "47",
+        "Integração / cartão": "Banco dos módulos do grupo",
+        "Categoria exibida": "Fundação",
+        "Estado da UI (21/11)": "Evidência recente",
+        "Interpretação da auditoria": "PostgreSQL aparece selecionado; não foi mostrado health-check, leitura/escrita ou backup.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "48",
+        "Integração / cartão": "Cérebro · provedores de IA",
+        "Categoria exibida": "Inteligência",
+        "Estado da UI (21/11)": "Falta verificar",
+        "Interpretação da auditoria": "Não confirmada; sem provedor, resposta, inferência ou resultado validados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "49",
+        "Integração / cartão": "JUCEMAT & REDESIM · Quadro Societário (QSA)",
+        "Categoria exibida": "Dados públicos e compliance",
+        "Estado da UI (21/11)": "Evidência recente",
+        "Interpretação da auditoria": "Declaração da UI sem evento/ACK ou proveniência demonstrados; alto risco se usada como dado oficial.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "50",
+        "Integração / cartão": "1º Ofício RI Tangará da Serra · Matrículas e Bens Imóveis",
+        "Categoria exibida": "Cartórios e registro imobiliário",
+        "Estado da UI (21/11)": "Evidência recente",
+        "Interpretação da auditoria": "Declaração da UI sem protocolo/retorno de cartório ou validação demonstrados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "51",
+        "Integração / cartão": "TJMT & PJe · Certidões Forenses Cíveis/Fiscais MT",
+        "Categoria exibida": "Judiciário e diligência",
+        "Estado da UI (21/11)": "Evidência recente",
+        "Interpretação da auditoria": "Sem certidão emitida, protocolo, autenticidade ou retorno demonstrados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "52",
+        "Integração / cartão": "MTE & CAGED · Vínculos Formais CLT e Renda",
+        "Categoria exibida": "Trabalho e renda comprovada",
+        "Estado da UI (21/11)": "Evidência recente",
+        "Interpretação da auditoria": "Sem execução ou dataset individual comprovados; não tratar estatística agregada como renda/vínculo de pessoa.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "53",
+        "Integração / cartão": "DETRAN-MT · Registro de Veículos (RENAVAM)",
+        "Categoria exibida": "Patrimônio e bens móveis",
+        "Estado da UI (21/11)": "Evidência recente",
+        "Interpretação da auditoria": "Sem consulta autenticada, retorno ou validação de veículo/gravame demonstrados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "54",
+        "Integração / cartão": "Sincronização Interna · Barramento de Eventos do Grupo",
+        "Categoria exibida": "Automação e eventos",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "A lista contradiz o painel que apresenta eventos como “integrados”; sem despacho/ACK confirmado.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "55",
+        "Integração / cartão": "Catálogo Oficial de Suprimentos MT (SINAPI-MT)",
+        "Categoria exibida": "Construtora",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Catálogo/referência não comprova feed de oferta ou cotação executável.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "56",
+        "Integração / cartão": "Comprador Inteligente IA & Cotação Autônoma",
+        "Categoria exibida": "Construtora e compras",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem fontes, cotações ou ranking verificados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "57",
+        "Integração / cartão": "Território & Censo IBGE · Tangará da Serra",
+        "Categoria exibida": "Mercado e território",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; distinto do coletor territorial que mostra evidência recente.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      },
+      {
+        "#": "58",
+        "Integração / cartão": "Radar Imobiliário de Tangará da Serra",
+        "Categoria exibida": "Imobiliária",
+        "Estado da UI (21/11)": "Aguardando configuração",
+        "Interpretação da auditoria": "Não ativa segundo a tela; sem coleta/estoque de anúncios demonstrados.",
+        "Status ponta a ponta": "Não confirmada",
+        "Evidência mínima para confirmação": "ID de execução + resposta/ACK do provedor + recebidos/validados/rejeitados + persistência + leitura do consumidor + data/fuso; sem payload pessoal ou segredo.",
+        "Fonte": "I03 — auditoria da Central, 21/11/2026"
+      }
+    ]
+  },
+  "telemetria_webhooks": {
+    "headers": [
+      "Componente",
+      "Resultado / valor registrado",
+      "Data",
+      "Tipo de evidência",
+      "Interpretação segura",
+      "Fonte",
+      "Prova necessária / próximo critério"
+    ],
+    "rows": [
+      {
+        "Componente": "Central de Integrações",
+        "Resultado / valor registrado": "58 cartões; 44 aguardando configuração, 3 falta verificar, 1 XML local, 10 evidência recente.",
+        "Data": "21/11/2026",
+        "Tipo de evidência": "UI de produção observada",
+        "Interpretação segura": "Zero E2E confirmado no relatório. Rótulo recente é indicador de tela, não prova de provider/consumidor.",
+        "Fonte": "I03",
+        "Prova necessária / próximo critério": "run_id, provedor, resposta/ACK, válidos/rejeitados, persistência e consumidor."
+      },
+      {
+        "Componente": "Circuitos de telemetria",
+        "Resultado / valor registrado": "44 circuitos iniciados como conectados; latências atribuídas por padrão.",
+        "Data": "21/11/2026",
+        "Tipo de evidência": "Código do bundle de produção observado",
+        "Interpretação segura": "Os estados iniciais não são sondagens individuais. Backend não validado.",
+        "Fonte": "I04",
+        "Prova necessária / próximo critério": "Sondagem real por circuito, resposta válida e evento persistido/fuso."
+      },
+      {
+        "Componente": "Latência exibida",
+        "Resultado / valor registrado": "Defaults somam 576 ms; média 13,09 ms, arredondada na UI para 13 ms.",
+        "Data": "21/11/2026",
+        "Tipo de evidência": "Cálculo sobre valores default no componente",
+        "Interpretação segura": "Não tratar como latência medida de APIs.",
+        "Fonte": "I04",
+        "Prova necessária / próximo critério": "Amostras reais, janela, p50/p95/p99, falhas e origem."
+      },
+      {
+        "Componente": "Uptime / SLA",
+        "Resultado / valor registrado": "Headline 99,98% e valores de histórico aparecem como literais no componente.",
+        "Data": "21/11/2026",
+        "Tipo de evidência": "Código do bundle observado",
+        "Interpretação segura": "Não é uptime medido; janela/denominador não exibidos.",
+        "Fonte": "I04",
+        "Prova necessária / próximo critério": "Séries persistidas, denominador e regra de cálculo."
+      },
+      {
+        "Componente": "Botões de reconexão",
+        "Resultado / valor registrado": "Handlers podem manter estado “conectado” e mensagem de sucesso em falha/HTTP não-OK; botões não foram acionados.",
+        "Data": "21/11/2026",
+        "Tipo de evidência": "Leitura estática do bundle",
+        "Interpretação segura": "Constatação de caminho de código; não prova que botão foi executado em produção.",
+        "Fonte": "I04",
+        "Prova necessária / próximo critério": "Staging: 2xx, não-2xx, timeout e ausência de dados; erro nunca gera sucesso."
+      },
+      {
+        "Componente": "Automações e agenda",
+        "Resultado / valor registrado": "Agendamento automático não habilitado; próxima execução externa não verificada; filas zeradas; atualização histórica de 23/10.",
+        "Data": "21/11/2026",
+        "Tipo de evidência": "UI de produção observada",
+        "Interpretação segura": "Fila vazia e timestamp antigo não provam saúde ou execução regular.",
+        "Fonte": "I04",
+        "Prova necessária / próximo critério": "Job configurado, histórico persistido, última execução/sucesso e próxima."
+      },
+      {
+        "Componente": "Alegação autodeclarada anterior",
+        "Resultado / valor registrado": "Relatório interno de 18/11 declarava telemetria/métricas/aprovações; dados sensíveis não foram reproduzidos.",
+        "Data": "18/11/2026",
+        "Tipo de evidência": "Alegação não validada independentemente",
+        "Interpretação segura": "Conflita com verificações posteriores/bloqueadas; não usar como estado operacional.",
+        "Fonte": "I08; I04; I05",
+        "Prova necessária / próximo critério": "Validar fonte original, logs autorizados e vínculo à revisão implantada."
+      },
+      {
+        "Componente": "WAHA — rota e webhook",
+        "Resultado / valor registrado": "Rota de produção restrita durante tentativa; registros de entregas, ACK, retries e assinatura N/D.",
+        "Data": "23/11/2026",
+        "Tipo de evidência": "Auditoria bloqueada por acesso",
+        "Interpretação segura": "Não foi aberta conversa; tela restrita não é falha de webhook.",
+        "Fonte": "I05",
+        "Prova necessária / próximo critério": "Fonte read-only; metadados agregados com IDs opacos, status, duração, tentativa e protocolo real."
+      },
+      {
+        "Componente": "Meta Lead Ads",
+        "Resultado / valor registrado": "Eventos, falhas, retries, dedupe, latência e assinatura N/D.",
+        "Data": "23/11/2026",
+        "Tipo de evidência": "Auditoria bloqueada",
+        "Interpretação segura": "Sem log autorizado; não se afirmou assinatura válida ou inválida.",
+        "Fonte": "I05",
+        "Prova necessária / próximo critério": "Registro do endpoint; testar bytes/assinatura em ambiente controlado sem exportar segredo."
+      },
+      {
+        "Componente": "Casito — Humano x IA",
+        "Resultado / valor registrado": "Volumes, denominadores, desfechos, latências e coortes N/D.",
+        "Data": "23/11/2026",
+        "Tipo de evidência": "Auditoria bloqueada",
+        "Interpretação segura": "Nenhuma comparação de eficiência humano/IA foi calculada.",
+        "Fonte": "I05",
+        "Prova necessária / próximo critério": "Dados agregados, coorte/janela, atribuição, handoff/reabertura e outcome."
+      },
+      {
+        "Componente": "Aprendizado e aprovação Casito",
+        "Resultado / valor registrado": "Nenhuma proposta gerada ou submetida à aprovação nesta auditoria.",
+        "Data": "23/11/2026",
+        "Tipo de evidência": "Não executado",
+        "Interpretação segura": "Mudança de modelo/prompt/treino não aprovada nem aplicada nesta execução.",
+        "Fonte": "I05",
+        "Prova necessária / próximo critério": "Hipótese/evidência, teste offline, métrica, risco, versão, aprovação autenticada e rollback."
+      },
+      {
+        "Componente": "Resolve #9–#19",
+        "Resultado / valor registrado": "4 itens parciais, 7 bloqueados em fail-closed, 0 validados em produção no plano local.",
+        "Data": "20/11/2026",
+        "Tipo de evidência": "Código/plano local",
+        "Interpretação segura": "Bloqueado pode ser contenção intencional; não significa deploy nem entrega operacional.",
+        "Fonte": "I07",
+        "Prova necessária / próximo critério": "Backend, persistência, tenant, autorização, provedor e E2E autorizados."
+      },
+      {
+        "Componente": "Ações realizadas nesta análise",
+        "Resultado / valor registrado": "Não foram enviados WhatsApp, executados webhooks, alterados segredos, bancos, filas, configuração ou produção.",
+        "Data": "23/11/2026",
+        "Tipo de evidência": "Escopo desta análise",
+        "Interpretação segura": "Pesquisa somente leitura; sem operação externa.",
+        "Fonte": "I03; I04; I05",
+        "Prova necessária / próximo critério": "Para qualquer teste futuro, definir ambiente, conta/número de teste e consentimento."
+      }
+    ]
+  }
+}

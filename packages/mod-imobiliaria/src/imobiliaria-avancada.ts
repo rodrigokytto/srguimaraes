@@ -552,20 +552,24 @@ export function analisarQualidadeFotosImobiliarias(fotos: FotoParaAnalise[]): Re
     // Priorizar FACHADA com bom score, senão a de maior score geral
     const fachada = candidatasCapa.find((f) => f.ambienteDetectado === "FACHADA" && f.scoreQualidade >= 75);
     const escolhida = fachada || [...candidatasCapa].sort((a, b) => b.scoreQualidade - a.scoreQualidade)[0];
-    melhorCapa = {
-      fotoId: escolhida.fotoId,
-      nomeArquivo: escolhida.nomeArquivo,
-      score: escolhida.scoreQualidade,
-      ambiente: escolhida.ambienteDetectado,
-    };
+    if (escolhida) {
+      melhorCapa = {
+        fotoId: escolhida.fotoId,
+        nomeArquivo: escolhida.nomeArquivo,
+        score: escolhida.scoreQualidade,
+        ambiente: escolhida.ambienteDetectado,
+      };
+    }
   } else {
     const topGeral = [...fotosAnalisadas].sort((a, b) => b.scoreQualidade - a.scoreQualidade)[0];
-    melhorCapa = {
-      fotoId: topGeral.fotoId,
-      nomeArquivo: topGeral.nomeArquivo,
-      score: topGeral.scoreQualidade,
-      ambiente: topGeral.ambienteDetectado,
-    };
+    if (topGeral) {
+      melhorCapa = {
+        fotoId: topGeral.fotoId,
+        nomeArquivo: topGeral.nomeArquivo,
+        score: topGeral.scoreQualidade,
+        ambiente: topGeral.ambienteDetectado,
+      };
+    }
   }
 
   // Ambientes recomendados faltantes
@@ -655,7 +659,12 @@ export function processarLeadPortalImobiliario(payload: PayloadLeadPortal): Lead
     { id: "CORR-03", nome: "Carlos Eduardo da Silva", creci: "11722-F/MT", telefone: "+5565999334455" },
   ];
   const indiceRoleta = memoriaLeadsPortaisIntegrados.length % corretoresPlantao.length;
-  const corretor = corretoresPlantao[indiceRoleta];
+  const corretor = corretoresPlantao[indiceRoleta] ?? {
+    id: "CORR-01",
+    nome: "Marcos Vinicius de Oliveira",
+    creci: "12450-F/MT",
+    telefone: "+5565998112233",
+  };
 
   // Avaliação de prioridade
   const msgLow = (payload.mensagem || "").toLowerCase();
