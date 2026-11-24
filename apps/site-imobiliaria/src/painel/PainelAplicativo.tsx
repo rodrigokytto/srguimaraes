@@ -19,7 +19,7 @@ export default function PainelAplicativo() {
   const [abaInstalacao, setAbaInstalacao] = useState<"apk" | "pwa" | "ios">("apk");
   const [copiado, setCopiado] = useState(false);
   const [pwaInstalado, setPwaInstalado] = useState(false);
-  const [pwaPrompt, setPwaPrompt] = useState<any>(null);
+  const [pwaPrompt, setPwaPrompt] = useState<unknown>(null);
   const [_pwaSuportado, setPwaSuportado] = useState(false);
   const [_abaPreview, _setAbaPreview] = useState<"checklist" | "vistoria" | "captacao" | "contatos">("checklist");
 
@@ -45,8 +45,8 @@ export default function PainelAplicativo() {
 
   const dispararInstalacaoPwa = async () => {
     if (pwaPrompt) {
-      pwaPrompt.prompt();
-      const resultado = await pwaPrompt.userChoice;
+      (pwaPrompt as { prompt: () => void; userChoice: Promise<{ outcome: string }> }).prompt();
+      const resultado = await (pwaPrompt as { userChoice: Promise<{ outcome: string }> }).userChoice;
       if (resultado.outcome === "accepted") {
         setPwaInstalado(true);
       }
@@ -67,7 +67,7 @@ export default function PainelAplicativo() {
     });
   };
 
-  const linkApkCorretor = "/downloads/CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk";
+  const linkApkCorretor = "/downloads/CasaNovaCorretorGestor_SamsungGalaxyTab_v4.0.apk";
   const linkApkTecnico = "/downloads/ResolveTecnico_SamsungGalaxyTab_v2.5.apk";
 
   return (
@@ -232,7 +232,7 @@ export default function PainelAplicativo() {
             >
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
                 <span>Arquivo oficial:</span>
-                <strong>CasaNovaCorretor_v3.2.apk</strong>
+                <strong>CasaNovaCorretorGestor_v4.0.apk</strong>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
                 <span>Tamanho:</span>
@@ -248,7 +248,7 @@ export default function PainelAplicativo() {
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             <a
               href={linkApkCorretor}
-              download="CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
+              download="CasaNovaCorretorGestor_SamsungGalaxyTab_v4.0.apk"
               style={{
                 background: "#ffffff",
                 color: "#0369a1",
@@ -267,7 +267,7 @@ export default function PainelAplicativo() {
               }}
             >
               <ArrowDownToLine size={20} />
-              <span>Baixar APK Corretor (v3.2)</span>
+              <span>Baixar APK Corretor & Gestor de Campo (v4.0)</span>
             </a>
 
             <a
