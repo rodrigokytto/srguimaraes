@@ -53,6 +53,7 @@ import {
   usuarios,
 } from "./catalogo.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
+import { registrarConstrutoraOnda33 } from "./construtora-onda33.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
@@ -93,9 +94,11 @@ import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
 import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
+import { registrarOticaOnda33 } from "./otica-onda33.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
+import { registrarPlataformaErpOnda33 } from "./plataforma-erp-onda33.ts";
 import { lerTokenCliente, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
@@ -1208,6 +1211,9 @@ await registrarOticaIsolamentoRotas(app, async (req, reply) => {
 
 registrarRotasImobiliariaAvancada(app);
 registrarRotasResolveIa(app);
+registrarConstrutoraOnda33(app);
+registrarOticaOnda33(app);
+registrarPlataformaErpOnda33(app);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {
