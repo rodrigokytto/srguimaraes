@@ -64,6 +64,7 @@ import {
 } from "./imobiliaria-operacao-regras.ts";
 import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-operacao-tipos.ts";
 import { registrarParceriasRedeRotas } from "./imobiliaria-parcerias-rede.ts";
+import { type ProvedorPublicacaoSocial, registrarVideoEPublicacaoRotas } from "./imobiliaria-video-publicacao.ts";
 import { registrarAtendimentoWhatsAppRotas } from "./imobiliaria-whatsapp-atendimento.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -125,6 +126,7 @@ export interface DependenciasOperacaoImobiliaria {
   provedorBiro?: ProvedorBiro;
   apiKeyBiro?: string;
   consultarBiroMockavel?: (cpf: string, finalidade: string) => Promise<RespostaBiroOficial | null>;
+  provedorPublicacaoSocial?: ProvedorPublicacaoSocial;
   agora?: () => Date;
 }
 
@@ -3915,6 +3917,16 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
     imobiliaria: deps.imobiliaria,
     sessao: escopo,
     agora,
+  });
+
+  // Vídeo Vertical IA com FFmpeg / Piper TTS e Publicação nas Redes Sociais (Item 39)
+  registrarVideoEPublicacaoRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    imobiliaria: deps.imobiliaria,
+    sessao: escopo,
+    provedorPublicacao: deps.provedorPublicacaoSocial,
+    agora: () => agora().getTime(),
   });
 
   return { distribuir, receberLeadPortal };

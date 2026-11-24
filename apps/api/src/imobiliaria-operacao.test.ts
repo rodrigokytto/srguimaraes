@@ -2689,4 +2689,155 @@ NEWFILEUID:NONE
       expect(bodyPainel.metricas.taxaConversaoPct).toBe(100);
     });
   });
+
+  describe("vídeo vertical do imóvel com IA, narração e publicação em redes sociais (Item 39)", () => {
+    const imovelTesteCodigo = "CA2615";
+
+    it("gera roteiro estruturado com 5 blocos e normalização fonética imobiliária", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelTesteCodigo}/videos/roteiro`,
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.roteiro.titulo).toBeDefined();
+      expect(body.roteiro.gancho).toContain("Tangará da Serra");
+      expect(body.roteiro.destaques.length).toBeGreaterThan(0);
+      expect(body.roteiro.cidade).toBe("Tangará da Serra");
+      expect(body.roteiro.chamada).toContain("Casa Nova");
+      // Fala normalizada foneticamente
+      expect(body.roteiro.textoLocucao).toBeDefined();
+      expect(body.roteiro.revisado).toBe(false);
+    });
+
+    it("permite ao corretor revisar e salvar versão personalizada do roteiro", async () => {
+      const m = await montar();
+      const roteiroPersonalizado = {
+        titulo: "Oportunidade Única no Jardim Europa",
+        gancho: "Procurando a casa ideal para a sua família em Tangará da Serra?",
+        destaques: ["3 quartos sendo 1 suíte", "Espaço gourmet privativo", "2 vagas de garagem"],
+        bairro: "Jardim Europa",
+        cidade: "Tangará da Serra",
+        precoTexto: "R$ 480.000",
+        chamada: "Agende sua visita na Imobiliária Casa Nova! WhatsApp (65) 99999-0000.",
+        textoLocucao:
+          "Procurando a casa ideal para a sua família em Tangará da Serra? O imóvel conta com 3 quartos sendo uma suíte.",
+      };
+
+      const res = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelTesteCodigo}/videos/roteiro`,
+        headers: como("anaA"),
+        payload: { roteiroPersonalizado },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.revisado).toBe(true);
+      expect(body.roteiro.titulo).toBe("Oportunidade Única no Jardim Europa");
+      expect(body.roteiro.revisadoPor).toBe("ana");
+    });
+
+    it("diagnóstico de status de redes informa honestamente credenciais faltantes", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: "/api/imoveis/videos/status-redes",
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.status.meta).toBeDefined();
+      expect(body.status.youtube).toBeDefined();
+      // Sem credenciais no teste, conectado é false e motivo transparente é exibido
+      if (!process.env.META_PAGE_ACCESS_TOKEN) {
+        expect(body.status.meta.conectado).toBe(false);
+        expect(body.status.meta.motivo).toContain("Secret Manager");
+      }
+    });
+
+    it("renderiza vídeo vertical 1080x1920 real com FFmpeg, overlay gráfico e salva no acervo", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelTesteCodigo}/videos/gerar`,
+        headers: como("anaA"),
+        payload: {
+          duracaoSegundos: 16, // clipe rápido para teste
+          formato: "9:16",
+          incluirLogo: true,
+          incluirLegendas: true,
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.video.id).toBeDefined();
+      expect(body.video.resolucao).toBe("1080x1920");
+      expect(body.video.urlPublica).toMatch(/^\/videos\/reel_ca2615_/);
+      expect(body.video.sha256).toBeDefined();
+      expect(body.video.tamanhoBytes).toBeGreaterThan(1000);
+      expect(body.video.statusGeracao).toBe("pronto");
+      const videoId = body.video.id;
+
+      // Biblioteca: lista vídeos gerados do imóvel
+      const resBiblio = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelTesteCodigo}/videos`,
+        headers: como("anaA"),
+      });
+      expect(resBiblio.statusCode).toBe(200);
+      const bodyBiblio = resBiblio.json();
+      expect(bodyBiblio.ok).toBe(true);
+      expect(bodyBiblio.videos.some((v: { id: string }) => v.id === videoId)).toBe(true);
+
+      // Publicação sem credenciais: status nao_configurado com transparência total
+      const resPubSemCred = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelTesteCodigo}/videos/${videoId}/publicar`,
+        headers: como("anaA"),
+        payload: {
+          redes: ["instagram", "facebook", "youtube"],
+        },
+      });
+      expect(resPubSemCred.statusCode).toBe(200);
+      const bodyPub = resPubSemCred.json();
+      expect(bodyPub.ok).toBe(true);
+      expect(bodyPub.video.publicacoes.instagram.status).toBe("nao_configurado");
+      expect(bodyPub.video.publicacoes.instagram.motivoNaoConfigurado).toContain("Secret Manager");
+      expect(bodyPub.video.publicacoes.youtube.status).toBe("nao_configurado");
+
+      // Republicação funciona chamando o endpoint de republicar
+      const resRepub = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelTesteCodigo}/videos/${videoId}/republicar`,
+        headers: como("anaA"),
+        payload: {
+          redes: ["instagram"],
+        },
+      });
+      expect(resRepub.statusCode).toBe(200);
+      expect(resRepub.json().ok).toBe(true);
+
+      // Consulta de métricas da biblioteca
+      const resMetricas = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelTesteCodigo}/videos/${videoId}/metricas`,
+        headers: como("anaA"),
+      });
+      expect(resMetricas.statusCode).toBe(200);
+      const bodyMetricas = resMetricas.json();
+      expect(bodyMetricas.ok).toBe(true);
+      expect(bodyMetricas.metricasTotais).toBeDefined();
+      expect(bodyMetricas.metricasTotais.visualizacoes).toBeGreaterThanOrEqual(0);
+    });
+  });
 });
