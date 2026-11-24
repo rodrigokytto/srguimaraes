@@ -419,6 +419,77 @@ describe("roleta de leads", () => {
       ).statusCode,
     ).toBe(404);
   });
+
+  it("executa ciclo completo de WhatsApp, reatribuição, status e exclusão na roleta", async () => {
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/distribuir",
+      headers: como("gestorA"),
+      payload: { leadId: l.id },
+    });
+
+    // 1. Enviar WhatsApp integrado (com contingência e registro de 1ª resposta)
+    const resWa = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/enviar-whatsapp",
+      headers: como("gestorA"),
+      payload: {
+        leadId: l.id,
+        telefone: "(65) 99987-1239",
+        mensagem: "Olá! Sou o corretor da Casa Nova Imóveis.",
+        corretorId: "ana",
+        corretorNome: "Ana Paula Silva",
+      },
+    });
+    expect(resWa.statusCode).toBe(200);
+    const corpoWa = resWa.json();
+    expect(corpoWa.ok).toBe(true);
+    expect(corpoWa.linkWhatsAppWeb).toContain("5565999871239");
+
+    // 2. Reatribuir lead para outro corretor (belo)
+    const resReatrib = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/reatribuir",
+      headers: como("gestorA"),
+      payload: {
+        leadId: l.id,
+        novoCorretorId: "belo",
+        motivo: "Reatribuição de teste",
+        reiniciarSla: true,
+      },
+    });
+    expect(resReatrib.statusCode).toBe(200);
+    expect(resReatrib.json().lead.corretorAtribuidoId).toBe("belo");
+
+    // 3. Atualizar status do lead
+    const resStatus = await m.app.inject({
+      method: "POST",
+      url: `/api/crm/roleta-leads/leads/${l.id}/status`,
+      headers: como("gestorA"),
+      payload: { status: "visita_agendada" },
+    });
+    expect(resStatus.statusCode).toBe(200);
+    expect(resStatus.json().lead.status).toBe("visita_agendada");
+
+    // 4. Excluir lead
+    const resDelLead = await m.app.inject({
+      method: "DELETE",
+      url: `/api/crm/roleta-leads/leads/${l.id}`,
+      headers: como("gestorA"),
+    });
+    expect(resDelLead.statusCode).toBe(200);
+    expect(resDelLead.json().ok).toBe(true);
+
+    // 5. Excluir corretor
+    const resDelCorretor = await m.app.inject({
+      method: "DELETE",
+      url: "/api/crm/roleta-leads/corretores/ana",
+      headers: como("gestorA"),
+    });
+    expect(resDelCorretor.statusCode).toBe(200);
+    expect(resDelCorretor.json().ok).toBe(true);
+  });
 });
 
 describe("webhook de portais", () => {

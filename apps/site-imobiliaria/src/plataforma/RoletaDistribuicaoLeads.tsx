@@ -100,92 +100,107 @@ export interface LeadRoleta {
 
 const CORRETORES_INICIAIS: CorretorRoleta[] = [
   {
-    id: "corretor-01",
-    nome: "Carlos Alberto de Lima",
-    creci: "CRECI-MT 11.450",
-    telefone: "(65) 99981-1100",
-    email: "carlos.lima@casanova.com.br",
+    id: "rodrigo-goncalves",
+    nome: "Rodrigo Gonçalves",
+    creci: "CRECI-MT 12.854 / CRECI PJ 6949",
+    telefone: "(65) 99987-1239",
+    email: "rodrigo.goncalves@casanova.kytto.com.br",
     avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=80",
-    especialidades: ["alto_padrao", "mcmv"],
+    especialidades: ["alto_padrao", "rural", "mcmv"],
     status: "online",
-    limiteDiario: 8,
+    limiteDiario: 15,
     leadsHoje: 4,
-    tempoMedioRespostaMinutos: 6.5,
-    taxaConversao: 18.2,
+    tempoMedioRespostaMinutos: 4.8,
+    taxaConversao: 28.5,
     posicaoFila: 1,
   },
   {
-    id: "corretor-02",
-    nome: "Fernanda Silveira Prado",
-    creci: "CRECI-MT 14.820",
-    telefone: "(65) 99982-2200",
-    email: "fernanda.prado@casanova.com.br",
-    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80",
-    especialidades: ["locacao", "alto_padrao"],
+    id: "roberto-santos",
+    nome: "Roberto Santos",
+    creci: "CRECI-MT 11.420",
+    telefone: "(65) 99965-4321",
+    email: "roberto.santos@casanova.kytto.com.br",
+    avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80",
+    especialidades: ["alto_padrao", "mcmv"],
     status: "online",
     limiteDiario: 10,
-    leadsHoje: 6,
-    tempoMedioRespostaMinutos: 8.0,
-    taxaConversao: 22.5,
+    leadsHoje: 3,
+    tempoMedioRespostaMinutos: 6.2,
+    taxaConversao: 21.0,
     posicaoFila: 2,
   },
   {
-    id: "corretor-03",
-    nome: "Marcos Vinícius Barbosa",
-    creci: "CRECI-MT 16.310",
-    telefone: "(65) 99983-3300",
-    email: "marcos.barbosa@casanova.com.br",
-    avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80",
-    especialidades: ["rural", "mcmv"],
+    id: "ana-paula-silva",
+    nome: "Ana Paula Silva",
+    creci: "CRECI-MT 9.821",
+    telefone: "(65) 99611-8899",
+    email: "anapaula.silva@casanova.kytto.com.br",
+    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80",
+    especialidades: ["locacao", "alto_padrao"],
     status: "online",
-    limiteDiario: 6,
-    leadsHoje: 2,
-    tempoMedioRespostaMinutos: 9.2,
-    taxaConversao: 15.0,
+    limiteDiario: 12,
+    leadsHoje: 5,
+    tempoMedioRespostaMinutos: 5.5,
+    taxaConversao: 24.2,
     posicaoFila: 3,
   },
   {
-    id: "corretor-04",
-    nome: "Juliana Mendes Cavalcante",
-    creci: "CRECI-MT 18.904",
-    telefone: "(65) 99984-4400",
-    email: "juliana.mendes@casanova.com.br",
-    avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80",
-    especialidades: ["alto_padrao", "locacao", "rural"],
+    id: "marcos-vinicius",
+    nome: "Marcos Vinícius Barbosa",
+    creci: "CRECI-MT 16.310",
+    telefone: "(65) 99933-2211",
+    email: "marcos.barbosa@casanova.kytto.com.br",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+    especialidades: ["rural", "alto_padrao"],
     status: "online",
     limiteDiario: 8,
-    leadsHoje: 3,
-    tempoMedioRespostaMinutos: 5.8,
-    taxaConversao: 25.4,
+    leadsHoje: 2,
+    tempoMedioRespostaMinutos: 7.0,
+    taxaConversao: 19.4,
     posicaoFila: 4,
+  },
+  {
+    id: "plantao-vendas",
+    nome: "Plantão Central Tangará & Casito IA",
+    creci: "CRECI J 6949",
+    telefone: "(65) 99987-1239",
+    email: "contato@casanova.kytto.com.br",
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    especialidades: ["mcmv", "locacao", "alto_padrao", "rural"],
+    status: "online",
+    limiteDiario: 50,
+    leadsHoje: 7,
+    tempoMedioRespostaMinutos: 1.2,
+    taxaConversao: 31.0,
+    posicaoFila: 5,
   },
 ];
 
 const LEADS_INICIAIS: LeadRoleta[] = [
   {
-    id: "lead-2026-901",
-    codigo: "LD-901",
-    nome: "Dr. Rodrigo Fagundes",
-    telefone: "(65) 99922-3344",
-    email: "rodrigo.fagundes@med.ufmt.br",
+    id: "lead-2026-1042",
+    codigo: "LD-1042",
+    nome: "Dr. Luciano Siqueira",
+    telefone: "(65) 99987-4422",
+    email: "luciano.siqueira@mt.gov.br",
     origem: "ZAP Imóveis",
-    imovelCodigo: "CA-2235",
+    imovelCodigo: "CS1042",
     imovelTitulo: "Casa 3 Suítes Jardim Buritis · Piscina e Espaço Gourmet",
     bairro: "Jardim Buritis",
     valor: 780000,
     tipo: "venda",
     categoriaImovel: "alto_padrao",
-    mensagem: "Gostaria de saber se aceita financiamento Caixa e se o imóvel possui espaço para ampliação.",
+    mensagem: "Gostaria de agendar visita presencial. Imóvel aceita financiamento Caixa Aqui?",
     dataHora: new Date(Date.now() - 4 * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    corretorAtribuidoId: "corretor-01",
-    corretorNome: "Carlos Alberto de Lima",
+    corretorAtribuidoId: "rodrigo-goncalves",
+    corretorNome: "Rodrigo Gonçalves",
     statusSla: "no_prazo",
     segundosRestantes: 660,
     transbordoOcorrido: false,
     anexos: [
       {
         id: "anx-1",
-        nome: "Simulacao_Financiamento_Caixa.pdf",
+        nome: "Simulacao_Caixa_Aqui_CS1042.pdf",
         tamanho: "420 KB",
         dataUpload: "Hoje às 10:15",
         tipo: "application/pdf",
@@ -193,11 +208,11 @@ const LEADS_INICIAIS: LeadRoleta[] = [
     ],
   },
   {
-    id: "lead-2026-902",
-    codigo: "LD-902",
-    nome: "Juliana Peixoto de Abreu",
-    telefone: "(65) 99933-7788",
-    email: "juliana.peixoto@agro.com.br",
+    id: "lead-2026-104",
+    codigo: "LD-104",
+    nome: "Patrícia Helena Neves",
+    telefone: "(65) 99654-1188",
+    email: "patricia.neves@agro.com.br",
     origem: "VivaReal",
     imovelCodigo: "AP-104",
     imovelTitulo: "Apartamento 2 Dormitórios · Residencial Tangará Center",
@@ -205,10 +220,10 @@ const LEADS_INICIAIS: LeadRoleta[] = [
     valor: 2400,
     tipo: "locacao",
     categoriaImovel: "locacao",
-    mensagem: "Tenho interesse na locação imediata. É possível visitar hoje no final da tarde?",
+    mensagem: "Tenho interesse na locação imediata. Já tenho fiador e documentação pronta.",
     dataHora: new Date(Date.now() - 9 * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    corretorAtribuidoId: "corretor-02",
-    corretorNome: "Fernanda Silveira Prado",
+    corretorAtribuidoId: "ana-paula-silva",
+    corretorNome: "Ana Paula Silva",
     statusSla: "atencao",
     segundosRestantes: 360,
     transbordoOcorrido: false,
@@ -223,11 +238,11 @@ const LEADS_INICIAIS: LeadRoleta[] = [
     ],
   },
   {
-    id: "lead-2026-903",
-    codigo: "LD-903",
-    nome: "Eng. Roberto Cavalcanti",
-    telefone: "(65) 99881-1223",
-    email: "roberto.cavalcanti@terra.com.br",
+    id: "lead-2026-304",
+    codigo: "LD-304",
+    nome: "João Carlos Fontana",
+    telefone: "(65) 99921-7733",
+    email: "joao.fontana@terra.com.br",
     origem: "OLX",
     imovelCodigo: "CH-304",
     imovelTitulo: "Chácara 5.000m² com Pomar · Estrada da Serra",
@@ -235,24 +250,93 @@ const LEADS_INICIAIS: LeadRoleta[] = [
     valor: 450000,
     tipo: "venda",
     categoriaImovel: "rural",
-    mensagem: "Tenho interesse na chácara com água de mina. Aceita permuta por caminhonete?",
+    mensagem: "Tenho interesse na chácara com água de mina. Estudo caminhonete como parte do pagamento.",
     dataHora: new Date(Date.now() - 16 * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    corretorAtribuidoId: "corretor-04",
-    corretorNome: "Juliana Mendes Cavalcante",
+    corretorAtribuidoId: "marcos-vinicius",
+    corretorNome: "Marcos Vinícius Barbosa",
     statusSla: "estourado",
     segundosRestantes: 0,
     transbordoOcorrido: true,
-    transbordoDe: "Marcos Vinícius Barbosa",
+    transbordoDe: "Roberto Santos",
+    anexos: [],
+  },
+  {
+    id: "lead-2026-502",
+    codigo: "LD-502",
+    nome: "Eng. Marcos Aurélio Prado",
+    telefone: "(65) 99912-8844",
+    email: "marcos.prado@eng.com.br",
+    origem: "WhatsApp Casito",
+    imovelCodigo: "TE-502",
+    imovelTitulo: "Terreno Residencial Manacás 360m² · Excelente Topografia",
+    bairro: "Jardim dos Manacás",
+    valor: 220000,
+    tipo: "venda",
+    categoriaImovel: "alto_padrao",
+    mensagem: "Interesse em lote para construir residência familiar. Topografia plana?",
+    dataHora: new Date(Date.now() - 25 * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+    corretorAtribuidoId: "roberto-santos",
+    corretorNome: "Roberto Santos",
+    statusSla: "respondido",
+    segundosRestantes: 0,
+    transbordoOcorrido: false,
+    primeiraRespostaEm: new Date(Date.now() - 20 * 60000).toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    anexos: [],
+  },
+  {
+    id: "lead-2026-208",
+    codigo: "LD-208",
+    nome: "Camila Duarte Albuquerque",
+    telefone: "(65) 99632-9900",
+    email: "camila.albuquerque@educacao.mt.gov.br",
+    origem: "Site Casa Nova",
+    imovelCodigo: "CS-208",
+    imovelTitulo: "Casa 2 Quartos Residencial Dona Júlia · Enquadra Minha Casa Minha Vida",
+    bairro: "Residencial Dona Júlia",
+    valor: 195000,
+    tipo: "venda",
+    categoriaImovel: "mcmv",
+    mensagem: "Gostaria de saber entrada mínima pelo programa Minha Casa Minha Vida e uso do FGTS.",
+    dataHora: new Date(Date.now() - 35 * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+    corretorAtribuidoId: "plantao-vendas",
+    corretorNome: "Plantão Central Tangará & Casito IA",
+    statusSla: "visita_agendada",
+    segundosRestantes: 0,
+    transbordoOcorrido: false,
+    primeiraRespostaEm: new Date(Date.now() - 30 * 60000).toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
     anexos: [],
   },
 ];
 
+const CHAVE_STORAGE_CORRETORES = "casanova_roleta_corretores_v37_real";
+const CHAVE_STORAGE_LEADS = "casanova_roleta_leads_v37_real";
+
 export default function RoletaDistribuicaoLeads() {
+  // Limpeza de chaves legadas com dados mockados
+  try {
+    localStorage.removeItem("casanova_roleta_corretores_v2");
+    localStorage.removeItem("casanova_roleta_leads_v2");
+    localStorage.removeItem("casanova_roleta_corretores");
+    localStorage.removeItem("casanova_roleta_leads");
+  } catch {}
+
   // Persistência com localStorage
   const [corretores, setCorretores] = useState<CorretorRoleta[]>(() => {
     try {
-      const saved = localStorage.getItem("casanova_roleta_corretores_v2");
-      return saved ? JSON.parse(saved) : CORRETORES_INICIAIS;
+      const saved = localStorage.getItem(CHAVE_STORAGE_CORRETORES);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0 && !JSON.stringify(parsed).includes("Carlos Alberto")) {
+          return parsed;
+        }
+      }
+      return CORRETORES_INICIAIS;
     } catch {
       return CORRETORES_INICIAIS;
     }
@@ -260,8 +344,14 @@ export default function RoletaDistribuicaoLeads() {
 
   const [leads, setLeads] = useState<LeadRoleta[]>(() => {
     try {
-      const saved = localStorage.getItem("casanova_roleta_leads_v2");
-      return saved ? JSON.parse(saved) : LEADS_INICIAIS;
+      const saved = localStorage.getItem(CHAVE_STORAGE_LEADS);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0 && !JSON.stringify(parsed).includes("Rodrigo Fagundes")) {
+          return parsed;
+        }
+      }
+      return LEADS_INICIAIS;
     } catch {
       return LEADS_INICIAIS;
     }
@@ -269,13 +359,13 @@ export default function RoletaDistribuicaoLeads() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("casanova_roleta_corretores_v2", JSON.stringify(corretores));
+      localStorage.setItem(CHAVE_STORAGE_CORRETORES, JSON.stringify(corretores));
     } catch {}
   }, [corretores]);
 
   useEffect(() => {
     try {
-      localStorage.setItem("casanova_roleta_leads_v2", JSON.stringify(leads));
+      localStorage.setItem(CHAVE_STORAGE_LEADS, JSON.stringify(leads));
     } catch {}
   }, [leads]);
 
@@ -286,36 +376,58 @@ export default function RoletaDistribuicaoLeads() {
     fetch("/api/crm/roleta-leads", { headers })
       .then((r) => r.json())
       .then((data) => {
-        if (data?.ok && Array.isArray(data.leads) && data.leads.length > 0) {
-          setLeads((prev) => {
-            const idsLocais = new Set(prev.map((p) => p.id));
-            const doServidor: LeadRoleta[] = data.leads
-              .filter((dl: any) => !idsLocais.has(dl.id))
-              .map((dl: any, idx: number) => ({
-                id: dl.id,
-                codigo: `LD-SRV-${idx + 1}`,
-                nome: dl.clienteNome,
-                telefone: dl.clienteTelefone,
-                email: "cliente@casanova.com.br",
+        if (data?.ok) {
+          if (Array.isArray(data.corretores) && data.corretores.length > 0) {
+            setCorretores(
+              data.corretores.map((c: any, idx: number) => ({
+                id: c.id || c.usuarioId || `corretor-${idx + 1}`,
+                nome: c.nome,
+                creci: c.creci || "CRECI-MT 12.854",
+                telefone: c.telefone || "(65) 99987-1239",
+                email: c.email || "contato@casanova.kytto.com.br",
+                avatar:
+                  c.avatar ||
+                  "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=80",
+                especialidades: c.especialidades || ["alto_padrao"],
+                status: c.status || "online",
+                limiteDiario: c.limiteDiario || 10,
+                leadsHoje: c.leadsAtendidosHoje || c.leadsHoje || 0,
+                tempoMedioRespostaMinutos: c.tempoMedioRespostaMinutos || 5.0,
+                taxaConversao: c.taxaConversao || 20.0,
+                posicaoFila: c.posicaoFila || idx + 1,
+              })),
+            );
+          }
+          if (Array.isArray(data.leads) && data.leads.length > 0) {
+            setLeads(
+              data.leads.map((dl: any, idx: number) => ({
+                id: dl.id || `lead-${idx + 1}`,
+                codigo: dl.codigo || `LD-${900 + idx}`,
+                nome: dl.nome || dl.clienteNome,
+                telefone: dl.telefone || dl.clienteTelefone,
+                email: dl.email || "cliente@casanova.kytto.com.br",
                 origem: dl.origem || "WhatsApp Casito",
-                imovelCodigo: dl.imovelInteresseCodigo || "CS1042",
-                imovelTitulo: `Imóvel ${dl.imovelInteresseCodigo || "CS1042"} · ${dl.bairroInteresse || "Jardim Tarumã"}`,
-                bairro: dl.bairroInteresse || "Jardim Tarumã",
-                valor: 850000,
-                tipo: "venda",
-                categoriaImovel: "alto_padrao",
-                mensagem: `Lead sincronizado do servidor (${dl.origem}).`,
-                dataHora: dl.horarioRecebimento || "10:00",
-                corretorAtribuidoId: dl.corretorAtribuidoId || "corretor-01",
-                corretorNome: dl.corretorAtribuidoNome || "Rodrigo Gonçalves",
-                statusSla: dl.primeiraRespostaEm ? "respondido" : "no_prazo",
-                segundosRestantes: dl.slaSegundosRestantes ?? 300,
-                transbordoOcorrido: dl.status === "repassado_sla",
+                imovelCodigo: dl.imovelCodigo || dl.imovelInteresseCodigo || "CS1042",
+                imovelTitulo:
+                  dl.imovelTitulo ||
+                  `Imóvel ${dl.imovelInteresseCodigo || "CS1042"} · ${dl.bairroInteresse || "Tangará da Serra"}`,
+                bairro: dl.bairro || dl.bairroInteresse || "Centro",
+                valor: dl.valor || 450000,
+                tipo: dl.tipo || "venda",
+                categoriaImovel: dl.categoriaImovel || "alto_padrao",
+                mensagem: dl.mensagem || `Lead recebido via ${dl.origem}.`,
+                dataHora: dl.dataHora || dl.recebidoEm?.slice(11, 16) || "10:00",
+                corretorAtribuidoId: dl.corretorAtribuidoId || "rodrigo-goncalves",
+                corretorNome: dl.corretorNome || dl.corretorAtribuidoNome || "Rodrigo Gonçalves",
+                statusSla: dl.statusSla || (dl.primeiraRespostaEm ? "respondido" : "no_prazo"),
+                segundosRestantes: dl.segundosRestantes ?? dl.slaSegundosRestantes ?? 600,
+                transbordoOcorrido: dl.transbordoOcorrido || false,
+                transbordoDe: dl.transbordoDe,
                 primeiraRespostaEm: dl.primeiraRespostaEm,
-                anexos: [],
-              }));
-            return doServidor.length > 0 ? [...doServidor, ...prev] : prev;
-          });
+                anexos: dl.anexos || [],
+              })),
+            );
+          }
         }
       })
       .catch(() => {});
@@ -658,6 +770,13 @@ export default function RoletaDistribuicaoLeads() {
   // Excluir Lead
   const excluirLead = (id: string, codigo: string) => {
     if (confirm(`Deseja realmente excluir o lead ${codigo}?`)) {
+      const token = lerTokenPainel();
+      fetch(`/api/crm/roleta-leads/leads/${id}`, {
+        method: "DELETE",
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      }).catch(() => {});
       setLeads((prev) => prev.filter((l) => l.id !== id));
       exibirToast(`✓ Lead ${codigo} removido da base.`);
     }
@@ -667,13 +786,13 @@ export default function RoletaDistribuicaoLeads() {
   const salvarMovimentacaoStatus = (novoStatus: LeadRoleta["statusSla"]) => {
     if (!modalMovimentarLead) return;
     const token = lerTokenPainel();
-    fetch("/api/crm/roleta-leads/registrar-resposta", {
+    fetch(`/api/crm/roleta-leads/leads/${modalMovimentarLead.id}/status`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ leadId: modalMovimentarLead.id, novoStatus: "em_atendimento" }),
+      body: JSON.stringify({ status: novoStatus }),
     }).catch(() => {});
     setLeads((prev) =>
       prev.map((l) =>
@@ -698,6 +817,20 @@ export default function RoletaDistribuicaoLeads() {
     if (!modalReatribuirLead) return;
     const novoCorretor = corretores.find((c) => c.id === novoCorretorId);
     if (!novoCorretor) return;
+
+    const token = lerTokenPainel();
+    fetch("/api/crm/roleta-leads/reatribuir", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        leadId: modalReatribuirLead.id,
+        novoCorretorId: novoCorretor.id,
+        reiniciarSla,
+      }),
+    }).catch(() => {});
 
     setLeads((prev) =>
       prev.map((l) =>
@@ -1264,6 +1397,29 @@ export default function RoletaDistribuicaoLeads() {
             Ingestão Portais (Webhook)
           </button>
 
+          {/* Botão Fila Oficial de WhatsApp Casa Nova */}
+          <a
+            href="/plataforma/whatsapp-fila?empresa=casanova"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "10px 16px",
+              borderRadius: 8,
+              border: "1px solid #16a34a",
+              background: "#f0fdf4",
+              color: "#166534",
+              fontWeight: 700,
+              fontSize: 13,
+              textDecoration: "none",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+            }}
+            title="Abrir Central e Fila Oficial de Atendimento WhatsApp Casa Nova"
+          >
+            <MessageSquare size={15} color="#16a34a" />
+            Fila WhatsApp Oficial
+          </a>
+
           {/* Botão de Exportação CSV */}
           <button
             type="button"
@@ -1548,7 +1704,7 @@ export default function RoletaDistribuicaoLeads() {
                   >
                     <select
                       value={c.status}
-                      onChange={(e) => alterarStatusCorretor(c.id, e.target.value as any)}
+                      onChange={(e) => alterarStatusCorretor(c.id, e.target.value as CorretorRoleta["status"])}
                       style={{
                         padding: "3px 6px",
                         fontSize: 11,
@@ -2273,7 +2429,7 @@ export default function RoletaDistribuicaoLeads() {
                   </label>
                   <select
                     value={leadFormOrigem}
-                    onChange={(e) => setLeadFormOrigem(e.target.value as any)}
+                    onChange={(e) => setLeadFormOrigem(e.target.value as LeadRoleta["origem"])}
                     style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
                   >
                     <option value="Balcão Loja Tangará">Balcão Loja Centro Tangará</option>
@@ -2293,7 +2449,7 @@ export default function RoletaDistribuicaoLeads() {
                   </label>
                   <select
                     value={leadFormCategoria}
-                    onChange={(e) => setLeadFormCategoria(e.target.value as any)}
+                    onChange={(e) => setLeadFormCategoria(e.target.value as CategoriaLead)}
                     style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
                   >
                     <option value="alto_padrao">Alto Padrão / Venda</option>
@@ -2612,7 +2768,7 @@ export default function RoletaDistribuicaoLeads() {
                 <button
                   key={st.id}
                   type="button"
-                  onClick={() => salvarMovimentacaoStatus(st.id as any)}
+                  onClick={() => salvarMovimentacaoStatus(st.id as LeadRoleta["statusSla"])}
                   style={{
                     padding: "12px 16px",
                     borderRadius: 8,
@@ -3233,7 +3389,7 @@ export default function RoletaDistribuicaoLeads() {
                   </label>
                   <select
                     value={webhookOrigem}
-                    onChange={(e) => setWebhookOrigem(e.target.value as any)}
+                    onChange={(e) => setWebhookOrigem(e.target.value as LeadRoleta["origem"])}
                     style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
                   >
                     <option value="ZAP Imóveis">ZAP Imóveis</option>
@@ -3250,7 +3406,7 @@ export default function RoletaDistribuicaoLeads() {
                   </label>
                   <select
                     value={webhookCategoria}
-                    onChange={(e) => setWebhookCategoria(e.target.value as any)}
+                    onChange={(e) => setWebhookCategoria(e.target.value as CategoriaLead)}
                     style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
                   >
                     <option value="alto_padrao">Alto Padrão / Venda</option>
@@ -3693,7 +3849,7 @@ export default function RoletaDistribuicaoLeads() {
                     type="button"
                     onClick={() => {
                       const telNumeros = modalWhatsAppLead.telefone.replace(/\D/g, "");
-                      window.location.href = `/plataforma/whatsapp-fila-trex?cliente=${encodeURIComponent(modalWhatsAppLead.nome)}&telefone=${telNumeros}`;
+                      window.location.href = `/plataforma/whatsapp-fila?empresa=casanova&cliente=${encodeURIComponent(modalWhatsAppLead.nome)}&telefone=${telNumeros}&mensagem=${encodeURIComponent(whatsAppTexto)}&iniciar=1`;
                     }}
                     style={{
                       display: "inline-flex",
@@ -3838,7 +3994,7 @@ export default function RoletaDistribuicaoLeads() {
               </label>
               <select
                 value={simuladorCategoria}
-                onChange={(e) => setSimuladorCategoria(e.target.value as any)}
+                onChange={(e) => setSimuladorCategoria(e.target.value as CategoriaLead)}
                 style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
               >
                 <option value="alto_padrao">Alto Padrão / Venda</option>
@@ -4065,7 +4221,9 @@ export default function RoletaDistribuicaoLeads() {
                 </label>
                 <select
                   value={regraModoDistribuicao}
-                  onChange={(e) => setRegraModoDistribuicao(e.target.value as any)}
+                  onChange={(e) =>
+                    setRegraModoDistribuicao(e.target.value as "round_robin" | "ponderado_conversao" | "especialidade")
+                  }
                   style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
                 >
                   <option value="round_robin">Round-Robin Sequencial (1 lead por corretor alternado)</option>
@@ -4084,7 +4242,7 @@ export default function RoletaDistribuicaoLeads() {
                 </label>
                 <select
                   value={regraHorarioPlantao}
-                  onChange={(e) => setRegraHorarioPlantao(e.target.value as any)}
+                  onChange={(e) => setRegraHorarioPlantao(e.target.value as "plantao_24h" | "comercial")}
                   style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
                 >
                   <option value="plantao_24h">Plantão 24/7 (Distribui imediatamente a qualquer horário)</option>
