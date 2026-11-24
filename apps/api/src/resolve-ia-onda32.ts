@@ -11,8 +11,21 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import {
+  criarProtecao,
+  type DepsProtecao,
+  type EscolhaItens,
+  type IaOnda33,
+  type ItemTabela,
+  lerEscolhaItens,
+  lerTriagem,
+  precificar,
+  promptOrcamento,
+  promptTriagem,
+} from "./ia-onda33.ts";
+import { gerarPayloadPixCopiaECola } from "./imobiliaria-exclusivas-regras.ts";
 
 // =============================================================================================================
 // 1. Catálogo SINAPI-MT e Regras de Precificação Regional
@@ -560,11 +573,13 @@ export function calcularRepassesPixPrestadores(
 // =============================================================================================================
 
 export interface NfseTangaraResultado {
+  /** Rascunho: o RPS não foi assinado nem transmitido à prefeitura, então não há NFS-e. */
+  situacao: "rps_rascunho";
+  transmitida: false;
   numeroRps: string;
-  numeroNfse: string;
-  codigoVerificacaoAutenticidade: string;
-  dataEmissaoIso: string;
-  tomador: { nome: string; cpfCnpj: string; email: string };
+  numeroNfse: null;
+  dataGeracaoIso: string;
+  tomador: { nome: string; documentoMascarado: string };
   servico: {
     codigoTributacaoMunicipio: string;
     itemListaLc116: string;
@@ -575,10 +590,18 @@ export interface NfseTangaraResultado {
     retencoesFederaisCentavos: number;
     valorLiquidoCentavos: number;
   };
-  xmlRpsAssinado: string;
-  linkDanfsePdf: string;
+  xmlRpsSemAssinatura: string;
+  comoEmitir: string;
 }
 
+const escaparXml = (t: string) =>
+  t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * Monta o rascunho do RPS (ABRASF) com o ISSQN de Tangará da Serra. Não emite: a emissão oficial é do módulo
+ * Fiscal (Focus NFe, com certificado e credenciamento da empresa). Antes esta função sorteava um número de NFS-e
+ * e um link de verificação que não existiam.
+ */
 export function emitirNfseTangaraDaSerra(dados: {
   ordemProtocolo: string;
   tomadorNome: string;
@@ -589,32 +612,23 @@ export function emitirNfseTangaraDaSerra(dados: {
   codigoLc116?: string; // padrão 14.01
 }): NfseTangaraResultado {
   const rps = `RPS-${Date.now().toString().slice(-6)}`;
-  const nfse = `NFS-2026-${Math.floor(100000 + Math.random() * 900000)}`;
   const codLc = dados.codigoLc116 || "14.01";
   const aliquotaIss = 3.0; // 3% ISSQN Tangará da Serra
   const issValor = Math.round(dados.valorServicoCentavos * (aliquotaIss / 100));
-  const retencoes = 0; // pessoa física isenta de retenção federal
+  const retencoes = 0;
   const liquido = dados.valorServicoCentavos - issValor - retencoes;
   const data = new Date().toISOString();
-
-  const codVerif = createHash("sha256")
-    .update(`${nfse}|${dados.tomadorCpfCnpj}|${dados.valorServicoCentavos}|${data}`)
-    .digest("hex")
-    .slice(0, 16)
-    .toUpperCase();
-
-  const xmlRps = `<Rps xmlns="http://www.abrasf.org.br/nfse.xsd"><InfRps><Id>${rps}</Id><IdentificacaoRps><Numero>${rps}</Numero><Serie>1</Serie><Tipo>1</Tipo></IdentificacaoRps><DataEmissao>${data}</DataEmissao><NaturezaOperacao>1</NaturezaOperacao><RegimeEspecialTributacao>6</RegimeEspecialTributacao><OptanteSimplesNacional>1</OptanteSimplesNacional><IncentivadorCultural>2</IncentivadorCultural><Status>1</Status><Servico><Valores><ValorServicos>${(dados.valorServicoCentavos / 100).toFixed(2)}</ValorServicos><Aliquota>${(aliquotaIss / 100).toFixed(4)}</Aliquota><ValorIss>${(issValor / 100).toFixed(2)}</ValorIss><ValorLiquidoNfse>${(liquido / 100).toFixed(2)}</ValorLiquidoNfse></Valores><ItemListaServico>${codLc}</ItemListaServico><CodigoTributacaoMunicipio>140101</CodigoTributacaoMunicipio><Discriminacao>${dados.descricaoServico} - Ref. OS ${dados.ordemProtocolo}</Discriminacao><CodigoMunicipio>5107958</CodigoMunicipio></Servico><Prestador><Cnpj>00000000000191</Cnpj><InscricaoMunicipal>12345</InscricaoMunicipal></Prestador><Tomador><IdentificacaoTomador><CpfCnpj><Cpf>${dados.tomadorCpfCnpj}</Cpf></CpfCnpj></IdentificacaoTomador><RazaoSocial>${dados.tomadorNome}</RazaoSocial><Contato><Email>${dados.tomadorEmail}</Email></Contato></Tomador></InfRps></Rps>`;
+  const doc = dados.tomadorCpfCnpj.replace(/\D/g, "");
+  const tagDoc = doc.length === 14 ? "Cnpj" : "Cpf";
+  const xmlRps = `<Rps xmlns="http://www.abrasf.org.br/nfse.xsd"><InfRps><IdentificacaoRps><Numero>${rps}</Numero><Serie>1</Serie><Tipo>1</Tipo></IdentificacaoRps><DataEmissao>${data}</DataEmissao><NaturezaOperacao>1</NaturezaOperacao><Status>1</Status><Servico><Valores><ValorServicos>${(dados.valorServicoCentavos / 100).toFixed(2)}</ValorServicos><Aliquota>${(aliquotaIss / 100).toFixed(4)}</Aliquota><ValorIss>${(issValor / 100).toFixed(2)}</ValorIss><ValorLiquidoNfse>${(liquido / 100).toFixed(2)}</ValorLiquidoNfse></Valores><ItemListaServico>${escaparXml(codLc)}</ItemListaServico><CodigoTributacaoMunicipio>140101</CodigoTributacaoMunicipio><Discriminacao>${escaparXml(dados.descricaoServico)} - Ref. OS ${escaparXml(dados.ordemProtocolo)}</Discriminacao><CodigoMunicipio>5107958</CodigoMunicipio></Servico><Tomador><IdentificacaoTomador><CpfCnpj><${tagDoc}>${doc}</${tagDoc}></CpfCnpj></IdentificacaoTomador><RazaoSocial>${escaparXml(dados.tomadorNome)}</RazaoSocial><Contato><Email>${escaparXml(dados.tomadorEmail)}</Email></Contato></Tomador></InfRps></Rps>`;
 
   return {
+    situacao: "rps_rascunho",
+    transmitida: false,
     numeroRps: rps,
-    numeroNfse: nfse,
-    codigoVerificacaoAutenticidade: codVerif,
-    dataEmissaoIso: data,
-    tomador: {
-      nome: dados.tomadorNome,
-      cpfCnpj: dados.tomadorCpfCnpj,
-      email: dados.tomadorEmail,
-    },
+    numeroNfse: null,
+    dataGeracaoIso: data,
+    tomador: { nome: dados.tomadorNome, documentoMascarado: doc.length > 4 ? `***${doc.slice(-4)}` : "***" },
     servico: {
       codigoTributacaoMunicipio: "140101 - Reparação e Conservação",
       itemListaLc116: codLc,
@@ -625,8 +639,9 @@ export function emitirNfseTangaraDaSerra(dados: {
       retencoesFederaisCentavos: retencoes,
       valorLiquidoCentavos: liquido,
     },
-    xmlRpsAssinado: xmlRps,
-    linkDanfsePdf: `https://tangaradaserra.oxy.elotech.com.br/iss/autenticar-nfse?cod=${codVerif}`,
+    xmlRpsSemAssinatura: xmlRps,
+    comoEmitir:
+      "Rascunho, sem valor fiscal. Para emitir a NFS-e, use o módulo Fiscal (/plataforma/fiscal), que transmite pela Focus NFe com o certificado da empresa.",
   };
 }
 
@@ -634,140 +649,262 @@ export function emitirNfseTangaraDaSerra(dados: {
 // Registro das Rotas HTTP Fastify do Módulo Resolve IA
 // =============================================================================================================
 
-export function registrarRotasResolveIa(app: FastifyInstance) {
-  // 1. Orçamento Express com IA Multimodal
-  app.post("/api/erp/resolve/ia/orcamento-express", async (req: FastifyRequest, reply: FastifyReply) => {
+export interface DepsResolveIa extends DepsProtecao {
+  ia?: IaOnda33;
+  /** Recebedor do Pix do orçamento (chave da empresa). Sem ele, o orçamento sai sem Pix. */
+  pix?: { chave: string; nome: string; cidade: string };
+}
+
+const EQUIPE = ["portal.gerenciar", "acesso.gerenciar", "erp.catalogo.gravar"];
+const FINANCEIRO = ["financeiro.operar"];
+const FISCAL = ["fiscal.rascunho.gravar", "fiscal.configurar"];
+
+export const TABELA_RESOLVE: ItemTabela[] = Object.values(CATALOGO_SINAPI_MT_TANGARA).map((t) => ({
+  codigo: t.codigoSinapi,
+  descricao: t.descricao,
+  unidade: t.unidade,
+  custoMaterialCentavos: t.custoMaterialCentavos,
+  custoMaoObraCentavos: t.custoMaoObraCentavos,
+  categoria: t.categoria,
+}));
+
+const BAIRROS_SEM_DESLOCAMENTO = ["centro", "jardim europa", "jardim taruma", "taruma", "jardim buritis"];
+const semAcento = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+/**
+ * Rotas de IA da Resolve. Todas exigem login de equipe. O orçamento e a triagem usam o Cérebro; preço, BDI e
+ * alertas de segurança continuam em regra fixa (o modelo escolhe itens, não inventa valor).
+ */
+export function registrarRotasResolveIa(app: FastifyInstance, deps?: DepsResolveIa) {
+  const rota = criarProtecao(deps);
+  const ia: IaOnda33 = deps?.ia ?? {};
+
+  // 1. Orçamento express: o Cérebro escolhe os itens da tabela; o preço sai da tabela com BDI
+  const orcamento = rota(EQUIPE, async (e, req, reply) => {
     const body = z
       .object({
-        clienteNome: z.string().default("Cliente Resolve"),
-        clienteTelefone: z.string().default("65996601000"),
-        bairro: z.string().default("Jardim Europa"),
-        descricaoPatologia: z.string().min(3),
-        fotosUrls: z.array(z.string()).optional(),
-        bdiPct: z.number().optional(),
+        bairro: z.string().trim().min(2).max(80),
+        descricaoPatologia: z.string().trim().min(3).max(2000),
+        bdiPct: z.number().min(0).max(60).default(22.5),
       })
       .parse(req.body || {});
-
-    const resultado = gerarOrcamentoExpressIa(body);
-    return reply.send({ ok: true, orcamentoExpress: resultado });
-  });
-
-  // Alias
-  app.post("/api/resolve/ia/orcamento-express", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        clienteNome: z.string().default("Cliente"),
-        clienteTelefone: z.string().default("65996601000"),
-        bairro: z.string().default("Centro"),
-        descricaoPatologia: z.string().min(3),
-      })
-      .parse(req.body || {});
-
-    const resultado = gerarOrcamentoExpressIa(body);
-    return reply.send({ ok: true, orcamentoExpress: resultado });
-  });
-
-  // 2. Despacho Geointeligente de Técnicos
-  app.post("/api/erp/resolve/ia/despacho-geointeligente", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        chamadoId: z.string().default(`CH-${Date.now()}`),
-        bairroDestino: z.string().default("Jardim Europa"),
-        categoriaServico: z
-          .enum(["eletrica", "hidraulica", "climatizacao", "alvenaria_pintura", "serralheria"])
-          .default("hidraulica"),
-        urgencia: z.enum(["baixa", "normal", "alta", "emergencia"]).default("normal"),
-      })
-      .parse(req.body || {});
-
-    const resultado = despacharTecnicoGeointeligente(body);
-    return reply.send({ ok: true, despacho: resultado });
-  });
-
-  // 3. Integração Imobiliária ⇄ Resolve para Locação
-  app.post("/api/erp/resolve/imobiliaria/chamados-locacao", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        contratoLocacaoId: z.string().default("LOC-2026-089"),
-        imovelCodigo: z.string().default("CA-1020"),
-        locatarioNome: z.string().default("Inquilino Contrato"),
-        proprietarioNome: z.string().default("Proprietário Imóvel"),
-        enderecoImovel: z.string().default("Rua 15, Jardim Europa, Tangará da Serra - MT"),
-        tipoVistoria: z.enum(["entrada", "saida", "periodica"]).default("saida"),
-        avarias: z
-          .array(
-            z.object({
-              comodo: z.string(),
-              item: z.string(),
-              descricao: z.string(),
-              responsavel: z.enum(["inquilino", "proprietario"]),
-              categoria: z.enum(["hidraulica", "eletrica", "pintura", "fechadura"]),
-            }),
-          )
-          .min(1),
-      })
-      .parse(req.body || {});
-
-    const chamado = integrarVistoriaImobiliariaResolve(body);
-    return reply.send({ ok: true, chamadoLocacao: chamado });
-  });
-
-  // 4. Bot WhatsApp de Triagem e Diagnóstico Emergencial
-  app.post("/api/erp/resolve/ia/chat-diagnostico", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        mensagemCliente: z.string().min(2),
-        clienteNome: z.string().optional(),
-        clienteTelefone: z.string().optional(),
-      })
-      .parse(req.body || {});
-
-    const triagem = triarMensagemClienteIa(body.mensagemCliente, body.clienteNome);
-    return reply.send({ ok: true, triagem });
-  });
-
-  // 5. Comissões e Repasses Pix Instantâneo
-  app.post("/api/erp/resolve/financeiro/repasses-pix", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        ordensConcluidas: z
-          .array(
-            z.object({
-              ordemProtocolo: z.string(),
-              prestadorId: z.string(),
-              prestadorNome: z.string(),
-              chavePix: z.string(),
-              valorMaoObraCentavos: z.number().min(100),
-            }),
-          )
-          .min(1),
-      })
-      .parse(req.body || {});
-
-    const repasses = calcularRepassesPixPrestadores(body.ordensConcluidas);
+    const avisos: string[] = [];
+    let escolha: EscolhaItens | null = null;
+    let motor = "palavras-chave (Cérebro não configurado)";
+    if (ia.executar) {
+      try {
+        const r = await ia.executar({
+          tenantId: e.tenantId,
+          empresaId: e.empresaId,
+          tarefa: "copiloto",
+          prompt: promptOrcamento(body.descricaoPatologia, TABELA_RESOLVE),
+        });
+        if (r.bloqueado) avisos.push("A moderação barrou a descrição.");
+        else escolha = lerEscolhaItens(r.texto, TABELA_RESOLVE);
+        if (escolha) motor = "Cérebro (tarefa copiloto) escolhendo itens da tabela";
+        else if (!r.bloqueado) avisos.push("O modelo não devolveu itens válidos; usei as palavras-chave.");
+      } catch {
+        avisos.push("Cérebro indisponível agora; usei as palavras-chave.");
+      }
+    }
+    if (!escolha) {
+      const regra = gerarOrcamentoExpressIa({
+        clienteNome: "Cliente",
+        clienteTelefone: "",
+        bairro: body.bairro,
+        descricaoPatologia: body.descricaoPatologia,
+        bdiPct: body.bdiPct,
+      });
+      escolha = {
+        itens: regra.itensOrcamento.map((i) => ({ codigo: i.codigoSinapiMt, quantidade: i.quantidade })),
+        diagnostico: regra.patologiaDetectada,
+        severidade: regra.severidade,
+        perguntas: [],
+      };
+    }
+    const deslocamento = BAIRROS_SEM_DESLOCAMENTO.some((b) => semAcento(body.bairro).includes(b)) ? 0 : 2500;
+    const preco = precificar(escolha.itens, TABELA_RESOLVE, body.bdiPct, deslocamento);
+    if (preco.itens.length === 0) avisos.push("Nenhum item da tabela serve: responda as perguntas e orce na visita.");
+    let pix: string | null = null;
+    if (deps?.pix && preco.totalCentavos > 0) {
+      pix = gerarPayloadPixCopiaECola({
+        chavePix: deps.pix.chave,
+        nomeRecebedor: deps.pix.nome,
+        cidadeRecebedor: deps.pix.cidade,
+        valorReais: preco.totalCentavos / 100,
+        txid: `ORC${Date.now().toString(36).toUpperCase()}`,
+      }).payloadCompleto;
+    } else if (preco.totalCentavos > 0) avisos.push("Chave Pix da Resolve não configurada: orçamento sem Pix.");
     return reply.send({
       ok: true,
-      totalLoteRepasses: repasses.length,
-      valorTotalRepassarCentavos: repasses.reduce((acc, r) => acc + r.valorLiquidoRepasseCentavos, 0),
-      repasses,
+      motor,
+      iaReal: motor.startsWith("Cérebro"),
+      salvo: false,
+      tabela: "Tabela de referência Resolve (base SINAPI-MT, 6 serviços)",
+      bairro: body.bairro,
+      diagnostico: escolha.diagnostico,
+      severidade: escolha.severidade,
+      perguntasAoCliente: escolha.perguntas,
+      bdiPct: body.bdiPct,
+      ...preco,
+      pixCopiaECola: pix,
+      avisos,
     });
   });
+  app.post("/api/erp/resolve/ia/orcamento-express", orcamento);
+  app.post("/api/resolve/ia/orcamento-express", orcamento);
 
-  // 6. Emissor de NFS-e Tangará da Serra
-  app.post("/api/erp/resolve/fiscal/emitir-nfse", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        ordemProtocolo: z.string().default("RES-2026-0041"),
-        tomadorNome: z.string().min(3),
-        tomadorCpfCnpj: z.string().min(11),
-        tomadorEmail: z.string().email(),
-        descricaoServico: z.string().min(5),
-        valorServicoCentavos: z.number().min(100),
-        codigoLc116: z.string().optional(),
-      })
-      .parse(req.body || {});
+  // 2. Despacho por bairro e especialidade (técnicos de exemplo; o despacho real é em Resolve > Pedidos)
+  app.post(
+    "/api/erp/resolve/ia/despacho-geointeligente",
+    rota(EQUIPE, async (_e, req, reply) => {
+      const body = z
+        .object({
+          chamadoId: z.string().default(`CH-${Date.now()}`),
+          bairroDestino: z.string().default("Centro"),
+          categoriaServico: z
+            .enum(["eletrica", "hidraulica", "climatizacao", "alvenaria_pintura", "serralheria"])
+            .default("hidraulica"),
+          urgencia: z.enum(["baixa", "normal", "alta", "emergencia"]).default("normal"),
+        })
+        .parse(req.body || {});
+      return reply.send({
+        ok: true,
+        exemplo: true,
+        aviso: "Simulação com técnicos de exemplo. O despacho real fica em Resolve > Pedidos.",
+        despacho: despacharTecnicoGeointeligente(body),
+      });
+    }),
+  );
 
-    const nfse = emitirNfseTangaraDaSerra(body);
-    return reply.send({ ok: true, nfse });
-  });
+  // 3. Vistoria da locação vira chamado da Resolve (responsabilidade pela Lei 8.245/1991)
+  app.post(
+    "/api/erp/resolve/imobiliaria/chamados-locacao",
+    rota(EQUIPE, async (_e, req, reply) => {
+      const body = z
+        .object({
+          contratoLocacaoId: z.string().min(1),
+          imovelCodigo: z.string().min(1),
+          locatarioNome: z.string().min(2),
+          proprietarioNome: z.string().min(2),
+          enderecoImovel: z.string().min(5),
+          tipoVistoria: z.enum(["entrada", "saida", "periodica"]).default("saida"),
+          avarias: z
+            .array(
+              z.object({
+                comodo: z.string(),
+                item: z.string(),
+                descricao: z.string(),
+                responsavel: z.enum(["inquilino", "proprietario"]),
+                categoria: z.enum(["hidraulica", "eletrica", "pintura", "fechadura"]),
+              }),
+            )
+            .min(1),
+        })
+        .parse(req.body || {});
+      return reply.send({ ok: true, chamadoLocacao: integrarVistoriaImobiliariaResolve(body) });
+    }),
+  );
+
+  // 4. Triagem: alerta de segurança por regra fixa (sempre) + classificação e resposta pelo Cérebro moderado
+  app.post(
+    "/api/erp/resolve/ia/chat-diagnostico",
+    rota(EQUIPE, async (e, req, reply) => {
+      const body = z.object({ mensagemCliente: z.string().trim().min(2).max(2000) }).parse(req.body || {});
+      const regra = triarMensagemClienteIa(body.mensagemCliente, "Cliente");
+      const triagem = {
+        alertaRiscoCritico: regra.alertaRiscoCritico,
+        instrucaoSegurancaImediata: regra.instrucaoSegurancaImediata ?? null,
+        categoria: regra.categoriaSugerida as string,
+        urgencia: regra.urgenciaClassificada as string,
+        resposta: regra.respostaBotWhatsApp,
+        exigeAprovacaoHumana: false,
+      };
+      let motor = "regras (Cérebro não configurado)";
+      const avisos: string[] = [];
+      if (ia.executar) {
+        try {
+          const r = await ia.executar({
+            tenantId: e.tenantId,
+            empresaId: e.empresaId,
+            tarefa: "atendimento_whatsapp",
+            prompt: promptTriagem(body.mensagemCliente),
+          });
+          if (r.bloqueado) {
+            motor = "Cérebro (moderação barrou)";
+            triagem.resposta = r.texto;
+            triagem.exigeAprovacaoHumana = true;
+          } else {
+            const t = lerTriagem(r.texto);
+            if (t) {
+              motor = "Cérebro (tarefa atendimento_whatsapp, moderada)";
+              triagem.categoria = regra.alertaRiscoCritico ? triagem.categoria : t.categoria;
+              triagem.urgencia = regra.alertaRiscoCritico ? "emergencia" : t.urgencia;
+              triagem.resposta = regra.alertaRiscoCritico
+                ? `${regra.instrucaoSegurancaImediata}\n\n${t.resposta}`
+                : t.resposta;
+              triagem.exigeAprovacaoHumana = r.exigeAprovacao === true;
+            } else avisos.push("O modelo não devolveu uma triagem válida; usei as regras.");
+          }
+        } catch {
+          avisos.push("Cérebro indisponível agora; usei as regras.");
+        }
+      }
+      return reply.send({ ok: true, motor, iaReal: motor.startsWith("Cérebro"), triagem, avisos });
+    }),
+  );
+
+  // 5. Repasses aos prestadores (cálculo do lote; a transferência é feita no banco)
+  app.post(
+    "/api/erp/resolve/financeiro/repasses-pix",
+    rota(FINANCEIRO, async (_e, req, reply) => {
+      const body = z
+        .object({
+          ordensConcluidas: z
+            .array(
+              z.object({
+                ordemProtocolo: z.string(),
+                prestadorId: z.string(),
+                prestadorNome: z.string(),
+                chavePix: z.string(),
+                valorMaoObraCentavos: z.number().min(100),
+              }),
+            )
+            .min(1),
+        })
+        .parse(req.body || {});
+      const repasses = calcularRepassesPixPrestadores(body.ordensConcluidas);
+      return reply.send({
+        ok: true,
+        transferido: false,
+        aviso: "Cálculo do lote. A transferência Pix é feita no banco.",
+        totalLoteRepasses: repasses.length,
+        valorTotalRepassarCentavos: repasses.reduce((acc, r) => acc + r.valorLiquidoRepasseCentavos, 0),
+        repasses,
+      });
+    }),
+  );
+
+  // 6. NFS-e: só o rascunho do RPS; a emissão oficial é no módulo Fiscal
+  app.post(
+    "/api/erp/resolve/fiscal/emitir-nfse",
+    rota(FISCAL, async (_e, req, reply) => {
+      const body = z
+        .object({
+          ordemProtocolo: z.string().min(1),
+          tomadorNome: z.string().min(3),
+          tomadorCpfCnpj: z.string().min(11),
+          tomadorEmail: z.string().email(),
+          descricaoServico: z.string().min(5),
+          valorServicoCentavos: z.number().min(100),
+          codigoLc116: z.string().optional(),
+        })
+        .parse(req.body || {});
+      return reply.send({ ok: true, nfse: emitirNfseTangaraDaSerra(body) });
+    }),
+  );
 }

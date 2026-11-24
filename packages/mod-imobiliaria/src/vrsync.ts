@@ -226,11 +226,13 @@ export function lerFeedVrsync(xml: string): {
       if (transacao.includes("rent")) finalidades.push("aluguel");
       if (!finalidades.length) throw new Error("tipo de transação desconhecido");
       const tipo = TIPO_DE_VRSYNC[texto(d.PropertyType).trim().toLowerCase()] ?? "outro";
-      const uf = texto(loc.State?.["@abbreviation"] ?? "").toUpperCase() || "MT";
+      const state = loc.State as Record<string, unknown> | undefined;
+      const uf = texto(state?.["@abbreviation"] ?? "").toUpperCase() || "MT";
       const fotos = (((l.Media as Record<string, unknown>)?.Item ?? []) as unknown[])
         .map((item, ordem) => ({ url: texto(item).trim(), ordem }))
         .filter((f) => /^https?:\/\//.test(f.url));
-      const caracteristicas = ((d.Features?.Feature ?? []) as unknown[]).map(texto).filter(Boolean);
+      const features = d.Features as Record<string, unknown> | undefined;
+      const caracteristicas = ((features?.Feature ?? []) as unknown[]).map(texto).filter(Boolean);
       imoveis.push({
         codigoOrigem: codigo,
         dados: {

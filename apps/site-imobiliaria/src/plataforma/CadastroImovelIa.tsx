@@ -233,7 +233,10 @@ export function CadastroImovelIa() {
   const carregarConversasWhatsApp = useCallback(async () => {
     setCarregandoConversas(true);
     try {
-      const res = await fetch("/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp");
+      const token = lerTokenPainel();
+      const res = await fetch("/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       const data = await res.json();
       if (data.ok && Array.isArray(data.conversas)) {
         setConversasWhatsapp(data.conversas);
@@ -560,9 +563,10 @@ export function CadastroImovelIa() {
     setMensagemSucesso("");
     setMensagemErro("");
     try {
+      const token = lerTokenPainel();
       const res = await fetch("/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           telefone: telefoneDisparo,
           mensagemTexto: mensagemDisparo,
@@ -572,7 +576,7 @@ export function CadastroImovelIa() {
       if (data.ok) {
         setLinkWaMe(data.linkWaMe);
         setMensagemSucesso(
-          `Ficha disparada com sucesso via WhatsApp oficial para ${data.telefoneFormatado || telefoneDisparo}!`,
+          `Link do WhatsApp pronto para ${data.telefoneFormatado || telefoneDisparo}: abra o link para enviar a ficha.`,
         );
       } else {
         setMensagemErro(data.erro || "Falha ao enviar mensagem de WhatsApp.");
@@ -589,8 +593,10 @@ export function CadastroImovelIa() {
   const excluirImovelAcervo = async (id: string, codigo: string) => {
     if (!confirm(`Deseja realmente remover o imóvel ${codigo} do acervo?`)) return;
     try {
+      const token = lerTokenPainel();
       const res = await fetch(`/api/imoveis/cadastro-inteligente-ia/${id}`, {
         method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       const data = await res.json();
       if (data.ok && data.deletado) {
@@ -599,6 +605,8 @@ export function CadastroImovelIa() {
           setImovel(null);
         }
         setMensagemSucesso(`Imóvel ${codigo} excluído com sucesso do acervo.`);
+      } else {
+        setMensagemErro(data.erro || "Não foi possível excluir o imóvel.");
       }
     } catch (err) {
       console.error("Erro ao excluir imóvel:", err);

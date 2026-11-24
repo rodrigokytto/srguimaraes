@@ -389,15 +389,18 @@ export async function registrarRotasPendenciasImobiliaria(
     });
   });
 
-  app.delete("/api/imoveis/cadastro-inteligente-ia/:id", async (_req, reply) => {
-    return reply.send({
-      ok: true,
-      deletado: true,
-      mensagem: "Imóvel removido do acervo oficial.",
+  app.delete("/api/imoveis/cadastro-inteligente-ia/:id", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    // Esta rota não apagava nada e respondia "removido". Até ligar ao acervo, responde a verdade.
+    return reply.code(501).send({
+      ok: false,
+      deletado: false,
+      erro: "A exclusão por aqui ainda não está ligada ao acervo. Arquive o imóvel na tela Imóveis.",
     });
   });
 
-  app.get("/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp", async (_req, reply) => {
+  app.get("/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const conversas = [
       {
         id: "conv-captacao-01",
@@ -436,12 +439,15 @@ export async function registrarRotasPendenciasImobiliaria(
           "Matrícula nº 42.189 do 1º Ofício de Tangará. Lote 14 Quadra 08 no Tarumã, 360m². Residência averbada 180m², 3 quartos, suíte master, garagem para 2 carros. Valor de venda R$ 890.000.",
       },
     ];
-    return reply.send({ ok: true, conversas });
+    // Mensagens de exemplo para treinar o cadastro: não são conversas reais de clientes.
+    return reply.send({ ok: true, exemplo: true, conversas });
   });
 
   app.post("/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const body = (req.body || {}) as { telefone?: string; mensagemTexto?: string };
-    const tel = (body.telefone || "65996604681").replace(/\D/g, "");
+    const tel = (body.telefone ?? "").replace(/\D/g, "");
+    if (tel.length < 10) return reply.code(400).send({ ok: false, erro: "Informe o telefone de destino." });
     const msg = body.mensagemTexto || "Ficha do Imóvel Casa Nova";
     const linkWaMe = `https://wa.me/55${tel.replace(/^55/, "")}?text=${encodeURIComponent(msg)}`;
     return reply.send({

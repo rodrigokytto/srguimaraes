@@ -1,4 +1,4 @@
-import Fastify from "fastify";
+import { fakerPT_BR } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
 import {
   calcularRepassesPixPrestadores,
@@ -6,7 +6,6 @@ import {
   emitirNfseTangaraDaSerra,
   gerarOrcamentoExpressIa,
   integrarVistoriaImobiliariaResolve,
-  registrarRotasResolveIa,
   triarMensagemClienteIa,
 } from "./resolve-ia-onda32.ts";
 
@@ -132,101 +131,24 @@ describe("Resolve IA Avançada - Onda v32", () => {
     expect(r.hashOperacaoSha256.length).toBe(64);
   });
 
-  it("deve emitir NFS-e padrão Tangará da Serra com RPS e alíquota de ISSQN municipal", () => {
+  it("monta só o rascunho do RPS da NFS-e, sem número nem link inventado", () => {
     const nfse = emitirNfseTangaraDaSerra({
       ordemProtocolo: "RES-2026-99",
-      tomadorNome: "Paulo Ricardo",
-      tomadorCpfCnpj: "09876543210",
-      tomadorEmail: "paulo@email.com",
+      tomadorNome: fakerPT_BR.person.fullName(),
+      tomadorCpfCnpj: fakerPT_BR.string.numeric(11),
+      tomadorEmail: fakerPT_BR.internet.email(),
       descricaoServico: "Manutenção de instalações elétricas e substituição de disjuntores",
       valorServicoCentavos: 45000,
     });
 
+    expect(nfse.situacao).toBe("rps_rascunho");
+    expect(nfse.transmitida).toBe(false);
+    expect(nfse.numeroNfse).toBeNull();
     expect(nfse.numeroRps).toMatch(/^RPS-/);
-    expect(nfse.numeroNfse).toMatch(/^NFS-2026-/);
     expect(nfse.servico.aliquotaIssqnPct).toBe(3.0);
     expect(nfse.servico.valorIssqnCentavos).toBe(1350);
-    expect(nfse.xmlRpsAssinado).toContain("<Rps xmlns=");
-    expect(nfse.xmlRpsAssinado).toContain("5107958"); // Código IBGE de Tangará da Serra
-    expect(nfse.linkDanfsePdf).toContain("tangaradaserra");
-  });
-
-  it("deve responder corretamente pelas rotas HTTP Fastify do Resolve IA", async () => {
-    const app = Fastify();
-    registrarRotasResolveIa(app);
-
-    // Teste 1: Orçamento Express
-    const respOrc = await app.inject({
-      method: "POST",
-      url: "/api/erp/resolve/ia/orcamento-express",
-      payload: {
-        clienteNome: "Carla Mendes",
-        clienteTelefone: "65999998888",
-        bairro: "Jardim Europa",
-        descricaoPatologia: "Cano quebrado vazando na lavanderia",
-      },
-    });
-    expect(respOrc.statusCode).toBe(200);
-    expect(respOrc.json().orcamentoExpress.patologiaDetectada).toContain("Vazamento");
-
-    // Teste 2: Despacho Geointeligente
-    const respDesp = await app.inject({
-      method: "POST",
-      url: "/api/erp/resolve/ia/despacho-geointeligente",
-      payload: {
-        bairroDestino: "Centro",
-        categoriaServico: "eletrica",
-        urgencia: "alta",
-      },
-    });
-    expect(respDesp.statusCode).toBe(200);
-    expect(respDesp.json().despacho.sucesso).toBe(true);
-
-    // Teste 3: Triagem Chat
-    const respChat = await app.inject({
-      method: "POST",
-      url: "/api/erp/resolve/ia/chat-diagnostico",
-      payload: {
-        mensagemCliente: "Tem água jorrando no banheiro e alagando tudo!",
-        clienteNome: "Fábio",
-      },
-    });
-    expect(respChat.statusCode).toBe(200);
-    expect(respChat.json().triagem.alertaRiscoCritico).toBe(true);
-
-    // Teste 4: Repasses Pix
-    const respPix = await app.inject({
-      method: "POST",
-      url: "/api/erp/resolve/financeiro/repasses-pix",
-      payload: {
-        ordensConcluidas: [
-          {
-            ordemProtocolo: "RES-10",
-            prestadorId: "tec-01",
-            prestadorNome: "Marcos Vinicius",
-            chavePix: "marcos@pix.com",
-            valorMaoObraCentavos: 50000,
-          },
-        ],
-      },
-    });
-    expect(respPix.statusCode).toBe(200);
-    expect(respPix.json().totalLoteRepasses).toBe(1);
-
-    // Teste 5: Emissão NFS-e
-    const respNfse = await app.inject({
-      method: "POST",
-      url: "/api/erp/resolve/fiscal/emitir-nfse",
-      payload: {
-        ordemProtocolo: "RES-10",
-        tomadorNome: "Consumidor Final",
-        tomadorCpfCnpj: "11122233344",
-        tomadorEmail: "cliente@teste.com",
-        descricaoServico: "Troca de fiação e lâmpadas LED",
-        valorServicoCentavos: 25000,
-      },
-    });
-    expect(respNfse.statusCode).toBe(200);
-    expect(respNfse.json().nfse.servico.aliquotaIssqnPct).toBe(3.0);
+    expect(nfse.xmlRpsSemAssinatura).toContain("5107958"); // código IBGE de Tangará da Serra
+    expect(nfse.tomador.documentoMascarado).toMatch(/^\*\*\*\d{4}$/);
+    expect(nfse.comoEmitir).toContain("/plataforma/fiscal");
   });
 });

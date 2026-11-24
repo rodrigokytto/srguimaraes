@@ -19,6 +19,7 @@ import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { registrarRotasAuditoriaWebhooksEIA } from "./auditoria-webhooks-ia.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { baixarImagemAcervo } from "./baixar-imagem.ts";
 import { registrarBarramentoEventosEdaRotas } from "./barramento-eventos-eda-rotas.ts";
 import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
@@ -29,6 +30,7 @@ import {
   avisosEquipe,
   canais,
   catalogoModulos,
+  cerebroIa,
   conexaoPostgres,
   construtora,
   consulta360,
@@ -80,6 +82,7 @@ import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
+import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
@@ -1180,8 +1183,45 @@ await registrarOticaIsolamentoRotas(app, async (req, reply) => {
   return true;
 });
 
-registrarRotasImobiliariaAvancada(app);
-registrarRotasResolveIa(app);
+// IA da onda 32 com login e serviço de IA real (pacote 5). Sem provedor pago fora do GCP: Cérebro, bge-m3 e leitor próprio.
+const iaOnda33: IaOnda33 = {
+  executar: async (p) => {
+    const r = await cerebroIa.executar({
+      tenantId: p.tenantId,
+      empresaId: p.empresaId,
+      tarefa: p.tarefa,
+      prompt: p.prompt,
+    });
+    return { texto: r.texto, bloqueado: r.bloqueado, exigeAprovacao: r.exigeAprovacao };
+  },
+  embeddings: servicosIaLocal.disponiveis.embeddings ? (t) => servicosIaLocal.embeddings(t) : undefined,
+  reordenar: servicosIaLocal.disponiveis.rerank ? (c, d) => servicosIaLocal.reordenar(c, d) : undefined,
+  leitorFotos: leitoresImobiliaria.fotos ?? undefined,
+  baixarImagem: baixarImagemAcervo,
+};
+registrarRotasImobiliariaAvancada(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  ia: iaOnda33,
+  acervo: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa),
+  registros: registros("dados"),
+  creci: async (tenant) => {
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    return site && site.tenantId === tenant ? site.marca.creci : null;
+  },
+});
+registrarRotasResolveIa(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  ia: iaOnda33,
+  pix: process.env.RESOLVE_PIX_CHAVE
+    ? {
+        chave: process.env.RESOLVE_PIX_CHAVE,
+        nome: process.env.RESOLVE_PIX_NOME ?? "RESOLVE CASA NOVA",
+        cidade: process.env.RESOLVE_PIX_CIDADE ?? "TANGARA DA SERRA",
+      }
+    : undefined,
+});
 registrarConstrutoraOnda33(app);
 registrarOticaOnda33(app);
 registrarPlataformaErpOnda33(app);

@@ -106,6 +106,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Funil de atendimento", icon: KanbanSquare, path: "/funil", permissao: "imobiliaria.ler" },
   { label: "Painel da operação", icon: BarChart3, path: "/painel-imobiliaria", permissao: "imobiliaria.ler" },
   { label: "Inteligência comercial", icon: BarChart3, path: "/inteligencia-comercial", permissao: "imobiliaria.ler" },
+  { label: "Assistente de IA", icon: Sparkles, path: "/assistente-ia", permissao: "imobiliaria.ler" },
   {
     label: "Roleta de leads",
     icon: RotateCcw,
@@ -285,6 +286,12 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Wrench,
     path: "/erp?area=resolve_servicos&tab=operacao_dia",
     outrosCaminhos: ["/resolve", "/plataforma/resolve"],
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Orçamento e triagem por IA",
+    icon: Sparkles,
+    path: "/resolve/assistente-ia",
     permissao: "portal.gerenciar",
   },
   {
@@ -970,6 +977,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     sections: [
       "Painel da operação",
       "Inteligência comercial",
+      "Assistente de IA",
       "Garantias e reajustes",
       "Inteligência Artificial Imobiliária",
     ],
@@ -1094,6 +1102,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     label: "Front & Canais Digitais",
     icon: ShoppingBag,
     sections: [
+      "Orçamento e triagem por IA",
       "Loja Resolve (E-commerce Balcão)",
       "App Mobile do Técnico (PWA)",
       "Central de Mobilidade no ERP",

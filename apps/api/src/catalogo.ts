@@ -1285,6 +1285,8 @@ export const leitoresImobiliaria = {
 };
 /** Embeddings, transcrição e moderação auto-hospedados (IA_EMBEDDINGS_URL, IA_TRANSCRICAO_URL…). */
 export const servicosIaLocal = ia.servicos;
+/** Cérebro da plataforma (roteia a tarefa para o modelo próprio ou Vertex, com moderação e uso registrado). */
+export const cerebroIa = ia.cerebro;
 
 /** Certificado e-CNPJ A1 (ICP-Brasil) da imobiliária para o selo dos PDFs assinados; aberto uma vez e guardado. */
 let certificadoEmpresa: ReturnType<typeof carregarCertificado> | null | undefined;
