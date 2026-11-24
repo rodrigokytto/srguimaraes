@@ -1,3 +1,4 @@
+import { fakerPT_BR } from "@faker-js/faker";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
@@ -44,43 +45,45 @@ describe("rotas legadas de financeiro, crédito e pós-venda", () => {
     expect(ok.statusCode).toBe(200);
   });
 
-  it("deve gerenciar conversas do WhatsApp de captação e compartilhar ficha do imóvel", async () => {
+  it("conversas de captação, compartilhamento e exclusão exigem login e não fingem resultado", async () => {
+    const semLogin = Fastify();
+    await registrarRotasPendenciasImobiliaria(semLogin);
+    for (const [method, url] of [
+      ["GET", "/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp"],
+      ["POST", "/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp"],
+      ["DELETE", "/api/imoveis/cadastro-inteligente-ia/cs-1042"],
+    ] as const) {
+      const r = await semLogin.inject({ method, url, payload: method === "POST" ? {} : undefined });
+      expect(r.statusCode, url).toBe(401);
+    }
+
     const app = Fastify();
-    await registrarRotasPendenciasImobiliaria(app);
-    await app.ready();
-
-    // 1. Listar conversas do WhatsApp
-    const resConv = await app.inject({
-      method: "GET",
-      url: "/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp",
+    await registrarRotasPendenciasImobiliaria(app, {
+      sessaoEquipe: async () => ({ tenantId: "t", permissoes: ["*"] }),
     });
-    expect(resConv.statusCode).toBe(200);
-    const bodyConv = JSON.parse(resConv.body);
-    expect(bodyConv.ok).toBe(true);
-    expect(bodyConv.conversas.length).toBeGreaterThanOrEqual(3);
-    expect(bodyConv.conversas[0].clienteNome).toContain("Roberto");
+    const conv = (
+      await app.inject({ method: "GET", url: "/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp" })
+    ).json();
+    expect(conv.exemplo).toBe(true);
+    expect(conv.conversas.length).toBeGreaterThanOrEqual(3);
 
-    // 2. Compartilhar ficha via WhatsApp
-    const resWpp = await app.inject({
+    const telefone = fakerPT_BR.string.numeric(11);
+    const wpp = await app.inject({
       method: "POST",
       url: "/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp",
-      payload: {
-        telefone: "65999814210",
-        mensagemTexto: "Confira a ficha do imóvel CS1042 no Jardim Buritis!",
-      },
+      payload: { telefone, mensagemTexto: "Confira a ficha do imóvel" },
     });
-    expect(resWpp.statusCode).toBe(200);
-    const bodyWpp = JSON.parse(resWpp.body);
-    expect(bodyWpp.ok).toBe(true);
-    expect(bodyWpp.linkWaMe).toContain("wa.me/5565999814210");
+    expect(wpp.json().linkWaMe).toContain(`wa.me/55${telefone}`);
+    const semTelefone = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp",
+      payload: { mensagemTexto: "x" },
+    });
+    expect(semTelefone.statusCode).toBe(400);
 
-    // 3. Excluir imóvel do acervo
-    const resDel = await app.inject({
-      method: "DELETE",
-      url: "/api/imoveis/cadastro-inteligente-ia/cs-1042",
-    });
-    expect(resDel.statusCode).toBe(200);
-    expect(JSON.parse(resDel.body).deletado).toBe(true);
+    const del = await app.inject({ method: "DELETE", url: "/api/imoveis/cadastro-inteligente-ia/cs-1042" });
+    expect(del.statusCode).toBe(501);
+    expect(del.json().deletado).toBe(false);
   });
 
   it("deve emitir boleto oficial em HTML/PDF e expor rotas integradas de pós-venda (cobrança, obras e OSs)", async () => {

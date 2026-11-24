@@ -202,6 +202,25 @@ describe("HTTP do portal", () => {
     expect((await portal.buscarCobranca(escopo, cob.id)).externa?.id).toBe("pay_teste123");
     await app.close();
   });
+  it("prontuários e demais rotas do cérebro do Casito exigem a equipe (LGPD)", async () => {
+    const { app, cookie } = await preparar();
+    for (const url of [
+      "/api/gestao-portal/casito/cerebro/prontuarios",
+      "/api/gestao-portal/casito/cerebro/prontuario/00000000000",
+      "/api/gestao-portal/casito/cerebro/status",
+      "/api/gestao-portal/casito/cerebro/playbook",
+    ]) {
+      expect((await app.inject({ url })).statusCode, url).toBe(401);
+      expect((await app.inject({ url, headers: { cookie } })).statusCode, url).toBe(401);
+      expect((await app.inject({ url, headers: { authorization: "Bearer financeiro" } })).statusCode, url).toBe(403);
+    }
+    const r = await app.inject({
+      url: "/api/gestao-portal/casito/cerebro/prontuarios",
+      headers: { authorization: "Bearer equipe" },
+    });
+    expect(r.statusCode).toBe(200);
+    await app.close();
+  });
   it("usa cookie HttpOnly, bloqueia acesso sem sessão e origem externa", async () => {
     const { app, cookie } = await preparar();
     expect((await app.inject({ url: "/api/cliente/resumo" })).statusCode).toBe(401);

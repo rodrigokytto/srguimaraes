@@ -6339,29 +6339,34 @@ export async function registrarPortal(
     // =========================================================================
     // 4.3 CÉREBRO COGNITIVO DO CASITO & PRONTUÁRIO CLÍNICO-IMOBILIÁRIO DO CLIENTE
     // =========================================================================
-    rotas.get("/api/gestao-portal/casito/cerebro/status", async () => {
+    rotas.get("/api/gestao-portal/casito/cerebro/status", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return { ok: true, status: casitoCerebroCognitivo.obterStatusCerebro() };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async () => {
+    rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return { ok: true, prontuarios: casitoCerebroCognitivo.listarProntuarios() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuario/:telefone", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       const { telefone } = (req.params || {}) as { telefone: string };
       const prontuario = casitoCerebroCognitivo.obterProntuario(telefone);
       return { ok: true, prontuario };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async () => {
+    rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return { ok: true, clusters: casitoCerebroCognitivo.obterPerguntasCruzadas() };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/playbook", async () => {
+    rotas.get("/api/gestao-portal/casito/cerebro/playbook", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return {
         ok: true,
@@ -6371,6 +6376,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
         telefone?: string;
@@ -6392,7 +6398,8 @@ export async function registrarPortal(
       return { ok: true, resultado, status: casitoCerebroCognitivo.obterStatusCerebro() };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async () => {
+    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return {
         ok: true,
@@ -6400,7 +6407,8 @@ export async function registrarPortal(
       };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-construtora", async () => {
+    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-construtora", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return {
         ok: true,
@@ -6409,6 +6417,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
         telefoneCliente?: string;
@@ -6433,6 +6442,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/calcular-caixa", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosCalculoCaixa;
       const simulacao = calcularSimulacaoCaixa(body);
@@ -6440,6 +6450,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req) => {
+      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosOrdemServicoResolve;
       if (!body.telefoneCliente || !body.servicos?.length) {
