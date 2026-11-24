@@ -33,6 +33,7 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import type { ArquivosEstudio } from "./estudio-arquivos.ts";
 import { registrarAlertaParadoRotas } from "./imobiliaria-alerta-parado.ts";
+import { registrarCaptacaoDemandaRotas } from "./imobiliaria-captacao-demanda.ts";
 import {
   type EmissorCobrancaAsaas,
   type LancamentoContabilImobiliaria,
@@ -68,6 +69,7 @@ import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-oper
 import { registrarParceriasRedeRotas } from "./imobiliaria-parcerias-rede.ts";
 import { registrarPosChaveRotas } from "./imobiliaria-pos-chave.ts";
 import { registrarPropostaDigitalRotas } from "./imobiliaria-proposta-digital.ts";
+import { registrarScoreLiquidezRotas } from "./imobiliaria-score-liquidez.ts";
 import { registrarTour360Rotas } from "./imobiliaria-tour360-planta.ts";
 import { registrarValorizeResolveRotas } from "./imobiliaria-valorize-resolve.ts";
 import { type ProvedorPublicacaoSocial, registrarVideoEPublicacaoRotas } from "./imobiliaria-video-publicacao.ts";
@@ -3984,6 +3986,24 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
 
   // Ecossistema "Casa Nova, Vida Nova" (Pós-Chave - Exclusiva E6)
   registrarPosChaveRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    imobiliaria: deps.imobiliaria,
+    sessao: escopo,
+    agora,
+  });
+
+  // Score de Liquidez Explicável por Imóvel (Exclusiva E7)
+  registrarScoreLiquidezRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    imobiliaria: deps.imobiliaria,
+    sessao: escopo,
+    agora,
+  });
+
+  // Captação Dirigida pela Demanda "Comprador Pronto" (Exclusiva E8)
+  registrarCaptacaoDemandaRotas(app, {
     crm: deps.crm,
     portal: deps.portal,
     imobiliaria: deps.imobiliaria,

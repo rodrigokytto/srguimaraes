@@ -3498,4 +3498,136 @@ NEWFILEUID:NONE
       expect(res.body).toContain("SAMAE Tangará da Serra");
     });
   });
+
+  describe("score de liquidez explicável por imóvel (Exclusiva E7)", () => {
+    const imovelCodigo = "CA2615";
+
+    it("calcula score de liquidez multivariado com probabilidade de 30, 60 e 90 dias e métricas de validação", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelCodigo}/score-liquidez`,
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.score.imovelCodigo).toBe(imovelCodigo);
+      expect(body.score.scoreTotalPontos).toBeGreaterThanOrEqual(0);
+      expect(body.score.scoreTotalPontos).toBeLessThanOrEqual(100);
+      expect(body.score.probabilidadeFechamento.dias30Pct).toBeGreaterThan(0);
+      expect(body.score.probabilidadeFechamento.dias60Pct).toBeGreaterThan(0);
+      expect(body.score.probabilidadeFechamento.dias90Pct).toBeGreaterThan(0);
+      expect(body.score.fatores.length).toBeGreaterThanOrEqual(4);
+      expect(body.score.metricaValidacao.aucRoc).toBe(0.84);
+      expect(body.score.metricaValidacao.classificacaoConfianca).toBe("estimativa_preliminar");
+    });
+
+    it("simula alteração de preço e comprova variação dinâmica do score de liquidez", async () => {
+      const m = await montar();
+      // Redução de preço para R$ 380 mil aumenta a liquidez
+      const resReducao = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/score-liquidez/simular-preco`,
+        headers: como("anaA"),
+        payload: { novoPrecoCentavos: 38000000 },
+      });
+
+      expect(resReducao.statusCode).toBe(200);
+      const bodyRed = resReducao.json();
+      expect(bodyRed.ok).toBe(true);
+      expect(bodyRed.variacao.deltaPontos).toBeGreaterThan(0);
+      expect(bodyRed.variacao.deltaProb60DiasPct).toBeGreaterThan(0);
+
+      // Aumento de preço para R$ 850 mil diminui a liquidez (baseline CA2615 é R$ 700 mil)
+      const resAumento = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/score-liquidez/simular-preco`,
+        headers: como("anaA"),
+        payload: { novoPrecoCentavos: 85000000 },
+      });
+
+      expect(resAumento.statusCode).toBe(200);
+      const bodyAum = resAumento.json();
+      expect(bodyAum.ok).toBe(true);
+      expect(bodyAum.variacao.deltaPontos).toBeLessThan(0);
+    });
+
+    it("executa recalibração do modelo preditivo de liquidez e audita novos parâmetros", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/imoveis/score-liquidez/recalibrar",
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.metrica.aucRoc).toBe(0.85);
+      expect(body.metrica.brierScore).toBe(0.11);
+    });
+  });
+
+  describe("captação dirigida pela demanda comprador pronto (Exclusiva E8)", () => {
+    it("lista oportunidades priorizadas de captação cruzando perfis e compradores na fila", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: "/api/captacao-demanda/oportunidades",
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.oportunidades.length).toBeGreaterThanOrEqual(2);
+      expect(body.oportunidades[0].totalCompradoresFila).toBeGreaterThanOrEqual(4);
+      expect(body.oportunidades[0].baseLegalLgpd).toContain("Legítimo Interesse");
+    });
+
+    it("conclui captação a partir da demanda gravando origem formal comprador_pronto no catálogo", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/captacao-demanda/oportunidades/opt-jardim-europa-3q/concluir-captacao",
+        headers: como("anaA"),
+        payload: {
+          imovelCodigo: "CA-EUROPA-PRONTO",
+          tituloImovel: "Casa Espaçosa 3 Quartos Jardim Europa",
+          precoVendaReais: 590000,
+          proprietarioNome: "Benedito de Oliveira",
+          proprietarioTelefone: "65999112233",
+          endereco: "Rua 24-A, Jardim Europa, Tangará da Serra/MT",
+        },
+      });
+
+      expect(res.statusCode).toBe(201);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.origem).toBe("comprador_pronto");
+      expect(body.totalCompradoresNotificados).toBe(7);
+      expect(body.oportunidade.status).toBe("captada");
+    });
+
+    it("registra opt-out formal do proprietário assegurando cumprimento estrito da LGPD", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/captacao-demanda/proprietarios/opt-out",
+        headers: como("anaA"),
+        payload: {
+          telefone: "65999887766",
+          nome: "Proprietário Particular",
+          motivo: "Não tenho interesse em intermediar no momento.",
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.optOutConfirmado).toBe(true);
+    });
+  });
 });
