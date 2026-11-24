@@ -17,7 +17,7 @@ import {
   SinapiPostgres,
   solicitarCarimboTempo,
 } from "@plataforma/mod-construtora";
-import { criarModuloConsulta360 } from "@plataforma/mod-consulta360";
+import { criarModuloConsulta360, criarRouterIntegracoesConsulta360 } from "@plataforma/mod-consulta360";
 import { moduloCore } from "@plataforma/mod-core";
 import {
   bancosMensageriaConectados,
@@ -1586,6 +1586,7 @@ const rotasLocacao = criarRouterLocacao(cadastroLocacao, async (t, chave) => {
   return site?.tenantId === t ? site.empresaId : null;
 });
 export const appRouter = router({
+  consulta360: criarRouterIntegracoesConsulta360(),
   portal: router({ locacao: rotasLocacao }),
   core: moduloCore.router,
   pessoas: pessoas.router,
