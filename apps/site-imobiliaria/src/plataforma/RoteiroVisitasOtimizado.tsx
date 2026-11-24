@@ -660,15 +660,14 @@ export function RoteiroVisitasOtimizado() {
 
   const enviarWhatsApp = () => {
     const foneLimpo = roteiro.clienteTelefone.replace(/\D/g, "");
-    const url = `/plataforma/whatsapp-fila?empresa=construtora&cliente=${encodeURIComponent(roteiro.clienteNome)}&telefone=${foneLimpo}&mensagem=${encodeURIComponent(gerarTextoWhatsApp())}`;
+    const url = `/plataforma/whatsapp-fila?empresa=construtora&cliente=${encodeURIComponent(roteiro.clienteNome)}&telefone=${foneLimpo}&mensagem=${encodeURIComponent(gerarTextoWhatsApp())}&iniciar=1`;
     window.location.href = url;
   };
 
   const compartilharRotaClienteWhatsApp = () => {
     const foneLimpo = (roteiro.clienteTelefone || "").replace(/\D/g, "");
-    const foneFinal = foneLimpo.startsWith("55") ? foneLimpo : `55${foneLimpo}`;
-    const textoFormatado = encodeURIComponent(gerarTextoWhatsApp());
-    window.open(`https://api.whatsapp.com/send?phone=${foneFinal}&text=${textoFormatado}`, "_blank");
+    const url = `/plataforma/whatsapp-fila?empresa=construtora&cliente=${encodeURIComponent(roteiro.clienteNome)}&telefone=${foneLimpo}&mensagem=${encodeURIComponent(gerarTextoWhatsApp())}&iniciar=1`;
+    window.location.href = url;
   };
 
   // Filtragem de catálogo no modal com os 355 imóveis

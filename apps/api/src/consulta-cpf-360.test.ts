@@ -57,8 +57,8 @@ describe("consulta-cpf-360-rotas", () => {
     expect(corpo.protocoloAuditoria).toContain("CN-CPF-2026");
     expect(corpo.proponente.cpf).toBe("00000000191");
     expect(corpo.proponente.validoMod11).toBe(true);
-    expect(corpo.proponente.nomeMae).toContain("M. H. G.");
-    expect(corpo.proponente.nomePai).toContain("S. F. G.");
+    expect(corpo.proponente.nomeMae).toContain("Sigilo Registral");
+    expect(corpo.proponente.nomePai).toContain("Sigilo Registral");
     expect(corpo.proponente.conjuge).toContain("Sigilo Notarial");
     expect(corpo.proponente.qualificacaoCivil.registroCivilCartorio).toContain("Vitória/ES");
 

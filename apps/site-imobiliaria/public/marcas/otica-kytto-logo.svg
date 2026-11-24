@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="320" height="80">
+  <title>Logo Ótica Kytto</title>
+  <defs>
+    <linearGradient id="bgGradOtica" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#1e1b4b" />
+    </linearGradient>
+    <linearGradient id="violetaOtica" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6" />
+      <stop offset="100%" stop-color="#6366f1" />
+    </linearGradient>
+    <linearGradient id="cianoOtica" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#3b82f6" />
+    </linearGradient>
+  </defs>
+  <!-- Emblema da Ótica Kytto -->
+  <g transform="translate(10, 10)">
+    <!-- Escudo corporativo -->
+    <rect x="0" y="0" width="60" height="60" rx="12" fill="url(#bgGradOtica)" stroke="#334155" stroke-width="1.5" />
+    <!-- Armação e Lentes de Alta Precisão (Ótica) -->
+    <circle cx="21" cy="30" r="11" fill="none" stroke="url(#violetaOtica)" stroke-width="2.5" />
+    <circle cx="39" cy="30" r="11" fill="none" stroke="url(#violetaOtica)" stroke-width="2.5" />
+    <path d="M 32 30 Q 30 26 28 30" fill="none" stroke="url(#violetaOtica)" stroke-width="2.5" stroke-linecap="round" />
+    <!-- Brilho óptico na lente -->
+    <path d="M 16 25 Q 19 22 23 23" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" opacity="0.9" />
+    <path d="M 34 25 Q 37 22 41 23" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" opacity="0.9" />
+    <!-- Haste dos óculos -->
+    <path d="M 10 28 L 6 32" stroke="url(#cianoOtica)" stroke-width="2" stroke-linecap="round" />
+    <path d="M 50 28 L 54 32" stroke="url(#cianoOtica)" stroke-width="2" stroke-linecap="round" />
+    <!-- Ponto central de foco visual -->
+    <circle cx="30" cy="48" r="3" fill="#10b981" />
+    <line x1="20" y1="48" x2="25" y2="48" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="35" y1="48" x2="40" y2="48" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" />
+  </g>
+  <!-- Tipografia Oficial -->
+  <text x="82" y="32" font-family="system-ui, -apple-system, sans-serif" font-size="19" font-weight="900" fill="#0f172a" letter-spacing="-0.5">
+    ÓTICA KYTTO
+  </text>
+  <text x="82" y="49" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#7c3aed" letter-spacing="1.5">
+    VISÃO &amp; PRECISÃO
+  </text>
+  <text x="82" y="63" font-family="system-ui, -apple-system, sans-serif" font-size="9" font-weight="600" fill="#64748b" letter-spacing="0.5">
+    LABORATÓRIO DIGITAL VCA · SAÚDE VISUAL
+  </text>
+</svg>

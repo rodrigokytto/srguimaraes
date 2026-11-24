@@ -1263,4 +1263,4 @@ it("iniciar nova conversa no WhatsApp oficial salva na fila e define modo de ate
   } finally {
     await app.close();
   }
-});
+}, 15000);

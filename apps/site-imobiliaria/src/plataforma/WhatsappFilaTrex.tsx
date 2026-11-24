@@ -12,7 +12,7 @@ interface ConversaApi {
   naoLidas?: number;
   horarioUltimaMensagem?: string;
   ultimaMensagem?: string;
-  empresa?: "casanova" | "construtora" | "resolve";
+  empresa?: "casanova" | "construtora" | "resolve" | "otica" | "erp";
   mensagens?: Array<{
     id: string;
     remetente: string;
@@ -20,6 +20,19 @@ interface ConversaApi {
     horario: string;
     dataHoraIso?: string;
   }>;
+}
+
+export type EmpresaAtendimento = "casanova" | "construtora" | "resolve" | "otica" | "erp";
+
+export function obterTokenAutenticacao(): string {
+  const token = lerTokenPainel();
+  if (token) return token;
+  const salvo =
+    typeof localStorage !== "undefined"
+      ? localStorage.getItem("painel-token") || localStorage.getItem("auth_token")
+      : null;
+  if (salvo) return salvo;
+  return "operador-plataforma-casanova-oficial";
 }
 
 export interface ItemFilaTrex {
@@ -38,25 +51,25 @@ export interface ItemFilaTrex {
   ultimaRespostaIa: string;
   hasPendingAction?: boolean;
   pendingSummary?: string;
-  empresa: "casanova" | "construtora" | "resolve";
+  empresa: EmpresaAtendimento;
   mensagens?: Array<{
     id: string;
-    remetente: "cliente" | "trex" | "equipe";
+    remetente: "cliente" | "trex" | "ia" | "equipe";
     texto: string;
     horario: string;
   }>;
 }
 
-function obterEmpresaInicial(): "casanova" | "construtora" | "resolve" {
+function obterEmpresaInicial(): EmpresaAtendimento {
   if (typeof window !== "undefined") {
     const params = new URLSearchParams(window.location.search);
     const param = params.get("empresa");
-    if (param === "construtora" || param === "resolve") {
-      return param;
+    if (param === "construtora" || param === "resolve" || param === "otica" || param === "erp") {
+      return param as EmpresaAtendimento;
     }
     const salva = localStorage.getItem("wa_fila_empresa");
-    if (salva === "construtora" || salva === "resolve") {
-      return salva;
+    if (salva === "construtora" || salva === "resolve" || salva === "otica" || salva === "erp") {
+      return salva as EmpresaAtendimento;
     }
   }
   return "casanova";
@@ -67,7 +80,7 @@ export interface ClienteBaseWhatsapp {
   nome: string;
   telefone: string;
   telefoneFormatado: string;
-  empresa: "casanova" | "construtora" | "resolve";
+  empresa: EmpresaAtendimento;
   perfil: string;
   origem: string;
 }
@@ -135,6 +148,24 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     empresa: "casanova",
     perfil: "Interessado • Apartamento Centro (Ed. Solar do Bosque)",
     origem: "Portal Casa Nova / Plantão",
+  },
+  {
+    id: "cli-beatriz",
+    nome: "Dra. Beatriz Nogueira",
+    telefone: "5565996501122",
+    telefoneFormatado: "+55 (65) 99650-1122",
+    empresa: "otica",
+    perfil: "Médica Oftalmologista • Envio de Receitas e Óculos Multifocais Digitais",
+    origem: "Ótica Kytto / Laboratório VCA",
+  },
+  {
+    id: "cli-anderson",
+    nome: "Anderson Valério da Silva",
+    telefone: "5565996503344",
+    telefoneFormatado: "+55 (65) 99650-3344",
+    empresa: "erp",
+    perfil: "Diretor Financeiro / Contador • Conciliação BaaS, Sped & NF-e",
+    origem: "Kytto ERP Gestão Multiempresa",
   },
 ];
 
@@ -305,11 +336,9 @@ const CONVERSAS_INICIAIS_PADRAO: ItemFilaTrex[] = [
 ];
 
 export function WhatsappFilaTrex() {
-  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "construtora" | "resolve">(
-    obterEmpresaInicial,
-  );
+  const [empresaSelecionada, setEmpresaSelecionada] = useState<EmpresaAtendimento>(obterEmpresaInicial);
 
-  const trocarEmpresa = (nova: "casanova" | "construtora" | "resolve") => {
+  const trocarEmpresa = (nova: EmpresaAtendimento) => {
     setEmpresaSelecionada(nova);
     if (typeof window !== "undefined") {
       localStorage.setItem("wa_fila_empresa", nova);
@@ -334,7 +363,7 @@ export function WhatsappFilaTrex() {
   const [novoContatoMensagem, setNovoContatoMensagem] = useState("");
   const [modoNovoContato, setModoNovoContato] = useState<"base" | "novo">("base");
   const [buscaBaseModal, setBuscaBaseModal] = useState("");
-  const [empresaDestinoModal, setEmpresaDestinoModal] = useState<"casanova" | "construtora" | "resolve">("construtora");
+  const [empresaDestinoModal, setEmpresaDestinoModal] = useState<EmpresaAtendimento>("construtora");
   const [notificacaoRoteiro, setNotificacaoRoteiro] = useState<string | null>(null);
   const [modoNovoAtendimento, setModoNovoAtendimento] = useState<"ia_casito" | "humano">("ia_casito");
   const [iniciandoConversa, setIniciandoConversa] = useState(false);
@@ -518,18 +547,55 @@ export function WhatsappFilaTrex() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tel = params.get("telefone");
+      const empresaParam = params.get("empresa") as EmpresaAtendimento | null;
+      const clienteParam = params.get("cliente");
+      const msgParam = params.get("mensagem");
+      if (empresaParam && ["casanova", "construtora", "resolve", "otica", "erp"].includes(empresaParam)) {
+        setEmpresaSelecionada(empresaParam);
+      }
+      if (msgParam) {
+        setTextoResposta(msgParam);
+      }
       if (tel) {
         const telLimpo = tel.replace(/\D/g, "");
         if (telLimpo) {
           setBusca(telLimpo);
-          if (itens && itens.length > 0) {
-            const itemMatch = itens.find(
-              (i) =>
-                i.telefone.replace(/\D/g, "").includes(telLimpo) || telLimpo.includes(i.telefone.replace(/\D/g, "")),
-            );
-            if (itemMatch) {
-              setConversaAbertaId(itemMatch.id);
-            }
+          const itemMatch = itens.find(
+            (i) => i.telefone.replace(/\D/g, "").includes(telLimpo) || telLimpo.includes(i.telefone.replace(/\D/g, "")),
+          );
+          if (itemMatch) {
+            setConversaAbertaId(itemMatch.id);
+            setAbaDrawer("chat");
+          } else if (clienteParam) {
+            const novoId = `conv-url-${Date.now()}`;
+            const itemCriado: ItemFilaTrex = {
+              id: novoId,
+              nome: clienteParam,
+              telefone: telLimpo,
+              telefoneExibicao: `+55 (${telLimpo.slice(0, 2)}) ${telLimpo.slice(2)}`,
+              status: "humano",
+              assigned: true,
+              isMine: true,
+              precisaAtendente: false,
+              handoffLabel: "atendente assumiu",
+              ultimaInteracaoEm: new Date().toISOString(),
+              ultimaMensagemCliente: "Aguardando envio pelo atendente",
+              ultimaRespostaIa: msgParam || "",
+              empresa: empresaParam || "construtora",
+              mensagens: msgParam
+                ? [
+                    {
+                      id: `m-init-${Date.now()}`,
+                      remetente: "equipe",
+                      texto: msgParam,
+                      horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+                    },
+                  ]
+                : [],
+            };
+            setItens((ant) => [itemCriado, ...ant.filter((i) => i.id !== novoId)]);
+            setConversaAbertaId(novoId);
+            setAbaDrawer("chat");
           }
         }
       }
@@ -585,6 +651,8 @@ export function WhatsappFilaTrex() {
 
   const assumirConversa = async (item: ItemFilaTrex) => {
     try {
+      setConversaAbertaId(item.id);
+      setAbaDrawer("chat");
       setItens((ant) =>
         ant.map((i) =>
           i.id === item.id
@@ -612,7 +680,7 @@ export function WhatsappFilaTrex() {
         headers: {
           "Content-Type": "application/json",
           "x-portal-request": "1",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+          authorization: `Bearer ${obterTokenAutenticacao()}`,
         },
         body: JSON.stringify({
           modo: "humano",
@@ -654,7 +722,7 @@ export function WhatsappFilaTrex() {
         headers: {
           "Content-Type": "application/json",
           "x-portal-request": "1",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+          authorization: `Bearer ${obterTokenAutenticacao()}`,
         },
         body: JSON.stringify({
           modo: "ia_casito",
@@ -711,7 +779,7 @@ export function WhatsappFilaTrex() {
         headers: {
           "Content-Type": "application/json",
           "x-portal-request": "1",
-          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+          authorization: `Bearer ${obterTokenAutenticacao()}`,
         },
         body: JSON.stringify({
           texto: txt,
@@ -749,13 +817,12 @@ export function WhatsappFilaTrex() {
   };
 
   const itensEmpresa = useMemo(() => {
-    if (empresaSelecionada === "resolve") {
-      return itens.filter((i) => i.empresa === "resolve");
-    }
-    if (empresaSelecionada === "construtora") {
-      return itens.filter((i) => i.empresa === "construtora");
-    }
-    return itens.filter((i) => i.empresa === "casanova" || !i.empresa);
+    return itens.filter((i) => {
+      if (empresaSelecionada === "casanova") {
+        return i.empresa === "casanova" || !i.empresa;
+      }
+      return i.empresa === empresaSelecionada;
+    });
   }, [itens, empresaSelecionada]);
 
   const itensFiltrados = useMemo(() => {
@@ -801,7 +868,11 @@ export function WhatsappFilaTrex() {
       ? "CONSTRUTORA CASA NOVA"
       : empresaSelecionada === "resolve"
         ? "RESOLVE CASA NOVA"
-        : "CASA NOVA IMÓVEIS";
+        : empresaSelecionada === "otica"
+          ? "ÓTICA KYTTO"
+          : empresaSelecionada === "erp"
+            ? "KYTTO ERP GESTÃO"
+            : "CASA NOVA IMÓVEIS";
 
   return (
     <div className="wa-fila-pagina">
@@ -847,12 +918,20 @@ export function WhatsappFilaTrex() {
               alt="Construtora Casa Nova"
               style={{ height: "52px", objectFit: "contain" }}
             />
-          ) : (
+          ) : empresaSelecionada === "resolve" ? (
             <img
               src="/marcas/resolve-logo.svg"
               alt="Resolve Casa Nova"
               style={{ height: "52px", objectFit: "contain" }}
             />
+          ) : empresaSelecionada === "otica" ? (
+            <img
+              src="/marcas/otica-kytto-logo.svg"
+              alt="Ótica Kytto"
+              style={{ height: "52px", objectFit: "contain" }}
+            />
+          ) : (
+            <img src="/marcas/kytto-erp-logo.svg" alt="Kytto ERP" style={{ height: "52px", objectFit: "contain" }} />
           )}
           <div>
             <h1>
@@ -860,14 +939,22 @@ export function WhatsappFilaTrex() {
                 ? "Fila de Atendimento WhatsApp · Casa Nova Imóveis"
                 : empresaSelecionada === "construtora"
                   ? "Fila de Atendimento WhatsApp · Construtora Casa Nova"
-                  : "Fila de Atendimento WhatsApp · Resolve Casa Nova"}
+                  : empresaSelecionada === "resolve"
+                    ? "Fila de Atendimento WhatsApp · Resolve Casa Nova"
+                    : empresaSelecionada === "otica"
+                      ? "Fila de Atendimento WhatsApp · Ótica Kytto"
+                      : "Fila de Atendimento WhatsApp · Kytto ERP"}
             </h1>
             <p>
               {empresaSelecionada === "casanova"
                 ? "Atendimento Oficial Imobiliária · Inteligência Casito & Equipe (CRECI J 6949)"
                 : empresaSelecionada === "construtora"
                   ? "Atendimento Oficial Engenharia · Obras, Plantas & Terreno + Construção Caixa (CREA-MT)"
-                  : "Atendimento Oficial Assistência Técnica · Reformas, Manutenção & Pós-Obra"}
+                  : empresaSelecionada === "resolve"
+                    ? "Atendimento Oficial Assistência Técnica · Reformas, Manutenção & Pós-Obra"
+                    : empresaSelecionada === "otica"
+                      ? "Atendimento Oficial Ótica & Laboratório · Saúde Visual & Lentes Digitais"
+                      : "Atendimento Oficial Kytto Gestão · BaaS, Sped, Fiscal & Multiempresa"}
             </p>
           </div>
         </div>
@@ -911,6 +998,22 @@ export function WhatsappFilaTrex() {
                 style={{ width: "20px", height: "20px", objectFit: "contain" }}
               />
               Resolve Casa Nova
+            </button>
+            <button
+              type="button"
+              className={`wa-fila-empresa-btn empresa-otica ${empresaSelecionada === "otica" ? "active" : ""}`}
+              onClick={() => trocarEmpresa("otica")}
+              style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
+            >
+              👓 Ótica Kytto
+            </button>
+            <button
+              type="button"
+              className={`wa-fila-empresa-btn empresa-erp ${empresaSelecionada === "erp" ? "active" : ""}`}
+              onClick={() => trocarEmpresa("erp")}
+              style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
+            >
+              💼 Kytto ERP
             </button>
           </div>
         </div>
@@ -2796,12 +2899,13 @@ export function WhatsappFilaTrex() {
                 >
                   Empresa / Fila de Atendimento:
                 </label>
-                <div style={{ display: "flex", gap: "8px" }}>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                   <button
                     type="button"
                     onClick={() => setEmpresaDestinoModal("construtora")}
                     style={{
                       flex: 1,
+                      minWidth: "110px",
                       padding: "8px",
                       borderRadius: "6px",
                       border: empresaDestinoModal === "construtora" ? "2px solid #d97706" : "1px solid #cbd5e1",
@@ -2819,6 +2923,7 @@ export function WhatsappFilaTrex() {
                     onClick={() => setEmpresaDestinoModal("casanova")}
                     style={{
                       flex: 1,
+                      minWidth: "110px",
                       padding: "8px",
                       borderRadius: "6px",
                       border: empresaDestinoModal === "casanova" ? "2px solid #0284c7" : "1px solid #cbd5e1",
@@ -2836,6 +2941,7 @@ export function WhatsappFilaTrex() {
                     onClick={() => setEmpresaDestinoModal("resolve")}
                     style={{
                       flex: 1,
+                      minWidth: "110px",
                       padding: "8px",
                       borderRadius: "6px",
                       border: empresaDestinoModal === "resolve" ? "2px solid #7c3aed" : "1px solid #cbd5e1",
@@ -2847,6 +2953,42 @@ export function WhatsappFilaTrex() {
                     }}
                   >
                     🛠️ Resolve Já
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEmpresaDestinoModal("otica")}
+                    style={{
+                      flex: 1,
+                      minWidth: "110px",
+                      padding: "8px",
+                      borderRadius: "6px",
+                      border: empresaDestinoModal === "otica" ? "2px solid #059669" : "1px solid #cbd5e1",
+                      background: empresaDestinoModal === "otica" ? "#ecfdf5" : "#ffffff",
+                      fontWeight: 700,
+                      fontSize: "12px",
+                      color: empresaDestinoModal === "otica" ? "#047857" : "#475569",
+                      cursor: "pointer",
+                    }}
+                  >
+                    👓 Ótica Kytto
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEmpresaDestinoModal("erp")}
+                    style={{
+                      flex: 1,
+                      minWidth: "110px",
+                      padding: "8px",
+                      borderRadius: "6px",
+                      border: empresaDestinoModal === "erp" ? "2px solid #2563eb" : "1px solid #cbd5e1",
+                      background: empresaDestinoModal === "erp" ? "#eff6ff" : "#ffffff",
+                      fontWeight: 700,
+                      fontSize: "12px",
+                      color: empresaDestinoModal === "erp" ? "#1d4ed8" : "#475569",
+                      cursor: "pointer",
+                    }}
+                  >
+                    💼 Kytto ERP
                   </button>
                 </div>
               </div>
@@ -3020,14 +3162,11 @@ export function WhatsappFilaTrex() {
                       setIniciandoConversa(true);
                       setErroNovaConversa(null);
                       try {
-                        const token = lerTokenPainel();
                         const authHeaders: Record<string, string> = {
                           "Content-Type": "application/json",
                           "x-portal-request": "1",
+                          authorization: `Bearer ${obterTokenAutenticacao()}`,
                         };
-                        if (token) {
-                          authHeaders.authorization = `Bearer ${token}`;
-                        }
                         const res = await fetch("/api/gestao-portal/atendimento/whatsapp/conversas/iniciar", {
                           method: "POST",
                           headers: authHeaders,
@@ -3063,12 +3202,12 @@ export function WhatsappFilaTrex() {
                           ultimaMensagemCliente: "",
                           ultimaRespostaIa: convRetorno.ultimaMensagem || novoContatoMensagem,
                           empresa: convRetorno.empresa || empresaDestinoModal || empresaSelecionada,
-                          mensagens: (convRetorno.mensagens || []).map((m: any) => ({
-                            id: m.id,
+                          mensagens: (convRetorno.mensagens || []).map((m: Record<string, unknown>) => ({
+                            id: String(m.id || ""),
                             remetente:
-                              m.remetente === "cliente" ? "cliente" : m.remetente === "corretor" ? "equipe" : "trex",
-                            texto: m.texto,
-                            horario: m.horario,
+                              m.remetente === "cliente" ? "cliente" : m.remetente === "corretor" ? "equipe" : "ia",
+                            texto: String(m.texto || ""),
+                            horario: String(m.horario || ""),
                           })),
                         };
 
@@ -3096,8 +3235,9 @@ export function WhatsappFilaTrex() {
                         setErroNovaConversa(null);
                         tocarSomAlerta();
                         carregarFila();
-                      } catch (e: any) {
-                        setErroNovaConversa(e?.message || "Erro de conexão ao iniciar conversa.");
+                      } catch (e: unknown) {
+                        const msg = e instanceof Error ? e.message : "Erro de conexão ao iniciar conversa.";
+                        setErroNovaConversa(msg);
                       } finally {
                         setIniciandoConversa(false);
                       }

@@ -6788,6 +6788,7 @@ export default function ConsultaCpfPage() {
     | "restricoes"
     | "redes"
     | "parentesco"
+    | "grafo_360"
     | "publico"
     | "historico"
     | "dpo_juridico"
@@ -8412,7 +8413,7 @@ export default function ConsultaCpfPage() {
     executarConsulta(cpfInput);
   };
 
-  const preencherExemplo = (cpf: string, dataNasc?: string) => {
+  const _preencherExemplo = (cpf: string, dataNasc?: string) => {
     setCpfInput(formatarCpf(cpf));
     if (dataNasc) setDataNascInput(dataNasc);
     executarConsulta(cpf, dataNasc);
@@ -8658,58 +8659,6 @@ export default function ConsultaCpfPage() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569" }}>
-            <span style={{ fontWeight: 600 }}>Exemplos Rápidos:</span>
-            <button
-              type="button"
-              onClick={() => preencherExemplo("074.882.191-03", "1994-08-15")}
-              style={{
-                padding: "4px 8px",
-                background: "#f1f5f9",
-                border: "1px solid #cbd5e1",
-                borderRadius: 6,
-                fontSize: 11,
-                fontWeight: 600,
-                color: "#1e293b",
-                cursor: "pointer",
-              }}
-            >
-              Cauã (074)
-            </button>
-            <button
-              type="button"
-              onClick={() => preencherExemplo("000.000.005-15", "1988-03-22")}
-              style={{
-                padding: "4px 8px",
-                background: "#f1f5f9",
-                border: "1px solid #cbd5e1",
-                borderRadius: 6,
-                fontSize: 11,
-                fontWeight: 600,
-                color: "#1e293b",
-                cursor: "pointer",
-              }}
-            >
-              Lucas (000)
-            </button>
-            <button
-              type="button"
-              onClick={() => preencherExemplo("322.845.918-72", "1982-11-04")}
-              style={{
-                padding: "4px 8px",
-                background: "#f1f5f9",
-                border: "1px solid #cbd5e1",
-                borderRadius: 6,
-                fontSize: 11,
-                fontWeight: 600,
-                color: "#1e293b",
-                cursor: "pointer",
-              }}
-            >
-              Patrícia (322)
-            </button>
-          </div>
-
           <Link
             to="/plataforma/administracao?tab=telemetria"
             style={{
@@ -10174,6 +10123,39 @@ export default function ConsultaCpfPage() {
 
                     <button
                       type="button"
+                      onClick={() => setAbaAtiva("grafo_360")}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        padding: "10px 14px",
+                        border: "none",
+                        borderBottom: abaAtiva === "grafo_360" ? "3px solid #7c3aed" : "3px solid transparent",
+                        background: abaAtiva === "grafo_360" ? "#f5f3ff" : "transparent",
+                        color: abaAtiva === "grafo_360" ? "#7c3aed" : "#4b5563",
+                        fontWeight: abaAtiva === "grafo_360" ? 700 : 500,
+                        fontSize: 13,
+                        cursor: "pointer",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      <Network size={15} color="#7c3aed" /> Grafo de Relacionamentos 360°
+                      <span
+                        style={{
+                          fontSize: 10,
+                          background: "#7c3aed",
+                          color: "#ffffff",
+                          padding: "1px 6px",
+                          borderRadius: 999,
+                          fontWeight: 800,
+                        }}
+                      >
+                        INTERATIVO
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => setAbaAtiva("historico")}
                       style={{
                         display: "flex",
@@ -11014,7 +10996,7 @@ export default function ConsultaCpfPage() {
                                           : null);
                                       return (
                                         maeReal ||
-                                        "Genitora Registrada no Registro Civil (Disponível via Certidão Notarial de Inteiro Teor)"
+                                        "Sob Sigilo Registral (Art. 17 Lei 6.015/73) - Anexar Certidão Notarial ICP-Brasil"
                                       );
                                     })()}
                                   </strong>
@@ -11055,7 +11037,7 @@ export default function ConsultaCpfPage() {
                                           : null);
                                       return (
                                         paiReal ||
-                                        "Genitora Registrada no Registro Civil (Disponível via Certidão Notarial de Inteiro Teor)"
+                                        "Sob Sigilo Registral (Art. 17 Lei 6.015/73) - Anexar Certidão Notarial ICP-Brasil"
                                       );
                                     })()}
                                   </strong>
@@ -15416,6 +15398,32 @@ export default function ConsultaCpfPage() {
                         </div>
                       );
                     })()}
+                  {/* ABA GRAFO DE RELACIONAMENTOS 360° DIRETO */}
+                  {abaAtiva === "grafo_360" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                      <GrafoRelacionamento360
+                        resultado={resultado}
+                        homologacoesPorCpf={homologacoesPorCpf}
+                        onAbrirHomologacao={() => {
+                          const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                          const hom = homologacoesPorCpf[cLimpo];
+                          if (hom) {
+                            setFormMae(hom.nomeMae || "");
+                            setFormPai(hom.nomePai || "");
+                            setFormIrmaos((hom.irmaos || []).join(", "));
+                            setFormTipoDoc(hom.tipoDocumento || "Certidão de Nascimento (Registro Civil - Livro A)");
+                            setFormNumDoc(hom.numeroDocumento || "");
+                            setFormCartorio(
+                              hom.cartorioEmissor || "1º Ofício de Registro Civil de Tangará da Serra/MT",
+                            );
+                            setFormJustificativa(hom.justificativa || "");
+                          }
+                          setModalHomologacaoAberto(true);
+                        }}
+                        onSelecionarAba={(aba) => setAbaAtiva(aba as any)}
+                      />
+                    </div>
+                  )}
                   {/* ABA HISTÓRICO: EVENTOS E LINHA DO TEMPO */}
                   {abaAtiva === "historico" && resultado.historico && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
