@@ -12,10 +12,13 @@ if (rawKey) {
   }
 }
 
-let token = null;
+let token = process.env.GCP_ACCESS_TOKEN ? process.env.GCP_ACCESS_TOKEN.trim() : null;
+if (token) {
+  console.log("Access token fornecido diretamente via GCP_ACCESS_TOKEN!");
+}
 
 // Tentativa 1: JWT assinado diretamente
-if (sa?.private_key) {
+if (!token && sa?.private_key) {
   try {
     const now = Math.floor(Date.now() / 1000);
     const header = { alg: "RS256", typ: "JWT", kid: sa.private_key_id };
