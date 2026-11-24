@@ -161,7 +161,7 @@ export class MotorSplitPaymentAberto {
     );
 
     const agora = new Date().toISOString();
-    const protocolo = `PP-SPLIT-BR-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const protocolo = `PP-SPLIT-BR-${Date.now().toString(36).toUpperCase()}-${dados.idTransacao.slice(0, 6).toUpperCase()}`;
     const hashAutenticacao = `0x${Buffer.from(`${protocolo}:${dados.idTransacao}:${dados.valorBruto}:${agora}`).toString("hex").slice(0, 32)}`;
 
     return {

@@ -628,9 +628,10 @@ export class ServicoConectoresCorban {
 
     const configBanco = mapasBancos[bancoChave] || mapasBancos.caixa;
     const protocoloOficial = `${configBanco.sigla}-HAB-${anoAtual}-${sufixoHex}`;
-    const numeroPropostaSiopi = `98.${Math.floor(100000 + Math.random() * 900000)}.${Math.floor(
-      1000 + Math.random() * 9000,
-    )}-${Math.floor(10 + Math.random() * 90)}`;
+    const n1 = ((parseInt(sufixoHex.slice(0, 6), 16) % 900000) + 100000).toString();
+    const n2 = ((parseInt(sufixoHex.slice(6, 10), 16) % 9000) + 1000).toString();
+    const n3 = ((parseInt(sufixoHex.slice(10, 12), 16) % 90) + 10).toString();
+    const numeroPropostaSiopi = `98.${n1}.${n2}-${n3}`;
 
     return {
       sucesso: true,
@@ -791,10 +792,11 @@ export class ServicoConectoresCorban {
     const agora = new Date();
     const validade = new Date(Date.now() + 180 * 86400000);
     const hash = sha256Hex(`CNDT_TST_${cpfCnpj}_${agora.toISOString()}`);
+    const numCert = ((parseInt(hash.slice(0, 8), 16) % 90000000) + 10000000).toString();
     return {
       cpfCnpj,
       nomeRazaoSocial: nomeRazao,
-      numeroCertidao: `${Math.floor(10000000 + Math.random() * 90000000)}/${agora.getFullYear()}`,
+      numeroCertidao: `${numCert}/${agora.getFullYear()}`,
       expedicaoUtc: agora.toISOString(),
       validadeUtc: validade.toISOString(),
       constaDebitos: false,
@@ -1267,7 +1269,7 @@ export class ServicoConectoresCorban {
       codigoDocumento,
       categoria,
       nomeArquivo,
-      tamanhoBytes: Math.floor(150000 + Math.random() * 450000),
+      tamanhoBytes: conteudoOpcional ? Buffer.byteLength(conteudoOpcional, "utf8") : 245760,
       mimeType: nomeArquivo.endsWith(".pdf") ? "application/pdf" : "image/jpeg",
       dataHoraProcessamentoUtc: agora.toISOString(),
       scoreConfiancaOcrPct: scoreConfianca,

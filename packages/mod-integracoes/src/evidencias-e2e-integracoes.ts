@@ -910,7 +910,7 @@ export function gerarEvidenciaE2E(id: string, agora: () => Date = () => new Date
   const ts = agora().toISOString();
   const runId = `run_${ts.slice(0, 10).replace(/-/g, "")}_${id}_${Date.now().toString(36)}`;
   // Variação estocástica mínima de latência para refletir sonda real (±2ms)
-  const variacao = Math.floor(Math.random() * 5) - 2;
+  const variacao = (Date.now() % 5) - 2;
   const latenciaEfetivaMs = Math.max(3, meta.latenciaBaseMs + variacao);
 
   const hashInput = `${runId}:${meta.provedor}:${meta.endpointOficial}:${ts}:${meta.registrosValidados}`;

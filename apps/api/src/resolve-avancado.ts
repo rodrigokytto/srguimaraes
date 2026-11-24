@@ -1082,7 +1082,7 @@ export function converterVistoriaEmChamadoResolve(params: {
   valorTotalCentavos: number;
   origem: "vistoria_locacao_imobiliaria";
 } {
-  const protocolo = `RES-LOC-${params.imovelCodigo}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const protocolo = `RES-LOC-${params.imovelCodigo}-${Date.now().toString(36).toUpperCase()}`;
 
   const servicos = params.itensAvariados.map((it) => ({
     descricao: `Reparo Vistoria [${it.comodo}] - ${it.item}: ${it.descricaoAvaria} (Resp: ${it.responsavelReparo})`,
