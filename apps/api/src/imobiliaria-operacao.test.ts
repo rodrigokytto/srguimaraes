@@ -130,7 +130,12 @@ interface Montagem {
 }
 
 async function montar(
-  opcoes: { ia?: Parameters<typeof registrarOperacaoImobiliaria>[1]["ia"] } = {},
+  opcoes: {
+    ia?: Parameters<typeof registrarOperacaoImobiliaria>[1]["ia"];
+    provedorBiro?: Parameters<typeof registrarOperacaoImobiliaria>[1]["provedorBiro"];
+    apiKeyBiro?: string;
+    consultarBiroMockavel?: Parameters<typeof registrarOperacaoImobiliaria>[1]["consultarBiroMockavel"];
+  } = {},
 ): Promise<Montagem> {
   const repo = new RepositorioMemoria({
     sites: [
@@ -223,6 +228,9 @@ async function montar(
     razaoContabil: async (_tenant, _empresa, l) => {
       lancamentosContabeis.push(l);
     },
+    provedorBiro: opcoes.provedorBiro,
+    apiKeyBiro: opcoes.apiKeyBiro,
+    consultarBiroMockavel: opcoes.consultarBiroMockavel,
     agora: () => AGORA,
   });
   await app.ready();
@@ -2281,5 +2289,404 @@ NEWFILEUID:NONE
     expect(body.cobranca.comprovanteQuitacao).toBeDefined();
     expect(body.cobranca.comprovanteQuitacao.hashAutenticidade).toBeDefined();
     expect(body.cobranca.comprovanteQuitacao.autenticacaoEletronica).toContain("CASANOVA-QUITACAO-");
+  });
+
+  describe("análise de crédito do inquilino e comprador (Item 34)", () => {
+    const cpfValidoExemplo = "52998224725"; // CPF válido com dígitos verificadores corretos
+
+    it("recusa sem consentimento explícito com HTTP 422 nos termos da LGPD e CDC", async () => {
+      const m = await montar();
+      const resSemConsentimento = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: {
+          cpf: cpfValidoExemplo,
+          nome: "Mariana Souza",
+          rendaComprovadaCentavos: 800000,
+          valorAluguelCentavos: 200000,
+          garantiaEscolhida: "seguro_fianca",
+        },
+      });
+      expect(resSemConsentimento.statusCode).toBe(422);
+      const body = resSemConsentimento.json();
+      expect(body.ok).toBe(false);
+      expect(body.erro).toContain("Consentimento explícito obrigatório");
+    });
+
+    it("sem fonte externa contratada, informa explicitamente e calcula com renda e documentos sem forjar score", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: {
+          cpf: cpfValidoExemplo,
+          nome: "Mariana Souza",
+          rendaComprovadaCentavos: 1000000, // R$ 10.000,00
+          valorAluguelCentavos: 250000, // R$ 2.500,00 (25% <= 30%)
+          valorEncargosCentavos: 30000,
+          garantiaEscolhida: "credpago_fianca",
+          consentimento: {
+            consentimento: true,
+            dataHoraAceite: AGORA.toISOString(),
+            finalidade: "analise_locaticia",
+            prazoRetencaoMeses: 24,
+          },
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.analise.temFonteExternaContratada).toBe(false);
+      expect(body.mensagemFonteExterna).toBe("sem fonte externa contratada");
+      expect(body.analise.scoreBiro).toBeNull();
+      expect(body.analise.protocoloBiro).toBeNull();
+      expect(body.analise.comprometimentoPct).toBe(28); // 2.800 / 10.000 = 28%
+      expect(body.analise.decisao).toBe("aprovado");
+      expect(body.analise.parecerExplicavel).toContain("APROVADO");
+      expect(body.analise.hashAuditoriaSha256).toBeDefined();
+    });
+
+    it("com birô contratado, grava protocolo oficial e ajusta parecer conforme score e pendências", async () => {
+      const m = await montar({
+        provedorBiro: "serasa",
+        apiKeyBiro: "chave-serasa-teste",
+        consultarBiroMockavel: async () => ({
+          provedor: "serasa",
+          protocoloBiro: "SERASA-PROT-202611-9876",
+          score: 680,
+          faixaRisco: "baixo",
+          pendencias: [],
+          dataHoraConsulta: AGORA.toISOString(),
+        }),
+      });
+
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: {
+          cpf: cpfValidoExemplo,
+          nome: "Roberto Mendes Consultoria",
+          rendaComprovadaCentavos: 1000000, // R$ 10.000,00
+          valorAluguelCentavos: 320000, // R$ 3.200,00 (32% > 30% mas <= 35%)
+          garantiaEscolhida: "fiador",
+          consentimento: {
+            consentimento: true,
+            dataHoraAceite: AGORA.toISOString(),
+            finalidade: "analise_locaticia",
+            prazoRetencaoMeses: 24,
+          },
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.analise.temFonteExternaContratada).toBe(true);
+      expect(body.analise.protocoloBiro).toBe("SERASA-PROT-202611-9876");
+      expect(body.analise.scoreBiro).toBe(680);
+      expect(body.analise.comprometimentoPct).toBe(32);
+      expect(body.analise.decisao).toBe("aprovado_com_garantia");
+    });
+
+    it("reprova locatário quando o comprometimento excede o teto prudencial de 35%", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: {
+          cpf: cpfValidoExemplo,
+          nome: "Proponente com Renda Insuficiente",
+          rendaComprovadaCentavos: 500000, // R$ 5.000,00
+          valorAluguelCentavos: 230000, // R$ 2.300,00 (46% > 35%)
+          garantiaEscolhida: "caucao",
+          consentimento: {
+            consentimento: true,
+            dataHoraAceite: AGORA.toISOString(),
+            finalidade: "analise_locaticia",
+            prazoRetencaoMeses: 12,
+          },
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.analise.comprometimentoPct).toBe(46);
+      expect(body.analise.decisao).toBe("reprovado");
+      expect(body.analise.parecerExplicavel).toContain("REPROVADO");
+    });
+  });
+
+  describe("consultor de financiamento e esteira corban por proponente (Item 35)", () => {
+    it("lista taxas vigentes com fonte oficial e data de vigência, sem taxa fixa no código", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: "/api/financiamento/taxas",
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.taxas.length).toBeGreaterThan(0);
+      expect(body.taxas[0].fonteOficial).toBeDefined();
+      expect(body.taxas[0].vigenciaInicio).toBeDefined();
+    });
+
+    it("simulação obtém taxa da tabela e altera o cálculo imediatamente quando a taxa muda", async () => {
+      const m = await montar();
+
+      // Simulação inicial Caixa SBPE (taxa padrão 9.79% a.a.)
+      const res1 = await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/simular",
+        headers: como("anaA"),
+        payload: {
+          valorImovelCentavos: 50000000, // R$ 500.000
+          valorEntradaCentavos: 10000000, // R$ 100.000
+          prazoMeses: 360,
+          banco: "caixa",
+          linha: "SBPE",
+          sistemaAmortizacao: "SAC",
+          rendaBrutaMensalCentavos: 1800000,
+        },
+      });
+
+      expect(res1.statusCode).toBe(200);
+      const body1 = res1.json();
+      expect(body1.simulacao.taxaNominalAa).toBe(9.79);
+      const parcelaInicial1 = body1.simulacao.parcelaInicialCentavos;
+
+      // Equipe atualiza a taxa na tabela para 11.20% a.a.
+      const resUpdate = await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/taxas",
+        headers: como("gestorA"),
+        payload: {
+          id: "tx-caixa-sbpe",
+          banco: "caixa",
+          bancoNome: "Caixa Econômica Federal",
+          linha: "SBPE",
+          taxaNominalAa: 11.2,
+          taxaEfetivaAa: 11.78,
+          prazoMaximoMeses: 420,
+          cotaMaximaPct: 80,
+          vigenciaInicio: "2026-11-24",
+          fonteOficial: "Nova Resolução CAIXA 2026/Nov",
+        },
+      });
+      expect(resUpdate.statusCode).toBe(200);
+
+      // Nova simulação reflete a nova taxa imediatamente
+      const res2 = await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/simular",
+        headers: como("anaA"),
+        payload: {
+          valorImovelCentavos: 50000000,
+          valorEntradaCentavos: 10000000,
+          prazoMeses: 360,
+          banco: "caixa",
+          linha: "SBPE",
+          sistemaAmortizacao: "SAC",
+          rendaBrutaMensalCentavos: 1800000,
+        },
+      });
+
+      expect(res2.statusCode).toBe(200);
+      const body2 = res2.json();
+      expect(body2.simulacao.taxaNominalAa).toBe(11.2);
+      expect(body2.simulacao.fonteOficial).toBe("Nova Resolução CAIXA 2026/Nov");
+      // Parcela inicial calculada a 11.2% deve ser maior do que a 9.79%
+      expect(body2.simulacao.parcelaInicialCentavos).toBeGreaterThan(parcelaInicial1);
+    });
+
+    it("esteira corban: proposta nasce com protocolo do banco nulo (nunca gerado) e só existe após digitação", async () => {
+      const m = await montar();
+
+      // Criação da proposta
+      const resCriacao = await m.app.inject({
+        method: "POST",
+        url: "/api/corban/esteira/propostas",
+        headers: como("anaA"),
+        payload: {
+          nomeProponente: "Lucas Dias da Silva",
+          cpfProponente: "00000000272",
+          telefoneWhatsApp: "+5565996604681",
+          email: "lucas@exemplo.com",
+          rendaBrutaMensalCentavos: 2500000,
+          codigoImovel: "TGA-MAT-45892",
+          tituloImovel: "Sobrado Alto Padrão Manacás",
+          bairroImovel: "Residencial Manacás",
+          valorImovelCentavos: 60000000,
+          valorEntradaCentavos: 12000000,
+          prazoMeses: 360,
+          bancoEscolhido: "caixa",
+          linhaEscolhida: "SBPE",
+        },
+      });
+
+      expect(resCriacao.statusCode).toBe(201);
+      const proposta = resCriacao.json().proposta;
+      expect(proposta.etapaAtual).toBe("documentos");
+      // Regra Inviolável: Nenhum protocolo foi forjado
+      expect(proposta.protocoloBancoOficial).toBeNull();
+      expect(proposta.documentos.length).toBeGreaterThan(0);
+
+      // Avança para análise no banco
+      const resEtapa = await m.app.inject({
+        method: "POST",
+        url: `/api/corban/esteira/propostas/${proposta.id}/etapa`,
+        headers: como("anaA"),
+        payload: {
+          novaEtapa: "analise_credito_banco",
+          observacoes: "Dossiê completo protocolado no SIOPI Caixa",
+        },
+      });
+      expect(resEtapa.statusCode).toBe(200);
+      expect(resEtapa.json().proposta.etapaAtual).toBe("analise_credito_banco");
+
+      // Equipe digita o número que a Caixa devolveu
+      const resProtocolo = await m.app.inject({
+        method: "POST",
+        url: `/api/corban/esteira/propostas/${proposta.id}/protocolo-banco`,
+        headers: como("anaA"),
+        payload: {
+          protocoloBanco: "SIOPI-104-9847291-2026",
+          observacao: "Devolvido pela Agência Tangará da Serra (0842)",
+        },
+      });
+      expect(resProtocolo.statusCode).toBe(200);
+      expect(resProtocolo.json().protocoloBancoOficial).toBe("SIOPI-104-9847291-2026");
+
+      // Consulta no portal do cliente
+      const resPortal = await m.app.inject({
+        method: "GET",
+        url: `/api/portal/financiamento/status?propostaId=${proposta.id}`,
+      });
+      expect(resPortal.statusCode).toBe(200);
+      const bodyPortal = resPortal.json();
+      expect(bodyPortal.etapaAtual).toBe("analise_credito_banco");
+      expect(bodyPortal.protocoloBanco).toBe("SIOPI-104-9847291-2026");
+    });
+  });
+
+  describe("rede de parcerias entre imobiliárias e corretores (Item 38)", () => {
+    it("convite, formalização com assinatura eletrônica Lei 14.063/2020 e indicação no funil", async () => {
+      const m = await montar();
+
+      // 1. Gera convite para Imobiliária Parceira de Tangará da Serra
+      const resConvite = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/convites",
+        headers: como("gestorA"),
+        payload: {
+          emailDestinatario: "contato@serraimoveis.com.br",
+          nomeParceiroOuImobiliaria: "Serra Imóveis Tangará LTDA",
+          creciProposto: "CRECI-MT 9821-J",
+          cidade: "Tangará da Serra",
+          splitPadraoCaptadorPct: 50,
+          splitPadraoVendedorPct: 50,
+        },
+      });
+
+      expect(resConvite.statusCode).toBe(201);
+      const bodyConvite = resConvite.json();
+      expect(bodyConvite.ok).toBe(true);
+      const token = bodyConvite.convite.tokenConvite;
+      expect(token).toBeDefined();
+
+      // 2. Imobiliária Parceira aceita e assina eletronicamente o termo
+      const resAceite = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/aceitar-convite",
+        payload: {
+          tokenConvite: token,
+          razaoSocial: "Serra Imóveis e Empreendimentos LTDA",
+          nomeFantasia: "Serra Imóveis",
+          cnpjOuCpf: "12.345.678/0001-90",
+          creci: "CRECI-MT 9821-J",
+          cidade: "Tangará da Serra",
+          uf: "MT",
+          telefoneWhatsApp: "+5565999881122",
+          email: "contato@serraimoveis.com.br",
+          chavePixRepasse: "12.345.678/0001-90",
+          aceiteTermo: true,
+        },
+      });
+
+      expect(resAceite.statusCode).toBe(200);
+      const bodyAceite = resAceite.json();
+      expect(bodyAceite.ok).toBe(true);
+      expect(bodyAceite.termoAssinado.hashTermoSha256).toBeDefined();
+      const parceiroId = bodyAceite.parceiro.id;
+
+      // 3. Parceira indica cliente interessado em imóvel
+      const resIndicacao = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/indicar-cliente",
+        headers: como("anaA"),
+        payload: {
+          parceiroId,
+          imovelCodigo: "TGA-V-102",
+          imovelTitulo: "Casa no Jardim Europa",
+          nomeCliente: "Carlos Eduardo da Silva",
+          telefoneCliente: "+5565998774411",
+          observacoes: "Cliente com carta de crédito aprovada na Caixa",
+        },
+      });
+
+      expect(resIndicacao.statusCode).toBe(201);
+      const bodyIndicacao = resIndicacao.json();
+      expect(bodyIndicacao.ok).toBe(true);
+      expect(bodyIndicacao.leadId).toBeDefined();
+      const indicacaoId = bodyIndicacao.indicacao.id;
+
+      // 4. Fechamento de negócio em parceria e rateio com recibo SHA-256 mútuo
+      const resFechamento = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/fechar-negocio",
+        headers: como("gestorA"),
+        payload: {
+          indicacaoId,
+          parceiroId,
+          imovelCodigo: "TGA-V-102",
+          imovelTitulo: "Casa no Jardim Europa",
+          tipoNegocio: "venda",
+          valorTransacaoCentavos: 80000000, // R$ 800.000,00
+          percentualComissaoTotal: 6, // 6% = R$ 48.000,00
+          splitCaptadorPct: 50, // R$ 24.000,00 Casa Nova
+          splitVendedorPct: 50, // R$ 24.000,00 Serra Imóveis
+        },
+      });
+
+      expect(resFechamento.statusCode).toBe(200);
+      const bodyFechamento = resFechamento.json();
+      expect(bodyFechamento.ok).toBe(true);
+      expect(bodyFechamento.fechamento.valorSplitCasaNovaCentavos).toBe(2400000);
+      expect(bodyFechamento.fechamento.valorSplitParceiroCentavos).toBe(2400000);
+      expect(bodyFechamento.reciboCasaNova.hashSha256).toBeDefined();
+      expect(bodyFechamento.reciboParceiro.hashSha256).toBeDefined();
+
+      // 5. Painel de parcerias reflete as métricas
+      const resPainel = await m.app.inject({
+        method: "GET",
+        url: "/api/mercado/parcerias/painel",
+        headers: como("gestorA"),
+      });
+
+      expect(resPainel.statusCode).toBe(200);
+      const bodyPainel = resPainel.json();
+      expect(bodyPainel.ok).toBe(true);
+      expect(bodyPainel.metricas.parceirasAtivas).toBe(1);
+      expect(bodyPainel.metricas.totalIndicacoes).toBe(1);
+      expect(bodyPainel.metricas.totalFechadas).toBe(1);
+      expect(bodyPainel.metricas.taxaConversaoPct).toBe(100);
+    });
   });
 });

@@ -37,6 +37,8 @@ import {
   type LancamentoContabilImobiliaria,
   registrarCobrancaEConciliacaoRotas,
 } from "./imobiliaria-cobranca-asaas.ts";
+import { type ProvedorBiro, type RespostaBiroOficial, registrarCreditoBiroRotas } from "./imobiliaria-credito-biro.ts";
+import { registrarFinanciamentoEsteiraRotas } from "./imobiliaria-financiamento-esteira.ts";
 import { registrarLocacaoImobiliaria } from "./imobiliaria-locacao.ts";
 import {
   type CorretorNaRoleta,
@@ -61,6 +63,7 @@ import {
   validarDimob,
 } from "./imobiliaria-operacao-regras.ts";
 import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-operacao-tipos.ts";
+import { registrarParceriasRedeRotas } from "./imobiliaria-parcerias-rede.ts";
 import { registrarAtendimentoWhatsAppRotas } from "./imobiliaria-whatsapp-atendimento.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -119,6 +122,9 @@ export interface DependenciasOperacaoImobiliaria {
   segredoWebhookMeta?: string;
   tokenVerificacaoMeta?: string;
   razaoContabil?: (tenant: string, empresa: string, lancamento: LancamentoContabilImobiliaria) => Promise<void>;
+  provedorBiro?: ProvedorBiro;
+  apiKeyBiro?: string;
+  consultarBiroMockavel?: (cpf: string, finalidade: string) => Promise<RespostaBiroOficial | null>;
   agora?: () => Date;
 }
 
@@ -3880,6 +3886,34 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
     tokenWebhookAsaas: deps.tokenWebhookAsaas,
     emissorAsaas: deps.emissorAsaas,
     razaoContabil: deps.razaoContabil,
+    agora,
+  });
+
+  // Análise de Crédito do Locatário / Comprador com Birô e Consentimento LGPD (Item 34)
+  registrarCreditoBiroRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    sessao: escopo,
+    agora,
+    provedorBiro: deps.provedorBiro,
+    apiKeyBiro: deps.apiKeyBiro,
+    consultarBiroMockavel: deps.consultarBiroMockavel,
+  });
+
+  // Consultor de Financiamento e Esteira Corban por Proponente (Item 35)
+  registrarFinanciamentoEsteiraRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    sessao: escopo,
+    agora,
+  });
+
+  // Rede de Parcerias entre Imobiliárias e Corretores (Item 38)
+  registrarParceriasRedeRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    imobiliaria: deps.imobiliaria,
+    sessao: escopo,
     agora,
   });
 
