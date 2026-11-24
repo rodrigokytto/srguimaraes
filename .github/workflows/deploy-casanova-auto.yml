@@ -81,7 +81,8 @@ jobs:
             }
             const parsed = JSON.parse(key);
             const singleLine = JSON.stringify(parsed);
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `sa_json=${singleLine}\n`);
+            const delimiter = "EOF_KEY_" + Date.now();
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `sa_json<<${delimiter}\n${singleLine}\n${delimiter}\n`);
           '
 
       - name: Autenticar no Google Cloud via Service Account
