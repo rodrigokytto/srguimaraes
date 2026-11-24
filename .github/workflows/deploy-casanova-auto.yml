@@ -147,7 +147,7 @@ jobs:
             --platform=managed \
             --memory=2Gi \
             --cpu=2 \
-            --update-env-vars="RELEASE_SHA=${{ github.sha }},PORTAIS_WEBHOOK_SEGREDO=casanova-portais-segredo-vrsync-2026,PAINEL_SEGREDO=casanova-painel-segredo-producao-kytto-2026" \
+            --update-env-vars="RELEASE_SHA=${{ github.sha }},PORTAIS_WEBHOOK_SEGREDO=casanova-portais-segredo-vrsync-2026" \
             --quiet
           gcloud run services update-traffic casanova-teste \
             --to-latest \
