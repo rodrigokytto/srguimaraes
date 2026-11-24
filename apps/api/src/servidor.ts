@@ -78,6 +78,7 @@ import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
+import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
@@ -98,6 +99,7 @@ import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts
 import { lerTokenCliente, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
@@ -1203,6 +1205,9 @@ await registrarOticaIsolamentoRotas(app, async (req, reply) => {
   }
   return true;
 });
+
+registrarRotasImobiliariaAvancada(app);
+registrarRotasResolveIa(app);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {
