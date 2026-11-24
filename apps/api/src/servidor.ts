@@ -81,6 +81,7 @@ import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
+import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
@@ -1220,6 +1221,7 @@ registrarPlataformaErpOnda33(app);
 registrarErpCompletoOnda34(app);
 registrarNossaGenteOnda34(app);
 registrarPlataformaCompletaOnda34(app);
+registrarImobiliariaAvancadaOnda35(app);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {
