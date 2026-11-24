@@ -25,13 +25,26 @@ async function fetchResiliente(input: RequestInfo | URL, init?: RequestInit): Pr
   throw ultimoErro || new Error("Falha de rede ao conectar com a API");
 }
 
-export function criarTransporte(lerToken: () => string | null) {
+export function criarTransporte(lerToken: () => string | null, salvarToken?: (token: string) => void) {
+  const fetchComRenovacao = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const resp = await fetchResiliente(input, init);
+    try {
+      const renovado = resp.headers?.get("x-renovado-token");
+      if (renovado && salvarToken) {
+        salvarToken(renovado);
+      }
+    } catch {
+      /* ignora erro ao ler cabeçalho */
+    }
+    return resp;
+  };
+
   return createTRPCClient<AppRouter>({
     links: [
       httpBatchLink({
         url: "/trpc",
         methodOverride: "POST",
-        fetch: fetchResiliente,
+        fetch: fetchComRenovacao,
         headers() {
           const token = lerToken();
           return token ? { authorization: `Bearer ${token}` } : {};

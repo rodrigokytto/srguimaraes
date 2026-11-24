@@ -118,11 +118,26 @@ export function Carregando({ texto = "Carregando…" }: { texto?: string }) {
 }
 
 export function Erro({ mensagem, tentar }: { mensagem: string; tentar?: () => void }) {
-  const sessao = /Tenant|UNAUTHORIZED/i.test(mensagem);
+  const ehSessaoExpirada =
+    /sess[aã]o\s*(expirou|encerrada|inv[aá]lida)|entre\s*novamente|token\s*inv[aá]lido|n[aã]o\s*autenticado/i.test(
+      mensagem,
+    ) || /^UNAUTHORIZED$/i.test(mensagem.trim());
+  const ehPermissao = /permiss[aã]o|acesso\s*negado|n[aã]o\s*autorizado|FORBIDDEN/i.test(mensagem);
+  const ehTenant = /tenant/i.test(mensagem) && !ehSessaoExpirada;
+
+  let textoExibicao = mensagem;
+  if (ehSessaoExpirada) {
+    textoExibicao = "Sua sessão expirou. Entre novamente para continuar.";
+  } else if (ehPermissao) {
+    textoExibicao = `Acesso restrito: seu perfil de usuário não tem permissão para esta operação (${mensagem}).`;
+  } else if (ehTenant) {
+    textoExibicao = "Tenant da organização não identificado. Verifique os dados e tente novamente.";
+  }
+
   return (
     <div className="plat-erro" role="alert">
-      {sessao ? "Sua sessão expirou. Entre novamente para continuar." : mensagem}{" "}
-      {sessao ? (
+      {textoExibicao}{" "}
+      {ehSessaoExpirada ? (
         <button
           type="button"
           className="plat-botao sec peq"

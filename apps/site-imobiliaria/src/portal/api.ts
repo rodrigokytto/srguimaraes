@@ -3,6 +3,28 @@ import { formatarReais, lerReais } from "./moeda";
 
 export type { CobrancaExterna, ConexaoBancaria, PainelCliente, ResumoPortal } from "@plataforma/api/catalogo";
 
+const CHAVE_CLIENTE_TOKEN = "nossacasa_cliente_token";
+
+export function lerTokenCliente(): string | null {
+  try {
+    return localStorage.getItem(CHAVE_CLIENTE_TOKEN) || sessionStorage.getItem(CHAVE_CLIENTE_TOKEN);
+  } catch {
+    return null;
+  }
+}
+
+export function guardarTokenCliente(token: string | null): void {
+  try {
+    if (token) {
+      localStorage.setItem(CHAVE_CLIENTE_TOKEN, token);
+      sessionStorage.setItem(CHAVE_CLIENTE_TOKEN, token);
+    } else {
+      localStorage.removeItem(CHAVE_CLIENTE_TOKEN);
+      sessionStorage.removeItem(CHAVE_CLIENTE_TOKEN);
+    }
+  } catch {}
+}
+
 export async function requisicao<T>(
   caminho: string,
   dados?: unknown,
@@ -18,7 +40,11 @@ export async function requisicao<T>(
       headers: {
         "x-portal-request": "1",
         ...(dados === undefined ? {} : { "content-type": "application/json" }),
-        ...(equipe ? { authorization: `Bearer ${lerTokenPainel() ?? ""}` } : {}),
+        ...(equipe
+          ? { authorization: `Bearer ${lerTokenPainel() ?? ""}` }
+          : lerTokenCliente()
+            ? { authorization: `Bearer ${lerTokenCliente()}` }
+            : {}),
       },
       body: dados === undefined ? undefined : JSON.stringify(dados),
     },

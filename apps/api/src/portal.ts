@@ -189,8 +189,8 @@ const cookie = (req: FastifyRequest) => {
   }
   return undefined;
 };
-const tokenCookie = (token: string, producao: boolean, maxAge = 7200) =>
-  `${COOK}=${token}; Path=/api/cliente; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${producao ? "; Secure" : ""}`;
+const tokenCookie = (token: string, producao: boolean, maxAge = 30 * 86400) =>
+  `${COOK}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${producao ? "; Secure" : ""}`;
 export function celulaCsv(valor: unknown) {
   const s = String(valor ?? "");
   return `"${(/^[\s]*[=+@-]/.test(s) ? "'" : "") + s.replaceAll('"', '""')}"`;
@@ -1166,8 +1166,11 @@ export async function registrarPortal(
       await limitar(req, site.tenantId);
       const s = await portal.entrar(site.tenantId, site.empresaId, d.login, d.senha);
       if (!s) throw new ErroPortal("Login ou senha incorretos.", 401);
-      reply.header("set-cookie", tokenCookie(s.token, config.producao));
-      return { cliente: s.cliente, expiraEm: s.expiraEm };
+      reply.header("set-cookie", [
+        tokenCookie(s.token, config.producao),
+        `casanova_cliente=${s.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 86400}${config.producao ? "; Secure" : ""}`,
+      ]);
+      return { cliente: s.cliente, expiraEm: s.expiraEm, token: s.token };
     });
     rotas.post("/api/cliente/ativar", async (req) => {
       const d = corpo(
@@ -1182,14 +1185,20 @@ export async function registrarPortal(
     rotas.post("/api/cliente/sair", async (req, reply) => {
       const s = await sessao(req);
       await portal.sair(s);
-      reply.header("set-cookie", tokenCookie("", config.producao, 0));
+      reply.header("set-cookie", [
+        tokenCookie("", config.producao, 0),
+        `casanova_cliente=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${config.producao ? "; Secure" : ""}`,
+      ]);
       return { ok: true };
     });
     rotas.post("/api/cliente/senha", async (req, reply) => {
       const s = await sessao(req);
       const d = corpo(z.object({ atual: z.string().max(200), nova: z.string().min(12).max(200) }), req);
       await portal.trocarSenha(s, d.atual, d.nova);
-      reply.header("set-cookie", tokenCookie("", config.producao, 0));
+      reply.header("set-cookie", [
+        tokenCookie("", config.producao, 0),
+        `casanova_cliente=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${config.producao ? "; Secure" : ""}`,
+      ]);
       return { ok: true };
     });
     rotas.get("/api/cliente/documentos/:id", async (req, reply) => {

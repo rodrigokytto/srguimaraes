@@ -11,7 +11,16 @@ import { CertificadoCreditoImpresso } from "../components/CertificadoCreditoImpr
 import { MODO_ESTATICO, SITE } from "../lib/api";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
-import { type CobrancaExterna, centavos, dia, moeda, nomes, type PainelCliente, requisicao } from "./api";
+import {
+  type CobrancaExterna,
+  centavos,
+  dia,
+  guardarTokenCliente,
+  moeda,
+  nomes,
+  type PainelCliente,
+  requisicao,
+} from "./api";
 import { Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import { DocumentosCreditoCliente } from "./DocumentosCreditoCliente";
 import ModalBoletoHibridoSicredi, { type DadosBoletoHibrido } from "./ModalBoletoHibridoSicredi";
@@ -518,6 +527,7 @@ export default function PortalCliente() {
   const sair = () =>
     agir("sair", async () => {
       await requisicao("/sair", {});
+      guardarTokenCliente(null);
       setPainel(null);
       setInstrumento(null);
       setCenarios([]);
@@ -634,7 +644,14 @@ export default function PortalCliente() {
                       setAtivar(false);
                       setAviso("Acesso ativado. Entre com seu login e senha.");
                     } else {
-                      await requisicao("/entrar", { site: SITE, login: f.get("login"), senha: f.get("senha") });
+                      const resEntrada = await requisicao<{ cliente: any; token?: string }>("/entrar", {
+                        site: SITE,
+                        login: f.get("login"),
+                        senha: f.get("senha"),
+                      });
+                      if (resEntrada?.token) {
+                        guardarTokenCliente(resEntrada.token);
+                      }
                       await carregar();
                       setAviso("");
                     }

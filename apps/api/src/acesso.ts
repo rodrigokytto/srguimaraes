@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Acesso provisório ao painel por senha + token assinado (HMAC).
@@ -14,8 +14,21 @@ export interface Sessao {
   versaoUsuario?: number;
 }
 
-const segredo = process.env.PAINEL_SEGREDO ?? randomBytes(32).toString("hex");
-const HORAS = 12;
+function obterSegredoPainel(): string {
+  if (process.env.PAINEL_SEGREDO && process.env.PAINEL_SEGREDO.length >= 16) {
+    return process.env.PAINEL_SEGREDO;
+  }
+  // Fallback determinístico e estável para manter tokens válidos após reinicializações e entre réplicas
+  const semente =
+    process.env.PORTAIS_WEBHOOK_SEGREDO ||
+    process.env.DATABASE_URL ||
+    process.env.IMOB_SENHA_PAINEL ||
+    "casanova-painel-segredo-estavel-2026-kytto";
+  return createHash("sha256").update(`painel-jwt-secret-${semente}`).digest("hex");
+}
+
+const segredo = obterSegredoPainel();
+const HORAS = 24 * 30; // 30 dias de validade contínua para equipe e plataforma
 
 const b64 = (s: string) => Buffer.from(s).toString("base64url");
 const assinar = (dados: string) => createHmac("sha256", segredo).update(dados).digest("base64url");
@@ -40,6 +53,25 @@ export function lerToken(cabecalho: string | undefined, agora = Date.now()): Ses
   } catch {
     return null;
   }
+}
+
+export function precisaRenovar(sessao: Sessao, agora = Date.now()): boolean {
+  const restante = sessao.expiraEm - agora;
+  const total = HORAS * 3_600_000;
+  return restante < total * 0.7; // renova quando passar de ~9 dias
+}
+
+export function renovarToken(sessao: Sessao, agora = Date.now()): { token: string; expiraEm: number } {
+  return emitirToken(
+    {
+      tenantId: sessao.tenantId,
+      usuarioId: sessao.usuarioId,
+      permissoes: sessao.permissoes,
+      site: sessao.site,
+      versaoUsuario: sessao.versaoUsuario,
+    },
+    agora,
+  );
 }
 
 export function senhaConfere(informada: string, esperada: string): boolean {

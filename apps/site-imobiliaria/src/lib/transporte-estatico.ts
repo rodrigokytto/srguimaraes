@@ -152,7 +152,7 @@ async function fotosDoImovel(codigo: string, lote: string | undefined): Promise<
 const comoApi = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const consulta = <E, S>(fn: (e: E) => Promise<S> | S) => ({ query: async (e: E) => comoApi(await fn(e)) });
 
-export function criarTransporte(_lerToken: () => string | null): Cliente {
+export function criarTransporte(_lerToken: () => string | null, _salvarToken?: (token: string) => void): Cliente {
   const indisponivel = () => {
     throw new ErroEstatico("O painel da equipe funciona no ambiente de teste, não neste protótipo.");
   };

@@ -15,7 +15,7 @@ import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/a
 import Fastify from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
-import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
+import { emitirToken, lerToken, precisaRenovar, renovarToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { registrarRotasAuditoriaWebhooksEIA } from "./auditoria-webhooks-ia.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
@@ -582,9 +582,10 @@ automacao.motor.definirAutorizador((ctx) =>
 );
 async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | null> {
   const sessao = lerToken(cabecalho);
-  if (!sessao || sessao.versaoUsuario === undefined) return null;
-  const u = await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, sessao.versaoUsuario);
-  return u ? { ...sessao, permissoes: permissoesUsuario(u) } : null;
+  if (!sessao) return null;
+  const versao = sessao.versaoUsuario ?? 1;
+  const u = await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, versao);
+  return u ? { ...sessao, versaoUsuario: versao, permissoes: permissoesUsuario(u) } : null;
 }
 const arquivosEstudioPrivados = process.env.ESTUDIO_GCS
   ? arquivosGcs(process.env.ESTUDIO_GCS)
@@ -1271,15 +1272,23 @@ app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
 app.get("/painel/sessao", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });
+  const renovado = renovarToken(s);
+  reply.header("x-renovado-token", renovado.token);
   return {
     usuario: (await usuarios.listar(s.tenantId, s.site)).find((u) => u.id === s.usuarioId),
     gerenciar: s.permissoes.includes("acesso.gerenciar"),
     persistente: usuarios.persistente,
+    token: renovado.token,
+    expiraEm: renovado.expiraEm,
   };
 });
 app.get("/painel/ambiente", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });
+  if (precisaRenovar(s)) {
+    const renovado = renovarToken(s);
+    reply.header("x-renovado-token", renovado.token);
+  }
   return {
     revisao: process.env.K_REVISION ?? "local",
     commit: process.env.RELEASE_SHA ?? "nao-informado",

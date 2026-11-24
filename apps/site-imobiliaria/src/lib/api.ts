@@ -74,7 +74,7 @@ export function guardarTokenPainel(token: string | null, expiraEm = 0): void {
 }
 
 /** Cliente da API: tRPC no site real; no protótipo estático, tudo roda no navegador. */
-export const api = criarTransporte(lerTokenPainel);
+export const api = criarTransporte(lerTokenPainel, guardarTokenPainel);
 export const MODO_ESTATICO = import.meta.env.VITE_MODO === "estatico";
 
 export type Saidas = inferRouterOutputs<AppRouter>["imobiliaria"];

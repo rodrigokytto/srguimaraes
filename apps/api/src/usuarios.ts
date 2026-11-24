@@ -49,6 +49,7 @@ export class ServicoUsuarios {
   private repositorio: RepositorioRegistros;
   private segundoFator: ServicoSegundoFator | undefined;
   private agora: () => number;
+  private cacheValidacao = new Map<string, { resultado: ReturnType<typeof publico> | null; expiraEm: number }>();
   constructor(repositorio: RepositorioRegistros, segundoFator?: ServicoSegundoFator, agora = () => Date.now()) {
     this.repositorio = repositorio;
     this.segundoFator = segundoFator;
@@ -192,11 +193,30 @@ export class ServicoUsuarios {
     if (!this.segundoFator) throw Error("Proteção em duas etapas indisponível.");
     return this.segundoFator.desativar(c, codigo);
   }
-  async validar(tenant: string, site: string, id: string, versao: number) {
-    return this.repositorio.transacao(tenant, async (tx) => {
+  async validar(tenant: string, site: string, id: string, versao?: number) {
+    const versaoEsperada = versao ?? 1;
+    const chaveCache = `${tenant}:${site}:${id}:${versaoEsperada}`;
+    const agora = this.agora();
+    const cacheado = this.cacheValidacao.get(chaveCache);
+    if (cacheado && cacheado.expiraEm > agora) {
+      return cacheado.resultado;
+    }
+    const resultado = await this.repositorio.transacao(tenant, async (tx) => {
       const u = await tx.obter<Usuario>("usuario", id);
-      return u && u.site === site && u.ativo && u.versao === versao ? publico(u) : null;
+      const versaoBanco = u?.versao ?? 1;
+      return u && u.site === site && u.ativo && versaoBanco === versaoEsperada ? publico(u) : null;
     });
+    this.cacheValidacao.set(chaveCache, { resultado, expiraEm: agora + 30_000 });
+    return resultado;
+  }
+  limparCache(id?: string) {
+    if (!id) {
+      this.cacheValidacao.clear();
+      return;
+    }
+    for (const k of this.cacheValidacao.keys()) {
+      if (k.includes(`:${id}:`)) this.cacheValidacao.delete(k);
+    }
   }
   /** Só o nome (para trilhas de auditoria de outros módulos); nada de login, papel ou senha. */
   async nome(tenant: string, id: string): Promise<string | null> {
@@ -256,6 +276,7 @@ export class ServicoUsuarios {
         throw new Error("Não é possível desativar ou rebaixar o último administrador.");
       await tx.salvar("usuario", id, null, novo);
       await this.auditar(tx, ator, "usuario.alterado", id);
+      this.limparCache(id);
       return publico(novo);
     });
   }
@@ -268,6 +289,7 @@ export class ServicoUsuarios {
         throw new Error("Senha atual incorreta.");
       await tx.salvar("usuario", id, null, { ...u, senhaHash: hash, versao: u.versao + 1 });
       await this.auditar(tx, id, "usuario.senha.alterada", id);
+      this.limparCache(id);
       return { ok: true };
     });
   }
