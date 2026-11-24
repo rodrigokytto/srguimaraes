@@ -405,163 +405,165 @@ export function registrarCobrancaEConciliacaoRotas(app: FastifyInstance, deps: D
   });
 
   // 3. WEBHOOK OFICIAL DO ASAAS COM AUTENTICAÇÃO VIA TOKEN E BAIXA AUTOMÁTICA
-  app.post("/api/webhooks/cobranca/asaas", async (req, reply) => {
-    const tokenEsperado = deps.tokenWebhookAsaas || process.env.ASAAS_WEBHOOK_TOKEN;
-    const recebido = String(req.headers["asaas-access-token"] ?? "");
+  if (!app.hasRoute({ method: "POST", url: "/api/webhooks/cobranca/asaas" })) {
+    app.post("/api/webhooks/cobranca/asaas", async (req, reply) => {
+      const tokenEsperado = deps.tokenWebhookAsaas || process.env.ASAAS_WEBHOOK_TOKEN;
+      const recebido = String(req.headers["asaas-access-token"] ?? "");
 
-    if (!tokenEsperado) {
-      return reply.code(503).send({ ok: false, erro: "Webhook do Asaas não configurado (ASAAS_WEBHOOK_TOKEN)." });
-    }
+      if (!tokenEsperado) {
+        return reply.code(503).send({ ok: false, erro: "Webhook do Asaas não configurado (ASAAS_WEBHOOK_TOKEN)." });
+      }
 
-    const a = Buffer.from(recebido);
-    const b = Buffer.from(tokenEsperado);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) {
-      return reply.code(401).send({ ok: false, erro: "Token do webhook do Asaas inválido." });
-    }
+      const a = Buffer.from(recebido);
+      const b = Buffer.from(tokenEsperado);
+      if (a.length !== b.length || !timingSafeEqual(a, b)) {
+        return reply.code(401).send({ ok: false, erro: "Token do webhook do Asaas inválido." });
+      }
 
-    const corpo = (req.body ?? {}) as {
-      event?: string;
-      payment?: {
-        id?: string;
-        value?: number;
-        netValue?: number;
-        externalReference?: string;
-        paymentDate?: string;
-        clientPaymentDate?: string;
-      };
-    };
-
-    const evento = corpo.event || "PAYMENT_RECEIVED";
-    const payment = corpo.payment ?? {};
-    const asaasId = payment.id ?? "";
-    const refExterna = payment.externalReference ?? "";
-    const valorCentavos = Math.round((payment.value || 0) * 100);
-    const dataPagamento = payment.paymentDate || payment.clientPaymentDate || iso(agora()).slice(0, 10);
-
-    // Eventos de liquidação
-    if (["PAYMENT_RECEIVED", "PAYMENT_CONFIRMED"].includes(evento)) {
-      // Localiza a cobrança por asaasId ou externalReference
-      // Para localizar o tenant correspondente, iteramos no repositório
-      // Na Casa Nova, as cobranças ficam registradas com tenant do site padrão
-      const tenantPadrao = "00000000-0000-4000-8000-00000000000a"; // Fallback para tenant A se isolado
-      const resultadoBaixa = await deps.portal.transacao(tenantPadrao, async (tx) => {
-        const todas = await tx.listar<CobrancaPortalDb>("cobranca");
-        const cobranca = todas.find(
-          (c) =>
-            c.id === refExterna || c.dadosProvedor?.asaasId === asaasId || c.dadosProvedor?.nossoNumero === asaasId,
-        );
-
-        if (!cobranca) return { encontrada: false };
-
-        const empresaId = cobranca.empresa;
-        const nsu = `ASAAS-${asaasId}`;
-
-        // Verifica se já houve liquidação (idempotência)
-        const movs = await tx.listar<MovimentoPortalDb>("movimento", empresaId);
-        const jaLiquidado = movs.some((m) => m.cobrancaId === cobranca.id && m.tipo === "liquidacao");
-        if (jaLiquidado) {
-          return { encontrada: true, cobrancaId: cobranca.id, repetido: true };
-        }
-
-        // 1. Marca a cobrança como paga no banco através do movimento de liquidação
-        const novoMov: MovimentoPortalDb = {
-          id: randomUUID(),
-          empresa: empresaId,
-          cobrancaId: cobranca.id,
-          tipo: "liquidacao",
-          valorCentavos: valorCentavos || cobranca.valorCentavos,
-          data: dataPagamento,
-          origem: "provedor",
-          nsu,
-          criadoEm: iso(agora()),
+      const corpo = (req.body ?? {}) as {
+        event?: string;
+        payment?: {
+          id?: string;
+          value?: number;
+          netValue?: number;
+          externalReference?: string;
+          paymentDate?: string;
+          clientPaymentDate?: string;
         };
-        await tx.salvar("movimento", novoMov.id, empresaId, novoMov);
+      };
 
-        // 2. Localiza o contrato de locação para apurar repasse ao proprietário
-        let repasseId: string | null = null;
-        const contrato = await tx.obter<ContratoLocacaoPortalDb>("contrato", cobranca.contratoId, empresaId);
-        if (contrato?.locacaoOrigem) {
-          const loc = contrato.locacaoOrigem;
-          const taxaAdmPct = loc.taxaAdministracaoPct ?? 10;
-          const valorPago = valorCentavos || cobranca.valorCentavos;
-          const taxaAdmCentavos = Math.round((valorPago * taxaAdmPct) / 100);
-          const valorLiquidoRepasse = valorPago - taxaAdmCentavos;
+      const evento = corpo.event || "PAYMENT_RECEIVED";
+      const payment = corpo.payment ?? {};
+      const asaasId = payment.id ?? "";
+      const refExterna = payment.externalReference ?? "";
+      const valorCentavos = Math.round((payment.value || 0) * 100);
+      const dataPagamento = payment.paymentDate || payment.clientPaymentDate || iso(agora()).slice(0, 10);
 
-          // Cobrança de repasse ao proprietário
-          repasseId = randomUUID();
-          const cobrancaRepasse: CobrancaPortalDb = {
-            id: repasseId,
+      // Eventos de liquidação
+      if (["PAYMENT_RECEIVED", "PAYMENT_CONFIRMED"].includes(evento)) {
+        // Localiza a cobrança por asaasId ou externalReference
+        // Para localizar o tenant correspondente, iteramos no repositório
+        // Na Casa Nova, as cobranças ficam registradas com tenant do site padrão
+        const tenantPadrao = "00000000-0000-4000-8000-00000000000a"; // Fallback para tenant A se isolado
+        const resultadoBaixa = await deps.portal.transacao(tenantPadrao, async (tx) => {
+          const todas = await tx.listar<CobrancaPortalDb>("cobranca");
+          const cobranca = todas.find(
+            (c) =>
+              c.id === refExterna || c.dadosProvedor?.asaasId === asaasId || c.dadosProvedor?.nossoNumero === asaasId,
+          );
+
+          if (!cobranca) return { encontrada: false };
+
+          const empresaId = cobranca.empresa;
+          const nsu = `ASAAS-${asaasId}`;
+
+          // Verifica se já houve liquidação (idempotência)
+          const movs = await tx.listar<MovimentoPortalDb>("movimento", empresaId);
+          const jaLiquidado = movs.some((m) => m.cobrancaId === cobranca.id && m.tipo === "liquidacao");
+          if (jaLiquidado) {
+            return { encontrada: true, cobrancaId: cobranca.id, repetido: true };
+          }
+
+          // 1. Marca a cobrança como paga no banco através do movimento de liquidação
+          const novoMov: MovimentoPortalDb = {
+            id: randomUUID(),
             empresa: empresaId,
-            contratoId: contrato.id,
-            clienteId: loc.locadorId,
-            valorCentavos: valorLiquidoRepasse,
-            vencimento: dataPagamento,
-            descricao: `Repasse de aluguel ref. ${cobranca.vencimento.slice(0, 7)} - Contrato ${contrato.referencia}`,
-            natureza: "repasse",
-            classificacao: "aluguel",
-            cancelada: false,
-            criadoEm: iso(agora()),
-          };
-          await tx.salvar("cobranca", repasseId, empresaId, cobrancaRepasse);
-
-          // Registro da taxa de administração da imobiliária
-          const taxaId = randomUUID();
-          const cobrancaTaxa: CobrancaPortalDb = {
-            id: taxaId,
-            empresa: empresaId,
-            contratoId: contrato.id,
-            clienteId: loc.locadorId,
-            valorCentavos: taxaAdmCentavos,
-            vencimento: dataPagamento,
-            descricao: `Taxa de administração imobiliária (comissão) - Contrato ${contrato.referencia}`,
-            natureza: "receber",
-            classificacao: "taxa",
-            cancelada: false,
-            criadoEm: iso(agora()),
-          };
-          await tx.salvar("cobranca", taxaId, empresaId, cobrancaTaxa);
-        }
-
-        // 3. Lançamento no Razão do ERP
-        if (deps.razaoContabil) {
-          const valorAluguel = valorCentavos || cobranca.valorCentavos;
-          await deps.razaoContabil(tenantPadrao, empresaId, {
+            cobrancaId: cobranca.id,
+            tipo: "liquidacao",
+            valorCentavos: valorCentavos || cobranca.valorCentavos,
             data: dataPagamento,
-            origem: "asaas_webhook",
-            documento: nsu,
-            historico: `Liquidação recebimento Asaas boleto/Pix ${asaasId}`,
-            partidas: [
-              {
-                contaCodigo: "1.1.1.02",
-                contaNome: "Conta Corrente / Gateway Asaas",
-                tipo: "D",
-                valorCentavos: valorAluguel,
-              },
-              {
-                contaCodigo: "1.1.2.01",
-                contaNome: "Contas a Receber Aluguéis",
-                tipo: "C",
-                valorCentavos: valorAluguel,
-              },
-            ],
-          });
-        }
+            origem: "provedor",
+            nsu,
+            criadoEm: iso(agora()),
+          };
+          await tx.salvar("movimento", novoMov.id, empresaId, novoMov);
 
-        return { encontrada: true, cobrancaId: cobranca.id, repasseId, repetido: false };
-      });
+          // 2. Localiza o contrato de locação para apurar repasse ao proprietário
+          let repasseId: string | null = null;
+          const contrato = await tx.obter<ContratoLocacaoPortalDb>("contrato", cobranca.contratoId, empresaId);
+          if (contrato?.locacaoOrigem) {
+            const loc = contrato.locacaoOrigem;
+            const taxaAdmPct = loc.taxaAdministracaoPct ?? 10;
+            const valorPago = valorCentavos || cobranca.valorCentavos;
+            const taxaAdmCentavos = Math.round((valorPago * taxaAdmPct) / 100);
+            const valorLiquidoRepasse = valorPago - taxaAdmCentavos;
 
-      return reply.code(200).send({
-        ok: true,
-        recebido: true,
-        evento,
-        asaasId,
-        ...resultadoBaixa,
-        mensagem: "Liquidação Asaas processada com repasse gerado e baixa aplicada no ERP!",
-      });
-    }
+            // Cobrança de repasse ao proprietário
+            repasseId = randomUUID();
+            const cobrancaRepasse: CobrancaPortalDb = {
+              id: repasseId,
+              empresa: empresaId,
+              contratoId: contrato.id,
+              clienteId: loc.locadorId,
+              valorCentavos: valorLiquidoRepasse,
+              vencimento: dataPagamento,
+              descricao: `Repasse de aluguel ref. ${cobranca.vencimento.slice(0, 7)} - Contrato ${contrato.referencia}`,
+              natureza: "repasse",
+              classificacao: "aluguel",
+              cancelada: false,
+              criadoEm: iso(agora()),
+            };
+            await tx.salvar("cobranca", repasseId, empresaId, cobrancaRepasse);
 
-    return reply.code(200).send({ ok: true, recebido: true, evento, ignorado: true });
-  });
+            // Registro da taxa de administração da imobiliária
+            const taxaId = randomUUID();
+            const cobrancaTaxa: CobrancaPortalDb = {
+              id: taxaId,
+              empresa: empresaId,
+              contratoId: contrato.id,
+              clienteId: loc.locadorId,
+              valorCentavos: taxaAdmCentavos,
+              vencimento: dataPagamento,
+              descricao: `Taxa de administração imobiliária (comissão) - Contrato ${contrato.referencia}`,
+              natureza: "receber",
+              classificacao: "taxa",
+              cancelada: false,
+              criadoEm: iso(agora()),
+            };
+            await tx.salvar("cobranca", taxaId, empresaId, cobrancaTaxa);
+          }
+
+          // 3. Lançamento no Razão do ERP
+          if (deps.razaoContabil) {
+            const valorAluguel = valorCentavos || cobranca.valorCentavos;
+            await deps.razaoContabil(tenantPadrao, empresaId, {
+              data: dataPagamento,
+              origem: "asaas_webhook",
+              documento: nsu,
+              historico: `Liquidação recebimento Asaas boleto/Pix ${asaasId}`,
+              partidas: [
+                {
+                  contaCodigo: "1.1.1.02",
+                  contaNome: "Conta Corrente / Gateway Asaas",
+                  tipo: "D",
+                  valorCentavos: valorAluguel,
+                },
+                {
+                  contaCodigo: "1.1.2.01",
+                  contaNome: "Contas a Receber Aluguéis",
+                  tipo: "C",
+                  valorCentavos: valorAluguel,
+                },
+              ],
+            });
+          }
+
+          return { encontrada: true, cobrancaId: cobranca.id, repasseId, repetido: false };
+        });
+
+        return reply.code(200).send({
+          ok: true,
+          recebido: true,
+          evento,
+          asaasId,
+          ...resultadoBaixa,
+          mensagem: "Liquidação Asaas processada com repasse gerado e baixa aplicada no ERP!",
+        });
+      }
+
+      return reply.code(200).send({ ok: true, recebido: true, evento, ignorado: true });
+    });
+  }
 
   // 4. CONCILIAÇÃO BANCÁRIA COM IMPORTAÇÃO OFX E RETORNO CNAB 240
   app.post("/api/financeiro/conciliacao/importar-extrato", async (req, reply) => {
