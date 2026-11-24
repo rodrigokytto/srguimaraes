@@ -32,6 +32,7 @@ import * as webpush from "web-push";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import type { ArquivosEstudio } from "./estudio-arquivos.ts";
+import { registrarAlertaParadoRotas } from "./imobiliaria-alerta-parado.ts";
 import {
   type EmissorCobrancaAsaas,
   type LancamentoContabilImobiliaria,
@@ -65,6 +66,8 @@ import {
 } from "./imobiliaria-operacao-regras.ts";
 import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-operacao-tipos.ts";
 import { registrarParceriasRedeRotas } from "./imobiliaria-parcerias-rede.ts";
+import { registrarPosChaveRotas } from "./imobiliaria-pos-chave.ts";
+import { registrarPropostaDigitalRotas } from "./imobiliaria-proposta-digital.ts";
 import { registrarTour360Rotas } from "./imobiliaria-tour360-planta.ts";
 import { registrarValorizeResolveRotas } from "./imobiliaria-valorize-resolve.ts";
 import { type ProvedorPublicacaoSocial, registrarVideoEPublicacaoRotas } from "./imobiliaria-video-publicacao.ts";
@@ -3957,6 +3960,34 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
     imobiliaria: deps.imobiliaria,
     sessao: escopo,
     site: deps.site,
+    agora,
+  });
+
+  // Alerta de Imóvel Parado e Precificação Dinâmica (Exclusiva E4)
+  registrarAlertaParadoRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    imobiliaria: deps.imobiliaria,
+    sessao: escopo,
+    agora,
+  });
+
+  // Proposta Digital com Contraproposta e Sinal por Pix Asaas (Exclusiva E5)
+  registrarPropostaDigitalRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    imobiliaria: deps.imobiliaria,
+    sessao: escopo,
+    emissorAsaas: deps.emissorAsaas,
+    agora,
+  });
+
+  // Ecossistema "Casa Nova, Vida Nova" (Pós-Chave - Exclusiva E6)
+  registrarPosChaveRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    imobiliaria: deps.imobiliaria,
+    sessao: escopo,
     agora,
   });
 

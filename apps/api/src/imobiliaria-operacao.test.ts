@@ -3145,4 +3145,357 @@ NEWFILEUID:NONE
       expect(res.json().visualizacoesTotais).toBeGreaterThanOrEqual(1);
     });
   });
+
+  describe("alerta de imóvel parado e precificação dinâmica (Exclusiva E4)", () => {
+    const imovelCodigo = "CA2615";
+
+    it("executa varredura diária de liquidez e identifica imóveis com baixa conversão", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/imoveis/alertas-parados/executar-varredura",
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.alertasGerados).toBeGreaterThanOrEqual(1);
+    });
+
+    it("consulta alerta de liquidez individual com recomendação de precificação explicável", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelCodigo}/alerta-parado`,
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.alerta.imovelCodigo).toBe(imovelCodigo);
+      expect(body.alerta.recomendacao.precoSugeridoCentavos).toBeGreaterThan(0);
+      expect(body.alerta.recomendacao.justificativaEconomica.length).toBeGreaterThan(0);
+    });
+
+    it("emite relatório formal ao proprietário em HTML A4 com justificativa de engenharia de mercado", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelCodigo}/alerta-parado/relatorio-proprietario`,
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.headers["content-type"]).toContain("text/html");
+      expect(res.body).toContain("Relatório de Desempenho e Precificação Dinâmica");
+      expect(res.body).toContain("Recomendação de Reposicionamento Estratégico");
+    });
+
+    it("notifica o proprietário por WhatsApp respeitando os limites da plataforma", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/alerta-parado/notificar-proprietario`,
+        headers: como("anaA"),
+        payload: {
+          canal: "whatsapp",
+          telefoneOuEmail: "65999887766",
+          mensagemPersonalizada: "Mensagem formal enviada com laudo de mercado anexo.",
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json().ok).toBe(true);
+      expect(res.json().notificadoEm).toBeDefined();
+    });
+  });
+
+  describe("proposta digital com contraproposta e sinal por Pix Asaas (Exclusiva E5)", () => {
+    const imovelCodigo = "CA2615";
+
+    it("cria proposta digital inicial pelo comprador com condições de pagamento", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/propostas`,
+        payload: {
+          proponente: {
+            nome: "Carlos Eduardo da Silva",
+            cpf: "12345678901",
+            telefone: "65998877665",
+            email: "carlos.silva@example.com",
+          },
+          valorPropostoCentavos: 42000000,
+          valorSinalCentavos: 100, // R$ 1,00 para teste de sinal Pix
+          condicoes: {
+            valorEntradaCentavos: 10000000,
+            financiamentoBancarioCentavos: 32000000,
+            recursosPropriosCentavos: 0,
+            fgtsCentavos: 0,
+          },
+          validadeHoras: 48,
+          observacoes: "Proposta à vista com carta de crédito pré-aprovada na Caixa Econômica Federal.",
+        },
+      });
+
+      expect(res.statusCode).toBe(201);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.protocolo).toMatch(/^PROP-2026-\d+$/);
+      expect(body.proposta.status).toBe("em_analise");
+    });
+
+    it("proprietário envia contraproposta registrando nova rodada de negociação", async () => {
+      const m = await montar();
+      // Cria proposta primeiro
+      const resProp = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/propostas`,
+        payload: {
+          proponente: {
+            nome: "Carlos Eduardo da Silva",
+            cpf: "12345678901",
+            telefone: "65998877665",
+            email: "carlos.silva@example.com",
+          },
+          valorPropostoCentavos: 41000000,
+          valorSinalCentavos: 100,
+          condicoes: {
+            valorEntradaCentavos: 10000000,
+            financiamentoBancarioCentavos: 31000000,
+            recursosPropriosCentavos: 0,
+            fgtsCentavos: 0,
+          },
+        },
+      });
+      const pId = resProp.json().proposta.id;
+
+      // Envia contraproposta do proprietário
+      const resContra = await m.app.inject({
+        method: "POST",
+        url: `/api/propostas-digitais/${pId}/contraproposta`,
+        payload: {
+          autor: "proprietario",
+          valorPropostoCentavos: 43500000,
+          condicoesDescricao: "Proprietário aceita reduzir para 435 mil se a entrada for em até 10 dias.",
+          observacoes: "Condição final irretratável.",
+        },
+      });
+
+      expect(resContra.statusCode).toBe(200);
+      const body = resContra.json();
+      expect(body.ok).toBe(true);
+      expect(body.proposta.status).toBe("contraproposta_proprietario");
+      expect(body.proposta.rodadas.length).toBe(2);
+      expect(body.proposta.valorAtualNegociadoCentavos).toBe(43500000);
+    });
+
+    it("aceita proposta com assinatura eletrônica Lei 14.063/2020 e gera sinal por Pix Asaas", async () => {
+      const m = await montar();
+      const resProp = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/propostas`,
+        payload: {
+          proponente: {
+            nome: "Carlos Eduardo da Silva",
+            cpf: "12345678901",
+            telefone: "65998877665",
+            email: "carlos.silva@example.com",
+          },
+          valorPropostoCentavos: 44000000,
+          valorSinalCentavos: 100,
+          condicoes: {
+            valorEntradaCentavos: 10000000,
+            financiamentoBancarioCentavos: 34000000,
+            recursosPropriosCentavos: 0,
+            fgtsCentavos: 0,
+          },
+        },
+      });
+      const pId = resProp.json().proposta.id;
+
+      // Aceite formal
+      const resAceite = await m.app.inject({
+        method: "POST",
+        url: `/api/propostas-digitais/${pId}/aceitar`,
+        payload: {
+          papel: "proprietario",
+          nome: "Espólio ou Proprietário Tangará",
+          documento: "00000000272",
+          aceiteTermosLegais: true,
+        },
+      });
+
+      expect(resAceite.statusCode).toBe(200);
+      expect(resAceite.json().status).toBe("aceita");
+      expect(resAceite.json().hashAcordo).toBeDefined();
+
+      // Gera cobrança Pix de Sinal Asaas
+      const resPix = await m.app.inject({
+        method: "POST",
+        url: `/api/propostas-digitais/${pId}/gerar-sinal-pix`,
+      });
+
+      expect(resPix.statusCode).toBe(200);
+      const bodyPix = resPix.json();
+      expect(bodyPix.ok).toBe(true);
+      expect(bodyPix.sinalPix.pixCopiaECola).toContain("br.gov.bcb.pix");
+      expect(bodyPix.sinalPix.status).toBe("pendente");
+
+      // Webhook confirma Pix e reserva imóvel no catálogo
+      const resWebhook = await m.app.inject({
+        method: "POST",
+        url: `/api/propostas-digitais/${pId}/confirmar-sinal-webhook`,
+      });
+
+      expect(resWebhook.statusCode).toBe(200);
+      const bodyWebhook = resWebhook.json();
+      expect(bodyWebhook.ok).toBe(true);
+      expect(bodyWebhook.status).toBe("sinal_confirmado");
+      expect(bodyWebhook.imovelStatus).toBe("reservado");
+    });
+  });
+
+  describe("ecossistema Casa Nova, Vida Nova pós-chave (Exclusiva E6)", () => {
+    const contratoId = "CTR-2026-9901";
+    const imovelCodigo = "CA2615";
+
+    it("inicializa checklist pós-chave com transferência de água (SAMAE) e energia (Energisa MT)", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/pos-chave/inicializar",
+        payload: {
+          contratoId,
+          tipoContrato: "locacao",
+          imovelCodigo,
+          clienteId: "cli-9901",
+          clienteNome: "Mariana Souza Ribeiro",
+          clienteTelefone: "65997766554",
+          clienteEmail: "mariana.souza@example.com",
+          consentimentoGrupoResolve: true,
+          energiaUc: "UC-88771122",
+          aguaHidrometro: "HD-554433",
+        },
+      });
+
+      expect(res.statusCode).toBe(201);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.plano.itensChecklist.some((i: { categoria: string }) => i.categoria === "energia")).toBe(true);
+      expect(body.plano.itensChecklist.some((i: { categoria: string }) => i.categoria === "agua")).toBe(true);
+    });
+
+    it("atualiza status de item do checklist pelo morador", async () => {
+      const m = await montar();
+      await m.app.inject({
+        method: "POST",
+        url: "/api/pos-chave/inicializar",
+        payload: {
+          contratoId,
+          tipoContrato: "locacao",
+          imovelCodigo,
+          clienteId: "cli-9901",
+          clienteNome: "Mariana Souza Ribeiro",
+          clienteTelefone: "65997766554",
+          consentimentoGrupoResolve: true,
+        },
+      });
+
+      const resItem = await m.app.inject({
+        method: "POST",
+        url: `/api/pos-chave/${contratoId}/item/chk-energisa/atualizar`,
+        payload: {
+          status: "concluido",
+          observacoes: "Protocolo Energisa gerado pelo app com sucesso.",
+        },
+      });
+
+      expect(resItem.statusCode).toBe(200);
+      const item = resItem.json().plano.itensChecklist.find((i: { id: string }) => i.id === "chk-energisa");
+      expect(item.status).toBe("concluido");
+      expect(item.concluidoEm).toBeDefined();
+    });
+
+    it("permite ao cliente solicitar serviço com desconto da Resolve e bloqueia se consentimento revogado", async () => {
+      const m = await montar();
+      // Com consentimento
+      await m.app.inject({
+        method: "POST",
+        url: "/api/pos-chave/inicializar",
+        payload: {
+          contratoId: "CTR-COM-CONSENTIMENTO",
+          tipoContrato: "compra_venda",
+          imovelCodigo,
+          clienteId: "cli-9902",
+          clienteNome: "Lucas Peixoto",
+          clienteTelefone: "65996655443",
+          consentimentoGrupoResolve: true,
+        },
+      });
+
+      const resServico = await m.app.inject({
+        method: "POST",
+        url: `/api/pos-chave/CTR-COM-CONSENTIMENTO/solicitar-servico-resolve`,
+        payload: { servicoId: "res-ar-split" },
+      });
+
+      expect(resServico.statusCode).toBe(201);
+      expect(resServico.json().ok).toBe(true);
+      expect(resServico.json().pedido.precoFinalCentavos).toBe(38250); // 15% de desconto de R$ 450,00
+
+      // Sem consentimento LGPD
+      await m.app.inject({
+        method: "POST",
+        url: "/api/pos-chave/inicializar",
+        payload: {
+          contratoId: "CTR-SEM-CONSENTIMENTO",
+          tipoContrato: "locacao",
+          imovelCodigo,
+          clienteId: "cli-9903",
+          clienteNome: "Juliana Mendes",
+          clienteTelefone: "65995544332",
+          consentimentoGrupoResolve: false,
+        },
+      });
+
+      const resBloqueio = await m.app.inject({
+        method: "POST",
+        url: `/api/pos-chave/CTR-SEM-CONSENTIMENTO/solicitar-servico-resolve`,
+        payload: { servicoId: "res-ar-split" },
+      });
+
+      expect(resBloqueio.statusCode).toBe(403);
+      expect(resBloqueio.json().message).toContain("não autorizado");
+    });
+
+    it("emite guia impresso de boas-vindas e mudança em HTML A4", async () => {
+      const m = await montar();
+      await m.app.inject({
+        method: "POST",
+        url: "/api/pos-chave/inicializar",
+        payload: {
+          contratoId,
+          tipoContrato: "locacao",
+          imovelCodigo,
+          clienteId: "cli-9901",
+          clienteNome: "Mariana Souza Ribeiro",
+          clienteTelefone: "65997766554",
+        },
+      });
+
+      const res = await m.app.inject({
+        method: "GET",
+        url: `/api/pos-chave/${contratoId}/manual-a4`,
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.headers["content-type"]).toContain("text/html");
+      expect(res.body).toContain("Guia Casa Nova Vida Nova — Boas-Vindas");
+      expect(res.body).toContain("Transferência de Titularidade de Energia");
+      expect(res.body).toContain("SAMAE Tangará da Serra");
+    });
+  });
 });
