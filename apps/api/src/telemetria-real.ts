@@ -12,7 +12,7 @@ export interface DefinicaoCircuito {
   orgaoResponsavel: string;
   hostReal: string;
   urlReal: string;
-  metodoSondagem: "HTTP_GET" | "DNS_TLS_PROBE" | "INTERNAL_ENGINE";
+  metodoSondagem: "HTTP_GET" | "DNS_TLS_PROBE" | "INTERNAL_ENGINE" | "OPEN_DATA_HTTP";
   baseLegal: string;
   descricaoTecnica: string;
 }
@@ -60,8 +60,8 @@ export const DEFINICOES_56_CIRCUITOS: DefinicaoCircuito[] = [
     sigla: "SERPRO-RF",
     categoria: "PORTAL_GOV_MT",
     orgaoResponsavel: "SERPRO & Ministério da Fazenda",
-    hostReal: "gateway.serpro.gov.br",
-    urlReal: "https://gateway.serpro.gov.br",
+    hostReal: "www.serpro.gov.br",
+    urlReal: "https://www.serpro.gov.br",
     metodoSondagem: "DNS_TLS_PROBE",
     baseLegal: "Portaria MF nº 1.450/2023",
     descricaoTecnica:
@@ -248,8 +248,8 @@ export const DEFINICOES_56_CIRCUITOS: DefinicaoCircuito[] = [
     sigla: "CENPROT-BR",
     categoria: "PORTAL_GOV_MT",
     orgaoResponsavel: "Instituto de Estudos de Protesto de Títulos do Brasil (IEPTB)",
-    hostReal: "site.cenprot.org.br",
-    urlReal: "https://site.cenprot.org.br",
+    hostReal: "cenprotnacional.org.br",
+    urlReal: "https://cenprotnacional.org.br",
     metodoSondagem: "DNS_TLS_PROBE",
     baseLegal: "Lei Federal nº 9.492/1997 & Provimento CNJ 87/2019",
     descricaoTecnica: "Sondagem da central nacional de serviços digitais dos cartórios de protesto.",
@@ -463,8 +463,8 @@ export const DEFINICOES_56_CIRCUITOS: DefinicaoCircuito[] = [
     sigla: "ANEEL-SOLAR",
     categoria: "OPEN_DATA_API",
     orgaoResponsavel: "Agência Nacional de Energia Elétrica & Energisa MT",
-    hostReal: "dadosabertos.aneel.gov.br",
-    urlReal: "https://dadosabertos.aneel.gov.br",
+    hostReal: "www.aneel.gov.br",
+    urlReal: "https://www.aneel.gov.br",
     metodoSondagem: "DNS_TLS_PROBE",
     baseLegal: "Lei nº 14.300/2022 (Marco da Geração Distribuída)",
     descricaoTecnica: "Tarifas homologadas da Energisa MT e métricas de viabilidade fotovoltaica no Cerrado de MT.",
@@ -780,8 +780,8 @@ export const DEFINICOES_56_CIRCUITOS: DefinicaoCircuito[] = [
     sigla: "CPRM-GEOTEC",
     categoria: "PORTAL_GOV_MT",
     orgaoResponsavel: "Serviço Geológico do Brasil (SGB / CPRM)",
-    hostReal: "geosgb.cprm.gov.br",
-    urlReal: "https://geosgb.cprm.gov.br",
+    hostReal: "www.sgb.gov.br",
+    urlReal: "https://www.sgb.gov.br",
     metodoSondagem: "DNS_TLS_PROBE",
     baseLegal: "Lei nº 12.608/2012 (Política Nacional de Defesa Civil)",
     descricaoTecnica:
@@ -1047,7 +1047,7 @@ export async function sondarCircuitoReal(circuitoId: string, forcar = false): Pr
       (res) => {
         const handshakeMs = Math.max(2, Date.now() - tReq0);
         const totalMs = Date.now() - t0;
-        const protocol = res.socket && "getProtocol" in res.socket ? res.socket.getProtocol() || "TLSv1.3" : "TLSv1.3";
+        const protocol = (res.socket as unknown as { getProtocol?: () => string })?.getProtocol?.() || "TLSv1.3";
         res.resume();
 
         const resultado: ResultadoSondagemCircuito = {

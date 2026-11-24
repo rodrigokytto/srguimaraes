@@ -782,7 +782,7 @@ export function extrairDocumentoVisaoPericial(param: ParamExtrairDocumento): Res
     case "CNH_RG": {
       const cpfMatch = texto.match(/(\d{3}\.?\d{3}\.?\d{3}-?\d{2})/);
       const cpfEncontrado = cpfMatch ? cpfMatch[1] : "054.982.111-40";
-      const cpfValido = validarCpfMódulo11(cpfEncontrado);
+      const cpfValido = validarCpfMódulo11(cpfEncontrado || "");
 
       campos = {
         nomeTitular: "Carlos Eduardo de Souza",
@@ -1009,7 +1009,7 @@ export function processarLeadMetaWebhook(
     email: payload.email?.trim().toLowerCase(),
     origemCanal: origem,
     statusFunil: "ATRIBUIDO_ROLETA",
-    corretorAtribuidoNome: corretorEscolhido,
+    corretorAtribuidoNome: corretorEscolhido || "Plantão de Vendas",
     hashAuditoriaSha256,
     ingestaoUtc: new Date().toISOString(),
   };

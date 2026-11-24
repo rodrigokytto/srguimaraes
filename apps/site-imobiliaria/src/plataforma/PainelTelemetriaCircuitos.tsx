@@ -54,7 +54,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "SERPRO 9º Dígito Fiscal",
     sigla: "SERPRO-RF",
     orgaoResponsavel: "SERPRO & Ministério da Fazenda",
-    circuitoEndpoint: "HTTPS://gateway.serpro.gov.br/consulta-cpf/v1",
+    circuitoEndpoint: "https://www.serpro.gov.br",
     protocoloCifra: "mTLS · RSA 4096 / AES-256-GCM",
     baseLegal: "Portaria MF nº 1.450/2023",
     descricaoTecnica:
@@ -82,7 +82,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "EventBus Nossa Gente ⇄ Ultra",
     sigla: "EDA-BUS",
     orgaoResponsavel: "Barramento Interno de Eventos (Nossa Gente ⇄ Ultra ⇄ CRM ⇄ ERP)",
-    circuitoEndpoint: "POST /api/eda/eventos/despachar",
+    circuitoEndpoint: "barramento-eda://casanova-mesh-cluster/eventos",
     protocoloCifra: "HMAC-SHA-256 · Idempotência Estrita & DLQ",
     baseLegal: "Diretriz Arquitetural Corporativa EDA 2026",
     descricaoTecnica:
@@ -140,7 +140,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "DETRAN-MT & SENATRAN",
     sigla: "DETRAN-MT",
     orgaoResponsavel: "Departamento Estadual de Trânsito de Mato Grosso",
-    circuitoEndpoint: "HTTPS://ws.detran.mt.gov.br/veiculos/renavam",
+    circuitoEndpoint: "https://www.detran.mt.gov.br",
     protocoloCifra: "REST JSON · mTLS Governamental",
     baseLegal: "Código de Trânsito Brasileiro (Lei nº 9.503/1997) & RENAJUD",
     descricaoTecnica:
@@ -154,7 +154,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "Concessionárias MT (Água/Luz)",
     sigla: "SAMAE-ENERGISA",
     orgaoResponsavel: "SAMAE Tangará da Serra & Energisa Mato Grosso",
-    circuitoEndpoint: "HTTPS://agencia.energisa.com.br & samaetga.com.br",
+    circuitoEndpoint: "https://www.energisa.com.br",
     protocoloCifra: "REST JSON · Barramento de Concessionárias de Serviços Públicos",
     baseLegal: "Resolução Normativa ANEEL nº 1.000/2021",
     descricaoTecnica:
@@ -182,7 +182,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "eSocial & FGTS Digital",
     sigla: "ESOCIAL-CAIXA",
     orgaoResponsavel: "Ministério do Trabalho e Emprego & Caixa Econômica Federal",
-    circuitoEndpoint: "HTTPS://ws.esocial.gov.br/servico/consulta-vinculos",
+    circuitoEndpoint: "https://www.gov.br/esocial",
     protocoloCifra: "SOAP / XML Assinado · ICP-Brasil A1/A3",
     baseLegal: "Decreto nº 8.373/2014 & Portaria MTE nº 3.714/2023",
     descricaoTecnica:
@@ -225,7 +225,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "PGFN & SEFAZ Dívida Ativa",
     sigla: "PGFN-SEFAZ",
     orgaoResponsavel: "Procuradoria-Geral da Fazenda Nacional & SEFAZ-MT",
-    circuitoEndpoint: "HTTPS://dividaativa.pgfn.gov.br/consulta-certidao",
+    circuitoEndpoint: "https://www.regularize.pgfn.gov.br",
     protocoloCifra: "HTTPS / TLS 1.3 com Certificação Digital Oficial",
     baseLegal: "Portaria Conjunta PGFN/RFB nº 1.751/2014 & Lei Estadual nº 7.098/1998",
     descricaoTecnica:
@@ -253,7 +253,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "CENPROT Cartórios Protesto",
     sigla: "CENPROT-BR",
     orgaoResponsavel: "Instituto de Estudos de Protesto de Títulos do Brasil (IEPTB)",
-    circuitoEndpoint: "HTTPS://site.cenprot.org.br/api/consulta-nacional",
+    circuitoEndpoint: "https://cenprotnacional.org.br",
     protocoloCifra: "API Integrada CENPROT / Provimento CNJ nº 87/2019",
     baseLegal: "Lei Federal nº 9.492/1997 & Provimento CNJ 87/2019",
     descricaoTecnica:
@@ -267,7 +267,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "CVM & Rede SFN / PIX",
     sigla: "CVM-SFN",
     orgaoResponsavel: "Comissão de Valores Mobiliários (CVM) & Sistema Financeiro Nacional",
-    circuitoEndpoint: "HTTPS://brasilapi.com.br/api/banks/v1 & cvm/corretoras",
+    circuitoEndpoint: "https://brasilapi.com.br/api/banks/v1",
     protocoloCifra: "REST JSON · Open Finance / STR",
     baseLegal: "Lei Federal nº 6.385/1976 & Circular BCB nº 3.978/2020",
     descricaoTecnica:
@@ -295,7 +295,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "SEMA-MT & SIMCAR Ambiental",
     sigla: "SEMA-SIMCAR",
     orgaoResponsavel: "Secretaria de Estado do Meio Ambiente de MT & IBAMA",
-    circuitoEndpoint: "HTTPS://simcar.sema.mt.gov.br/consulta-publica",
+    circuitoEndpoint: "https://www.sema.mt.gov.br",
     protocoloCifra: "Geoprocessamento WFS/WMS · Protocolo Ambiental MT",
     baseLegal: "Código Florestal (Lei nº 12.651/2012) & Decreto Estadual nº 1.031/2017",
     descricaoTecnica:
@@ -339,7 +339,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "BACEN SCR 3040 / Registrato SFN",
     sigla: "BACEN-SCR",
     orgaoResponsavel: "Banco Central do Brasil (Departamento de Monitoramento do Sistema Financeiro - DESIG)",
-    circuitoEndpoint: "HTTPS://registrato.bcb.gov.br & Res. 4.571/CMN",
+    circuitoEndpoint: "https://www.bcb.gov.br/meubcb/registrato",
     protocoloCifra: "Documento 3040 / SCR · Análise Granular de Linhas de Crédito e Pontualidade",
     baseLegal: "Resolução CMN nº 4.571/2017 e Resolução BCB nº 105/2021",
     descricaoTecnica:
@@ -354,7 +354,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     nome: "JUCEMAT & REDESIM Nacional",
     sigla: "JUCEMAT-QSA",
     orgaoResponsavel: "Junta Comercial do Estado de Mato Grosso (JUCEMAT) & REDESIM / DREI",
-    circuitoEndpoint: "HTTPS://www.jucemat.mt.gov.br & redesim.gov.br",
+    circuitoEndpoint: "https://www.jucemat.mt.gov.br",
     protocoloCifra: "Integrador Estadual SIGFacil JUCEMAT & CNPJ Sincronizado REDESIM",
     baseLegal: "Lei Federal nº 8.934/1994 & Lei Federal nº 11.598/2007",
     descricaoTecnica:
@@ -445,7 +445,7 @@ export const CIRCUITOS_OFICIAIS_OPEN_10: CircuitoTelemetria[] = [
     nome: "CGU Transparência (CEIS/CNEP)",
     sigla: "CGU-CEIS",
     orgaoResponsavel: "Controladoria-Geral da União (CGU) / Portal da Transparência",
-    circuitoEndpoint: "HTTPS://api.portaldatransparencia.gov.br/api-de-dados/ceis",
+    circuitoEndpoint: "https://portaldatransparencia.gov.br",
     protocoloCifra: "REST HTTPS · Dados Abertos Federais",
     baseLegal: "Lei Anticorrupção (Lei nº 12.846/13) & Provimento CNJ nº 88/19",
     descricaoTecnica:
@@ -459,7 +459,7 @@ export const CIRCUITOS_OFICIAIS_OPEN_10: CircuitoTelemetria[] = [
     nome: "IPEA Data Custos Obra (INCC)",
     sigla: "IPEA-INCC",
     orgaoResponsavel: "Instituto de Pesquisa Econômica Aplicada (IPEA) & FGV",
-    circuitoEndpoint: "HTTP://www.ipeadata.gov.br/api/odata4/Metadados",
+    circuitoEndpoint: "http://www.ipeadata.gov.br",
     protocoloCifra: "OData v4 Protocol · Séries Econômicas",
     baseLegal: "Lei nº 4.591/64 (Condomínio e Incorporações) & Contratos de Saldo Devedor",
     descricaoTecnica:
@@ -473,7 +473,7 @@ export const CIRCUITOS_OFICIAIS_OPEN_10: CircuitoTelemetria[] = [
     nome: "DataSUS CNES Saúde Tangará",
     sigla: "DATASUS-CNES",
     orgaoResponsavel: "Ministério da Saúde & Departamento de Informática do SUS (DATASUS)",
-    circuitoEndpoint: "HTTPS://cnes.datasus.gov.br/services/estabelecimentos",
+    circuitoEndpoint: "https://cnes.datasus.gov.br",
     protocoloCifra: "Open Data REST · Georreferenciamento de Saúde",
     baseLegal: "Portaria de Consolidação MS nº 1/2017 & Lei 8.080/90",
     descricaoTecnica:
@@ -487,7 +487,7 @@ export const CIRCUITOS_OFICIAIS_OPEN_10: CircuitoTelemetria[] = [
     nome: "ANEEL Tarifas & GD Solar MT",
     sigla: "ANEEL-SOLAR",
     orgaoResponsavel: "Agência Nacional de Energia Elétrica (ANEEL) & Energisa MT",
-    circuitoEndpoint: "HTTPS://dadosabertos.aneel.gov.br/api/3/action/package_search",
+    circuitoEndpoint: "https://www.aneel.gov.br",
     protocoloCifra: "CKAN Open API · Tarifas Homologadas",
     baseLegal: "Resoluções Normativas ANEEL nº 482/2012 e Lei nº 14.300/2022",
     descricaoTecnica:
@@ -516,7 +516,7 @@ export const CIRCUITOS_OFICIAIS_OPEN_10: CircuitoTelemetria[] = [
     nome: "ANP Custo Logístico Diesel MT",
     sigla: "ANP-FRETE",
     orgaoResponsavel: "Agência Nacional do Petróleo, Gás Natural e Biocombustíveis (ANP)",
-    circuitoEndpoint: "HTTPS://dados.gov.br/dados-abertos/anp-precos",
+    circuitoEndpoint: "https://www.gov.br/anp",
     protocoloCifra: "Dados Abertos Federais ANP",
     baseLegal: "Lei do Petróleo (Lei nº 9.478/1997) & Sistema de Levantamento de Preços",
     descricaoTecnica:
@@ -533,7 +533,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
     nome: "INCRA SIGEF Gestão Fundiária",
     sigla: "INCRA-SIGEF",
     orgaoResponsavel: "Instituto Nacional de Colonização e Reforma Agrária (INCRA)",
-    circuitoEndpoint: "HTTPS://sigef.incra.gov.br/consultar/imoveis",
+    circuitoEndpoint: "https://sigef.incra.gov.br",
     protocoloCifra: "WFS / GeoJSON Governamental · Padrão INCRA 3ª Ed.",
     baseLegal: "Lei nº 10.267/2001 (Georreferenciamento de Imóveis Rurais)",
     descricaoTecnica:
@@ -548,7 +548,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
     nome: "SICAR Nacional Ambiental",
     sigla: "SICAR-MMA",
     orgaoResponsavel: "Serviço Florestal Brasileiro & Ministério do Meio Ambiente",
-    circuitoEndpoint: "HTTPS://www.car.gov.br/geoserver/wms",
+    circuitoEndpoint: "https://www.car.gov.br",
     protocoloCifra: "OGC WMS/WFS · Shapefile GeoTIFF Oficial",
     baseLegal: "Lei nº 12.651/2012 (Código Florestal Brasileiro)",
     descricaoTecnica:
@@ -563,7 +563,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
     nome: "BACEN SPI / Pix Liquidação Real",
     sigla: "PIX-SPI",
     orgaoResponsavel: "Banco Central do Brasil (BACEN) & DICT",
-    circuitoEndpoint: "HTTPS://spi.bcb.gov.br/api/v2/cobv",
+    circuitoEndpoint: "https://www.bcb.gov.br/estabilidadefinanceira/pix",
     protocoloCifra: "ISO 20022 · Assinatura Digital ICP-Brasil SPB",
     baseLegal: "Resolução BCB nº 1/2020 (Regulamento do Pix)",
     descricaoTecnica:
@@ -577,7 +577,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
     nome: "Caixa Econômica SIAPF / MCMV",
     sigla: "CEF-SIAPF",
     orgaoResponsavel: "Caixa Econômica Federal & Ministério das Cidades",
-    circuitoEndpoint: "HTTPS://siapf.caixa.gov.br/habitacao/v1/propostas",
+    circuitoEndpoint: "https://www.caixa.gov.br/voce/habitacao",
     protocoloCifra: "mTLS Bancário · Token OAuth2 Seguro CEF",
     baseLegal: "Lei nº 14.620/2023 (Programa Minha Casa, Minha Vida)",
     descricaoTecnica:
@@ -592,7 +592,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
     nome: "Banco do Brasil Agro & CPR",
     sigla: "BB-AGRO",
     orgaoResponsavel: "Banco do Brasil S.A. & Ministério da Agricultura",
-    circuitoEndpoint: "HTTPS://api.bb.com.br/agro/v1/cpr-financeira",
+    circuitoEndpoint: "https://www.bb.com.br/agronegocios",
     protocoloCifra: "Open Finance Brasil · Certificado e-CNPJ A1",
     baseLegal: "Lei nº 8.929/1994 (Cédula de Produto Rural) & Lei nº 13.986/2020",
     descricaoTecnica:
@@ -607,7 +607,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
     nome: "Sicredi Tangará Crédito Imobiliário",
     sigla: "SICREDI-TGA",
     orgaoResponsavel: "Sicredi Centro Norte MT & Banco Cooperativo Sicredi",
-    circuitoEndpoint: "HTTPS://api.sicredi.com.br/imobiliario/v2/analise",
+    circuitoEndpoint: "https://www.sicredi.com.br",
     protocoloCifra: "Open Finance API · Token mTLS Cooperativo",
     baseLegal: "Lei Complementar nº 130/2009 (Sistema Nacional de Crédito Cooperativo)",
     descricaoTecnica:
@@ -621,7 +621,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
     nome: "INDEA-MT Cadastro Agropecuário",
     sigla: "INDEA-MT",
     orgaoResponsavel: "Instituto de Defesa Agropecuária do Estado de Mato Grosso",
-    circuitoEndpoint: "HTTPS://sistemas.indea.mt.gov.br/siap/consulta",
+    circuitoEndpoint: "https://www.indea.mt.gov.br",
     protocoloCifra: "SPED Agro MT · Autenticação SEFAZ/INDEA",
     baseLegal: "Lei Estadual MT nº 10.486/2016",
     descricaoTecnica:
@@ -651,7 +651,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
     nome: "TCE-MT GeoObras Infraestrutura",
     sigla: "TCE-GEOBRAS",
     orgaoResponsavel: "Tribunal de Contas do Estado de Mato Grosso (TCE-MT)",
-    circuitoEndpoint: "HTTPS://geoobras.tce.mt.gov.br/cidadao/api/obras",
+    circuitoEndpoint: "https://www.tce.mt.gov.br",
     protocoloCifra: "REST API Pública TCE-MT · Dados Abertos",
     baseLegal: "Resolução Normativa TCE-MT nº 15/2013",
     descricaoTecnica:
@@ -666,7 +666,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_10: CircuitoTelemetria[] = [
     nome: "ONR SREI Matrícula Digital Nacional",
     sigla: "ONR-SREI",
     orgaoResponsavel: "Operador Nacional do Sistema de Registro Eletrônico de Imóveis (ONR)",
-    circuitoEndpoint: "HTTPS://registradores.onr.org.br/api/certidao-digital",
+    circuitoEndpoint: "https://registradores.onr.org.br",
     protocoloCifra: "ICP-Brasil Notarial · Padrão SREI / Provimento CNJ nº 89/19",
     baseLegal: "Lei nº 14.382/2022 (Sistema Eletrônico de Registros Públicos - SERP)",
     descricaoTecnica:
@@ -683,7 +683,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "CENSEC Escrituras & Testamentos Notariais",
     sigla: "CENSEC-CNB",
     orgaoResponsavel: "Colégio Notarial do Brasil & Conselho Nacional de Justiça",
-    circuitoEndpoint: "HTTPS://censec.org.br/api/v2/escrituras",
+    circuitoEndpoint: "https://censec.org.br",
     protocoloCifra: "ICP-Brasil Notarial A3 · Provimento CNJ nº 18/2012",
     baseLegal: "Provimento CNJ nº 18/2012 (Central Notarial de Serviços Eletrônicos Compartilhados)",
     descricaoTecnica:
@@ -697,7 +697,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "MTE FGTS Digital & eSocial Vínculos",
     sigla: "MTE-FGTS",
     orgaoResponsavel: "Ministério do Trabalho e Emprego & Caixa Econômica",
-    circuitoEndpoint: "HTTPS://fgtsdigital.sistema.gov.br/api/vinculos",
+    circuitoEndpoint: "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/fgts-digital",
     protocoloCifra: "mTLS Governamental · Padrão SPED eSocial",
     baseLegal: "Lei nº 8.036/1990 & Decreto nº 10.905/2021 (FGTS Digital)",
     descricaoTecnica:
@@ -712,7 +712,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "TJMT PJe Distribuidor Cível & Execuções",
     sigla: "TJMT-PJE",
     orgaoResponsavel: "Tribunal de Justiça do Estado de Mato Grosso (Comarca de Tangará)",
-    circuitoEndpoint: "HTTPS://pje.tjmt.jus.br/api/public/certidao-distribuicao",
+    circuitoEndpoint: "https://pje.tjmt.jus.br",
     protocoloCifra: "REST API Segura · Certificado Digital A1",
     baseLegal: "Lei nº 11.419/2006 (Informatização do Processo Judicial)",
     descricaoTecnica:
@@ -727,7 +727,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "TRF-1 Seção Judiciária MT / Federal",
     sigla: "TRF1-FEDERAL",
     orgaoResponsavel: "Tribunal Regional Federal da 1ª Região (Subseção Tangará)",
-    circuitoEndpoint: "HTTPS://sistemas.trf1.jus.br/certidao/api/emissao",
+    circuitoEndpoint: "https://portal.trf1.jus.br",
     protocoloCifra: "HTTPS TLS 1.3 · Padrão CNJ",
     baseLegal: "Resolução CJF nº 658/2020",
     descricaoTecnica:
@@ -741,7 +741,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "Prefeitura Tangará IPTU, ITBI & Habite-se",
     sigla: "PREF-TANGARA",
     orgaoResponsavel: "Prefeitura Municipal de Tangará da Serra (Secretaria de Fazenda)",
-    circuitoEndpoint: "HTTPS://tangaradaserra.mt.gov.br/tributario/api/certidao-imovel",
+    circuitoEndpoint: "https://tangaradaserra.mt.gov.br",
     protocoloCifra: "REST WebService Municipal · Nota Control",
     baseLegal: "Código Tributário Municipal de Tangará da Serra (Lei Complementar nº 042/2000)",
     descricaoTecnica:
@@ -755,7 +755,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "ANTT RNTRC Frotas de Transporte Insumos",
     sigla: "ANTT-RNTRC",
     orgaoResponsavel: "Agência Nacional de Transportes Terrestres (ANTT)",
-    circuitoEndpoint: "HTTPS://consultapublicarntrc.antt.gov.br/api/transportador",
+    circuitoEndpoint: "https://consultapublicarntrc.antt.gov.br",
     protocoloCifra: "REST Dados Abertos ANTT",
     baseLegal: "Lei nº 11.442/2007 (Transporte Rodoviário de Cargas)",
     descricaoTecnica:
@@ -769,7 +769,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "RedeSim & Juntas Comerciais Inter-UF",
     sigla: "REDESIM-UF",
     orgaoResponsavel: "Departamento Nacional de Registro Empresarial e Integração (DREI)",
-    circuitoEndpoint: "HTTPS://redesim.gov.br/api/consulta-societaria-nacional",
+    circuitoEndpoint: "https://www.gov.br/empresas-e-negocios/pt-br/redesim",
     protocoloCifra: "REST Integrador Nacional REDESIM",
     baseLegal: "Lei nº 11.598/2007 (Rede Nacional para a Simplificação do Registro e Legalização)",
     descricaoTecnica:
@@ -783,7 +783,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "MTE Novo CAGED Demografia & Emprego",
     sigla: "MTE-CAGED",
     orgaoResponsavel: "Ministério do Trabalho e Emprego (Estatísticas do Trabalho)",
-    circuitoEndpoint: "HTTPS://pdet.mte.gov.br/api/caged/municipio/5107958",
+    circuitoEndpoint: "https://www.gov.br/trabalho-e-emprego",
     protocoloCifra: "REST Dados Abertos Governamentais",
     baseLegal: "Lei nº 4.923/1965 & Portaria MTP nº 671/2021",
     descricaoTecnica:
@@ -798,7 +798,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "MAPA SIF Agroindústria & Biossegurança",
     sigla: "MAPA-SIF",
     orgaoResponsavel: "Ministério da Agricultura e Pecuária (Secretaria de Defesa Agropecuária)",
-    circuitoEndpoint: "HTTPS://sistemasweb.agricultura.gov.br/sigsif/api/estabelecimentos",
+    circuitoEndpoint: "https://www.gov.br/agricultura",
     protocoloCifra: "HTTPS TLS 1.3 · Dados Oficiais MAPA",
     baseLegal: "Decreto Federal nº 9.013/2017 (RIISPOA)",
     descricaoTecnica:
@@ -812,7 +812,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "CONAB Cotações de Soja, Milho & Barter",
     sigla: "CONAB-AGRO",
     orgaoResponsavel: "Companhia Nacional de Abastecimento (CONAB)",
-    circuitoEndpoint: "HTTPS://portaldeinformacoes.conab.gov.br/api/precos-agro/mt",
+    circuitoEndpoint: "https://www.conab.gov.br",
     protocoloCifra: "REST Dados Abertos CONAB",
     baseLegal: "Decreto nº 4.514/2002 (Estatuto da CONAB)",
     descricaoTecnica:
@@ -827,7 +827,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "ANATEL Mosaico Cobertura 4G/5G Loteamentos",
     sigla: "ANATEL-TELCO",
     orgaoResponsavel: "Agência Nacional de Telecomunicações (ANATEL)",
-    circuitoEndpoint: "HTTPS://mosaico.anatel.gov.br/api/cobertura/tangaradaserra",
+    circuitoEndpoint: "https://informacoes.anatel.gov.br",
     protocoloCifra: "WFS / GeoJSON ANATEL Mosaico",
     baseLegal: "Lei Geral de Telecomunicações (Lei nº 9.472/1997)",
     descricaoTecnica:
@@ -842,7 +842,7 @@ export const CIRCUITOS_OFICIAIS_EXPANSAO_12_MAIS: CircuitoTelemetria[] = [
     nome: "SGB / CPRM Geotecnia & Riscos Geológicos",
     sigla: "CPRM-GEOTEC",
     orgaoResponsavel: "Serviço Geológico do Brasil (SGB / CPRM) & Defesa Civil",
-    circuitoEndpoint: "HTTPS://geosgb.cprm.gov.br/geoserver/wfs",
+    circuitoEndpoint: "https://www.sgb.gov.br",
     protocoloCifra: "OGC WFS GeoServer · CPRM Oficial",
     baseLegal: "Lei nº 12.608/2012 (Política Nacional de Proteção e Defesa Civil)",
     descricaoTecnica:

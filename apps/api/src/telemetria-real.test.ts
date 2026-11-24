@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DEFINICOES_56_CIRCUITOS, sondarCircuitoReal } from "./telemetria-real";
+import { DEFINICOES_56_CIRCUITOS, sondarCircuitoReal } from "./telemetria-real.js";
 
 describe("Telemetria Real de Conectividade e Circuitos", () => {
   it("contém exatamente 56 circuitos oficiais sem repetição de IDs", () => {
     expect(DEFINICOES_56_CIRCUITOS.length).toBe(56);
-    const ids = new Set(DEFINICOES_56_CIRCUITOS.map((c) => c.id));
+    const ids = new Set(DEFINICOES_56_CIRCUITOS.map((c: { id: string }) => c.id));
     expect(ids.size).toBe(56);
   });
 
