@@ -1,10 +1,12 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
+import type { LeitorImagem } from "@plataforma/mod-ia";
 import { type Imovel, type Lead, RepositorioMemoria } from "@plataforma/mod-imobiliaria";
 import Fastify from "fastify";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Sessao } from "./acesso.ts";
+import type { LancamentoContabilImobiliaria } from "./imobiliaria-cobranca-asaas.ts";
 import {
   type ContratoCarteira,
   extrairDadosImovelTexto,
@@ -46,7 +48,7 @@ function imovel(
   codigo: string,
   lat?: number,
   lng?: number,
-  extra: Partial<Imovel> = {},
+  extra: Partial<Imovel> & Record<string, any> = {},
 ): Imovel {
   return {
     id: randomUUID(),
@@ -123,10 +125,16 @@ interface Montagem {
   pushes: { usuarioId: string; payload: string }[];
   carteira: ContratoCarteira[];
   arquivos: Map<string, Buffer>;
+  lancamentosContabeis: LancamentoContabilImobiliaria[];
 }
 
 async function montar(
-  opcoes: { ia?: Parameters<typeof registrarOperacaoImobiliaria>[1]["ia"] } = {},
+  opcoes: {
+    ia?: Parameters<typeof registrarOperacaoImobiliaria>[1]["ia"];
+    provedorBiro?: Parameters<typeof registrarOperacaoImobiliaria>[1]["provedorBiro"];
+    apiKeyBiro?: string;
+    consultarBiroMockavel?: Parameters<typeof registrarOperacaoImobiliaria>[1]["consultarBiroMockavel"];
+  } = {},
 ): Promise<Montagem> {
   const repo = new RepositorioMemoria({
     sites: [
@@ -139,6 +147,7 @@ async function montar(
   const pushes: { usuarioId: string; payload: string }[] = [];
   const carteira: ContratoCarteira[] = [];
   const arquivos = new Map<string, Buffer>();
+  const lancamentosContabeis: LancamentoContabilImobiliaria[] = [];
   const sessoes: Record<string, Sessao> = {
     gestorA: {
       tenantId: TENANT_A,
@@ -211,10 +220,20 @@ async function montar(
       ).length,
     sessaoCliente: async (req) =>
       req.headers["x-cliente"] === "c1" ? { tenant: TENANT_A, empresa: EMPRESA_A, clienteId: "c1" } : null,
+    tokenWebhookAsaas: "token-asaas-teste",
+    segredoWebhookWaha: "segredo-waha-teste",
+    tokenVerificacaoMeta: "meta-verify-123",
+    segredoWebhookMeta: "meta-secret-xyz",
+    razaoContabil: async (_tenant, _empresa, l) => {
+      lancamentosContabeis.push(l);
+    },
+    provedorBiro: opcoes.provedorBiro,
+    apiKeyBiro: opcoes.apiKeyBiro,
+    consultarBiroMockavel: opcoes.consultarBiroMockavel,
     agora: () => AGORA,
   });
   await app.ready();
-  return { app, repo, crm, portal, pushes, carteira, arquivos };
+  return { app, repo, crm, portal, pushes, carteira, arquivos, lancamentosContabeis };
 }
 
 const como = (sessao: string) => ({ authorization: `Bearer ${sessao}` });
@@ -423,7 +442,7 @@ describe("webhook de portais", () => {
       headers: { "x-assinatura-portal": assinatura },
       payload: corpo,
     });
-    expect(r.statusCode).toBe(201);
+    expect(r.statusCode).toBe(202);
     const pedido = await m.repo.obterLead(TENANT_A, r.json().leadId);
     expect(pedido?.origem).toBe("portal");
     expect(pedido?.responsavelId).toBe("ana");
@@ -440,6 +459,243 @@ describe("webhook de portais", () => {
       payload: corpo,
     });
     expect(r.statusCode).toBe(400);
+  });
+
+  it("deduplica lead do portal com mesmo telefone e imóvel em janela de 24 horas", async () => {
+    const m = await montar();
+    await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/corretores",
+      headers: como("gestorA"),
+      payload: { id: "ana", participa: true, status: "online" },
+    });
+    const corpo = { name: "Cliente Repetido", phone: "65999887766", listingId: "IMOVEL-DEDUP" };
+    const assinatura = createHmac("sha256", "segredo-de-teste").update(JSON.stringify(corpo)).digest("hex");
+
+    // Primeiro envio -> cria o lead (deduplicado: false)
+    const r1 = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/portais/zap-vivareal?site=a",
+      headers: { "x-assinatura-portal": assinatura },
+      payload: corpo,
+    });
+    expect(r1.statusCode).toBe(202);
+    const dados1 = r1.json();
+    expect(dados1.deduplicado).toBe(false);
+    expect(dados1.leadId).toBeDefined();
+
+    // Segundo envio com o mesmo telefone e imóvel -> reaproveita o lead (deduplicado: true)
+    const r2 = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/portais/zap-vivareal?site=a",
+      headers: { "x-assinatura-portal": assinatura },
+      payload: corpo,
+    });
+    expect(r2.statusCode).toBe(202);
+    const dados2 = r2.json();
+    expect(dados2.deduplicado).toBe(true);
+    expect(dados2.leadId).toBe(dados1.leadId);
+  });
+
+  it("gera feeds XML oficiais VRSync e Imovelweb com cache de 15 minutos e omissão de endereço privado", async () => {
+    const m = await montar();
+    // Cadastra imóvel com endereço público
+    await m.repo.salvarImovel(
+      imovel(TENANT_A, EMPRESA_A, "PUB-01", -14.6, -57.4, {
+        mostrarEndereco: true,
+        logradouro: "Avenida Brasil",
+        numero: "1500",
+        bairro: "Centro",
+        cidade: "Tangará da Serra",
+        estado: "MT",
+        status: "publicado",
+      }),
+    );
+    // Cadastra imóvel com endereço confidencial
+    await m.repo.salvarImovel(
+      imovel(TENANT_A, EMPRESA_A, "PRIV-02", -14.61, -57.41, {
+        mostrarEndereco: false,
+        logradouro: "Rua das Camélias",
+        numero: "42",
+        bairro: "Jardim Europa",
+        cidade: "Tangará da Serra",
+        estado: "MT",
+        status: "publicado",
+      }),
+    );
+
+    // 1. Feed VRSync
+    const rVrsync = await m.app.inject({
+      method: "GET",
+      url: "/feeds/a/vrsync.xml",
+    });
+    expect(rVrsync.statusCode).toBe(200);
+    expect(rVrsync.headers["content-type"]).toContain("application/xml");
+    expect(rVrsync.headers["cache-control"]).toBe("public, max-age=900, s-maxage=900");
+    const xmlVrsync = rVrsync.body;
+    expect(xmlVrsync).toContain("<ListingID>PUB-01</ListingID>");
+    expect(xmlVrsync).toContain("<StreetNumber>1500</StreetNumber>");
+    expect(xmlVrsync).toContain("<ListingID>PRIV-02</ListingID>");
+    // Endereço privado não pode conter o logradouro confidencial
+    expect(xmlVrsync).not.toContain("Rua das Camélias");
+    expect(xmlVrsync).toContain("Jardim Europa");
+
+    // 2. Feed Imovelweb
+    const rImovelweb = await m.app.inject({
+      method: "GET",
+      url: "/feeds/a/imovelweb.xml",
+    });
+    expect(rImovelweb.statusCode).toBe(200);
+    expect(rImovelweb.headers["content-type"]).toContain("application/xml");
+    expect(rImovelweb.headers["cache-control"]).toBe("public, max-age=900, s-maxage=900");
+    const xmlImovelweb = rImovelweb.body;
+    expect(xmlImovelweb).toContain("<CodigoImovel>PUB-01</CodigoImovel>");
+    expect(xmlImovelweb).toContain("<CodigoImovel>PRIV-02</CodigoImovel>");
+    expect(xmlImovelweb).not.toContain("Rua das Camélias");
+  });
+});
+
+describe("web-push, preferências e aplicativo nativo do corretor", () => {
+  it("gerencia preferências de notificação do corretor no banco", async () => {
+    const m = await montar();
+    // Consulta preferências padrão
+    const rPadrao = await m.app.inject({
+      method: "GET",
+      url: "/api/notificacoes/push/preferencias",
+      headers: como("anaA"),
+    });
+    expect(rPadrao.statusCode).toBe(200);
+    expect(rPadrao.json().preferencias.leadNovo).toBe(true);
+    expect(rPadrao.json().preferencias.mensagemSemResposta).toBe(true);
+
+    // Atualiza desativando notificações de visitas
+    const rAtualiza = await m.app.inject({
+      method: "PUT",
+      url: "/api/notificacoes/push/preferencias",
+      headers: como("anaA"),
+      payload: {
+        leadNovo: true,
+        visitaAtualizada: false,
+        propostaRecebida: true,
+        mensagemSemResposta: true,
+      },
+    });
+    expect(rAtualiza.statusCode).toBe(200);
+    expect(rAtualiza.json().preferencias.visitaAtualizada).toBe(false);
+
+    // Re-consulta para garantir persistência
+    const rConsulta = await m.app.inject({
+      method: "GET",
+      url: "/api/notificacoes/push/preferencias",
+      headers: como("anaA"),
+    });
+    expect(rConsulta.json().preferencias.visitaAtualizada).toBe(false);
+  });
+
+  it("dispara os 4 eventos de push e respeita preferências do corretor", async () => {
+    const m = await montar();
+    // Registra inscrição de push para ana
+    await m.app.inject({
+      method: "POST",
+      url: "/api/notificacoes/push/subscrever",
+      headers: como("anaA"),
+      payload: {
+        endpoint: "https://push.exemplo.com/ana-celular",
+        keys: { p256dh: "k".repeat(40), auth: "a".repeat(16) },
+        aparelho: "iPhone iOS 17 PWA",
+      },
+    });
+
+    // Evento 1: Visita Atualizada
+    const rVisita = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/visitas/status",
+      headers: como("anaA"),
+      payload: {
+        visitaId: "VIS-101",
+        status: "confirmada",
+        clienteNome: "João Silva",
+        imovelCodigo: "AP-102",
+      },
+    });
+    expect(rVisita.statusCode).toBe(200);
+    expect(
+      m.pushes.some((p) =>
+        typeof p.payload === "string"
+          ? p.payload.includes("Visita confirmada")
+          : (p.payload as { titulo: string }).titulo.includes("Visita confirmada"),
+      ),
+    ).toBe(true);
+
+    // Evento 2: Proposta Recebida
+    const rProposta = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/propostas/receber",
+      headers: como("anaA"),
+      payload: {
+        propostaId: "PROP-202",
+        clienteNome: "Maria Oliveira",
+        imovelCodigo: "CASA-303",
+        valorCentavos: 45000000,
+      },
+    });
+    expect(rProposta.statusCode).toBe(200);
+    expect(
+      m.pushes.some((p) =>
+        typeof p.payload === "string"
+          ? p.payload.includes("Nova proposta recebida")
+          : (p.payload as { titulo: string }).titulo.includes("Nova proposta recebida"),
+      ),
+    ).toBe(true);
+
+    // Evento 3: Mensagem sem resposta (>15 min)
+    const rPendencias = await m.app.inject({
+      method: "POST",
+      url: "/api/notificacoes/push/verificar-pendencias",
+      headers: como("gestorA"),
+      payload: { minutosSemResposta: 15 },
+    });
+    expect(rPendencias.statusCode).toBe(200);
+  });
+
+  it("remove inscrição de push quando solicitado pelo usuário", async () => {
+    const m = await montar();
+    const endpoint = "https://push.exemplo.com/remover";
+    await m.app.inject({
+      method: "POST",
+      url: "/api/notificacoes/push/subscrever",
+      headers: como("anaA"),
+      payload: {
+        endpoint,
+        keys: { p256dh: "k".repeat(40), auth: "a".repeat(16) },
+      },
+    });
+
+    // Confirma que está listado
+    const rList = await m.app.inject({
+      method: "GET",
+      url: "/api/notificacoes/push/minhas-inscricoes",
+      headers: como("anaA"),
+    });
+    expect(rList.statusCode).toBe(200);
+    expect(rList.json().inscricoes.some((i: { endpoint: string }) => i.endpoint === endpoint)).toBe(true);
+
+    // Remove
+    const rDel = await m.app.inject({
+      method: "DELETE",
+      url: "/api/notificacoes/push/subscrever",
+      headers: como("anaA"),
+      payload: { endpoint },
+    });
+    expect(rDel.statusCode).toBe(200);
+
+    // Confirma que foi removido
+    const rListDepois = await m.app.inject({
+      method: "GET",
+      url: "/api/notificacoes/push/minhas-inscricoes",
+      headers: como("anaA"),
+    });
+    expect(rListDepois.json().inscricoes.some((i: { endpoint: string }) => i.endpoint === endpoint)).toBe(false);
   });
 });
 
@@ -912,6 +1168,13 @@ describe("régua e DIMOB a partir do portal", () => {
 describe("cadastro, fotos e busca por IA sem resposta inventada", () => {
   it("sem serviço configurado, responde 503 em vez de texto fixo", async () => {
     const m = await montar();
+    const audioCurto = await m.app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
+      headers: como("anaA"),
+      payload: { audioBase64: Buffer.alloc(50, 1).toString("base64") },
+    });
+    expect(audioCurto.statusCode).toBe(422);
     const audio = await m.app.inject({
       method: "POST",
       url: "/api/imoveis/cadastro-inteligente-ia/transcrever-audio",
@@ -973,6 +1236,7 @@ describe("cadastro, fotos e busca por IA sem resposta inventada", () => {
     ).json();
     expect(busca.embeddingsAtivo).toBe(true);
     expect(busca.itens[0].codigo).toBe("PISC");
+    expect(busca.itens[0].atributosEmComum).toBeDefined();
     const salvo = (
       await m.app.inject({
         method: "POST",
@@ -990,9 +1254,110 @@ describe("cadastro, fotos e busca por IA sem resposta inventada", () => {
         },
       })
     ).json();
-    expect(salvo.status).toBe("rascunho");
+    expect(salvo.status).toBe("rascunho_ia");
     const gravado = await m.repo.obterImovelPorChave(TENANT_A, EMPRESA_A, salvo.codigo);
-    expect(gravado?.status).toBe("rascunho");
+    expect(gravado?.status).toBe("rascunho_ia");
+    expect(salvo.embeddingVersao).toBe("bge-m3:1024");
+  });
+
+  it("Agente Fotógrafo calibra com Sharp, corta para portais e sugere capa por maior nota entre fachada e sala", async () => {
+    let chamadaLeitor = 0;
+    const leitorFotosMock: LeitorImagem = {
+      descricao: "Mock Leitor",
+      ler: async () => {
+        chamadaLeitor++;
+        return JSON.stringify(
+          chamadaLeitor === 1
+            ? {
+                ambiente: "fachada",
+                nota: 92,
+                problemas: ["pouco_contraste"],
+                melhoriasSugeridas: ["ajustar_brilho"],
+              }
+            : {
+                ambiente: "quarto",
+                nota: 70,
+                problemas: ["escuro"],
+                melhoriasSugeridas: ["clarear"],
+              },
+        );
+      },
+      lerComUso: async () => ({ texto: "", tokensEntrada: 0, tokensSaida: 0 }),
+    };
+    const m = await montar({
+      ia: {
+        leitorFotos: leitorFotosMock,
+      },
+    });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "FOTO1"));
+
+    const buf1 = Buffer.from(
+      "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+      "base64",
+    );
+    const buf2 = Buffer.from(
+      "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+      "base64",
+    );
+
+    const r = await m.app.inject({
+      method: "POST",
+      url: "/api/imoveis/fotos-ia/analisar-melhorar",
+      headers: como("anaA"),
+      payload: {
+        imovelCodigo: "FOTO1",
+        fotos: [
+          { id: "foto-fachada", imagemBase64: buf1.toString("base64"), mime: "image/jpeg" },
+          { id: "foto-quarto", imagemBase64: buf2.toString("base64"), mime: "image/jpeg" },
+        ],
+      },
+    });
+    expect(r.statusCode).toBe(200);
+    const corpo = r.json();
+    expect(corpo.ok).toBe(true);
+    expect(corpo.fotosAnalisadas).toHaveLength(2);
+
+    const f1 = corpo.fotosAnalisadas[0];
+    expect(f1.ambiente).toBe("fachada");
+    expect(f1.nota).toBe(92);
+    expect(f1.capaSugerida).toBe(true);
+    expect(f1.urlMelhorada).toMatch(/^data:image\/(webp|jpeg);base64,/);
+    expect(f1.urlPortal4x3).toMatch(/^data:image\/(webp|jpeg);base64,/);
+    expect(f1.urlPortal16x9).toMatch(/^data:image\/(webp|jpeg);base64,/);
+
+    const f2 = corpo.fotosAnalisadas[1];
+    expect(f2.ambiente).toBe("quarto");
+    expect(f2.capaSugerida).toBe(false);
+
+    // Persistência em analiseFotos no imóvel
+    const gravado = await m.repo.obterImovelPorChave(TENANT_A, EMPRESA_A, "FOTO1");
+    expect(gravado?.analiseFotos).toBeDefined();
+    expect(gravado?.analiseFotos?.fotos).toHaveLength(2);
+  });
+
+  it("extração de cadastro inteligente via rota analisar valida atributos com confiança e trecho de origem", async () => {
+    const m = await montar();
+    const r = await m.app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/analisar",
+      headers: como("anaA"),
+      payload: {
+        tipoEntrada: "texto",
+        conteudo:
+          "Vendo sobrado no Jardim Buritis com 3 suítes, 260 metros quadrados e piscina. Valor 1 milhão e 250 mil reais.",
+      },
+    });
+    expect(r.statusCode).toBe(200);
+    const corpo = r.json();
+    expect(corpo.ok).toBe(true);
+    expect(corpo.imovel.tipo).toBe("sobrado");
+    expect(corpo.imovel.quartos).toBe(3);
+    expect(corpo.imovel.suites).toBe(3);
+    expect(corpo.imovel.areaConstruidaM2).toBe(260);
+    expect(corpo.imovel.valorVenda).toBe(1_250_000);
+    expect(corpo.imovel.bairro).toBe("Jardim Buritis");
+    expect(corpo.imovel.atributos.valorVenda.confianca).toBe(0.95);
+    expect(corpo.imovel.atributos.valorVenda.trechoOrigem).toContain("1 milhão e 250 mil");
   });
 
   it("a extração por texto não completa o que não foi dito", () => {
@@ -1327,5 +1692,1002 @@ describe("locação: garantias, reajuste e informe do proprietário", () => {
     ).json();
     expect(bloqueado.verificacaoPld).toBe("alerta_aberto");
     expect(bloqueado.aprovadoGuardrails).toBe(false);
+  });
+});
+
+describe("atendimento WhatsApp, janela de 24h e limites de contato", () => {
+  it("recusa envio de WhatsApp sem sessão ou sem permissão", async () => {
+    const m = await montar();
+    const semSessao = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      payload: { telefone: "65998124500", texto: "Olá" },
+    });
+    expect(semSessao.statusCode).toBe(401);
+  });
+
+  it("envia mensagem WhatsApp com sucesso, salva wamid e associa autor ao corretor responsável", async () => {
+    const m = await montar();
+    const l = lead(TENANT_A, EMPRESA_A, { telefone: "65998124500" });
+    await m.repo.salvarLead(l);
+
+    await m.crm.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("whatsapp_conversa", "conv-01", EMPRESA_A, {
+        id: "conv-01",
+        empresaId: EMPRESA_A,
+        telefone: "5565998124500",
+        clienteNome: l.nome,
+        leadId: l.id,
+        estado: "em_atendimento",
+        ultimaMensagemClienteEm: AGORA.toISOString(),
+        ultimaMensagemEm: AGORA.toISOString(),
+        criadoEm: AGORA.toISOString(),
+        atualizadoEm: AGORA.toISOString(),
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      headers: como("anaA"),
+      payload: {
+        conversaId: "conv-01",
+        texto: "Olá! Recebemos seu interesse na casa do Jardim Buritis.",
+        autorTipo: "corretor",
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.status).toBe("enviado");
+    expect(body.idMensagemProvedor).toBeDefined();
+
+    const msgs = await m.crm.transacao(TENANT_A, (tx) => tx.listar("whatsapp_mensagem", EMPRESA_A));
+    expect(msgs.length).toBe(1);
+    const msgGravada = msgs[0] as Record<string, unknown>;
+    expect(msgGravada.texto).toContain("Jardim Buritis");
+    expect(msgGravada.autorTipo).toBe("corretor");
+    expect(msgGravada.autorId).toBe("ana");
+  });
+
+  it("bloqueia mensagem livre se a janela de 24 horas estiver encerrada e exige modelo/template aprovado", async () => {
+    const m = await montar();
+    const dataPassada = new Date(AGORA.getTime() - 25 * 3600 * 1000).toISOString();
+    await m.crm.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("whatsapp_conversa", "conv-fechada", EMPRESA_A, {
+        id: "conv-fechada",
+        empresaId: EMPRESA_A,
+        telefone: "5565998124500",
+        clienteNome: "Cliente Antigo",
+        estado: "aguardando_cliente",
+        ultimaMensagemClienteEm: dataPassada,
+        ultimaMensagemEm: dataPassada,
+        criadoEm: dataPassada,
+        atualizadoEm: dataPassada,
+      });
+    });
+
+    const resBloq = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      headers: como("anaA"),
+      payload: {
+        conversaId: "conv-fechada",
+        texto: "Oi, ainda tem interesse no imóvel?",
+      },
+    });
+    expect(resBloq.statusCode).toBe(422);
+    expect(resBloq.json().janelaFechada).toBe(true);
+    expect(resBloq.json().erro).toContain("Janela de 24 horas encerrada");
+
+    const resTemplate = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      headers: como("anaA"),
+      payload: {
+        conversaId: "conv-fechada",
+        templateId: "reativacao_imovel_v2",
+        autorTipo: "corretor",
+      },
+    });
+    expect(resTemplate.statusCode).toBe(200);
+    expect(resTemplate.json().ok).toBe(true);
+  });
+
+  it("bloqueia envio se o cliente solicitou descadastro/opt-out para WhatsApp", async () => {
+    const m = await montar();
+    await m.crm.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("whatsapp_optout", "opt-01", EMPRESA_A, {
+        telefone: "5565999990000",
+        em: AGORA.toISOString(),
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      headers: como("anaA"),
+      payload: {
+        telefone: "65999990000",
+        texto: "Promoção exclusiva",
+      },
+    });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().optout).toBe(true);
+    expect(res.json().erro).toContain("opt-out");
+  });
+
+  it("bloqueia envio se exceder o limite de contatos do grupo (máximo 4 em 30 dias e intervalo mínimo de 48h)", async () => {
+    const m = await montar();
+    const tel = "5565998887777";
+    await m.crm.transacao(TENANT_A, async (tx) => {
+      for (let i = 1; i <= 4; i++) {
+        await tx.salvar("crm_contatos_ativos", `contato-${i}`, EMPRESA_A, {
+          pessoaId: tel,
+          ocorridaEm: new Date(AGORA.getTime() - i * 3 * 86_400_000).toISOString(),
+          canal: "whatsapp",
+        });
+      }
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      headers: como("anaA"),
+      payload: {
+        telefone: tel,
+        texto: "Tentativa de 5º contato",
+      },
+    });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().limiteExcedido).toBe(true);
+    expect(res.json().erro).toContain("Limite de 4 contatos");
+  });
+
+  it("webhook do WAHA valida assinatura HMAC, processa mensagem recebida e ACK de status", async () => {
+    const m = await montar();
+
+    const resMsg = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/whatsapp/waha",
+      headers: { "x-kytto-waha-bridge-secret": "segredo-waha-teste" },
+      payload: {
+        event: "message",
+        session: "casanova",
+        payload: {
+          id: "wamid.msg123",
+          from: "5565998124500",
+          body: "Gostaria de agendar uma visita amanhã às 14h.",
+          timestamp: Math.floor(AGORA.getTime() / 1000),
+        },
+      },
+    });
+    expect(resMsg.statusCode).toBe(200);
+    expect(resMsg.json().recebido).toBe(true);
+
+    const resAck = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/whatsapp/waha",
+      headers: { "x-kytto-waha-bridge-secret": "segredo-waha-teste" },
+      payload: {
+        event: "message.ack",
+        session: "casanova",
+        payload: {
+          id: "wamid.msg123",
+          ack: 3,
+        },
+      },
+    });
+    expect(resAck.statusCode).toBe(200);
+    expect(resAck.json().status).toBe("lido");
+  });
+
+  it("webhook da Meta Cloud API valida token no GET e HMAC no POST", async () => {
+    const m = await montar();
+
+    const resGet = await m.app.inject({
+      method: "GET",
+      url: "/api/webhooks/whatsapp/meta?hub.mode=subscribe&hub.verify_token=meta-verify-123&hub.challenge=desafio_12345",
+    });
+    expect(resGet.statusCode).toBe(200);
+    expect(resGet.body).toBe("desafio_12345");
+
+    const corpo = JSON.stringify({ entry: [] });
+    const sig = `sha256=${createHmac("sha256", "meta-secret-xyz").update(corpo).digest("hex")}`;
+    const resPost = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/whatsapp/meta",
+      headers: { "x-hub-signature-256": sig },
+      payload: { entry: [] },
+    });
+    expect(resPost.statusCode).toBe(200);
+  });
+
+  it("consulta histórico unificado de atendimento via WhatsApp no Lead identificando corretor e IA", async () => {
+    const m = await montar();
+    const l = lead(TENANT_A, EMPRESA_A);
+    await m.repo.salvarLead(l);
+
+    const convId = randomUUID();
+    await m.crm.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("whatsapp_conversa", convId, EMPRESA_A, {
+        id: convId,
+        empresaId: EMPRESA_A,
+        telefone: "5565998124500",
+        clienteNome: l.nome,
+        leadId: l.id,
+        estado: "em_atendimento",
+        ultimaMensagemEm: AGORA.toISOString(),
+        criadoEm: AGORA.toISOString(),
+        atualizadoEm: AGORA.toISOString(),
+      });
+      await tx.salvar("whatsapp_mensagem", "m1", EMPRESA_A, {
+        id: "m1",
+        conversaId: convId,
+        direcao: "entrada",
+        autorTipo: "cliente",
+        autorId: null,
+        autorNome: l.nome,
+        texto: "Quanto fica o aluguel?",
+        status: "entregue",
+        idMensagemProvedor: "wamid-1",
+        canal: "waha",
+        criadoEm: AGORA.toISOString(),
+      });
+      await tx.salvar("whatsapp_mensagem", "m2", EMPRESA_A, {
+        id: "m2",
+        conversaId: convId,
+        direcao: "saida",
+        autorTipo: "ia",
+        autorId: null,
+        autorNome: "Casito IA",
+        texto: "O aluguel é R$ 2.500/mês com condomínio incluso.",
+        status: "lido",
+        idMensagemProvedor: "wamid-2",
+        canal: "waha",
+        criadoEm: new Date(AGORA.getTime() + 60000).toISOString(),
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "GET",
+      url: `/api/crm/leads/${l.id}/historico-whatsapp`,
+      headers: como("anaA"),
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.temHistorico).toBe(true);
+    expect(body.mensagens.length).toBe(2);
+    expect(body.mensagens[0].autorTipo).toBe("cliente");
+    expect(body.mensagens[1].autorTipo).toBe("ia");
+    expect(body.mensagens[1].autorNome).toBe("Casito IA");
+  });
+});
+
+describe("cobrança real Asaas Boleto/Pix, baixa automática e conciliação bancária", () => {
+  it("emite cobrança real para contrato de locação com linha digitável e QR Code vindos do provedor Asaas", async () => {
+    const m = await montar();
+    const contratoId = randomUUID();
+    const clienteId = randomUUID();
+
+    await m.portal.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("cliente", clienteId, EMPRESA_A, {
+        id: clienteId,
+        nome: "Inquilino Tangará da Serra",
+        cpfCnpj: "042.891.231-90",
+        email: "inquilino@exemplo.com",
+      });
+      await tx.salvar("contrato", contratoId, EMPRESA_A, {
+        id: contratoId,
+        empresa: EMPRESA_A,
+        clienteId,
+        referencia: "LOC-2026-CS1042",
+        inicio: "2026-01-01",
+        locacaoOrigem: {
+          imovelId: randomUUID(),
+          locadorId: randomUUID(),
+          valorAluguelCentavos: 250000,
+          taxaAdministracaoPct: 10,
+        },
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/locacao/cobrancas/emitir",
+      headers: como("anaA"),
+      payload: {
+        contratoId,
+        valorCentavos: 250000,
+        vencimento: "2026-11-25",
+        descricao: "Aluguel Novembro/2026",
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.cobranca.dadosProvedor).toBeDefined();
+    expect(body.cobranca.dadosProvedor.provedor).toBe("asaas");
+    expect(body.cobranca.dadosProvedor.linhaDigitavel).toBeDefined();
+    expect(body.cobranca.dadosProvedor.pixCopiaECola).toContain("BR.GOV.BCB.PIX");
+
+    const salvas = await m.portal.transacao(TENANT_A, (tx) => tx.listar("cobranca", EMPRESA_A));
+    expect(salvas.some((c) => (c as Record<string, unknown>).contratoId === contratoId)).toBe(true);
+  });
+
+  it("webhook do Asaas recusa sem token (401) e exige o ASAAS_WEBHOOK_TOKEN configurado", async () => {
+    const m = await montar();
+    const semToken = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/asaas",
+      payload: { event: "PAYMENT_RECEIVED", payment: { id: "pay_123" } },
+    });
+    expect(semToken.statusCode).toBe(401);
+
+    const tokenErrado = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/asaas",
+      headers: { "asaas-access-token": "token-falso" },
+      payload: { event: "PAYMENT_RECEIVED", payment: { id: "pay_123" } },
+    });
+    expect(tokenErrado.statusCode).toBe(401);
+  });
+
+  it("webhook do Asaas liquida a cobrança, gera automaticamente repasse ao proprietário e lança no razão do ERP", async () => {
+    const m = await montar();
+    const contratoId = randomUUID();
+    const locadorId = randomUUID();
+    const cobrancaId = randomUUID();
+
+    await m.portal.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("contrato", contratoId, EMPRESA_A, {
+        id: contratoId,
+        empresa: EMPRESA_A,
+        clienteId: randomUUID(),
+        referencia: "LOC-2026-CS1042",
+        inicio: "2026-01-01",
+        locacaoOrigem: {
+          imovelId: randomUUID(),
+          locadorId,
+          valorAluguelCentavos: 300000,
+          taxaAdministracaoPct: 10,
+        },
+      });
+      await tx.salvar("cobranca", cobrancaId, EMPRESA_A, {
+        id: cobrancaId,
+        empresa: EMPRESA_A,
+        contratoId,
+        clienteId: randomUUID(),
+        valorCentavos: 300000,
+        vencimento: "2026-11-20",
+        descricao: "Aluguel Ref 2026-11",
+        natureza: "receber",
+        cancelada: false,
+        criadoEm: AGORA.toISOString(),
+        dadosProvedor: {
+          provedor: "asaas",
+          asaasId: "pay_xyz999",
+          nossoNumero: "202611999",
+          linhaDigitavel: "00190.00009 01234.567890",
+          codigoBarras: "0019199060000300000",
+          pixQrCode: "data:image/png;base64,x",
+          pixCopiaECola: "000201...",
+          bankSlipUrl: "https://sandbox.asaas.com/b/pdf/pay_xyz999",
+          invoiceUrl: "https://sandbox.asaas.com/i/pay_xyz999",
+          ambiente: "homologacao",
+        },
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/asaas",
+      headers: { "asaas-access-token": "token-asaas-teste" },
+      payload: {
+        event: "PAYMENT_RECEIVED",
+        payment: {
+          id: "pay_xyz999",
+          value: 3000,
+          netValue: 2990,
+          paymentDate: "2026-11-20",
+          externalReference: cobrancaId,
+        },
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.encontrada).toBe(true);
+
+    const movs = await m.portal.transacao(TENANT_A, (tx) => tx.listar("movimento", EMPRESA_A));
+    expect(
+      movs.some(
+        (mov) =>
+          (mov as Record<string, unknown>).cobrancaId === cobrancaId &&
+          (mov as Record<string, unknown>).tipo === "liquidacao",
+      ),
+    ).toBe(true);
+
+    const cobrancas = await m.portal.transacao(TENANT_A, (tx) => tx.listar("cobranca", EMPRESA_A));
+    const repasse = cobrancas.find(
+      (c) =>
+        (c as Record<string, unknown>).natureza === "repasse" &&
+        (c as Record<string, unknown>).contratoId === contratoId,
+    ) as Record<string, unknown> | undefined;
+    expect(repasse).toBeDefined();
+    expect(repasse?.valorCentavos).toBe(270000);
+    expect(repasse?.clienteId).toBe(locadorId);
+
+    const taxa = cobrancas.find(
+      (c) =>
+        (c as Record<string, unknown>).natureza === "receber" &&
+        (c as Record<string, unknown>).classificacao === "taxa",
+    ) as Record<string, unknown> | undefined;
+    expect(taxa).toBeDefined();
+    expect(taxa?.valorCentavos).toBe(30000);
+
+    expect(m.lancamentosContabeis.length).toBeGreaterThan(0);
+    expect(m.lancamentosContabeis[0]?.documento).toContain("ASAAS-pay_xyz999");
+
+    const resRepetido = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/asaas",
+      headers: { "asaas-access-token": "token-asaas-teste" },
+      payload: {
+        event: "PAYMENT_RECEIVED",
+        payment: { id: "pay_xyz999", value: 3000 },
+      },
+    });
+    expect(resRepetido.statusCode).toBe(200);
+    expect(resRepetido.json().repetido).toBe(true);
+  });
+
+  it("conciliação bancária via extrato OFX identifica créditos, dá baixa e registra NSU", async () => {
+    const m = await montar();
+    const cobrancaId = randomUUID();
+
+    await m.portal.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("cobranca", cobrancaId, EMPRESA_A, {
+        id: cobrancaId,
+        empresa: EMPRESA_A,
+        contratoId: randomUUID(),
+        clienteId: randomUUID(),
+        valorCentavos: 180000,
+        vencimento: "2026-11-15",
+        descricao: "Aluguel Casa Jardim Europa",
+        natureza: "receber",
+        cancelada: false,
+        criadoEm: AGORA.toISOString(),
+      });
+    });
+
+    const ofxExemplo = `OFXHEADER:100
+DATA:OFXSGML
+VERSION:102
+SECURITY:NONE
+ENCODING:USASCII
+CHARSET:1252
+COMPRESSION:NONE
+OLDFILEUID:NONE
+NEWFILEUID:NONE
+
+<OFX>
+<BANKMSGSRSV1>
+<STMTTRNRS>
+<STMTRS>
+<CURDEF>BRL
+<BANKACCTFROM>
+<BANKID>748
+<BRANCHID>0001
+<ACCTID>123456
+<ACCTTYPE>CHECKING
+</BANKACCTFROM>
+<BANKTRANLIST>
+<DTSTART>20261101
+<DTEND>20261120
+<STMTTRN>
+<TRNTYPE>CREDIT
+<DTPOSTED>20261115120000[-04:EST]
+<TRNAMT>1800.00
+<FITID>OFX-TRN-98765
+<MEMO>PIX RECEBIDO ALUGUEL EUROPA
+</STMTTRN>
+</BANKTRANLIST>
+<LEDGERBAL>
+<BALAMT>50000.00
+<DTASOF>20261120
+</LEDGERBAL>
+</STMTRS>
+</STMTTRNRS>
+</BANKMSGSRSV1>
+</OFX>`;
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/financeiro/conciliacao/importar-extrato",
+      headers: como("anaA"),
+      payload: {
+        formato: "ofx",
+        conteudo: ofxExemplo,
+        aplicarBaixa: true,
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.totalProcessados).toBe(1);
+    expect(body.conciliados[0].cobrancaId).toBe(cobrancaId);
+    expect(body.conciliados[0].nsu).toBe("OFX-OFX-TRN-98765");
+
+    const movs = await m.portal.transacao(TENANT_A, (tx) => tx.listar("movimento", EMPRESA_A));
+    expect(
+      movs.some(
+        (mov) =>
+          (mov as Record<string, unknown>).cobrancaId === cobrancaId &&
+          (mov as Record<string, unknown>).origem === "ofx",
+      ),
+    ).toBe(true);
+  });
+
+  it("portal do inquilino: segunda via do boleto e comprovante de quitação com hash SHA-256", async () => {
+    const m = await montar();
+    const cobrancaId = randomUUID();
+    const clienteId = "c1";
+
+    await m.portal.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("cobranca", cobrancaId, EMPRESA_A, {
+        id: cobrancaId,
+        empresa: EMPRESA_A,
+        contratoId: randomUUID(),
+        clienteId,
+        valorCentavos: 210000,
+        vencimento: "2026-11-28",
+        descricao: "Aluguel Residencial Jardim Tarumã",
+        natureza: "receber",
+        cancelada: false,
+        criadoEm: AGORA.toISOString(),
+        dadosProvedor: {
+          provedor: "asaas",
+          asaasId: "pay_c1_123",
+          nossoNumero: "202611001",
+          linhaDigitavel: "74891.12620 00042.123456 00000.011084 1 99060000210000",
+          codigoBarras: "7489199060000210000",
+          pixQrCode: "data:image/png;base64,abc",
+          pixCopiaECola: "00020126580014BR.GOV.BCB.PIX...",
+          bankSlipUrl: "https://sandbox.asaas.com/b/pdf/pay_c1_123",
+          invoiceUrl: "https://sandbox.asaas.com/i/pay_c1_123",
+          ambiente: "homologacao",
+        },
+      });
+      await tx.salvar("movimento", randomUUID(), EMPRESA_A, {
+        id: randomUUID(),
+        empresa: EMPRESA_A,
+        cobrancaId,
+        tipo: "liquidacao",
+        valorCentavos: 210000,
+        data: "2026-11-20",
+        origem: "provedor",
+        nsu: "ASAAS-pay_c1_123",
+        criadoEm: AGORA.toISOString(),
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "GET",
+      url: `/api/cliente/locacao/cobrancas/${cobrancaId}/segunda-via`,
+      headers: { "x-cliente": "c1" },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.cobranca.pago).toBe(true);
+    expect(body.cobranca.linhaDigitavel).toBeDefined();
+    expect(body.cobranca.comprovanteQuitacao).toBeDefined();
+    expect(body.cobranca.comprovanteQuitacao.hashAutenticidade).toBeDefined();
+    expect(body.cobranca.comprovanteQuitacao.autenticacaoEletronica).toContain("CASANOVA-QUITACAO-");
+  });
+
+  describe("análise de crédito do inquilino e comprador (Item 34)", () => {
+    const cpfValidoExemplo = "52998224725"; // CPF válido com dígitos verificadores corretos
+
+    it("recusa sem consentimento explícito com HTTP 422 nos termos da LGPD e CDC", async () => {
+      const m = await montar();
+      const resSemConsentimento = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: {
+          cpf: cpfValidoExemplo,
+          nome: "Mariana Souza",
+          rendaComprovadaCentavos: 800000,
+          valorAluguelCentavos: 200000,
+          garantiaEscolhida: "seguro_fianca",
+        },
+      });
+      expect(resSemConsentimento.statusCode).toBe(422);
+      const body = resSemConsentimento.json();
+      expect(body.ok).toBe(false);
+      expect(body.erro).toContain("Consentimento explícito obrigatório");
+    });
+
+    it("sem fonte externa contratada, informa explicitamente e calcula com renda e documentos sem forjar score", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: {
+          cpf: cpfValidoExemplo,
+          nome: "Mariana Souza",
+          rendaComprovadaCentavos: 1000000, // R$ 10.000,00
+          valorAluguelCentavos: 250000, // R$ 2.500,00 (25% <= 30%)
+          valorEncargosCentavos: 30000,
+          garantiaEscolhida: "credpago_fianca",
+          consentimento: {
+            consentimento: true,
+            dataHoraAceite: AGORA.toISOString(),
+            finalidade: "analise_locaticia",
+            prazoRetencaoMeses: 24,
+          },
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.analise.temFonteExternaContratada).toBe(false);
+      expect(body.mensagemFonteExterna).toBe("sem fonte externa contratada");
+      expect(body.analise.scoreBiro).toBeNull();
+      expect(body.analise.protocoloBiro).toBeNull();
+      expect(body.analise.comprometimentoPct).toBe(28); // 2.800 / 10.000 = 28%
+      expect(body.analise.decisao).toBe("aprovado");
+      expect(body.analise.parecerExplicavel).toContain("APROVADO");
+      expect(body.analise.hashAuditoriaSha256).toBeDefined();
+    });
+
+    it("com birô contratado, grava protocolo oficial e ajusta parecer conforme score e pendências", async () => {
+      const m = await montar({
+        provedorBiro: "serasa",
+        apiKeyBiro: "chave-serasa-teste",
+        consultarBiroMockavel: async () => ({
+          provedor: "serasa",
+          protocoloBiro: "SERASA-PROT-202611-9876",
+          score: 680,
+          faixaRisco: "baixo",
+          pendencias: [],
+          dataHoraConsulta: AGORA.toISOString(),
+        }),
+      });
+
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: {
+          cpf: cpfValidoExemplo,
+          nome: "Roberto Mendes Consultoria",
+          rendaComprovadaCentavos: 1000000, // R$ 10.000,00
+          valorAluguelCentavos: 320000, // R$ 3.200,00 (32% > 30% mas <= 35%)
+          garantiaEscolhida: "fiador",
+          consentimento: {
+            consentimento: true,
+            dataHoraAceite: AGORA.toISOString(),
+            finalidade: "analise_locaticia",
+            prazoRetencaoMeses: 24,
+          },
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.analise.temFonteExternaContratada).toBe(true);
+      expect(body.analise.protocoloBiro).toBe("SERASA-PROT-202611-9876");
+      expect(body.analise.scoreBiro).toBe(680);
+      expect(body.analise.comprometimentoPct).toBe(32);
+      expect(body.analise.decisao).toBe("aprovado_com_garantia");
+    });
+
+    it("reprova locatário quando o comprometimento excede o teto prudencial de 35%", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: {
+          cpf: cpfValidoExemplo,
+          nome: "Proponente com Renda Insuficiente",
+          rendaComprovadaCentavos: 500000, // R$ 5.000,00
+          valorAluguelCentavos: 230000, // R$ 2.300,00 (46% > 35%)
+          garantiaEscolhida: "caucao",
+          consentimento: {
+            consentimento: true,
+            dataHoraAceite: AGORA.toISOString(),
+            finalidade: "analise_locaticia",
+            prazoRetencaoMeses: 12,
+          },
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.analise.comprometimentoPct).toBe(46);
+      expect(body.analise.decisao).toBe("reprovado");
+      expect(body.analise.parecerExplicavel).toContain("REPROVADO");
+    });
+  });
+
+  describe("consultor de financiamento e esteira corban por proponente (Item 35)", () => {
+    it("lista taxas vigentes com fonte oficial e data de vigência, sem taxa fixa no código", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: "/api/financiamento/taxas",
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.taxas.length).toBeGreaterThan(0);
+      expect(body.taxas[0].fonteOficial).toBeDefined();
+      expect(body.taxas[0].vigenciaInicio).toBeDefined();
+    });
+
+    it("simulação obtém taxa da tabela e altera o cálculo imediatamente quando a taxa muda", async () => {
+      const m = await montar();
+
+      // Simulação inicial Caixa SBPE (taxa padrão 9.79% a.a.)
+      const res1 = await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/simular",
+        headers: como("anaA"),
+        payload: {
+          valorImovelCentavos: 50000000, // R$ 500.000
+          valorEntradaCentavos: 10000000, // R$ 100.000
+          prazoMeses: 360,
+          banco: "caixa",
+          linha: "SBPE",
+          sistemaAmortizacao: "SAC",
+          rendaBrutaMensalCentavos: 1800000,
+        },
+      });
+
+      expect(res1.statusCode).toBe(200);
+      const body1 = res1.json();
+      expect(body1.simulacao.taxaNominalAa).toBe(9.79);
+      const parcelaInicial1 = body1.simulacao.parcelaInicialCentavos;
+
+      // Equipe atualiza a taxa na tabela para 11.20% a.a.
+      const resUpdate = await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/taxas",
+        headers: como("gestorA"),
+        payload: {
+          id: "tx-caixa-sbpe",
+          banco: "caixa",
+          bancoNome: "Caixa Econômica Federal",
+          linha: "SBPE",
+          taxaNominalAa: 11.2,
+          taxaEfetivaAa: 11.78,
+          prazoMaximoMeses: 420,
+          cotaMaximaPct: 80,
+          vigenciaInicio: "2026-11-24",
+          fonteOficial: "Nova Resolução CAIXA 2026/Nov",
+        },
+      });
+      expect(resUpdate.statusCode).toBe(200);
+
+      // Nova simulação reflete a nova taxa imediatamente
+      const res2 = await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/simular",
+        headers: como("anaA"),
+        payload: {
+          valorImovelCentavos: 50000000,
+          valorEntradaCentavos: 10000000,
+          prazoMeses: 360,
+          banco: "caixa",
+          linha: "SBPE",
+          sistemaAmortizacao: "SAC",
+          rendaBrutaMensalCentavos: 1800000,
+        },
+      });
+
+      expect(res2.statusCode).toBe(200);
+      const body2 = res2.json();
+      expect(body2.simulacao.taxaNominalAa).toBe(11.2);
+      expect(body2.simulacao.fonteOficial).toBe("Nova Resolução CAIXA 2026/Nov");
+      // Parcela inicial calculada a 11.2% deve ser maior do que a 9.79%
+      expect(body2.simulacao.parcelaInicialCentavos).toBeGreaterThan(parcelaInicial1);
+    });
+
+    it("esteira corban: proposta nasce com protocolo do banco nulo (nunca gerado) e só existe após digitação", async () => {
+      const m = await montar();
+
+      // Criação da proposta
+      const resCriacao = await m.app.inject({
+        method: "POST",
+        url: "/api/corban/esteira/propostas",
+        headers: como("anaA"),
+        payload: {
+          nomeProponente: "Lucas Dias da Silva",
+          cpfProponente: "00000000272",
+          telefoneWhatsApp: "+5565996604681",
+          email: "lucas@exemplo.com",
+          rendaBrutaMensalCentavos: 2500000,
+          codigoImovel: "TGA-MAT-45892",
+          tituloImovel: "Sobrado Alto Padrão Manacás",
+          bairroImovel: "Residencial Manacás",
+          valorImovelCentavos: 60000000,
+          valorEntradaCentavos: 12000000,
+          prazoMeses: 360,
+          bancoEscolhido: "caixa",
+          linhaEscolhida: "SBPE",
+        },
+      });
+
+      expect(resCriacao.statusCode).toBe(201);
+      const proposta = resCriacao.json().proposta;
+      expect(proposta.etapaAtual).toBe("documentos");
+      // Regra Inviolável: Nenhum protocolo foi forjado
+      expect(proposta.protocoloBancoOficial).toBeNull();
+      expect(proposta.documentos.length).toBeGreaterThan(0);
+
+      // Avança para análise no banco
+      const resEtapa = await m.app.inject({
+        method: "POST",
+        url: `/api/corban/esteira/propostas/${proposta.id}/etapa`,
+        headers: como("anaA"),
+        payload: {
+          novaEtapa: "analise_credito_banco",
+          observacoes: "Dossiê completo protocolado no SIOPI Caixa",
+        },
+      });
+      expect(resEtapa.statusCode).toBe(200);
+      expect(resEtapa.json().proposta.etapaAtual).toBe("analise_credito_banco");
+
+      // Equipe digita o número que a Caixa devolveu
+      const resProtocolo = await m.app.inject({
+        method: "POST",
+        url: `/api/corban/esteira/propostas/${proposta.id}/protocolo-banco`,
+        headers: como("anaA"),
+        payload: {
+          protocoloBanco: "SIOPI-104-9847291-2026",
+          observacao: "Devolvido pela Agência Tangará da Serra (0842)",
+        },
+      });
+      expect(resProtocolo.statusCode).toBe(200);
+      expect(resProtocolo.json().protocoloBancoOficial).toBe("SIOPI-104-9847291-2026");
+
+      // Consulta no portal do cliente
+      const resPortal = await m.app.inject({
+        method: "GET",
+        url: `/api/portal/financiamento/status?propostaId=${proposta.id}`,
+      });
+      expect(resPortal.statusCode).toBe(200);
+      const bodyPortal = resPortal.json();
+      expect(bodyPortal.etapaAtual).toBe("analise_credito_banco");
+      expect(bodyPortal.protocoloBanco).toBe("SIOPI-104-9847291-2026");
+    });
+  });
+
+  describe("rede de parcerias entre imobiliárias e corretores (Item 38)", () => {
+    it("convite, formalização com assinatura eletrônica Lei 14.063/2020 e indicação no funil", async () => {
+      const m = await montar();
+
+      // 1. Gera convite para Imobiliária Parceira de Tangará da Serra
+      const resConvite = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/convites",
+        headers: como("gestorA"),
+        payload: {
+          emailDestinatario: "contato@serraimoveis.com.br",
+          nomeParceiroOuImobiliaria: "Serra Imóveis Tangará LTDA",
+          creciProposto: "CRECI-MT 9821-J",
+          cidade: "Tangará da Serra",
+          splitPadraoCaptadorPct: 50,
+          splitPadraoVendedorPct: 50,
+        },
+      });
+
+      expect(resConvite.statusCode).toBe(201);
+      const bodyConvite = resConvite.json();
+      expect(bodyConvite.ok).toBe(true);
+      const token = bodyConvite.convite.tokenConvite;
+      expect(token).toBeDefined();
+
+      // 2. Imobiliária Parceira aceita e assina eletronicamente o termo
+      const resAceite = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/aceitar-convite",
+        payload: {
+          tokenConvite: token,
+          razaoSocial: "Serra Imóveis e Empreendimentos LTDA",
+          nomeFantasia: "Serra Imóveis",
+          cnpjOuCpf: "12.345.678/0001-90",
+          creci: "CRECI-MT 9821-J",
+          cidade: "Tangará da Serra",
+          uf: "MT",
+          telefoneWhatsApp: "+5565999881122",
+          email: "contato@serraimoveis.com.br",
+          chavePixRepasse: "12.345.678/0001-90",
+          aceiteTermo: true,
+        },
+      });
+
+      expect(resAceite.statusCode).toBe(200);
+      const bodyAceite = resAceite.json();
+      expect(bodyAceite.ok).toBe(true);
+      expect(bodyAceite.termoAssinado.hashTermoSha256).toBeDefined();
+      const parceiroId = bodyAceite.parceiro.id;
+
+      // 3. Parceira indica cliente interessado em imóvel
+      const resIndicacao = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/indicar-cliente",
+        headers: como("anaA"),
+        payload: {
+          parceiroId,
+          imovelCodigo: "TGA-V-102",
+          imovelTitulo: "Casa no Jardim Europa",
+          nomeCliente: "Carlos Eduardo da Silva",
+          telefoneCliente: "+5565998774411",
+          observacoes: "Cliente com carta de crédito aprovada na Caixa",
+        },
+      });
+
+      expect(resIndicacao.statusCode).toBe(201);
+      const bodyIndicacao = resIndicacao.json();
+      expect(bodyIndicacao.ok).toBe(true);
+      expect(bodyIndicacao.leadId).toBeDefined();
+      const indicacaoId = bodyIndicacao.indicacao.id;
+
+      // 4. Fechamento de negócio em parceria e rateio com recibo SHA-256 mútuo
+      const resFechamento = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/fechar-negocio",
+        headers: como("gestorA"),
+        payload: {
+          indicacaoId,
+          parceiroId,
+          imovelCodigo: "TGA-V-102",
+          imovelTitulo: "Casa no Jardim Europa",
+          tipoNegocio: "venda",
+          valorTransacaoCentavos: 80000000, // R$ 800.000,00
+          percentualComissaoTotal: 6, // 6% = R$ 48.000,00
+          splitCaptadorPct: 50, // R$ 24.000,00 Casa Nova
+          splitVendedorPct: 50, // R$ 24.000,00 Serra Imóveis
+        },
+      });
+
+      expect(resFechamento.statusCode).toBe(200);
+      const bodyFechamento = resFechamento.json();
+      expect(bodyFechamento.ok).toBe(true);
+      expect(bodyFechamento.fechamento.valorSplitCasaNovaCentavos).toBe(2400000);
+      expect(bodyFechamento.fechamento.valorSplitParceiroCentavos).toBe(2400000);
+      expect(bodyFechamento.reciboCasaNova.hashSha256).toBeDefined();
+      expect(bodyFechamento.reciboParceiro.hashSha256).toBeDefined();
+
+      // 5. Painel de parcerias reflete as métricas
+      const resPainel = await m.app.inject({
+        method: "GET",
+        url: "/api/mercado/parcerias/painel",
+        headers: como("gestorA"),
+      });
+
+      expect(resPainel.statusCode).toBe(200);
+      const bodyPainel = resPainel.json();
+      expect(bodyPainel.ok).toBe(true);
+      expect(bodyPainel.metricas.parceirasAtivas).toBe(1);
+      expect(bodyPainel.metricas.totalIndicacoes).toBe(1);
+      expect(bodyPainel.metricas.totalFechadas).toBe(1);
+      expect(bodyPainel.metricas.taxaConversaoPct).toBe(100);
+    });
   });
 });

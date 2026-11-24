@@ -11,6 +11,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  vector,
 } from "drizzle-orm/pg-core";
 
 export const imobiliaria = pgSchema("imobiliaria");
@@ -72,6 +73,9 @@ export const imoveis = imobiliaria.table(
     proprietarioPessoaId: uuid("proprietario_pessoa_id"),
     corretorId: text("corretor_id"),
     visualizacoes: integer("visualizacoes").notNull().default(0),
+    analiseFotos: jsonb("analise_fotos"),
+    embedding: vector("embedding", { dimensions: 1024 }),
+    embeddingVersao: text("embedding_versao"),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
     publicadoEm: timestamp("publicado_em", { withTimezone: true }),

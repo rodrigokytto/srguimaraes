@@ -87,12 +87,14 @@ function tipoTransacao(imovel: Imovel): string {
   return venda && aluguel ? "Sale/Rent" : venda ? "For Sale" : "For Rent";
 }
 
-export function gerarFeedVrsync(site: SiteImobiliaria, imoveis: Imovel[], agora = new Date()): string {
-  const telefone = site.contatos.telefoneFixo ?? site.contatos.whatsappVendas ?? "";
+export function gerarFeedVrsync(site: Partial<SiteImobiliaria>, imoveis: Imovel[], agora = new Date()): string {
+  const providerNome = site?.marca?.nome ?? (site as { razaoSocial?: string })?.razaoSocial ?? "Imobiliária";
+  const email = site?.contatos?.email ?? "";
+  const telefone = site?.contatos?.telefoneFixo ?? site?.contatos?.whatsappVendas ?? "";
   const anuncios = imoveis
-    .filter((i) => STATUS_VISIVEIS.includes(i.status) && i.fotos.length > 0)
+    .filter((i) => STATUS_VISIVEIS.includes(i.status))
     .map((i) => {
-      const fotos = [...i.fotos]
+      const fotos = [...(i.fotos ?? [])]
         .sort((a, b) => a.ordem - b.ordem)
         .map(
           (f, n) =>
@@ -123,22 +125,38 @@ export function gerarFeedVrsync(site: SiteImobiliaria, imoveis: Imovel[], agora 
         `      <Title>${cdata(i.titulo)}</Title>`,
         `      <TransactionType>${tipoTransacao(i)}</TransactionType>`,
         `      <PublicationType>${i.destaque ? "PREMIUM" : "STANDARD"}</PublicationType>`,
-        `      <DetailViewUrl>${esc(`${site.urlPublica.replace(/\/$/, "")}/imovel/${i.slug}`)}</DetailViewUrl>`,
+        `      <DetailViewUrl>${esc(`${(site.urlPublica ?? "https://imobiliarialocal.com.br").replace(/\/$/, "")}/imovel/${i.slug}`)}</DetailViewUrl>`,
         "      <Media>",
         fotos,
         "      </Media>",
         "      <Details>",
         ...detalhes,
         "      </Details>",
-        '      <Location displayAddress="Neighborhood">',
-        '        <Country abbreviation="BR">Brasil</Country>',
-        `        <State abbreviation="${esc(i.uf)}">${esc(UF_NOME[i.uf] ?? i.uf)}</State>`,
-        `        <City>${esc(i.cidade)}</City>`,
-        `        <Neighborhood>${esc(i.bairro)}</Neighborhood>`,
-        "      </Location>",
+        i.mostrarEndereco === true
+          ? [
+              '      <Location displayAddress="All">',
+              '        <Country abbreviation="BR">Brasil</Country>',
+              `        <State abbreviation="${esc(i.uf)}">${esc(UF_NOME[i.uf] ?? i.uf)}</State>`,
+              `        <City>${esc(i.cidade)}</City>`,
+              `        <Neighborhood>${esc(i.bairro)}</Neighborhood>`,
+              i.logradouro ? `        <Address>${esc(i.logradouro)}</Address>` : "",
+              i.numero ? `        <StreetNumber>${esc(i.numero)}</StreetNumber>` : "",
+              i.cep ? `        <PostalCode>${esc(i.cep)}</PostalCode>` : "",
+              "      </Location>",
+            ]
+              .filter(Boolean)
+              .join("\n")
+          : [
+              '      <Location displayAddress="Neighborhood">',
+              '        <Country abbreviation="BR">Brasil</Country>',
+              `        <State abbreviation="${esc(i.uf)}">${esc(UF_NOME[i.uf] ?? i.uf)}</State>`,
+              `        <City>${esc(i.cidade)}</City>`,
+              `        <Neighborhood>${esc(i.bairro)}</Neighborhood>`,
+              "      </Location>",
+            ].join("\n"),
         "      <ContactInfo>",
-        `        <Name>${esc(site.marca.nome)}</Name>`,
-        `        <Email>${esc(site.contatos.email ?? "")}</Email>`,
+        `        <Name>${esc(providerNome)}</Name>`,
+        `        <Email>${esc(email)}</Email>`,
         `        <Telephone>${esc(telefone)}</Telephone>`,
         "      </ContactInfo>",
         "    </Listing>",
@@ -149,9 +167,9 @@ export function gerarFeedVrsync(site: SiteImobiliaria, imoveis: Imovel[], agora 
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
     "  <Header>",
-    `    <Provider>${esc(site.marca.nome)}</Provider>`,
-    `    <Email>${esc(site.contatos.email ?? "")}</Email>`,
-    `    <ContactName>${esc(site.marca.nome)}</ContactName>`,
+    `    <Provider>${esc(providerNome)}</Provider>`,
+    `    <Email>${esc(email)}</Email>`,
+    `    <ContactName>${esc(providerNome)}</ContactName>`,
     `    <PublishDate>${agora.toISOString()}</PublishDate>`,
     `    <Telephone>${esc(telefone)}</Telephone>`,
     "  </Header>",
@@ -197,11 +215,11 @@ export function lerFeedVrsync(xml: string): {
   const imoveis: ImovelImportado[] = [];
   const erros: { codigo: string; motivo: string }[] = [];
   for (const bruto of lista) {
-    const l = bruto as Record<string, any>;
+    const l = bruto as Record<string, unknown>;
     const codigo = texto(l.ListingID).trim();
     try {
-      const d = l.Details ?? {};
-      const loc = l.Location ?? {};
+      const d = (l.Details ?? {}) as Record<string, unknown>;
+      const loc = (l.Location ?? {}) as Record<string, unknown>;
       const transacao = texto(l.TransactionType).toLowerCase();
       const finalidades: ("venda" | "aluguel")[] = [];
       if (transacao.includes("sale")) finalidades.push("venda");
@@ -209,7 +227,7 @@ export function lerFeedVrsync(xml: string): {
       if (!finalidades.length) throw new Error("tipo de transação desconhecido");
       const tipo = TIPO_DE_VRSYNC[texto(d.PropertyType).trim().toLowerCase()] ?? "outro";
       const uf = texto(loc.State?.["@abbreviation"] ?? "").toUpperCase() || "MT";
-      const fotos = ((l.Media?.Item ?? []) as unknown[])
+      const fotos = (((l.Media as Record<string, unknown>)?.Item ?? []) as unknown[])
         .map((item, ordem) => ({ url: texto(item).trim(), ordem }))
         .filter((f) => /^https?:\/\//.test(f.url));
       const caracteristicas = ((d.Features?.Feature ?? []) as unknown[]).map(texto).filter(Boolean);
@@ -246,4 +264,90 @@ export function lerFeedVrsync(xml: string): {
     }
   }
   return { imoveis, erros };
+}
+
+const TIPO_IMOVELWEB: Record<TipoImovel, { tipo: string; categoria: string }> = {
+  casa: { tipo: "Casa", categoria: "Residencial" },
+  casa_condominio: { tipo: "Casa em Condomínio", categoria: "Residencial" },
+  sobrado: { tipo: "Sobrado", categoria: "Residencial" },
+  apartamento: { tipo: "Apartamento", categoria: "Residencial" },
+  kitnet: { tipo: "Kitnet", categoria: "Residencial" },
+  terreno: { tipo: "Terreno", categoria: "Terreno" },
+  chacara: { tipo: "Chácara", categoria: "Rural" },
+  sitio: { tipo: "Sítio", categoria: "Rural" },
+  fazenda: { tipo: "Fazenda", categoria: "Rural" },
+  sala_comercial: { tipo: "Sala Comercial", categoria: "Comercial" },
+  barracao: { tipo: "Galpão", categoria: "Comercial" },
+  predio_comercial: { tipo: "Prédio Inteiro", categoria: "Comercial" },
+  outro: { tipo: "Outro", categoria: "Residencial" },
+};
+
+/**
+ * Feed no padrão Imovelweb / Navent.
+ * Os portais leem periodicamente a URL do feed XML. O endereço nunca é publicado:
+ * o anúncio mostra só bairro, cidade e UF sem expor endereço privado.
+ */
+export function gerarFeedImovelweb(_site: Partial<SiteImobiliaria>, imoveis: Imovel[], agora = new Date()): string {
+  const anuncios = imoveis
+    .filter((i) => STATUS_VISIVEIS.includes(i.status))
+    .map((i) => {
+      const mapeamento = TIPO_IMOVELWEB[i.tipo] ?? { tipo: "Casa", categoria: "Residencial" };
+      const venda = precoReferencia(i, "venda");
+      const aluguel = precoReferencia(i, "aluguel");
+      const fotosXml = [...(i.fotos ?? [])]
+        .sort((a, b) => a.ordem - b.ordem)
+        .map((f, n) =>
+          [
+            "          <Foto>",
+            `            <NomeArquivo>${n + 1}</NomeArquivo>`,
+            `            <URLArquivo>${esc(f.url)}</URLArquivo>`,
+            `            <Principal>${n === 0 ? "1" : "0"}</Principal>`,
+            `            <Descricao>${esc(f.legenda ?? "")}</Descricao>`,
+            "          </Foto>",
+          ].join("\n"),
+        )
+        .join("\n");
+
+      const camposOpcionais = [
+        venda ? `      <PrecoVenda>${Math.round(venda)}</PrecoVenda>` : "",
+        aluguel ? `      <PrecoLocacao>${Math.round(aluguel)}</PrecoLocacao>` : "",
+        i.valorCondominio ? `      <PrecoCondominio>${Math.round(i.valorCondominio)}</PrecoCondominio>` : "",
+        i.iptuAnual ? `      <ValorIPTU>${Math.round(i.iptuAnual)}</ValorIPTU>` : "",
+        i.areaConstruida ? `      <AreaUtil>${Math.round(i.areaConstruida)}</AreaUtil>` : "",
+        i.areaTerreno ? `      <AreaTotal>${Math.round(i.areaTerreno)}</AreaTotal>` : "",
+        i.quartos ? `      <QtdDormitorios>${i.quartos}</QtdDormitorios>` : "",
+        i.suites ? `      <QtdSuites>${i.suites}</QtdSuites>` : "",
+        i.banheiros ? `      <QtdBanheiros>${i.banheiros}</QtdBanheiros>` : "",
+        i.vagas ? `      <QtdVagas>${i.vagas}</QtdVagas>` : "",
+      ].filter(Boolean);
+
+      return [
+        "    <Imovel>",
+        `      <CodigoImovel>${esc(i.codigo)}</CodigoImovel>`,
+        `      <TipoImovel>${esc(mapeamento.tipo)}</TipoImovel>`,
+        `      <SubTipoImovel>Padrão</SubTipoImovel>`,
+        `      <CategoriaImovel>${esc(mapeamento.categoria)}</CategoriaImovel>`,
+        `      <Titulo>${cdata(i.titulo)}</Titulo>`,
+        `      <Observacao>${cdata(i.descricao)}</Observacao>`,
+        ...camposOpcionais,
+        `      <UF>${esc(i.uf)}</UF>`,
+        `      <Cidade>${esc(i.cidade)}</Cidade>`,
+        `      <Bairro>${esc(i.bairro)}</Bairro>`,
+        "      <Fotos>",
+        fotosXml,
+        "      </Fotos>",
+        "    </Imovel>",
+      ].join("\n");
+    });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<Carga xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">',
+    `  <DataHora>${agora.toISOString()}</DataHora>`,
+    "  <Imoveis>",
+    ...anuncios,
+    "  </Imoveis>",
+    "</Carga>",
+    "",
+  ].join("\n");
 }

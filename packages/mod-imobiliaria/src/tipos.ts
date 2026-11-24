@@ -23,7 +23,15 @@ export const tipoImovel = z.enum(Object.keys(TIPOS_IMOVEL) as [TipoImovel, ...Ti
 export const finalidade = z.enum(["venda", "aluguel"]);
 export type Finalidade = z.infer<typeof finalidade>;
 
-export const statusImovel = z.enum(["rascunho", "publicado", "reservado", "vendido", "alugado", "inativo"]);
+export const statusImovel = z.enum([
+  "rascunho",
+  "rascunho_ia",
+  "publicado",
+  "reservado",
+  "vendido",
+  "alugado",
+  "inativo",
+]);
 export type StatusImovel = z.infer<typeof statusImovel>;
 
 /** Status que aparecem no site (reservado aparece com selo, sem receber proposta). */
@@ -35,6 +43,53 @@ export const foto = z.object({
   ordem: z.number().int().nonnegative(),
 });
 export type Foto = z.infer<typeof foto>;
+
+export const analiseFotoAmbiente = z.enum([
+  "fachada",
+  "sala",
+  "cozinha",
+  "quarto",
+  "banheiro",
+  "area_externa",
+  "planta",
+  "outro",
+]);
+export type AnaliseFotoAmbiente = z.infer<typeof analiseFotoAmbiente>;
+
+export const analiseFotoProblema = z.enum([
+  "escura",
+  "torta",
+  "desfocada",
+  "com_pessoa",
+  "com_placa_ou_dado_pessoal",
+  "baixa_resolucao",
+  "duplicada",
+]);
+export type AnaliseFotoProblema = z.infer<typeof analiseFotoProblema>;
+
+export const analiseFotoItem = z.object({
+  id: z.string(),
+  urlOriginal: z.string().optional(),
+  urlMelhorada: z.string().optional(),
+  url4x3: z.string().optional(),
+  url16x9: z.string().optional(),
+  nota: z.number().int().min(0).max(100),
+  ambiente: analiseFotoAmbiente,
+  problemas: z.array(analiseFotoProblema).default([]),
+  sugestaoCapa: z.boolean().default(false),
+  legenda: z.string().max(120),
+  melhoriasAplicadas: z.array(z.string()).default([]),
+});
+export type AnaliseFotoItem = z.infer<typeof analiseFotoItem>;
+
+export const analiseFotosImovel = z.object({
+  modelo: z.string(),
+  versao: z.string(),
+  em: z.string(),
+  fotoCapaSugeridaId: z.string().nullable().optional(),
+  fotos: z.array(analiseFotoItem),
+});
+export type AnaliseFotosImovel = z.infer<typeof analiseFotosImovel>;
 
 /** Somente URLs de mídia navegáveis; não aceita protocolos executáveis ou credenciais. */
 const urlMidia = z
@@ -126,8 +181,15 @@ export const dadosImovel = z.object({
   corretorId: z.string().optional(),
   /** Data original de entrada na carteira (ex: importação Widesys ou contrato anterior). */
   dataCaptacaoOriginal: z.string().optional(),
+  mostrarEndereco: z.boolean().optional(),
+  logradouro: z.string().optional(),
+  numero: z.string().optional(),
+  cep: z.string().optional(),
   /** Dossiê unificado com dados de proprietários, cônjuge, documentos pessoais e certidões do imóvel. */
   dossieProprietarios: z.record(z.string(), z.unknown()).optional(),
+  analiseFotos: analiseFotosImovel.optional(),
+  embedding: z.array(z.number()).optional(),
+  embeddingVersao: z.string().optional(),
 });
 export type DadosImovel = z.infer<typeof dadosImovel>;
 
@@ -217,6 +279,7 @@ export interface Lead {
   utm: Record<string, string> | null;
   responsavelId: string | null;
   observacoesInternas: string | null;
+  primeiraRespostaEm?: Date | string | null;
   proximaAcao?: { id: string; descricao: string; prazo: Date; concluidaEm: Date | null } | null;
   criadoEm: Date;
   atualizadoEm: Date;

@@ -259,39 +259,50 @@ export async function registrarRotasPendenciasImobiliaria(
   // =========================================================================
   // 9.1. WEBHOOKS DE BAIXA AUTOMÁTICA E CONCILIAÇÃO BANCÁRIA
   // =========================================================================
-  app.post("/api/webhooks/cobranca/asaas", async (req, reply) => {
-    // O Asaas envia o token configurado no painel dele no cabeçalho asaas-access-token.
-    const tokenEsperado = process.env.ASAAS_WEBHOOK_TOKEN;
-    const recebido = String(req.headers["asaas-access-token"] ?? "");
-    if (!tokenEsperado) return reply.code(503).send({ ok: false, erro: "Webhook do Asaas não configurado." });
-    if (recebido.length !== tokenEsperado.length || !timingSafeEqual(Buffer.from(recebido), Buffer.from(tokenEsperado)))
-      return reply.code(401).send({ ok: false, erro: "Token do webhook inválido." });
-    const b = (req.body || {}) as {
-      event?: string;
-      payment?: { id?: string; invoiceNumber?: string; externalReference?: string; value?: number; netValue?: number };
-    };
-    const evento = b.event || "PAYMENT_RECEIVED";
-    const payment = b.payment || {};
-    const nossoNumero = payment.id || payment.invoiceNumber || `ASAAS-${Date.now()}`;
-    const _valorPago = payment.value || payment.netValue || 0;
+  if (!app.hasRoute({ method: "POST", url: "/api/webhooks/cobranca/asaas" })) {
+    app.post("/api/webhooks/cobranca/asaas", async (req, reply) => {
+      // O Asaas envia o token configurado no painel dele no cabeçalho asaas-access-token.
+      const tokenEsperado = process.env.ASAAS_WEBHOOK_TOKEN;
+      const recebido = String(req.headers["asaas-access-token"] ?? "");
+      if (!tokenEsperado) return reply.code(503).send({ ok: false, erro: "Webhook do Asaas não configurado." });
+      if (
+        recebido.length !== tokenEsperado.length ||
+        !timingSafeEqual(Buffer.from(recebido), Buffer.from(tokenEsperado))
+      )
+        return reply.code(401).send({ ok: false, erro: "Token do webhook inválido." });
+      const b = (req.body || {}) as {
+        event?: string;
+        payment?: {
+          id?: string;
+          invoiceNumber?: string;
+          externalReference?: string;
+          value?: number;
+          netValue?: number;
+        };
+      };
+      const evento = b.event || "PAYMENT_RECEIVED";
+      const payment = b.payment || {};
+      const nossoNumero = payment.id || payment.invoiceNumber || `ASAAS-${Date.now()}`;
+      const _valorPago = payment.value || payment.netValue || 0;
 
-    const cobranca = Array.from(STORE_BOLETOS_PIX.values()).find(
-      (c) => c.nossoNumero === nossoNumero || c.id === payment.externalReference,
-    );
-    if (cobranca) {
-      cobranca.status = "conciliado_pago";
-      cobranca.pagoEm = new Date().toISOString();
-      cobranca.nsuConciliacao = `ASAAS-WEBHOOK-${Date.now()}`;
-    }
+      const cobranca = Array.from(STORE_BOLETOS_PIX.values()).find(
+        (c) => c.nossoNumero === nossoNumero || c.id === payment.externalReference,
+      );
+      if (cobranca) {
+        cobranca.status = "conciliado_pago";
+        cobranca.pagoEm = new Date().toISOString();
+        cobranca.nsuConciliacao = `ASAAS-WEBHOOK-${Date.now()}`;
+      }
 
-    return reply.send({
-      ok: true,
-      recebido: true,
-      evento,
-      nossoNumero,
-      mensagem: "Baixa bancária processada e conciliação efetuada no Asaas!",
+      return reply.send({
+        ok: true,
+        recebido: true,
+        evento,
+        nossoNumero,
+        mensagem: "Baixa bancária processada e conciliação efetuada no Asaas!",
+      });
     });
-  });
+  }
 
   app.post("/api/webhooks/cobranca/bancos-retorno", async (req, reply) => {
     // Lançamento manual de retorno bancário pela equipe (não é chamada do banco): exige sessão.

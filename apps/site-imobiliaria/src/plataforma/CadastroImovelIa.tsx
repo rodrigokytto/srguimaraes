@@ -82,13 +82,15 @@ interface ConversaWhatsApp {
 
 interface FotoAnalise {
   id: string;
-  ambienteDetectado: string;
-  scoreQualidade: number;
-  melhoriaAplicada: {
-    correcaoExposicaoEv: string;
-    filtroHdr: string;
-  };
-  recomendadaComoCapa?: boolean;
+  urlOriginal: string;
+  urlMelhorada?: string;
+  urlPortal4x3?: string;
+  urlPortal16x9?: string;
+  ambiente: string;
+  nota: number;
+  problemas?: string[];
+  melhoriasSugeridas?: string[];
+  capaSugerida?: boolean;
 }
 
 function extrairImovelLocalmente(
@@ -537,7 +539,11 @@ export function CadastroImovelIa() {
       const data = await res.json();
       if (data.ok && Array.isArray(data.fotosAnalisadas)) {
         setAnaliseFotos(data.fotosAnalisadas);
-        setMensagemSucesso("Fotos calibradas com HDR e iluminação otimizada pelo Agente Fotógrafo IA!");
+        const sugerida = data.fotosAnalisadas.find((f: FotoAnalise) => f.capaSugerida);
+        if (sugerida) {
+          setFotoCapa(sugerida.urlMelhorada || sugerida.urlOriginal);
+        }
+        setMensagemSucesso("Fotos calibradas com Sharp (auto-nível, nitidez e cortes para portais)!");
       }
     } catch (err) {
       console.error("Erro no Agente Fotógrafo:", err);
@@ -651,6 +657,16 @@ export function CadastroImovelIa() {
     if (fotoCapa === fotosLista[indexParaRemover]) {
       setFotoCapa(atualizadas[0] || "");
     }
+  };
+
+  // Usar Foto Melhorada
+  const usarFotoMelhorada = (urlOriginal: string, urlMelhorada?: string) => {
+    if (!urlMelhorada) return;
+    setFotosLista((prev) => prev.map((f) => (f === urlOriginal ? urlMelhorada : f)));
+    if (fotoCapa === urlOriginal) {
+      setFotoCapa(urlMelhorada);
+    }
+    setMensagemSucesso("Foto melhorada com Sharp aplicada à galeria!");
   };
 
   // Copiar descrição comercial
@@ -2034,25 +2050,147 @@ export function CadastroImovelIa() {
                     </div>
 
                     {/* Resultado do Agente Fotógrafo IA */}
-                    {analiseFotos && (
+                    {analiseFotos && analiseFotos.length > 0 && (
                       <div
                         style={{
-                          marginTop: "10px",
-                          padding: "10px",
-                          borderRadius: "6px",
+                          marginTop: "12px",
+                          padding: "12px",
+                          borderRadius: "8px",
                           background: "#faf5ff",
                           border: "1px solid #e9d5ff",
-                          fontSize: "11px",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "12px",
                         }}
                       >
-                        <strong style={{ color: "#6b21a8", display: "block", marginBottom: "4px" }}>
-                          Diagnóstico do Agente Fotógrafo IA:
-                        </strong>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <strong style={{ color: "#6b21a8", fontSize: "12px" }}>
+                            Diagnóstico e Otimização do Agente Fotógrafo IA (Sharp):
+                          </strong>
+                          <span style={{ fontSize: "11px", color: "#7e22ce" }}>
+                            {analiseFotos.length} fotos analisadas
+                          </span>
+                        </div>
                         {analiseFotos.map((af) => (
-                          <div key={af.id} style={{ color: "#374151", marginBottom: "2px" }}>
-                            • <strong>{af.ambienteDetectado}</strong> — Score {af.scoreQualidade}/100 (HDR:{" "}
-                            {af.melhoriaAplicada.correcaoExposicaoEv}){" "}
-                            {af.recomendadaComoCapa && <span style={{ color: "#16a34a", fontWeight: "bold" }}>★</span>}
+                          <div
+                            key={af.id}
+                            style={{
+                              background: "#ffffff",
+                              borderRadius: "6px",
+                              border: "1px solid #e2e8f0",
+                              padding: "10px",
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "8px",
+                            }}
+                          >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                              <span style={{ fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
+                                {af.ambiente.toUpperCase()} · Nota {af.nota}/100
+                              </span>
+                              {af.capaSugerida && (
+                                <span
+                                  style={{
+                                    background: "#fef3c7",
+                                    color: "#b45309",
+                                    border: "1px solid #fde68a",
+                                    borderRadius: "4px",
+                                    padding: "2px 6px",
+                                    fontSize: "10px",
+                                    fontWeight: "700",
+                                  }}
+                                >
+                                  ★ Capa Sugerida (Fachada/Sala)
+                                </span>
+                              )}
+                            </div>
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: af.urlMelhorada ? "1fr 1fr" : "1fr",
+                                gap: "8px",
+                              }}
+                            >
+                              <div>
+                                <span
+                                  style={{ fontSize: "10px", color: "#64748b", display: "block", marginBottom: "2px" }}
+                                >
+                                  Antes (Original)
+                                </span>
+                                <img
+                                  src={af.urlOriginal}
+                                  alt="Original"
+                                  style={{ width: "100%", height: "90px", objectFit: "cover", borderRadius: "4px" }}
+                                />
+                              </div>
+                              {af.urlMelhorada && (
+                                <div>
+                                  <span
+                                    style={{
+                                      fontSize: "10px",
+                                      color: "#16a34a",
+                                      display: "block",
+                                      marginBottom: "2px",
+                                      fontWeight: "600",
+                                    }}
+                                  >
+                                    Depois (Melhorada - Sharp)
+                                  </span>
+                                  <img
+                                    src={af.urlMelhorada}
+                                    alt="Melhorada"
+                                    style={{
+                                      width: "100%",
+                                      height: "90px",
+                                      objectFit: "cover",
+                                      borderRadius: "4px",
+                                      border: "1px solid #86efac",
+                                    }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                            {af.problemas && af.problemas.length > 0 && (
+                              <div style={{ fontSize: "10px", color: "#dc2626" }}>
+                                <strong>Problemas detectados:</strong> {af.problemas.join(", ")}
+                              </div>
+                            )}
+                            <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
+                              {af.urlMelhorada && (
+                                <button
+                                  type="button"
+                                  onClick={() => usarFotoMelhorada(af.urlOriginal, af.urlMelhorada)}
+                                  style={{
+                                    background: "#16a34a",
+                                    color: "#ffffff",
+                                    border: "none",
+                                    borderRadius: "4px",
+                                    padding: "4px 8px",
+                                    fontSize: "11px",
+                                    fontWeight: "600",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  Usar melhorada
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setFotoCapa(af.urlMelhorada || af.urlOriginal)}
+                                style={{
+                                  background: af.capaSugerida ? "#d97706" : "#475569",
+                                  color: "#ffffff",
+                                  border: "none",
+                                  borderRadius: "4px",
+                                  padding: "4px 8px",
+                                  fontSize: "11px",
+                                  fontWeight: "600",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Definir como capa
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>

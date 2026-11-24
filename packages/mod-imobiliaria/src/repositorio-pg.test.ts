@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
+import { vector } from "@electric-sql/pglite/vector";
 import type { Banco } from "@plataforma/db";
 import { novoEvento } from "@plataforma/modulo-sdk";
 import { drizzle } from "drizzle-orm/pglite";
@@ -17,7 +18,7 @@ describe("repositório Postgres", () => {
   const agora = new Date("2026-10-21T12:00:00Z");
 
   beforeAll(async () => {
-    const pg = new PGlite();
+    const pg = new PGlite({ extensions: { vector } });
     banco = pg;
     await pg.exec(readFileSync(new URL("../migrations/0001_imobiliaria.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0002_inteligencia.sql", import.meta.url), "utf8"));
@@ -25,6 +26,7 @@ describe("repositório Postgres", () => {
     await pg.exec(readFileSync(new URL("../migrations/0004_proxima_acao.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0005_eventos_pedido.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0006_videos_ficha.sql", import.meta.url), "utf8"));
+    await pg.exec(readFileSync(new URL("../migrations/0007_fotos_ia_e_embeddings.sql", import.meta.url), "utf8"));
     repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
     await repo.salvarSite(siteCasaNova());
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);

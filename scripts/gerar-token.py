@@ -19,11 +19,7 @@ except Exception as e:
 
 print(f"Gerando token para: {sa.get('client_email')} (projeto: {sa.get('project_id')})")
 pk = sa.get("private_key", "")
-print(f"DEBUG: system time UTC: {datetime.datetime.now(datetime.timezone.utc)}")
-print(f"DEBUG: private_key_id = {sa.get('private_key_id')}")
-print(f"DEBUG: pk length = {len(pk)}, newlines = {pk.count(chr(10))}, contains \\r = {'\\r' in pk}")
 if "\\n" in pk:
-    print("AVISO: Detectado \\\\n literal no private_key, normalizando...")
     pk = pk.replace("\\n", "\n")
 if "\r" in pk:
     pk = pk.replace("\r", "")
