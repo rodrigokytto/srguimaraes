@@ -88,6 +88,7 @@ import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-ro
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
+import { registrarIntegracaoSeguraOnda36 } from "./integracao-segura-onda36.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 import { criarEntradaLeadsMeta, lerRotasLeadsMeta } from "./meta-leads.ts";
 import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
@@ -1222,6 +1223,7 @@ registrarErpCompletoOnda34(app);
 registrarNossaGenteOnda34(app);
 registrarPlataformaCompletaOnda34(app);
 registrarImobiliariaAvancadaOnda35(app);
+registrarIntegracaoSeguraOnda36(app);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {
