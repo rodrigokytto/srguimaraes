@@ -187,7 +187,7 @@ describe("Módulo Imobiliária Avançada - Casa Nova Kytto (Similaridade, Parser
     expect(curadoria.scoreGeralImovel).toBeGreaterThan(60);
     expect(curadoria.fotoCapaSugerida?.fotoId).toBe("FOTO-01");
     expect(curadoria.fotoCapaSugerida?.ambiente).toBe("FACHADA");
-    expect(curadoria.fotosAnalisadas[2].problemasIdentificados.length).toBeGreaterThan(0);
+    expect(curadoria.fotosAnalisadas[2]?.problemasIdentificados.length).toBeGreaterThan(0);
     expect(curadoria.ambientesFaltantesRecomendados).toContain("COZINHA");
     expect(curadoria.ambientesFaltantesRecomendados).toContain("DORMITORIO");
     expect(curadoria.hashCuradoriaSha256.length).toBe(64);

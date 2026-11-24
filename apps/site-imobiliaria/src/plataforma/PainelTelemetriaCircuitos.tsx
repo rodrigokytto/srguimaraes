@@ -958,22 +958,22 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   const [tipoEventoDespachar, setTipoEventoDespachar] = useState("nossa_gente.beneficiario.credito_aprovado");
   const [auditoriaResilienciaAtiva, setAuditoriaResilienciaAtiva] = useState(false);
   const [_destinoAfetadoAuditoria, setDestinoAfetadoAuditoria] = useState("ultra_construtora");
-  const [listaDlq, setListaDlq] = useState<unknown[]>([]);
+  const [listaDlq, setListaDlq] = useState<any[]>([]);
   const [executandoAuditoriaCompleta, setExecutandoAuditoriaCompleta] = useState(false);
-  const [relatorioAuditoriaCompleta, setRelatorioAuditoriaCompleta] = useState<Record<string, unknown> | null>(null);
+  const [relatorioAuditoriaCompleta, setRelatorioAuditoriaCompleta] = useState<any | null>(null);
   const [executandoRedriveDlq, setExecutandoRedriveDlq] = useState(false);
-  const [circuitBreakerEda, setCircuitBreakerEda] = useState<Record<string, unknown> | null>(null);
+  const [circuitBreakerEda, setCircuitBreakerEda] = useState<any | null>(null);
   const [executandoResetCircuitBreaker, setExecutandoResetCircuitBreaker] = useState(false);
 
   // Estados do Catálogo de Bases de Dados Conectadas
   const [basesCatalogo, setBasesCatalogo] = useState<BaseDadosItem[]>([]);
   const [_carregandoBases, setCarregandoBases] = useState(false);
   const [baseSelecionadaTeste, setBaseSelecionadaTeste] = useState<string>("base_bacen");
-  const [resultadoConsultaTeste, setResultadoConsultaTeste] = useState<Record<string, unknown> | null>(null);
+  const [resultadoConsultaTeste, setResultadoConsultaTeste] = useState<any | null>(null);
   const [executandoTesteBase, setExecutandoTesteBase] = useState(false);
 
   // Estados de Histórico de SLA & Uptime
-  const [dadosSla, setDadosSla] = useState<Record<string, unknown> | null>(null);
+  const [dadosSla, setDadosSla] = useState<any | null>(null);
   const [_carregandoSla, setCarregandoSla] = useState(false);
 
   // Busca telemetria de rede 100% real dos 56 circuitos (DNS, TLS, HTTP, IPs reais)
@@ -3187,7 +3187,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   type="button"
                   onClick={() => handleExecutarRedriveDlq()}
                   disabled={
-                    executandoRedriveDlq || listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0
+                    executandoRedriveDlq || listaDlq.filter((d: any) => d.statusDlq === "em_quarentena").length === 0
                   }
                   style={{
                     display: "inline-flex",
@@ -3195,18 +3195,21 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     gap: 6,
                     padding: "7px 14px",
                     background:
-                      listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0 ? "#1e293b" : "#0284c7",
+                      listaDlq.filter((d: any) => d.statusDlq === "em_quarentena").length === 0 ? "#1e293b" : "#0284c7",
                     border: "1px solid #334155",
                     borderRadius: 6,
-                    color: listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0 ? "#64748b" : "#ffffff",
+                    color:
+                      listaDlq.filter((d: any) => d.statusDlq === "em_quarentena").length === 0 ? "#64748b" : "#ffffff",
                     fontSize: 11,
                     fontWeight: 800,
                     cursor:
-                      listaDlq.filter((d) => d.statusDlq === "em_quarentena").length === 0 ? "not-allowed" : "pointer",
+                      listaDlq.filter((d: any) => d.statusDlq === "em_quarentena").length === 0
+                        ? "not-allowed"
+                        : "pointer",
                   }}
                 >
                   <RefreshCw size={12} className={executandoRedriveDlq ? "animate-spin" : ""} />
-                  Redrive DLQ ({listaDlq.filter((d) => d.statusDlq === "em_quarentena").length})
+                  Redrive DLQ ({listaDlq.filter((d: any) => d.statusDlq === "em_quarentena").length})
                 </button>
 
                 <button
@@ -3295,7 +3298,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   Quarentena DLQ (Mortos)
                 </span>
                 <div style={{ fontSize: 18, fontWeight: 800, color: "#f87171", marginTop: 4 }}>
-                  {listaDlq.filter((d) => d.statusDlq === "em_quarentena").length}{" "}
+                  {listaDlq.filter((d: any) => d.statusDlq === "em_quarentena").length}{" "}
                   <span style={{ fontSize: 11, fontWeight: 600, color: "#94a3b8" }}>em quarentena</span>
                 </div>
               </div>
@@ -3312,7 +3315,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   Recuperados / Redrivados
                 </span>
                 <div style={{ fontSize: 18, fontWeight: 800, color: "#34d399", marginTop: 4 }}>
-                  {listaDlq.filter((d) => d.statusDlq === "reprocessado").length}{" "}
+                  {listaDlq.filter((d: any) => d.statusDlq === "reprocessado").length}{" "}
                   <span style={{ fontSize: 11, fontWeight: 600, color: "#94a3b8" }}>com ACK</span>
                 </div>
               </div>
@@ -3423,13 +3426,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   </button>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 8 }}>
-                  {(
-                    (relatorioAuditoriaCompleta?.fasesExecutadas as Array<{
-                      fase: string;
-                      status: string;
-                      detalhe?: string;
-                    }>) || []
-                  ).map((f) => (
+                  {((relatorioAuditoriaCompleta?.fasesExecutadas as any[]) || []).map((f) => (
                     <div
                       key={f.fase}
                       style={{
