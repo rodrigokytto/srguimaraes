@@ -13,8 +13,22 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { RepositorioRegistros } from "@plataforma/db";
+import type { Imovel } from "@plataforma/mod-imobiliaria";
+import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import {
+  avaliarFotos,
+  buscarNoAcervo,
+  criarProtecao,
+  type DepsProtecao,
+  type IaOnda33,
+  type ImovelBusca,
+  lerRoteiro,
+  promptRoteiro,
+  type RoteiroVideo,
+} from "./ia-onda33.ts";
+import { ErroHttp } from "./imobiliaria-operacao-tipos.ts";
 
 // =============================================================================================================
 // Constantes e Dados Oficiais de Tangará da Serra - MT
@@ -1171,311 +1185,284 @@ export function gerarRoteiroVideoImovelIa(dados: {
 // Registro das Rotas HTTP Fastify
 // =============================================================================================================
 
-export function registrarRotasImobiliariaAvancada(app: FastifyInstance) {
-  // 1. Cadastro Inteligente por IA
-  app.post("/api/imobiliaria/cadastro-inteligente-ia/analisar", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        textoLivre: z.string().min(5).max(10000),
-      })
-      .parse(req.body || {});
+export interface DepsImobiliariaAvancada extends DepsProtecao {
+  ia?: IaOnda33;
+  /** Acervo real da empresa (o mesmo do painel e do site). */
+  acervo?: (tenantId: string, empresaId: string) => Promise<Imovel[]>;
+  /** Inscrições de notificação dos corretores. */
+  registros?: RepositorioRegistros;
+  /** CRECI da imobiliária, para a rede de parcerias. */
+  creci?: (tenantId: string, empresaId: string) => Promise<string | null>;
+  cidade?: string;
+}
 
+const LER = ["imobiliaria.lead.ler", "imobiliaria.imovel.gravar"];
+const GRAVAR_LEAD = ["imobiliaria.lead.gravar"];
+const GRAVAR_IMOVEL = ["imobiliaria.imovel.gravar"];
+const STATUS_ACERVO = ["publicado", "reservado"] as const;
+
+export const paraBusca = (i: Imovel): ImovelBusca => ({
+  codigo: i.codigo,
+  titulo: i.titulo,
+  tipo: i.tipo,
+  bairro: i.bairro,
+  quartos: i.quartos,
+  precoVenda: i.precoVenda,
+  precoAluguel: i.precoAluguel,
+  descricao: i.descricao,
+  caracteristicas: i.caracteristicas,
+});
+
+/**
+ * Rotas da Imobiliária avançada. Todas exigem login (antes respondiam a qualquer um). Busca, fotos e roteiro
+ * usam o acervo real e o serviço de IA da plataforma; a resposta diz qual motor respondeu.
+ */
+export function registrarRotasImobiliariaAvancada(app: FastifyInstance, deps?: DepsImobiliariaAvancada) {
+  const rota = criarProtecao(deps);
+  const ia: IaOnda33 = deps?.ia ?? {};
+  const cidade = deps?.cidade ?? "Tangará da Serra";
+  const acervo = async (tenantId: string, empresaId: string) =>
+    deps?.acervo
+      ? (await deps.acervo(tenantId, empresaId)).filter((i) => (STATUS_ACERVO as readonly string[]).includes(i.status))
+      : [];
+  const imovelPorCodigo = async (tenantId: string, empresaId: string, codigo: string) => {
+    const todos = deps?.acervo ? await deps.acervo(tenantId, empresaId) : [];
+    const im = todos.find((i) => i.codigo.toLowerCase() === codigo.trim().toLowerCase());
+    if (!im) throw new ErroHttp(404, `Imóvel ${codigo} não encontrado no acervo.`);
+    return im;
+  };
+
+  // 1. Cadastro por texto livre (regras). A leitura por IA do painel fica em /api/imoveis/cadastro-inteligente-ia/analisar.
+  const cadastro = rota(GRAVAR_IMOVEL, async (_e, req, reply) => {
+    const body = z.object({ textoLivre: z.string().min(5).max(10000) }).parse(req.body || {});
     const resultado = analisarCadastroImovelIa(body.textoLivre);
-    return reply.send({ ok: true, resultado });
+    return reply.send({
+      ok: true,
+      motor: "regras (a leitura por IA está em /api/imoveis/cadastro-inteligente-ia/analisar)",
+      iaReal: false,
+      resultado,
+    });
   });
+  app.post("/api/imobiliaria/cadastro-inteligente-ia/analisar", cadastro);
+  app.post("/api/imoveis/cadastro-inteligente-ia/analisar-avancado", cadastro);
 
-  // Alias para manter compatibilidade
+  // 2. Busca semântica no acervo real (embeddings bge-m3 + reordenação; sem serviço, palavras do pedido)
+  const busca = rota(LER, async (e, req, reply) => {
+    const body = z
+      .object({ consulta: z.string().trim().min(2).max(500), limite: z.number().int().min(1).max(20).default(6) })
+      .parse(req.body || {});
+    const imoveis = (await acervo(e.tenantId, e.empresaId)).map(paraBusca);
+    const r = await buscarNoAcervo(ia, body.consulta, imoveis, body.limite);
+    return reply.send({ ok: true, ...r });
+  });
+  app.post("/api/imobiliaria/busca-semantica", busca);
+  app.post("/api/imoveis/busca-semantica", busca);
+
+  // 3. Esteira habitacional (cálculo SAC/PRICE com taxas de referência)
   app.post(
-    "/api/imoveis/cadastro-inteligente-ia/analisar-avancado",
-    async (req: FastifyRequest, reply: FastifyReply) => {
+    "/api/imobiliaria/corban/esteira-habitacional",
+    rota(GRAVAR_LEAD, async (_e, req, reply) => {
       const body = z
         .object({
-          textoLivre: z.string().min(5).max(10000),
+          valorImovel: z.number().min(50000),
+          valorEntrada: z.number().min(0),
+          rendaFamiliarBruta: z.number().min(1000),
+          prazoMeses: z.number().int().min(60).max(420).default(420),
+          tabelaPreferencia: z.enum(["SAC", "PRICE"]).default("SAC"),
         })
         .parse(req.body || {});
-
-      const resultado = analisarCadastroImovelIa(body.textoLivre);
-      return reply.send({ ok: true, resultado });
-    },
+      return reply.send({ ok: true, esteira: simularEsteiraCorbanMcmv2026(body) });
+    }),
   );
 
-  // 2. Busca Semântica por Embeddings
-  app.post("/api/imobiliaria/busca-semantica", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        consulta: z.string().min(2).max(500),
-        limite: z.number().int().min(1).max(20).default(6),
-        acervoMock: z
-          .array(
-            z.object({
-              codigo: z.string(),
-              titulo: z.string(),
-              tipo: z.string(),
-              bairro: z.string(),
-              quartos: z.number(),
-              valorVenda: z.number(),
-              valorLocacao: z.number(),
-              descricao: z.string().optional(),
-            }),
-          )
-          .optional(),
-      })
-      .parse(req.body || {});
+  // 4. Análise de crédito do inquilino (regra dos 5 Cs sobre o que a equipe informa; não consulta bureau)
+  app.post(
+    "/api/imobiliaria/locacao/analise-credito-inquilino",
+    rota(GRAVAR_LEAD, async (_e, req, reply) => {
+      const body = z
+        .object({
+          proponenteNome: z.string().min(3),
+          proponenteCpf: z.string().min(11),
+          rendaLiquidaMensal: z.number().min(1000),
+          valorAluguelMaisEncargos: z.number().min(300),
+          tempoEmpregoMeses: z.number().int().min(0).default(24),
+          profissaoRegime: z
+            .enum(["CLT", "Servidor Publico", "Empresario", "Profissional Liberal", "Aposentado"])
+            .default("CLT"),
+          possuiRestricoesBancarias: z.boolean().default(false),
+          patrimonioDeclarado: z.number().optional(),
+        })
+        .parse(req.body || {});
+      return reply.send({
+        ok: true,
+        fonte: "dados informados pela equipe (sem consulta a bureau)",
+        parecer: analisarCreditoLocaticio5Cs(body),
+      });
+    }),
+  );
 
-    const acervoPadrao = body.acervoMock || [
-      {
-        codigo: "CA-1020",
-        titulo: "Casa Alto Padrão com Piscina e Espaço Gourmet",
-        tipo: "casa",
-        bairro: "Jardim Europa",
-        quartos: 3,
-        valorVenda: 750000,
-        valorLocacao: 4200,
-        descricao: "Casa com piscina aquecida, churrasqueira, 3 suítes e móveis planejados no Jardim Europa",
-      },
-      {
-        codigo: "CA-1021",
-        titulo: "Sobrado Moderno para Família Grande",
-        tipo: "sobrado",
-        bairro: "Jardim Tarumã",
-        quartos: 4,
-        valorVenda: 890000,
-        valorLocacao: 4800,
-        descricao: "Sobrado com 4 quartos, churrasqueira, energia solar fotovoltaica e quintal amplo",
-      },
-      {
-        codigo: "AP-2030",
-        titulo: "Apartamento Central Reformado com Sacada",
-        tipo: "apartamento",
-        bairro: "Centro",
-        quartos: 2,
-        valorVenda: 340000,
-        valorLocacao: 2100,
-        descricao: "Excelente apartamento no centro de Tangará, 2 quartos, sacada com churrasqueira e vaga coberta",
-      },
-      {
-        codigo: "CA-1025",
-        titulo: "Casa Nova Aconchegante Pronta para Morar MCMV",
-        tipo: "casa",
-        bairro: "Tangará II",
-        quartos: 2,
-        valorVenda: 230000,
-        valorLocacao: 1400,
-        descricao: "Casa térrea enquadrada no Minha Casa Minha Vida, 2 quartos, laje e acabamento em gesso",
-      },
-      {
-        codigo: "TE-4010",
-        titulo: "Terreno Comercial de Esquina em Avenida",
-        tipo: "terreno",
-        bairro: "Jardim Buritis",
-        quartos: 0,
-        valorVenda: 280000,
-        valorLocacao: 0,
-        descricao: "Lote de 360m² de esquina, zoneamento comercial na avenida principal",
-      },
-    ];
+  // 5. Rede de parcerias: oportunidades saem do acervo real à venda
+  app.post(
+    "/api/imobiliaria/rede-parcerias/oportunidades",
+    rota(LER, async (e, _req, reply) => {
+      const creci = deps?.creci ? await deps.creci(e.tenantId, e.empresaId) : null;
+      const comissaoPct = 6;
+      const oportunidades = (await acervo(e.tenantId, e.empresaId))
+        .filter((i) => i.status === "publicado" && (i.precoVenda ?? 0) > 0)
+        .map((i) => ({
+          id: `mls-${i.codigo}`,
+          imovelCodigo: i.codigo,
+          titulo: i.titulo,
+          bairro: i.bairro,
+          valorVenda: i.precoVenda ?? 0,
+          comissaoDisponivelPct: comissaoPct,
+          splitProposto: "50% Captador / 50% Vendedor",
+          valorHonorarioVendedor: Math.round(((i.precoVenda ?? 0) * comissaoPct) / 100 / 2),
+          captadorCreci: creci,
+          status: "aberto_para_parceria",
+        }));
+      return reply.send({
+        ok: true,
+        regra: `Comissão de ${comissaoPct}% dividida 50/50 entre captador e vendedor`,
+        totalOportunidades: oportunidades.length,
+        oportunidades,
+      });
+    }),
+  );
 
-    const resultado = executarBuscaSemantica(body.consulta, acervoPadrao, body.limite);
-    return reply.send({ ok: true, ...resultado });
-  });
+  app.post(
+    "/api/imobiliaria/rede-parcerias/termo-digital",
+    rota(GRAVAR_LEAD, async (_e, req, reply) => {
+      const body = z
+        .object({
+          imovelCodigo: z.string(),
+          imovelEndereco: z.string(),
+          captadorNome: z.string(),
+          captadorCreci: z.string(),
+          vendedorNome: z.string(),
+          vendedorCreci: z.string(),
+          vendedorImobiliaria: z.string().optional(),
+          comissaoTotalPct: z.number().optional(),
+        })
+        .parse(req.body || {});
+      return reply.send({ ok: true, termo: gerarTermoParceriaMls(body) });
+    }),
+  );
 
-  // Alias
-  app.post("/api/imoveis/busca-semantica", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        consulta: z.string().min(2).max(500),
-        limite: z.number().int().min(1).max(20).default(6),
-      })
-      .parse(req.body || {});
+  // 6. Curadoria das fotos do imóvel pelo modelo de visão
+  app.post(
+    "/api/imobiliaria/fotos/analisar-ia",
+    rota(GRAVAR_IMOVEL, async (e, req, reply) => {
+      const body = z
+        .object({ imovelCodigo: z.string().trim().min(1).max(40), maximo: z.number().int().min(1).max(20).default(12) })
+        .parse(req.body || {});
+      const im = await imovelPorCodigo(e.tenantId, e.empresaId, body.imovelCodigo);
+      if (im.fotos.length === 0) throw new ErroHttp(422, "Este imóvel ainda não tem fotos.");
+      const fotos = [...im.fotos].sort((a, b) => a.ordem - b.ordem).map((f) => ({ url: f.url, legenda: f.legenda }));
+      return reply.send({ ok: true, imovelCodigo: im.codigo, ...(await avaliarFotos(ia, fotos, body.maximo)) });
+    }),
+  );
 
-    const acervoPadrao = [
-      {
-        codigo: "CA-1020",
-        titulo: "Casa Alto Padrão com Piscina e Espaço Gourmet",
-        tipo: "casa",
-        bairro: "Jardim Europa",
-        quartos: 3,
-        valorVenda: 750000,
-        valorLocacao: 4200,
-        descricao: "Piscina aquecida, churrasqueira gourmet, 3 suítes",
-      },
-      {
-        codigo: "CA-1021",
-        titulo: "Sobrado Moderno para Família Grande",
-        tipo: "sobrado",
-        bairro: "Jardim Tarumã",
-        quartos: 4,
-        valorVenda: 890000,
-        valorLocacao: 4800,
-        descricao: "Sobrado 4 quartos, quintal, churrasqueira",
-      },
-    ];
+  // 7. Roteiro de vídeo (Cérebro, tarefa redacao_anuncio); sem modelo, roteiro de modelo fixo
+  app.post(
+    "/api/imobiliaria/marketing/gerar-roteiro-video-ia",
+    rota(GRAVAR_IMOVEL, async (e, req, reply) => {
+      const body = z
+        .object({
+          imovelCodigo: z.string().trim().min(1).max(40),
+          duracao: z.union([z.literal(30), z.literal(60)]).default(30),
+        })
+        .parse(req.body || {});
+      const im = await imovelPorCodigo(e.tenantId, e.empresaId, body.imovelCodigo);
+      let roteiro: RoteiroVideo | null = null;
+      let motor = "modelo fixo (Cérebro não configurado)";
+      const avisos: string[] = [];
+      if (ia.executar) {
+        try {
+          const r = await ia.executar({
+            tenantId: e.tenantId,
+            empresaId: e.empresaId,
+            tarefa: "redacao_anuncio",
+            prompt: promptRoteiro(paraBusca(im), body.duracao, cidade),
+          });
+          if (r.bloqueado) avisos.push("A moderação barrou o texto gerado.");
+          else roteiro = lerRoteiro(r.texto, body.duracao);
+          if (roteiro) motor = "Cérebro (tarefa redacao_anuncio)";
+          else if (!r.bloqueado) avisos.push("O modelo não devolveu um roteiro válido; usei o modelo fixo.");
+        } catch {
+          avisos.push("Cérebro indisponível agora; usei o modelo fixo.");
+        }
+      }
+      if (!roteiro) {
+        const f = gerarRoteiroVideoImovelIa({
+          imovelCodigo: im.codigo,
+          tituloImovel: im.titulo,
+          tipo: im.tipo,
+          bairro: im.bairro,
+          diferenciais: im.caracteristicas,
+          valorVenda: im.precoVenda,
+          duracao: body.duracao,
+        });
+        roteiro = {
+          titulo: f.titulo,
+          duracaoSegundos: f.duracaoSegundos,
+          gancho: f.ganchoInicial3s,
+          cenas: f.cenas.map((c) => ({
+            inicio: c.segundoInicio,
+            fim: c.segundoFim,
+            imagem: c.takeVisual,
+            locucao: c.locucaoTexto,
+          })),
+          chamadaFinal: f.chamadaAcaoFinalCta,
+          hashtags: f.hashtagsSugeridas,
+        };
+      }
+      return reply.send({
+        ok: true,
+        motor,
+        iaReal: motor.startsWith("Cérebro"),
+        avisos,
+        imovelCodigo: im.codigo,
+        roteiro,
+      });
+    }),
+  );
 
-    const resultado = executarBuscaSemantica(body.consulta, acervoPadrao, body.limite);
-    return reply.send({ ok: true, ...resultado });
-  });
+  // 8. Notificação do corretor: a inscrição fica gravada para o usuário logado. O envio ainda não está ligado.
+  app.post(
+    "/api/corretor/notificacoes/registrar-push",
+    rota(null, async (e, req, reply) => {
+      const body = z
+        .object({
+          endpoint: z.string().url().startsWith("https://"),
+          keys: z.object({ p256dh: z.string().min(10).max(200), auth: z.string().min(8).max(100) }),
+          dispositivo: z.string().max(80).optional(),
+        })
+        .parse(req.body || {});
+      if (!deps?.registros) throw new ErroHttp(503, "Armazenamento de inscrições não configurado.");
+      const id = createHash("sha256").update(body.endpoint).digest("hex").slice(0, 32);
+      await deps.registros.transacao(e.tenantId, (tx) =>
+        tx.salvar("push_inscricao", id, e.empresaId, {
+          id,
+          usuarioId: e.usuarioId,
+          endpoint: body.endpoint,
+          keys: body.keys,
+          dispositivo: body.dispositivo ?? null,
+          criadoEm: new Date().toISOString(),
+        }),
+      );
+      return reply.send({ ok: true, inscricaoId: id, status: "registrada" });
+    }),
+  );
 
-  // 3. Esteira Habitacional Corban MCMV 2026
-  app.post("/api/imobiliaria/corban/esteira-habitacional", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        valorImovel: z.number().min(50000),
-        valorEntrada: z.number().min(0),
-        rendaFamiliarBruta: z.number().min(1000),
-        prazoMeses: z.number().int().min(60).max(420).default(420),
-        tabelaPreferencia: z.enum(["SAC", "PRICE"]).default("SAC"),
-      })
-      .parse(req.body || {});
-
-    const resultado = simularEsteiraCorbanMcmv2026(body);
-    return reply.send({ ok: true, esteira: resultado });
-  });
-
-  // 4. Análise de Crédito Locatício 5 Cs
-  app.post("/api/imobiliaria/locacao/analise-credito-inquilino", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        proponenteNome: z.string().min(3),
-        proponenteCpf: z.string().min(11),
-        rendaLiquidaMensal: z.number().min(1000),
-        valorAluguelMaisEncargos: z.number().min(300),
-        tempoEmpregoMeses: z.number().int().min(0).default(24),
-        profissaoRegime: z
-          .enum(["CLT", "Servidor Publico", "Empresario", "Profissional Liberal", "Aposentado"])
-          .default("CLT"),
-        possuiRestricoesBancarias: z.boolean().default(false),
-        patrimonioDeclarado: z.number().optional(),
-      })
-      .parse(req.body || {});
-
-    const parecer = analisarCreditoLocaticio5Cs(body);
-    return reply.send({ ok: true, parecer });
-  });
-
-  // 5. Rede MLS 50/50 e Termo Digital
-  app.post("/api/imobiliaria/rede-parcerias/oportunidades", async (_req: FastifyRequest, reply: FastifyReply) => {
-    const oportunidadesMls = [
-      {
-        id: "mls-001",
-        imovelCodigo: "CA-1020",
-        titulo: "Casa Térrea no Jardim Europa",
-        valorVenda: 750000,
-        comissaoDisponivelPct: 6.0,
-        splitProposto: "50% Captador / 50% Vendedor",
-        valorHonorarioVendedor: 22500,
-        captadorCreci: "CRECI-MT 12345",
-        status: "aberto_para_parceria",
-      },
-      {
-        id: "mls-002",
-        imovelCodigo: "SO-3040",
-        titulo: "Sobrado com Área de Lazer no Tarumã",
-        valorVenda: 890000,
-        comissaoDisponivelPct: 6.0,
-        splitProposto: "50% Captador / 50% Vendedor",
-        valorHonorarioVendedor: 26700,
-        captadorCreci: "CRECI-MT 08765",
-        status: "aberto_para_parceria",
-      },
-    ];
-
-    return reply.send({
-      ok: true,
-      rede: "MLS Casa Nova × Corretores Tangará da Serra (CRECI-MT)",
-      totalOportunidades: oportunidadesMls.length,
-      oportunidades: oportunidadesMls,
-    });
-  });
-
-  app.post("/api/imobiliaria/rede-parcerias/termo-digital", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        imovelCodigo: z.string(),
-        imovelEndereco: z.string(),
-        captadorNome: z.string(),
-        captadorCreci: z.string(),
-        vendedorNome: z.string(),
-        vendedorCreci: z.string(),
-        vendedorImobiliaria: z.string().optional(),
-        comissaoTotalPct: z.number().optional(),
-      })
-      .parse(req.body || {});
-
-    const termo = gerarTermoParceriaMls(body);
-    return reply.send({ ok: true, termo });
-  });
-
-  // 6. Curadoria de Fotos por IA
-  app.post("/api/imobiliaria/fotos/analisar-ia", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        fotos: z.array(z.object({ url: z.string(), nomeArquivo: z.string().optional() })).min(1),
-      })
-      .parse(req.body || {});
-
-    const resultado = analisarFotosAcervoIa(body.fotos);
-    return reply.send({ ok: true, ...resultado });
-  });
-
-  // 7. Gerador de Roteiro de Vídeo para Redes Sociais por IA
-  app.post("/api/imobiliaria/marketing/gerar-roteiro-video-ia", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        imovelCodigo: z.string(),
-        tituloImovel: z.string(),
-        tipo: z.string(),
-        bairro: z.string(),
-        diferenciais: z.array(z.string()).default([]),
-        valorVenda: z.number().optional(),
-        duracao: z.union([z.literal(30), z.literal(60)]).default(30),
-      })
-      .parse(req.body || {});
-
-    const roteiro = gerarRoteiroVideoImovelIa(body);
-    return reply.send({ ok: true, roteiro });
-  });
-
-  // 8. Web-Push do Corretor (Registro e Teste)
-  app.post("/api/corretor/notificacoes/registrar-push", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        corretorId: z.string().default("corretor-01"),
-        endpoint: z.string().url(),
-        keys: z.object({ p256dh: z.string(), auth: z.string() }),
-        dispositivo: z.string().optional(),
-      })
-      .parse(req.body || {});
-
-    return reply.send({
-      ok: true,
-      inscricaoId: `push-${randomUUID().slice(0, 8)}`,
-      corretorId: body.corretorId,
-      dispositivo: body.dispositivo ?? "smartphone_corretor",
-      status: "ativo",
-      mensagem: "Dispositivo registrado com sucesso para notificações instantâneas no app do corretor.",
-      criadoEm: new Date().toISOString(),
-    });
-  });
-
-  app.post("/api/corretor/notificacoes/enviar-teste", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = z
-      .object({
-        corretorId: z.string().default("corretor-01"),
-        titulo: z.string().default("Novo Lead na Roleta!"),
-        mensagem: z.string().default("Cliente interessado em casa no Jardim Europa acabou de entrar pelo WhatsApp."),
-      })
-      .parse(req.body || {});
-
-    return reply.send({
-      ok: true,
-      notificacaoEnviada: {
-        id: `notif-${Date.now()}`,
-        titulo: body.titulo,
-        mensagem: body.mensagem,
-        canal: "WebPush VAPID",
-        timestamp: new Date().toISOString(),
-        entregue: true,
-      },
-    });
-  });
+  app.post(
+    "/api/corretor/notificacoes/enviar-teste",
+    rota(null, async (_e, _req, reply) =>
+      reply.code(501).send({
+        ok: false,
+        entregue: false,
+        erro: "O envio de notificações ainda não está ligado (faltam as chaves VAPID e o envio no servidor).",
+      }),
+    ),
+  );
 }

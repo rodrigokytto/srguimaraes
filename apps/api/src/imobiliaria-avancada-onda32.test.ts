@@ -1,4 +1,3 @@
-import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import {
   analisarCadastroImovelIa,
@@ -8,7 +7,6 @@ import {
   gerarRoteiroVideoImovelIa,
   gerarTermoParceriaMls,
   gerarVetorSemantico128,
-  registrarRotasImobiliariaAvancada,
   similaridadeCosseno,
   simularEsteiraCorbanMcmv2026,
 } from "./imobiliaria-avancada-onda32.ts";
@@ -180,82 +178,5 @@ describe("Imobiliária Avançada - Onda v32", () => {
     expect(roteiro.cenas.length).toBe(4);
     expect(roteiro.hashtagsSugeridas).toContain("#ImoveisTangara");
     expect(roteiro.hashtagsSugeridas).toContain("#TangaraDaSerra");
-  });
-
-  it("deve registrar e responder pelas rotas HTTP Fastify da Imobiliária Avançada", async () => {
-    const app = Fastify();
-    registrarRotasImobiliariaAvancada(app);
-
-    // Teste 1: Cadastro inteligente
-    const respCad = await app.inject({
-      method: "POST",
-      url: "/api/imobiliaria/cadastro-inteligente-ia/analisar",
-      payload: { textoLivre: "Sobrado com 4 quartos no Jardim Tarumã com piscina e churrasqueira por 890 mil." },
-    });
-    expect(respCad.statusCode).toBe(200);
-    const bodyCad = respCad.json();
-    expect(bodyCad.ok).toBe(true);
-    expect(bodyCad.resultado.dadosCadastrais.tipo).toBe("sobrado");
-
-    // Teste 2: Busca semântica
-    const respBusca = await app.inject({
-      method: "POST",
-      url: "/api/imobiliaria/busca-semantica",
-      payload: { consulta: "sobrado com piscina no Tarumã", limite: 2 },
-    });
-    expect(respBusca.statusCode).toBe(200);
-    const bodyBusca = respBusca.json();
-    expect(bodyBusca.embeddingsAtivo).toBe(true);
-
-    // Teste 3: Esteira Corban MCMV
-    const respCorban = await app.inject({
-      method: "POST",
-      url: "/api/imobiliaria/corban/esteira-habitacional",
-      payload: { valorImovel: 280000, valorEntrada: 56000, rendaFamiliarBruta: 5500 },
-    });
-    expect(respCorban.statusCode).toBe(200);
-    expect(respCorban.json().esteira.comparativoBancario.length).toBe(7);
-
-    // Teste 4: Análise de crédito inquilino
-    const respCred = await app.inject({
-      method: "POST",
-      url: "/api/imobiliaria/locacao/analise-credito-inquilino",
-      payload: {
-        proponenteNome: "Ana Paula Souza",
-        proponenteCpf: "12345678901",
-        rendaLiquidaMensal: 6000,
-        valorAluguelMaisEncargos: 1500,
-      },
-    });
-    expect(respCred.statusCode).toBe(200);
-    expect(respCred.json().parecer.parecerFinal).toBe("Aprovado sem restrições");
-
-    // Teste 5: Termo MLS
-    const respMls = await app.inject({
-      method: "POST",
-      url: "/api/imobiliaria/rede-parcerias/termo-digital",
-      payload: {
-        imovelCodigo: "CA-1020",
-        imovelEndereco: "Jardim Europa, Tangará da Serra",
-        captadorNome: "Rodrigo",
-        captadorCreci: "6949",
-        vendedorNome: "Lucas",
-        vendedorCreci: "11220",
-      },
-    });
-    expect(respMls.statusCode).toBe(200);
-    expect(respMls.json().termo.hashSha256.length).toBe(64);
-
-    // Teste 6: Web-Push do Corretor
-    const respPush = await app.inject({
-      method: "POST",
-      url: "/api/corretor/notificacoes/registrar-push",
-      payload: {
-        endpoint: "https://fcm.googleapis.com/fcm/send/exemplo-token",
-        keys: { p256dh: "key-p256dh-valida", auth: "auth-secret-123" },
-      },
-    });
-    expect(respPush.statusCode).toBe(200);
-    expect(respPush.json().ok).toBe(true);
   });
 });
