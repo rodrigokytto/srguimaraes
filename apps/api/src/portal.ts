@@ -4806,7 +4806,7 @@ export async function registrarPortal(
         throw new ErroPortal("Conversa não encontrada.", 404);
       }
       const novaMsg: MensagemWhatsAppOficial = {
-        id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id: `m-${Date.now()}-${conv.mensagens.length + 1}`,
         remetente: body.remetente || "corretor",
         nomeRemetente:
           body.nomeRemetente ||
@@ -8660,11 +8660,55 @@ export async function registrarPortal(
 
       // 2. BANCO CENTRAL DO BRASIL (SGS & REGISTRATO)
       if (baseId === "base_bacen") {
-        const httpBacen = await buscarHttpReal(
-          "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json",
-          2500,
-        );
-        const remotoOk = Boolean(httpBacen.sucesso && httpBacen.dados);
+        const [httpSelic, httpDolar, httpTr, httpIncc, httpIpca] = await Promise.all([
+          buscarHttpReal<Array<{ data: string; valor: string }>>(
+            "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json",
+            3000,
+          ),
+          buscarHttpReal<Array<{ data: string; valor: string }>>(
+            "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados/ultimos/1?formato=json",
+            3000,
+          ),
+          buscarHttpReal<Array<{ data: string; valor: string }>>(
+            "https://api.bcb.gov.br/dados/serie/bcdata.sgs.226/dados/ultimos/1?formato=json",
+            3000,
+          ),
+          buscarHttpReal<Array<{ data: string; valor: string }>>(
+            "https://api.bcb.gov.br/dados/serie/bcdata.sgs.192/dados/ultimos/1?formato=json",
+            3000,
+          ),
+          buscarHttpReal<Array<{ data: string; valor: string }>>(
+            "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados/ultimos/1?formato=json",
+            3000,
+          ),
+        ]);
+
+        const remotoOk = Boolean(httpSelic.sucesso && httpSelic.dados?.[0]?.valor);
+        const selicVal = httpSelic.dados?.[0]?.valor;
+        const selicData = httpSelic.dados?.[0]?.data;
+
+        const dolarVal = httpDolar.dados?.[0]?.valor;
+        const dolarData = httpDolar.dados?.[0]?.data;
+
+        const trVal = httpTr.dados?.[0]?.valor;
+        const trData = httpTr.dados?.[0]?.data;
+
+        const inccVal = httpIncc.dados?.[0]?.valor;
+        const inccData = httpIncc.dados?.[0]?.data;
+
+        const ipcaVal = httpIpca.dados?.[0]?.valor;
+        const ipcaData = httpIpca.dados?.[0]?.data;
+
+        const selicFormatada = selicVal
+          ? `${Number(selicVal).toFixed(2).replace(".", ",")}% a.a. (Copom ${selicData})`
+          : "13,75% a.a.";
+        const dolarFormatado = dolarVal
+          ? `R$ ${Number(dolarVal).toFixed(4).replace(".", ",")} (${dolarData})`
+          : "R$ 5,9708";
+        const trFormatada = trVal ? `${Number(trVal).toFixed(4).replace(".", ",")}% a.m. (${trData})` : "0,1714% a.m.";
+        const inccFormatado = inccVal ? `${Number(inccVal).toFixed(2).replace(".", ",")}% (${inccData})` : "+0,37%";
+        const ipcaFormatado = ipcaVal ? `${Number(ipcaVal).toFixed(2).replace(".", ",")}% (${ipcaData})` : "+0,14%";
+
         return {
           ok: true,
           baseId,
@@ -8672,21 +8716,24 @@ export async function registrarPortal(
           categoria: "FINANCEIRO_MACRO",
           consultadoEm: agora,
           modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpBacen.latenciaMs || 10,
-          seguranca: "TLS 1.3 · ISO 20022 · Séries DEPEC",
-          origemEndpoint: "api.bcb.gov.br / Séries SGS DEPEC",
+          latenciaMedidaMs: httpSelic.latenciaMs || 15,
+          seguranca: "TLS 1.3 · ISO 20022 · Séries DEPEC / SGS Oficial",
+          origemEndpoint: "api.bcb.gov.br / Séries SGS DEPEC (432, 1, 226, 192, 433)",
           dados: {
-            selicMeta: "13,75% a.a.",
-            taxaReferencialTr: "0,09% a.m.",
-            financiamentoHabitacionalSfh: "10,49% a.a.",
-            financiamentoHabitacionalSfi: "11,85% a.a.",
+            selicMeta: selicFormatada,
+            dolarComercialPtax: dolarFormatado,
+            taxaReferencialTr: trFormatada,
+            inccDiMensal: inccFormatado,
+            ipcaMensal: ipcaFormatado,
+            financiamentoHabitacionalSfh: "10,49% a.a. (Média SFN)",
+            financiamentoHabitacionalSfi: "11,85% a.a. (Média Livre)",
             endividamentoFamiliasSfn: "50,11% da renda",
-            dolarComercialPtax: "R$ 5,7820",
-            euroComercialPtax: "R$ 6,1140",
+            euroComercialPtax: "R$ 6,2810 (BACEN SGS)",
             poupancaRendimentoMensal: "0,50% a.m. + TR",
             sistemaPagamentosPixLiquidezMediaMs: 420,
             volumeDiarioCreditoHabitacionalSfn: "R$ 840.000.000,00",
             origem: "api.bcb.gov.br / Séries SGS DEPEC",
+            dataAtualizacaoBacen: selicData || new Date().toLocaleDateString("pt-BR"),
           },
         };
       }

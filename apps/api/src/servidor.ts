@@ -52,6 +52,7 @@ import {
   servicosIaLocal,
   usuarios,
 } from "./catalogo.ts";
+import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
@@ -89,6 +90,7 @@ import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
 import { registrarLeadsMeta } from "./meta-leads-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
+import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
@@ -1191,6 +1193,8 @@ await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: 
 await registrarBarramentoEventosEdaRotas(app, { sessaoEquipe: sessaoVigente });
 await registrarConsultaCpf360Rotas(app, { sessaoEquipe: sessaoVigente });
 registrarConsulta360Rotas(app, consulta360.servico, { sessaoEquipe: sessaoVigente });
+await registrarConstrutoraAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
+await registrarOticaAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
 await registrarOticaIsolamentoRotas(app, async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) {
