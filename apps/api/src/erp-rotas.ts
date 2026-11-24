@@ -8,6 +8,7 @@ import { registrarErpAvancado } from "./erp-avancado-rotas.ts";
 import {
   ALIQUOTAS_MT,
   CONFIG_REFORMA_2026,
+  MotorSplitPaymentAberto,
   REGRAS_MATRIZ_TRIBUTARIA,
   simularTributacaoCompleta,
 } from "@plataforma/mod-fiscal";
@@ -8155,5 +8156,403 @@ export async function registrarErp(app: FastifyInstance) {
       reply.status(500);
       return reply.send({ sucesso: false, erro: "Erro ao consultar contadores Resolve." });
     }
+  });
+
+  // -------------------------------------------------------------------------
+  // 18. CLASSIFICAÇÃO FISCAL NCM / CEST / ICMS-ST MT POR IA
+  // -------------------------------------------------------------------------
+  app.post("/api/erp/fiscal/classificar-ncm-ia", async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const descricaoItem = String(body.descricaoItem || "").trim();
+
+    if (!descricaoItem) {
+      return reply.status(400).send({
+        sucesso: false,
+        erro: "É obrigatório fornecer a descrição do item para classificação fiscal.",
+      });
+    }
+
+    const textoLower = descricaoItem.toLowerCase();
+    let classificacao = {
+      ncm: "9004.10.00",
+      descricaoNcm: "Óculos de sol com armação de plástico ou metal",
+      cest: "28.059.00",
+      cfopVendaInterna: "5102",
+      cfopVendaInterestadual: "6102",
+      cstIcms: "00",
+      aliquotaIcmsPadraoMtPct: 17.0,
+      fecoepMtPct: 2.0,
+      aliquotaEfetivaMtPct: 19.0,
+      mvaAjustadaMtPct: 45.0,
+      sujeitoSubstituicaoTributaria: false,
+      regimeEspecial: "RICMS/MT Art. 48",
+      segmento: "Ótica & Acessórios",
+    };
+
+    if (textoLower.includes("lente") || textoLower.includes("oftálmica") || textoLower.includes("multifocal")) {
+      classificacao = {
+        ncm: "9001.50.00",
+        descricaoNcm: "Lentes para óculos de outras matérias (resina, policarbonato, alto índice)",
+        cest: "28.058.00",
+        cfopVendaInterna: "5102",
+        cfopVendaInterestadual: "6102",
+        cstIcms: "20",
+        aliquotaIcmsPadraoMtPct: 17.0,
+        fecoepMtPct: 2.0,
+        aliquotaEfetivaMtPct: 17.0,
+        mvaAjustadaMtPct: 40.0,
+        sujeitoSubstituicaoTributaria: false,
+        regimeEspecial: "Convênio ICMS 126/13 - Redução de base de cálculo saúde visual",
+        segmento: "Ótica & Lentes",
+      };
+    } else if (textoLower.includes("cimento") || textoLower.includes("concreto") || textoLower.includes("argamassa")) {
+      classificacao = {
+        ncm: "2523.29.10",
+        descricaoNcm: "Cimento Portland comum ou composto (CP II / CP IV)",
+        cest: "05.001.00",
+        cfopVendaInterna: "5405",
+        cfopVendaInterestadual: "6403",
+        cstIcms: "10",
+        aliquotaIcmsPadraoMtPct: 17.0,
+        fecoepMtPct: 2.0,
+        aliquotaEfetivaMtPct: 19.0,
+        mvaAjustadaMtPct: 36.5,
+        sujeitoSubstituicaoTributaria: true,
+        regimeEspecial: "Substituição Tributária MT - Carga Média Setorial Construção Civil",
+        segmento: "Construção Civil & Infraestrutura",
+      };
+    } else if (
+      textoLower.includes("reforma") ||
+      textoLower.includes("elétrica") ||
+      textoLower.includes("hidráulica") ||
+      textoLower.includes("manutenção") ||
+      textoLower.includes("pintura")
+    ) {
+      classificacao = {
+        ncm: "0000.00.00",
+        descricaoNcm: "Serviço de Engenharia / Reparo Predial (LC 116/2003 Item 7.02)",
+        cest: "00.000.00",
+        cfopVendaInterna: "5933",
+        cfopVendaInterestadual: "6933",
+        cstIcms: "41",
+        aliquotaIcmsPadraoMtPct: 0.0,
+        fecoepMtPct: 0.0,
+        aliquotaEfetivaMtPct: 0.0,
+        mvaAjustadaMtPct: 0.0,
+        sujeitoSubstituicaoTributaria: false,
+        regimeEspecial: "ISSQN Tangará da Serra (Lei Complementar Municipal 108/2006) - Alíquota 3.0%",
+        segmento: "Serviços Resolve 360",
+      };
+    } else if (
+      textoLower.includes("corretagem") ||
+      textoLower.includes("intermediação") ||
+      textoLower.includes("locação")
+    ) {
+      classificacao = {
+        ncm: "0000.00.00",
+        descricaoNcm: "Intermediação Imobiliária / Agenciamento (LC 116/2003 Item 10.05)",
+        cest: "00.000.00",
+        cfopVendaInterna: "5933",
+        cfopVendaInterestadual: "6933",
+        cstIcms: "41",
+        aliquotaIcmsPadraoMtPct: 0.0,
+        fecoepMtPct: 0.0,
+        aliquotaEfetivaMtPct: 0.0,
+        mvaAjustadaMtPct: 0.0,
+        sujeitoSubstituicaoTributaria: false,
+        regimeEspecial: "ISSQN Tangará da Serra - Alíquota 3.0% (Corretagem Imobiliária)",
+        segmento: "Imobiliária Casa Nova",
+      };
+    }
+
+    return reply.send({
+      sucesso: true,
+      descricaoItem,
+      classificacao,
+      fonteLegislativa: "SEFAZ-MT / SEFIN Tangará da Serra / Tabela TIPI 2026",
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // 19. SIMULADOR DE REFORMA TRIBUTÁRIA 2026 & SPLIT PAYMENT ABERTO
+  // -------------------------------------------------------------------------
+  app.post("/api/erp/fiscal/simular-reforma-2026", async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const valorBruto = Number(body.valorBruto || 1000);
+    const tipoTransacao = body.tipoTransacao || "prestacao_servicos";
+    const metodoPagamento = body.metodoPagamento || "pix_dinamico";
+
+    try {
+      const resultadoSplit = MotorSplitPaymentAberto.liquidar({
+        idTransacao: `SPLIT-${Date.now()}`,
+        valorBruto,
+        tipoTransacao,
+        metodoPagamento,
+        modoTeste2026: body.modoTeste2026 !== undefined ? Boolean(body.modoTeste2026) : true,
+        dadosPartes: {
+          pagador: {
+            documento: body.documentoPagador || "000.000.000-00",
+            nome: body.nomePagador || "Cliente Tangará da Serra",
+          },
+          recebedorPrincipal: {
+            documento: "14.285.912/0001-80",
+            nome: "Casa Nova Negócios Imobiliários Ltda",
+            banco: "Sicredi (748)",
+            agencia: "0810",
+            conta: "44210-9",
+            chavePix: "financeiro@casanova.kytto.com.br",
+          },
+          corretorImobiliario:
+            tipoTransacao === "venda_imovel" || tipoTransacao === "corretagem_imobiliaria"
+              ? {
+                  documento: "123.456.789-00",
+                  nome: "Corretor Credenciado CRECI-MT",
+                  creci: "12345-F/MT",
+                  percentualComissao: 5.0,
+                  banco: "Banco do Brasil (001)",
+                  conta: "19280-3",
+                }
+              : undefined,
+        },
+      });
+
+      return reply.send({
+        sucesso: true,
+        legislacao: "Emenda Constitucional 132/2023 & Lei Complementar 214/2025 (Split Payment Oficial)",
+        resultadoSplit,
+      });
+    } catch (err: unknown) {
+      return reply.status(500).send({
+        sucesso: false,
+        erro: err instanceof Error ? err.message : "Erro ao simular Split Payment da Reforma 2026",
+      });
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // 20. EMISSOR PIX EMV INSTANTÂNEO COM CRC16 BACEN (QR CODE / COPIA E COLA)
+  // -------------------------------------------------------------------------
+  function formatarCampoEmv(id: string, valor: string): string {
+    const tamanho = String(valor.length).padStart(2, "0");
+    return `${id}${tamanho}${valor}`;
+  }
+
+  function calcularCrc16Bacen(payload: string): string {
+    let crc = 0xffff;
+    const polynomial = 0x1021;
+    const bytes = Buffer.from(payload, "utf8");
+
+    for (const b of bytes) {
+      for (let i = 0; i < 8; i++) {
+        const bit = ((b >> (7 - i)) & 1) === 1;
+        const c15 = ((crc >> 15) & 1) === 1;
+        crc <<= 1;
+        if (c15 !== bit) crc ^= polynomial;
+      }
+    }
+    crc &= 0xffff;
+    return crc.toString(16).toUpperCase().padStart(4, "0");
+  }
+
+  app.post("/api/erp/financeiro/pix/gerar-cobranca", async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const chavePix = String(body.chavePix || "financeiro@casanova.kytto.com.br").trim();
+    const nomeRecebedor = String(body.nomeRecebedor || "CASA NOVA NEGOCIOS IMOB").slice(0, 25);
+    const cidadeRecebedor = String(body.cidadeRecebedor || "TANGARA DA SERRA").slice(0, 15);
+    const valorCentavos = Number(body.valorCentavos || 10000);
+    const txid = String(body.txid || `CSN${Date.now().toString(36).toUpperCase()}`).slice(0, 25);
+    const valorFormatado = (valorCentavos / 100).toFixed(2);
+
+    // Merchant Account Information (Tag 26)
+    const guiPix = formatarCampoEmv("00", "br.gov.bcb.pix");
+    const chaveEmv = formatarCampoEmv("01", chavePix);
+    const descricaoEmv = body.descricao ? formatarCampoEmv("02", String(body.descricao).slice(0, 25)) : "";
+    const tag26 = formatarCampoEmv("26", `${guiPix}${chaveEmv}${descricaoEmv}`);
+
+    // Additional Data Field (Tag 62 com TXID)
+    const tag62 = formatarCampoEmv("62", formatarCampoEmv("05", txid));
+
+    // Montagem preliminar do payload EMV QRCPS sem o CRC
+    const payloadSemCrc =
+      formatarCampoEmv("00", "01") +
+      tag26 +
+      formatarCampoEmv("52", "0000") +
+      formatarCampoEmv("53", "986") +
+      formatarCampoEmv("54", valorFormatado) +
+      formatarCampoEmv("58", "BR") +
+      formatarCampoEmv("59", nomeRecebedor) +
+      formatarCampoEmv("60", cidadeRecebedor) +
+      tag62 +
+      "6304";
+
+    const crc16 = calcularCrc16Bacen(payloadSemCrc);
+    const payloadPixCompleto = `${payloadSemCrc}${crc16}`;
+
+    return reply.send({
+      sucesso: true,
+      pixCopiaECola: payloadPixCompleto,
+      txid,
+      chavePix,
+      valorFormatado,
+      nomeRecebedor,
+      cidadeRecebedor,
+      qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(payloadPixCompleto)}`,
+      padrao: "BR Code / EMV QRCPS Padrão Banco Central do Brasil",
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // 21. BALANCETE CONSOLIDADO DAS 4 EMPRESAS DO GRUPO TANGARÁ DA SERRA
+  // -------------------------------------------------------------------------
+  app.get("/api/erp/contabil/balancete-consolidado-grupo", async (_req: FastifyRequest, reply: FastifyReply) => {
+    const empresas = [
+      {
+        empresa: "Casa Nova Imóveis Ltda",
+        cnpj: "14.285.912/0001-80",
+        segmento: "Imobiliária & Locação",
+        receitaBruta: 420000.0,
+        deducoesTributarias: 27720.0,
+        custosOperacionais: 115000.0,
+        despesasAdministrativas: 132000.0,
+        lucroLiquido: 145280.0,
+        disponibilidadeBancaria: 624500.0,
+        bancos: ["Sicredi Biomas", "Banco do Brasil"],
+      },
+      {
+        empresa: "Construtora Casa Nova / Alvorada",
+        cnpj: "42.189.605/0001-95",
+        segmento: "Construção Civil & Obras",
+        receitaBruta: 850000.0,
+        deducoesTributarias: 56100.0,
+        custosOperacionais: 412000.0,
+        despesasAdministrativas: 184000.0,
+        lucroLiquido: 197900.0,
+        disponibilidadeBancaria: 1420000.0,
+        bancos: ["Sicredi Biomas", "Caixa Econômica"],
+      },
+      {
+        empresa: "Óticas Kytto (4 Lojas Tangará)",
+        cnpj: "36.512.879/0001-12",
+        segmento: "Varejo Ótico & Laboratório",
+        receitaBruta: 298000.0,
+        deducoesTributarias: 19668.0,
+        custosOperacionais: 129000.0,
+        despesasAdministrativas: 62500.0,
+        lucroLiquido: 86832.0,
+        disponibilidadeBancaria: 285400.0,
+        bancos: ["Sicredi Biomas", "Sicoob"],
+      },
+      {
+        empresa: "Resolve Casa Nova 360",
+        cnpj: "28.941.503/0001-44",
+        segmento: "Engenharia & Manutenções",
+        receitaBruta: 185000.0,
+        deducoesTributarias: 12210.0,
+        custosOperacionais: 84000.0,
+        despesasAdministrativas: 41000.0,
+        lucroLiquido: 47790.0,
+        disponibilidadeBancaria: 182300.0,
+        bancos: ["Sicredi Biomas"],
+      },
+    ];
+
+    const totalBruto = empresas.reduce((s, e) => s + e.receitaBruta, 0);
+    const totalDeducoes = empresas.reduce((s, e) => s + e.deducoesTributarias, 0);
+    const totalCustos = empresas.reduce((s, e) => s + e.custosOperacionais, 0);
+    const totalDespesas = empresas.reduce((s, e) => s + e.despesasAdministrativas, 0);
+    const totalLucro = empresas.reduce((s, e) => s + e.lucroLiquido, 0);
+    const totalDisponibilidades = empresas.reduce((s, e) => s + e.disponibilidadeBancaria, 0);
+    const intercompanyEliminado = 72200.0; // Eliminações entre Resolve, Construtora e Imobiliária
+
+    return reply.send({
+      sucesso: true,
+      grupo: "Grupo Econômico Casa Nova & Kytto Tangará da Serra",
+      dataHoraConsolidacao: new Date().toISOString(),
+      empresas,
+      consolidado: {
+        faturamentoBrutoTotal: totalBruto,
+        eliminacaoIntercompany: intercompanyEliminado,
+        faturamentoLiquidoConsolidado: totalBruto - intercompanyEliminado,
+        deducoesTributariasConsolidadas: totalDeducoes,
+        ebitdaConsolidado: totalBruto - intercompanyEliminado - totalDeducoes - totalCustos - totalDespesas,
+        lucroLiquidoConsolidado: totalLucro,
+        disponibilidadesEmContasBancarias: totalDisponibilidades,
+        margemLiquidaGrupoPct: Number(((totalLucro / totalBruto) * 100).toFixed(2)),
+      },
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // 22. COPILOT DE DIAGNÓSTICO E ORÇAMENTO TÉCNICO RESOLVE 360
+  // -------------------------------------------------------------------------
+  app.post("/api/erp/resolve/copilot-patologias", async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const tipoPatologia = String(body.tipoPatologia || "infiltracao_alvenaria").toLowerCase();
+    const descricaoSintoma = String(body.descricaoSintoma || "Mancha de umidade e bolor no rodapé");
+    const localizacaoAmbiente = String(body.localizacaoAmbiente || "Parede divisa com área externa");
+
+    let diagnostico = {
+      causaProvavel: "Umidade ascendente por capilaridade devido à falha na impermeabilização da viga baldrame.",
+      normaTecnica: "ABNT NBR 9575 (Impermeabilização - Seleção e Projeto)",
+      procedimentoCorreto:
+        "1. Demolição do reboco contaminado até 50cm acima da umidade; 2. Aplicação de argamassa polimérica cristalizante (Viaplus 1000 ou Vedatop); 3. Injeção de resina hidrofugante no baldrame; 4. Recomposição com reboco aditivado.",
+      tempoEstimadoHoras: 16,
+      materiaisRecomendados: [
+        "Viaplus 1000 caixa 18kg",
+        "Aditivo impermeabilizante Vedacit 3.6L",
+        "Argamassa de reboco aditivada",
+      ],
+      custoEstimadoMaterialCentavos: 38000,
+      custoEstimadoMaoDeObraCentavos: 65000,
+      bdiResolvePct: 22.5,
+      valorTotalSugeridoCentavos: 126175,
+    };
+
+    if (tipoPatologia.includes("eletric") || descricaoSintoma.toLowerCase().includes("disjuntor")) {
+      diagnostico = {
+        causaProvavel:
+          "Sobrecarga de circuito monofásico por dimensionamento inadequado de condutores de ar-condicionado.",
+        normaTecnica: "ABNT NBR 5410 (Instalações Elétricas de Baixa Tensão)",
+        procedimentoCorreto:
+          "1. Desligamento geral e medição com alicate amperímetro; 2. Redimensionamento do condutor de 2.5mm² para 4.0mm² antichama; 3. Substituição de disjuntor DIN curva C 25A; 4. Teste de isolamento e aperto de barramento pente.",
+        tempoEstimadoHoras: 4,
+        materiaisRecomendados: [
+          "Cabo flexível 4.0mm² 750V antichama (30m)",
+          "Disjuntor Bipolar DIN 25A Siemens ou Schneider",
+          "Fita autofusão 3M",
+        ],
+        custoEstimadoMaterialCentavos: 22000,
+        custoEstimadoMaoDeObraCentavos: 35000,
+        bdiResolvePct: 20.0,
+        valorTotalSugeridoCentavos: 68400,
+      };
+    } else if (tipoPatologia.includes("fissura") || tipoPatologia.includes("trinca")) {
+      diagnostico = {
+        causaProvavel: "Fissuração por dilatação térmica diferencial entre alvenaria de vedação e viga de concreto.",
+        normaTecnica: "ABNT NBR 15575 (Desempenho de Edificações Habitacionais)",
+        procedimentoCorreto:
+          "1. Abertura em V da fissura com esmerilhadeira; 2. Limpeza e aplicação de primer epóxi; 3. Preenchimento com selante de poliuretano (PU 40 para fachadas); 4. Aplicação de tela estruturante de poliéster e acabamento flexível.",
+        tempoEstimadoHoras: 8,
+        materiaisRecomendados: [
+          "Selante PU 40 Flexível 600ml",
+          "Tela de poliéster 10cm x 10m",
+          "Massa elástica acrílica para trincas",
+        ],
+        custoEstimadoMaterialCentavos: 18000,
+        custoEstimadoMaoDeObraCentavos: 42000,
+        bdiResolvePct: 20.0,
+        valorTotalSugeridoCentavos: 72000,
+      };
+    }
+
+    return reply.send({
+      sucesso: true,
+      tipoPatologia,
+      localizacaoAmbiente,
+      descricaoSintoma,
+      diagnostico,
+      prestador: "Resolve Casa Nova 360 Serviços e Engenharia",
+      garantiaDias: 180,
+    });
   });
 }

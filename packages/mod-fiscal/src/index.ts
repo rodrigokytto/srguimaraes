@@ -706,3 +706,5 @@ export function criarModuloFiscal(config: {
     rodar,
   };
 }
+
+export * from "./split-payment-aberto.ts";

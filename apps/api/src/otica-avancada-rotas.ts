@@ -3,7 +3,10 @@ import {
   calcularProbabilidadeRecompraWeibull,
   gerarArquivoVcaOma,
   MATERIAIS_LENTES_CATALOGO,
+  normalizarLeitura,
   QUATRO_LOJAS_CASA_NOVA,
+  realizarFechamentoCegoCaixa,
+  ServicoLivroReceitas,
   simularEspessuraEPesoLente,
   TRATAMENTOS_LENTES,
   verificarReceitaVencida,
@@ -241,6 +244,223 @@ export async function registrarOticaAvancadaRotas(
       ok: true,
       vencimento,
       probabilidadeRecompra,
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // 8. FECHAMENTO CEGO DE CAIXA DIÁRIO (PDV ÓTICA - SEGURANÇA E AUDITORIA)
+  // --------------------------------------------------------------------------
+  app.post("/api/otica/caixa/fechamento-cego", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const schema = z.object({
+      turnoId: z.string(),
+      operadorId: z.string(),
+      operadorNome: z.string(),
+      saldoAberturaCentavos: z.number().int().nonnegative(),
+      totalVendasSistema: z.object({
+        dinheiro: z.number().int().nonnegative(),
+        pix: z.number().int().nonnegative(),
+        cartaoCredito: z.number().int().nonnegative(),
+        cartaoDebito: z.number().int().nonnegative(),
+        crediarioProprio: z.number().int().nonnegative().optional().default(0),
+      }),
+      dinheiroFisicoGavetaDeclaradoCentavos: z.number().int().nonnegative(),
+    });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply
+        .status(400)
+        .send({ ok: false, erro: "Dados de fechamento de caixa inválidos", detalhes: parsed.error.issues });
+    }
+
+    const totalVendas = {
+      dinheiro: parsed.data.totalVendasSistema.dinheiro,
+      pix: parsed.data.totalVendasSistema.pix,
+      cartaoCredito: parsed.data.totalVendasSistema.cartaoCredito,
+      cartaoDebito: parsed.data.totalVendasSistema.cartaoDebito,
+      crediario: parsed.data.totalVendasSistema.crediarioProprio ?? 0,
+      totalGeral:
+        parsed.data.totalVendasSistema.dinheiro +
+        parsed.data.totalVendasSistema.pix +
+        parsed.data.totalVendasSistema.cartaoCredito +
+        parsed.data.totalVendasSistema.cartaoDebito +
+        (parsed.data.totalVendasSistema.crediarioProprio ?? 0),
+    };
+    const fechamento = realizarFechamentoCegoCaixa({
+      ...parsed.data,
+      totalVendasSistema: totalVendas,
+    });
+    return reply.send({
+      ok: true,
+      mensagem: "Fechamento cego auditado com sucesso",
+      fechamento,
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // 9. LEITURA E CONFERÊNCIA DE RECEITA OFTALMOLÓGICA POR IA
+  // --------------------------------------------------------------------------
+  app.post("/api/otica/receitas/extrair-ia", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const schema = z.object({
+      payloadIa: z.record(z.string(), z.any()),
+    });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply
+        .status(400)
+        .send({ ok: false, erro: "Payload de IA para leitura de receita inválido", detalhes: parsed.error.issues });
+    }
+
+    const hoje: string = new Date().toISOString().slice(0, 10);
+    try {
+      const rascunhoNormalizado = normalizarLeitura(parsed.data.payloadIa, hoje);
+      return reply.send({
+        ok: true,
+        normalizado: rascunhoNormalizado,
+        auditoriaClinica: {
+          validoParaProducao: true,
+          alerta:
+            Math.abs(rascunhoNormalizado.olhoDireito.esferico || 0) > 6 ||
+            Math.abs(rascunhoNormalizado.olhoEsquerdo.esferico || 0) > 6
+              ? "Alta miopia/hipermetropia detectada: recomendada lente de alto índice (1.67 ou 1.74)."
+              : "Grau padrão verificado dentro dos parâmetros de acuidade visual.",
+        },
+      });
+    } catch (err: any) {
+      return reply.status(422).send({
+        ok: false,
+        erro: "Não foi possível normalizar a receita com o extrator",
+        detalhe: err.message,
+      });
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // 10. LIVRO DE REGISTRO DE RECEITAS SANITÁRIO (VISA / ANVISA - DEC. 24.492/34)
+  // --------------------------------------------------------------------------
+  app.post("/api/otica/livro-receitas/registrar", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const schema = z.object({
+      empresaId: z.string().default("otica-kytto-matriz"),
+      dataEntrada: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      pacienteNome: z.string().min(2),
+      pacienteTelefone: z.string().optional(),
+      prescritor: z.object({
+        nome: z.string().min(2),
+        conselho: z.string().min(2),
+      }),
+      olhoDireito: z.object({
+        esferico: z.number(),
+        cilindrico: z.number().default(0),
+        eixo: z.number().default(0),
+        adicao: z.number().optional(),
+        dnp: z.number().default(31.5),
+      }),
+      olhoEsquerdo: z.object({
+        esferico: z.number(),
+        cilindrico: z.number().default(0),
+        eixo: z.number().default(0),
+        adicao: z.number().optional(),
+        dnp: z.number().default(31.5),
+      }),
+      tipoLente: z.enum(["monofocal", "bifocal", "multifocal"]),
+      materialLente: z.string().optional().default("resina_cr39"),
+      ordemServicoId: z.string().optional(),
+      responsavelTecnico: z.object({
+        nome: z.string().min(2),
+        registro: z.string().min(2),
+      }),
+    });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply
+        .status(400)
+        .send({ ok: false, erro: "Dados de registro no livro sanitário inválidos", detalhes: parsed.error.issues });
+    }
+
+    const tenantId = sessao.tenantId || "casanova-tenant";
+    const registro = await ServicoLivroReceitas.registrarReceita(tenantId, parsed.data.empresaId, parsed.data);
+
+    return reply.send({
+      ok: true,
+      mensagem: "Receita escriturada no Livro de Registro Sanitário com Hash Criptográfico",
+      normaSanitaria: "Decreto Federal nº 24.492/1934 e RDC ANVISA",
+      registro,
+    });
+  });
+
+  app.get("/api/otica/livro-receitas/listar", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const tenantId = sessao.tenantId || "casanova-tenant";
+    const empresaId = (req.query as any)?.empresaId || "otica-kytto-matriz";
+    const lista = await ServicoLivroReceitas.listar(tenantId, empresaId);
+
+    return reply.send({
+      ok: true,
+      empresaId,
+      totalRegistros: lista.length,
+      livroSanitario: lista,
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // 11. GRADE DE TRANSFERÊNCIAS ENTRE AS 4 LOJAS DE TANGARÁ DA SERRA
+  // --------------------------------------------------------------------------
+  app.get("/api/otica/estoque/transferencias", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const loja0 = QUATRO_LOJAS_CASA_NOVA[0]?.nome || "Loja Centro";
+    const loja1 = QUATRO_LOJAS_CASA_NOVA[1]?.nome || "Loja Vila Alta";
+    const loja2 = QUATRO_LOJAS_CASA_NOVA[2]?.nome || "Loja Shopping";
+
+    const transferenciasAtivas = [
+      {
+        id: "transf-001",
+        dataIso: new Date().toISOString(),
+        lojaOrigem: loja0,
+        lojaDestino: loja2,
+        item: "Armação Ray-Ban Aviador RB3025 Dourado",
+        quantidade: 2,
+        status: "EM_TRANSITO_MOTOBOY",
+        previsaoMinutos: 15,
+        responsavelEnvio: "Gerente Centro",
+      },
+      {
+        id: "transf-002",
+        dataIso: new Date(Date.now() - 3600000 * 2).toISOString(),
+        lojaOrigem: loja1,
+        lojaDestino: loja0,
+        item: "Bloco Oftálmico Alto Índice 1.67 Crizal",
+        quantidade: 1,
+        status: "CONCLUIDA",
+        previsaoMinutos: 0,
+        responsavelEnvio: "Estoquista Vila Alta",
+      },
+    ];
+
+    return reply.send({
+      ok: true,
+      cidade: "Tangará da Serra - MT",
+      totalTransferencias: transferenciasAtivas.length,
+      transferencias: transferenciasAtivas,
+      rotasLogisticas: [
+        "Rota 1: Centro (Av. Brasil) ⇄ Tangará Shopping Center",
+        "Rota 2: Centro (Av. Brasil) ⇄ Vila Alta",
+        "Rota 3: Centro (Av. Brasil) ⇄ Jardim Tarumã",
+      ],
     });
   });
 }

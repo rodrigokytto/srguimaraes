@@ -1,11 +1,16 @@
 import {
   auditarMinutaContratual,
+  avaliarConformidadeFvs,
   calcularAvancoGlobalObra,
+  calcularBdi,
   calcularLinhaBalanco,
   gerarPlanoVendaPlanta,
+  processarArquivoIfcTexto,
   processarSaidaMaterialAlmoxarifado,
+  processarSincronizacaoAppCampo,
   verificarAlertasRessuprimento,
 } from "@plataforma/mod-construtora";
+import { calcularApuracaoRet, calcularIssqnConstrucaoMt } from "@plataforma/mod-fiscal";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -493,5 +498,262 @@ export async function registrarConstrutoraAvancadaRotas(
     });
 
     return reply.send({ ok: true, auditoria });
+  });
+
+  // --------------------------------------------------------------------------
+  // 6. BIM / IFC INTEGRADOR COM QUANTITY TAKEOFF (QTO) SINAPI-MT
+  // --------------------------------------------------------------------------
+  app.post("/api/construtora/bim/processar-ifc", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const schema = z.object({
+      nomeArquivo: z.string().default("projeto-estrutural-taruma.ifc"),
+      conteudoIfcTexto: z.string().optional(),
+    });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ ok: false, erro: "Parâmetros inválidos para processamento BIM/IFC" });
+    }
+
+    const ifcExemplo = `ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
+FILE_NAME('projeto-taruma-prime.ifc','2026-11-24T10:00:00',('Engenharia Casa Nova'),('Kytto Construtora'),'IFC Engine','Revit 2026','');
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+#100=IFCWALLSTANDARDASE('2O2Fr$t4X7Zf8NOew3FL9r',$,'Parede Alvenaria Bloco 19cm',$,$,$,$,$);
+#101=IFCSLAB('3B1Er$t4X7Zf8NOew3FL11',$,'Laje Macica Concreto 12cm',$,$,$,$,$);
+#102=IFCCOLUMN('1C9Er$t4X7Zf8NOew3FL22',$,'Pilar Concreto Armado P1 20x30',$,$,$,$,$);
+#103=IFCBEAM('4D8Er$t4X7Zf8NOew3FL33',$,'Viga Balde V1 20x40',$,$,$,$,$);
+#104=IFCWINDOW('5E7Er$t4X7Zf8NOew3FL44',$,'Janela Alumínio Vidro 120x120',$,$,$,$,$);
+#105=IFCDOOR('6F6Er$t4X7Zf8NOew3FL55',$,'Porta Madeira 80x210',$,$,$,$,$);
+ENDSEC;
+END-ISO-10303-21;`;
+
+    const textoFinal = parsed.data.conteudoIfcTexto || ifcExemplo;
+    const relatorioBim = processarArquivoIfcTexto({
+      nomeArquivo: parsed.data.nomeArquivo,
+      conteudoIfcTexto: textoFinal,
+    });
+
+    return reply.send({
+      ok: true,
+      software: "Integrador BIM/IFC 4D & 5D - Casa Nova",
+      relatorioBim,
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // 7. FISCAL E CONTÁBIL DA CONSTRUTORA (RET LEI 10.931/2004 & ISSQN TANGARÁ)
+  // --------------------------------------------------------------------------
+  app.post("/api/construtora/fiscal/apurar-ret", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const schema = z.object({
+      obraId: z.string().default("obra-taruma-prime"),
+      nomeEmpreendimento: z.string().default("Residencial Tarumã Prime"),
+      cnpjPatrimonioAfetacao: z.string().default("12.345.678/0002-00"),
+      mesAnoCompetencia: z.string().default("2026-11"),
+      receitaBrutaVendasCentavos: z.number().positive(),
+      receitaBrutaJurosMultasCentavos: z.number().nonnegative().default(0),
+      enquadramento: z.enum(["ret_geral_4pct", "ret_mcmv_1pct"]).default("ret_geral_4pct"),
+    });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply
+        .status(400)
+        .send({ ok: false, erro: "Dados inválidos para apuração do RET", detalhes: parsed.error.issues });
+    }
+
+    const apuracao = calcularApuracaoRet(parsed.data);
+
+    return reply.send({
+      ok: true,
+      legislacao: "Lei Federal nº 10.931/2004 - Regime Especial de Tributação (Patrimônio de Afetação)",
+      apuracao,
+    });
+  });
+
+  app.post("/api/construtora/fiscal/issqn-tangara", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const schema = z.object({
+      obraId: z.string().default("obra-taruma-prime"),
+      mesAnoCompetencia: z.string().default("2026-11"),
+      valorTotalNotasServicoCentavos: z.number().positive(),
+      deducoesLegaisMateriaisCentavos: z.number().nonnegative().default(0),
+      deducoesSubempreitadasCentavos: z.number().nonnegative().default(0),
+      aliquotaIssqnPercentual: z.number().min(2).max(5).default(4),
+    });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ ok: false, erro: "Dados inválidos para ISSQN" });
+    }
+
+    const apuracaoIss = calcularIssqnConstrucaoMt(parsed.data);
+
+    return reply.send({
+      ok: true,
+      municipio: "Tangará da Serra / MT (Código IBGE 5107958)",
+      apuracaoIss,
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // 8. APP DE CAMPO & INSPEÇÕES DE QUALIDADE PBQP-H (FVS / FVM)
+  // --------------------------------------------------------------------------
+  app.post("/api/construtora/app-campo/inspecoes", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const schema = z.object({
+      id: z.string().default(() => `fvs-${Date.now()}`),
+      codigo: z.string().default("FVS-ALV-TGA-01"),
+      obraId: z.string().default("obra-taruma-prime"),
+      unidadeOuLocal: z.string().default("Casa 04 - Alvenaria Térreo"),
+      etapaEap: z.string().default("02.01 - Alvenaria Estrutural"),
+      inspetorNome: z.string().default("Eng. Lucas Santos"),
+      inspetorRegistro: z.string().default("CREA-MT 19842/D"),
+      geolocalizacao: z.object({
+        latitude: z.number().default(-14.6225),
+        longitude: z.number().default(-57.4944),
+        precisaoMetros: z.number().default(4.2),
+      }),
+      itens: z.array(
+        z.object({
+          id: z.string(),
+          descricao: z.string(),
+          criterioAceitacao: z.string(),
+          resultado: z.enum(["conforme", "nao_conforme", "nao_se_aplica"]),
+          observacao: z.string().optional(),
+        }),
+      ),
+    });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ ok: false, erro: "Dados de FVS inválidos", detalhes: parsed.error.issues });
+    }
+
+    const itensFormatados = parsed.data.itens.map((it) => ({
+      ...it,
+      resultado: it.resultado as "conforme" | "nao_conforme" | "nao_se_aplica",
+    }));
+    const statusFinal = avaliarConformidadeFvs(itensFormatados);
+    const totalConformes = itensFormatados.filter((i) => i.resultado === "conforme").length;
+    const totalNaoConformes = itensFormatados.filter((i) => i.resultado === "nao_conforme").length;
+    const taxaConformidadePct =
+      itensFormatados.length > 0 ? Number(((totalConformes / itensFormatados.length) * 100).toFixed(1)) : 100;
+
+    return reply.send({
+      ok: true,
+      norma: "PBQP-H SiAC / NBR 15575 (Desempenho de Edificações)",
+      inspecao: {
+        ...parsed.data,
+        statusFinal,
+        taxaConformidadePct,
+        totalConformes,
+        totalNaoConformes,
+        requerPlanoAcao: statusFinal !== "aprovado",
+      },
+    });
+  });
+
+  app.post("/api/construtora/app-campo/sincronizar", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const schema = z.object({
+      dispositivoId: z.string(),
+      versaoApp: z.string().default("1.8.0"),
+      loteMedicoes: z.array(z.any()).default([]),
+      loteInspecoesFvs: z.array(z.any()).default([]),
+      loteOcorrencias: z.array(z.any()).default([]),
+    });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ ok: false, erro: "Pacote de sincronização inválido" });
+    }
+
+    const resultadoSync = processarSincronizacaoAppCampo({
+      idDispositivo: parsed.data.dispositivoId,
+      timestampEnvio: new Date().toISOString(),
+      fvsCriadas: parsed.data.loteInspecoesFvs,
+      medicoesCriadas: parsed.data.loteMedicoes,
+      ocorrenciasCriadas: parsed.data.loteOcorrencias,
+    });
+
+    return reply.send({
+      ok: true,
+      sincronizacao: resultadoSync,
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // 9. FINANCEIRO DE OBRAS POR CENTRO DE CUSTO & BDI TCU
+  // --------------------------------------------------------------------------
+  app.get("/api/construtora/financeiro/centros-custo", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const bdiPadrao = calcularBdi({
+      administracao: 4.5,
+      seguro: 0.8,
+      garantia: 0.8,
+      risco: 1.2,
+      despesasFinanceiras: 1.23,
+      tributos: 8.65, // PIS, COFINS, CPRB, ISS Tangará
+      lucro: 7.4,
+    });
+
+    const centrosCusto = [
+      {
+        centroCustoId: "CC-OBRA-01",
+        nome: "Residencial Tarumã Prime (32 Casas)",
+        orcadoCentavos: 1280000000, // R$ 12.800.000,00
+        realizadoCentavos: 691200000, // R$ 6.912.000,00 (54% executado)
+        comprometidoCentavos: 185000000, // R$ 1.850.000,00
+        saldoDisponivelCentavos: 403800000,
+        bdiAplicadoPercentual: bdiPadrao,
+        curvaS: {
+          avancoFisicoPct: 56.4,
+          avancoFinanceiroPct: 54.0,
+          desvioPrazoSemanas: 0,
+          spiIndiceDesempenhoPrazo: 1.02,
+          cpiIndiceDesempenhoCusto: 1.04,
+        },
+      },
+      {
+        centroCustoId: "CC-OBRA-02",
+        nome: "Residencial Parque das Palmeiras (20 Casas MCMV)",
+        orcadoCentavos: 480000000, // R$ 4.800.000,00
+        realizadoCentavos: 120000000, // R$ 1.200.000,00 (25% executado)
+        comprometidoCentavos: 90000000,
+        saldoDisponivelCentavos: 270000000,
+        bdiAplicadoPercentual: bdiPadrao,
+        curvaS: {
+          avancoFisicoPct: 27.0,
+          avancoFinanceiroPct: 25.0,
+          desvioPrazoSemanas: 0,
+          spiIndiceDesempenhoPrazo: 1.05,
+          cpiIndiceDesempenhoCusto: 1.02,
+        },
+      },
+    ];
+
+    return reply.send({
+      ok: true,
+      modeloBdiTcu: "Acórdão TCU nº 2622/2013 - Plenário",
+      bdiPadraoPercentual: bdiPadrao,
+      centrosCusto,
+    });
   });
 }
