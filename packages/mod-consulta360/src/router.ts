@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATALOGO_BUREAUS } from "./catalogo-bureaus.ts";
 import { procedimentoComPermissao, router } from "./plataforma-compat.ts";
 import type { ServicoConsulta360 } from "./servico.ts";
 import { EntradaConsulta360Schema } from "./tipos.ts";
@@ -12,6 +13,8 @@ export const PERMISSOES_CONSULTA360 = [
 
 export function criarRouterConsulta360(servico: ServicoConsulta360) {
   return router({
+    integracoesBureaus: procedimentoComPermissao("consulta360.administrar")
+      .query(() => CATALOGO_BUREAUS),
     consultar: procedimentoComPermissao("consulta360.consultar")
       .input(EntradaConsulta360Schema)
       .mutation(async ({ ctx, input }) => {
@@ -153,3 +156,4 @@ export function criarRouterConsulta360(servico: ServicoConsulta360) {
       }),
   });
 }
+

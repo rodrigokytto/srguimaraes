@@ -11,6 +11,7 @@ import FerramentasCompetitivasIntegradas from "./FerramentasCompetitivasIntegrad
 import FontesSociaisRegionais from "./FontesSociaisRegionais";
 import { GuiaRequisitosIntegracoes } from "./GuiaRequisitosIntegracoes";
 import HabilitacaoCompras from "./HabilitacaoCompras";
+import IntegracoesBureaus from "./IntegracoesBureaus";
 import HubNovasBasesDados from "./HubNovasBasesDados";
 import MetaLeads from "./MetaLeads";
 import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
@@ -415,6 +416,7 @@ export default function IntegracoesGrupo() {
       </details>
       <AvisosEquipe />
       <GuiaRequisitosIntegracoes />
+      {temPermissao(ambiente, "consulta360.administrar") && <IntegracoesBureaus />}
       <PainelOnboardingMetaWhatsApp />
       {temPermissao(ambiente, "construtora.orcar") && <HabilitacaoCompras />}
       <PainelSaudeFontesTI />
@@ -822,3 +824,4 @@ function ResultadoFonte({ id, dados }: { id: string; dados: unknown }) {
     </>
   );
 }
+
