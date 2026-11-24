@@ -57,6 +57,7 @@ import { registrarConstrutoraOnda33 } from "./construtora-onda33.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
+import { registrarErpCompletoOnda34 } from "./erp-completo-onda34.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
@@ -92,12 +93,14 @@ import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
 import { registrarLeadsMeta } from "./meta-leads-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
+import { registrarNossaGenteOnda34 } from "./nossa-gente-onda34.ts";
 import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarOticaOnda33 } from "./otica-onda33.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
+import { registrarPlataformaCompletaOnda34 } from "./plataforma-completa-onda34.ts";
 import { registrarPlataformaErpOnda33 } from "./plataforma-erp-onda33.ts";
 import { lerTokenCliente, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
@@ -1214,6 +1217,9 @@ registrarRotasResolveIa(app);
 registrarConstrutoraOnda33(app);
 registrarOticaOnda33(app);
 registrarPlataformaErpOnda33(app);
+registrarErpCompletoOnda34(app);
+registrarNossaGenteOnda34(app);
+registrarPlataformaCompletaOnda34(app);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {
