@@ -38,6 +38,7 @@ import {
   registrarCobrancaEConciliacaoRotas,
 } from "./imobiliaria-cobranca-asaas.ts";
 import { type ProvedorBiro, type RespostaBiroOficial, registrarCreditoBiroRotas } from "./imobiliaria-credito-biro.ts";
+import { registrarDossieDueDiligenceRotas } from "./imobiliaria-dossie-due-diligence.ts";
 import { registrarFinanciamentoEsteiraRotas } from "./imobiliaria-financiamento-esteira.ts";
 import { registrarLocacaoImobiliaria } from "./imobiliaria-locacao.ts";
 import {
@@ -64,6 +65,8 @@ import {
 } from "./imobiliaria-operacao-regras.ts";
 import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-operacao-tipos.ts";
 import { registrarParceriasRedeRotas } from "./imobiliaria-parcerias-rede.ts";
+import { registrarTour360Rotas } from "./imobiliaria-tour360-planta.ts";
+import { registrarValorizeResolveRotas } from "./imobiliaria-valorize-resolve.ts";
 import { type ProvedorPublicacaoSocial, registrarVideoEPublicacaoRotas } from "./imobiliaria-video-publicacao.ts";
 import { registrarAtendimentoWhatsAppRotas } from "./imobiliaria-whatsapp-atendimento.ts";
 
@@ -3927,6 +3930,34 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
     sessao: escopo,
     provedorPublicacao: deps.provedorPublicacaoSocial,
     agora: () => agora().getTime(),
+  });
+
+  // Dossiê de Due Diligence e Auditoria Documental do Imóvel (Exclusiva E1)
+  registrarDossieDueDiligenceRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    imobiliaria: deps.imobiliaria,
+    sessao: escopo,
+    agora,
+  });
+
+  // "Valorize antes de anunciar" Integrado com a Construtora Resolve e SINAPI-MT (Exclusiva E2)
+  registrarValorizeResolveRotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    imobiliaria: deps.imobiliaria,
+    sessao: escopo,
+    agora,
+  });
+
+  // Tour Virtual 360° com Pannellum e Planta Baixa Interativa (Exclusiva E3)
+  registrarTour360Rotas(app, {
+    crm: deps.crm,
+    portal: deps.portal,
+    imobiliaria: deps.imobiliaria,
+    sessao: escopo,
+    site: deps.site,
+    agora,
   });
 
   return { distribuir, receberLeadPortal };

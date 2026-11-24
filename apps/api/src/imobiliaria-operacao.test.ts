@@ -2840,4 +2840,309 @@ NEWFILEUID:NONE
       expect(bodyMetricas.metricasTotais.visualizacoes).toBeGreaterThanOrEqual(0);
     });
   });
+
+  describe("dossiê de due diligence e auditoria documental (Exclusiva E1)", () => {
+    const imovelCodigo = "CA2615";
+
+    it("gera e consulta dossiê padrão baseado na matrícula de Tangará da Serra com semáforo verde", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelCodigo}/dossie-due-diligence`,
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.dossie.imovelCodigo).toBe(imovelCodigo);
+      expect(body.dossie.cartorio).toContain("1º Ofício");
+      expect(body.dossie.comarca).toContain("Tangará da Serra");
+      expect(body.dossie.semaforo).toBe("verde");
+      expect(body.dossie.certidoes.length).toBeGreaterThanOrEqual(6);
+      expect(body.dossie.hashAuditoriaSha256).toBeDefined();
+      expect(body.dossie.parecerJuridicoExplicavel).toContain("LIVRE DE ÔNUS");
+    });
+
+    it("classifica como amarelo ao constatar IPTU parcelado ou certidão próxima do vencimento", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/dossie-due-diligence`,
+        headers: como("anaA"),
+        payload: {
+          matriculaNumero: "2615",
+          cartorio: "1º Ofício de Tangará da Serra/MT",
+          comarca: "Tangará da Serra/MT",
+          dataEmissaoMatricula: "2026-11-20",
+          proprietarios: [
+            { nome: "Carlos Eduardo Silva", cpfCnpj: "52998224725", estadoCivil: "Solteiro", participacaoPct: 100 },
+          ],
+          onusGravames: [],
+          iptu: {
+            inscricaoMunicipal: "IPTU-2615",
+            certidaoNegativaEmitida: true,
+            valorVenalCentavos: 35000000,
+            exercicioAno: 2026,
+            situacaoFiscal: "parcelado_em_dia",
+            totalDebitoCentavos: 120000,
+          },
+          certidoes: [
+            {
+              tipo: "civel_comarca_tangara",
+              nome: "Certidão Distribuidor Cível Tangará",
+              emissor: "TJ-MT",
+              dataEmissao: "2026-11-05",
+              diasValidade: 30, // vence em breve (< 15 dias)
+              resultado: "negativa",
+            },
+          ],
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.dossie.semaforo).toBe("amarelo");
+      expect(body.dossie.pendenciasSanaveis.length).toBeGreaterThan(0);
+    });
+
+    it("classifica como vermelho ao constatar penhora ativa na matrícula ou indisponibilidade de bens", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/dossie-due-diligence`,
+        headers: como("anaA"),
+        payload: {
+          matriculaNumero: "2615",
+          dataEmissaoMatricula: "2026-11-20",
+          proprietarios: [
+            { nome: "Carlos Eduardo Silva", cpfCnpj: "52998224725", estadoCivil: "Solteiro", participacaoPct: 100 },
+          ],
+          onusGravames: [
+            {
+              tipo: "penhora",
+              descricao: "Penhora de 50% determinada pela 2ª Vara Cível de Tangará da Serra",
+              ativo: true,
+              processoNumero: "1002345-88.2025.8.11.0055",
+              dataRegistro: "2025-08-10",
+            },
+          ],
+          iptu: {
+            inscricaoMunicipal: "IPTU-2615",
+            certidaoNegativaEmitida: true,
+            valorVenalCentavos: 35000000,
+            exercicioAno: 2026,
+            situacaoFiscal: "em_dia",
+            totalDebitoCentavos: 0,
+          },
+          certidoes: [],
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.dossie.semaforo).toBe("vermelho");
+      expect(body.dossie.impedimentosGraves[0]).toContain("Penhora judicial");
+    });
+
+    it("emite laudo A4 em HTML com hash SHA-256 e tabela detalhada de certidões", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelCodigo}/dossie-due-diligence/laudo-a4`,
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.headers["content-type"]).toContain("text/html");
+      expect(res.body).toContain("Laudo Pericial de Due Diligence");
+      expect(res.body).toContain("CRECI J-1234");
+      expect(res.body).toContain("Hash SHA-256");
+    });
+  });
+
+  describe("valorize antes de anunciar integrado com a Construtora Resolve e SINAPI-MT (Exclusiva E2)", () => {
+    const imovelCodigo = "CA2615";
+
+    it("lista catálogo de serviços pré-venda baseado no banco oficial SINAPI-MT", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelCodigo}/valorize-reforma/catalogo`,
+        headers: como("anaA"),
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.empresaExecutora).toContain("Resolve");
+      expect(body.baseTabela).toContain("SINAPI-MT");
+      expect(body.catalogo.length).toBeGreaterThanOrEqual(6);
+      expect(body.catalogo.some((i: { codigoSinapi: string }) => i.codigoSinapi.includes("SINAPI"))).toBe(true);
+    });
+
+    it("simula orçamento com BDI de 22% e modelo hedônico de valorização patrimonial", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/valorize-reforma/orcamento`,
+        headers: como("anaA"),
+        payload: {
+          itens: [
+            { codigoSinapi: "SINAPI-88489", quantidade: 180 }, // 180 m² pintura interna
+            { codigoSinapi: "SINAPI-91924", quantidade: 16 }, // 16 pontos LED
+            { codigoSinapi: "SINAPI-98504", quantidade: 60 }, // 60 m² jardim
+          ],
+          formaPagamento: "a_vista_desconto",
+        },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.orcamento.custoTotalCentavos).toBeGreaterThan(500000);
+      expect(body.orcamento.valorFinalCentavos).toBeLessThan(body.orcamento.custoTotalCentavos); // 8% desconto
+      expect(body.orcamento.diasUteisExecucao).toBeGreaterThanOrEqual(3);
+      expect(body.orcamento.garantiaMeses).toBe(12);
+
+      // Modelo Hedônico
+      expect(body.impactoHedonico.ganhoPatrimonialCentavos).toBeGreaterThan(body.orcamento.custoTotalCentavos);
+      expect(body.impactoHedonico.valorEstimadoPosReformaCentavos).toBeGreaterThan(
+        body.impactoHedonico.valorAtualVendaCentavos,
+      );
+      expect(body.impactoHedonico.reducaoTempoDias).toBeGreaterThan(0);
+      expect(body.impactoHedonico.roiEstimadoPct).toBeGreaterThan(100);
+    });
+
+    it("aprova orçamento e gera Ordem de Serviço formal com hash SHA-256", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/valorize-reforma/aprovar-os`,
+        headers: como("anaA"),
+        payload: {
+          itens: [
+            { codigoSinapi: "SINAPI-88489", quantidade: 120 },
+            { codigoSinapi: "SINAPI-86931", quantidade: 2 },
+          ],
+          formaPagamento: "quitacao_fechamento_venda",
+          proprietarioNome: "Luciana Marcondes",
+          proprietarioCpfCnpj: "52998224725",
+          dataDesejadaInicio: "2026-12-01",
+        },
+      });
+
+      expect(res.statusCode).toBe(201);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.ordemServico.numeroOs).toMatch(/^OS-RESOLVE-TGA-/);
+      expect(body.ordemServico.status).toBe("aprovada");
+      expect(body.ordemServico.hashAutenticidadeSha256).toBeDefined();
+      expect(body.ordemServico.formaPagamentoEscolhida).toBe("quitacao_fechamento_venda");
+
+      // Consulta OS registradas do imóvel
+      const resLista = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelCodigo}/valorize-reforma/os`,
+        headers: como("anaA"),
+      });
+      expect(resLista.statusCode).toBe(200);
+      expect(resLista.json().ordensServico.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  describe("tour virtual 360° com Pannellum e planta baixa interativa (Exclusiva E3)", () => {
+    const imovelCodigo = "CA2615";
+
+    it("consulta tour virtual com cenas e hotspots navegáveis entre cômodos", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelCodigo}/tour-360`,
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.ok).toBe(true);
+      expect(body.tour.cenas.fachada).toBeDefined();
+      expect(body.tour.cenas.sala).toBeDefined();
+      expect(body.tour.cenas.sala.hotSpots.length).toBeGreaterThan(0);
+      expect(body.tour.plantaBaixa.pinosCenas.length).toBeGreaterThan(0);
+    });
+
+    it("adiciona nova cena 360° e atualiza planta baixa com novos pinos", async () => {
+      const m = await montar();
+      const resCena = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/tour-360/cenas`,
+        headers: como("anaA"),
+        payload: {
+          id: "piscina",
+          titulo: "Deck e Piscina",
+          panoramaUrl: "/videos/acervo/cena_5.jpg",
+          pitchPadrao: 0,
+          yawPadrao: 0,
+          hotSpots: [{ pitch: -2, yaw: 180, type: "scene", text: "Voltar para o Gourmet", sceneId: "cozinha" }],
+        },
+      });
+
+      expect(resCena.statusCode).toBe(200);
+      expect(resCena.json().tour.cenas.piscina).toBeDefined();
+
+      const resPlanta = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/tour-360/planta-baixa`,
+        headers: como("anaA"),
+        payload: {
+          larguraPixels: 1000,
+          alturaPixels: 800,
+          comodosPoligonos: [
+            {
+              id: "pol-deck",
+              nome: "Deck Piscina",
+              vertices: [
+                { xPct: 60, yPct: 70 },
+                { xPct: 90, yPct: 70 },
+                { xPct: 90, yPct: 95 },
+                { xPct: 60, yPct: 95 },
+              ],
+            },
+          ],
+          pinosCenas: [{ id: "pin-deck", cenaId: "piscina", nomeComodo: "Deck Piscina", xPct: 75, yPct: 82 }],
+        },
+      });
+
+      expect(resPlanta.statusCode).toBe(200);
+      expect(resPlanta.json().plantaBaixa.pinosCenas.some((p: { cenaId: string }) => p.cenaId === "piscina")).toBe(
+        true,
+      );
+    });
+
+    it("renderiza página pública HTML com visualizador Pannellum e planta baixa responsiva", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "GET",
+        url: `/api/imoveis/${imovelCodigo}/tour-360/visualizar`,
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.headers["content-type"]).toContain("text/html");
+      expect(res.body).toContain("pannellum.viewer");
+      expect(res.body).toContain("Planta Baixa Interativa");
+      expect(res.body).toContain("pin-planta");
+    });
+
+    it("registra visualização e incrementa contador único de acessos no banco", async () => {
+      const m = await montar();
+      const res = await m.app.inject({
+        method: "POST",
+        url: `/api/imoveis/${imovelCodigo}/tour-360/registrar-visita`,
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json().visualizacoesTotais).toBeGreaterThanOrEqual(1);
+    });
+  });
 });
