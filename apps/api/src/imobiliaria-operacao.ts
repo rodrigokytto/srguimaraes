@@ -32,6 +32,11 @@ import * as webpush from "web-push";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import type { ArquivosEstudio } from "./estudio-arquivos.ts";
+import {
+  type EmissorCobrancaAsaas,
+  type LancamentoContabilImobiliaria,
+  registrarCobrancaEConciliacaoRotas,
+} from "./imobiliaria-cobranca-asaas.ts";
 import { registrarLocacaoImobiliaria } from "./imobiliaria-locacao.ts";
 import {
   type CorretorNaRoleta,
@@ -56,6 +61,7 @@ import {
   validarDimob,
 } from "./imobiliaria-operacao-regras.ts";
 import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-operacao-tipos.ts";
+import { registrarAtendimentoWhatsAppRotas } from "./imobiliaria-whatsapp-atendimento.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Dependências
@@ -101,6 +107,18 @@ export interface DependenciasOperacaoImobiliaria {
   aoReceberPedido?: (lead: Lead) => Promise<void>;
   /** Alertas PLD/COAF pendentes do Guardião PLD para o pedido (lead) da minuta. */
   alertasPld?: (tenant: string, empresa: string, leadId: string) => Promise<number>;
+  tokenWebhookAsaas?: string;
+  emissorAsaas?: EmissorCobrancaAsaas;
+  dispararWhatsApp?: (params: {
+    telefone: string;
+    texto: string;
+    templateId?: string;
+    anexoUrl?: string;
+  }) => Promise<{ idMensagem: string; canal: "waha" | "meta" | "twilio" }>;
+  segredoWebhookWaha?: string;
+  segredoWebhookMeta?: string;
+  tokenVerificacaoMeta?: string;
+  razaoContabil?: (tenant: string, empresa: string, lancamento: LancamentoContabilImobiliaria) => Promise<void>;
   agora?: () => Date;
 }
 
@@ -630,12 +648,13 @@ export async function registrarOperacaoImobiliaria(
       await webpush.sendNotification({ endpoint: i.endpoint, keys: i.keys }, payload, { TTL: 300 });
     });
 
-  async function escopo(req: FastifyRequest, permissao: string = PERMISSAO_LER): Promise<Escopo> {
+  async function escopo(req: FastifyRequest, permissao: string | string[] = PERMISSAO_LER): Promise<Escopo> {
     const s = await deps.sessao(tokenDoCabecalho(req));
     if (!s) throw new ErroHttp(401, "Acesso restrito à equipe autorizada. Faça login na plataforma.");
     const permissoes = new Set(s.permissoes);
-    if (!permissoes.has("*") && !permissoes.has(permissao))
-      throw new ErroHttp(403, "Seu perfil não tem permissão para esta ação.");
+    const lista = Array.isArray(permissao) ? permissao : [permissao];
+    const temPermissao = lista.some((p) => permissoes.has("*") || permissoes.has(p));
+    if (!temPermissao) throw new ErroHttp(403, "Seu perfil não tem permissão para esta ação.");
     const site = await deps.site(s.site);
     if (!site || site.tenantId !== s.tenantId) throw new ErroHttp(403, "Empresa da sessão não encontrada.");
     return {
@@ -3832,6 +3851,37 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
         .send({ jsonrpc: "2.0", id: rpc.id, error: { code: -32601, message: "Método ou ferramenta desconhecida." } });
     }),
   );
+
+  // Atendimento WhatsApp unificado com limites de contatos e janela de 24 horas
+  registrarAtendimentoWhatsAppRotas(app, {
+    crm: deps.crm,
+    escopo,
+    usuarios: deps.usuarios,
+    dispararWhatsApp: deps.dispararWhatsApp,
+    segredoWebhookWaha: deps.segredoWebhookWaha,
+    segredoWebhookMeta: deps.segredoWebhookMeta,
+    tokenVerificacaoMeta: deps.tokenVerificacaoMeta,
+    notificarPush: async (tenant, empresa, usuarioId, evento, titulo, mensagem) => {
+      await notificar(tenant, empresa, usuarioId, {
+        titulo,
+        corpo: mensagem,
+        urlDestino: "/plataforma/whatsapp-fila?empresa=casanova",
+        evento: evento as EventoPushTipo,
+      });
+    },
+    agora,
+  });
+
+  // Cobrança Real Asaas (Boleto/Pix), baixa automática, repasse e conciliação bancária
+  registrarCobrancaEConciliacaoRotas(app, {
+    portal: deps.portal,
+    escopo,
+    sessaoCliente: deps.sessaoCliente,
+    tokenWebhookAsaas: deps.tokenWebhookAsaas,
+    emissorAsaas: deps.emissorAsaas,
+    razaoContabil: deps.razaoContabil,
+    agora,
+  });
 
   return { distribuir, receberLeadPortal };
 }

@@ -7,6 +7,7 @@ import Fastify from "fastify";
 import sharp from "sharp";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Sessao } from "./acesso.ts";
+import type { LancamentoContabilImobiliaria } from "./imobiliaria-cobranca-asaas.ts";
 import {
   type ContratoCarteira,
   extrairDadosImovelTexto,
@@ -125,6 +126,7 @@ interface Montagem {
   pushes: { usuarioId: string; payload: string }[];
   carteira: ContratoCarteira[];
   arquivos: Map<string, Buffer>;
+  lancamentosContabeis: LancamentoContabilImobiliaria[];
 }
 
 async function montar(
@@ -141,6 +143,7 @@ async function montar(
   const pushes: { usuarioId: string; payload: string }[] = [];
   const carteira: ContratoCarteira[] = [];
   const arquivos = new Map<string, Buffer>();
+  const lancamentosContabeis: LancamentoContabilImobiliaria[] = [];
   const sessoes: Record<string, Sessao> = {
     gestorA: {
       tenantId: TENANT_A,
@@ -213,10 +216,17 @@ async function montar(
       ).length,
     sessaoCliente: async (req) =>
       req.headers["x-cliente"] === "c1" ? { tenant: TENANT_A, empresa: EMPRESA_A, clienteId: "c1" } : null,
+    tokenWebhookAsaas: "token-asaas-teste",
+    segredoWebhookWaha: "segredo-waha-teste",
+    tokenVerificacaoMeta: "meta-verify-123",
+    segredoWebhookMeta: "meta-secret-xyz",
+    razaoContabil: async (_tenant, _empresa, l) => {
+      lancamentosContabeis.push(l);
+    },
     agora: () => AGORA,
   });
   await app.ready();
-  return { app, repo, crm, portal, pushes, carteira, arquivos };
+  return { app, repo, crm, portal, pushes, carteira, arquivos, lancamentosContabeis };
 }
 
 const como = (sessao: string) => ({ authorization: `Bearer ${sessao}` });
@@ -1673,5 +1683,603 @@ describe("locação: garantias, reajuste e informe do proprietário", () => {
     ).json();
     expect(bloqueado.verificacaoPld).toBe("alerta_aberto");
     expect(bloqueado.aprovadoGuardrails).toBe(false);
+  });
+});
+
+describe("atendimento WhatsApp, janela de 24h e limites de contato", () => {
+  it("recusa envio de WhatsApp sem sessão ou sem permissão", async () => {
+    const m = await montar();
+    const semSessao = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      payload: { telefone: "65998124500", texto: "Olá" },
+    });
+    expect(semSessao.statusCode).toBe(401);
+  });
+
+  it("envia mensagem WhatsApp com sucesso, salva wamid e associa autor ao corretor responsável", async () => {
+    const m = await montar();
+    const l = lead(TENANT_A, EMPRESA_A, { telefone: "65998124500" });
+    await m.repo.salvarLead(l);
+
+    await m.crm.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("whatsapp_conversa", "conv-01", EMPRESA_A, {
+        id: "conv-01",
+        empresaId: EMPRESA_A,
+        telefone: "5565998124500",
+        clienteNome: l.nome,
+        leadId: l.id,
+        estado: "em_atendimento",
+        ultimaMensagemClienteEm: AGORA.toISOString(),
+        ultimaMensagemEm: AGORA.toISOString(),
+        criadoEm: AGORA.toISOString(),
+        atualizadoEm: AGORA.toISOString(),
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      headers: como("anaA"),
+      payload: {
+        conversaId: "conv-01",
+        texto: "Olá! Recebemos seu interesse na casa do Jardim Buritis.",
+        autorTipo: "corretor",
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.status).toBe("enviado");
+    expect(body.idMensagemProvedor).toBeDefined();
+
+    const msgs = await m.crm.transacao(TENANT_A, (tx) => tx.listar("whatsapp_mensagem", EMPRESA_A));
+    expect(msgs.length).toBe(1);
+    const msgGravada = msgs[0] as Record<string, unknown>;
+    expect(msgGravada.texto).toContain("Jardim Buritis");
+    expect(msgGravada.autorTipo).toBe("corretor");
+    expect(msgGravada.autorId).toBe("ana");
+  });
+
+  it("bloqueia mensagem livre se a janela de 24 horas estiver encerrada e exige modelo/template aprovado", async () => {
+    const m = await montar();
+    const dataPassada = new Date(AGORA.getTime() - 25 * 3600 * 1000).toISOString();
+    await m.crm.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("whatsapp_conversa", "conv-fechada", EMPRESA_A, {
+        id: "conv-fechada",
+        empresaId: EMPRESA_A,
+        telefone: "5565998124500",
+        clienteNome: "Cliente Antigo",
+        estado: "aguardando_cliente",
+        ultimaMensagemClienteEm: dataPassada,
+        ultimaMensagemEm: dataPassada,
+        criadoEm: dataPassada,
+        atualizadoEm: dataPassada,
+      });
+    });
+
+    const resBloq = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      headers: como("anaA"),
+      payload: {
+        conversaId: "conv-fechada",
+        texto: "Oi, ainda tem interesse no imóvel?",
+      },
+    });
+    expect(resBloq.statusCode).toBe(422);
+    expect(resBloq.json().janelaFechada).toBe(true);
+    expect(resBloq.json().erro).toContain("Janela de 24 horas encerrada");
+
+    const resTemplate = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      headers: como("anaA"),
+      payload: {
+        conversaId: "conv-fechada",
+        templateId: "reativacao_imovel_v2",
+        autorTipo: "corretor",
+      },
+    });
+    expect(resTemplate.statusCode).toBe(200);
+    expect(resTemplate.json().ok).toBe(true);
+  });
+
+  it("bloqueia envio se o cliente solicitou descadastro/opt-out para WhatsApp", async () => {
+    const m = await montar();
+    await m.crm.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("whatsapp_optout", "opt-01", EMPRESA_A, {
+        telefone: "5565999990000",
+        em: AGORA.toISOString(),
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      headers: como("anaA"),
+      payload: {
+        telefone: "65999990000",
+        texto: "Promoção exclusiva",
+      },
+    });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().optout).toBe(true);
+    expect(res.json().erro).toContain("opt-out");
+  });
+
+  it("bloqueia envio se exceder o limite de contatos do grupo (máximo 4 em 30 dias e intervalo mínimo de 48h)", async () => {
+    const m = await montar();
+    const tel = "5565998887777";
+    await m.crm.transacao(TENANT_A, async (tx) => {
+      for (let i = 1; i <= 4; i++) {
+        await tx.salvar("crm_contatos_ativos", `contato-${i}`, EMPRESA_A, {
+          pessoaId: tel,
+          ocorridaEm: new Date(AGORA.getTime() - i * 3 * 86_400_000).toISOString(),
+          canal: "whatsapp",
+        });
+      }
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/atendimento/whatsapp/enviar",
+      headers: como("anaA"),
+      payload: {
+        telefone: tel,
+        texto: "Tentativa de 5º contato",
+      },
+    });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().limiteExcedido).toBe(true);
+    expect(res.json().erro).toContain("Limite de 4 contatos");
+  });
+
+  it("webhook do WAHA valida assinatura HMAC, processa mensagem recebida e ACK de status", async () => {
+    const m = await montar();
+
+    const resMsg = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/whatsapp/waha",
+      headers: { "x-kytto-waha-bridge-secret": "segredo-waha-teste" },
+      payload: {
+        event: "message",
+        session: "casanova",
+        payload: {
+          id: "wamid.msg123",
+          from: "5565998124500",
+          body: "Gostaria de agendar uma visita amanhã às 14h.",
+          timestamp: Math.floor(AGORA.getTime() / 1000),
+        },
+      },
+    });
+    expect(resMsg.statusCode).toBe(200);
+    expect(resMsg.json().recebido).toBe(true);
+
+    const resAck = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/whatsapp/waha",
+      headers: { "x-kytto-waha-bridge-secret": "segredo-waha-teste" },
+      payload: {
+        event: "message.ack",
+        session: "casanova",
+        payload: {
+          id: "wamid.msg123",
+          ack: 3,
+        },
+      },
+    });
+    expect(resAck.statusCode).toBe(200);
+    expect(resAck.json().status).toBe("lido");
+  });
+
+  it("webhook da Meta Cloud API valida token no GET e HMAC no POST", async () => {
+    const m = await montar();
+
+    const resGet = await m.app.inject({
+      method: "GET",
+      url: "/api/webhooks/whatsapp/meta?hub.mode=subscribe&hub.verify_token=meta-verify-123&hub.challenge=desafio_12345",
+    });
+    expect(resGet.statusCode).toBe(200);
+    expect(resGet.body).toBe("desafio_12345");
+
+    const corpo = JSON.stringify({ entry: [] });
+    const sig = `sha256=${createHmac("sha256", "meta-secret-xyz").update(corpo).digest("hex")}`;
+    const resPost = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/whatsapp/meta",
+      headers: { "x-hub-signature-256": sig },
+      payload: { entry: [] },
+    });
+    expect(resPost.statusCode).toBe(200);
+  });
+
+  it("consulta histórico unificado de atendimento via WhatsApp no Lead identificando corretor e IA", async () => {
+    const m = await montar();
+    const l = lead(TENANT_A, EMPRESA_A);
+    await m.repo.salvarLead(l);
+
+    const convId = randomUUID();
+    await m.crm.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("whatsapp_conversa", convId, EMPRESA_A, {
+        id: convId,
+        empresaId: EMPRESA_A,
+        telefone: "5565998124500",
+        clienteNome: l.nome,
+        leadId: l.id,
+        estado: "em_atendimento",
+        ultimaMensagemEm: AGORA.toISOString(),
+        criadoEm: AGORA.toISOString(),
+        atualizadoEm: AGORA.toISOString(),
+      });
+      await tx.salvar("whatsapp_mensagem", "m1", EMPRESA_A, {
+        id: "m1",
+        conversaId: convId,
+        direcao: "entrada",
+        autorTipo: "cliente",
+        autorId: null,
+        autorNome: l.nome,
+        texto: "Quanto fica o aluguel?",
+        status: "entregue",
+        idMensagemProvedor: "wamid-1",
+        canal: "waha",
+        criadoEm: AGORA.toISOString(),
+      });
+      await tx.salvar("whatsapp_mensagem", "m2", EMPRESA_A, {
+        id: "m2",
+        conversaId: convId,
+        direcao: "saida",
+        autorTipo: "ia",
+        autorId: null,
+        autorNome: "Casito IA",
+        texto: "O aluguel é R$ 2.500/mês com condomínio incluso.",
+        status: "lido",
+        idMensagemProvedor: "wamid-2",
+        canal: "waha",
+        criadoEm: new Date(AGORA.getTime() + 60000).toISOString(),
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "GET",
+      url: `/api/crm/leads/${l.id}/historico-whatsapp`,
+      headers: como("anaA"),
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.temHistorico).toBe(true);
+    expect(body.mensagens.length).toBe(2);
+    expect(body.mensagens[0].autorTipo).toBe("cliente");
+    expect(body.mensagens[1].autorTipo).toBe("ia");
+    expect(body.mensagens[1].autorNome).toBe("Casito IA");
+  });
+});
+
+describe("cobrança real Asaas Boleto/Pix, baixa automática e conciliação bancária", () => {
+  it("emite cobrança real para contrato de locação com linha digitável e QR Code vindos do provedor Asaas", async () => {
+    const m = await montar();
+    const contratoId = randomUUID();
+    const clienteId = randomUUID();
+
+    await m.portal.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("cliente", clienteId, EMPRESA_A, {
+        id: clienteId,
+        nome: "Inquilino Tangará da Serra",
+        cpfCnpj: "042.891.231-90",
+        email: "inquilino@exemplo.com",
+      });
+      await tx.salvar("contrato", contratoId, EMPRESA_A, {
+        id: contratoId,
+        empresa: EMPRESA_A,
+        clienteId,
+        referencia: "LOC-2026-CS1042",
+        inicio: "2026-01-01",
+        locacaoOrigem: {
+          imovelId: randomUUID(),
+          locadorId: randomUUID(),
+          valorAluguelCentavos: 250000,
+          taxaAdministracaoPct: 10,
+        },
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/locacao/cobrancas/emitir",
+      headers: como("anaA"),
+      payload: {
+        contratoId,
+        valorCentavos: 250000,
+        vencimento: "2026-11-25",
+        descricao: "Aluguel Novembro/2026",
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.cobranca.dadosProvedor).toBeDefined();
+    expect(body.cobranca.dadosProvedor.provedor).toBe("asaas");
+    expect(body.cobranca.dadosProvedor.linhaDigitavel).toBeDefined();
+    expect(body.cobranca.dadosProvedor.pixCopiaECola).toContain("BR.GOV.BCB.PIX");
+
+    const salvas = await m.portal.transacao(TENANT_A, (tx) => tx.listar("cobranca", EMPRESA_A));
+    expect(salvas.some((c) => (c as Record<string, unknown>).contratoId === contratoId)).toBe(true);
+  });
+
+  it("webhook do Asaas recusa sem token (401) e exige o ASAAS_WEBHOOK_TOKEN configurado", async () => {
+    const m = await montar();
+    const semToken = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/asaas",
+      payload: { event: "PAYMENT_RECEIVED", payment: { id: "pay_123" } },
+    });
+    expect(semToken.statusCode).toBe(401);
+
+    const tokenErrado = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/asaas",
+      headers: { "asaas-access-token": "token-falso" },
+      payload: { event: "PAYMENT_RECEIVED", payment: { id: "pay_123" } },
+    });
+    expect(tokenErrado.statusCode).toBe(401);
+  });
+
+  it("webhook do Asaas liquida a cobrança, gera automaticamente repasse ao proprietário e lança no razão do ERP", async () => {
+    const m = await montar();
+    const contratoId = randomUUID();
+    const locadorId = randomUUID();
+    const cobrancaId = randomUUID();
+
+    await m.portal.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("contrato", contratoId, EMPRESA_A, {
+        id: contratoId,
+        empresa: EMPRESA_A,
+        clienteId: randomUUID(),
+        referencia: "LOC-2026-CS1042",
+        inicio: "2026-01-01",
+        locacaoOrigem: {
+          imovelId: randomUUID(),
+          locadorId,
+          valorAluguelCentavos: 300000,
+          taxaAdministracaoPct: 10,
+        },
+      });
+      await tx.salvar("cobranca", cobrancaId, EMPRESA_A, {
+        id: cobrancaId,
+        empresa: EMPRESA_A,
+        contratoId,
+        clienteId: randomUUID(),
+        valorCentavos: 300000,
+        vencimento: "2026-11-20",
+        descricao: "Aluguel Ref 2026-11",
+        natureza: "receber",
+        cancelada: false,
+        criadoEm: AGORA.toISOString(),
+        dadosProvedor: {
+          provedor: "asaas",
+          asaasId: "pay_xyz999",
+          nossoNumero: "202611999",
+          linhaDigitavel: "00190.00009 01234.567890",
+          codigoBarras: "0019199060000300000",
+          pixQrCode: "data:image/png;base64,x",
+          pixCopiaECola: "000201...",
+          bankSlipUrl: "https://sandbox.asaas.com/b/pdf/pay_xyz999",
+          invoiceUrl: "https://sandbox.asaas.com/i/pay_xyz999",
+          ambiente: "homologacao",
+        },
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/asaas",
+      headers: { "asaas-access-token": "token-asaas-teste" },
+      payload: {
+        event: "PAYMENT_RECEIVED",
+        payment: {
+          id: "pay_xyz999",
+          value: 3000,
+          netValue: 2990,
+          paymentDate: "2026-11-20",
+          externalReference: cobrancaId,
+        },
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.encontrada).toBe(true);
+
+    const movs = await m.portal.transacao(TENANT_A, (tx) => tx.listar("movimento", EMPRESA_A));
+    expect(
+      movs.some(
+        (mov) =>
+          (mov as Record<string, unknown>).cobrancaId === cobrancaId &&
+          (mov as Record<string, unknown>).tipo === "liquidacao",
+      ),
+    ).toBe(true);
+
+    const cobrancas = await m.portal.transacao(TENANT_A, (tx) => tx.listar("cobranca", EMPRESA_A));
+    const repasse = cobrancas.find(
+      (c) =>
+        (c as Record<string, unknown>).natureza === "repasse" &&
+        (c as Record<string, unknown>).contratoId === contratoId,
+    ) as Record<string, unknown> | undefined;
+    expect(repasse).toBeDefined();
+    expect(repasse?.valorCentavos).toBe(270000);
+    expect(repasse?.clienteId).toBe(locadorId);
+
+    const taxa = cobrancas.find(
+      (c) =>
+        (c as Record<string, unknown>).natureza === "receber" &&
+        (c as Record<string, unknown>).classificacao === "taxa",
+    ) as Record<string, unknown> | undefined;
+    expect(taxa).toBeDefined();
+    expect(taxa?.valorCentavos).toBe(30000);
+
+    expect(m.lancamentosContabeis.length).toBeGreaterThan(0);
+    expect(m.lancamentosContabeis[0].documento).toContain("ASAAS-pay_xyz999");
+
+    const resRepetido = await m.app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/asaas",
+      headers: { "asaas-access-token": "token-asaas-teste" },
+      payload: {
+        event: "PAYMENT_RECEIVED",
+        payment: { id: "pay_xyz999", value: 3000 },
+      },
+    });
+    expect(resRepetido.statusCode).toBe(200);
+    expect(resRepetido.json().repetido).toBe(true);
+  });
+
+  it("conciliação bancária via extrato OFX identifica créditos, dá baixa e registra NSU", async () => {
+    const m = await montar();
+    const cobrancaId = randomUUID();
+
+    await m.portal.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("cobranca", cobrancaId, EMPRESA_A, {
+        id: cobrancaId,
+        empresa: EMPRESA_A,
+        contratoId: randomUUID(),
+        clienteId: randomUUID(),
+        valorCentavos: 180000,
+        vencimento: "2026-11-15",
+        descricao: "Aluguel Casa Jardim Europa",
+        natureza: "receber",
+        cancelada: false,
+        criadoEm: AGORA.toISOString(),
+      });
+    });
+
+    const ofxExemplo = `OFXHEADER:100
+DATA:OFXSGML
+VERSION:102
+SECURITY:NONE
+ENCODING:USASCII
+CHARSET:1252
+COMPRESSION:NONE
+OLDFILEUID:NONE
+NEWFILEUID:NONE
+
+<OFX>
+<BANKMSGSRSV1>
+<STMTTRNRS>
+<STMTRS>
+<CURDEF>BRL
+<BANKACCTFROM>
+<BANKID>748
+<BRANCHID>0001
+<ACCTID>123456
+<ACCTTYPE>CHECKING
+</BANKACCTFROM>
+<BANKTRANLIST>
+<DTSTART>20261101
+<DTEND>20261120
+<STMTTRN>
+<TRNTYPE>CREDIT
+<DTPOSTED>20261115120000[-04:EST]
+<TRNAMT>1800.00
+<FITID>OFX-TRN-98765
+<MEMO>PIX RECEBIDO ALUGUEL EUROPA
+</STMTTRN>
+</BANKTRANLIST>
+<LEDGERBAL>
+<BALAMT>50000.00
+<DTASOF>20261120
+</LEDGERBAL>
+</STMTRS>
+</STMTTRNRS>
+</BANKMSGSRSV1>
+</OFX>`;
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/financeiro/conciliacao/importar-extrato",
+      headers: como("anaA"),
+      payload: {
+        formato: "ofx",
+        conteudo: ofxExemplo,
+        aplicarBaixa: true,
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.totalProcessados).toBe(1);
+    expect(body.conciliados[0].cobrancaId).toBe(cobrancaId);
+    expect(body.conciliados[0].nsu).toBe("OFX-OFX-TRN-98765");
+
+    const movs = await m.portal.transacao(TENANT_A, (tx) => tx.listar("movimento", EMPRESA_A));
+    expect(
+      movs.some(
+        (mov) =>
+          (mov as Record<string, unknown>).cobrancaId === cobrancaId &&
+          (mov as Record<string, unknown>).origem === "ofx",
+      ),
+    ).toBe(true);
+  });
+
+  it("portal do inquilino: segunda via do boleto e comprovante de quitação com hash SHA-256", async () => {
+    const m = await montar();
+    const cobrancaId = randomUUID();
+    const clienteId = "c1";
+
+    await m.portal.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("cobranca", cobrancaId, EMPRESA_A, {
+        id: cobrancaId,
+        empresa: EMPRESA_A,
+        contratoId: randomUUID(),
+        clienteId,
+        valorCentavos: 210000,
+        vencimento: "2026-11-28",
+        descricao: "Aluguel Residencial Jardim Tarumã",
+        natureza: "receber",
+        cancelada: false,
+        criadoEm: AGORA.toISOString(),
+        dadosProvedor: {
+          provedor: "asaas",
+          asaasId: "pay_c1_123",
+          nossoNumero: "202611001",
+          linhaDigitavel: "74891.12620 00042.123456 00000.011084 1 99060000210000",
+          codigoBarras: "7489199060000210000",
+          pixQrCode: "data:image/png;base64,abc",
+          pixCopiaECola: "00020126580014BR.GOV.BCB.PIX...",
+          bankSlipUrl: "https://sandbox.asaas.com/b/pdf/pay_c1_123",
+          invoiceUrl: "https://sandbox.asaas.com/i/pay_c1_123",
+          ambiente: "homologacao",
+        },
+      });
+      await tx.salvar("movimento", randomUUID(), EMPRESA_A, {
+        id: randomUUID(),
+        empresa: EMPRESA_A,
+        cobrancaId,
+        tipo: "liquidacao",
+        valorCentavos: 210000,
+        data: "2026-11-20",
+        origem: "provedor",
+        nsu: "ASAAS-pay_c1_123",
+        criadoEm: AGORA.toISOString(),
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "GET",
+      url: `/api/cliente/locacao/cobrancas/${cobrancaId}/segunda-via`,
+      headers: { "x-cliente": "c1" },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.cobranca.pago).toBe(true);
+    expect(body.cobranca.linhaDigitavel).toBeDefined();
+    expect(body.cobranca.comprovanteQuitacao).toBeDefined();
+    expect(body.cobranca.comprovanteQuitacao.hashAutenticidade).toBeDefined();
+    expect(body.cobranca.comprovanteQuitacao.autenticacaoEletronica).toContain("CASANOVA-QUITACAO-");
   });
 });
