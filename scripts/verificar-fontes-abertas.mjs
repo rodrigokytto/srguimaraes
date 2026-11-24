@@ -59,3 +59,15 @@ test("normaliza endereço recebido do ViaCEP", async () => {
   assert.equal(r.dados.logradouro,"Praça da Sé");
   assert.equal(r.dados.bairro,null);
 });
+test("retorna QSA, atividades e capital somente conforme recebidos", async () => {
+  const c = new FontesAbertasConsulta360({ transporte: async () => Response.json({ ...registro,
+    capital_social: 0, opcao_pelo_simples: false, qsa: [{nome_socio:"NOME TESTE",qualificacao_socio:"Sócio",cnpj_cpf_do_socio:"não exportar",percentual_capital_social:50}],
+    cnaes_secundarios:[{codigo:6204000,descricao:"Consultoria"}], ddd_telefone_1:"",
+  }) });
+  const r = await c.consultar("a","cnpj",registro.cnpj);
+  assert.equal(r.dados.capitalSocialReais,0);
+  assert.equal(r.dados.opcaoSimples,false);
+  assert.equal(r.dados.contato.telefone1,null);
+  assert.deepEqual(r.dados.quadroSocietario,[{nome:"NOME TESTE",qualificacao:"Sócio",entradaSociedade:null}]);
+  assert.deepEqual(r.dados.atividadesSecundarias,[{codigo:6204000,descricao:"Consultoria"}]);
+});

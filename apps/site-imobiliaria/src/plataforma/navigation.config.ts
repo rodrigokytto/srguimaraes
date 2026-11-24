@@ -222,7 +222,13 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/cliente-360/qualificacao-regional",
     permissao: "pessoas.ler",
   },
-  { label: "Captação pelo celular", icon: Smartphone, path: "/captacao", permissao: "crm.ficha.captar" },
+  {
+    label: "Captação pelo celular",
+    icon: Smartphone,
+    path: "/captacao",
+    permissao: "crm.ficha.captar",
+    outrosCaminhos: ["/campo-tablet", "/plataforma/campo-tablet"],
+  },
   // Relacionamento › Comercial e conversas
   { label: "Central de negócios", icon: Building2, path: "/negocios", permissao: "crm.comercial.ler" },
   {

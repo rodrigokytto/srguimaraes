@@ -3,7 +3,8 @@
 ## Implementado nesta alteração
 
 - Rotas tRPC reais `consulta360.integracoesBureaus` (administrar) e `consulta360.consultarFonteAberta` (consultar), ligadas ao appRouter.
-- Painel na Central de Integrações para consulta pontual de CNPJ e CEP.
+- Painel na Central de Integrações e tela principal `/plataforma/consulta-cpf` para consulta pontual de CNPJ e CEP. A tela padrão deixa de carregar o componente legado que sintetizava informações pessoais e financeiras.
+- Relatório cadastral com identidade, situação, CNAEs, capital social, endereço, contatos e QSA conforme retorno da fonte, inclusive campos ausentes. Não se deduz faturamento, participação societária ou ausência de vínculos a partir de listas vazias. Exportação JSON contém fonte e data.
 - BrasilAPI/Minha Receita: identificação empresarial e situação cadastral, conforme resposta recebida. Não consulta CPF, score ou dívidas.
 - ViaCEP: endereço postal. Não comprova residência nem titularidade do endereço.
 - Validação de entrada, timeout de dez segundos, falhas explícitas e nenhum retorno financeiro sintetizado.
@@ -35,7 +36,7 @@
 
 ## Validação executada
 
-`node --test scripts/verificar-fontes-abertas.mjs`: seis testes de entrada, ausência de inferências financeiras, deduplicação, cache, isolamento, limites e erros.
+`node --test scripts/verificar-fontes-abertas.mjs`: sete testes de entrada, ausência de inferências financeiras, deduplicação, cache, isolamento, limites, erros e preservação de QSA/CNAEs/capital. Também validado o chamador tRPC real com o middleware oficial: tenant obrigatório, RBAC, erro de entrada sem rede e consulta pelo transporte injetado. Casos equivalentes incluídos em `router-integracoes-reais.test.ts`.
 
 Typecheck estrito isolado do conector e transformação sintática do painel/rotas executados. Isso não substitui o typecheck do monorepo. A API de CNPJ respondeu por HTTP neste ambiente, mas o transporte Node também apresentou indisponibilidade; não se afirma disponibilidade contínua. ViaCEP respondeu pelo conector com um CEP de exemplo documentado.
 

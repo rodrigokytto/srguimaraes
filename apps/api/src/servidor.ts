@@ -53,9 +53,11 @@ import {
   usuarios,
 } from "./catalogo.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
+import { registrarConstrutoraOnda33 } from "./construtora-onda33.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
+import { registrarErpCompletoOnda34 } from "./erp-completo-onda34.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
@@ -79,6 +81,7 @@ import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
+import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
@@ -91,11 +94,15 @@ import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
 import { registrarLeadsMeta } from "./meta-leads-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
+import { registrarNossaGenteOnda34 } from "./nossa-gente-onda34.ts";
 import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
+import { registrarOticaOnda33 } from "./otica-onda33.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
+import { registrarPlataformaCompletaOnda34 } from "./plataforma-completa-onda34.ts";
+import { registrarPlataformaErpOnda33 } from "./plataforma-erp-onda33.ts";
 import { lerTokenCliente, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
@@ -1208,6 +1215,13 @@ await registrarOticaIsolamentoRotas(app, async (req, reply) => {
 
 registrarRotasImobiliariaAvancada(app);
 registrarRotasResolveIa(app);
+registrarConstrutoraOnda33(app);
+registrarOticaOnda33(app);
+registrarPlataformaErpOnda33(app);
+registrarErpCompletoOnda34(app);
+registrarNossaGenteOnda34(app);
+registrarPlataformaCompletaOnda34(app);
+registrarImobiliariaAvancadaOnda35(app);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

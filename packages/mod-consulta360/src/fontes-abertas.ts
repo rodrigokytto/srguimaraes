@@ -78,6 +78,21 @@ export class FontesAbertasConsulta360 {
         cnaePrincipal: typeof d.cnae_fiscal === "number" ? d.cnae_fiscal : null,
         atividadePrincipal: texto(d.cnae_fiscal_descricao), naturezaJuridica: texto(d.natureza_juridica),
         inicioAtividade: texto(d.data_inicio_atividade),
+        porte: texto(d.porte),
+        capitalSocialReais: typeof d.capital_social === "number" && Number.isFinite(d.capital_social) ? d.capital_social : null,
+        opcaoSimples: typeof d.opcao_pelo_simples === "boolean" ? d.opcao_pelo_simples : null,
+        opcaoMei: typeof d.opcao_pelo_mei === "boolean" ? d.opcao_pelo_mei : null,
+        dataSituacaoCadastral: texto(d.data_situacao_cadastral),
+        endereco: { cep: texto(d.cep), logradouro: texto(d.logradouro), numero: texto(d.numero), complemento: texto(d.complemento), bairro: texto(d.bairro), municipio: texto(d.municipio), uf: texto(d.uf) },
+        contato: { email: texto(d.email), telefone1: texto(d.ddd_telefone_1), telefone2: texto(d.ddd_telefone_2) },
+        atividadesSecundarias: Array.isArray(d.cnaes_secundarios) ? d.cnaes_secundarios.map((v: unknown) => {
+          const a = v && typeof v === "object" ? v as Record<string, unknown> : {};
+          return { codigo: typeof a.codigo === "number" ? a.codigo : null, descricao: texto(a.descricao) };
+        }) : null,
+        quadroSocietario: Array.isArray(d.qsa) ? d.qsa.map((v: unknown) => {
+          const s = v && typeof v === "object" ? v as Record<string, unknown> : {};
+          return { nome: texto(s.nome_socio), qualificacao: texto(s.qualificacao_socio), entradaSociedade: texto(s.data_entrada_sociedade) };
+        }) : null,
       } : { cep: id, municipio: texto(d.localidade), uf: texto(d.uf), logradouro: texto(d.logradouro), bairro: texto(d.bairro), codigoIbge: texto(d.ibge) };
       return { tipo, fonte: tipo === "cnpj" ? "BrasilAPI / Minha Receita" : "ViaCEP", consultadoEm: new Date(this.agora()).toISOString(), emCache: false,
         aviso: "Dados cadastrais da fonte pública, sujeitos à atualização. Não constituem relatório de crédito, comprovação de renda ou certidão fiscal.", dados };

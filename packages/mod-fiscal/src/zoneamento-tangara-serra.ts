@@ -63,6 +63,7 @@ export interface LaudoViabilidadeUrbanisticaTangara {
   valorEstimadoOutorgaOnerosa?: number;
 }
 
+// biome-ignore lint/complexity/noStaticOnlyClass: servico estatico de regras de zoneamento
 export class ServicoZoneamentoTangaraSerra {
   private static zonasOficiais: Record<SiglaZonaUsoTangara, ParametrosUrbanisticosZona> = {
     ZR_1: {
@@ -228,7 +229,7 @@ export class ServicoZoneamentoTangaraSerra {
    * Retorna os bairros mapeados de Tangará da Serra
    */
   public static listarBairros(): BairroMapeadoTangara[] {
-    return this.bairrosMapeadosTangara;
+    return ServicoZoneamentoTangaraSerra.bairrosMapeadosTangara;
   }
 
   /**

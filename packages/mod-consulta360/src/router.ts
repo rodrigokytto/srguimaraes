@@ -153,4 +153,3 @@ export function criarRouterConsulta360(servico: ServicoConsulta360) {
       }),
   });
 }
-

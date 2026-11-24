@@ -17,6 +17,7 @@ const LojaResolvePublica = lazy(() => import("./pages/LojaResolvePublica"));
 const LojaResolveAlternativa = lazy(() => import("./pages/LojaResolveAlternativa"));
 const LojaResolveModernaPage = lazy(() => import("./pages/LojaResolveModernaPage"));
 const AppTecnicoResolve = lazy(() => import("./pages/AppTecnicoResolve"));
+const AppCorretorGestorCampoTablet = lazy(() => import("./pages/AppCorretorGestorCampoTablet"));
 const SelecaoPrivada = lazy(() => import("./pages/SelecaoPrivada"));
 const CaptacaoCorretor = lazy(() => import("./plataforma/CaptacaoCorretor"));
 const Detalhe = lazy(() => import("./pages/Detalhe").then((m) => ({ default: m.Detalhe })));
@@ -82,7 +83,7 @@ const MercadoRegiaoDetalhe = lazy(() =>
   import("./plataforma/MercadoRegiaoDetalhe").then((m) => ({ default: m.MercadoRegiaoDetalhe })),
 );
 
-const ConsultaCpfPage = lazy(() => import("./plataforma/ConsultaCpfPage"));
+const ConsultaCpfPage = lazy(() => import("./plataforma/ConsultaFontesReais"));
 const ScoreDetalhePage = lazy(() => import("./plataforma/ScoreDetalhePage"));
 const TelemetriaCircuitosPage = lazy(() => import("./plataforma/TelemetriaCircuitosPage"));
 const TourQrCode = lazy(() => import("./pages/TourQrCode").then((m) => ({ default: m.TourQrCode })));
@@ -339,6 +340,18 @@ export function App() {
           </Suspense>
         }
       />
+      <Route
+        path="/campo/tablet"
+        element={
+          <Suspense fallback={espera}>
+            <AppCorretorGestorCampoTablet />
+          </Suspense>
+        }
+      />
+      <Route path="/campo/corretor-gestor" element={<Navigate to="/campo/tablet" replace />} />
+      <Route path="/corretor/tablet" element={<Navigate to="/campo/tablet" replace />} />
+      <Route path="/corretor/campo" element={<Navigate to="/campo/tablet" replace />} />
+      <Route path="/plataforma/campo-tablet" element={<Navigate to="/campo/tablet" replace />} />
       <Route
         path="/resolve/tecnico"
         element={
@@ -1065,6 +1078,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <LojaResolvePublica />
+            </Suspense>
+          }
+        />
+        <Route
+          path="campo-tablet"
+          element={
+            <Suspense fallback={espera}>
+              <AppCorretorGestorCampoTablet />
             </Suspense>
           }
         />

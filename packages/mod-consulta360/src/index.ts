@@ -85,4 +85,3 @@ export function criarModuloConsulta360(config: ModuloConsulta360InstanciaConfig 
 export default criarModuloConsulta360;
 
 export * from "./router-integracoes-reais.ts";
-
