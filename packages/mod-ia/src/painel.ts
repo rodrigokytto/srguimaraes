@@ -16,6 +16,8 @@ import type { GovernancaIA } from "./governanca.ts";
 import type { InstrucoesVersionadas } from "./instrucoes.ts";
 import { CATALOGO_MODELOS, TABELA_PRECOS } from "./precos.ts";
 import type { ConfigProvedor } from "./provedores.ts";
+import { CATALOGO_PROVEDORES, TAREFAS_SEM_DADO_PESSOAL } from "./provedores-catalogo.ts";
+import { entradaProvedor, type ProvedoresEmpresa } from "./provedores-empresa.ts";
 import { listarBenchmarks, registrarBenchmark, type ServidorIA, verificarSaude } from "./saude.ts";
 
 export const PERMISSOES_PAINEL_IA = ["ia.ler", "ia.configurar", "ia.aprovar", "ia.avaliar", "ia.ver_conteudo"] as const;
@@ -29,6 +31,9 @@ export interface DependenciasPainel {
   rotas: ConfiguracaoRotas;
   rotasBase: RotaTarefa[];
   provedores: ConfigProvedor[];
+  /** Provedores cadastrados pela empresa na tela. */
+  provedoresEmpresa?: ProvedoresEmpresa;
+  resolverModelo?: (p: ConfigProvedor, m: string) => Promise<import("ai").LanguageModel>;
   servidores: ServidorIA[];
   fetchSaude?: typeof fetch;
   /** Semeia os dados de exemplo (só no modo em memória). */
@@ -62,9 +67,11 @@ const avaliador = z.discriminatedUnion("tipo", [
 
 export function criarRouterPainel(d: DependenciasPainel) {
   const nomeAlvo = (a?: { provedorId: string; modeloId: string }) => (a ? `${a.provedorId}/${a.modeloId}` : "—");
-  const alvosDisponiveis = () => {
+  const alvosDisponiveis = async (tenantId: string) => {
     const vistos = new Map<string, { provedorId: string; modeloId: string }>();
     for (const r of d.rotasBase) for (const a of [r.principal, r.reserva]) if (a) vistos.set(nomeAlvo(a), a);
+    for (const p of d.provedoresEmpresa ? await d.provedoresEmpresa.listar(tenantId) : [])
+      if (p.ativo) for (const m of p.modelos) vistos.set(`${p.id}/${m}`, { provedorId: p.id, modeloId: m });
     return [...vistos.values()];
   };
 
@@ -88,8 +95,8 @@ export function criarRouterPainel(d: DependenciasPainel) {
             exigeAprovacao: r.exigeAprovacao,
           })),
           provedores: d.provedores.map(({ segredoRef: _s, ...p }) => p),
-          alvos: alvosDisponiveis(),
-          iaLigada: d.provedores.length > 0,
+          alvos: await alvosDisponiveis(ctx.tenantId),
+          iaLigada: d.provedores.length > 0 || (await alvosDisponiveis(ctx.tenantId)).length > 0,
         };
       }),
     ),
@@ -97,6 +104,52 @@ export function criarRouterPainel(d: DependenciasPainel) {
     visaoGeral: procedimentoComPermissao("ia.ler")
       .input(z.object({ dias: z.number().int().min(1).max(90).default(30) }))
       .query(({ ctx, input }) => tentar(() => d.governanca.visaoGeral(ctx.tenantId, input.dias))),
+
+    /** Provedores de IA: catálogo, cadastro por empresa (chave cifrada), teste e lista de modelos. */
+    provedores: router({
+      catalogo: procedimentoComPermissao("ia.ler").query(() => ({
+        catalogo: CATALOGO_PROVEDORES,
+        tarefasSemDadoPessoal: [...TAREFAS_SEM_DADO_PESSOAL],
+        guardaChaves: d.provedoresEmpresa?.guardaChaves ?? false,
+        doAmbiente: d.provedores.map(({ segredoRef: _s, ...p }) => p),
+      })),
+      listar: procedimentoComPermissao("ia.ler").query(({ ctx }) =>
+        tentar(async () => (d.provedoresEmpresa ? d.provedoresEmpresa.listar(ctx.tenantId) : [])),
+      ),
+      salvar: procedimentoComPermissao("ia.configurar")
+        .input(entradaProvedor)
+        .mutation(({ ctx, input }) =>
+          tentar(async () => {
+            if (!d.provedoresEmpresa) throw new Error("Cadastro de provedores indisponível neste servidor.");
+            return d.provedoresEmpresa.salvar(ctx.tenantId, input, quem(ctx));
+          }),
+        ),
+      remover: procedimentoComPermissao("ia.configurar")
+        .input(z.object({ id: z.string().min(1).max(60), motivo }))
+        .mutation(({ ctx, input }) =>
+          tentar(async () => {
+            if (!d.provedoresEmpresa) throw new Error("Cadastro de provedores indisponível neste servidor.");
+            await d.provedoresEmpresa.remover(ctx.tenantId, input.id, quem(ctx), input.motivo);
+            return { ok: true };
+          }),
+        ),
+      testar: procedimentoComPermissao("ia.configurar")
+        .input(z.object({ id: z.string().min(1).max(60), modeloId: z.string().min(1).max(120) }))
+        .mutation(({ ctx, input }) =>
+          tentar(async () => {
+            if (!d.provedoresEmpresa) throw new Error("Cadastro de provedores indisponível neste servidor.");
+            return d.provedoresEmpresa.testar(ctx.tenantId, input.id, input.modeloId, d.resolverModelo);
+          }),
+        ),
+      modelos: procedimentoComPermissao("ia.configurar")
+        .input(z.object({ id: z.string().min(1).max(60) }))
+        .mutation(({ ctx, input }) =>
+          tentar(async () => {
+            if (!d.provedoresEmpresa) throw new Error("Cadastro de provedores indisponível neste servidor.");
+            return d.provedoresEmpresa.listarModelos(ctx.tenantId, input.id);
+          }),
+        ),
+    }),
 
     rotas: router({
       listar: procedimentoComPermissao("ia.ler").query(({ ctx }) =>

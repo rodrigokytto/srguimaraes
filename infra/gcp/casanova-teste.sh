@@ -88,9 +88,13 @@ fi
 if ! gcloud secrets describe casanova-agendador-token >/dev/null 2>&1; then
   openssl rand -hex 32 | tr -d '\n' | gcloud secrets create casanova-agendador-token --data-file=- --replication-policy=automatic
 fi
+# Cifra as chaves de API dos provedores de IA cadastrados na tela (não troque depois: as chaves gravadas deixariam de abrir).
+if ! gcloud secrets describe casanova-ia-segredo-chaves >/dev/null 2>&1; then
+  openssl rand -hex 32 | tr -d '\n' | gcloud secrets create casanova-ia-segredo-chaves --data-file=- --replication-policy=automatic
+fi
 NUMERO="$(gcloud projects describe "$PROJETO" --format='value(projectNumber)')"
 CONTA_RUN="${NUMERO}-compute@developer.gserviceaccount.com"
-for s in casanova-senha-painel casanova-painel-segredo casanova-agendador-token casanova-database-url casanova-whatsapp-app-secret casanova-whatsapp-verify-token; do
+for s in casanova-senha-painel casanova-painel-segredo casanova-agendador-token casanova-ia-segredo-chaves casanova-database-url casanova-whatsapp-app-secret casanova-whatsapp-verify-token; do
   if gcloud secrets describe "$s" >/dev/null 2>&1; then
   gcloud secrets add-iam-policy-binding "$s" --member="serviceAccount:${CONTA_RUN}" --role=roles/secretmanager.secretAccessor >/dev/null
   fi
@@ -117,7 +121,7 @@ done
 
 # Sem licença paga fora do GCP: IA pela Vertex AI (cobrada na conta do GCP). Modelo ajustável:
 #   IA_MODELO_VERTEX=gemini-3.8-flash bash infra/gcp/casanova-teste.sh ...   (padrão gemini-3.5-flash, região global)
-SEGREDOS="IMOB_SENHA_PAINEL=casanova-senha-painel:latest,PAINEL_SEGREDO=casanova-painel-segredo:latest,AGENDADOR_TOKEN=casanova-agendador-token:latest,DATABASE_URL=casanova-database-url:latest"
+SEGREDOS="IMOB_SENHA_PAINEL=casanova-senha-painel:latest,PAINEL_SEGREDO=casanova-painel-segredo:latest,AGENDADOR_TOKEN=casanova-agendador-token:latest,DATABASE_URL=casanova-database-url:latest,IA_SEGREDO_CHAVES=casanova-ia-segredo-chaves:latest"
 if gcloud secrets describe casanova-whatsapp-app-secret >/dev/null 2>&1; then
   SEGREDOS="${SEGREDOS},WHATSAPP_APP_SECRET=casanova-whatsapp-app-secret:latest"
 fi

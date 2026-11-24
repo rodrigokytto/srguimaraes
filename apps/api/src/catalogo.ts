@@ -165,6 +165,8 @@ const ia = criarModuloIA({
   producao: process.env.NODE_ENV === "production",
   resolverEmpresa: (tenant, site) => resolverEmpresa(tenant, site),
   exemplo: process.env.NODE_ENV !== "production" && process.env.IA_EXEMPLO !== "0",
+  // Cifra as chaves dos provedores cadastrados na tela (Secret Manager → IA_SEGREDO_CHAVES).
+  segredoChaves: process.env.IA_SEGREDO_CHAVES,
 });
 
 /**

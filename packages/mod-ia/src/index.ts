@@ -15,6 +15,7 @@ import { type Aprendizado, MemoriaAprendizados } from "./memoria.ts";
 import { criarRouterPainel, PERMISSOES_PAINEL_IA } from "./painel.ts";
 import { precosEfetivos } from "./precos.ts";
 import { type ConfigProvedor, criarModelo, type LerSegredo } from "./provedores.ts";
+import { ProvedoresEmpresa } from "./provedores-empresa.ts";
 import { type ServidorIA, servidoresPorAmbiente } from "./saude.ts";
 import { type ConfigServicosIA, ServicosIA, servicosPorAmbiente } from "./servicos.ts";
 
@@ -38,6 +39,8 @@ export * from "./painel.ts";
 export * from "./pesquisa-documental.ts";
 export * from "./precos.ts";
 export * from "./provedores.ts";
+export * from "./provedores-catalogo.ts";
+export * from "./provedores-empresa.ts";
 export * from "./rede.ts";
 export * from "./saude.ts";
 export * from "./servicos.ts";
@@ -72,6 +75,10 @@ export interface ConfigModuloIA {
   resolverModelo?: DependenciasCerebro["resolverModelo"];
   /** Troca a moderação (testes); sem ela, usa o Qwen3Guard quando IA_GUARDA_URL existe. */
   moderar?: DependenciasCerebro["moderar"];
+  /** Segredo (IA_SEGREDO_CHAVES) que cifra as chaves dos provedores cadastrados na tela. */
+  segredoChaves?: string;
+  /** fetch usado para listar os modelos dos provedores (testes). */
+  fetchProvedores?: typeof fetch;
 }
 
 /**
@@ -86,8 +93,9 @@ export interface ConfigModuloIA {
  *   IA_COMPATIVEL_URL_FUNDO, IA_MODELO_COMPATIVEL_FUNDO            (modelo próprio maior para os agentes de fundo; opcional)
  *   IA_EMBEDDINGS_URL, IA_RERANK_URL, IA_TRANSCRICAO_URL, IA_GUARDA_URL, IA_GUARDA_MODELO   (serviços locais, ver servicos.ts)
  *
- * Regra do projeto (sem custo de licença nem API paga fora do GCP): quando há modelo próprio, ele é o
- * principal de todas as tarefas e o Vertex AI fica de reserva. Infraestrutura em infra/ia e docs/IA-LOCAL.md.
+ * Quando há modelo próprio, ele é o principal de todas as tarefas e o Vertex AI fica de reserva. Provedores
+ * cadastrados pela empresa na tela ficam em provedores-empresa.ts (docs/IA-PROVEDORES.md). Infraestrutura em
+ * infra/ia e docs/IA-LOCAL.md.
  *
  * Os nomes de modelo do Gemini e do GPT não têm padrão de propósito: mudam com frequência
  * e devem ser escolhidos por quem administra a conta.
@@ -297,12 +305,22 @@ export function criarModuloIA(config: ConfigModuloIA) {
   const governanca = new GovernancaIA(repositorio, agora);
   const caixa = new CaixaAprovacao(repositorio, agora);
   const instrucoes = new InstrucoesVersionadas(repositorio, caixa, agora);
+  // Provedores cadastrados pela empresa na tela (Claude, ChatGPT, Gemini, gratuitos, modelo próprio...).
+  const provedoresEmpresa = new ProvedoresEmpresa(repositorio, {
+    segredo: config.segredoChaves,
+    ...(config.fetchProvedores ? { fetch: config.fetchProvedores } : {}),
+    agora,
+  });
+  const lerSegredo: LerSegredo = (ref) =>
+    ref.startsWith("empresa:") ? provedoresEmpresa.lerSegredo(ref) : config.lerSegredo(ref);
   const configuracao = new ConfiguracaoRotas({
     repo: repositorio,
     rotas: config.rotas,
     provedores: config.provedores,
     instrucoes,
     agora,
+    provedoresExtras: (t) => provedoresEmpresa.configs(t),
+    politicaDe: (t, id) => provedoresEmpresa.politica(t, id),
   });
 
   // Aprendizados aprovados gravados no banco voltam para a memória (uma vez por tenant e processo).
@@ -324,7 +342,8 @@ export function criarModuloIA(config: ConfigModuloIA) {
     rotas: config.rotas,
     memoria,
     precos: precosEfetivos(config.precos),
-    resolverModelo: config.resolverModelo ?? ((p, m) => criarModelo(p, m, config.lerSegredo)),
+    resolverModelo: config.resolverModelo ?? ((p, m) => criarModelo(p, m, lerSegredo)),
+    provedoresExtras: (t) => provedoresEmpresa.configs(t),
     ...(config.moderar
       ? { moderar: config.moderar }
       : servicosIA.disponiveis.guarda
@@ -428,6 +447,8 @@ export function criarModuloIA(config: ConfigModuloIA) {
     rotas: configuracao,
     rotasBase: config.rotas,
     provedores: config.provedores,
+    provedoresEmpresa,
+    resolverModelo: config.resolverModelo ?? ((p, m) => criarModelo(p, m, lerSegredo)),
     servidores: config.servidores ?? servidoresPorAmbiente(),
     ...(config.fetchSaude ? { fetchSaude: config.fetchSaude } : {}),
     ...(config.exemplo && repositorio.modo === "memoria"
@@ -516,6 +537,7 @@ export function criarModuloIA(config: ConfigModuloIA) {
     avaliacoes,
     configuracao,
     conhecimento,
+    provedoresEmpresa,
     router: iaRouter,
   };
 }

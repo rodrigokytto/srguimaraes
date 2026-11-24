@@ -101,6 +101,8 @@ export interface DependenciasCerebro {
   agora?: () => number;
   /** Rota efetiva do tenant (alterações da tela e instrução em produção). Sem ela, usa `rotas`. */
   resolverRota?: (tenantId: string, tarefa: string) => Promise<RotaTarefa | undefined>;
+  /** Provedores cadastrados pela empresa na tela (além dos do ambiente). */
+  provedoresExtras?: (tenantId: string) => Promise<ConfigProvedor[]>;
   /** Devolve o motivo quando a empresa já gastou o limite do mês; null quando pode seguir. */
   limiteEmpresa?: (tenantId: string, empresaId: string | undefined) => Promise<string | null>;
   /** Recebe cada chamada (inclusive as barradas pela moderação) para uso, rastro e moderação. */
@@ -275,7 +277,11 @@ export class CerebroIA {
     tenantId: string,
     alvo: AlvoModelo,
   ): Promise<{ ok: true; provedor: ConfigProvedor } | { ok: false; motivo: string }> {
-    const provedor = this.deps.provedores.find((p) => p.id === alvo.provedorId);
+    const provedor =
+      this.deps.provedores.find((p) => p.id === alvo.provedorId) ??
+      (this.deps.provedoresExtras
+        ? (await this.deps.provedoresExtras(tenantId)).find((p) => p.id === alvo.provedorId)
+        : undefined);
     if (!provedor) return { ok: false, motivo: `provedor ${alvo.provedorId} não cadastrado` };
     if (!provedor.ativo) return { ok: false, motivo: `provedor ${provedor.nome} pausado` };
     if (provedor.limiteMensalCentavos !== undefined) {

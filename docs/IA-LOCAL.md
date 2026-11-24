@@ -1,5 +1,7 @@
 # IA auto-hospedada (sem custo de licença)
 
+> Vertex AI, Claude, ChatGPT, Gemini API e planos gratuitos: veja `docs/IA-PROVEDORES.md`.
+
 Os agentes da plataforma rodam com modelos abertos servidos por nós, seguindo a regra do projeto:
 open source, licença permissiva e nenhuma API paga fora do GCP. O Gemini pelo Vertex AI fica como
 reserva, cobrado na própria conta do GCP. Lista aprovada: `vendor/repos.tsv` (camadas `agentes`,

@@ -1,123 +1,121 @@
 #!/usr/bin/env bash
-# Configuração dos provedores de IA e cofre de chaves (Secret Manager) para Cloud Run
+# Liga a IA no serviço do Cloud Run que já está no ar, sem gerar imagem nova:
+#   1. habilita a Vertex AI e o Secret Manager no projeto;
+#   2. dá à conta de serviço do Cloud Run o papel roles/aiplatform.user (Gemini pela Vertex, sem chave);
+#   3. cria o segredo que cifra as chaves de API cadastradas na tela (Claude, ChatGPT, Gemini API, Groq...);
+#   4. acrescenta as URLs exportadas de embeddings, reranker e moderação (infra/gcp/ia-servicos.sh) que faltarem;
+#   5. com --vertex-servidor, acrescenta IA_VERTEX_* (muda a fila de modelos de todas as tarefas: use com cuidado);
+#   6. com --leitores-vertex, passa a leitura de fotos, documentos e receita para a Vertex.
+# Nunca troca variável que já está no serviço: o que funciona hoje continua igual.
 #
-# Provedores suportados por empresa:
-#   - Vertex AI (Google Cloud - Gemini & modelos abertos sem chave via Service Account)
-#   - Gemini Studio (Google Generative AI - API Key)
-#   - Claude (Anthropic - API Key)
-#   - ChatGPT (OpenAI - API Key)
-#   - Gratuitos / Próprios (vLLM / llama.cpp / Qwen compatível OpenAI)
-#
-# Uso:
-#   bash infra/gcp/ia-provedores.sh <projeto> [regiao] [servico] [--aplicar]
-#   ex.: bash infra/gcp/ia-provedores.sh avd-uisa-sistema-vision us-central1 casanova-teste
+# Uso:  bash infra/gcp/ia-provedores.sh PROJETO [REGIAO_DO_SERVICO] [SERVICO] [--aplicar] [--vertex-servidor] [--leitores-vertex]
 #   ex.: bash infra/gcp/ia-provedores.sh avd-uisa-sistema-vision us-central1 casanova-teste --aplicar
-#
-# Regras:
-#   - Não recria o segredo casanova-ia-segredo-chaves se ele já existir.
-#   - Não altera variáveis de ambiente existentes nem modelo de rotas.
-#   - Sem --aplicar, apenas exibe as ações planejadas.
+# Sem --aplicar, só mostra os comandos. Variáveis opcionais: IA_VERTEX_REGIAO (global), IA_MODELO_VERTEX
+# (gemini-3.5-flash), IA_EMBEDDINGS_URL, IA_RERANK_URL, IA_GUARDA_URL.
+# Pode rodar de novo: cada passo confere o que já existe.
 set -euo pipefail
 
-PROJETO="${1:?Informe o ID do projeto GCP: bash infra/gcp/ia-provedores.sh <projeto> [regiao] [servico] [--aplicar]}"
+PROJETO="${1:?Informe o ID do projeto do Google Cloud}"
 REGIAO="${2:-us-central1}"
 SERVICO="${3:-casanova-teste}"
-APLICAR="0"
-
-for arg in "$@"; do
-  if [ "$arg" = "--aplicar" ]; then
-    APLICAR="1"
-  fi
+APLICAR=0
+LEITORES=0
+VERTEX_SERVIDOR=0
+for a in "$@"; do
+  [[ "$a" == "--vertex-servidor" ]] && VERTEX_SERVIDOR=1
+  [[ "$a" == "--aplicar" ]] && APLICAR=1
+  [[ "$a" == "--leitores-vertex" ]] && LEITORES=1
 done
-
-SEGREDO_CHAVES="casanova-ia-segredo-chaves"
+VREGIAO="${IA_VERTEX_REGIAO:-global}"
+MODELO="${IA_MODELO_VERTEX:-gemini-3.5-flash}"
+SEGREDO="casanova-ia-segredo-chaves"
 
 passo() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
-info() { printf '    %s\n' "$*"; }
+rodar() {
+  printf '  $ %s\n' "$*"
+  if [[ $APLICAR -eq 1 ]]; then "$@"; fi
+}
 
-passo "Configuração de IA & Chaves Cifradas"
-info "Projeto:   ${PROJETO}"
-info "Região:    ${REGIAO}"
-info "Serviço:   ${SERVICO}"
-info "Segredo:   ${SEGREDO_CHAVES}"
-info "Modo:      $( [ "$APLICAR" = "1" ] && echo "APLICAR (efetivo)" || echo "DRY-RUN (somente visualização)" )"
+passo "Projeto ${PROJETO}, serviço ${SERVICO} (${REGIAO}); Vertex em ${VREGIAO} com ${MODELO}"
+[[ $APLICAR -eq 1 ]] || echo "  (simulação: nada é alterado sem --aplicar)"
+gcloud config set project "$PROJETO" >/dev/null
 
-# 1. Habilitar APIs necessárias
-passo "1. Verificação de APIs GCP (Secret Manager e Vertex AI)"
-if [ "$APLICAR" = "1" ]; then
-  gcloud services enable secretmanager.googleapis.com aiplatform.googleapis.com --project="$PROJETO" --quiet
-  info "APIs habilitadas com sucesso."
-else
-  info "[DRY-RUN] Seria executado: gcloud services enable secretmanager.googleapis.com aiplatform.googleapis.com"
+passo "APIs"
+rodar gcloud services enable aiplatform.googleapis.com secretmanager.googleapis.com --quiet
+
+passo "Conta de serviço do Cloud Run com acesso à Vertex AI"
+CONTA="$(gcloud run services describe "$SERVICO" --region="$REGIAO" --format='value(spec.template.spec.serviceAccountName)' 2>/dev/null || true)"
+if [[ -z "$CONTA" ]]; then
+  NUMERO="$(gcloud projects describe "$PROJETO" --format='value(projectNumber)')"
+  CONTA="${NUMERO}-compute@developer.gserviceaccount.com"
 fi
+echo "  conta: ${CONTA}"
+rodar gcloud projects add-iam-policy-binding "$PROJETO" --member="serviceAccount:${CONTA}" \
+  --role=roles/aiplatform.user --condition=None --quiet
 
-# 2. Descobrir Service Account do Cloud Run
-passo "2. Identificação da Service Account do Cloud Run"
-SA_RUN=""
-if SA_RUN=$(gcloud run services describe "$SERVICO" --region="$REGIAO" --project="$PROJETO" --format='value(spec.template.spec.serviceAccountName)' 2>/dev/null) && [ -n "$SA_RUN" ]; then
-  info "Service Account identificada: ${SA_RUN}"
-else
-  # Fallback para Compute Engine default Service Account
-  NUM_PROJETO=$(gcloud projects describe "$PROJETO" --format='value(projectNumber)' 2>/dev/null || echo "")
-  if [ -n "$NUM_PROJETO" ]; then
-    SA_RUN="${NUM_PROJETO}-compute@developer.gserviceaccount.com"
-    info "Service Account inferida (padrão Compute): ${SA_RUN}"
+passo "Segredo que cifra as chaves de API da tela (${SEGREDO})"
+if gcloud secrets describe "$SEGREDO" >/dev/null 2>&1; then
+  # Uma versão antiga deste script criava o segredo com "{}". Valor com menos de 16 caracteres
+  # deixa o cofre desligado (nenhuma chave pode ter sido gravada com ele), então é seguro
+  # acrescentar uma versão nova. Com 16 ou mais, não mexe: as chaves gravadas deixariam de abrir.
+  TAMANHO="$(gcloud secrets versions access latest --secret="$SEGREDO" 2>/dev/null | tr -d '\n' | wc -c | tr -d ' ')"
+  if [[ "${TAMANHO:-0}" -lt 16 ]]; then
+    echo "  já existe, mas o valor atual é curto demais para cifrar (${TAMANHO} caracteres): acrescenta versão nova."
+    printf '  $ openssl rand -hex 32 | gcloud secrets versions add %s --data-file=-\n' "$SEGREDO"
+    if [[ $APLICAR -eq 1 ]]; then
+      openssl rand -hex 32 | tr -d '\n' | gcloud secrets versions add "$SEGREDO" --data-file=-
+    fi
   else
-    SA_RUN="serviceAccount:padrao"
-    info "Não foi possível obter a Service Account do serviço ${SERVICO}."
-  fi
-fi
-
-# 3. Permissões Vertex AI para a Service Account
-passo "3. Permissão Vertex AI (roles/aiplatform.user)"
-if [ "$APLICAR" = "1" ] && [ -n "$SA_RUN" ] && [ "$SA_RUN" != "serviceAccount:padrao" ]; then
-  gcloud projects add-iam-policy-binding "$PROJETO" \
-    --member="serviceAccount:${SA_RUN}" \
-    --role="roles/aiplatform.user" \
-    --condition=None --quiet >/dev/null
-  info "Permissão roles/aiplatform.user concedida para ${SA_RUN}."
-else
-  info "[DRY-RUN] Seria concedido: roles/aiplatform.user para serviceAccount:${SA_RUN}"
-fi
-
-# 4. Cofre de Chaves Secret Manager (casanova-ia-segredo-chaves)
-passo "4. Cofre de Chaves no Secret Manager (${SEGREDO_CHAVES})"
-JA_EXISTE="0"
-if gcloud secrets describe "$SEGREDO_CHAVES" --project="$PROJETO" >/dev/null 2>&1; then
-  JA_EXISTE="1"
-  info "Segredo '${SEGREDO_CHAVES}' já existe. Preservando conteúdo existente sem recriar."
-else
-  info "Segredo '${SEGREDO_CHAVES}' ainda não existe."
-fi
-
-if [ "$APLICAR" = "1" ]; then
-  if [ "$JA_EXISTE" = "0" ]; then
-    # Cria segredo vazio com chave JSON inicial cifrada
-    printf '{}' | gcloud secrets create "$SEGREDO_CHAVES" \
-      --project="$PROJETO" \
-      --replication-policy="automatic" \
-      --data-file=- --quiet
-    info "Segredo '${SEGREDO_CHAVES}' criado com sucesso."
-  fi
-
-  # Garante permissão de leitura para a Service Account
-  if [ -n "$SA_RUN" ] && [ "$SA_RUN" != "serviceAccount:padrao" ]; then
-    gcloud secrets add-iam-policy-binding "$SEGREDO_CHAVES" \
-      --project="$PROJETO" \
-      --member="serviceAccount:${SA_RUN}" \
-      --role="roles/secretmanager.secretAccessor" \
-      --quiet >/dev/null
-    info "Permissão roles/secretmanager.secretAccessor concedida para ${SA_RUN}."
+    echo "  já existe; não troque, senão as chaves gravadas deixam de abrir."
   fi
 else
-  if [ "$JA_EXISTE" = "0" ]; then
-    info "[DRY-RUN] Seria criado: gcloud secrets create ${SEGREDO_CHAVES}"
+  printf '  $ openssl rand -hex 32 | gcloud secrets create %s --data-file=- --replication-policy=automatic\n' "$SEGREDO"
+  if [[ $APLICAR -eq 1 ]]; then
+    openssl rand -hex 32 | tr -d '\n' | gcloud secrets create "$SEGREDO" --data-file=- --replication-policy=automatic
   fi
-  info "[DRY-RUN] Seria concedido: roles/secretmanager.secretAccessor para ${SA_RUN} no segredo ${SEGREDO_CHAVES}"
+fi
+rodar gcloud secrets add-iam-policy-binding "$SEGREDO" --member="serviceAccount:${CONTA}" \
+  --role=roles/secretmanager.secretAccessor --quiet
+
+passo "Variáveis do serviço (só acrescenta o que falta; nada que já está configurado é trocado)"
+ATUAIS="$(gcloud run services describe "$SERVICO" --region="$REGIAO" \
+  --format='value(spec.template.spec.containers[0].env[].name)' 2>/dev/null | tr ';,' '\n\n' || true)"
+SEGREDO_LIGADO="$(gcloud run services describe "$SERVICO" --region="$REGIAO" --format=json 2>/dev/null \
+  | grep -c '"name": "IA_SEGREDO_CHAVES"' || true)"
+tem() { printf '%s\n' "$ATUAIS" | grep -qx "$1"; }
+VARS=""
+add() { if tem "$1"; then echo "  mantém $1 (já configurada)"; else VARS="${VARS:+${VARS},}$1=$2"; echo "  acrescenta $1"; fi; }
+# A Vertex no servidor entra na fila de provedores de TODAS as tarefas e pode virar a principal. Por isso só com
+# --vertex-servidor; sem ele, ligue a Vertex pela tela (Cérebro e IA › Provedores), que não muda rota nenhuma.
+if [[ $VERTEX_SERVIDOR -eq 1 ]]; then
+  add IA_VERTEX_PROJETO "$PROJETO"
+  add IA_VERTEX_REGIAO "$VREGIAO"
+  add IA_MODELO_VERTEX "$MODELO"
+fi
+# Serviços auto-hospedados de apoio (não mudam o modelo das rotas): embeddings, reranker e moderação.
+for v in IA_EMBEDDINGS_URL IA_RERANK_URL IA_GUARDA_URL; do
+  [[ -n "${!v:-}" ]] && add "$v" "${!v}"
+done
+# Leitura de fotos, documentos e receita pela Vertex: só com --leitores-vertex, porque muda o modelo que hoje lê
+# esses arquivos em produção. Teste antes em /plataforma/cerebro?aba=provedores.
+if [[ $LEITORES -eq 1 ]]; then
+  LEITOR="vertex:${PROJETO}/${VREGIAO}:${MODELO}"
+  for v in IMOB_LEITOR_FOTOS DOCUMENTOS_LEITOR OTICA_LEITOR_RECEITA; do add "$v" "$LEITOR"; done
+fi
+ARGS=()
+[[ -n "$VARS" ]] && ARGS+=(--update-env-vars="$VARS")
+if [[ "$SEGREDO_LIGADO" == "0" ]]; then ARGS+=(--update-secrets="IA_SEGREDO_CHAVES=${SEGREDO}:latest"); else echo "  mantém IA_SEGREDO_CHAVES (já ligado)"; fi
+if [[ ${#ARGS[@]} -gt 0 ]]; then
+  rodar gcloud run services update "$SERVICO" --region="$REGIAO" "${ARGS[@]}"
+else
+  echo "  nada a mudar no serviço."
 fi
 
-passo "Concluído!"
-if [ "$APLICAR" = "0" ]; then
-  printf '\n\033[1;33mPara aplicar estas configurações de fato no GCP, execute:\033[0m\n'
-  printf '  bash infra/gcp/ia-provedores.sh %s %s %s --aplicar\n\n' "$PROJETO" "$REGIAO" "$SERVICO"
-fi
+passo "Pronto"
+cat <<FIM
+  Confira em /plataforma/cerebro?aba=provedores: o aviso de IA_SEGREDO_CHAVES some. Ligue a Vertex (projeto
+  ${PROJETO}) e, se quiser, Claude, ChatGPT, Gemini API ou gratuitos na mesma aba; teste e só então escolha em
+  Rotas e modelos. Nenhuma rota muda sozinha.
+  Modelos abertos gratuitos no GCP: bash infra/gcp/ia-servicos.sh ${PROJETO} (e rode este script de novo
+  com as URLs exportadas).
+FIM

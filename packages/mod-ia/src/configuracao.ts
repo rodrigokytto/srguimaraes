@@ -7,6 +7,7 @@ import type { AlvoModelo, RotaTarefa } from "./cerebro.ts";
 import { auditar, idOrdenado } from "./governanca.ts";
 import type { InstrucoesVersionadas } from "./instrucoes.ts";
 import type { ConfigProvedor } from "./provedores.ts";
+import { motivoBloqueioTarefa, type PoliticaDados } from "./provedores-catalogo.ts";
 
 export interface AlteracaoRota {
   tarefa: string;
@@ -34,6 +35,8 @@ export class ConfiguracaoRotas {
   private readonly provedores: ConfigProvedor[];
   private readonly instrucoes: InstrucoesVersionadas;
   private readonly agora: () => number;
+  private readonly provedoresExtras?: (tenantId: string) => Promise<ConfigProvedor[]>;
+  private readonly politicaDe?: (tenantId: string, provedorId: string) => Promise<PoliticaDados | undefined>;
 
   constructor(deps: {
     repo: RepositorioRegistros;
@@ -41,7 +44,11 @@ export class ConfiguracaoRotas {
     provedores: ConfigProvedor[];
     instrucoes: InstrucoesVersionadas;
     agora?: () => number;
+    provedoresExtras?: (tenantId: string) => Promise<ConfigProvedor[]>;
+    politicaDe?: (tenantId: string, provedorId: string) => Promise<PoliticaDados | undefined>;
   }) {
+    this.provedoresExtras = deps.provedoresExtras;
+    this.politicaDe = deps.politicaDe;
     this.repo = deps.repo;
     this.base = deps.rotas;
     this.provedores = deps.provedores;
@@ -77,10 +84,14 @@ export class ConfiguracaoRotas {
     return rota;
   }
 
-  private validarAlvo(a: AlvoModelo) {
-    if (!this.provedores.some((p) => p.id === a.provedorId))
+  private async validarAlvo(tenantId: string, tarefa: string, a: AlvoModelo) {
+    const doTenant = this.provedoresExtras ? await this.provedoresExtras(tenantId) : [];
+    if (!this.provedores.some((p) => p.id === a.provedorId) && !doTenant.some((p) => p.id === a.provedorId))
       throw new Error(`Provedor ${a.provedorId} não cadastrado.`);
     if (!a.modeloId.trim()) throw new Error("Informe o modelo.");
+    const politica = this.politicaDe ? await this.politicaDe(tenantId, a.provedorId) : undefined;
+    const bloqueio = politica ? motivoBloqueioTarefa(politica, tarefa) : null;
+    if (bloqueio) throw new Error(bloqueio);
   }
 
   async alterar(
@@ -90,8 +101,8 @@ export class ConfiguracaoRotas {
   ) {
     if (!this.base.some((r) => r.tarefa === entrada.tarefa)) throw new Error("Tarefa sem rota configurada.");
     if (entrada.motivo.trim().length < 3) throw new Error("Informe o motivo da alteração.");
-    if (entrada.principal) this.validarAlvo(entrada.principal);
-    if (entrada.reserva) this.validarAlvo(entrada.reserva);
+    if (entrada.principal) await this.validarAlvo(tenantId, entrada.tarefa, entrada.principal);
+    if (entrada.reserva) await this.validarAlvo(tenantId, entrada.tarefa, entrada.reserva);
     const antes = await this.efetiva(tenantId, entrada.tarefa);
     const em = new Date(this.agora()).toISOString();
     return this.repo.transacao(tenantId, async (tx) => {

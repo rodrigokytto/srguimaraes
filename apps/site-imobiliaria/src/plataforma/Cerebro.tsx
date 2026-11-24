@@ -8,10 +8,21 @@ import "./cerebro.css";
 
 type Resumo = Awaited<ReturnType<typeof api.ia.painel.resumo.query>>;
 type Alvo = { provedorId: string; modeloId: string };
-type Aba = "visao" | "rotas" | "instrucoes" | "playground" | "avaliacoes" | "caixa" | "rastros" | "saude" | "moderacao";
+type Aba =
+  | "visao"
+  | "provedores"
+  | "rotas"
+  | "instrucoes"
+  | "playground"
+  | "avaliacoes"
+  | "caixa"
+  | "rastros"
+  | "saude"
+  | "moderacao";
 
 const ABAS: Array<[Aba, string]> = [
   ["visao", "Visão geral"],
+  ["provedores", "Provedores de IA"],
   ["rotas", "Rotas e modelos"],
   ["instrucoes", "Instruções e versões"],
   ["playground", "Playground"],
@@ -175,6 +186,7 @@ export default function Cerebro() {
         {resumo.erro && <Erro mensagem={resumo.erro} tentar={resumo.recarregar} />}
         {!resumo.dados && !resumo.erro && <Carregando />}
         {resumo.dados && aba === "visao" && <VisaoGeral />}
+        {resumo.dados && aba === "provedores" && <Provedores resumo={resumo.dados} aoMudar={resumo.recarregar} />}
         {resumo.dados && aba === "rotas" && <Rotas resumo={resumo.dados} />}
         {resumo.dados &&
           aba === "instrucoes" &&
@@ -2316,6 +2328,365 @@ function Moderacao({ resumo }: { resumo: Resumo }) {
           </>
         );
       }}
+    </Estado>
+  );
+}
+
+type ProvedorCadastrado = Awaited<ReturnType<typeof api.ia.painel.provedores.listar.query>>[number];
+
+const POLITICA: Record<string, { rotulo: string; classe: string }> = {
+  gcp: { rotulo: "Dado fica no GCP do grupo", classe: "plat-etiqueta" },
+  externo: { rotulo: "Dado sai para o fornecedor (API paga)", classe: "plat-etiqueta aviso" },
+  gratuito_pode_treinar: { rotulo: "Gratuito: só tarefa sem dado pessoal", classe: "plat-etiqueta aviso" },
+};
+
+/** Provedores de IA: Vertex, Gemini, Claude, ChatGPT, gratuitos e modelo próprio, por empresa. */
+function Provedores({ resumo, aoMudar }: { resumo: Resumo; aoMudar: () => void }) {
+  const cat = useCarregar(() => api.ia.painel.provedores.catalogo.query(), []);
+  const lista = useCarregar(() => api.ia.painel.provedores.listar.query(), []);
+  const recarregar = () => {
+    lista.recarregar();
+    aoMudar();
+  };
+  const acao = useAcao(recarregar);
+  const vazio = {
+    catalogo: "",
+    nome: "",
+    baseURL: "",
+    projeto: "",
+    regiao: "global",
+    modelos: "",
+    chave: "",
+    limite: "",
+    motivo: "",
+    ativo: true,
+  };
+  const [form, setForm] = useState(vazio);
+  const [testes, setTestes] = useState<Record<string, string>>({});
+  const [modelos, setModelos] = useState<Record<string, string[]>>({});
+  const item = cat.dados?.catalogo.find((c) => c.chave === form.catalogo);
+  const escolher = (chave: string) => {
+    const c = cat.dados?.catalogo.find((x) => x.chave === chave);
+    const atual = lista.dados?.find((p) => p.catalogo === chave);
+    setForm({
+      ...vazio,
+      catalogo: chave,
+      nome: atual?.nome ?? c?.nome ?? "",
+      baseURL: atual?.baseURL ?? c?.baseURL ?? "",
+      projeto: atual?.vertex?.projeto ?? "",
+      regiao: atual?.vertex?.regiao ?? "global",
+      modelos: (atual?.modelos ?? c?.modelosSugeridos ?? []).join(", "),
+      ativo: atual?.ativo ?? true,
+    });
+  };
+  const salvar = (e: FormEvent) => {
+    e.preventDefault();
+    if (!item) return;
+    const centavos = form.limite
+      ? Math.round(Number(form.limite.replace(/\./g, "").replace(",", ".")) * 100)
+      : undefined;
+    void acao
+      .executar(
+        () =>
+          api.ia.painel.provedores.salvar.mutate({
+            catalogo: form.catalogo,
+            nome: form.nome,
+            ...(item.tipo !== "vertex" && form.baseURL ? { baseURL: form.baseURL } : {}),
+            ...(item.tipo === "vertex" ? { vertex: { projeto: form.projeto, regiao: form.regiao } } : {}),
+            modelos: form.modelos
+              .split(",")
+              .map((m) => m.trim())
+              .filter(Boolean),
+            ...(form.chave ? { chave: form.chave } : {}),
+            ativo: form.ativo,
+            ...(centavos !== undefined && Number.isFinite(centavos) ? { limiteMensalCentavos: centavos } : {}),
+            ...(form.motivo ? { motivoAutorizacao: form.motivo } : {}),
+          }),
+        "Provedor salvo. Teste o modelo e depois escolha-o em Rotas e modelos.",
+      )
+      .then((ok) => ok && setForm(vazio));
+  };
+  const testar = (p: ProvedorCadastrado, modeloId: string) =>
+    void acao
+      .executar(() => api.ia.painel.provedores.testar.mutate({ id: p.id, modeloId }), "Teste concluído.")
+      .then((r) => {
+        if (r)
+          setTestes((t) => ({
+            ...t,
+            [`${p.id}/${modeloId}`]: r.ok ? `Respondeu em ${ms(r.ms)}` : `Falhou: ${r.erro ?? "sem detalhe"}`,
+          }));
+      });
+  const listarModelos = (p: ProvedorCadastrado) =>
+    void acao
+      .executar(() => api.ia.painel.provedores.modelos.mutate({ id: p.id }), "Modelos carregados.")
+      .then((r) => r && setModelos((m) => ({ ...m, [p.id]: r })));
+  const remover = (p: ProvedorCadastrado) => {
+    const motivo = window.prompt(`Motivo para remover ${p.nome}:`);
+    if (motivo && motivo.trim().length >= 3)
+      void acao.executar(() => api.ia.painel.provedores.remover.mutate({ id: p.id, motivo }), "Provedor removido.");
+  };
+  return (
+    <Estado r={cat}>
+      {(c) => (
+        <>
+          {acao.avisos}
+          <Bloco
+            titulo="Provedores ligados"
+            sub="Os do servidor vêm das variáveis de ambiente; os da empresa são cadastrados aqui. Depois de cadastrar, escolha o modelo em Rotas e modelos."
+          >
+            <div className="cer-rolagem">
+              <table className="cer-tabela">
+                <thead>
+                  <tr>
+                    <th>Provedor</th>
+                    <th>Origem</th>
+                    <th>Dados</th>
+                    <th>Modelos</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {c.doAmbiente.map((p) => (
+                    <tr key={`amb-${p.id}`}>
+                      <td>
+                        <strong>{p.nome}</strong> <span className="mono">{p.id}</span>
+                      </td>
+                      <td>Servidor</td>
+                      <td>—</td>
+                      <td>—</td>
+                      <td />
+                    </tr>
+                  ))}
+                  {(lista.dados ?? []).map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        <strong>{p.nome}</strong> <span className="mono">{p.id}</span>
+                        <div className="cer-meta">
+                          {!p.ativo && <span className="plat-etiqueta neutra">Pausado</span>}
+                          {p.temChave && <span className="plat-etiqueta neutra">Chave ••••{p.chaveFinal}</span>}
+                          {p.limiteMensalCentavos !== undefined && (
+                            <span className="plat-etiqueta neutra">Teto {reais(p.limiteMensalCentavos)}/mês</span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        Empresa
+                        <div className="cer-meta">
+                          {p.atualizadoPor} · {quando(p.atualizadoEm)}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={POLITICA[p.politica]?.classe}>{POLITICA[p.politica]?.rotulo}</span>
+                        {p.autorizacao && (
+                          <div className="cer-meta">
+                            Autorizado por {p.autorizacao.por}: {p.autorizacao.motivo}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        {p.modelos.map((m) => (
+                          <div key={m}>
+                            <span className="mono">{m}</span>{" "}
+                            {resumo.permissoes.configurar && (
+                              <button
+                                type="button"
+                                className="plat-botao sec peq"
+                                disabled={acao.ocupado}
+                                onClick={() => testar(p, m)}
+                              >
+                                Testar
+                              </button>
+                            )}{" "}
+                            {testes[`${p.id}/${m}`] && <small>{testes[`${p.id}/${m}`]}</small>}
+                          </div>
+                        ))}
+                        {modelos[p.id] && (
+                          <details>
+                            <summary>{modelos[p.id]!.length} modelos na conta</summary>
+                            <p className="mono">{modelos[p.id]!.join(", ")}</p>
+                          </details>
+                        )}
+                      </td>
+                      <td>
+                        {resumo.permissoes.configurar && (
+                          <div className="plat-acoes">
+                            <button type="button" className="plat-botao sec peq" onClick={() => escolher(p.catalogo)}>
+                              Editar
+                            </button>
+                            {p.tipo !== "vertex" && (
+                              <button
+                                type="button"
+                                className="plat-botao sec peq"
+                                disabled={acao.ocupado}
+                                onClick={() => listarModelos(p)}
+                              >
+                                Listar modelos
+                              </button>
+                            )}
+                            <button type="button" className="plat-botao sec peq" onClick={() => remover(p)}>
+                              Remover
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Bloco>
+          {resumo.permissoes.configurar && (
+            <Bloco
+              titulo="Ligar um provedor"
+              sub="Preferência do grupo: modelo próprio, depois Vertex AI (GCP). API externa e plano gratuito pedem autorização registrada."
+            >
+              {!c.guardaChaves && (
+                <p className="grupo-aviso" role="note">
+                  O servidor ainda não tem IA_SEGREDO_CHAVES: dá para ligar Vertex e modelo próprio, mas não gravar
+                  chave de API (Claude, ChatGPT, Gemini API, Groq…). Ver docs/IA-PROVEDORES.md.
+                </p>
+              )}
+              <form className="cer-form" onSubmit={salvar} aria-label="Ligar provedor de IA">
+                <label>
+                  Provedor
+                  <select required value={form.catalogo} onChange={(e) => escolher(e.target.value)}>
+                    <option value="">Escolha…</option>
+                    {c.catalogo.map((x) => (
+                      <option key={x.chave} value={x.chave}>
+                        {x.nome}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {item && (
+                  <>
+                    <p>
+                      <span className={POLITICA[item.politica]?.classe}>{POLITICA[item.politica]?.rotulo}</span>{" "}
+                      {item.custo} {item.ondeObter && <>Onde obter: {item.ondeObter}.</>}
+                    </p>
+                    {item.aviso && (
+                      <p className="grupo-aviso" role="note">
+                        {item.aviso}
+                      </p>
+                    )}
+                    <div className="cer-linha-form">
+                      <label>
+                        Nome na tela
+                        <input
+                          required
+                          minLength={2}
+                          maxLength={80}
+                          value={form.nome}
+                          onChange={(e) => setForm({ ...form, nome: e.target.value })}
+                        />
+                      </label>
+                      {item.tipo === "vertex" ? (
+                        <>
+                          <label>
+                            Projeto do GCP
+                            <input
+                              required
+                              value={form.projeto}
+                              onChange={(e) => setForm({ ...form, projeto: e.target.value })}
+                            />
+                          </label>
+                          <label>
+                            Região
+                            <input
+                              required
+                              value={form.regiao}
+                              onChange={(e) => setForm({ ...form, regiao: e.target.value })}
+                            />
+                          </label>
+                        </>
+                      ) : (
+                        (item.tipo === "compativel" || item.pedeEndereco) && (
+                          <label>
+                            Endereço da API
+                            <input
+                              type="url"
+                              required={item.tipo === "compativel"}
+                              value={form.baseURL}
+                              onChange={(e) => setForm({ ...form, baseURL: e.target.value })}
+                            />
+                          </label>
+                        )
+                      )}
+                    </div>
+                    <label>
+                      Modelos (separe por vírgula)
+                      <input
+                        required
+                        value={form.modelos}
+                        onChange={(e) => setForm({ ...form, modelos: e.target.value })}
+                        placeholder={item.modelosSugeridos.join(", ") || "nome do modelo"}
+                      />
+                    </label>
+                    {item.tipo !== "vertex" && (
+                      <label>
+                        Chave de API{" "}
+                        {lista.dados?.some((p) => p.catalogo === item.chave && p.temChave) && "(vazio mantém a atual)"}
+                        <input
+                          type="password"
+                          autoComplete="off"
+                          required={
+                            item.precisaChave && !lista.dados?.some((p) => p.catalogo === item.chave && p.temChave)
+                          }
+                          value={form.chave}
+                          onChange={(e) => setForm({ ...form, chave: e.target.value })}
+                        />
+                      </label>
+                    )}
+                    <div className="cer-linha-form">
+                      <label>
+                        Teto de gasto por mês (R$, opcional)
+                        <input
+                          inputMode="decimal"
+                          placeholder="300,00"
+                          value={form.limite}
+                          onChange={(e) => setForm({ ...form, limite: e.target.value })}
+                        />
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={form.ativo}
+                          onChange={(e) => setForm({ ...form, ativo: e.target.checked })}
+                        />{" "}
+                        Ativo
+                      </label>
+                    </div>
+                    {item.politica !== "gcp" && (
+                      <label>
+                        Motivo da autorização para o dado sair do GCP (fica na auditoria)
+                        <input
+                          minLength={10}
+                          maxLength={500}
+                          value={form.motivo}
+                          onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+                        />
+                      </label>
+                    )}
+                    {item.politica === "gratuito_pode_treinar" && (
+                      <p className="cer-meta">
+                        Plano gratuito só pode ser escolhido em: {c.tarefasSemDadoPessoal.join(", ")}.
+                      </p>
+                    )}
+                    <div className="plat-acoes">
+                      <button type="submit" className="plat-botao peq" disabled={acao.ocupado}>
+                        Salvar provedor
+                      </button>
+                      <button type="button" className="plat-botao sec peq" onClick={() => setForm(vazio)}>
+                        Cancelar
+                      </button>
+                    </div>
+                  </>
+                )}
+              </form>
+            </Bloco>
+          )}
+        </>
+      )}
     </Estado>
   );
 }
