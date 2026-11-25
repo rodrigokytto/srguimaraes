@@ -35,6 +35,7 @@ export * from "./historico-locacao.ts";
 export * from "./open-finance.ts";
 export * from "./patrimonio.ts";
 export * from "./pep-sancoes.ts";
+export * from "./perfil-consumo.ts";
 export * from "./protestos.ts";
 export * from "./serpro.ts";
 export * from "./vinculo.ts";
@@ -68,6 +69,7 @@ import { carregarExemploCredito } from "./exemplo.ts";
 import { montarFichaCredito360 } from "./ficha-credito-360.ts";
 import { ErroOpenFinance, type ServicoConexoesOpenFinance } from "./open-finance.ts";
 import type { ServicoPatrimonio } from "./patrimonio.ts";
+import { AVISO_PERFIL_CONSUMO, ErroPerfilConsumo, type ServicoPerfilConsumo } from "./perfil-consumo.ts";
 import { regrasSchema } from "./regras.ts";
 import {
   AVISO_CLIENTE,
@@ -85,7 +87,14 @@ export * from "./checklist.ts";
 export * from "./regras.ts";
 export * from "./servico.ts";
 
-export const PERMISSOES_CREDITO = ["credito.ler", "credito.analisar", "credito.decidir", "credito.configurar"] as const;
+export const PERMISSOES_CREDITO = [
+  "credito.ler",
+  "credito.analisar",
+  "credito.decidir",
+  "credito.configurar",
+  /** Ver e atualizar o perfil de consumo (Open Finance com consentimento `perfil_consumo`). */
+  "credito.consumo",
+] as const;
 /** Eventos só com ids e estados — sem valores, renda ou dados pessoais. */
 export const EVENTOS_CREDITO = [
   "credito.dossie.criado",
@@ -110,8 +119,20 @@ export interface ConfigCredito {
     /** Token de curta duração para a pessoa autorizar no app do banco (widget da receptora). */
     tokenConexao: (tenantId: string, pessoaId: string) => Promise<{ token: string; expiraEm: string | null }>;
   };
+  /** Perfil de consumo pelo Open Finance (finalidade `perfil_consumo`, separada do crédito). */
+  perfilConsumo?: ServicoPerfilConsumo;
   exemplo?: boolean;
   agora?: () => Date;
+}
+
+/** Consentimento `perfil_consumo` vigente pelo serviço do core; sem o serviço, conta como "não". */
+function consentiuPerfilConsumo(ctx: ContextoPlataforma, pessoaId: string) {
+  return async () =>
+    ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS) && ctx.tenantId
+      ? ctx.servicos
+          .obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+          .possuiBase(ctx.tenantId, pessoaId, "perfil_consumo")
+      : false;
 }
 
 const tem = (ctx: ContextoPlataforma, p: string) => ctx.permissoes.has(p) || ctx.permissoes.has("*");
@@ -120,7 +141,7 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
   try {
     return await executar();
   } catch (e) {
-    if (e instanceof ErroOpenFinance || e instanceof z.ZodError)
+    if (e instanceof ErroOpenFinance || e instanceof ErroPerfilConsumo || e instanceof z.ZodError)
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: e instanceof z.ZodError ? (e.issues[0]?.message ?? "Dados inválidos.") : e.message,
@@ -460,6 +481,49 @@ export function criarModuloCredito(config: ConfigCredito) {
           const p = config.patrimonio;
           if (!p) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Registro de patrimônio desligado." });
           return regra(() => p.registrar(ctx.tenantId, autor(ctx), input));
+        }),
+    }),
+    /** Perfil de consumo: só agregados, com consentimento `perfil_consumo` vigente. */
+    consumo: router({
+      obter: procedimentoComPermissao("credito.consumo")
+        .input(z.object({ pessoaId: uuid }).strict())
+        .query(async ({ ctx, input }) => {
+          const s = config.perfilConsumo;
+          const base = { aviso: AVISO_PERFIL_CONSUMO, podeConectar: tem(ctx, "credito.analisar") };
+          if (!s) return { ...base, situacao: "desligado" as const, perfil: null };
+          return {
+            ...base,
+            ...(await s.obter(ctx.tenantId, input.pessoaId, consentiuPerfilConsumo(ctx, input.pessoaId))),
+          };
+        }),
+      atualizar: procedimentoComPermissao("credito.consumo")
+        .input(z.object({ pessoaId: uuid }).strict())
+        .mutation(({ ctx, input }) => {
+          const s = config.perfilConsumo;
+          if (!s) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
+          return regra(() =>
+            s.atualizar(ctx.tenantId, autor(ctx), input.pessoaId, consentiuPerfilConsumo(ctx, input.pessoaId)),
+          );
+        }),
+      /** Token do Pluggy Connect para a pessoa autorizar o banco: só depois do consentimento `perfil_consumo`. */
+      tokenConexao: procedimentoComPermissao("credito.consumo")
+        .input(z.object({ pessoaId: uuid }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const of = config.openFinance;
+          if (!of) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
+          if (!(await consentiuPerfilConsumo(ctx, input.pessoaId)()))
+            throw new TRPCError({ code: "FORBIDDEN", message: "Registre antes o consentimento de perfil de consumo." });
+          return of.tokenConexao(ctx.tenantId, input.pessoaId);
+        }),
+      /** Vincula a conexão que a pessoa acabou de autorizar no widget (id do item na receptora). */
+      vincular: procedimentoComPermissao("credito.consumo")
+        .input(z.object({ pessoaId: uuid, itemId: z.string().trim().min(8).max(80) }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const of = config.openFinance;
+          if (!of) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
+          if (!(await consentiuPerfilConsumo(ctx, input.pessoaId)()))
+            throw new TRPCError({ code: "FORBIDDEN", message: "Registre antes o consentimento de perfil de consumo." });
+          return regra(() => of.conexoes.vincular(ctx.tenantId, autor(ctx), input));
         }),
     }),
     openFinance: router({

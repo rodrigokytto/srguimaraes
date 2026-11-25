@@ -6,6 +6,8 @@ export type Finalidade =
   | "compartilhamento_grupo"
   | "analise_credito"
   | "open_finance"
+  /** Perfil de consumo pelo Open Finance para atendimento e oferta (não é crédito). */
+  | "perfil_consumo"
   /** Lembrete de revisão da receita (usa dado de saúde): só com consentimento específico. */
   | "lembrete_saude_visual";
 
@@ -32,6 +34,7 @@ export interface RegistroConsentimento {
 const EXIGEM_CONSENTIMENTO: ReadonlySet<Finalidade> = new Set([
   "compartilhamento_grupo",
   "open_finance",
+  "perfil_consumo",
   "lembrete_saude_visual",
 ]);
 

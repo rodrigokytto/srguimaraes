@@ -36,12 +36,16 @@ for (const ws of workspaces) {
   });
   for (const [pacote, info] of Object.entries(JSON.parse(saida))) {
     let licenca = String(info.licenses ?? "SEM LICENÇA");
-    // Metadados inferidos só são resolvidos quando o LICENSE é exatamente o arquivo auditado.
+    // Metadados inferidos ou grafados fora do SPDX só são resolvidos quando o LICENSE é exatamente o arquivo auditado.
     const auditada = auditadas[pacote];
     if (
       auditada &&
       info.licenseFile &&
-      (licenca === `${auditada.spdx}*` || licenca === "UNKNOWN" || licenca === auditada.spdx) &&
+      (licenca === `${auditada.spdx}*` ||
+        licenca === "UNKNOWN" ||
+        licenca === auditada.spdx ||
+        // Grafia fora do SPDX ("Apache 2.0") só vale se for exatamente a auditada e o LICENSE bater no hash.
+        (auditada.declarada !== undefined && licenca === auditada.declarada)) &&
       createHash("sha256").update(readFileSync(info.licenseFile)).digest("hex") === auditada.sha256
     )
       licenca = auditada.spdx;

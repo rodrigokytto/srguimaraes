@@ -33,6 +33,7 @@ const finalidades = z.enum([
   "analise_credito",
   "open_finance",
   "lembrete_saude_visual",
+  "perfil_consumo",
 ]);
 const basesLegais = z.enum([
   "consentimento",

@@ -6,6 +6,7 @@ import { useCarregar } from "../lib/marca";
 import { BASE, EMPRESA, FAIXA, SCORE } from "./cliente360-comum";
 import { quando } from "./comum";
 import { ResultadoEmpresa } from "./PainelConsultasPublicas";
+import { PerfilConsumoOpenFinance } from "./PerfilConsumoOpenFinance";
 import { PerfilEntorno } from "./PerfilTerritorial";
 
 const FichaCredito360 = lazy(() => import("./FichaCredito360"));
@@ -19,6 +20,8 @@ const FINALIDADE: Record<string, string> = {
   marketing_proprio: "Ofertas da própria empresa",
   compartilhamento_grupo: "Compartilhamento no grupo",
   analise_credito: "Análise de crédito",
+  open_finance: "Open Finance para crédito",
+  perfil_consumo: "Perfil de consumo (Open Finance)",
 };
 const SITUACAO: Record<string, string> = { concedido: "Concedido", negado: "Negado", revogado: "Revogado" };
 const ROTULO_CAMPO: Record<string, string> = {
@@ -109,6 +112,7 @@ function PerfilPessoa({ pessoaId }: { pessoaId: string }) {
         uf={campoTexto(p.pessoa.campos?.uf)}
         titulo="Perfil do bairro do cadastro (Censo 2022)"
       />
+      {p.pessoa.tipo !== "PJ" && <PerfilConsumoOpenFinance pessoaId={pessoaId} />}
 
       <h4>Empresas do grupo onde tem cadastro ({p.cadastros.length})</h4>
       <table className="consulta-tabela">

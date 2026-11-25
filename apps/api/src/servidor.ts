@@ -561,6 +561,9 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       ...PERMISSOES_ANALISTA_CREDITO,
       "documentos.administrar",
       "credito.configurar",
+      // Perfil de consumo (Open Finance com consentimento próprio): só o administrador, por padrão.
+      "credito.consumo",
+      "core.consentimento.registrar",
       ...PERMISSOES_PESSOAS_ADMIN,
     ];
   const leitura = [

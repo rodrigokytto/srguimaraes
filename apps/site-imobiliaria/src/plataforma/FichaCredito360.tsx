@@ -7,6 +7,7 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { ConectarBancoPluggy } from "./ConectarBancoPluggy";
 import { Carregando, Erro } from "./comum";
 import { dataHora, useAcao } from "./credito-comum";
 import { ROTULO_RESUMO, valorResumo } from "./credito-rotulos";
@@ -138,8 +139,6 @@ function RegistrarPatrimonio({ pessoaId, aoSalvar }: { pessoaId: string; aoSalva
 
 function ConectarOpenFinance({ pessoaId }: { pessoaId: string }) {
   const sit = useCarregar(async () => api.credito.openFinance.situacao.query({ pessoaId }), [pessoaId]);
-  const acao = useAcao();
-  const [token, setToken] = useState<string | null>(null);
   if (!sit.dados) return null;
   if (!sit.dados.ligado)
     return (
@@ -154,26 +153,12 @@ function ConectarOpenFinance({ pessoaId }: { pessoaId: string }) {
         Open Finance: {sit.dados.conexoes} conexão(ões) ativa(s). A pessoa autoriza no app do banco e pode revogar a
         qualquer momento.
       </p>
-      {acao.avisos}
-      <button
-        type="button"
-        className="plat-botao sec peq"
-        disabled={acao.ocupado}
-        onClick={() =>
-          void acao.executar(async () => {
-            const r = await api.credito.openFinance.tokenConexao.mutate({ pessoaId });
-            setToken(r.token);
-          }, "Token gerado: abra o Pluggy Connect com a pessoa.")
-        }
-      >
-        Gerar autorização de Open Finance
-      </button>
-      {token && (
-        <p className="grupo-ajuda">
-          Token válido por 30 minutos, para o widget Pluggy Connect. Não envie por canal aberto; use na tela de
-          atendimento com a pessoa.
-        </p>
-      )}
+      <ConectarBancoPluggy
+        gerarToken={() => api.credito.openFinance.tokenConexao.mutate({ pessoaId })}
+        vincular={(itemId) => api.credito.openFinance.vincular.mutate({ pessoaId, itemId })}
+        aoConectar={sit.recarregar}
+        rotulo="Conectar banco para análise de crédito"
+      />
     </div>
   );
 }

@@ -18,7 +18,7 @@ import {
   solicitarCarimboTempo,
 } from "@plataforma/mod-construtora";
 import { criarModuloConsulta360 } from "@plataforma/mod-consulta360";
-import { moduloCore } from "@plataforma/mod-core";
+import { coreRouter, moduloCore } from "@plataforma/mod-core";
 import {
   bancosMensageriaConectados,
   criarModuloCredito,
@@ -31,6 +31,7 @@ import {
   FonteVinculoEmpregaticio,
   ServicoConexoesOpenFinance,
   ServicoPatrimonio,
+  ServicoPerfilConsumo,
 } from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
@@ -1420,6 +1421,12 @@ const pluggy = (() => {
 })();
 export const credito = criarModuloCredito({
   patrimonio: patrimonioCredito,
+  // Perfil de consumo (finalidade `perfil_consumo`): mesma conexão Pluggy, consentimento próprio, só agregados.
+  perfilConsumo: new ServicoPerfilConsumo({
+    repositorio: repositorioCredito,
+    conexoes: conexoesOpenFinance,
+    cliente: pluggy,
+  }),
   openFinance: pluggy
     ? { conexoes: conexoesOpenFinance, tokenConexao: (_tenant, pessoaId) => pluggy.tokenConexao(pessoaId) }
     : undefined,
@@ -1607,7 +1614,8 @@ const rotasLocacao = criarRouterLocacao(cadastroLocacao, async (t, chave) => {
 });
 export const appRouter = router({
   portal: router({ locacao: rotasLocacao }),
-  core: moduloCore.router,
+  // coreRouter é o mesmo objeto de moduloCore.router, mas com os tipos das rotas para o site.
+  core: coreRouter,
   pessoas: pessoas.router,
   crm: moduloCrm.router,
   ia: unirRouters(ia.router, router({ microsoft: microsoftIA.router })),

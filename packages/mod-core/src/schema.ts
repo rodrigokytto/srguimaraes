@@ -42,6 +42,7 @@ export const finalidadeTratamento = core.enum("finalidade_tratamento", [
   "analise_credito",
   "open_finance",
   "lembrete_saude_visual",
+  "perfil_consumo",
 ]);
 
 export const baseLegal = core.enum("base_legal", [

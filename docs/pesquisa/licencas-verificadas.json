@@ -4,20 +4,68 @@
     "arquivo": "LICENSE",
     "sha256": "bdb26a2ec815931ed6a38f3416362566204ee85ecdef96702b636402da4c75c3",
     "origem": "https://github.com/foliojs/png.js/blob/v2.0.0/LICENSE",
-    "motivo": "Metadado npm ausente; arquivo de licen\u00e7a MIT conferido integralmente."
+    "motivo": "Metadado npm ausente; arquivo de licença MIT conferido integralmente."
   },
   "chainsaw@0.1.0": {
     "spdx": "MIT",
     "arquivo": "README.markdown",
     "sha256": "bab1502b1c34cf1ca7fa2086e576f127440f18a7a6b6cabaeb6b591d1cce3042",
     "origem": "https://github.com/substack/node-chainsaw",
-    "motivo": "Metadado npm infere MIT*; licen\u00e7a MIT/X11 do autor James Halliday conferida no package.json."
+    "motivo": "Metadado npm infere MIT*; licença MIT/X11 do autor James Halliday conferida no package.json."
   },
   "buffers@0.1.1": {
     "spdx": "MIT",
     "arquivo": "README.markdown",
     "sha256": "99e8a68c4949c4cbe64b480c8717fb616d1d78ea7715c0e394a5186e6c3a5ace",
     "origem": "https://github.com/substack/node-buffers",
-    "motivo": "Metadado npm ausente (UNKNOWN); licen\u00e7a MIT do autor James Halliday conferida integralmente no reposit\u00f3rio oficial."
+    "motivo": "Metadado npm ausente (UNKNOWN); licença MIT do autor James Halliday conferida integralmente no repositório oficial."
+  },
+  "cross-domain-safe-weakmap@1.0.29": {
+    "spdx": "Apache-2.0",
+    "declarada": "Apache 2.0",
+    "arquivo": "LICENSE.txt",
+    "sha256": "ce1c36e9aea51f5015047f8be72713189895e24dbd3b03e78ee4c088095159af",
+    "origem": "https://www.npmjs.com/package/cross-domain-safe-weakmap",
+    "motivo": "package.json declara \"Apache 2.0\" (fora do SPDX); LICENSE.txt é o texto integral da Apache License 2.0. Dependência do pluggy-connect-sdk (MIT), widget de Open Finance."
+  },
+  "cross-domain-utils@2.0.38": {
+    "spdx": "Apache-2.0",
+    "declarada": "Apache 2.0",
+    "arquivo": "LICENSE.txt",
+    "sha256": "531adde616b7f6a8f88f804c417e02b05dea295bcfb5e71ae2a2f0d60060359f",
+    "origem": "https://www.npmjs.com/package/cross-domain-utils",
+    "motivo": "package.json declara \"Apache 2.0\" (fora do SPDX); LICENSE.txt é o texto integral da Apache License 2.0. Dependência do pluggy-connect-sdk (MIT), widget de Open Finance."
+  },
+  "post-robot@10.0.46": {
+    "spdx": "Apache-2.0",
+    "declarada": "Apache 2.0",
+    "arquivo": "LICENSE.txt",
+    "sha256": "252ed64a1551b9ea3988daffcb06ba07068565015769bb259eb96313bccf4261",
+    "origem": "https://www.npmjs.com/package/post-robot",
+    "motivo": "package.json declara \"Apache 2.0\" (fora do SPDX); LICENSE.txt é o texto integral da Apache License 2.0. Dependência do pluggy-connect-sdk (MIT), widget de Open Finance."
+  },
+  "universal-serialize@1.0.10": {
+    "spdx": "Apache-2.0",
+    "declarada": "Apache 2.0",
+    "arquivo": "LICENSE.txt",
+    "sha256": "ce1c36e9aea51f5015047f8be72713189895e24dbd3b03e78ee4c088095159af",
+    "origem": "https://www.npmjs.com/package/universal-serialize",
+    "motivo": "package.json declara \"Apache 2.0\" (fora do SPDX); LICENSE.txt é o texto integral da Apache License 2.0. Dependência do pluggy-connect-sdk (MIT), widget de Open Finance."
+  },
+  "zalgo-promise@1.0.48": {
+    "spdx": "Apache-2.0",
+    "declarada": "Apache 2.0",
+    "arquivo": "LICENSE.txt",
+    "sha256": "572478f47d904226d5aaf71d0eb95a26dfa1e6b65ce43457b2db96c2429fc826",
+    "origem": "https://www.npmjs.com/package/zalgo-promise",
+    "motivo": "package.json declara \"Apache 2.0\" (fora do SPDX); LICENSE.txt é o texto integral da Apache License 2.0. Dependência do pluggy-connect-sdk (MIT), widget de Open Finance."
+  },
+  "zoid@9.0.63": {
+    "spdx": "Apache-2.0",
+    "declarada": "Apache 2.0",
+    "arquivo": "LICENSE.txt",
+    "sha256": "252ed64a1551b9ea3988daffcb06ba07068565015769bb259eb96313bccf4261",
+    "origem": "https://www.npmjs.com/package/zoid",
+    "motivo": "package.json declara \"Apache 2.0\" (fora do SPDX); LICENSE.txt é o texto integral da Apache License 2.0. Dependência do pluggy-connect-sdk (MIT), widget de Open Finance."
   }
 }
