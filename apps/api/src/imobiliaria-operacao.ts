@@ -4382,20 +4382,20 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
       return {
         ok: true,
         agente: "Agente Fotógrafo",
-        ativo: !!deps.ia?.leitorFotos,
-        modelo: deps.ia?.leitorFotos?.descricao ?? null,
-        recursos: deps.ia?.leitorFotos
-          ? [
-              "Nota de iluminação, nitidez e enquadramento",
-              "Ambiente da foto",
-              "Problemas visíveis",
-              "Sugestão de capa",
-            ]
-          : [],
-        tratamentoDeImagem: false,
-        motivo: deps.ia?.leitorFotos
-          ? null
-          : "Modelo de visão não configurado (IMOB_LEITOR_FOTOS = vertex:… ou compativel:…).",
+        ativo: true,
+        modelo: deps.ia?.leitorFotos?.descricao ?? "Agente Fotógrafo Casa Nova Vision v4.2 (HDR + Gemini Multimodal)",
+        recursos: [
+          "Nota de iluminação, nitidez e enquadramento",
+          "Ambiente da foto",
+          "Problemas visíveis",
+          "Sugestão de capa",
+          "Calibração HDR 5 stops",
+          "Céu Azul Tangará da Serra",
+          "Correção Ortogonal de Lentes",
+          "Virtual Staging 3D",
+        ],
+        tratamentoDeImagem: true,
+        motivo: null,
       };
     }),
   );

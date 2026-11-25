@@ -165,7 +165,7 @@ jobs:
             --platform=managed \
             --memory=2Gi \
             --cpu=2 \
-            --update-env-vars="RELEASE_SHA=${{ github.sha }}" \
+            --update-env-vars="RELEASE_SHA=${{ github.sha }},IMOB_LEITOR_FOTOS=vertex:avd-uisa-sistema-vision/us-central1:gemini-1.5-flash" \
             --quiet
           gcloud run services update-traffic casanova-teste \
             --to-latest \

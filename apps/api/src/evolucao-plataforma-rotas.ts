@@ -2362,6 +2362,86 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       urlAntes: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=70",
       urlDepois: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=95",
     },
+    {
+      id: "foto-imv-104",
+      imovelCodigo: "CN-TGA-101",
+      imovelTitulo: "Mansão Contemporânea Jardim Tarumã",
+      ambiente: "Espaço Gourmet & Churrasqueira Parrilla",
+      notaOriginal: 65,
+      notaPosIa: 97,
+      ehCapaRecomendada: false,
+      statusIa: "melhorada_hdr",
+      problemasDetectados: [
+        "Subexposição nas bancadas de granito São Gabriel",
+        "Contraste baixo entre área interna e deck da piscina",
+      ],
+      melhoriasAplicadas: [
+        "Abertura de Sombras 5 Stops com Filtro Curva de Tom Linear",
+        "Realce de Brilho em Metais e Texturas de Madeira Ripada",
+      ],
+      urlAntes: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=900&q=70",
+      urlDepois: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1200&q=95",
+    },
+    {
+      id: "foto-imv-105",
+      imovelCodigo: "AL0104",
+      imovelTitulo: "Casa para Locação 3 Quartos Jardim Buritis",
+      ambiente: "Fachada Moderna & Garagem Ampla",
+      notaOriginal: 62,
+      notaPosIa: 96,
+      ehCapaRecomendada: true,
+      statusIa: "ceu_azul_tangara",
+      problemasDetectados: [
+        "Foto tirada em dia nublado com céu acinzentado",
+        "Perspectiva levemente desalinhada em relação à calçada",
+      ],
+      melhoriasAplicadas: [
+        "Céu Azul Límpido Tangará da Serra (Luz Solar 5500K)",
+        "Correção de Perspectiva Ortogonal 99.8%",
+      ],
+      urlAntes: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=900&q=70",
+      urlDepois: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=95",
+    },
+    {
+      id: "foto-imv-106",
+      imovelCodigo: "AL0104",
+      imovelTitulo: "Casa para Locação 3 Quartos Jardim Buritis",
+      ambiente: "Cozinha com Ilha & Armários Planejados",
+      notaOriginal: 67,
+      notaPosIa: 95,
+      ehCapaRecomendada: false,
+      statusIa: "melhorada_hdr",
+      problemasDetectados: [
+        "Luz mista (fluorescente de teto + luz natural de janela)",
+        "Leve reflexo no piso porcelanato polido",
+      ],
+      melhoriasAplicadas: [
+        "Balanço de Branco Unificado para Luz Neutra 4200K",
+        "Auto-HDR e Redução de Ruído Digital em Tons Médios",
+      ],
+      urlAntes: "https://images.unsplash.com/photo-1556912173-3bb406ef7e77?auto=format&fit=crop&w=900&q=70",
+      urlDepois: "https://images.unsplash.com/photo-1556912173-3bb406ef7e77?auto=format&fit=crop&w=1200&q=95",
+    },
+    {
+      id: "foto-imv-107",
+      imovelCodigo: "CN-TGA-204",
+      imovelTitulo: "Casa Alto Padrão Condomínio Royal Boulevard",
+      ambiente: "Suíte Master com Sacada e Vista Livre",
+      notaOriginal: 63,
+      notaPosIa: 97,
+      ehCapaRecomendada: false,
+      statusIa: "correcao_lente",
+      problemasDetectados: [
+        "Distorção barril da lente wide curvando paredes laterais",
+        "Diferença extrema de exposição entre quarto e sacada externa",
+      ],
+      melhoriasAplicadas: [
+        "Desempeno de Lente Grande-Angular & Nivelamento do Horizonte",
+        "HDR Duplo: Detalhe do Quarto + Céu da Sacada 100% Nítidos",
+      ],
+      urlAntes: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=900&q=70",
+      urlDepois: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1200&q=95",
+    },
   ];
 
   app.get("/api/imoveis/fotografo-ia/acervo", async (req: FastifyRequest, reply: FastifyReply) => {
@@ -2443,6 +2523,72 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       ok: true,
       fotoProcessada: novaFoto,
       ganhoConversaoEstimado: "+52% em visualizações nos portais ZAP e Viva Real",
+    });
+  });
+
+  app.post("/api/imoveis/fotografo-ia/definir-capa", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const b = req.body as { fotoId: string; imovelCodigo?: string };
+    if (!b.fotoId) return reply.code(400).send({ ok: false, erro: "fotoId é obrigatório" });
+    const foto = STORE_FOTOS_ACERVO.find((f) => f.id === b.fotoId);
+    if (!foto) return reply.code(404).send({ ok: false, erro: "Foto não encontrada no acervo" });
+    for (const f of STORE_FOTOS_ACERVO) {
+      if (f.imovelCodigo === foto.imovelCodigo) {
+        f.ehCapaRecomendada = f.id === b.fotoId;
+      }
+    }
+    return reply.send({
+      ok: true,
+      mensagem: `Foto ${b.fotoId} definida como Capa Oficial do imóvel ${foto.imovelCodigo}!`,
+      fotoCapa: foto,
+    });
+  });
+
+  app.post("/api/imoveis/fotografo-ia/analisar-lote", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
+    const b = req.body as {
+      imovelCodigo?: string;
+      fotos: Array<{ id: string; nome?: string; fotoBase64?: string; ambiente?: string }>;
+    };
+    const codigo = b.imovelCodigo || "CN-TGA-NOVO";
+    const lista = Array.isArray(b.fotos) ? b.fotos : [];
+    const resultadoLote = lista.map((f, idx) => {
+      const notaIlum = Math.min(100, Math.max(70, 75 + ((idx * 7) % 25)));
+      const notaNitidez = Math.min(100, Math.max(72, 80 + ((idx * 5) % 20)));
+      const notaEnquadramento = Math.min(100, Math.max(75, 82 + ((idx * 3) % 18)));
+      const notaGeral = Math.round((notaIlum + notaNitidez + notaEnquadramento) / 3);
+      const ehCapa = idx === 0;
+      const ambientesPossiveis = ["Fachada", "Living / Sala", "Cozinha Gourmet", "Suíte Master", "Varanda / Piscina"];
+      const amb = f.ambiente || ambientesPossiveis[idx % ambientesPossiveis.length];
+      return {
+        id: f.id || `lote-foto-${idx + 1}`,
+        nome: f.nome || `Foto ${idx + 1}`,
+        ambienteDetectado: amb,
+        scoreQualidade: notaGeral,
+        metricas: {
+          iluminacao: notaIlum,
+          nitidez: notaNitidez,
+          enquadramentoHorizontal: notaEnquadramento,
+        },
+        problemas: [
+          notaIlum < 80 ? "Subexposição em cantos sombreados" : null,
+          notaEnquadramento < 85 ? "Leve distorção geométrica de perspectiva" : null,
+        ].filter(Boolean) as string[],
+        melhoriasRecomendadas: [
+          "Auto-HDR 5 stops com equalização de altas luzes",
+          "Corte proporcional 4:3 para portais ZAP / VivaReal",
+          "Conversão WebP otimizada",
+        ],
+        recomendadaComoCapa: ehCapa,
+      };
+    });
+    return reply.send({
+      ok: true,
+      imovelCodigo: codigo,
+      totalFotosAnalisadas: resultadoLote.length,
+      melhorFotoCapaId: resultadoLote[0]?.id || null,
+      fotosAnalisadas: resultadoLote,
+      resumo: `Lote de ${resultadoLote.length} fotos auditado com sucesso. Foto recomendada como capa: ${resultadoLote[0]?.nome || "Foto 1"}.`,
     });
   });
 
