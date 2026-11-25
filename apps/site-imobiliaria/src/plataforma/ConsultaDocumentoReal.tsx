@@ -6,6 +6,7 @@ import { useCarregar } from "../lib/marca";
 import { BASE, EMPRESA, FAIXA, SCORE } from "./cliente360-comum";
 import { quando } from "./comum";
 import { ResultadoEmpresa } from "./PainelConsultasPublicas";
+import { PerfilEntorno } from "./PerfilTerritorial";
 
 const FichaCredito360 = lazy(() => import("./FichaCredito360"));
 
@@ -54,6 +55,12 @@ function valorCampo(v: unknown): string {
   return String(v);
 }
 
+/** Valor textual de um campo do Cliente 360; mascarado ou vazio vira null. */
+function campoTexto(v: unknown): string | null {
+  const t = valorCampo(v);
+  return t === "—" || t.includes("•") ? null : t;
+}
+
 function PerfilPessoa({ pessoaId }: { pessoaId: string }) {
   const ambiente = useAmbiente();
   const r = useCarregar(() => api.pessoas.clientes.perfil.query({ pessoaId }), [pessoaId]);
@@ -95,6 +102,13 @@ function PerfilPessoa({ pessoaId }: { pessoaId: string }) {
       {p.pessoa.pendencias.length > 0 && (
         <p className="grupo-ajuda">Pendências de cadastro: {p.pessoa.pendencias.join("; ")}</p>
       )}
+
+      <PerfilEntorno
+        bairro={campoTexto(p.pessoa.campos?.bairro)}
+        cidade={campoTexto(p.pessoa.campos?.cidade)}
+        uf={campoTexto(p.pessoa.campos?.uf)}
+        titulo="Perfil do bairro do cadastro (Censo 2022)"
+      />
 
       <h4>Empresas do grupo onde tem cadastro ({p.cadastros.length})</h4>
       <table className="consulta-tabela">

@@ -46,6 +46,7 @@ import {
   validarPublicacao,
 } from "./regras.ts";
 import type { RepositorioImobiliaria } from "./repositorio.ts";
+import { bairrosDoMunicipio, coberturaTerritorial, perfilTerritorial } from "./territorio-censo.ts";
 import {
   dadosImovel,
   filtrosBusca,
@@ -85,6 +86,7 @@ export * from "./repositorio-arquivo.ts";
 export * from "./repositorio-pg.ts";
 export * as schemaImobiliaria from "./schema.ts";
 export * from "./sincronizar-acervo.ts";
+export * from "./territorio-censo.ts";
 export * from "./tipos.ts";
 export * from "./titular.ts";
 export * from "./valor.ts";
@@ -1026,6 +1028,46 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
 
   const admin = router({
     plataforma: plataforma.router,
+    /** Perfil do entorno pelo Censo 2022 (IBGE): dado público agregado, sem chamada externa. */
+    territorio: router({
+      consultar: procedimentoComPermissao("imobiliaria.ler")
+        .input(
+          z
+            .object({
+              bairro: z.string().trim().max(120).optional(),
+              cidade: z.string().trim().max(120).optional(),
+              uf: z.string().trim().length(2).optional(),
+              latitude: z.number().min(-90).max(90).optional(),
+              longitude: z.number().min(-180).max(180).optional(),
+            })
+            .refine((e) => !!e.cidade || !!e.bairro || (e.latitude !== undefined && e.longitude !== undefined), {
+              message: "Informe bairro, cidade ou coordenada.",
+            }),
+        )
+        .query(({ input }) => ({ perfil: perfilTerritorial(input) ?? null, cobertura: coberturaTerritorial() })),
+      bairros: procedimentoComPermissao("imobiliaria.ler")
+        .input(z.object({ cidade: z.string().trim().min(2).max(120), uf: z.string().trim().length(2).optional() }))
+        .query(({ input }) => bairrosDoMunicipio(input.cidade, input.uf)),
+      porImovel: procedimentoComPermissao("imobiliaria.ler")
+        .input(entradaSite.extend({ imovelId: z.string().min(1).max(80) }))
+        .query(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId);
+          const imovel = await repo.obterImovel(s.tenantId, input.imovelId);
+          if (!imovel || imovel.empresaId !== s.empresaId)
+            throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel não encontrado." });
+          return {
+            perfil:
+              perfilTerritorial({
+                latitude: imovel.latitude,
+                longitude: imovel.longitude,
+                bairro: imovel.bairro,
+                cidade: imovel.cidade,
+                uf: imovel.uf,
+              }) ?? null,
+            cobertura: coberturaTerritorial(),
+          };
+        }),
+    }),
     imoveis: router({
       listar: procedimentoComPermissao("imobiliaria.ler")
         .input(entradaSite.extend({ status: z.array(statusImovel).optional(), texto: z.string().max(120).optional() }))
@@ -1533,6 +1575,33 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   });
 
   const ferramentas: FerramentaAgente[] = [
+    ferramenta({
+      nome: "imobiliaria_perfil_bairro",
+      descricao:
+        "Perfil agregado de um bairro ou cidade de Mato Grosso pelo Censo 2022 do IBGE: renda mediana do responsável comparada ao município, tipo de moradia, tamanho das famílias, faixa etária e infraestrutura. É dado do território, nunca da pessoa: não use para decidir crédito nem para supor a renda de um cliente.",
+      entrada: z.object({
+        bairro: z.string().trim().max(120).optional(),
+        cidade: z.string().trim().min(2).max(120),
+        uf: z.string().trim().length(2).optional(),
+      }),
+      permissao: "imobiliaria.ler",
+      efeitoColateral: false,
+      async executar(_ctx, e) {
+        const p = perfilTerritorial(e);
+        if (!p) return { encontrado: false, cobertura: coberturaTerritorial() };
+        return {
+          encontrado: true,
+          nivel: p.nivel,
+          nome: p.nome,
+          municipio: p.municipio.nome,
+          rendaMediana: p.renda.mediana,
+          rendaMedianaMunicipio: p.renda.medianaMunicipio,
+          leitura: p.leitura,
+          fonte: p.fonte.nome,
+          aviso: p.aviso,
+        };
+      },
+    }),
     ferramenta({
       nome: "imobiliaria_buscar_imoveis",
       descricao:

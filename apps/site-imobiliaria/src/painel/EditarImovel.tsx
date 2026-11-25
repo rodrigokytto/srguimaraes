@@ -20,6 +20,7 @@ import { ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { api, type DadosImovel, mensagemErro, SITE } from "../lib/api";
 import { dataCurta, TIPOS } from "../lib/formato";
 import { useSite } from "../lib/marca";
+import { PerfilEntornoImovel } from "../plataforma/PerfilTerritorial";
 import { AbaProprietariosDocumentos } from "./AbaProprietariosDocumentos";
 import { FichaDetalhadaEditor } from "./FichaDetalhadaEditor";
 import { useRaizGestao } from "./gestao/rotas";
@@ -880,6 +881,7 @@ export function EditarImovel() {
       {abaAtiva === "ficha" && (
         <div className="editor-grade">
           <FichaDetalhadaEditor valor={dados.fichaDetalhada} onChange={(v) => mudar("fichaDetalhada", v)} />
+          {!novo && id && <PerfilEntornoImovel site={SITE} imovelId={id} />}
         </div>
       )}
 

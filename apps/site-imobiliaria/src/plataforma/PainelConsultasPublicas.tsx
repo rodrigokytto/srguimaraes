@@ -5,6 +5,7 @@ import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { quando } from "./comum";
+import { PerfilEntorno } from "./PerfilTerritorial";
 
 type Saidas = inferRouterOutputs<AppRouter>["integracoes"]["consultasPublicas"];
 type Dossie = Saidas["dossieEmpresa"];
@@ -110,6 +111,7 @@ export function ResultadoEmpresa({ d }: { d: Dossie }) {
           <p className="grupo-ajuda">
             Os nomes dos sócios não são lidos nem guardados (LGPD). Só a quantidade aparece.
           </p>
+          <PerfilEntorno cidade={e.municipio} uf={e.uf} titulo="Perfil do município da empresa (Censo 2022)" />
         </>
       ) : (
         <p className="grupo-erro">Cadastro não confirmado pelas fontes abertas.</p>

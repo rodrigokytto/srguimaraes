@@ -61,8 +61,8 @@ export interface ConfigPessoas {
   exemplo?: boolean;
   agora?: () => Date;
   municipiosReferencia?: FonteMunicipios;
-  /** Referência pública do bairro (IBGE/OSM), sem geocodificar o endereço da pessoa. */
-  referenciaBairro?: (nome: string) => ReferenciaBairroPublica | undefined;
+  /** Referência pública do bairro (IBGE/OSM e Censo 2022), sem geocodificar o endereço da pessoa. */
+  referenciaBairro?: (nome: string, cidade?: string | null, uf?: string | null) => ReferenciaBairroPublica | undefined;
   /** Dados públicos de um CNPJ já informado no cadastro da própria pessoa (Receita via BrasilAPI). */
   consultarCnpj?: (cnpj: string) => Promise<EmpresaPublica | null>;
   /** Acervo publicado da imobiliária, para os imóveis compatíveis com o perfil de busca. */
@@ -73,6 +73,20 @@ export interface ReferenciaBairroPublica {
   codigoIbge: string | null;
   fonte: string;
   url: string;
+  /** Perfil agregado do bairro no Censo 2022, quando houver. Nunca é dado da pessoa. */
+  censo?: ResumoCensoBairro | null;
+}
+export interface ResumoCensoBairro {
+  nivel: "setor" | "bairro" | "municipio";
+  nome: string;
+  municipio: string;
+  rendaMediana: number | null;
+  rendaMedianaMunicipio: number | null;
+  faixa: "abaixo" | "na_media" | "acima" | null;
+  pessoas: number | null;
+  leitura: string[];
+  fonte: string;
+  aviso: string;
 }
 export interface EmpresaPublica {
   cnpj: string;
@@ -180,9 +194,9 @@ export function criarModuloPessoas(config: ConfigPessoas) {
           const catalogo = (await config.municipiosReferencia?.().catch(() => null)) ?? null;
           const r = await regra(() => servico.complementacaoPerfil(ctx.tenantId, resolvida, autor(ctx), catalogo));
           // Fontes públicas depois da transação: bairro já informado e CNPJ da própria pessoa. Nada por nome ou CPF.
-          const bairros = r.bairros.flatMap((nome) => {
-            const ref = config.referenciaBairro?.(nome);
-            return ref ? [{ informado: nome, ...ref }] : [];
+          const bairros = r.bairros.flatMap((b) => {
+            const ref = config.referenciaBairro?.(b.nome, b.cidade, b.uf);
+            return ref ? [{ informado: b.nome, cidade: b.cidade, uf: b.uf, ...ref }] : [];
           });
           const empresas = config.consultarCnpj
             ? (await Promise.all(r.cnpjs.map((c) => config.consultarCnpj!(c).catch(() => null)))).filter(

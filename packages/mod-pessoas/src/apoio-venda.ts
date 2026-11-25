@@ -232,11 +232,23 @@ export function montarApoioVenda(e: EntradaApoioVenda) {
   };
 }
 
-/** Bairro informado nos cadastros, para a referência pública (sem geocodificar endereço). */
-export function bairrosInformados(registros: RegistroFonte[]) {
-  const vistos = new Map<string, string>();
-  for (const r of registros)
-    if (!r.anonimizadoEm && r.endereco?.bairro?.trim())
-      vistos.set(limparTexto(r.endereco.bairro), r.endereco.bairro.trim());
+export interface BairroInformado {
+  nome: string;
+  cidade: string | null;
+  uf: string | null;
+}
+/**
+ * Bairro informado nos cadastros, com a cidade e a UF do mesmo endereço, para a referência pública do
+ * território. Não geocodifica o endereço: só o nome do bairro sai para a base (local) do IBGE.
+ */
+export function bairrosInformados(registros: RegistroFonte[]): BairroInformado[] {
+  const vistos = new Map<string, BairroInformado>();
+  for (const r of registros) {
+    const e = r.endereco;
+    if (r.anonimizadoEm || !e?.bairro?.trim()) continue;
+    const cidade = e.cidade?.trim() || null;
+    const uf = e.uf?.trim().toUpperCase() || null;
+    vistos.set(limparTexto([e.bairro, cidade ?? "", uf ?? ""].join("|")), { nome: e.bairro.trim(), cidade, uf });
+  }
   return [...vistos.values()];
 }

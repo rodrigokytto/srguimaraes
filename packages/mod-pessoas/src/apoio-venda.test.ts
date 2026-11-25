@@ -125,7 +125,7 @@ describe("apoio à venda no Cliente 360", () => {
     expect(p.bairrosReferencia).toEqual([
       expect.objectContaining({ informado: "Jd. Europa", nome: "Jardim Europa", fonte: "IBGE/Censo 2022" }),
     ]);
-    expect(referenciaBairro).toHaveBeenCalledWith("Jd. Europa");
+    expect(referenciaBairro).toHaveBeenCalledWith("Jd. Europa", "Tangará da Serra", "MT");
     expect(consultarCnpj).not.toHaveBeenCalled(); // pessoa física sem CNPJ informado: nada é consultado
     expect(p.cnpjsConsultados).toBe(0);
 

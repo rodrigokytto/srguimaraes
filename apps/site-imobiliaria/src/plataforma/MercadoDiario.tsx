@@ -20,6 +20,7 @@ import { Carregando, Erro } from "./comum";
 import { CapturaConcorrente, ConstrutorasRegiao } from "./MercadoConcorrentes";
 import "./mercado-diario.css";
 import { OfertasImobiliarias } from "./OfertasImobiliarias";
+import { RankingBairrosCenso } from "./PerfilTerritorial";
 import { TerritorioTga } from "./TerritorioTga";
 
 /*
@@ -409,6 +410,7 @@ export function MercadoDiario() {
         </Link>
       </div>
       <TerritorioTga />
+      <RankingBairrosCenso cidade="Tangará da Serra" />
       <OfertasImobiliarias />
       {!ultima ? (
         <p className="mdi-vazio">

@@ -1,0 +1,100 @@
+/* Perfil do entorno (Censo 2022) */
+.territorio-perfil {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
+  margin: 0.75rem 0;
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  align-self: start;
+  grid-column: 1 / -1;
+  background: #fff;
+}
+.territorio-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.territorio-cabecalho h4 {
+  margin: 0;
+}
+.territorio-nivel {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+.territorio-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+.territorio-numeros div {
+  border-bottom: 1px solid #e5e7eb;
+  padding: 0.25rem 0;
+}
+.territorio-numeros dt {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+.territorio-numeros dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.territorio-faixa {
+  margin: 0;
+  justify-self: start;
+  border-radius: 999px;
+  padding: 0.1rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.territorio-faixa-acima {
+  background: #dcfce7;
+  color: #166534;
+}
+.territorio-faixa-na_media {
+  background: #f1f5f9;
+  color: #334155;
+}
+.territorio-faixa-abaixo {
+  background: #fef3c7;
+  color: #92400e;
+}
+.territorio-leitura {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}
+.territorio-leitura li {
+  margin: 0.15rem 0;
+}
+.territorio-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.territorio-tabela th,
+.territorio-tabela td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: top;
+}
+.territorio-tabela td {
+  font-variant-numeric: tabular-nums;
+}
+.territorio-rolagem {
+  overflow-x: auto;
+}
+.territorio-aviso {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+.territorio-ranking {
+  margin-top: 1.25rem;
+}

@@ -57,6 +57,7 @@ import {
   criarModuloImobiliaria,
   imoveisDemonstracao,
   type OfertaComparavel,
+  perfilTerritorial,
   RepositorioArquivo,
   type RepositorioImobiliaria,
   RepositorioMemoria,
@@ -1485,9 +1486,34 @@ export const pessoas = criarModuloPessoas({
   armazem: bancoGrupo ? new ArmazemPessoasPostgres(bancoGrupo) : new ArmazemPessoasMemoria(),
   exemplo: process.env.NODE_ENV !== "production" && process.env.PESSOAS_EXEMPLO !== "0",
   municipiosReferencia: criarFonteMunicipiosComplementacao(requisitadorPublico(process.env.IBGE_GATEWAY_URL)),
-  referenciaBairro: (nome) => {
-    const r = referenciaBairroTga(nome);
-    return r ? { nome: r.nome, codigoIbge: r.codigoIbge, fonte: r.fonte, url: r.url } : undefined;
+  referenciaBairro: (nome, cidade, uf) => {
+    // Base local do IBGE (Censo 2022): nada do endereço da pessoa sai do servidor.
+    const censo = perfilTerritorial({ bairro: nome, cidade, uf });
+    const resumo = censo
+      ? {
+          nivel: censo.nivel,
+          nome: censo.nome,
+          municipio: censo.municipio.nome,
+          rendaMediana: censo.renda.mediana,
+          rendaMedianaMunicipio: censo.renda.medianaMunicipio,
+          faixa: censo.renda.faixa,
+          pessoas: censo.populacao.pessoas,
+          leitura: censo.leitura,
+          fonte: censo.fonte.nome,
+          aviso: censo.aviso,
+        }
+      : null;
+    const tga = !cidade || /tangar[aá] da serra/i.test(cidade) ? referenciaBairroTga(nome) : undefined;
+    if (tga) return { nome: tga.nome, codigoIbge: tga.codigoIbge, fonte: tga.fonte, url: tga.url, censo: resumo };
+    if (censo?.nivel === "bairro")
+      return {
+        nome: censo.nome,
+        codigoIbge: censo.codigo,
+        fonte: "IBGE/Censo 2022",
+        url: censo.fonte.url,
+        censo: resumo,
+      };
+    return undefined;
   },
   // Ligado por padrão (dado público de PJ informado pela própria pessoa); CNPJ_PUBLICO=0 desliga.
   consultarCnpj: process.env.CNPJ_PUBLICO !== "0" ? criarConsultaCnpjPublico() : undefined,

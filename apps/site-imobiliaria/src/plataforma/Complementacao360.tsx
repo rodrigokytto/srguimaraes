@@ -380,9 +380,30 @@ function ApoioVenda({
           <h5>Bairro de referência</h5>
           <ul className="c360-lista">
             {p.bairrosReferencia.map((b) => (
-              <li key={b.informado}>{b.nome}</li>
+              <li key={`${b.informado}|${b.cidade ?? ""}`}>
+                <strong>{b.nome}</strong>
+                {b.cidade && ` · ${b.cidade}${b.uf ? `/${b.uf}` : ""}`}
+                {b.censo && (
+                  <>
+                    {b.censo.rendaMediana !== null &&
+                      ` · renda mediana do bairro ${b.censo.rendaMediana.toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                        maximumFractionDigits: 0,
+                      })}`}
+                    <ul className="territorio-leitura">
+                      {b.censo.leitura.map((l) => (
+                        <li key={l}>{l}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </li>
             ))}
           </ul>
+          {p.bairrosReferencia.some((b) => b.censo) && (
+            <p className="c360-origem">{p.bairrosReferencia.find((b) => b.censo)?.censo?.aviso}</p>
+          )}
         </>
       )}
 
