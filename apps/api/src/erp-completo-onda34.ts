@@ -300,6 +300,7 @@ export async function registrarErpCompletoOnda34(app: FastifyInstance) {
       valorCentavos: z.number().int().positive(),
       formaPagamento: z.enum(["pix", "cartao_credito", "cartao_debito", "boleto"]),
       gatewayPrioritario: z.enum(["asaas", "mercadopago", "cielo", "stone"]).default("asaas"),
+      nsuAutorizacao: z.string().optional(),
     });
 
     const parsed = schema.safeParse(req.body);
@@ -307,7 +308,7 @@ export async function registrarErpCompletoOnda34(app: FastifyInstance) {
       return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
     }
 
-    const { valorCentavos, formaPagamento, gatewayPrioritario } = parsed.data;
+    const { valorCentavos, formaPagamento, gatewayPrioritario, nsuAutorizacao } = parsed.data;
 
     return reply.status(200).send({
       ok: true,
@@ -320,7 +321,7 @@ export async function registrarErpCompletoOnda34(app: FastifyInstance) {
         taxaAdquirenciaCentavos: Math.round(valorCentavos * 0.0149), // 1.49% negociada grupo
         taxaEfetivaPct: 1.49,
         statusTransacao: "APROVADA_IMEDIATO",
-        nsuAutorizacao: `NSU-${Math.floor(10000000 + Math.random() * 90000000)}`,
+        nsuAutorizacao: nsuAutorizacao ?? null,
         tempoProcessamentoMs: 240,
       },
     });

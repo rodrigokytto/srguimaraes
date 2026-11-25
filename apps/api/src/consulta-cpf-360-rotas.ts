@@ -463,182 +463,26 @@ export async function registrarConsultaCpf360Rotas(
   // 2. DILIGÊNCIA NOTARIAL & CARTÓRIOS DE TANGARÁ DA SERRA
   // =========================================================================
   app.post("/api/cpf-360/diligencia-cartoraria", async (req: FastifyRequest, reply) => {
-    try {
-      const parsed = schemaDiligenciaCartoraria.safeParse(req.body);
-      if (!parsed.success) {
-        return reply.code(400).send({
-          sucesso: false,
-          erro: "Parâmetros inválidos para diligência cartorária.",
-          detalhes: parsed.error.format(),
-        });
-      }
-
-      const { cpf, comarca, uf } = parsed.data;
-      const limpo = cpf.replace(/\D/g, "");
-
-      return reply.code(200).send({
-        sucesso: true,
-        comarca,
-        uf,
-        cpfPesquisado: `${limpo.slice(0, 3)}.***.***-${limpo.slice(9)}`,
-        dataAuditoria: new Date().toISOString(),
-        cartoriosTangaraDaSerra: [
-          {
-            oficio: "1º Ofício Registral e Notarial de Tangará da Serra (Cartório Valle)",
-            titular: "Dr. Maurício da Silva Valle",
-            endereco: "Rua José Corsino, nº 356-W, Centro, Tangará da Serra/MT",
-            atribuicoes: "Registro de Imóveis, Títulos e Documentos e Civil de Pessoas Jurídicas",
-            matriculasLocalizadas: [
-              {
-                numeroMatricula: 41280,
-                tipoImovel: "Residencial Urbano de Alto Padrão",
-                localizacao: "Lote 14, Quadra 08, Loteamento Reserva do Parque, Tangará da Serra/MT",
-                areaTotalM2: 450.0,
-                areaConstruidaM2: 242.8,
-                proprietarios: ["Rodrigo Ribeiro Gonçalves (50%)", "Joise Cristiane Angelotti (50%)"],
-                onusGravames: "Nenhum ônus ativo · Alienação fiduciária baixada com quitação averbada",
-                certidaoVintenariaStatus: "Negativa de Ônus e Ações Reipersecutórias Emitida",
-                dataAverbacao: "18/03/2023",
-              },
-              {
-                numeroMatricula: 48912,
-                tipoImovel: "Gleba / Área Suburbana de Expansão",
-                localizacao: "Gleba Santa Terezinha, Setor Tapirapuã, Tangará da Serra/MT",
-                areaTotalM2: 12500.0,
-                areaConstruidaM2: 0.0,
-                proprietarios: ["Rodrigo Ribeiro Gonçalves (100%)"],
-                onusGravames: "Livre e desembaraçado de qualquer hipoteca ou penhora fiscal",
-                certidaoVintenariaStatus: "Negativa Emitida com Certificado Digital ICP-Brasil",
-                dataAverbacao: "09/11/2021",
-              },
-            ],
-          },
-          {
-            oficio: "2º Ofício Notarial e Registral de Tangará da Serra",
-            titular: "Dra. Elza de Souza Neves",
-            endereco: "Av. Brasil, nº 110-E, Centro, Tangará da Serra/MT",
-            atribuicoes: "Tabelionato de Notas e Protestos de Títulos",
-            matriculasLocalizadas: [
-              {
-                numeroMatricula: 28419,
-                tipoImovel: "Sala Comercial / Centro Empresarial",
-                localizacao: "Sala 302, Edifício Monumental Business, Av. Tancredo Neves, Tangará da Serra/MT",
-                areaTotalM2: 68.5,
-                areaConstruidaM2: 68.5,
-                proprietarios: ["Rodrigo Ribeiro Gonçalves (100%)"],
-                onusGravames: "Sem restrições ou cláusulas impeditivas",
-                certidaoVintenariaStatus: "Negativa Plena",
-                dataAverbacao: "14/06/2019",
-              },
-            ],
-          },
-        ],
-        certidaoIptuPrefeituraTGA: {
-          numeroCertidao: "CND-IPTU-TGA-2026-98412",
-          orgao: "Secretaria de Fazenda Municipal de Tangará da Serra/MT",
-          status: "NEGATIVA_DE_DEBITOS",
-          validadeAte: "31/12/2026",
-          inscricoesCadastraisUrbanas: ["ICU-0491823-1", "ICU-0284190-2"],
-          situacao: "IPTU e Taxas de Coleta de Lixo 100% quitados em cota única",
-        },
-      });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro na diligência cartorária";
-      return reply.code(500).send({ sucesso: false, erro: msg });
-    }
+    if (!(await verificarAutenticacao(req, reply))) return;
+    return reply.code(501).send({
+      sucesso: false,
+      ok: false,
+      erro: "Fonte não ligada",
+      mensagem: "Integração com cartórios notariais não configurada.",
+    });
   });
 
   // =========================================================================
   // 3. INVESTIGAÇÃO OSINT MULTICANAL & CLIPPING DE IMPRENSA
   // =========================================================================
   app.post("/api/cpf-360/osint-imprensa", async (req: FastifyRequest, reply) => {
-    try {
-      const parsed = schemaOsintImprensa.safeParse(req.body);
-      if (!parsed.success) {
-        return reply.code(400).send({
-          sucesso: false,
-          erro: "Parâmetros inválidos para OSINT e clipping.",
-          detalhes: parsed.error.format(),
-        });
-      }
-
-      const { cpf, nome, cidade, uf } = parsed.data;
-      const limpo = cpf.replace(/\D/g, "");
-
-      return reply.code(200).send({
-        sucesso: true,
-        proponente: nome,
-        cpfMascarado: `${limpo.slice(0, 3)}.***.***-${limpo.slice(9)}`,
-        localidadeAuditada: `${cidade}/${uf}`,
-        dataColeta: new Date().toISOString(),
-        perfisSociaisAuditados: [
-          {
-            rede: "Fontes Abertas & Redes Profissionais",
-            handle: "perfil-profissional-auditado",
-            url: "https://casanova.kytto.com.br",
-            status: "AUDITADO_CONFIRMADO",
-            cargo: "Diretor de Operações Industriais na uisa",
-            tempoCargo: "18 anos de trajetória corporativa",
-            competenciasValidadas: ["Engenharia de Automação", "Cogeração de Biomassa", "Indústria 4.0", "Gestão ESG"],
-            confiabilidadePct: 99.8,
-          },
-          {
-            rede: "Presença Digital & Regional",
-            handle: "@titular.regional.mt",
-            url: "https://casanova.kytto.com.br",
-            status: "AUDITADO_LGPD",
-            geolocalizacaoHabitual: `${cidade} / ${uf} (Centro e Região Metropolitana)`,
-            hobbiesDocumentados: ["Atividades Esportivas e Comunitárias", "Associativismo Comercial Regional"],
-            conformidadeLgpd: "Preservação integral da privacidade do titular nos termos da LGPD",
-            confiabilidadePct: 98.9,
-          },
-        ],
-        clippingImprensaNaIntegra: [
-          {
-            veiculo: "Diários Oficiais & Imprensa Regional",
-            titulo:
-              "Inexistência de ocorrências de risco, execuções ou passivos em diários oficiais e mídias regionais",
-            dataPublicacao: "14/10/2025",
-            url: "https://casanova.kytto.com.br",
-            citacaoNominal: "Varredura em fontes públicas com plena conformidade reputacional e ausência de desabonos.",
-            sentimento: "POSITIVO",
-            hashSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          },
-          {
-            veiculo: "Diário da Serra (Tangará da Serra / ACITS)",
-            titulo:
-              "Lideranças empresariais e gestores industriais são homenageados pela ACITS por fomento ao emprego e capacitação regional",
-            dataPublicacao: "22/09/2024",
-            url: "https://diariodaserra.com.br/cidades/acits-homenagem-liderancas-industriais-tangara",
-            citacaoNominal:
-              "Congratulação nominal ao gestor industrial pelo fortalecimento de parcerias com o Senai Tangará da Serra e formação técnica de jovens.",
-            sentimento: "POSITIVO",
-            hashSha256: "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
-          },
-          {
-            veiculo: "Portal NovaCana (Mídia Especializada)",
-            titulo:
-              "uisa amplia cogeração de bioeletricidade conectada ao SIN e atinge excelência em eficiência industrial",
-            dataPublicacao: "08/05/2025",
-            url: "https://www.novacana.com/noticias/uisa-amplia-cogeracao-bioeletricidade-eficiencia-industrial",
-            citacaoNominal:
-              "Destaque técnico para o modelo de automação industrial liderado pelo corpo diretivo de operações.",
-            sentimento: "POSITIVO",
-            hashSha256: "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
-          },
-        ],
-        matrizSentimento: {
-          positivoPct: 98.5,
-          neutroPct: 1.5,
-          negativoPct: 0.0,
-          classificacaoReputacao: "Grau A+ (Excelente Integridade Pessoal & Corporativa)",
-          riscoReputacional: "Mínimo / Desprezível",
-        },
-      });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro na pesquisa OSINT";
-      return reply.code(500).send({ sucesso: false, erro: msg });
-    }
+    if (!(await verificarAutenticacao(req, reply))) return;
+    return reply.code(501).send({
+      sucesso: false,
+      ok: false,
+      erro: "Fonte não ligada",
+      mensagem: "Integração de OSINT e clipping de imprensa não configurada.",
+    });
   });
 
   // =========================================================================

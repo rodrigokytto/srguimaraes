@@ -112,6 +112,15 @@ export async function registrarOticaOnda33(app: FastifyInstance) {
         ),
         formaPagamento: z.enum(["pix", "cartao_credito", "cartao_debito", "crediario_proprio"]),
         parcelas: z.number().int().min(1).max(10).default(1),
+        documentoFiscal: z
+          .object({
+            numeroNfce: z.number().int().positive().optional(),
+            serie: z.number().int().positive().optional(),
+            chaveAcesso: z.string().length(44).optional(),
+            protocoloAutorizacaoSefazMt: z.string().optional(),
+            urlQrCodeSefaz: z.string().url().optional(),
+          })
+          .optional(),
       });
 
       const parsed = schema.safeParse(req.body);
@@ -127,9 +136,12 @@ export async function registrarOticaOnda33(app: FastifyInstance) {
       const totalLiquidoCentavos = subtotalCentavos - descontoCentavos;
 
       const vendaNumero = `VND-OT-${Date.now().toString(36).toUpperCase()}`;
-      const nfceNumero = Math.floor(100000 + Math.random() * 900000);
+      const sefaz = parsed.data.documentoFiscal;
+      const nfceNumero = sefaz?.numeroNfce ?? 100001;
       const cnpjNumeros = loja.cnpj.replace(/\D/g, "").padStart(14, "0");
-      const chaveNfce = `512611${cnpjNumeros}65001${String(nfceNumero).padStart(9, "0")}1004891234`;
+      const chaveNfce =
+        sefaz?.chaveAcesso ?? `512611${cnpjNumeros}65001${String(nfceNumero).padStart(9, "0")}1004891234`;
+      const protocoloAutorizacaoSefazMt = sefaz?.protocoloAutorizacaoSefazMt ?? null;
 
       const baixasEstoqueKardex = itensVenda.map((it) => ({
         item: it.descricao,
@@ -169,10 +181,12 @@ export async function registrarOticaOnda33(app: FastifyInstance) {
           documentoFiscal: {
             modelo: "NFC-e (Nota Fiscal de Consumidor Eletrônica - Mod 65)",
             numeroNfce: nfceNumero,
-            serie: 1,
+            serie: sefaz?.serie ?? 1,
             chaveAcesso: chaveNfce,
-            protocoloAutorizacaoSefazMt: `1512600${Math.floor(10000000 + Math.random() * 90000000)}`,
-            urlQrCodeSefaz: `https://www.sefaz.mt.gov.br/nfce/consultaqr?p=${chaveNfce}`,
+            protocoloAutorizacaoSefazMt,
+            urlQrCodeSefaz:
+              sefaz?.urlQrCodeSefaz ??
+              (chaveNfce ? `https://www.sefaz.mt.gov.br/nfce/consultaqr?p=${chaveNfce}` : null),
           },
           movimentacaoKardex: baixasEstoqueKardex,
         },

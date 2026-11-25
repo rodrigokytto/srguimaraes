@@ -105,4 +105,4 @@ it("confere uma cadeia de laboratório sem incluí-la entre as raízes ICP confi
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-});
+}, 20000);

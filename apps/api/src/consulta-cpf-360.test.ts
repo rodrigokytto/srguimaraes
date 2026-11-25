@@ -80,11 +80,14 @@ describe("consulta-cpf-360-rotas", () => {
     expect(corpo.parecerDpo.baseLegal).toContain("13.709/2018");
   });
 
-  it("retorna diligência imobiliária completa em POST /api/cpf-360/diligencia-cartoraria", async () => {
+  it("exige login e responde 501 (fonte não ligada) em POST /api/cpf-360/diligencia-cartoraria", async () => {
     const app = Fastify();
-    await registrarConsultaCpf360Rotas(app);
+    await registrarConsultaCpf360Rotas(app, {
+      sessaoEquipe: async (auth) => (auth === "Bearer token-valido" ? { usuarioId: "u1", nome: "Operador" } : null),
+    });
 
-    const resp = await app.inject({
+    // 1. Sem login: 401
+    const semLogin = await app.inject({
       method: "POST",
       url: "/api/cpf-360/diligencia-cartoraria",
       payload: {
@@ -93,13 +96,58 @@ describe("consulta-cpf-360-rotas", () => {
         uf: "MT",
       },
     });
+    expect(semLogin.statusCode).toBe(401);
 
-    expect(resp.statusCode).toBe(200);
-    const corpo = JSON.parse(resp.body);
-    expect(corpo.sucesso).toBe(true);
-    expect(corpo.cartoriosTangaraDaSerra.length).toBe(2);
-    expect(corpo.cartoriosTangaraDaSerra[0].matriculasLocalizadas.length).toBeGreaterThanOrEqual(2);
-    expect(corpo.certidaoIptuPrefeituraTGA.status).toBe("NEGATIVA_DE_DEBITOS");
+    // 2. Com login: 501 (fonte não ligada)
+    const comLogin = await app.inject({
+      method: "POST",
+      url: "/api/cpf-360/diligencia-cartoraria",
+      headers: { authorization: "Bearer token-valido" },
+      payload: {
+        cpf: "00000000191",
+        comarca: "Tangará da Serra",
+        uf: "MT",
+      },
+    });
+    expect(comLogin.statusCode).toBe(501);
+    const corpo = JSON.parse(comLogin.body);
+    expect(corpo.erro).toContain("Fonte não ligada");
+  });
+
+  it("exige login e responde 501 (fonte não ligada) em POST /api/cpf-360/osint-imprensa", async () => {
+    const app = Fastify();
+    await registrarConsultaCpf360Rotas(app, {
+      sessaoEquipe: async (auth) => (auth === "Bearer token-valido" ? { usuarioId: "u1", nome: "Operador" } : null),
+    });
+
+    // 1. Sem login: 401
+    const semLogin = await app.inject({
+      method: "POST",
+      url: "/api/cpf-360/osint-imprensa",
+      payload: {
+        cpf: "00000000191",
+        nome: "Rodrigo Ribeiro Gonçalves",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+      },
+    });
+    expect(semLogin.statusCode).toBe(401);
+
+    // 2. Com login: 501 (fonte não ligada)
+    const comLogin = await app.inject({
+      method: "POST",
+      url: "/api/cpf-360/osint-imprensa",
+      headers: { authorization: "Bearer token-valido" },
+      payload: {
+        cpf: "00000000191",
+        nome: "Rodrigo Ribeiro Gonçalves",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+      },
+    });
+    expect(comLogin.statusCode).toBe(501);
+    const corpo = JSON.parse(comLogin.body);
+    expect(corpo.erro).toContain("Fonte não ligada");
   });
 
   it("retorna catálogo de fontes em GET /api/cpf-360/fontes-catalogo", async () => {

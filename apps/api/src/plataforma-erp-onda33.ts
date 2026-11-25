@@ -136,6 +136,7 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
       diretorResponsavel: z.string().default("Diretoria de Crédito do Grupo"),
       decisaoSegundoVoto: z.enum(["HOMOLOGADO_COMITE", "REJEITADO_COMITE", "CONDICIONADO_AVAL"]),
       justificativaTecnica: z.string(),
+      certificadoAssinatura: z.string().optional(),
     });
 
     const parsed = schema.safeParse(req.body);
@@ -173,7 +174,7 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
           decisao: decisaoSegundoVoto,
           justificativa: justificativaTecnica,
           dataHoraVoto: carimboTempo,
-          certificadoAssinatura: `ICP-GOV-${Math.floor(100000 + Math.random() * 900000)}`,
+          certificadoAssinatura: parsed.data.certificadoAssinatura ?? null,
         },
         statusFinalProposta: decisaoSegundoVoto === "HOMOLOGADO_COMITE" ? "CREDITO_CONCEDIDO" : "CREDITO_RECUSADO",
       },
@@ -352,6 +353,7 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
           cargo: z.enum(["corretor_imobiliario", "tecnico_resolve", "vendedor_otica", "engenheiro_civil"]),
           salarioBaseCentavos: z.number().int().nonnegative(),
           comissoesVendasCentavos: z.number().int().nonnegative(),
+          esocialReciboId: z.string().optional(),
         }),
       ),
     });
@@ -383,7 +385,7 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
           irrfCentavos: irrfRetido,
         },
         valorLiquidoCentavos: rendimentoLiquido,
-        esocialReciboId: `S1200-202611-${Math.floor(10000000 + Math.random() * 90000000)}`,
+        esocialReciboId: b.esocialReciboId ?? null,
       };
     });
 

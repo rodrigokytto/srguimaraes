@@ -656,7 +656,13 @@ export interface DepsResolveIa extends DepsProtecao {
 }
 
 const EQUIPE = ["portal.gerenciar", "acesso.gerenciar", "erp.catalogo.gravar"];
-const FINANCEIRO = ["financeiro.operar"];
+const FINANCEIRO = [
+  "financeiro.operar",
+  "financeiro.admin",
+  "portal.gerenciar",
+  "acesso.gerenciar",
+  "imobiliaria.financeiro",
+];
 const FISCAL = ["fiscal.rascunho.gravar", "fiscal.configurar"];
 
 export const TABELA_RESOLVE: ItemTabela[] = Object.values(CATALOGO_SINAPI_MT_TANGARA).map((t) => ({
@@ -700,12 +706,12 @@ export function registrarRotasResolveIa(app: FastifyInstance, deps?: DepsResolve
         const r = await ia.executar({
           tenantId: e.tenantId,
           empresaId: e.empresaId,
-          tarefa: "copiloto",
+          tarefa: "orcamento_express",
           prompt: promptOrcamento(body.descricaoPatologia, TABELA_RESOLVE),
         });
         if (r.bloqueado) avisos.push("A moderação barrou a descrição.");
         else escolha = lerEscolhaItens(r.texto, TABELA_RESOLVE);
-        if (escolha) motor = "Cérebro (tarefa copiloto) escolhendo itens da tabela";
+        if (escolha) motor = "Cérebro (tarefa orçamento express) escolhendo itens da tabela";
         else if (!r.bloqueado) avisos.push("O modelo não devolveu itens válidos; usei as palavras-chave.");
       } catch {
         avisos.push("Cérebro indisponível agora; usei as palavras-chave.");
@@ -836,7 +842,8 @@ export function registrarRotasResolveIa(app: FastifyInstance, deps?: DepsResolve
           });
           if (r.bloqueado) {
             motor = "Cérebro (moderação barrou)";
-            triagem.resposta = r.texto;
+            avisos.push("A moderação barrou a análise do modelo; usei as regras seguras.");
+            // Triagem sem mensagem de bloqueio ao cliente: preserva resposta acolhedora de regras e encaminha para equipe
             triagem.exigeAprovacaoHumana = true;
           } else {
             const t = lerTriagem(r.texto);

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, mensagemErro } from "../lib/api";
+import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
@@ -1019,7 +1019,7 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
   // biome-ignore lint/correctness/useExhaustiveDependencies: "versao" força releitura do prontuário após ações
   useEffect(() => {
     if (dados?.conversa?.telefone) {
-      const token = localStorage.getItem("painel-token") || sessionStorage.getItem("painel-token");
+      const token = lerTokenPainel();
       const headers: Record<string, string> = {};
       if (token) headers.Authorization = `Bearer ${token}`;
       fetch(`/api/gestao-portal/casito/cerebro/prontuario/${encodeURIComponent(dados.conversa.telefone)}`, { headers })

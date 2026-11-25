@@ -43,13 +43,19 @@
       "complexity": {
         "noImportantStyles": "off"
       },
+      "suspicious": {
+        "noArrayIndexKey": "off",
+        "noExplicitAny": "off"
+      },
       "correctness": {
         "noUnusedImports": "error",
         "noUnusedVariables": "error"
       },
       "a11y": {
         "noLabelWithoutControl": "off",
-        "useHeadingContent": "off"
+        "useHeadingContent": "off",
+        "useKeyWithClickEvents": "off",
+        "noStaticElementInteractions": "off"
       }
     }
   },

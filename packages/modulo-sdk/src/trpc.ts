@@ -44,7 +44,7 @@ export const procedimentoTenant = t.procedure.use(({ ctx, next }) => {
         message: "Sua sessão expirou ou não foi identificada. Entre novamente.",
       });
     }
-    throw new TRPCError({ code: "BAD_REQUEST", message: "Tenant da organização não identificado." });
+    throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant da organização não identificado." });
   }
   return next({ ctx: { ...ctx, tenantId: ctx.tenantId } });
 });

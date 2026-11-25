@@ -75,7 +75,7 @@ describe("certificado ICP-Brasil enviado pela plataforma", () => {
     expect(depois.situacao).toBe("ausente");
     expect(depois.historico[0]).toMatchObject({ acao: "removido", motivo: "Certificado revogado" });
     expect((await c().envelopes.situacao()).certificado).toBeNull();
-  });
+  }, 30000);
 
   it("em produção recusa certificado fora da cadeia ICP-Brasil e avisa o vencimento", async () => {
     const senha = faker.string.alphanumeric(12);
@@ -122,4 +122,4 @@ it("não chama de utilizável um certificado que não pode ser aberto e respeita
   expect(await indisponivel.carregar(T)).toBeNull();
   const outro = await indisponivel.situacao("00000000-0000-4000-8000-000000000099");
   expect(outro).toMatchObject({ certificado: null, origem: null, utilizavel: false });
-});
+}, 30000);

@@ -4499,21 +4499,15 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
         let urlMelhorada: string | undefined;
         let url4x3: string | undefined;
         let url16x9: string | undefined;
-        const melhoriasAplicadas = [
-          "endireitamento_exif",
-          "auto_nivel_brilho_contraste",
-          "nitidez_leve",
-          "corte_4_3_portais",
-          "corte_16_9_portais",
-          "conversao_webp",
-        ];
+        let melhoriasAplicadas: string[] = [];
+        const base64Limpo = f.imagemBase64.replace(/^data:[^;]+;base64,/, "");
 
         try {
           const sharpMod = await import("sharp" as string).catch(() => null);
           // biome-ignore lint/suspicious/noExplicitAny: módulo nativo sharp carregado dinamicamente
           const sharpFn = (sharpMod ? sharpMod.default || sharpMod : null) as ((buf: Buffer) => any) | null;
           if (sharpFn) {
-            const bufOriginal = Buffer.from(f.imagemBase64, "base64");
+            const bufOriginal = Buffer.from(base64Limpo, "base64");
             const bufMelhorado = await sharpFn(bufOriginal)
               .rotate()
               .normalize()
@@ -4534,14 +4528,27 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
             urlMelhorada = `data:image/webp;base64,${bufMelhorado.toString("base64")}`;
             url4x3 = `data:image/webp;base64,${buf4x3.toString("base64")}`;
             url16x9 = `data:image/webp;base64,${buf16x9.toString("base64")}`;
-          } else {
-            const base64Limpo = f.imagemBase64.replace(/^data:[^;]+;base64,/, "");
-            urlMelhorada = `data:image/webp;base64,${base64Limpo}`;
-            url4x3 = `data:image/webp;base64,${base64Limpo}`;
-            url16x9 = `data:image/webp;base64,${base64Limpo}`;
+            melhoriasAplicadas = [
+              "endireitamento_exif",
+              "auto_nivel_brilho_contraste",
+              "nitidez_leve",
+              "corte_4_3_portais",
+              "corte_16_9_portais",
+              "conversao_webp",
+            ];
           }
         } catch (err) {
           console.warn("Aviso ao processar melhoria Sharp da foto:", (err as Error).message);
+        }
+
+        if (!urlMelhorada) {
+          urlMelhorada = `data:${f.mime};base64,${base64Limpo}`;
+        }
+        if (!url4x3) {
+          url4x3 = `data:${f.mime};base64,${base64Limpo}`;
+        }
+        if (!url16x9) {
+          url16x9 = `data:${f.mime};base64,${base64Limpo}`;
         }
 
         analisadas.push({

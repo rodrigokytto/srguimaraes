@@ -21,6 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 
 interface FatoAprendido {
   id: string;
@@ -247,7 +248,7 @@ export default function PainelCerebroAprendizadoCasito() {
   const carregarDadosCerebro = useCallback(async () => {
     try {
       setCarregando(true);
-      const token = localStorage.getItem("painel-token") || sessionStorage.getItem("painel-token");
+      const token = lerTokenPainel();
       const headers: Record<string, string> = { "Content-Type": "application/json", "x-portal-request": "1" };
       if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -299,7 +300,7 @@ export default function PainelCerebroAprendizadoCasito() {
   const dispararCalculoCaixa = async (projId?: string) => {
     try {
       setCalculandoCaixa(true);
-      const token = localStorage.getItem("painel-token") || sessionStorage.getItem("painel-token");
+      const token = lerTokenPainel();
       const headers: Record<string, string> = { "Content-Type": "application/json", "x-portal-request": "1" };
       if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -344,7 +345,7 @@ export default function PainelCerebroAprendizadoCasito() {
         return;
       }
 
-      const token = localStorage.getItem("painel-token") || sessionStorage.getItem("painel-token");
+      const token = lerTokenPainel();
       const headers: Record<string, string> = { "Content-Type": "application/json", "x-portal-request": "1" };
       if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -383,7 +384,7 @@ export default function PainelCerebroAprendizadoCasito() {
   const dispararAutoAperfeicoamento = async () => {
     try {
       setOtimizando(true);
-      const token = localStorage.getItem("painel-token") || sessionStorage.getItem("painel-token");
+      const token = lerTokenPainel();
       const headers: Record<string, string> = { "Content-Type": "application/json", "x-portal-request": "1" };
       if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -412,7 +413,7 @@ export default function PainelCerebroAprendizadoCasito() {
     if (!texto.trim()) return;
     try {
       setSimulando(true);
-      const token = localStorage.getItem("painel-token") || sessionStorage.getItem("painel-token");
+      const token = lerTokenPainel();
       const headers: Record<string, string> = { "Content-Type": "application/json", "x-portal-request": "1" };
       if (token) headers.Authorization = `Bearer ${token}`;
 

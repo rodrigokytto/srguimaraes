@@ -290,7 +290,7 @@ describe("painel da imobiliária", () => {
     const { outroCliente, semPermissao, visitante } = montar();
     await expect(outroCliente.admin.imoveis.listar({ site: "casanova" })).rejects.toThrow(/outro cliente/);
     await expect(semPermissao.admin.imoveis.salvar({ site: "casanova", dados: novo })).rejects.toThrow(/Permissão/);
-    await expect(visitante.admin.resumo({ site: "casanova" })).rejects.toThrow(/Tenant/);
+    await expect(visitante.admin.resumo({ site: "casanova" })).rejects.toThrow(/sessão|Tenant/);
     expect((await semPermissao.admin.imoveis.listar({ site: "casanova" })).length).toBeGreaterThan(10);
   });
 

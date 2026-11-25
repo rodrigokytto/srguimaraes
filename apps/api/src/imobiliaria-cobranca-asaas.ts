@@ -103,7 +103,8 @@ export interface EmissorCobrancaAsaas {
     descricao: string;
     referenciaExterna: string;
   }): Promise<DadosProvedorAsaas>;
-  consultar(asaasId: string): Promise<DadosProvedorAsaas | null>;
+  consultar?(asaasId: string): Promise<DadosProvedorAsaas | null>;
+  temChave?(): boolean;
 }
 
 export interface DependenciasCobrancaAsaas {
@@ -135,6 +136,10 @@ export class ClienteAsaasHttp implements EmissorCobrancaAsaas {
         : "https://sandbox.asaas.com/v3";
   }
 
+  temChave(): boolean {
+    return Boolean(this.apiKey && this.apiKey.trim().length > 0);
+  }
+
   private headers() {
     return {
       "Content-Type": "application/json",
@@ -153,118 +158,104 @@ export class ClienteAsaasHttp implements EmissorCobrancaAsaas {
     descricao: string;
     referenciaExterna: string;
   }): Promise<DadosProvedorAsaas> {
-    // Se a chave Asaas real estiver configurada no ambiente (Secret Manager)
-    if (this.apiKey) {
-      // 1. Criar ou buscar cliente
-      let customerId = "";
-      const searchRes = await fetch(
-        `${this.baseUrl}/customers?cpfCnpj=${encodeURIComponent(pedido.clienteCpfCnpj.replace(/\D/g, ""))}`,
-        { headers: this.headers() },
-      );
-      if (searchRes.ok) {
-        const data = (await searchRes.json()) as { data?: Array<{ id: string }> };
-        if (data.data && data.data.length > 0) {
-          customerId = data.data[0]!.id;
-        }
-      }
-      if (!customerId) {
-        const createRes = await fetch(`${this.baseUrl}/customers`, {
-          method: "POST",
-          headers: this.headers(),
-          body: JSON.stringify({
-            name: pedido.clienteNome,
-            cpfCnpj: pedido.clienteCpfCnpj.replace(/\D/g, ""),
-            email: pedido.clienteEmail || undefined,
-            mobilePhone: pedido.clienteTelefone?.replace(/\D/g, "") || undefined,
-          }),
-        });
-        if (!createRes.ok) throw new Error(`Falha ao registrar cliente no Asaas (${createRes.status}).`);
-        const novo = (await createRes.json()) as { id: string };
-        customerId = novo.id;
-      }
+    if (!this.apiKey) {
+      const erro = new Error("Integração Asaas não configurada (ASAAS_API_KEY).");
+      // @ts-expect-error http statusCode
+      erro.statusCode = 503;
+      throw erro;
+    }
 
-      // 2. Criar cobrança (Boleto + Pix)
-      const payRes = await fetch(`${this.baseUrl}/payments`, {
+    // 1. Criar ou buscar cliente
+    let customerId = "";
+    const searchRes = await fetch(
+      `${this.baseUrl}/customers?cpfCnpj=${encodeURIComponent(pedido.clienteCpfCnpj.replace(/\D/g, ""))}`,
+      { headers: this.headers() },
+    );
+    if (searchRes.ok) {
+      const data = (await searchRes.json()) as { data?: Array<{ id: string }> };
+      if (data.data && data.data.length > 0) {
+        customerId = data.data[0]!.id;
+      }
+    }
+    if (!customerId) {
+      const createRes = await fetch(`${this.baseUrl}/customers`, {
         method: "POST",
         headers: this.headers(),
         body: JSON.stringify({
-          customer: customerId,
-          billingType: "UNDEFINED",
-          value: pedido.valorCentavos / 100,
-          dueDate: pedido.vencimento,
-          description: pedido.descricao,
-          externalReference: pedido.referenciaExterna,
-          postalService: false,
+          name: pedido.clienteNome,
+          cpfCnpj: pedido.clienteCpfCnpj.replace(/\D/g, ""),
+          email: pedido.clienteEmail || undefined,
+          mobilePhone: pedido.clienteTelefone?.replace(/\D/g, "") || undefined,
         }),
       });
-      if (!payRes.ok) throw new Error(`Falha ao emitir cobrança no Asaas (${payRes.status}).`);
-      const payment = (await payRes.json()) as {
-        id: string;
-        nossoNumero?: string;
-        bankSlipUrl?: string;
-        invoiceUrl?: string;
-      };
-
-      // 3. Obter linha digitável do boleto vinda do provedor Asaas
-      let linhaDigitavel = "";
-      let codigoBarras = "";
-      let nossoNumero = payment.nossoNumero || "";
-      const idFieldRes = await fetch(`${this.baseUrl}/payments/${payment.id}/identificationField`, {
-        headers: this.headers(),
-      });
-      if (idFieldRes.ok) {
-        const idData = (await idFieldRes.json()) as {
-          identificationField?: string;
-          barCode?: string;
-          nossoNumero?: string;
-        };
-        linhaDigitavel = idData.identificationField || "";
-        codigoBarras = idData.barCode || "";
-        if (idData.nossoNumero) nossoNumero = idData.nossoNumero;
-      }
-
-      // 4. Obter QR Code Pix vindo do provedor Asaas
-      let pixQrCode = "";
-      let pixCopiaECola = "";
-      const pixRes = await fetch(`${this.baseUrl}/payments/${payment.id}/pixQrCode`, {
-        headers: this.headers(),
-      });
-      if (pixRes.ok) {
-        const pixData = (await pixRes.json()) as { encodedImage?: string; payload?: string };
-        pixQrCode = pixData.encodedImage ? `data:image/png;base64,${pixData.encodedImage}` : "";
-        pixCopiaECola = pixData.payload || "";
-      }
-
-      return {
-        provedor: "asaas",
-        asaasId: payment.id,
-        nossoNumero: nossoNumero || `AS-${payment.id}`,
-        linhaDigitavel,
-        codigoBarras,
-        pixQrCode,
-        pixCopiaECola,
-        bankSlipUrl: payment.bankSlipUrl || `https://sandbox.asaas.com/b/pdf/${payment.id}`,
-        invoiceUrl: payment.invoiceUrl || `https://sandbox.asaas.com/i/${payment.id}`,
-        ambiente: this.baseUrl.includes("sandbox") ? "homologacao" : "producao",
-      };
+      if (!createRes.ok) throw new Error(`Falha ao registrar cliente no Asaas (${createRes.status}).`);
+      const novo = (await createRes.json()) as { id: string };
+      customerId = novo.id;
     }
 
-    // Modo homologação/simulação determinística (quando sem chave de produção)
-    const asaasId = `pay_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
-    const numLimpo = Math.floor(10000000 + Math.random() * 89999999).toString();
-    const valorFormatado = (pedido.valorCentavos / 100).toFixed(2);
+    // 2. Criar cobrança (Boleto + Pix)
+    const payRes = await fetch(`${this.baseUrl}/payments`, {
+      method: "POST",
+      headers: this.headers(),
+      body: JSON.stringify({
+        customer: customerId,
+        billingType: "UNDEFINED",
+        value: pedido.valorCentavos / 100,
+        dueDate: pedido.vencimento,
+        description: pedido.descricao,
+        externalReference: pedido.referenciaExterna,
+        postalService: false,
+      }),
+    });
+    if (!payRes.ok) throw new Error(`Falha ao emitir cobrança no Asaas (${payRes.status}).`);
+    const payment = (await payRes.json()) as {
+      id: string;
+      nossoNumero?: string;
+      bankSlipUrl?: string;
+      invoiceUrl?: string;
+    };
+
+    // 3. Obter linha digitável do boleto vinda do provedor Asaas
+    let linhaDigitavel = "";
+    let codigoBarras = "";
+    let nossoNumero = payment.nossoNumero || "";
+    const idFieldRes = await fetch(`${this.baseUrl}/payments/${payment.id}/identificationField`, {
+      headers: this.headers(),
+    });
+    if (idFieldRes.ok) {
+      const idData = (await idFieldRes.json()) as {
+        identificationField?: string;
+        barCode?: string;
+        nossoNumero?: string;
+      };
+      linhaDigitavel = idData.identificationField || "";
+      codigoBarras = idData.barCode || "";
+      if (idData.nossoNumero) nossoNumero = idData.nossoNumero;
+    }
+
+    // 4. Obter QR Code Pix vindo do provedor Asaas
+    let pixQrCode = "";
+    let pixCopiaECola = "";
+    const pixRes = await fetch(`${this.baseUrl}/payments/${payment.id}/pixQrCode`, {
+      headers: this.headers(),
+    });
+    if (pixRes.ok) {
+      const pixData = (await pixRes.json()) as { encodedImage?: string; payload?: string };
+      pixQrCode = pixData.encodedImage ? `data:image/png;base64,${pixData.encodedImage}` : "";
+      pixCopiaECola = pixData.payload || "";
+    }
 
     return {
       provedor: "asaas",
-      asaasId,
-      nossoNumero: numLimpo,
-      linhaDigitavel: `00190.00009 01234.567890 ${numLimpo.slice(0, 5)}.${numLimpo.slice(5)} 1 99060000${Math.round(pedido.valorCentavos)}`,
-      codigoBarras: `0019199060000${Math.round(pedido.valorCentavos)}01234567890${numLimpo}`,
-      pixQrCode: `data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==`,
-      pixCopiaECola: `00020126580014BR.GOV.BCB.PIX0136financeiro@casanovaimoveistga.com.br5204000053039865407${valorFormatado}5802BR5925CASA NOVA IMOVEIS E CONST6015TANGARA DA SERR62190515${numLimpo}6304E1F2`,
-      bankSlipUrl: `https://sandbox.asaas.com/b/pdf/${asaasId}`,
-      invoiceUrl: `https://sandbox.asaas.com/i/${asaasId}`,
-      ambiente: "homologacao",
+      asaasId: payment.id,
+      nossoNumero: nossoNumero || `AS-${payment.id}`,
+      linhaDigitavel,
+      codigoBarras,
+      pixQrCode,
+      pixCopiaECola,
+      bankSlipUrl: payment.bankSlipUrl || `https://sandbox.asaas.com/b/pdf/${payment.id}`,
+      invoiceUrl: payment.invoiceUrl || `https://sandbox.asaas.com/i/${payment.id}`,
+      ambiente: this.baseUrl.includes("sandbox") ? "homologacao" : "producao",
     };
   }
 
@@ -311,61 +302,79 @@ export function registrarCobrancaEConciliacaoRotas(app: FastifyInstance, deps: D
       })
       .parse(req.body);
 
-    const resultado = await deps.portal.transacao(e.tenantId, async (tx) => {
-      // 1. Localiza contrato
-      const contrato = await tx.obter<ContratoLocacaoPortalDb>("contrato", b.contratoId, e.empresaId);
-      if (!contrato) throw new Error("Contrato de locação não encontrado.");
+    if (emissor.temChave && !emissor.temChave()) {
+      return reply.code(503).send({
+        ok: false,
+        erro: "Integração Asaas não configurada (ASAAS_API_KEY).",
+      });
+    }
 
-      // 2. Localiza locatário (cliente)
-      const locatario = await tx.obter<{
-        id: string;
-        nome: string;
-        cpfCnpj?: string;
-        email?: string;
-        telefone?: string;
-      }>("cliente", contrato.clienteId, e.empresaId);
-      if (!locatario) throw new Error("Cliente locatário do contrato não localizado.");
+    try {
+      const resultado = await deps.portal.transacao(e.tenantId, async (tx) => {
+        // 1. Localiza contrato
+        const contrato = await tx.obter<ContratoLocacaoPortalDb>("contrato", b.contratoId, e.empresaId);
+        if (!contrato) throw new Error("Contrato de locação não encontrado.");
 
-      const cobrancaId = randomUUID();
-      const desc = b.descricao || `Aluguel Ref ${b.vencimento.slice(0, 7)} - Contrato ${contrato.referencia}`;
+        // 2. Localiza locatário (cliente)
+        const locatario = await tx.obter<{
+          id: string;
+          nome: string;
+          cpfCnpj?: string;
+          email?: string;
+          telefone?: string;
+        }>("cliente", contrato.clienteId, e.empresaId);
+        if (!locatario) throw new Error("Cliente locatário do contrato não localizado.");
 
-      // 3. Emite no Asaas (obtendo linha digitável e QR Code reais do provedor)
-      const dadosAsaas = await emissor.emitir({
-        clienteNome: locatario.nome,
-        clienteCpfCnpj: locatario.cpfCnpj || "00000000000",
-        clienteEmail: locatario.email,
-        clienteTelefone: locatario.telefone,
-        valorCentavos: b.valorCentavos,
-        vencimento: b.vencimento,
-        descricao: desc,
-        referenciaExterna: cobrancaId,
+        const cobrancaId = randomUUID();
+        const desc = b.descricao || `Aluguel Ref ${b.vencimento.slice(0, 7)} - Contrato ${contrato.referencia}`;
+
+        // 3. Emite no Asaas (obtendo linha digitável e QR Code reais do provedor)
+        const dadosAsaas = await emissor.emitir({
+          clienteNome: locatario.nome,
+          clienteCpfCnpj: locatario.cpfCnpj || "00000000000",
+          clienteEmail: locatario.email,
+          clienteTelefone: locatario.telefone,
+          valorCentavos: b.valorCentavos,
+          vencimento: b.vencimento,
+          descricao: desc,
+          referenciaExterna: cobrancaId,
+        });
+
+        // 4. Salva no banco (schema portal)
+        const novaCobranca: CobrancaPortalDb = {
+          id: cobrancaId,
+          empresa: e.empresaId,
+          contratoId: b.contratoId,
+          clienteId: contrato.clienteId,
+          valorCentavos: b.valorCentavos,
+          vencimento: b.vencimento,
+          descricao: desc,
+          natureza: "receber",
+          classificacao: "aluguel",
+          cancelada: false,
+          criadoEm: iso(agora()),
+          dadosProvedor: dadosAsaas,
+        };
+
+        await tx.salvar("cobranca", cobrancaId, e.empresaId, novaCobranca);
+        return novaCobranca;
       });
 
-      // 4. Salva no banco (schema portal)
-      const novaCobranca: CobrancaPortalDb = {
-        id: cobrancaId,
-        empresa: e.empresaId,
-        contratoId: b.contratoId,
-        clienteId: contrato.clienteId,
-        valorCentavos: b.valorCentavos,
-        vencimento: b.vencimento,
-        descricao: desc,
-        natureza: "receber",
-        classificacao: "aluguel",
-        cancelada: false,
-        criadoEm: iso(agora()),
-        dadosProvedor: dadosAsaas,
-      };
-
-      await tx.salvar("cobranca", cobrancaId, e.empresaId, novaCobranca);
-      return novaCobranca;
-    });
-
-    return reply.send({
-      ok: true,
-      cobranca: resultado,
-      mensagem: "Cobrança emitida com sucesso via Asaas com Boleto Híbrido e Pix Dinâmico!",
-    });
+      return reply.send({
+        ok: true,
+        cobranca: resultado,
+        mensagem: "Cobrança emitida com sucesso via Asaas com Boleto Híbrido e Pix Dinâmico!",
+      });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number })?.statusCode;
+      if (status === 503 || String((err as Error)?.message).includes("ASAAS_API_KEY")) {
+        return reply.code(503).send({
+          ok: false,
+          erro: "Integração Asaas não configurada (ASAAS_API_KEY).",
+        });
+      }
+      throw err;
+    }
   });
 
   // 2. LISTAR COBRANÇAS DA LOCAÇÃO (Direto do Banco de Dados PostgreSQL)

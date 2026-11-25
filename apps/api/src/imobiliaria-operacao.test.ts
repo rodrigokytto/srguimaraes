@@ -134,6 +134,7 @@ async function montar(
     provedorBiro?: Parameters<typeof registrarOperacaoImobiliaria>[1]["provedorBiro"];
     apiKeyBiro?: string;
     consultarBiroMockavel?: Parameters<typeof registrarOperacaoImobiliaria>[1]["consultarBiroMockavel"];
+    emissorAsaas?: Parameters<typeof registrarOperacaoImobiliaria>[1]["emissorAsaas"];
   } = {},
 ): Promise<Montagem> {
   const repo = new RepositorioMemoria({
@@ -221,6 +222,7 @@ async function montar(
     sessaoCliente: async (req) =>
       req.headers["x-cliente"] === "c1" ? { tenant: TENANT_A, empresa: EMPRESA_A, clienteId: "c1" } : null,
     tokenWebhookAsaas: "token-asaas-teste",
+    emissorAsaas: opcoes.emissorAsaas,
     segredoWebhookWaha: "segredo-waha-teste",
     tokenVerificacaoMeta: "meta-verify-123",
     segredoWebhookMeta: "meta-secret-xyz",
@@ -2136,7 +2138,23 @@ describe("atendimento WhatsApp, janela de 24h e limites de contato", () => {
 
 describe("cobrança real Asaas Boleto/Pix, baixa automática e conciliação bancária", () => {
   it("emite cobrança real para contrato de locação com linha digitável e QR Code vindos do provedor Asaas", async () => {
-    const m = await montar();
+    const emissorMock = {
+      temChave: () => true,
+      emitir: async () => ({
+        provedor: "asaas" as const,
+        asaasId: "pay_mock12345678",
+        nossoNumero: "10000001",
+        linhaDigitavel: "00190.00009 01234.567890 10000.00100 1 99060000250000",
+        codigoBarras: "00191990600002500000123456789010000001",
+        pixQrCode: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==",
+        pixCopiaECola:
+          "00020126580014BR.GOV.BCB.PIX0136financeiro@casanovaimoveistga.com.br52040000530398654072500.005802BR5925CASA NOVA IMOVEIS E CONST6015TANGARA DA SERR62190515100000016304E1F2",
+        bankSlipUrl: "https://sandbox.asaas.com/b/pdf/pay_mock12345678",
+        invoiceUrl: "https://sandbox.asaas.com/i/pay_mock12345678",
+        ambiente: "homologacao" as const,
+      }),
+    };
+    const m = await montar({ emissorAsaas: emissorMock });
     const contratoId = randomUUID();
     const clienteId = randomUUID();
 
@@ -2184,6 +2202,46 @@ describe("cobrança real Asaas Boleto/Pix, baixa automática e conciliação ban
 
     const salvas = await m.portal.transacao(TENANT_A, (tx) => tx.listar("cobranca", EMPRESA_A));
     expect(salvas.some((c) => (c as Record<string, unknown>).contratoId === contratoId)).toBe(true);
+  });
+
+  it("sem chave do Asaas, emissão responde 503 e não grava boleto/Pix inventado", async () => {
+    const m = await montar();
+    const contratoId = randomUUID();
+    const clienteId = randomUUID();
+    await m.portal.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("cliente", clienteId, EMPRESA_A, {
+        id: clienteId,
+        nome: "Locatário Sem Chave",
+        cpfCnpj: "00011122233",
+      });
+      await tx.salvar("contrato", contratoId, EMPRESA_A, {
+        id: contratoId,
+        empresa: EMPRESA_A,
+        clienteId,
+        referencia: "LOC-SEM-CHAVE",
+        inicio: "2026-01-01",
+      });
+    });
+
+    const res = await m.app.inject({
+      method: "POST",
+      url: "/api/locacao/cobrancas/emitir",
+      headers: como("anaA"),
+      payload: {
+        contratoId,
+        valorCentavos: 180000,
+        vencimento: "2026-11-30",
+        descricao: "Aluguel sem chave Asaas",
+      },
+    });
+
+    expect(res.statusCode).toBe(503);
+    const body = res.json();
+    expect(body.ok).toBe(false);
+    expect(body.erro).toContain("ASAAS_API_KEY");
+
+    const salvas = await m.portal.transacao(TENANT_A, (tx) => tx.listar("cobranca", EMPRESA_A));
+    expect(salvas.some((c) => (c as Record<string, unknown>).contratoId === contratoId)).toBe(false);
   });
 
   it("webhook do Asaas recusa sem token (401) e exige o ASAAS_WEBHOOK_TOKEN configurado", async () => {

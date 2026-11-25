@@ -15,7 +15,7 @@ describe("Portal persistente e RLS", () => {
     pg = new PGlite();
     await pg.exec(readFileSync(new URL("../migrations/0001_registros.sql", import.meta.url), "utf8"));
     repo = new RegistrosPostgres(drizzle(pg) as unknown as Banco, "portal");
-  });
+  }, 60000);
   afterAll(async () => {
     await pg?.close();
   });

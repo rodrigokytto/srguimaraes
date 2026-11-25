@@ -40,8 +40,17 @@ export function emitirToken(sessao: Omit<Sessao, "expiraEm">, agora = Date.now()
 }
 
 export function lerToken(cabecalho: string | undefined, agora = Date.now()): Sessao | null {
-  const token = cabecalho?.startsWith("Bearer ") ? cabecalho.slice(7) : null;
+  if (!cabecalho?.startsWith("Bearer ")) return null;
+  let token = cabecalho.slice(7).trim();
   if (!token) return null;
+  if (token.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(token);
+      if (parsed && typeof parsed === "object" && typeof parsed.token === "string") {
+        token = parsed.token;
+      }
+    } catch {}
+  }
   const [corpo, assinatura] = token.split(".");
   if (!corpo || !assinatura) return null;
   const esperado = Buffer.from(assinar(corpo));

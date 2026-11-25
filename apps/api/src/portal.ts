@@ -6154,20 +6154,41 @@ export async function registrarPortal(
     // =========================================================================
     // 4.3 CÉREBRO COGNITIVO DO CASITO & PRONTUÁRIO CLÍNICO-IMOBILIÁRIO DO CLIENTE
     // =========================================================================
+    const escopoCerebro = async (req: FastifyRequest): Promise<EscopoPortal> => {
+      const auth = req.headers.authorization;
+      if (!auth) throw new ErroPortal("Entre no painel da equipe.", 401);
+      const s = await config.sessaoEquipe(auth);
+      if (!s) throw new ErroPortal("Entre no painel da equipe.", 401);
+      const temPermissao =
+        s.permissoes.includes("portal.gerenciar") ||
+        s.permissoes.includes("canais.atender") ||
+        s.permissoes.includes("canais.ler") ||
+        s.permissoes.includes("ia.usar") ||
+        s.permissoes.includes("imobiliaria.ler") ||
+        s.permissoes.includes("*");
+      if (!temPermissao) throw new ErroPortal("Acesso não autorizado.", 403);
+      const chaveRaw = (req.query as { site?: string }).site;
+      const chave = chaveRaw ? siteEntrada.parse(chaveRaw) : s.site;
+      const site = await config.resolverSite(chave);
+      if (!site || site.tenantId !== s.tenantId || site.chave !== s.site)
+        throw new ErroPortal("Empresa não disponível.", 404);
+      return { tenant: s.tenantId, empresa: site.empresaId, ator: s.usuarioId };
+    };
+
     rotas.get("/api/gestao-portal/casito/cerebro/status", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: equipe de atendimento e gestores autorizados
       inicializarDadosCorbanEBoletos();
       return { ok: true, status: casitoCerebroCognitivo.obterStatusCerebro() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return { ok: true, prontuarios: casitoCerebroCognitivo.listarProntuarios() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuario/:telefone", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       const { telefone } = (req.params || {}) as { telefone: string };
       const prontuario = casitoCerebroCognitivo.obterProntuario(telefone);
@@ -6175,13 +6196,13 @@ export async function registrarPortal(
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return { ok: true, clusters: casitoCerebroCognitivo.obterPerguntasCruzadas() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/playbook", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return {
         ok: true,
@@ -6191,7 +6212,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
         telefone?: string;
@@ -6214,7 +6235,7 @@ export async function registrarPortal(
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return {
         ok: true,
@@ -6223,7 +6244,7 @@ export async function registrarPortal(
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/catalogo-construtora", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       return {
         ok: true,
@@ -6232,7 +6253,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
         telefoneCliente?: string;
@@ -6257,7 +6278,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/calcular-caixa", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosCalculoCaixa;
       const simulacao = calcularSimulacaoCaixa(body);
@@ -6265,7 +6286,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req) => {
-      await escopo(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosOrdemServicoResolve;
       if (!body.telefoneCliente || !body.servicos?.length) {

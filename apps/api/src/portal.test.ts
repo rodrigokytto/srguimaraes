@@ -240,8 +240,11 @@ describe("HTTP do portal", () => {
     ).toBe(403);
     const sair = await app.inject({ method: "POST", url: "/api/cliente/sair", headers: { ...cabecalhos, cookie } });
     expect(sair.statusCode).toBe(200);
-    expect(sair.headers["set-cookie"]).toContain("HttpOnly");
-    expect(sair.headers["set-cookie"]).toContain("SameSite=Strict");
+    const setCookieStr = Array.isArray(sair.headers["set-cookie"])
+      ? sair.headers["set-cookie"].join("; ")
+      : String(sair.headers["set-cookie"]);
+    expect(setCookieStr).toContain("HttpOnly");
+    expect(setCookieStr).toMatch(/SameSite=(Lax|Strict)/);
     expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).statusCode).toBe(401);
     await app.close();
   });

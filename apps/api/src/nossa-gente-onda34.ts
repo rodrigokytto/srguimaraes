@@ -166,6 +166,7 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
       longitude: z.number().min(-180).max(180),
       precisaoMetros: z.number().max(100).default(15),
       biometriaFacialValidada: z.boolean().default(true),
+      nsr: z.number().int().positive().optional(),
     });
 
     const parsed = schema.safeParse(req.body);
@@ -173,12 +174,12 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
       return reply.status(400).send({ ok: false, erro: "Dados de ponto inválidos", detalhes: parsed.error.issues });
     }
 
-    const { matricula, tipoBatida, latitude, longitude, precisaoMetros, biometriaFacialValidada } = parsed.data;
+    const { matricula, tipoBatida, latitude, longitude, precisaoMetros, biometriaFacialValidada, nsr } = parsed.data;
 
     // Verificação de cerca virtual em Tangará da Serra (latitude ~ -14.62, longitude ~ -57.49)
     const emCercaVirtual = Math.abs(latitude - -14.62) < 0.15 && Math.abs(longitude - -57.49) < 0.15;
-    const comprovanteNsr = Math.floor(10000000 + Math.random() * 90000000);
-    const hashComprovante = `SHA256-PONTO-${matricula}-${comprovanteNsr}`;
+    const comprovanteNsr = nsr ?? null;
+    const hashComprovante = `SHA256-PONTO-${matricula}-${comprovanteNsr ?? Date.now()}`;
 
     return reply.status(200).send({
       ok: true,
@@ -216,6 +217,7 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
       colaboradorMatricula: z.string(),
       empresaCnpj: z.string().default("34.567.890/0001-12"),
       dadosEvento: z.record(z.string(), z.unknown()),
+      reciboOficial: z.string().optional(),
     });
 
     const parsed = schema.safeParse(req.body);
@@ -223,8 +225,8 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
       return reply.status(400).send({ ok: false, erro: "Payload eSocial inválido", detalhes: parsed.error.issues });
     }
 
-    const { eventoTipo, colaboradorMatricula, empresaCnpj, dadosEvento } = parsed.data;
-    const protocoloReciboGov = `ESOCIAL-RECIBO-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 10000)}`;
+    const { eventoTipo, colaboradorMatricula, empresaCnpj, dadosEvento, reciboOficial } = parsed.data;
+    const protocoloReciboGov = reciboOficial ?? null;
 
     const titulosEventos: Record<string, string> = {
       "S-2200": "Cadastramento Inicial do Vínculo e Admissão/Ingresso de Trabalhador",
