@@ -921,6 +921,104 @@ describe("rateio de comissão e parcerias", () => {
     });
     expect(pago.json().rateio.split[1].statusPagamento).toBe("pago");
   });
+
+  it("radar de IA de particulares em Tangará da Serra capta oportunidade, gera roteiro e sincroniza com o ERP por evento interno", async () => {
+    const m = await montar();
+    // 1. Radar de oportunidades IA
+    const radar = (
+      await m.app.inject({
+        method: "GET",
+        url: "/api/mercado/parcerias/oportunidades-ia",
+        headers: como("gestorA"),
+      })
+    ).json();
+    expect(radar.cidade).toBe("Tangará da Serra - MT");
+    expect(radar.oportunidades.length).toBeGreaterThan(0);
+    const op1 = radar.oportunidades[0];
+
+    // 2. Roteiro IA
+    const rot = (
+      await m.app.inject({
+        method: "POST",
+        url: `/api/mercado/parcerias/oportunidades-ia/${op1.id}/roteiro-personalizado`,
+        headers: como("gestorA"),
+        payload: { tom: "investidor" },
+      })
+    ).json();
+    expect(rot.roteiroPersonalizado.whatsapp).toContain("deságio");
+    expect(rot.roteiroPersonalizado.ligacao).toContain("Casa Nova Imóveis");
+
+    // 3. Captação de oportunidade
+    const captada = (
+      await m.app.inject({
+        method: "POST",
+        url: `/api/mercado/parcerias/oportunidades-ia/${op1.id}/captar`,
+        headers: como("gestorA"),
+      })
+    ).json();
+    expect(captada.ok).toBe(true);
+    expect(captada.imovelCaptado.imovelCodigo).toBeDefined();
+    const imovelId = captada.imovelCaptado.id;
+
+    // 4. Upload seguro de foto com SHA-256
+    const fotoUpload = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/upload-foto",
+        headers: como("gestorA"),
+        payload: {
+          nome: "fachada-principal.jpg",
+          fotoBase64: Buffer.from("conteudo-foto-tangara-segura").toString("base64"),
+        },
+      })
+    ).json();
+    expect(fotoUpload.ok).toBe(true);
+    expect(fotoUpload.hashSha256).toBeDefined();
+
+    // 5. Minuta Jurídica do Termo de Co-corretagem CRECI-MT
+    const minuta = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/termo-juridico",
+        headers: como("gestorA"),
+        payload: {
+          imovelCodigo: captada.imovelCaptado.imovelCodigo,
+          tituloImovel: captada.imovelCaptado.titulo,
+          valorImovel: captada.imovelCaptado.valor,
+          percentualComissaoTotal: 6,
+          splitCaptadorPct: 50,
+          splitVendedorPct: 50,
+          captadorNome: "Ana Silva",
+          captadorCreci: "CRECI-MT 12345",
+          parceiroNome: "Carlos Santos",
+          parceiroCreci: "CRECI-MT 54321",
+          cidade: "Tangará da Serra",
+        },
+      })
+    ).json();
+    expect(minuta.ok).toBe(true);
+    expect(minuta.minutaTexto).toContain("CRECI-MT");
+    expect(minuta.minutaTexto).toContain("Tangará da Serra");
+    expect(minuta.hashSha256).toBeDefined();
+
+    // 6. Sincronização por evento interno com ERP
+    const sinc = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/sincronizar-erp",
+        headers: como("gestorA"),
+        payload: {
+          parceriaId: imovelId,
+          tipoEvento: "SPLIT_PARCERIA_SINCRONIZADO",
+        },
+      })
+    ).json();
+    expect(sinc.ok).toBe(true);
+    expect(sinc.eventoId).toBeDefined();
+    expect(sinc.hashSha256).toBeDefined();
+    expect(sinc.padraoArquitetura).toContain("Event-Driven Internal Sync");
+    expect(sinc.registroErp.apuracaoReforma2026.aliquotaTotalPct).toBe(26.3);
+  });
 });
 
 describe("vistorias", () => {

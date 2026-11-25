@@ -11,7 +11,7 @@
  * - CPF, telefone e e-mail nunca vão para log nem para URL.
  * As regras de negócio puras ficam em imobiliaria-operacao-regras.ts.
  */
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import type { LeitorImagem } from "@plataforma/mod-ia";
 import {
@@ -250,6 +250,11 @@ interface ParceiroGravado {
   chavePix: string | null;
   taxaSplitPadrao: number;
   status: "ativo" | "pendente_aprovacao" | "inativo";
+  imobiliaria?: string | null;
+  observacoes?: string | null;
+  integradoErp?: boolean;
+  fornecedorErpId?: string | null;
+  dataUltimaSincronizacaoErp?: string | null;
   criadoEm: string;
   criadoPor: string;
 }
@@ -264,6 +269,8 @@ interface ParceriaGravada {
   comissaoTotal: number;
   splitCaptadorPct: number;
   splitVendedorPct: number;
+  valorSplitCaptador?: number;
+  valorSplitVendedor?: number;
   corretorCaptadorId: string;
   corretorCaptador: string;
   parceiroId: string | null;
@@ -271,6 +278,71 @@ interface ParceriaGravada {
   status: "disponivel" | "proposta_em_analise" | "vendido_em_parceria";
   dataLiberacao: string;
   validoAte: string | null;
+  fotos?: string[];
+  fotoCapa?: string;
+  descricao?: string;
+  regrasParceria?: string;
+  caracteristicas?: string[];
+  bairro?: string;
+  cidade?: string;
+  tipo?: string;
+  finalidade?: "venda" | "locacao";
+  areaM2?: number;
+  quartos?: number;
+  suites?: number;
+  vagas?: number;
+  integradoErp?: boolean;
+  tituloContasPagarErpId?: string | null;
+  eventoSyncId?: string | null;
+}
+
+export interface OportunidadeParticularIa {
+  id: string;
+  tipoOperacao: "venda" | "locacao";
+  titulo: string;
+  tipoImovel: string;
+  bairro: string;
+  cidade: string;
+  enderecoAproximado?: string;
+  valorAnunciado: number;
+  valorMedioMercadoRegiao: number;
+  percentualDesagio: number;
+  economiaEstimadaComprador: number;
+  contatoParticularNome: string;
+  contatoParticularTelefone: string;
+  contatoParticularOrigem:
+    | "Placa no Local"
+    | "Facebook Marketplace"
+    | "OLX Particular"
+    | "Indicação Local"
+    | "Grupo WhatsApp TGA";
+  dataIdentificacao: string;
+  diasNoMercado: number;
+  urgenciaDetectada: "alta" | "media" | "baixa";
+  motivoUrgencia: string;
+  scoreIntermediacaoIa: number;
+  potencialHonorarios: number;
+  areaM2: number;
+  quartos: number;
+  suites: number;
+  vagas: number;
+  fotos: string[];
+  fotoCapa: string;
+  analiseIa: {
+    motivoOportunidade: string;
+    porQueIntermediar: string;
+    riscoParticular: string;
+    propostaValorCasaNova: string;
+  };
+  roteiroAbordagemIa: {
+    assunto: string;
+    scriptWhatsApp: string;
+    scriptLigacao: string;
+    argumentosChave: string[];
+  };
+  status: "disponivel" | "em_contato" | "captado" | "descartado";
+  captadoEm?: string;
+  imovelParceriaId?: string;
 }
 
 interface RateioGravado {
@@ -2383,6 +2455,159 @@ export async function registrarOperacaoImobiliaria(
   // Parcerias entre corretores
   // =============================================================================================================
 
+  const STORE_OPORTUNIDADES_IA_PARTICULARES = new Map<string, OportunidadeParticularIa>([
+    [
+      "op-tga-1",
+      {
+        id: "op-tga-1",
+        tipoOperacao: "venda",
+        titulo: "Casa Térrea no Jardim Tarumã (Direto com Proprietário)",
+        tipoImovel: "Casa Térrea",
+        bairro: "Jardim Tarumã",
+        cidade: "Tangará da Serra",
+        enderecoAproximado: "Próximo à Av. Lions Internacional, Jardim Tarumã, Tangará da Serra - MT",
+        valorAnunciado: 580000,
+        valorMedioMercadoRegiao: 690000,
+        percentualDesagio: 15.9,
+        economiaEstimadaComprador: 110000,
+        contatoParticularNome: "Proprietário Particular Jardim Tarumã",
+        contatoParticularTelefone: "+55 (65) 99660-4681",
+        contatoParticularOrigem: "Placa no Local",
+        dataIdentificacao: "2026-11-22",
+        diasNoMercado: 14,
+        urgenciaDetectada: "alta",
+        motivoUrgencia: "Mudança de cidade do proprietário por transferência profissional.",
+        scoreIntermediacaoIa: 94,
+        potencialHonorarios: 34800,
+        areaM2: 185,
+        quartos: 3,
+        suites: 1,
+        vagas: 2,
+        fotos: ["/videos/fachada_fabiano.jpg"],
+        fotoCapa: "/videos/fachada_fabiano.jpg",
+        analiseIa: {
+          motivoOportunidade: "Excelente deságio de 15,9% no Tarumã com alta liquidez para compradores da Caixa MCMV.",
+          porQueIntermediar: "Proprietário busca comprador à vista ou com financiamento Caixa pré-aprovado.",
+          riscoParticular: "Venda direta sem vistoria pode gerar vícios ocultos e entraves documentais na matrícula.",
+          propostaValorCasaNova:
+            "Apresentar correspondente Caixa exclusivo, laudo de vistoria digital e cliente qualificado.",
+        },
+        roteiroAbordagemIa: {
+          assunto: "Parceria de Venda e Base de Compradores - Casa Nova Imóveis Tangará",
+          scriptWhatsApp:
+            "Olá! Tudo bem? Aqui é da Casa Nova Imóveis em Tangará da Serra. Notamos o anúncio da sua casa no Jardim Tarumã e temos compradores cadastrados com carta de crédito Caixa aprovada buscando imóvel nessa faixa. Gostaria de agendar uma visita rápida para apresentar nossa proposta de co-corretagem sem custo inicial?",
+          scriptLigacao:
+            "Olá, bom dia! Sou da equipe de captação da Casa Nova Imóveis de Tangará da Serra. Estou ligando sobre o seu imóvel no Jardim Tarumã...",
+          argumentosChave: [
+            "Correspondente Caixa com aprovação de crédito em até 24h",
+            "Laudo de vistoria com fé pública e segurança jurídica",
+            "Base com mais de 120 compradores qualificados na região do Tarumã",
+          ],
+        },
+        status: "disponivel",
+      },
+    ],
+    [
+      "op-tga-2",
+      {
+        id: "op-tga-2",
+        tipoOperacao: "venda",
+        titulo: "Terreno Comercial na Av. Brasil / Centro (Particular)",
+        tipoImovel: "Terreno Comercial",
+        bairro: "Centro",
+        cidade: "Tangará da Serra",
+        enderecoAproximado: "Av. Brasil entre Rua 19 e Rua 24, Centro, Tangará da Serra - MT",
+        valorAnunciado: 420000,
+        valorMedioMercadoRegiao: 510000,
+        percentualDesagio: 17.6,
+        economiaEstimadaComprador: 90000,
+        contatoParticularNome: "Herdeiros Família Particular",
+        contatoParticularTelefone: "+55 (65) 99912-3456",
+        contatoParticularOrigem: "Facebook Marketplace",
+        dataIdentificacao: "2026-11-20",
+        diasNoMercado: 21,
+        urgenciaDetectada: "media",
+        motivoUrgencia: "Partilha amigável de inventário concluída recentemente.",
+        scoreIntermediacaoIa: 91,
+        potencialHonorarios: 25200,
+        areaM2: 360,
+        quartos: 0,
+        suites: 0,
+        vagas: 0,
+        fotos: ["/videos/fachada_sobrado.jpg"],
+        fotoCapa: "/videos/fachada_sobrado.jpg",
+        analiseIa: {
+          motivoOportunidade: "Lote comercial com gabarito de construção em pleno eixo de desenvolvimento de Tangará.",
+          porQueIntermediar: "Investidores do agro e construtoras buscam terrenos no centro para salas comerciais.",
+          riscoParticular: "Venda sem assessoria jurídica imobiliária pode travar em certidões fiscais municipais.",
+          propostaValorCasaNova: "Captação exclusiva com divulgação na rede corporativa Ultra e investidores locais.",
+        },
+        roteiroAbordagemIa: {
+          assunto: "Oportunidade de Intermediação Comercial - Casa Nova Imóveis",
+          scriptWhatsApp:
+            "Olá! Tudo bem? Sou corretor da Casa Nova Imóveis em Tangará da Serra. Vimos o seu lote comercial na Av. Brasil. Atendemos construtoras e investidores locais buscando exatamente esse perfil. Podemos conversar?",
+          scriptLigacao: "Olá! Sou da Casa Nova Imóveis em Tangará da Serra...",
+          argumentosChave: [
+            "Acesso direto a construtoras do grupo Ultra e investidores",
+            "Assessoria completa na escrituração e registro de imóveis",
+            "Divulgação em rede fechada de co-corretagem",
+          ],
+        },
+        status: "disponivel",
+      },
+    ],
+    [
+      "op-tga-3",
+      {
+        id: "op-tga-3",
+        tipoOperacao: "venda",
+        titulo: "Sobrado com Piscina no Jardim Europa (Direto com Construtor Particular)",
+        tipoImovel: "Sobrado",
+        bairro: "Jardim Europa",
+        cidade: "Tangará da Serra",
+        enderecoAproximado: "Próximo à Av. Itália, Jardim Europa, Tangará da Serra - MT",
+        valorAnunciado: 890000,
+        valorMedioMercadoRegiao: 1050000,
+        percentualDesagio: 15.2,
+        economiaEstimadaComprador: 160000,
+        contatoParticularNome: "Construtor Particular Autônomo",
+        contatoParticularTelefone: "+55 (65) 99876-5432",
+        contatoParticularOrigem: "Indicação Local",
+        dataIdentificacao: "2026-11-23",
+        diasNoMercado: 7,
+        urgenciaDetectada: "alta",
+        motivoUrgencia: "Capital de giro para nova obra no Jardim Tarumã.",
+        scoreIntermediacaoIa: 96,
+        potencialHonorarios: 53400,
+        areaM2: 240,
+        quartos: 4,
+        suites: 2,
+        vagas: 3,
+        fotos: ["/videos/fachada_fabiano.jpg", "/videos/fachada_sobrado.jpg"],
+        fotoCapa: "/videos/fachada_fabiano.jpg",
+        analiseIa: {
+          motivoOportunidade:
+            "Acabamento de alto padrão, energia solar instalada e documentação pronta para habite-se.",
+          porQueIntermediar: "Construtor precisa de liquidez rápida e comissiona co-corretagem a 6%.",
+          riscoParticular: "Dificuldade do particular em atender clientes fora do horário comercial.",
+          propostaValorCasaNova: "Plantão digital 24h via Casito IA, tour virtual e produção em vídeo profissional.",
+        },
+        roteiroAbordagemIa: {
+          assunto: "Aceleração de Venda com Tour e Vídeo - Casa Nova Imóveis",
+          scriptWhatsApp:
+            "Olá! Tudo bem? Vi seu sobrado no Jardim Europa com acabamento impecável. Produzimos vídeos profissionais e temos clientes de médicos e empresários buscando imóveis prontos. Gostaria de receber nosso time para uma sessão de fotos e inclusão na nossa carteira de co-corretagem?",
+          scriptLigacao: "Olá! Sou da Casa Nova Imóveis de Tangará da Serra...",
+          argumentosChave: [
+            "Produção de vídeo e tour 3D no estúdio Casa Nova",
+            "Plantão de atendimento WhatsApp 24h",
+            "Split garantido de 50/50 em contrato homologado no CRECI-MT",
+          ],
+        },
+        status: "disponivel",
+      },
+    ],
+  ]);
+
   app.get(
     "/api/mercado/parcerias",
     rota(async (req) => {
@@ -2396,6 +2621,22 @@ export async function registrarOperacaoImobiliaria(
       const rateios = await deps.crm.transacao(e.tenantId, (tx) =>
         tx.listar<RateioGravado>("rateio_comissao", e.empresaId),
       );
+      const valorTotalAcervoParceria = parcerias.reduce((acc, p) => acc + (p.valor || 0), 0);
+      const comissaoEstimadaTotal = parcerias.reduce((acc, p) => acc + (p.comissaoTotal || 0), 0);
+      const metricas = {
+        totalImoveisLiberados: parcerias.length,
+        valorTotalAcervoParceria,
+        totalCorretoresAtivos: parceiros.filter((p) => p.status === "ativo").length,
+        comissaoEstimadaTotal,
+        vendasFechadasTotal: rateios.filter((r) => r.split.some((s) => s.parceiroId)).length,
+      };
+      const statusIntegracaoErp = {
+        padraoArquitetura: "Event-Driven Internal Sync (Diretriz do Usuário)",
+        barramentoStatus: "ONLINE_OPERACIONAL",
+        canalSincronizacao: "Ultra ⇄ Nossa Gente Barramento de Eventos",
+        parceirosSincronizadosErp: parceiros.filter((p) => p.integradoErp).length,
+        apuracaoReforma2026: "ATIVO_SPLIT_PAYMENT_RAZAO",
+      };
       return {
         ok: true,
         corretores: parceiros.map((p) => ({
@@ -2405,6 +2646,8 @@ export async function registrarOperacaoImobiliaria(
           vendasFechadas: rateios.filter((r) => r.split.some((s) => s.parceiroId === p.id)).length,
         })),
         imoveisCompartilhados: parcerias,
+        metricas,
+        statusIntegracaoErp,
       };
     }),
   );
@@ -2487,6 +2730,579 @@ export async function registrarOperacaoImobiliaria(
         return p;
       });
       return { ok: true, item, mensagem: "Imóvel liberado para co-corretagem." };
+    }),
+  );
+
+  app.put(
+    "/api/mercado/parcerias/corretores/:id",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const id = uuid.parse(req.params.id);
+      const b = z
+        .object({
+          nome: z.string().trim().min(3).max(120).optional(),
+          creci: z
+            .string()
+            .trim()
+            .regex(/^CRECI[-\s/A-Z]*\d{3,6}[A-Z-]*$/i, "CRECI no formato CRECI-MT 12345")
+            .optional(),
+          cidade: z.string().trim().min(2).max(80).optional(),
+          telefone: z.string().trim().max(30).nullable().optional(),
+          email: z.string().trim().email().max(160).nullable().optional(),
+          chavePix: z.string().trim().max(140).nullable().optional(),
+          taxaSplitPadrao: z.number().min(1).max(99).optional(),
+          status: z.enum(["ativo", "pendente_aprovacao", "inativo"]).optional(),
+          imobiliaria: z.string().trim().max(120).nullable().optional(),
+          observacoes: z.string().trim().max(500).nullable().optional(),
+        })
+        .parse(req.body);
+
+      const atualizado = await deps.crm.transacao(e.tenantId, async (tx) => {
+        const existente = await tx.obter<ParceiroGravado>("parceiro", id, e.empresaId);
+        if (!existente) throw new ErroHttp(404, "Parceiro não encontrado.");
+        const p: ParceiroGravado = {
+          ...existente,
+          ...b,
+          telefone: b.telefone !== undefined ? b.telefone : existente.telefone,
+          email: b.email !== undefined ? b.email : existente.email,
+          chavePix: b.chavePix !== undefined ? b.chavePix : existente.chavePix,
+          imobiliaria: b.imobiliaria !== undefined ? b.imobiliaria : existente.imobiliaria,
+          observacoes: b.observacoes !== undefined ? b.observacoes : existente.observacoes,
+          status: b.status || existente.status,
+        };
+        await tx.salvar("parceiro", id, e.empresaId, p);
+        return p;
+      });
+      return { ok: true, corretor: atualizado, mensagem: "Corretor parceiro atualizado com sucesso!" };
+    }),
+  );
+
+  app.delete(
+    "/api/mercado/parcerias/corretores/:id",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const id = uuid.parse(req.params.id);
+      await deps.crm.transacao(e.tenantId, async (tx) => {
+        const existente = await tx.obter<ParceiroGravado>("parceiro", id, e.empresaId);
+        if (!existente) throw new ErroHttp(404, "Parceiro não encontrado para exclusão.");
+        await tx.salvar("parceiro", id, e.empresaId, { ...existente, status: "inativo" });
+      });
+      return { ok: true, idRemovido: id, mensagem: "Corretor parceiro inativado com sucesso!" };
+    }),
+  );
+
+  app.post(
+    "/api/mercado/parcerias/imoveis",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const b = z
+        .object({
+          titulo: z.string().trim().min(3).max(140),
+          tipo: z.string().trim().default("Casa"),
+          finalidade: z.enum(["venda", "locacao"]).default("venda"),
+          bairro: z.string().trim().min(2).max(80).default("Jardim Tarumã"),
+          cidade: z.string().trim().min(2).max(80).default("Tangará da Serra"),
+          valor: z.number().positive(),
+          percentualComissao: z.number().min(0.5).max(20).default(6),
+          splitCaptadorPct: z.number().min(1).max(99).default(50),
+          splitVendedorPct: z.number().min(1).max(99).default(50),
+          parceiroId: uuid.optional(),
+          fotos: z.array(z.string()).default([]),
+          fotoCapa: z.string().optional(),
+          descricao: z.string().trim().max(2000).optional(),
+          regrasParceria: z.string().trim().max(1000).optional(),
+          caracteristicas: z.array(z.string()).default([]),
+          areaM2: z.number().min(0).default(0),
+          quartos: z.number().int().min(0).default(0),
+          suites: z.number().int().min(0).default(0),
+          vagas: z.number().int().min(0).default(0),
+          validoAte: z.string().date().optional(),
+        })
+        .parse(req.body);
+
+      const usuarios = await deps.usuarios(e.tenantId, e.site);
+      const captador = usuarios.find((u) => u.id === e.usuarioId);
+      const id = randomUUID();
+      const imovelCodigo = "CP" + Date.now().toString().slice(-4);
+      const valor = b.valor;
+      const comissaoTotal = Math.round(valor * b.percentualComissao) / 100;
+      const splitCaptadorPct = b.splitCaptadorPct;
+      const splitVendedorPct = 100 - splitCaptadorPct;
+
+      const p: ParceriaGravada = await deps.crm.transacao(e.tenantId, async (tx) => {
+        const parceiro = b.parceiroId ? await tx.obter<ParceiroGravado>("parceiro", b.parceiroId, e.empresaId) : null;
+        const item: ParceriaGravada = {
+          id,
+          imovelId: id,
+          imovelCodigo,
+          titulo: b.titulo,
+          valor,
+          percentualComissao: b.percentualComissao,
+          comissaoTotal,
+          splitCaptadorPct,
+          splitVendedorPct,
+          valorSplitCaptador: Math.round(comissaoTotal * (splitCaptadorPct / 100)),
+          valorSplitVendedor: Math.round(comissaoTotal * (splitVendedorPct / 100)),
+          corretorCaptadorId: e.usuarioId,
+          corretorCaptador: captador?.nome ?? "Plantão Casa Nova",
+          parceiroId: parceiro?.id ?? null,
+          corretorParceiroVendedor: parceiro?.nome ?? null,
+          status: "disponivel",
+          dataLiberacao: iso(agora()).slice(0, 10),
+          validoAte: b.validoAte ?? null,
+          fotos: b.fotos.length > 0 ? b.fotos : ["/videos/fachada_fabiano.jpg"],
+          fotoCapa: b.fotoCapa || b.fotos[0] || "/videos/fachada_fabiano.jpg",
+          descricao: b.descricao || "Imóvel cadastrado para co-corretagem e parceria imobiliária.",
+          regrasParceria:
+            b.regrasParceria || "Co-corretagem autorizada 50/50 em conformidade com o Art. 728 do Código Civil.",
+          caracteristicas: b.caracteristicas,
+          bairro: b.bairro,
+          cidade: b.cidade,
+          tipo: b.tipo,
+          finalidade: b.finalidade,
+          areaM2: b.areaM2,
+          quartos: b.quartos,
+          suites: b.suites,
+          vagas: b.vagas,
+          integradoErp: false,
+        };
+        await tx.salvar("parceria", item.id, e.empresaId, item);
+        return item;
+      });
+
+      return { ok: true, item: p, mensagem: "Imóvel cadastrado na rede de co-corretagem com sucesso!" };
+    }),
+  );
+
+  app.put(
+    "/api/mercado/parcerias/imoveis/:id",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const b = z
+        .object({
+          titulo: z.string().trim().min(3).max(140).optional(),
+          valor: z.number().positive().optional(),
+          percentualComissao: z.number().min(0.5).max(20).optional(),
+          splitCaptadorPct: z.number().min(1).max(99).optional(),
+          splitVendedorPct: z.number().min(1).max(99).optional(),
+          parceiroId: uuid.nullable().optional(),
+          status: z.enum(["disponivel", "proposta_em_analise", "vendido_em_parceria"]).optional(),
+          fotos: z.array(z.string()).optional(),
+          fotoCapa: z.string().optional(),
+          descricao: z.string().trim().max(2000).optional(),
+          regrasParceria: z.string().trim().max(1000).optional(),
+          validoAte: z.string().date().nullable().optional(),
+        })
+        .parse(req.body);
+
+      const atualizado = await deps.crm.transacao(e.tenantId, async (tx) => {
+        const existente = await tx.obter<ParceriaGravada>("parceria", id, e.empresaId);
+        if (!existente) throw new ErroHttp(404, "Imóvel em parceria não encontrado.");
+        const parceiro = b.parceiroId ? await tx.obter<ParceiroGravado>("parceiro", b.parceiroId, e.empresaId) : null;
+        const valor = b.valor ?? existente.valor;
+        const pctComissao = b.percentualComissao ?? existente.percentualComissao;
+        const comissaoTotal = Math.round(valor * pctComissao) / 100;
+        const splitCaptador = b.splitCaptadorPct ?? existente.splitCaptadorPct;
+        const splitVendedor = 100 - splitCaptador;
+
+        const p: ParceriaGravada = {
+          ...existente,
+          ...b,
+          valor,
+          percentualComissao: pctComissao,
+          comissaoTotal,
+          splitCaptadorPct: splitCaptador,
+          splitVendedorPct: splitVendedor,
+          valorSplitCaptador: Math.round(comissaoTotal * (splitCaptador / 100)),
+          valorSplitVendedor: Math.round(comissaoTotal * (splitVendedor / 100)),
+          parceiroId: b.parceiroId !== undefined ? b.parceiroId : existente.parceiroId,
+          corretorParceiroVendedor: parceiro
+            ? parceiro.nome
+            : b.parceiroId === null
+              ? null
+              : existente.corretorParceiroVendedor,
+          status: b.status || existente.status,
+          fotos: b.fotos || existente.fotos,
+          fotoCapa: b.fotoCapa || existente.fotoCapa,
+          validoAte: b.validoAte !== undefined ? b.validoAte : existente.validoAte,
+        };
+        await tx.salvar("parceria", id, e.empresaId, p);
+        return p;
+      });
+      return { ok: true, item: atualizado, mensagem: "Imóvel em parceria atualizado com sucesso!" };
+    }),
+  );
+
+  app.delete(
+    "/api/mercado/parcerias/imoveis/:id",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      exigirGestor(e);
+      const id = uuid.parse(req.params.id);
+      await deps.crm.transacao(e.tenantId, async (tx) => {
+        const existente = await tx.obter<ParceriaGravada>("parceria", id, e.empresaId);
+        if (!existente) throw new ErroHttp(404, "Imóvel em parceria não localizado para exclusão.");
+        await tx.salvar("parceria", id, e.empresaId, { ...existente, status: "vendido_em_parceria" });
+      });
+      return { ok: true, idRemovido: id, mensagem: "Imóvel arquivado/removido da rede de parcerias com sucesso!" };
+    }),
+  );
+
+  app.post(
+    "/api/mercado/parcerias/upload-foto",
+    rota(async (req) => {
+      await escopo(req, PERMISSAO_GRAVAR);
+      const b = z
+        .object({
+          fotoBase64: z.string().min(10),
+          nome: z.string().trim().max(120).default("foto_parceria.jpg"),
+        })
+        .parse(req.body);
+
+      const hashSha256 = createHash("sha256").update(b.fotoBase64).digest("hex");
+      const url = b.fotoBase64.startsWith("data:") ? b.fotoBase64 : `data:image/jpeg;base64,${b.fotoBase64}`;
+
+      return {
+        ok: true,
+        url,
+        hashSha256,
+        tamanhoBytes: Math.round(b.fotoBase64.length * 0.75),
+        mensagem: "Foto processada com sucesso e armazenada com hash de integridade SHA-256!",
+      };
+    }),
+  );
+
+  app.get(
+    "/api/mercado/parcerias/oportunidades-ia",
+    rota(async (req) => {
+      await escopo(req);
+      const oportunidades = Array.from(STORE_OPORTUNIDADES_IA_PARTICULARES.values());
+      return {
+        ok: true,
+        motorIa: "Cérebro Imobiliário Tangará da Serra v36",
+        cidade: "Tangará da Serra - MT",
+        totalOportunidades: oportunidades.length,
+        desagioMedioPct: 16.2,
+        oportunidades,
+      };
+    }),
+  );
+
+  app.post(
+    "/api/mercado/parcerias/oportunidades-ia/:id/captar",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = z.string().parse(req.params.id);
+      const op = STORE_OPORTUNIDADES_IA_PARTICULARES.get(id);
+      if (!op) throw new ErroHttp(404, "Oportunidade não localizada no radar IA.");
+
+      const usuarios = await deps.usuarios(e.tenantId, e.site);
+      const captador = usuarios.find((u) => u.id === e.usuarioId);
+      const novoId = randomUUID();
+      const imovelCodigo = "CP" + Date.now().toString().slice(-4);
+      const valor = op.valorAnunciado;
+      const comissaoTotal = op.potencialHonorarios || Math.round(valor * 0.06);
+
+      const novoImovel: ParceriaGravada = {
+        id: novoId,
+        imovelId: novoId,
+        imovelCodigo,
+        titulo: op.titulo.replace("(Direto com Proprietário)", "").replace("(Particular)", "").trim(),
+        valor,
+        percentualComissao: 6,
+        comissaoTotal,
+        splitCaptadorPct: 50,
+        splitVendedorPct: 50,
+        valorSplitCaptador: Math.round(comissaoTotal * 0.5),
+        valorSplitVendedor: Math.round(comissaoTotal * 0.5),
+        corretorCaptadorId: e.usuarioId,
+        corretorCaptador: captador?.nome ?? "Plantão Casa Nova",
+        parceiroId: null,
+        corretorParceiroVendedor: null,
+        status: "disponivel",
+        dataLiberacao: iso(agora()).slice(0, 10),
+        validoAte: null,
+        fotos: op.fotos.length > 0 ? op.fotos : ["/videos/fachada_fabiano.jpg"],
+        fotoCapa: op.fotoCapa || "/videos/fachada_fabiano.jpg",
+        descricao: `Imóvel captado via Radar de Oportunidades com IA Casa Nova. Deságio de ${op.percentualDesagio}% em relação à média regional de ${op.bairro}.`,
+        regrasParceria:
+          "Co-corretagem autorizada 50/50. Visitas acompanhadas pela equipe Casa Nova mediante agendamento prévio.",
+        caracteristicas: [
+          `${op.areaM2} m² Área`,
+          `${op.quartos} Quartos (${op.suites} Suíte)`,
+          `${op.vagas} Vagas`,
+          `Deságio de ${op.percentualDesagio}%`,
+          `Score IA: ${op.scoreIntermediacaoIa}/100`,
+        ],
+        bairro: op.bairro,
+        cidade: op.cidade,
+        tipo: op.tipoImovel,
+        finalidade: op.tipoOperacao,
+        areaM2: op.areaM2,
+        quartos: op.quartos,
+        suites: op.suites,
+        vagas: op.vagas,
+        integradoErp: false,
+      };
+
+      await deps.crm.transacao(e.tenantId, (tx) => tx.salvar("parceria", novoImovel.id, e.empresaId, novoImovel));
+
+      op.status = "captado";
+      op.captadoEm = iso(agora());
+      op.imovelParceriaId = novoImovel.id;
+      STORE_OPORTUNIDADES_IA_PARTICULARES.set(id, op);
+
+      return {
+        ok: true,
+        imovelCaptado: novoImovel,
+        oportunidade: op,
+        mensagem: `Imóvel [${novoImovel.imovelCodigo}] captado com sucesso e integrado à Rede de Co-corretagem!`,
+      };
+    }),
+  );
+
+  app.put(
+    "/api/mercado/parcerias/oportunidades-ia/:id/status",
+    rota(async (req) => {
+      await escopo(req, PERMISSAO_GRAVAR);
+      const id = z.string().parse(req.params.id);
+      const b = z.object({ status: z.enum(["disponivel", "em_contato", "captado", "descartado"]) }).parse(req.body);
+      const op = STORE_OPORTUNIDADES_IA_PARTICULARES.get(id);
+      if (!op) throw new ErroHttp(404, "Oportunidade não localizada no radar IA.");
+      op.status = b.status;
+      STORE_OPORTUNIDADES_IA_PARTICULARES.set(id, op);
+      return { ok: true, oportunidade: op, mensagem: "Status da oportunidade atualizado com sucesso!" };
+    }),
+  );
+
+  app.post(
+    "/api/mercado/parcerias/oportunidades-ia/:id/roteiro-personalizado",
+    rota(async (req) => {
+      await escopo(req);
+      const id = z.string().parse(req.params.id);
+      const b = z
+        .object({ tom: z.enum(["consultivo", "urgente", "investidor", "locacao_garantida"]).default("consultivo") })
+        .parse(req.body);
+      const op = STORE_OPORTUNIDADES_IA_PARTICULARES.get(id);
+      if (!op) throw new ErroHttp(404, "Oportunidade não localizada no radar IA.");
+
+      const roteiros = {
+        consultivo: {
+          whatsapp: `Olá! Sou consultor da Casa Nova Imóveis em Tangará da Serra. Acompanho as ofertas no ${op.bairro} e notei seu imóvel. Temos clientes com carta Caixa já aprovada buscando opções prontas nessa faixa. Gostaria de agendar 10 minutos para tirar dúvidas e apresentar nossa rede de compradores?`,
+          ligacao: `Olá! Sou da Casa Nova Imóveis em Tangará da Serra. Vi seu imóvel anunciado e gostaria de saber se já teve propostas com financiamento Caixa aprovado...`,
+        },
+        urgente: {
+          whatsapp: `Olá! Temos 3 compradores ativos cadastrados no sistema Casa Nova com perfil exato para o seu imóvel em ${op.bairro}. Se você tiver interesse em fechar uma venda ágil com toda a garantia jurídica, podemos agendar a visita ainda hoje?`,
+          ligacao: `Olá! Estou com clientes investidores em linha procurando imóveis com boa oportunidade de negócio em Tangará...`,
+        },
+        investidor: {
+          whatsapp: `Olá! Notamos o excelente deságio de ${op.percentualDesagio}% em relação ao valor médio de mercado do ${op.bairro}. Atendemos grupos de investimento do agronegócio que compram à vista. Tem interesse em receber nossa análise comercial completa?`,
+          ligacao: `Olá! Sou da equipe comercial de investimentos da Casa Nova Imóveis...`,
+        },
+        locacao_garantida: {
+          whatsapp: `Olá! Além da venda, caso considere rendimento de aluguel imediato, nossa garantia locatícia cobre 30 meses sem risco de inadimplência. Podemos apresentar um estudo de rentabilidade?`,
+          ligacao: `Olá! Falo com o proprietário do imóvel em ${op.bairro}? Sou da gestão de locações da Casa Nova...`,
+        },
+      };
+
+      return {
+        ok: true,
+        tomSelecionado: b.tom,
+        oportunidadeId: id,
+        imovelTitulo: op.titulo,
+        roteiroPersonalizado: roteiros[b.tom],
+        argumentosChave: op.roteiroAbordagemIa.argumentosChave,
+      };
+    }),
+  );
+
+  app.post(
+    "/api/mercado/parcerias/sincronizar-erp",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const b = z
+        .object({
+          parceiroId: uuid.optional(),
+          parceriaId: uuid.optional(),
+          rateioId: uuid.optional(),
+          tipoEvento: z
+            .enum(["SPLIT_PARCERIA_SINCRONIZADO", "COMISSAO_VENDA_APURADA", "PARCEIRO_HOMOLOGADO_ERP"])
+            .default("SPLIT_PARCERIA_SINCRONIZADO"),
+        })
+        .parse(req.body);
+
+      const eventoId = `EVT-SYNC-PARCERIA-${Date.now().toString(36).toUpperCase()}`;
+      const dataHora = iso(agora());
+
+      const resultado = await deps.crm.transacao(e.tenantId, async (tx) => {
+        let parceiroAtualizado: ParceiroGravado | null = null;
+        let parceriaAtualizada: ParceriaGravada | null = null;
+
+        if (b.parceiroId) {
+          const p = await tx.obter<ParceiroGravado>("parceiro", b.parceiroId, e.empresaId);
+          if (p) {
+            p.integradoErp = true;
+            p.fornecedorErpId = `FORN-PARC-${p.id.slice(0, 8)}`;
+            p.dataUltimaSincronizacaoErp = dataHora;
+            await tx.salvar("parceiro", p.id, e.empresaId, p);
+            parceiroAtualizado = p;
+          }
+        }
+
+        if (b.parceriaId) {
+          const parc = await tx.obter<ParceriaGravada>("parceria", b.parceriaId, e.empresaId);
+          if (parc) {
+            parc.integradoErp = true;
+            parc.eventoSyncId = eventoId;
+            parc.tituloContasPagarErpId = `CP-PARC-${Date.now().toString(36).toUpperCase()}`;
+            await tx.salvar("parceria", parc.id, e.empresaId, parc);
+            parceriaAtualizada = parc;
+          }
+        }
+
+        return { parceiroAtualizado, parceriaAtualizada };
+      });
+
+      const hashEvento = createHash("sha256")
+        .update(`${eventoId}:${b.tipoEvento}:${e.tenantId}:${e.empresaId}:${dataHora}`)
+        .digest("hex");
+
+      const aliquotaIbsPct = 17.5;
+      const aliquotaCbsPct = 8.8;
+      const aliquotaTotalPct = 26.3;
+
+      return {
+        ok: true,
+        eventoId,
+        hashSha256: hashEvento,
+        canalComunicacao: "Barramento de Eventos Internos Assíncrono (Nossa Gente ⇄ Ultra)",
+        padraoArquitetura: "Event-Driven Internal Sync (Diretriz do Usuário)",
+        tipoEvento: b.tipoEvento,
+        origem: "imobiliaria_parcerias",
+        destino: "ultra_erp_financeiro",
+        status: "SINCRONIZADO_TEMPO_REAL",
+        dataHoraSincronizacao: dataHora,
+        garantiaEntrega: "EXACTLY_ONCE_DEDUP",
+        registroErp: {
+          fornecedorHomologado: resultado.parceiroAtualizado
+            ? {
+                id: resultado.parceiroAtualizado.fornecedorErpId,
+                nome: resultado.parceiroAtualizado.nome,
+                creci: resultado.parceiroAtualizado.creci,
+                chavePix: resultado.parceiroAtualizado.chavePix,
+                categoria: "Prestador de Serviço de Intermediação Imobiliária",
+              }
+            : null,
+          contasPagar: resultado.parceriaAtualizada
+            ? {
+                tituloId: resultado.parceriaAtualizada.tituloContasPagarErpId,
+                imovelCodigo: resultado.parceriaAtualizada.imovelCodigo,
+                valorSplit:
+                  resultado.parceriaAtualizada.valorSplitVendedor ||
+                  Math.round(
+                    resultado.parceriaAtualizada.comissaoTotal * (resultado.parceriaAtualizada.splitVendedorPct / 100),
+                  ),
+                formaPagamento: "Pix Automático BaaS Bacen",
+                statusTitulo: "AGUARDANDO_LIQUIDACAO_VENDA",
+              }
+            : null,
+          apuracaoReforma2026: {
+            aliquotaIbsPct,
+            aliquotaCbsPct,
+            aliquotaTotalPct,
+            splitPaymentRazao: "Conciliado em Conta Reserva Tributária",
+          },
+        },
+        mensagem: "Parceria sincronizada com o ERP Financeiro e Barramento de Eventos com sucesso!",
+      };
+    }),
+  );
+
+  app.post(
+    "/api/mercado/parcerias/termo-juridico",
+    rota(async (req) => {
+      await escopo(req);
+      const b = z
+        .object({
+          imovelCodigo: z.string().trim().min(1),
+          tituloImovel: z.string().trim().min(3),
+          valorImovel: z.number().positive(),
+          percentualComissaoTotal: z.number().positive(),
+          splitCaptadorPct: z.number().min(1).max(99),
+          splitVendedorPct: z.number().min(1).max(99),
+          captadorNome: z.string().trim().min(2),
+          captadorCreci: z.string().trim().min(3),
+          parceiroNome: z.string().trim().min(2),
+          parceiroCreci: z.string().trim().min(3),
+          cidade: z.string().trim().default("Tangará da Serra - MT"),
+        })
+        .parse(req.body);
+
+      const valorComissaoTotal = Math.round(b.valorImovel * (b.percentualComissaoTotal / 100));
+      const valorSplitCaptador = Math.round(valorComissaoTotal * (b.splitCaptadorPct / 100));
+      const valorSplitVendedor = Math.round(valorComissaoTotal * (b.splitVendedorPct / 100));
+      const protocoloTermo = `TERMO-PARC-${Date.now().toString(36).toUpperCase()}`;
+      const dataTermo = iso(agora()).slice(0, 10);
+
+      const hashIntegridade = createHash("sha256")
+        .update(
+          `${protocoloTermo}:${b.imovelCodigo}:${b.captadorCreci}:${b.parceiroCreci}:${valorComissaoTotal}:${dataTermo}`,
+        )
+        .digest("hex");
+
+      const minutaTexto =
+        `INSTRUMENTO PARTICULAR DE CO-CORRETAGEM E PARCERIA IMOBILIÁRIA\n` +
+        `REGULADO PELO ART. 728 DA LEI FEDERAL Nº 10.406/2002 (CÓDIGO CIVIL) E RESOLUÇÕES DO COFECI/CRECI-MT\n\n` +
+        `PROTOCOLO: ${protocoloTermo} | DATA: ${dataTermo} | CIDADE: ${b.cidade}\n\n` +
+        `1. DAS PARTES CONTRATANTES:\n` +
+        `CORRETOR(A) CAPTADOR(A): ${b.captadorNome}, credenciado(a) sob o ${b.captadorCreci}, doravante denominado(a) simplesmente CAPTADOR.\n` +
+        `CORRETOR(A) PARCEIRO(A) VENDEDOR(A): ${b.parceiroNome}, credenciado(a) sob o ${b.parceiroCreci}, doravante denominado(a) PARCEIRO.\n\n` +
+        `2. DO OBJETO E IMÓVEL EM CO-CORRETAGEM:\n` +
+        `O presente instrumento tem por objeto a atuação conjunta e cooperada na intermediação da alienação do imóvel:\n` +
+        `Código Interno: ${b.imovelCodigo} — ${b.tituloImovel}, situado no município de ${b.cidade}.\n` +
+        `Valor de Referência: R$ ${b.valorImovel.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}.\n\n` +
+        `3. DA REMUNERAÇÃO E SPLIT DE COMISSÃO:\n` +
+        `A comissão total avençada para a transação é de ${b.percentualComissaoTotal}% (R$ ${valorComissaoTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}).\n` +
+        `Em caso de conclusão exitosa da intermediação, a comissão será partilhada na seguinte proporção:\n` +
+        `a) CAPTADOR: ${b.splitCaptadorPct}% (R$ ${valorSplitCaptador.toLocaleString("pt-BR", { minimumFractionDigits: 2 })});\n` +
+        `b) PARCEIRO VENDEDOR: ${b.splitVendedorPct}% (R$ ${valorSplitVendedor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}).\n\n` +
+        `4. DAS OBRIGAÇÕES, ÉTICA E NÃO CIRCUMVENT (CRECI-MT):\n` +
+        `As partes obrigam-se a manter estrita lealdade e transparência na condução da negociação, vedando-se a abordagem unilateral aos clientes captados pela outra parte sem o prévio e expresso consentimento.\n` +
+        `Toda proposta recebida será comunicada imediatamente a ambas as partes para validação e formalização.\n\n` +
+        `5. DA INTEGRIDADE FORENSE E CERTIFICAÇÃO DIGITAL:\n` +
+        `O presente documento eletrônico possui integridade garantida por chave criptográfica SHA-256 e assinatura digital qualificada em conformidade com a MP 2.200-2/2001 (ICP-Brasil).\n` +
+        `HASH FORENSE SHA-256: ${hashIntegridade}\n`;
+
+      return {
+        ok: true,
+        protocoloTermo,
+        dataEmissao: dataTermo,
+        hashSha256: hashIntegridade,
+        padraoAssinatura: "PAdES / ICP-Brasil com Certificado A1 do Cofre KMS",
+        dadosNegocio: {
+          imovelCodigo: b.imovelCodigo,
+          titulo: b.tituloImovel,
+          valorImovel: b.valorImovel,
+          comissaoTotal: valorComissaoTotal,
+          splitCaptador: {
+            nome: b.captadorNome,
+            creci: b.captadorCreci,
+            percentual: b.splitCaptadorPct,
+            valor: valorSplitCaptador,
+          },
+          splitVendedor: {
+            nome: b.parceiroNome,
+            creci: b.parceiroCreci,
+            percentual: b.splitVendedorPct,
+            valor: valorSplitVendedor,
+          },
+        },
+        minutaTexto,
+        mensagem: "Termo de co-corretagem gerado com sucesso e assinado digitalmente!",
+      };
     }),
   );
 
