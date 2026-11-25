@@ -1,0 +1,315 @@
+/**
+ * Transporte HTTP das fontes de diligência do dossiê de crédito (mod-credito/fontes-diligencia).
+ *
+ * - Direct Data (pay-per-use): processos judiciais, óbito, CNDT (TST) e CND estadual. Ligado por DIRECTD_TOKEN
+ *   (ou PROTESTOS_DIRECTD_TOKEN, o mesmo contrato dos protestos). O documento vai na query string, então a URL
+ *   completa nunca vai para log nem para mensagem de erro.
+ * - SERPRO Consulta Dívida Ativa (PGFN) e SERPRO Datavalid: OAuth2 client credentials com Consumer Key e Secret da
+ *   Área do Cliente; a URL de cada contrato vem do manual entregue na contratação (SERPRO_DIVIDA_ATIVA_URL com {ni},
+ *   DATAVALID_URL).
+ * - Lista consolidada do Conselho de Segurança da ONU: XML público, baixado pela URL em SANCOES_ONU_URL (padrão:
+ *   o endereço oficial). Sem chave.
+ *
+ * Os leitores aceitam variações de nome de campo e guardam só o que o resumo da mesa usa.
+ */
+import type {
+  ClienteCertidao,
+  ClienteDatavalid,
+  ClienteDividaAtiva,
+  ClienteListaOnu,
+  ClienteObito,
+  ClienteProcessos,
+  ProcessoResumido,
+  RegistroOnu,
+  ResultadoCertidao,
+} from "@plataforma/mod-credito";
+import { XMLParser } from "fast-xml-parser";
+
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null || v === "" ? [] : [v]);
+const numero = (v: unknown) => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+  if (typeof v === "string") {
+    const limpo = v.replace(/[^\d,.-]/g, "");
+    const n = Number(limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
+    return Number.isFinite(n) ? n : 0;
+  }
+  return 0;
+};
+const sim = (v: unknown) => v === true || (typeof v === "string" && /^(true|sim|s|1)$/i.test(v.trim()));
+const texto = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+/** "20/05/2027", "2027-05-20T…" → "2027-05-20". */
+const dataIso = (v: unknown) => {
+  const s = texto(v);
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  const iso = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return iso ? iso[1]! : null;
+};
+const retorno = (corpo: unknown) => {
+  const raiz = obj(corpo);
+  return obj(raiz.retorno ?? raiz.Retorno ?? raiz);
+};
+
+// ---------- Direct Data ----------
+
+const BASE_DIRECTD = "https://apiv3.directd.com.br/api";
+
+export function criarClientesDirectd(token: string, requisitar: typeof fetch = fetch) {
+  const fornecedor = "Direct Data";
+  async function chamar(endpoint: string, parametros: Record<string, string>) {
+    const q = new URLSearchParams({ ...parametros, TOKEN: token });
+    let r: Response;
+    try {
+      r = await requisitar(`${BASE_DIRECTD}/${endpoint}?${q}`, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(45_000),
+      });
+    } catch {
+      throw new Error(`Direct Data indisponível em ${endpoint} (falha de rede).`);
+    }
+    if (r.status === 401 || r.status === 403) throw new Error("Direct Data recusou o token (DIRECTD_TOKEN).");
+    if (r.status === 402)
+      throw Object.assign(new Error("Saldo da Direct Data esgotado: recarregue a conta."), { name: "ErroDiligencia" });
+    if (r.status === 429)
+      throw Object.assign(new Error("Limite de consultas da Direct Data: tente em instantes."), {
+        name: "ErroDiligencia",
+      });
+    if (!r.ok) throw new Error(`Direct Data indisponível em ${endpoint} (HTTP ${r.status}).`);
+    return retorno(await r.json());
+  }
+
+  const processos: ClienteProcessos = {
+    fornecedor,
+    async consultar(cpf) {
+      const r = await chamar("ProcessosJudiciaisSimplificada", { CPF: cpf });
+      const itens = lista(r.processos ?? r.Processos);
+      const lidos: ProcessoResumido[] = itens.map((x) => {
+        const p = obj(x);
+        const parte = lista(p.partes ?? p.Partes)
+          .map(obj)
+          .find((pt) => texto(pt.documento ?? pt.Documento).replace(/\D/g, "") === cpf);
+        const polo = texto(parte?.polo ?? parte?.Polo).toUpperCase();
+        const status = texto(p.status ?? p.Status);
+        return {
+          classe: texto(p.classe ?? p.Classe) || "Não informada",
+          polo: polo.startsWith("PASS") || polo === "REU" ? "passivo" : polo.startsWith("ATIV") ? "ativo" : "outro",
+          segmento: texto(p.segmento ?? p.Segmento),
+          ativo: !/arquiv|baixad|extint|encerrad|transitad|julgado/i.test(status),
+          valorCentavos: Math.round(numero(p.valorAcao ?? p.ValorAcao) * 100),
+        };
+      });
+      return {
+        total: Math.max(Math.round(numero(r.totalProcessos ?? r.TotalProcessos)), lidos.length),
+        processos: lidos,
+      };
+    },
+  };
+
+  const obito: ClienteObito = {
+    fornecedor,
+    async consultar(cpf) {
+      const r = await chamar("Obito", { Cpf: cpf });
+      const status = texto(r.status ?? r.Status);
+      const consta = sim(r.constaObito ?? r.ConstaObito) || /obito|falecid/i.test(status);
+      const ano =
+        Math.round(numero(r.anoObito ?? r.AnoObito)) || Number((dataIso(r.dataObito) ?? "").slice(0, 4)) || null;
+      return { consta, ano: consta ? ano : null };
+    },
+  };
+
+  const certidao = (endpoint: string, comUf: boolean): ClienteCertidao => ({
+    fornecedor,
+    async consultar(cpf, uf): Promise<ResultadoCertidao> {
+      const r = await chamar(endpoint, comUf ? { CPF: cpf, UF: uf } : { CPF: cpf });
+      const debitos = lista(r.debitos ?? r.processos);
+      const quantidade = Math.max(Math.round(numero(r.totalProcessos ?? r.quantidadeDebitos)), debitos.length);
+      const possuiDebito =
+        sim(r.possuiDebito ?? r.possuiProcesso) || quantidade > 0 || /positiva/i.test(texto(r.status)) === true;
+      const numeroCertidao = texto(r.numeroCertidao ?? r.NumeroCertidao);
+      return {
+        emitida: !!numeroCertidao || !!dataIso(r.dataValidade),
+        possuiDebito,
+        quantidade,
+        validade: dataIso(r.dataValidade ?? r.DataValidade),
+        numero: numeroCertidao || null,
+      };
+    },
+  });
+
+  return {
+    processos,
+    obito,
+    certidaoTrabalhista: certidao("TSTCertidaoNegativaDebitosTrabalhistas", false),
+    cndEstadual: certidao("CertidaoNegativaDebitos", true),
+  };
+}
+
+// ---------- Lista da ONU ----------
+
+export const URL_LISTA_ONU = "https://scsanctions.un.org/resources/xml/en/consolidated.xml";
+/** Apelidos de baixa qualidade ("Low") geram falso positivo demais; a ONU marca os confiáveis como Good ou a.k.a. */
+const apelidoBom = (q: string) => !/^low$/i.test(q.trim());
+
+export function lerListaOnu(xml: string): { geradaEm: string; registros: RegistroOnu[] } {
+  const p = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "", parseTagValue: false, trimValues: true });
+  const raiz = obj(obj(p.parse(xml)).CONSOLIDATED_LIST);
+  const geradaEm = texto(raiz.dateGenerated);
+  const nomeDe = (x: Obj) =>
+    ["FIRST_NAME", "SECOND_NAME", "THIRD_NAME", "FOURTH_NAME"]
+      .map((k) => texto(x[k]))
+      .filter(Boolean)
+      .join(" ");
+  const ler = (x: Obj, tipo: RegistroOnu["tipo"], campoAlias: string): RegistroOnu => {
+    const nomes = [nomeDe(x)];
+    for (const a of lista(x[campoAlias]).map(obj))
+      if (apelidoBom(texto(a.QUALITY)) && texto(a.ALIAS_NAME)) nomes.push(texto(a.ALIAS_NAME));
+    const nascimentos = lista(x.INDIVIDUAL_DATE_OF_BIRTH)
+      .map(obj)
+      .map((d) => texto(d.DATE) || texto(d.YEAR))
+      .filter(Boolean);
+    const documentos = lista(x.INDIVIDUAL_DOCUMENT)
+      .map(obj)
+      .map((d) =>
+        texto(d.NUMBER)
+          .replace(/[^0-9A-Za-z]/g, "")
+          .toUpperCase(),
+      )
+      .filter(Boolean);
+    return { referencia: texto(x.REFERENCE_NUMBER), tipo, nomes: nomes.filter(Boolean), nascimentos, documentos };
+  };
+  const registros = [
+    ...lista(obj(raiz.INDIVIDUALS).INDIVIDUAL).map((x) => ler(obj(x), "individuo", "INDIVIDUAL_ALIAS")),
+    ...lista(obj(raiz.ENTITIES).ENTITY).map((x) => ler(obj(x), "entidade", "ENTITY_ALIAS")),
+  ].filter((r) => r.referencia && r.nomes.length);
+  return { geradaEm, registros };
+}
+
+export function criarClienteListaOnu(url = URL_LISTA_ONU, requisitar: typeof fetch = fetch): ClienteListaOnu {
+  return {
+    async obter() {
+      let r: Response;
+      try {
+        r = await requisitar(url, { headers: { Accept: "application/xml" }, signal: AbortSignal.timeout(60_000) });
+      } catch {
+        throw new Error("Lista da ONU indisponível (falha de rede).");
+      }
+      if (!r.ok) throw new Error(`Lista da ONU indisponível (HTTP ${r.status}).`);
+      const l = lerListaOnu(await r.text());
+      if (!l.registros.length) throw new Error("Lista da ONU veio vazia: formato mudou ou download incompleto.");
+      return l;
+    },
+  };
+}
+
+// ---------- SERPRO (OAuth2 client credentials) ----------
+
+const URL_TOKEN_SERPRO = "https://gateway.apiserpro.serpro.gov.br/token";
+
+function tokenSerpro(chave: string, segredo: string, requisitar: typeof fetch) {
+  let atual: { valor: string; expira: number } | null = null;
+  return async (forcar = false) => {
+    if (!forcar && atual && atual.expira > Date.now() + 30_000) return atual.valor;
+    const r = await requisitar(URL_TOKEN_SERPRO, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${chave}:${segredo}`).toString("base64")}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: "grant_type=client_credentials",
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!r.ok) throw new Error(`SERPRO recusou o token (HTTP ${r.status}). Confira a chave e o segredo.`);
+    const j = (await r.json()) as { access_token: string; expires_in?: number };
+    atual = { valor: j.access_token, expira: Date.now() + (j.expires_in ?? 3000) * 1000 };
+    return atual.valor;
+  };
+}
+
+export interface ConfigSerproContrato {
+  chave: string;
+  segredo: string;
+  url: string;
+}
+
+export function criarClienteDividaAtivaSerpro(
+  c: ConfigSerproContrato,
+  requisitar: typeof fetch = fetch,
+): ClienteDividaAtiva {
+  const token = tokenSerpro(c.chave, c.segredo, requisitar);
+  return {
+    fornecedor: "SERPRO",
+    async consultar(cpf) {
+      const url = c.url.replace("{ni}", cpf);
+      for (let tentativa = 0; tentativa < 2; tentativa++) {
+        const r = await requisitar(url, {
+          headers: { Authorization: `Bearer ${await token(tentativa > 0)}`, Accept: "application/json" },
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (r.status === 401 && tentativa === 0) continue;
+        if (r.status === 404) return { inscricoes: 0, emCobranca: 0, valorCentavos: 0 };
+        if (!r.ok) throw new Error(`SERPRO Dívida Ativa indisponível (HTTP ${r.status}).`);
+        const corpo = (await r.json()) as unknown;
+        const raiz = obj(corpo);
+        const itens = lista(Array.isArray(corpo) ? corpo : (raiz.inscricoes ?? raiz.dividas ?? raiz.debitos ?? [])).map(
+          obj,
+        );
+        const valorDe = (x: Obj) => {
+          const k = Object.keys(x).find((n) => /valor.*(consolid|total|atualiz)/i.test(n)) ?? "valor";
+          return numero(x[k]);
+        };
+        const cobrando = (x: Obj) => {
+          const s = Object.entries(x)
+            .filter(([k]) => /situa|status/i.test(k))
+            .map(([, v]) => texto(v ?? ""))
+            .join(" ");
+          return /cobran|ativa/i.test(s) && !/extint|quitad|pag[oa]/i.test(s);
+        };
+        // Valor só das inscrições em cobrança: as extintas ficam na contagem, mas não pesam como dívida.
+        const emCobranca = itens.filter(cobrando);
+        return {
+          inscricoes: itens.length,
+          emCobranca: emCobranca.length,
+          valorCentavos: Math.round(emCobranca.reduce((s, x) => s + valorDe(x), 0) * 100),
+        };
+      }
+      throw new Error("SERPRO recusou o token renovado.");
+    },
+  };
+}
+
+export function criarClienteDatavalid(c: ConfigSerproContrato, requisitar: typeof fetch = fetch): ClienteDatavalid {
+  const token = tokenSerpro(c.chave, c.segredo, requisitar);
+  return {
+    async validar(e) {
+      const answer: Obj = { nome: e.nome };
+      if (e.nascimento) answer.data_nascimento = e.nascimento;
+      if (e.selfieBase64) answer.biometria_face = e.selfieBase64;
+      for (let tentativa = 0; tentativa < 2; tentativa++) {
+        const r = await requisitar(c.url, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${await token(tentativa > 0)}`,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({ key: { cpf: e.cpf }, answer }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (r.status === 401 && tentativa === 0) continue;
+        if (r.status === 422)
+          throw Object.assign(new Error("Datavalid recusou os dados enviados (CPF, nome ou nascimento)."), {
+            name: "ErroDiligencia",
+          });
+        if (!r.ok) throw new Error(`SERPRO Datavalid indisponível (HTTP ${r.status}).`);
+        const j = obj(await r.json());
+        const bool = (v: unknown) => (typeof v === "boolean" ? v : null);
+        const face = obj(j.biometria_face);
+        const sim = typeof face.similaridade === "number" ? face.similaridade : null;
+        return { nomeConfere: bool(j.nome), nascimentoConfere: bool(j.data_nascimento), similaridadeFace: sim };
+      }
+      throw new Error("SERPRO recusou o token renovado.");
+    },
+  };
+}

@@ -22,11 +22,18 @@ import { moduloCore } from "@plataforma/mod-core";
 import {
   bancosMensageriaConectados,
   criarModuloCredito,
+  FonteCertidaoTrabalhista,
+  FonteCndEstadual,
+  FonteDividaAtiva,
   FonteHistoricoLocacao,
+  FonteIdentidadeDatavalid,
+  FonteObito,
   FonteOpenFinance,
   FontePatrimonioRegistro,
   FontePepSancoes,
+  FonteProcessosJudiciais,
   FonteProtestos,
+  FonteSancoesOnu,
   FonteSerproCpf,
   FonteVinculoEmpregaticio,
   ServicoConexoesOpenFinance,
@@ -111,6 +118,13 @@ import { lerChavesAnteriores } from "./chaves-versionadas.ts";
 import { criarConsultaCnpjPublico } from "./cnpj-publico.ts";
 import { criarCofreCertificado } from "./cofre-certificado.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
+import {
+  criarClienteDatavalid,
+  criarClienteDividaAtivaSerpro,
+  criarClienteListaOnu,
+  criarClientesDirectd,
+  URL_LISTA_ONU,
+} from "./diligencia-fornecedores.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
 import { fonteAiAchei } from "./fonte-ai-achei.ts";
@@ -1462,6 +1476,63 @@ export const credito = criarModuloCredito({
           }),
         ]
       : []),
+    // Lista de sanções da ONU (Lei 13.810/2019): pública, sempre ligada; SANCOES_ONU_URL=desligado a desliga.
+    ...(process.env.SANCOES_ONU_URL === "desligado"
+      ? []
+      : [
+          new FonteSancoesOnu({
+            cliente: criarClienteListaOnu(process.env.SANCOES_ONU_URL || URL_LISTA_ONU),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]),
+    // Processos, óbito, CNDT e CND estadual pela Direct Data: DIRECTD_TOKEN (ou o token dos protestos).
+    ...(() => {
+      const token = process.env.DIRECTD_TOKEN || process.env.PROTESTOS_DIRECTD_TOKEN;
+      if (!token) return [];
+      const dd = criarClientesDirectd(token);
+      const dados = (t: string, p: string) => pessoas.servico.dadosParaConsultaOficial(t, p);
+      return [
+        new FonteProcessosJudiciais({ repositorio: repositorioCredito, cliente: dd.processos, dados }),
+        new FonteObito({ repositorio: repositorioCredito, cliente: dd.obito, dados }),
+        new FonteCertidaoTrabalhista({ repositorio: repositorioCredito, cliente: dd.certidaoTrabalhista, dados }),
+        new FonteCndEstadual({
+          repositorio: repositorioCredito,
+          cliente: dd.cndEstadual,
+          uf: (process.env.CND_ESTADUAL_UF || "MT").toUpperCase(),
+          dados,
+        }),
+      ];
+    })(),
+    // Dívida ativa da União (PGFN) pelo SERPRO: SERPRO_DIVIDA_ATIVA_CHAVE, _SEGREDO e _URL (com {ni}).
+    ...(process.env.SERPRO_DIVIDA_ATIVA_CHAVE &&
+    process.env.SERPRO_DIVIDA_ATIVA_SEGREDO &&
+    process.env.SERPRO_DIVIDA_ATIVA_URL
+      ? [
+          new FonteDividaAtiva({
+            repositorio: repositorioCredito,
+            cliente: criarClienteDividaAtivaSerpro({
+              chave: process.env.SERPRO_DIVIDA_ATIVA_CHAVE,
+              segredo: process.env.SERPRO_DIVIDA_ATIVA_SEGREDO,
+              url: process.env.SERPRO_DIVIDA_ATIVA_URL,
+            }),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]
+      : []),
+    // Identidade pelo SERPRO Datavalid: DATAVALID_CHAVE, DATAVALID_SEGREDO e DATAVALID_URL (do contrato).
+    ...(process.env.DATAVALID_CHAVE && process.env.DATAVALID_SEGREDO && process.env.DATAVALID_URL
+      ? [
+          new FonteIdentidadeDatavalid({
+            cliente: criarClienteDatavalid({
+              chave: process.env.DATAVALID_CHAVE,
+              segredo: process.env.DATAVALID_SEGREDO,
+              url: process.env.DATAVALID_URL,
+            }),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]
+      : []),
+    // Birô de crédito: entra quando houver contrato (Serasa, Boa Vista ou Quod) e o adaptador do fornecedor.
     ...(pluggy ? [new FonteOpenFinance({ conexoes: conexoesOpenFinance, cliente: pluggy })] : []),
     // Pesquisa Nacional de Bens (ONR) registrada pela equipe com comprovante: sempre ligada.
     new FontePatrimonioRegistro(patrimonioCredito),

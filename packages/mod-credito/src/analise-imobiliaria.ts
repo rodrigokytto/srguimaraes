@@ -454,6 +454,39 @@ export function analisarImobiliaria(
               ? "D"
               : "E";
 
+  // Diligências complementares: não mudam a nota (que só usa fatores com peso), mas viram restrição (dupla aprovação)
+  // ou alerta para a mesa. Fonte não consultada não aparece aqui: a tela mostra "não consultada", nunca "nada consta".
+  for (const id of pessoas) {
+    const papel = nomePapel(id);
+    const onu = ultima(consultas, "sancoes_onu", id)?.resumo;
+    if (onu && Number(onu.correspondencias) > 0)
+      restricoes.push(
+        `${papel}: ${onu.correspondenciaForte ? "correspondência" : "possível homônimo"} na lista de sanções da ONU (${onu.referenciasOnu ?? "ver consulta"}). Suspenda a operação e acione o responsável de PLD (Lei 13.810/2019).`,
+      );
+    const ob = ultima(consultas, "obito", id)?.resumo;
+    if (ob?.obitoConsta === true) restricoes.push(`${papel}: consta óbito para o CPF informado.`);
+    const pr = ultima(consultas, "processos_judiciais", id)?.resumo;
+    if (pr) {
+      if (Number(pr.despejosComoReu) > 0)
+        alertas.push(`${papel}: ${pr.despejosComoReu} ação(ões) de despejo em andamento como réu.`);
+      if (Number(pr.execucoesComoReu) > 0)
+        alertas.push(`${papel}: ${pr.execucoesComoReu} execução(ões) ou cobrança(s) em andamento como réu.`);
+    }
+    const tr = ultima(consultas, "certidao_trabalhista", id)?.resumo;
+    if (tr?.debitoTrabalhista === true) alertas.push(`${papel}: débito trabalhista no BNDT (CNDT positiva).`);
+    const ce = ultima(consultas, "cnd_estadual", id)?.resumo;
+    if (ce?.debitoEstadual === true) alertas.push(`${papel}: débito estadual (${ce.ufCertidao ?? "UF"}).`);
+    const da = ultima(consultas, "divida_ativa_uniao", id)?.resumo;
+    if (da && Number(da.dividaAtivaEmCobranca) > 0)
+      alertas.push(`${papel}: ${da.dividaAtivaEmCobranca} inscrição(ões) em dívida ativa da União em cobrança.`);
+    const dv = ultima(consultas, "identidade_datavalid", id)?.resumo;
+    if (dv && (dv.nomeConfereDatavalid === false || dv.nascimentoConfereDatavalid === false))
+      alertas.push(`${papel}: nome ou nascimento não confere na base oficial (Datavalid). Confira o documento.`);
+    const bi = ultima(consultas, "biro", id)?.resumo;
+    if (bi && Number(bi.pendenciasFinanceiras) > 0)
+      alertas.push(`${papel}: ${bi.pendenciasFinanceiras} pendência(s) financeira(s) no birô de crédito.`);
+  }
+
   const capacidade = calcularCapacidade(operacao, v, ind, politica);
 
   let garantiaSugerida: string | null = null;

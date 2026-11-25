@@ -29,8 +29,10 @@ export {
 import { EntradaCreditoPortal } from "./entrada-portal.ts";
 
 export * from "./analise-imobiliaria.ts";
+export * from "./catalogo-fontes.ts";
 export * from "./entrada-portal.ts";
 export * from "./ficha-credito-360.ts";
+export * from "./fontes-diligencia.ts";
 export * from "./historico-locacao.ts";
 export * from "./open-finance.ts";
 export * from "./patrimonio.ts";
@@ -53,6 +55,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { type AdaptadorBanco, bancosPadrao, type FonteConsulta, type SituacaoBanco, TIPOS_CONSULTA } from "./bancos.ts";
 import { calcularIndicadores, OPERACOES, ROTULO_OPERACAO } from "./calculos.ts";
+import { CATALOGO_FONTES } from "./catalogo-fontes.ts";
 import { avaliarCincoCsCredito, type EntradaCincoCs } from "./cinco-cs-credito.ts";
 import {
   aprovarCreditoCasaNovaCorban,
@@ -177,6 +180,11 @@ export function criarModuloCredito(config: ConfigCredito) {
       credencialReferenciada: !!b.credencialRef,
     }));
   const fontes = config.fontes ?? [];
+  const catalogo = () =>
+    CATALOGO_FONTES.map((c) => {
+      const f = fontes.find((x) => x.tipo === c.tipo);
+      return { ...c, ligada: !!f, nomeNoServidor: f?.nome ?? null };
+    });
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
   const carregados = new Map<string, Promise<void>>();
   const preparar = async (tenant: string) => {
@@ -434,6 +442,110 @@ export function criarModuloCredito(config: ConfigCredito) {
       cancelar: procedimentoComPermissao("credito.analisar")
         .input(z.object({ id: uuid, motivo: z.string().trim().min(5).max(500) }))
         .mutation(({ ctx, input }) => regra(() => servico.cancelar(ctx.tenantId, autor(ctx), input.id, input.motivo))),
+    }),
+    /**
+     * Consulta CPF: a porta de entrada da equipe. Não consulta nada fora de um dossiê: reaproveita o dossiê aberto da
+     * pessoa (ou abre um, só para consulta) e roda as fontes ligadas, cada uma com consentimento e trilha.
+     */
+    consultaCpf: router({
+      situacao: procedimentoComPermissao("credito.ler")
+        .input(z.object({ pessoaId: uuid }).strict())
+        .query(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          const consentimentos = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          let consentimento: boolean | null = null;
+          if (consentimentos)
+            consentimento = await consentimentos
+              .possuiBase(ctx.tenantId, input.pessoaId, "analise_credito")
+              .catch(() => false);
+          const dossies = (await servico.dossiesDaPessoa(ctx.tenantId, input.pessoaId))
+            .filter((d) => d.etapa !== "encerrado")
+            .map((d) => ({ id: d.id, numero: d.numero, etapa: d.etapa, operacao: d.operacao, criadoEm: d.criadoEm }));
+          return { consentimentoAnaliseCredito: consentimento, dossies, fontes: catalogo() };
+        }),
+      abrir: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid, operacao: z.enum(OPERACOES) }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const aberto = (await servico.dossiesDaPessoa(ctx.tenantId, input.pessoaId)).find(
+            (d) =>
+              d.etapa !== "encerrado" &&
+              d.operacao === input.operacao &&
+              d.participantes.some((p) => p.pessoaId === input.pessoaId && p.papel === "titular"),
+          );
+          if (aberto) return { dossieId: aberto.id, numero: aberto.numero, novo: false };
+          // Dossiê só para consulta: valores e renda ficam zerados até a equipe preencher na Análise de Crédito.
+          const d = await regra(() =>
+            servico.criar(ctx.tenantId, autor(ctx), {
+              operacao: input.operacao,
+              participantes: [
+                { pessoaId: input.pessoaId, papel: "titular", rendaMensalCentavos: 0, tipoRenda: "formal" },
+              ],
+              valores: {
+                valorBemCentavos: 0,
+                entradaCentavos: 0,
+                prazoMeses: 1,
+                taxaAnualPercent: 0,
+                sistema: "PRICE",
+                aluguelCentavos: 0,
+                compromissosMensaisCentavos: 0,
+              },
+            }),
+          );
+          await ctx.eventos.publicar("credito.dossie.criado", ctx.tenantId, { dossieId: d.id });
+          return { dossieId: d.id, numero: d.numero, novo: true };
+        }),
+      consultarTodas: procedimentoComPermissao("credito.analisar")
+        .input(
+          z
+            .object({ id: uuid, pessoaId: uuid, tipos: z.array(z.enum(TIPOS_CONSULTA)).min(1).max(30).optional() })
+            .strict(),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const consentimentos = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          const possuiBase = consentimentos
+            ? (pessoaId: string, finalidade: "analise_credito" | "open_finance") =>
+                consentimentos.possuiBase(ctx.tenantId, pessoaId, finalidade)
+            : null;
+          const manuais = new Set(CATALOGO_FONTES.filter((c) => c.manual).map((c) => c.tipo));
+          const tipos = input.tipos ?? fontes.map((f) => f.tipo).filter((t) => !manuais.has(t));
+          const resultado = [];
+          // Uma por vez: respeita o limite dos fornecedores e mantém a trilha em ordem.
+          for (const tipo of [...new Set(tipos)])
+            resultado.push(
+              await regra(() =>
+                servico.consultar(
+                  ctx.tenantId,
+                  autor(ctx),
+                  { id: input.id, tipo, pessoaId: input.pessoaId },
+                  possuiBase,
+                  fontes.find((f) => f.tipo === tipo) ?? null,
+                ),
+              ),
+            );
+          return resultado;
+        }),
+    }),
+    fontes: router({
+      /** Catálogo das fontes: ligada ou não neste servidor, custo de referência, cache e uso no mês. */
+      catalogo: procedimentoComPermissao("credito.ler").query(async ({ ctx }) => {
+        const mes = agora().toISOString().slice(0, 7);
+        const uso = new Map<string, { realizadas: number; erros: number; ultima: string | null }>();
+        for (const c of await servico.consultasDoMes(ctx.tenantId, mes)) {
+          const u = uso.get(c.tipo) ?? { realizadas: 0, erros: 0, ultima: null };
+          if (c.situacao === "realizada") u.realizadas++;
+          if (c.situacao === "erro") u.erros++;
+          if (!u.ultima || c.em > u.ultima) u.ultima = c.em;
+          uso.set(c.tipo, u);
+        }
+        return catalogo().map((f) => ({
+          ...f,
+          usoNoMes: uso.get(f.tipo) ?? { realizadas: 0, erros: 0, ultima: null },
+        }));
+      }),
     }),
     ficha: router({
       /** Ficha de crédito 360: o que já foi consultado nos dossiês da pessoa, por assunto, com fonte e data. */

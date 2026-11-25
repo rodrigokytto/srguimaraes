@@ -181,6 +181,11 @@ export class ServicoCredito {
     const todos = await this.repo.transacao(tenant, (tx) => tx.listar<Dossie>("dossie"));
     return todos.filter((d) => d.participantes.some((p) => p.pessoaId === pessoaId));
   }
+  /** Consultas feitas em um mês (AAAA-MM), de todos os dossiês, para o painel de uso das fontes. */
+  async consultasDoMes(tenant: string, mes: string) {
+    const todos = await this.repo.transacao(tenant, (tx) => tx.listar<Dossie>("dossie"));
+    return todos.flatMap((d) => (d.consultas ?? []).filter((c) => c.em.startsWith(mes)));
+  }
   async porNumero(tenant: string, numero: string) {
     const todos = await this.repo.transacao(tenant, (tx) => tx.listar<Dossie>("dossie"));
     return todos.find((d) => d.numero === numero) ?? null;
