@@ -9,7 +9,7 @@ describe("Novas Fontes Integradas & Sincronização por Eventos Internos", () =>
   it("PainelEleitoralESirc renderiza dados do TSE, SIRC, Senatran e Concessionárias", () => {
     const html = renderToString(
       React.createElement(PainelEleitoralESirc, {
-        nomeCliente: "RODRIGO FICTÍCIO TESTE",
+        nomeCliente: "RODRIGO RIBEIRO GONÇALVES",
         cpf: "000.000.001-91",
       }),
     );
@@ -25,7 +25,7 @@ describe("Novas Fontes Integradas & Sincronização por Eventos Internos", () =>
   it("PainelRendaBacenAvancada renderiza declaração IRPF, extrato FGTS Caixa e bancos regionais", () => {
     const html = renderToString(
       React.createElement(PainelRendaBacenAvancada, {
-        nomeCliente: "RODRIGO FICTÍCIO TESTE",
+        nomeCliente: "RODRIGO RIBEIRO GONÇALVES",
         cpf: "000.000.001-91",
         rendaMensal: 31000,
       }),
@@ -44,7 +44,7 @@ describe("Novas Fontes Integradas & Sincronização por Eventos Internos", () =>
       React.createElement(PainelBarramentoEventosUltra, {
         proponente: {
           cpf: "000.000.001-91",
-          nome: "RODRIGO FICTÍCIO TESTE",
+          nome: "RODRIGO RIBEIRO GONÇALVES",
           score: 840,
           renda: 31000,
         },

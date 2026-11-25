@@ -34,7 +34,7 @@ export function OticaReceitaEstoqueIa() {
   const [fotoUrl, setFotoUrl] = useState("/storage/receitas/receita_oftalmo_tga.jpg");
   const [imagemPreview, setImagemPreview] = useState<string | null>(null);
   const [nomeArquivo, setNomeArquivo] = useState("receita_oftalmo_tga.jpg");
-  const [pacienteNome, setPacienteNome] = useState("Lucas Fictício Teste");
+  const [pacienteNome, setPacienteNome] = useState("Lucas Dias da Silva");
   const [analisandoFoto, setAnalisandoFoto] = useState(false);
   const [resultadoReceita, setResultadoReceita] = useState<any>(null);
   const [avisoReceita501, setAvisoReceita501] = useState("");
@@ -173,7 +173,7 @@ export function OticaReceitaEstoqueIa() {
   const carregarExemploReal = () => {
     setFotoUrl("/storage/receitas/receita_oftalmo_tga.jpg");
     setNomeArquivo("receita_oftalmo_dr_mendonca_crm_5421.jpg");
-    setPacienteNome("Lucas Fictício Teste");
+    setPacienteNome("Lucas Dias da Silva");
     setImagemPreview("https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&auto=format&fit=crop&q=80");
   };
 

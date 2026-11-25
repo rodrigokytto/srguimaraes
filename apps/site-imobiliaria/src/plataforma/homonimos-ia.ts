@@ -110,7 +110,7 @@ export interface ResultadoDesambiguacaoIa {
 export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   {
     id: "hom-rodrigo-tga-049",
-    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
+    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
     cpfMascarado: "049.382.***-09",
     cpfLimpo: "00000000434",
     dataNascimento: "14/05/1982",
@@ -120,7 +120,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     bairro: "Centro",
     filiacaoMae: "Validação documental pendente em fonte segura",
     filiacaoPai: "Validação documental pendente em fonte segura",
-    estadoCivil: "Casado(a) com Joise Fictícia Teste",
+    estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo Corporativo & Bioenergia Agroindustrial",
     vinculosCnpj: [
@@ -220,7 +220,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   },
   {
     id: "hom-rodrigo-rj-117",
-    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
+    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
     cpfMascarado: "117.879.***-54",
     cpfLimpo: "00000000191",
     dataNascimento: "14/05/1982",
@@ -230,7 +230,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     bairro: "Centro & Domicílio Eleito",
     filiacaoMae: "Validação documental pendente em fonte segura",
     filiacaoPai: "Validação documental pendente em fonte segura",
-    estadoCivil: "Casado(a) com Joise Fictícia Teste",
+    estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo / Investidor Imobiliário",
     vinculosCnpj: [
@@ -263,7 +263,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   },
   {
     id: "hom-rodrigo-go-ext",
-    nomeCompleto: "RODRIGO FICTÍCIO TESTE",
+    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES (Homônimo - GO)",
     cpfMascarado: "892.410.***-72",
     cpfLimpo: "89241055172",
     dataNascimento: "20/09/1987",
@@ -587,7 +587,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
   },
   {
     id: "hom-lucas-tga-069",
-    nomeCompleto: "LUCAS FICTÍCIO TESTE",
+    nomeCompleto: "LUCAS DIAS DA SILVA",
     cpfMascarado: "069.887.***-61",
     cpfLimpo: "00000000272",
     dataNascimento: "28/11/1985",

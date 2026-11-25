@@ -6,7 +6,7 @@ describe("PainelBacenRegistratoBureaus, Diários Oficiais e Linha do Tempo", () 
     const evento = await dispararEventoInternoUltra({
       topico: "credito.registrato_scr.sincronizado",
       cpf: "000.000.001-91",
-      nomeTitular: "RODRIGO FICTÍCIO TESTE",
+      nomeTitular: "RODRIGO RIBEIRO GONÇALVES",
       scoreSerasa: 892,
       ratingBacen: "AA",
       saldoDevedorTotal: 34200,
@@ -25,7 +25,7 @@ describe("PainelBacenRegistratoBureaus, Diários Oficiais e Linha do Tempo", () 
     const evento = await dispararEventoInternoUltra({
       topico: "patrimonio.diarios_inpi_especial.sincronizado",
       cpf: "000.000.001-91",
-      nomeTitular: "RODRIGO FICTÍCIO TESTE",
+      nomeTitular: "RODRIGO RIBEIRO GONÇALVES",
       marcasInpiTotal: 2,
       droneTopografiaSisant: 1,
       embarcacaoMarinha: 1,
@@ -41,7 +41,7 @@ describe("PainelBacenRegistratoBureaus, Diários Oficiais e Linha do Tempo", () 
     const evento = await dispararEventoInternoUltra({
       topico: "patrimonio.linha_tempo.sincronizada",
       cpf: "000.000.001-91",
-      nomeTitular: "RODRIGO FICTÍCIO TESTE",
+      nomeTitular: "RODRIGO RIBEIRO GONÇALVES",
       totalMarcos: 9,
       anoPrimeiroMarco: 2004,
       anoUltimoMarco: 2026,

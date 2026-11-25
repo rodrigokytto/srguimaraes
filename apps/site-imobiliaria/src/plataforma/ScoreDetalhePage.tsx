@@ -16,10 +16,10 @@ export function ScoreDetalhePage() {
   const nomeParam =
     searchParams.get("nome") ||
     (cpfParam.includes("074")
-      ? "CAUÃ FICTÍCIO TESTE"
+      ? "CAUÃ ANGELOTTI GONÇALVES"
       : cpfParam.includes("322")
         ? "PATRÍCIA GONÇALVES"
-        : "LUCAS FICTÍCIO TESTE");
+        : "LUCAS DIAS DA SILVA");
   const scoreBase = cpfParam.includes("074") ? 760 : cpfParam.includes("322") ? 810 : 840;
   const rendaBase = cpfParam.includes("074") ? 3500 : cpfParam.includes("322") ? 22000 : 28500;
   const composicaoBase = cpfParam.includes("074") ? 11000 : 0;

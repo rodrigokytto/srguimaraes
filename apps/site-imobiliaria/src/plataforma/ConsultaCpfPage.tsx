@@ -942,8 +942,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "15/03/1979",
     idade: 47,
     sexo: "M",
-    nomeMae: "Helena Maria Mendonça",
-    nomePai: "Eduardo Souza Mendonça",
+    nomeMae: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
+    nomePai: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
     estadoCivil: "Casado(a)",
     qualificacaoCivil: {
       rg: "MT-1.849.204-SSP/MT",
@@ -955,8 +955,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       zonaEleitoral: "19ª Zona Eleitoral (Tangará da Serra)",
       secaoEleitoral: "0094",
       pisPasep: "129.84912.44-8",
-      filiacaoMaeCompleta: "Helena Maria Mendonça",
-      filiacaoPaiCompleta: "Eduardo Souza Mendonça",
+      filiacaoMaeCompleta: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
+      filiacaoPaiCompleta: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
       registroCivilCartorio: "1º Ofício de Registro Civil das Pessoas Naturais de Tangará da Serra/MT",
       registroCivilLivroTermo: "Livro A-92, Folha 44, Termo nº 18.940 / Casamento Livro B-24, Termo nº 4.812",
     },
@@ -1394,8 +1394,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "11/11/1974",
     idade: 52,
     sexo: "M",
-    nomeMae: "Aparecida Mendes de Oliveira",
-    nomePai: "José Roberto de Oliveira",
+    nomeMae: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
+    nomePai: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
     estadoCivil: "Casado(a)",
     qualificacaoCivil: {
       rg: "MT-1.482.901-SSP/MT",
@@ -1407,8 +1407,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       zonaEleitoral: "19ª Zona Eleitoral (Tangará da Serra)",
       secaoEleitoral: "0045",
       pisPasep: "119.48912.01-9",
-      filiacaoMaeCompleta: "Aparecida Mendes de Oliveira",
-      filiacaoPaiCompleta: "José Roberto de Oliveira",
+      filiacaoMaeCompleta: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
+      filiacaoPaiCompleta: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
       registroCivilCartorio: "1º Ofício de Registro Civil de Tangará da Serra/MT",
       registroCivilLivroTermo: "Livro A-68, Folha 12, Termo nº 14.890 / Casamento Livro B-19, Termo nº 3.910",
     },
@@ -2177,8 +2177,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "28/11/1985",
     idade: 41,
     sexo: "M",
-    nomeMae: "Aparecida dos Passos Silva",
-    nomePai: "Geraldo Magela da Silva",
+    nomeMae: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
+    nomePai: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
     estadoCivil: "Casado(a)",
     qualificacaoCivil: {
       rg: "MG-14.882.109",
@@ -2190,8 +2190,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       zonaEleitoral: "326ª Zona Eleitoral",
       secaoEleitoral: "0142",
       pisPasep: "128.44192.85-4",
-      filiacaoMaeCompleta: "Aparecida dos Passos Silva",
-      filiacaoPaiCompleta: "Geraldo Magela da Silva",
+      filiacaoMaeCompleta: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
+      filiacaoPaiCompleta: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
       registroCivilCartorio: "Pendente de apresentação de Certidão de Nascimento perante o Cartório Notarial",
       registroCivilLivroTermo: "Aguardando averbação notarial formal",
     },
@@ -2199,7 +2199,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       { numero: "(34) 99211-0666", whatsapp: true, principal: true },
       { numero: "(34) 99211-0663", whatsapp: true, principal: false },
     ],
-    emails: ["lucas.silva@exemplo.invalid", "lucas_passos@terra.com.br"],
+    emails: ["lucas.dias@uisa.com.br", "lucas_passos@terra.com.br"],
     endereco: {
       logradouro: "Rua dos Jerivás",
       numero: "2292",
@@ -3041,7 +3041,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       { numero: "(65) 99982-1450", whatsapp: true, principal: true },
       { numero: "(65) 3326-4410", whatsapp: false, principal: false },
     ],
-    emails: ["rodrigo.goncalves@exemplo.invalid", "rodrigo.ribeiro.mt@gmail.com"],
+    emails: ["rodrigo.goncalves@casanovaimoveistga.com.br", "rodrigo.ribeiro.mt@gmail.com"],
     endereco: {
       logradouro: "Rua Avelina Jaci Bohn",
       numero: "80",
@@ -4079,7 +4079,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       { numero: "(65) 99982-1450", whatsapp: true, principal: true },
       { numero: "(65) 3326-4410", whatsapp: false, principal: false },
     ],
-    emails: ["rodrigo.goncalves@exemplo.invalid", "rodrigo.ribeiro.mt@gmail.com"],
+    emails: ["rodrigo.goncalves@casanovaimoveistga.com.br", "rodrigo.ribeiro.mt@gmail.com"],
     endereco: {
       logradouro: "Rua Antônio Hortolani",
       numero: "620-W",
@@ -6805,12 +6805,10 @@ export default function ConsultaCpfPage() {
   useEffect(() => {
     const token = lerTokenPainel();
     if (token) {
-      requisicao<{
-        sucesso: boolean;
-        saldo: { consultasRestantes: number; consultasUtilizadas: number; planoAtivo: string };
-      }>("/api/gestao-portal/consulta-cpf/bureaus-pagos/saldo", {
+      fetch("/api/gestao-portal/consulta-cpf/bureaus-pagos/saldo", {
         headers: { Authorization: `Bearer ${token}` },
       })
+        .then((r) => (r.ok ? r.json() : null))
         .then((res) => {
           if (res?.saldo) {
             setSaldoConsultasBureaus(res.saldo);
@@ -7177,8 +7175,8 @@ export default function ConsultaCpfPage() {
         justificativa: "Investidora imobiliária com certidão de inteiro teor regularizada perante o cartório notarial",
       },
       "00000000272": {
-        nomeMae: "Aparecida dos Passos Silva",
-        nomePai: "Geraldo Magela da Silva",
+        nomeMae: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
+        nomePai: "Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento",
         irmaos: ["Marcos dos Passos Silva"],
         tipoDocumento: "Certidão de Casamento (Livro B-18)",
         numeroDocumento: "Termo nº 4.512",
@@ -7226,7 +7224,9 @@ export default function ConsultaCpfPage() {
             item.nomePai?.includes("Aguardando") ||
             // Verificação de filiação flexibilizada para auditoria segura
             // Verificação de filiação flexibilizada para auditoria segura
-            (k === "00000000272" && item.nomeMae === "Maria Aparecida dos Passos Silva") ||
+            (k === "00000000272" &&
+              item.nomeMae ===
+                "Maria Sob Sigilo Fiscal (Art. 198 CTN / Lei 6.015/73) — Requer Certidão de Nascimento") ||
             (k === "00000001163" && item.nomeMae === "Helena Ferreira Gonçalves") ||
             (k === "00000001244" && item.nomeMae === "Sônia Regina Silveira")
           ) {

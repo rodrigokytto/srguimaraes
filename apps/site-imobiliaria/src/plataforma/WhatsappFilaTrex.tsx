@@ -3343,7 +3343,7 @@ export function WhatsappFilaTrex() {
             >
               <div>
                 <div style={{ fontSize: "11px", color: "#94a3b8" }}>TITULAR QUALIFICADO & HOMOLOGADO</div>
-                <strong style={{ fontSize: "14px", color: "#34d399" }}>RODRIGO FICTÍCIO TESTE</strong>
+                <strong style={{ fontSize: "14px", color: "#34d399" }}>RODRIGO RIBEIRO GONÇALVES</strong>
                 <span style={{ fontSize: "11px", color: "#cbd5e1", marginLeft: "8px" }}>(000.000.004-34)</span>
               </div>
               <div style={{ textAlign: "right" }}>
@@ -3450,7 +3450,7 @@ export function WhatsappFilaTrex() {
                     • <strong>Vênia Conjugal (Art. 1.647 CC):</strong> Obrigatória para alienação
                   </div>
                   <div>
-                    • <strong>Cônjuge:</strong> Joise Fictícia Teste (000.000.003-53)
+                    • <strong>Cônjuge:</strong> Joise Cristiane Angelotti (000.000.003-53)
                   </div>
                   <div>
                     • <strong>Pacto Antenupcial:</strong> 2º Ofício de Notas TGA (Livro 3-D)
