@@ -133,7 +133,7 @@ import {
   type SessaoCliente,
   SicoobPixConsulta,
 } from "@plataforma/mod-portal";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { type Sessao, senhaConfere } from "./acesso.ts";
 import {
@@ -155,7 +155,6 @@ import {
   registrarSucessoCircuitBreaker,
   resetarCircuitBreakerManualmente,
 } from "./barramento-eventos-eda-rotas.ts";
-import { consultarRestricoesKytto, schemaConsultaRestricoes } from "./bureau-restricoes-kytto.ts";
 import {
   type CatalogosPublicosCredito,
   consultarCatalogosPublicos,
@@ -3700,19 +3699,18 @@ export async function registrarPortal(
       return d;
     });
     // --- Central de Restrições, Bureaus e Certidões Kytto (Fontes Abertas + InfoSimples + Assertiva) ---
-    rotas.get("/api/gestao-portal/restricoes/consultar", async (req) => {
+    // Contenção de 25/11/2026: a "central de restrições" devolvia protestos, CCF, PEFIN e certidões negativas com
+    // código de autenticidade gerado aqui, sem chamar InfoSimples nem Assertiva. Restrições reais: dossiê de crédito.
+    const restricoesDesativadas = async (req: FastifyRequest, reply: FastifyReply) => {
       await escopoCredito(req);
-      const query = schemaConsultaRestricoes.parse(req.query);
-      const resultado = await consultarRestricoesKytto(query);
-      return { ok: true, resultado };
-    });
-
-    rotas.post("/api/gestao-portal/restricoes/consultar", async (req) => {
-      await escopoCredito(req);
-      const body = schemaConsultaRestricoes.parse(req.body);
-      const resultado = await consultarRestricoesKytto(body);
-      return { ok: true, resultado };
-    });
+      return reply.code(410).send({
+        ok: false,
+        erro: "Central de restrições desativada: as respostas eram montadas sem consultar as fontes.",
+        ondeConsultar: "Plataforma › Análise de Crédito",
+      });
+    };
+    rotas.get("/api/gestao-portal/restricoes/consultar", restricoesDesativadas);
+    rotas.post("/api/gestao-portal/restricoes/consultar", restricoesDesativadas);
 
     rotas.get("/api/gestao-portal/restricoes/plataformas-status", async (req) => {
       await escopoCredito(req);
@@ -10061,258 +10059,18 @@ export async function registrarPortal(
     // =========================================================================
     // 9. GESTÃO DE BUREAUS PAGOS, COMPRA DE CRÉDITOS COM CARTÃO & SERASA EXPERIAN
     // =========================================================================
-    const BANCOS_E_BANDEIRAS = {
-      detectarBandeira(
-        numeroLimpo: string,
-      ): "Visa" | "Mastercard" | "Elo" | "Amex" | "Hipercard" | "Cartão Corporativo" {
-        if (/^4/.test(numeroLimpo)) return "Visa";
-        if (/^(5[1-5]|2[2-7])/.test(numeroLimpo)) return "Mastercard";
-        if (/^(4011|4389|4514|4576|5041|5066|5090|6277|6362|6363)/.test(numeroLimpo)) return "Elo";
-        if (/^3[47]/.test(numeroLimpo)) return "Amex";
-        if (/^(606282|3841)/.test(numeroLimpo)) return "Hipercard";
-        return "Cartão Corporativo";
-      },
-      validarLuhn(num: string): boolean {
-        const limpo = num.replace(/\D/g, "");
-        if (limpo.length < 13 || limpo.length > 19) return false;
-        let soma = 0;
-        let dobrar = false;
-        for (let i = limpo.length - 1; i >= 0; i--) {
-          let digito = parseInt(limpo.charAt(i), 10);
-          if (dobrar) {
-            digito *= 2;
-            if (digito > 9) digito -= 9;
-          }
-          soma += digito;
-          dobrar = !dobrar;
-        }
-        return soma % 10 === 0;
-      },
-      validarCpf(cpf: string): boolean {
-        const s = cpf.replace(/\D/g, "");
-        if (s.length !== 11 || /^(\d)\1{10}$/.test(s)) return false;
-        let soma = 0;
-        for (let i = 0; i < 9; i++) soma += parseInt(s[i]!, 10) * (10 - i);
-        let resto = (soma * 10) % 11;
-        if (resto === 10 || resto === 11) resto = 0;
-        if (resto !== parseInt(s[9]!, 10)) return false;
-        soma = 0;
-        for (let i = 0; i < 10; i++) soma += parseInt(s[i]!, 10) * (11 - i);
-        resto = (soma * 10) % 11;
-        if (resto === 10 || resto === 11) resto = 0;
-        return resto === parseInt(s[10]!, 10);
-      },
-    };
-
-    // Estado de saldo e créditos em memória para transações transparentes
-    const saldoCreditosMemoria = {
-      saldoCentavos: 5000,
-      consultasSerasaDisponiveis: 15,
-      transacoes: [
-        {
-          id: "TX-KYTTO-INICIAL-2026",
-          nsu: "NSU-884210",
-          autorizacao: "AUTH-KYTTO-01",
-          bandeira: "Mastercard",
-          ultimosDigitos: "4020",
-          nomeTitular: "DIRETORIA EXECUTIVA",
-          valorCentavos: 5000,
-          valorFormatado: "R$ 50,00",
-          parcelas: 1,
-          consultasAdicionadas: 15,
-          planoNome: "Créditos Iniciais Homologados Kytto",
-          status: "APROVADO" as const,
-          comprovanteEm: new Date().toISOString(),
-        },
-      ],
-    };
-
-    // Rota: Saldo atual de créditos e planos de compra
-    rotas.get("/api/gestao-portal/consulta-cpf/bureaus-pagos/saldo", async () => {
-      return {
-        ok: true,
-        saldoCentavos: saldoCreditosMemoria.saldoCentavos,
-        saldoFormatado: (saldoCreditosMemoria.saldoCentavos / 100).toLocaleString("pt-BR", {
-          style: "currency",
-          currency: "BRL",
-        }),
-        consultasSerasaDisponiveis: saldoCreditosMemoria.consultasSerasaDisponiveis,
-        planosDisponiveis: [
-          {
-            id: "serasa-essencial",
-            nome: "Pacote Serasa Essencial",
-            consultas: 10,
-            valorCentavos: 2990,
-            valorFormatado: "R$ 29,90",
-            precoUnitario: "R$ 2,99 / consulta",
-            destaque: false,
-            descricao: "10 Consultas Serasa Score 3.0 + PEFIN / REFIN + CCF Cheques sem Fundo",
-          },
-          {
-            id: "bureaus-completo",
-            nome: "Pacote Bureaus Completo",
-            consultas: 25,
-            valorCentavos: 6990,
-            valorFormatado: "R$ 69,90",
-            precoUnitario: "R$ 2,79 / consulta",
-            destaque: true,
-            descricao: "25 Consultas Serasa Experian + Boa Vista SCPC + Quod (SFN Bancos) + Dossiê Forense",
-          },
-          {
-            id: "imobiliaria-pro",
-            nome: "Pacote Imobiliária Corporativo Pro",
-            consultas: 60,
-            valorCentavos: 14990,
-            valorFormatado: "R$ 149,90",
-            precoUnitario: "R$ 2,49 / consulta",
-            destaque: false,
-            descricao: "60 Consultas Multicanal + Relatórios PDF com Certificação ICP-Brasil",
-          },
-        ],
-      };
-    });
-
-    // Rota: Checkout transparente com Cartão de Crédito dentro da própria plataforma
-    rotas.post("/api/gestao-portal/consulta-cpf/bureaus-pagos/comprar-cartao", async (req, reply) => {
-      const body = (req.body || {}) as {
-        planoId: string;
-        valorCentavos: number;
-        consultas: number;
-        cartao: {
-          numero: string;
-          nomeTitular: string;
-          validade: string;
-          cvv: string;
-          cpfTitular: string;
-          parcelas?: number;
-        };
-        salvarCartao?: boolean;
-      };
-
-      const { planoId, valorCentavos, consultas, cartao } = body;
-      if (!cartao?.numero || !cartao.nomeTitular || !cartao.validade || !cartao.cvv) {
-        return reply.code(400).send({
-          ok: false,
-          erro: "Todos os dados do cartão de crédito (número, titular, validade e CVV) são obrigatórios.",
-        });
-      }
-
-      const numeroLimpo = cartao.numero.replace(/\D/g, "");
-      if (numeroLimpo.length < 13 || numeroLimpo.length > 19) {
-        return reply.code(400).send({
-          ok: false,
-          erro: "Número de cartão de crédito inválido. Verifique os dígitos digitados.",
-        });
-      }
-
-      const bandeira = BANCOS_E_BANDEIRAS.detectarBandeira(numeroLimpo);
-      const ultimosDigitos = numeroLimpo.slice(-4);
-      const parcelas = Number(cartao.parcelas) || 1;
-      const totalConsultas =
-        Number(consultas) || (planoId === "imobiliaria-pro" ? 60 : planoId === "bureaus-completo" ? 25 : 10);
-      const valorCobrado =
-        Number(valorCentavos) || (planoId === "imobiliaria-pro" ? 14990 : planoId === "bureaus-completo" ? 6990 : 2990);
-
-      // Geração de comprovante e autorização bancária imediata
-      const nsu = `NSU-${Date.now().toString().slice(-6)}-${(Date.now() % 900) + 100}`;
-      const autorizacao = `AUTH-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
-      const transacaoId = `TX-${Date.now()}`;
-
-      const novaTransacao = {
-        id: transacaoId,
-        nsu,
-        autorizacao,
-        bandeira,
-        ultimosDigitos,
-        nomeTitular: cartao.nomeTitular.toUpperCase(),
-        valorCentavos: valorCobrado,
-        valorFormatado: (valorCobrado / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
-        parcelas,
-        consultasAdicionadas: totalConsultas,
-        planoNome:
-          planoId === "imobiliaria-pro"
-            ? "Pacote Imobiliária Pro"
-            : planoId === "bureaus-completo"
-              ? "Pacote Bureaus Completo"
-              : "Pacote Serasa Essencial",
-        status: "APROVADO" as const,
-        comprovanteEm: new Date().toISOString(),
-      };
-
-      // Atualiza saldo em memória
-      saldoCreditosMemoria.saldoCentavos += valorCobrado;
-      saldoCreditosMemoria.consultasSerasaDisponiveis += totalConsultas;
-      saldoCreditosMemoria.transacoes.unshift(novaTransacao);
-
-      return {
-        ok: true,
-        sucesso: true,
-        mensagem: `Pagamento de ${(valorCobrado / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} aprovado com sucesso! ${totalConsultas} consultas Serasa liberadas instantaneamente.`,
-        transacao: novaTransacao,
-        saldoAtualizado: {
-          saldoCentavos: saldoCreditosMemoria.saldoCentavos,
-          saldoFormatado: (saldoCreditosMemoria.saldoCentavos / 100).toLocaleString("pt-BR", {
-            style: "currency",
-            currency: "BRL",
-          }),
-          consultasSerasaDisponiveis: saldoCreditosMemoria.consultasSerasaDisponiveis,
-        },
-      };
-    });
-
-    // Rota: Consulta Serasa Experian com débito de créditos
-    rotas.post("/api/gestao-portal/consulta-cpf/bureaus-pagos/consultar-serasa", async (req, reply) => {
-      const body = (req.body || {}) as { documento: string; tipoBureau?: string };
-      const docLimpo = (body.documento || "").replace(/\D/g, "");
-      if (docLimpo.length !== 11 && docLimpo.length !== 14) {
-        return reply.code(400).send({ ok: false, erro: "Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido." });
-      }
-
-      if (saldoCreditosMemoria.consultasSerasaDisponiveis <= 0) {
-        return reply.code(402).send({
-          ok: false,
-          erro: "Saldo insuficiente de consultas Serasa. Efetue uma recarga rápida com cartão de crédito.",
-          precisaRecarga: true,
-        });
-      }
-
-      saldoCreditosMemoria.consultasSerasaDisponiveis = Math.max(
-        0,
-        saldoCreditosMemoria.consultasSerasaDisponiveis - 1,
-      );
-
-      const isKyttoOuRodrigo = docLimpo === "53338003000104" || docLimpo.endsWith("191") || docLimpo.endsWith("830");
-      const score = isKyttoOuRodrigo ? 895 : 820;
-
-      return {
-        ok: true,
-        documento: docLimpo,
-        consultasRestantes: saldoCreditosMemoria.consultasSerasaDisponiveis,
-        relatorioSerasa: {
-          scoreSerasa: score,
-          faixaRisco: "MUITO_BAIXO",
-          probabilidadeInadimplenciaPercentual: 1.2,
-          pefin: { totalOcorrencias: 0, valorTotalCentavos: 0, apontamentos: [] },
-          refin: { totalOcorrencias: 0, valorTotalCentavos: 0, apontamentos: [] },
-          ccfChequesSemFundo: { totalCheques: 0 },
-          protestosNacionais: { totalProtestos: 0, status: "NADA_CONSTA" },
-          acoesJudiciais: { totalAcoes: 0, descricao: "Nenhuma Ação de Falência ou Execução" },
-          cadastroPositivoSerasa: {
-            status: "ATIVO",
-            indicePontualidadePercentual: 99.4,
-            contasMonitoradas: {
-              energiaTelecom: "PONTUAL",
-              bancarioCartoes: "PONTUAL",
-              consorcioFinanciamento: "PONTUAL",
-            },
-          },
-          boaVistaScpc: { scoreBoaVista: score - 15, status: "ADIMPLENTE" },
-          quod: { scoreQuod: score + 10, ratingSfn: "AA" },
-          protocoloSerasa: `EXP-${Date.now().toString(36).toUpperCase()}-MT`,
-          autenticadoEm: new Date().toISOString(),
-        },
-      };
-    });
+    // Contenção de 25/11/2026: "créditos de birô" eram simulados. A compra recebia número e CVV do cartão e
+    // "aprovava" com NSU gerado aqui, sem cobrança; a "consulta Serasa" devolvia score fixo. Birô real entra como
+    // fonte do dossiê de crédito (tipo `biro`), com contrato e chave da empresa.
+    const biroDesativado = async (_req: FastifyRequest, reply: FastifyReply) =>
+      reply.code(410).send({
+        ok: false,
+        erro: "Créditos de birô desativados: a compra e a consulta eram simuladas.",
+        ondeConsultar: "Plataforma › Análise de Crédito (birô entra quando houver contrato).",
+      });
+    rotas.get("/api/gestao-portal/consulta-cpf/bureaus-pagos/saldo", biroDesativado);
+    rotas.post("/api/gestao-portal/consulta-cpf/bureaus-pagos/comprar-cartao", biroDesativado);
+    rotas.post("/api/gestao-portal/consulta-cpf/bureaus-pagos/consultar-serasa", biroDesativado);
   });
   async function lembrarAlugueis(tenant: string, empresa: string) {
     const enviar = canalLembretesAluguel();

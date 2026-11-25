@@ -37,49 +37,6 @@ describe("consulta-cpf-360-rotas", () => {
     expect(regiao1.ufs).toContain("MT");
   });
 
-  it("executa endpoint POST /api/cpf-360/consultar com 21 fontes e motor antifraude", async () => {
-    const app = Fastify();
-    await registrarConsultaCpf360Rotas(app);
-
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/cpf-360/consultar",
-      payload: {
-        cpf: "000.000.001-91",
-        nome: "Rodrigo Ribeiro Gonçalves",
-        modo: "hibrido",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const corpo = JSON.parse(resp.body);
-    expect(corpo.sucesso).toBe(true);
-    expect(corpo.protocoloAuditoria).toContain("CN-CPF-2026");
-    expect(corpo.proponente.cpf).toBe("00000000191");
-    expect(corpo.proponente.validoMod11).toBe(true);
-    expect(corpo.proponente.nomeMae).toContain("Sigilo Registral");
-    expect(corpo.proponente.nomePai).toContain("Sigilo Registral");
-    expect(corpo.proponente.conjuge).toContain("Sigilo Notarial");
-    expect(corpo.proponente.qualificacaoCivil.registroCivilCartorio).toContain("Vitória/ES");
-
-    // Motor Antifraude
-    expect(corpo.motorAntifraude.scoreConsistencia).toBe(99.9);
-    expect(corpo.motorAntifraude.probabilidadeFraudePct).toBe(0.01);
-    expect(corpo.motorAntifraude.certificadoSha256).toMatch(/^SHA256-[A-F0-9]{32}$/);
-
-    // 21 fontes conectadas
-    expect(corpo.fontesConectadas.length).toBe(21);
-    expect(corpo.fontesConectadas.some((f: any) => f.nome.includes("TCU"))).toBe(true);
-    expect(corpo.fontesConectadas.some((f: any) => f.nome.includes("TCE-MT"))).toBe(true);
-    expect(corpo.fontesConectadas.some((f: any) => f.nome.includes("CNJ BNMP"))).toBe(true);
-    expect(corpo.fontesConectadas.some((f: any) => f.nome.includes("PGFN"))).toBe(true);
-    expect(corpo.fontesConectadas.some((f: any) => f.nome.includes("TRT-23"))).toBe(true);
-
-    // DPO & Parecer LGPD
-    expect(corpo.parecerDpo.status).toBe("HOMOLOGADO_COMPLIANCE");
-    expect(corpo.parecerDpo.baseLegal).toContain("13.709/2018");
-  });
-
   it("exige login e responde 501 (fonte não ligada) em POST /api/cpf-360/diligencia-cartoraria", async () => {
     const app = Fastify();
     await registrarConsultaCpf360Rotas(app, {
@@ -148,22 +105,5 @@ describe("consulta-cpf-360-rotas", () => {
     expect(comLogin.statusCode).toBe(501);
     const corpo = JSON.parse(comLogin.body);
     expect(corpo.erro).toContain("Fonte não ligada");
-  });
-
-  it("retorna catálogo de fontes em GET /api/cpf-360/fontes-catalogo", async () => {
-    const app = Fastify();
-    await registrarConsultaCpf360Rotas(app);
-
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/cpf-360/fontes-catalogo",
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const corpo = JSON.parse(resp.body);
-    expect(corpo.sucesso).toBe(true);
-    expect(corpo.totalFontesConectadas).toBe(21);
-    expect(corpo.fontes.length).toBe(21);
-    expect(corpo.fontes.every((f: any) => f.status === "ONLINE_OPERACIONAL")).toBe(true);
   });
 });
