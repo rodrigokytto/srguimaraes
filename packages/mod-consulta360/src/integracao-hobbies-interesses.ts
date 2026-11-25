@@ -44,17 +44,20 @@ export class ConectorHobbiesInteresses {
     let sinteseIa = "";
     if (this.apiKey) {
       try {
-        const prompt = `Analise o perfil socioeconômico de alto nível para diligência cadastral e inteligência de mercado imobiliário:
-Nome: ${nomeLimpo}
-Documento: ${docLimpo}
-Cidade/UF: ${cidade}/${uf}
-Contexto: Veículos ${contextoPatrimonial?.veiculos?.join(", ") || "Nenhum informado"}, Imóvel Rural: ${contextoPatrimonial?.imoveisRurais ? "Sim" : "Não"}, Embarcação: ${contextoPatrimonial?.embarcacoes ? "Sim" : "Não"}.
-Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de vida, preferências de consumo e afinidade com investimentos de médio/alto padrão.`;
+        // LGPD: Não envia nome nem CPF do titular em prompts de enriquecimento aberto
+        const prompt = `Analise a propensão de consumo imobiliário e perfil patrimonial de alto nível:
+Localidade: ${cidade}/${uf}
+Contexto Patrimonial: Veículos ${contextoPatrimonial?.veiculos?.join(", ") || "Nenhum informado"}, Imóvel Rural: ${contextoPatrimonial?.imoveisRurais ? "Sim" : "Não"}, Embarcação: ${contextoPatrimonial?.embarcacoes ? "Sim" : "Não"}.
+Forneça em 2 parágrafos concisos a síntese das preferências de consumo e afinidade com investimentos imobiliários de médio/alto padrão.`;
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${this.apiKey}`;
+        const modelo = process.env.GEMINI_MODEL || "gemini-1.5-flash";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
         const res = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": this.apiKey,
+          },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
           signal: AbortSignal.timeout(6000),
         });
@@ -62,8 +65,8 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           const data = (await res.json()) as any;
           sinteseIa = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
         }
-      } catch (_err) {
-        // Fallback silencioso
+      } catch (err) {
+        console.warn("[integracao-hobbies-interesses] Falha na síntese de IA:", err);
       }
     }
 

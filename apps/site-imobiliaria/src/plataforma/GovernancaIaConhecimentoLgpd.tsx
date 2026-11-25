@@ -1018,7 +1018,10 @@ export function GovernancaIaConhecimentoLgpd() {
           >
             <div>
               <div style={{ fontSize: "14px", fontWeight: "bold", color: "#065f46" }}>
-                Status de Governança: HOMOLOGADO_DPO_EM_PRODUCAO ({propostasDpo.length} Regras Ativas no Motor Casito)
+                Status de Governança:{" "}
+                {propostasDpo.length > 0
+                  ? `HOMOLOGAÇÃO DPO ATIVA (${propostasDpo.length} Regras no Motor Casito)`
+                  : "EM CONFORMIDADE"}
               </div>
               <div style={{ fontSize: "12px", color: "#047857", marginTop: "4px" }}>{feedbackDpo}</div>
             </div>

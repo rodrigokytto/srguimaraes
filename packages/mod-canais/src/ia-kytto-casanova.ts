@@ -1799,19 +1799,24 @@ export class IaKyttoCasanova {
           const text = data.choices?.[0]?.message?.content?.trim();
           if (text) return text;
         }
-      } catch {}
+      } catch (err) {
+        console.warn("[ia-kytto-casanova] Erro na chamada OpenAI-compatible:", err);
+      }
     }
 
     // 2. Provedor Google Cloud Platform (Vertex AI / Gemini API soberano na VPC us-central1)
     if (this.geminiKey) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${this.geminiKey}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.geminiModel}:generateContent`;
         const historicoPrompt = mensagens
           .map((m) => `${m.role === "user" ? "Cliente" : "Assistente"}: ${m.content}`)
           .join("\n");
         const res = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": this.geminiKey,
+          },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: promptSistema }] },
             contents: [{ parts: [{ text: historicoPrompt }] }],
@@ -1825,7 +1830,9 @@ export class IaKyttoCasanova {
           const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
           if (text) return text;
         }
-      } catch {}
+      } catch (err) {
+        console.warn("[ia-kytto-casanova] Erro na chamada Gemini:", err);
+      }
     }
 
     return null;
@@ -3042,7 +3049,7 @@ ${JSON.stringify(catalogo, null, 2)}`;
                 audioReadAloudTexto: respostaFinal.split("\n")[0] || "Olá, sou o Casito da Casa Nova Imóveis.",
                 transcricaoAudio: transcricao || undefined,
                 analiseFoto: analiseFoto || undefined,
-                modeloUtilizado: `gemini-2.5-flash`,
+                modeloUtilizado: this.geminiModel,
               };
             }
           }
@@ -3055,7 +3062,38 @@ ${JSON.stringify(catalogo, null, 2)}`;
     // =========================================================================
     // 9. MOTOR SOBERANO COGNITIVO TANGARÁ DA SERRA (100% DE DISPONIBILIDADE)
     // =========================================================================
-    return this.executarMotorSoberano(textoMinusculo, primeiroNome, entrada, estado);
+    const resSoberano = this.executarMotorSoberano(textoMinusculo, primeiroNome, entrada, estado);
+    if (resSoberano.acaoDeterminada !== "saudacao") {
+      return resSoberano;
+    }
+
+    // 9.1 Fallback para Modelo Aberto se nenhuma regra determinística foi acionada
+    if (this.openaiKey) {
+      try {
+        const historico = estado.historicoMensagens.slice(-6).map((m) => ({
+          role: m.remetente === "cliente" ? "user" : "assistant",
+          content: m.texto,
+        }));
+        const systemPrompt =
+          "Você é o Casito, consultor oficial da Casa Nova Imóveis & Construtora em Tangará da Serra/MT. Responda com cordialidade, mensagens curtas e objetivas.";
+        const respAberta = await this.processarComModeloAberto(systemPrompt, historico);
+        if (respAberta?.trim()) {
+          const respostaFinal = respAberta.trim();
+          this.registrarRespostaHistorico(estado, respostaFinal);
+          return {
+            respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaFinal, primeiroNome),
+            acaoDeterminada: "consulta_modelo_aberto_sucesso",
+            delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaFinal),
+            audioReadAloudTexto: respostaFinal.split("\n")[0] || "Olá, sou o Casito da Casa Nova Imóveis.",
+            modeloUtilizado: this.openaiModel,
+          };
+        }
+      } catch (err) {
+        console.warn("[IaKyttoCasanova] Falha no fallback de modelo aberto:", err);
+      }
+    }
+
+    return resSoberano;
   }
 
   private registrarRespostaHistorico(estado: EstadoConversaIa, texto: string): void {

@@ -831,7 +831,9 @@ export default function PainelCerebroAprendizadoCasito() {
             <ShieldCheck size={18} color="#059669" />
           </div>
           <div style={{ fontSize: 26, fontWeight: 800, color: "#059669" }}>
-            {status?.taxaPrecisaoCognitivaPercentual ?? 97.4}%
+            {status?.taxaPrecisaoCognitivaPercentual != null
+              ? `${status.taxaPrecisaoCognitivaPercentual}%`
+              : "Em calibração"}
           </div>
           <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>CRECI-MT J 6949 Soberano</div>
         </div>

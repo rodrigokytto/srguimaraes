@@ -570,7 +570,7 @@ export function criarModuloCanais(config: ConfigCanais) {
           const saida = casitoBrain.processarMensagem({
             mensagem:
               ultimaMsgEntrada || "Olá, gostaria de saber sobre as casas e terrenos da Casa Nova em Tangará da Serra.",
-            telefoneCliente: conv?.telefone ?? "6599382801",
+            telefoneCliente: conv?.telefone ?? "65900000001",
             nomeCliente: conv?.nomePerfil ?? "Cliente",
           });
 

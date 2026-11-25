@@ -468,9 +468,9 @@ export const PROJETOS_CONSTRUTORA_CASA_NOVA: ProjetoConstrutoraCasaNova[] = [
 
 export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
   {
-    telefone: "+5565999219896",
-    nome: "Matheus Lizalli Soares",
-    cpf: "***.100.200-**",
+    telefone: "+5565990000001",
+    nome: "Cliente Homologado 01",
+    cpf: "***.000.000-**",
     scoreMaturidade: 85,
     temperatura: "super_quente",
     perfil: {
@@ -506,7 +506,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Jardim Tarumã com 3 quartos até R$ 2450.",
         respostaCasito:
-          "Perfeito, Matheus Lizalli Soares! Temos excelentes opções no Jardim Tarumã e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 01! Temos excelentes opções no Jardim Tarumã e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Jardim Tarumã", "R$ 2450", "seguro_fianca"],
         impactoScore: 25,
@@ -524,9 +524,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5516992362400",
-    nome: "Rodrigo Cantelli",
-    cpf: "***.117.223-**",
+    telefone: "+5565990000002",
+    nome: "Cliente Homologado 02",
+    cpf: "***.000.000-**",
     scoreMaturidade: 90,
     temperatura: "super_quente",
     perfil: {
@@ -559,7 +559,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Jardim Buritis II? Tem garantia?",
         respostaCasito:
-          "Olá, Rodrigo Cantelli! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 02! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Jardim Buritis II"],
         impactoScore: 25,
@@ -577,9 +577,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565998086207",
-    nome: "Davi Alves",
-    cpf: "***.134.246-**",
+    telefone: "+5565990000003",
+    nome: "Cliente Homologado 03",
+    cpf: "***.000.000-**",
     scoreMaturidade: 96,
     temperatura: "super_quente",
     perfil: {
@@ -614,7 +614,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Centro pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Davi Alves! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 03! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -632,9 +632,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565992748732",
-    nome: "Eduardo Henrique Silva leite",
-    cpf: "***.151.269-**",
+    telefone: "+5565990000004",
+    nome: "Cliente Homologado 04",
+    cpf: "***.000.000-**",
     scoreMaturidade: 84,
     temperatura: "quente",
     perfil: {
@@ -670,7 +670,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Jardim Europa com 3 quartos até R$ 4250.",
         respostaCasito:
-          "Perfeito, Eduardo Henrique Silva leite! Temos excelentes opções no Jardim Europa e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 04! Temos excelentes opções no Jardim Europa e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Jardim Europa", "R$ 4250", "caucao_3meses"],
         impactoScore: 25,
@@ -687,9 +687,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999354030",
-    nome: "Alex Musselin",
-    cpf: "***.168.292-**",
+    telefone: "+5565990000005",
+    nome: "Cliente Homologado 05",
+    cpf: "***.000.000-**",
     scoreMaturidade: 82,
     temperatura: "quente",
     perfil: {
@@ -723,7 +723,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês têm casas prontas para financiamento Caixa no Alto da Boa Vista?",
         respostaCasito:
-          "Excelente, Alex Musselin! Temos casas com 3 quartos prontas para morar no Alto da Boa Vista e correspondente Caixa próprio...",
+          "Excelente, Cliente Homologado 05! Temos casas com 3 quartos prontas para morar no Alto da Boa Vista e correspondente Caixa próprio...",
         intencaoDetectada: "compra",
         fatosExtraidos: ["Alto da Boa Vista", "Financiamento Caixa"],
         impactoScore: 20,
@@ -741,9 +741,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565996219194",
-    nome: "Matheus Costa",
-    cpf: "***.185.315-**",
+    telefone: "+5565990000006",
+    nome: "Cliente Homologado 06",
+    cpf: "***.000.000-**",
     scoreMaturidade: 100,
     temperatura: "super_quente",
     perfil: {
@@ -776,7 +776,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Vila Alta? Tem garantia?",
         respostaCasito:
-          "Olá, Matheus Costa! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 06! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Vila Alta"],
         impactoScore: 25,
@@ -794,9 +794,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565984111550",
-    nome: "Alexandre Garcia",
-    cpf: "***.202.338-**",
+    telefone: "+5565990000007",
+    nome: "Cliente Homologado 07",
+    cpf: "***.000.000-**",
     scoreMaturidade: 94,
     temperatura: "super_quente",
     perfil: {
@@ -831,7 +831,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Parque do Bosque pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Alexandre Garcia! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 07! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -849,9 +849,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999539965",
-    nome: "Jhon Éverton Siqueira Pereira de Souza",
-    cpf: "***.219.361-**",
+    telefone: "+5565990000008",
+    nome: "Cliente Homologado 08",
+    cpf: "***.000.000-**",
     scoreMaturidade: 65,
     temperatura: "morno",
     perfil: {
@@ -887,7 +887,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Jardim Tarumã com 3 quartos até R$ 3650.",
         respostaCasito:
-          "Perfeito, Jhon Éverton Siqueira Pereira de Souza! Temos excelentes opções no Jardim Tarumã e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 08! Temos excelentes opções no Jardim Tarumã e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Jardim Tarumã", "R$ 3650", "seguro_fianca"],
         impactoScore: 25,
@@ -905,9 +905,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5541991911988",
-    nome: "Fabricio Guzatti",
-    cpf: "***.236.384-**",
+    telefone: "+5565990000009",
+    nome: "Cliente Homologado 09",
+    cpf: "***.000.000-**",
     scoreMaturidade: 87,
     temperatura: "super_quente",
     perfil: {
@@ -943,7 +943,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Jardim Buritis II com 3 quartos até R$ 4250.",
         respostaCasito:
-          "Perfeito, Fabricio Guzatti! Temos excelentes opções no Jardim Buritis II e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 09! Temos excelentes opções no Jardim Buritis II e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Jardim Buritis II", "R$ 4250", "seguro_fianca"],
         impactoScore: 25,
@@ -961,9 +961,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999032721",
-    nome: "Djeyson Gaedi Cortesiq",
-    cpf: "***.253.407-**",
+    telefone: "+5565990000010",
+    nome: "Cliente Homologado 10",
+    cpf: "***.000.000-**",
     scoreMaturidade: 92,
     temperatura: "super_quente",
     perfil: {
@@ -996,7 +996,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Centro? Tem garantia?",
         respostaCasito:
-          "Olá, Djeyson Gaedi Cortesiq! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 10! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Centro"],
         impactoScore: 25,
@@ -1014,9 +1014,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999415711",
-    nome: "Angelica V Oliveira",
-    cpf: "***.270.430-**",
+    telefone: "+5565990000011",
+    nome: "Cliente Homologado 11",
+    cpf: "***.000.000-**",
     scoreMaturidade: 98,
     temperatura: "super_quente",
     perfil: {
@@ -1051,7 +1051,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Jardim Europa pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Angelica V Oliveira! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 11! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -1069,9 +1069,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565998079701",
-    nome: "Luis Fernando Henker",
-    cpf: "***.287.453-**",
+    telefone: "+5565990000012",
+    nome: "Cliente Homologado 12",
+    cpf: "***.000.000-**",
     scoreMaturidade: 86,
     temperatura: "super_quente",
     perfil: {
@@ -1107,7 +1107,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Alto da Boa Vista com 3 quartos até R$ 3050.",
         respostaCasito:
-          "Perfeito, Luis Fernando Henker! Temos excelentes opções no Alto da Boa Vista e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 12! Temos excelentes opções no Alto da Boa Vista e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Alto da Boa Vista", "R$ 3050", "caucao_3meses"],
         impactoScore: 25,
@@ -1124,9 +1124,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5566999278787",
-    nome: "Thiago Scartezini",
-    cpf: "***.304.476-**",
+    telefone: "+5565990000013",
+    nome: "Cliente Homologado 13",
+    cpf: "***.000.000-**",
     scoreMaturidade: 84,
     temperatura: "quente",
     perfil: {
@@ -1160,7 +1160,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês têm casas prontas para financiamento Caixa no Vila Alta?",
         respostaCasito:
-          "Excelente, Thiago Scartezini! Temos casas com 3 quartos prontas para morar no Vila Alta e correspondente Caixa próprio...",
+          "Excelente, Cliente Homologado 13! Temos casas com 3 quartos prontas para morar no Vila Alta e correspondente Caixa próprio...",
         intencaoDetectada: "compra",
         fatosExtraidos: ["Vila Alta", "Financiamento Caixa"],
         impactoScore: 20,
@@ -1177,9 +1177,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5593991964690",
-    nome: "Victor Roberto",
-    cpf: "***.321.499-**",
+    telefone: "+5565990000014",
+    nome: "Cliente Homologado 14",
+    cpf: "***.000.000-**",
     scoreMaturidade: 100,
     temperatura: "super_quente",
     perfil: {
@@ -1212,7 +1212,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Parque do Bosque? Tem garantia?",
         respostaCasito:
-          "Olá, Victor Roberto! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 14! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Parque do Bosque"],
         impactoScore: 25,
@@ -1230,9 +1230,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999622421",
-    nome: "Bruno Zompero",
-    cpf: "***.338.522-**",
+    telefone: "+5565990000015",
+    nome: "Cliente Homologado 15",
+    cpf: "***.000.000-**",
     scoreMaturidade: 82,
     temperatura: "quente",
     perfil: {
@@ -1267,7 +1267,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Jardim Tarumã pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Bruno Zompero! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 15! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -1285,9 +1285,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999857609",
-    nome: "Écton Marcos",
-    cpf: "***.355.545-**",
+    telefone: "+5565990000016",
+    nome: "Cliente Homologado 16",
+    cpf: "***.000.000-**",
     scoreMaturidade: 67,
     temperatura: "morno",
     perfil: {
@@ -1323,7 +1323,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Jardim Buritis II com 3 quartos até R$ 2450.",
         respostaCasito:
-          "Perfeito, Écton Marcos! Temos excelentes opções no Jardim Buritis II e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 16! Temos excelentes opções no Jardim Buritis II e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Jardim Buritis II", "R$ 2450", "seguro_fianca"],
         impactoScore: 25,
@@ -1341,9 +1341,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999280434",
-    nome: "Crislian Keyla",
-    cpf: "***.372.568-**",
+    telefone: "+5565990000017",
+    nome: "Cliente Homologado 17",
+    cpf: "***.000.000-**",
     scoreMaturidade: 89,
     temperatura: "super_quente",
     perfil: {
@@ -1379,7 +1379,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Centro com 3 quartos até R$ 3050.",
         respostaCasito:
-          "Perfeito, Crislian Keyla! Temos excelentes opções no Centro e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 17! Temos excelentes opções no Centro e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Centro", "R$ 3050", "seguro_fianca"],
         impactoScore: 25,
@@ -1397,9 +1397,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565992765128",
-    nome: "João Uber",
-    cpf: "***.389.591-**",
+    telefone: "+5565990000018",
+    nome: "Cliente Homologado 18",
+    cpf: "***.000.000-**",
     scoreMaturidade: 94,
     temperatura: "super_quente",
     perfil: {
@@ -1432,7 +1432,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Jardim Europa? Tem garantia?",
         respostaCasito:
-          "Olá, João Uber! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 18! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Jardim Europa"],
         impactoScore: 25,
@@ -1450,9 +1450,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999311842",
-    nome: "Gustavo Busatto",
-    cpf: "***.406.614-**",
+    telefone: "+5565990000019",
+    nome: "Cliente Homologado 19",
+    cpf: "***.000.000-**",
     scoreMaturidade: 100,
     temperatura: "super_quente",
     perfil: {
@@ -1487,7 +1487,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Alto da Boa Vista pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Gustavo Busatto! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 19! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -1505,9 +1505,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5518996748420",
-    nome: "Claudecir",
-    cpf: "***.423.637-**",
+    telefone: "+5565990000020",
+    nome: "Cliente Homologado 20",
+    cpf: "***.000.000-**",
     scoreMaturidade: 88,
     temperatura: "super_quente",
     perfil: {
@@ -1543,7 +1543,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Vila Alta com 3 quartos até R$ 4850.",
         respostaCasito:
-          "Perfeito, Claudecir! Temos excelentes opções no Vila Alta e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 20! Temos excelentes opções no Vila Alta e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Vila Alta", "R$ 4850", "caucao_3meses"],
         impactoScore: 25,
@@ -1560,9 +1560,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999329501",
-    nome: "Luis Henrique da Silva",
-    cpf: "***.440.660-**",
+    telefone: "+5565990000021",
+    nome: "Cliente Homologado 21",
+    cpf: "***.000.000-**",
     scoreMaturidade: 86,
     temperatura: "super_quente",
     perfil: {
@@ -1596,7 +1596,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês têm casas prontas para financiamento Caixa no Parque do Bosque?",
         respostaCasito:
-          "Excelente, Luis Henrique da Silva! Temos casas com 3 quartos prontas para morar no Parque do Bosque e correspondente Caixa próprio...",
+          "Excelente, Cliente Homologado 21! Temos casas com 3 quartos prontas para morar no Parque do Bosque e correspondente Caixa próprio...",
         intencaoDetectada: "compra",
         fatosExtraidos: ["Parque do Bosque", "Financiamento Caixa"],
         impactoScore: 20,
@@ -1614,9 +1614,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999873920",
-    nome: "Luan Cunha",
-    cpf: "***.457.683-**",
+    telefone: "+5565990000022",
+    nome: "Cliente Homologado 22",
+    cpf: "***.000.000-**",
     scoreMaturidade: 90,
     temperatura: "super_quente",
     perfil: {
@@ -1649,7 +1649,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Jardim Tarumã? Tem garantia?",
         respostaCasito:
-          "Olá, Luan Cunha! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 22! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Jardim Tarumã"],
         impactoScore: 25,
@@ -1667,9 +1667,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999776861",
-    nome: "Lucas Jose Mâe Michelle",
-    cpf: "***.474.706-**",
+    telefone: "+5565990000023",
+    nome: "Cliente Homologado 23",
+    cpf: "***.000.000-**",
     scoreMaturidade: 84,
     temperatura: "quente",
     perfil: {
@@ -1704,7 +1704,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Jardim Buritis II pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Lucas Jose Mâe Michelle! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 23! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -1722,9 +1722,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565996718794",
-    nome: "Bruno Bigotto Cabreira",
-    cpf: "***.491.729-**",
+    telefone: "+5565990000024",
+    nome: "Cliente Homologado 24",
+    cpf: "***.000.000-**",
     scoreMaturidade: 69,
     temperatura: "morno",
     perfil: {
@@ -1760,7 +1760,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Centro com 3 quartos até R$ 4250.",
         respostaCasito:
-          "Perfeito, Bruno Bigotto Cabreira! Temos excelentes opções no Centro e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 24! Temos excelentes opções no Centro e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Centro", "R$ 4250", "seguro_fianca"],
         impactoScore: 25,
@@ -1778,9 +1778,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999752130",
-    nome: "Valdina",
-    cpf: "***.508.752-**",
+    telefone: "+5565990000025",
+    nome: "Cliente Homologado 25",
+    cpf: "***.000.000-**",
     scoreMaturidade: 91,
     temperatura: "super_quente",
     perfil: {
@@ -1816,7 +1816,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Jardim Europa com 3 quartos até R$ 4850.",
         respostaCasito:
-          "Perfeito, Valdina! Temos excelentes opções no Jardim Europa e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 25! Temos excelentes opções no Jardim Europa e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Jardim Europa", "R$ 4850", "seguro_fianca"],
         impactoScore: 25,
@@ -1834,9 +1834,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999524014",
-    nome: "Arielton",
-    cpf: "***.525.775-**",
+    telefone: "+5565990000026",
+    nome: "Cliente Homologado 26",
+    cpf: "***.000.000-**",
     scoreMaturidade: 96,
     temperatura: "super_quente",
     perfil: {
@@ -1869,7 +1869,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Alto da Boa Vista? Tem garantia?",
         respostaCasito:
-          "Olá, Arielton! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 26! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Alto da Boa Vista"],
         impactoScore: 25,
@@ -1887,9 +1887,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565996497226",
-    nome: "Wladimir Felizardo",
-    cpf: "***.542.798-**",
+    telefone: "+5565990000027",
+    nome: "Cliente Homologado 27",
+    cpf: "***.000.000-**",
     scoreMaturidade: 100,
     temperatura: "super_quente",
     perfil: {
@@ -1924,7 +1924,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Vila Alta pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Wladimir Felizardo! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 27! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -1942,9 +1942,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999872812",
-    nome: "Claudio Terzi",
-    cpf: "***.559.821-**",
+    telefone: "+5565990000028",
+    nome: "Cliente Homologado 28",
+    cpf: "***.000.000-**",
     scoreMaturidade: 90,
     temperatura: "super_quente",
     perfil: {
@@ -1980,7 +1980,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Parque do Bosque com 3 quartos até R$ 3650.",
         respostaCasito:
-          "Perfeito, Claudio Terzi! Temos excelentes opções no Parque do Bosque e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 28! Temos excelentes opções no Parque do Bosque e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Parque do Bosque", "R$ 3650", "caucao_3meses"],
         impactoScore: 25,
@@ -1997,9 +1997,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999764188",
-    nome: "Leonardo Talini",
-    cpf: "***.576.844-**",
+    telefone: "+5565990000029",
+    nome: "Cliente Homologado 29",
+    cpf: "***.000.000-**",
     scoreMaturidade: 74,
     temperatura: "quente",
     perfil: {
@@ -2033,7 +2033,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês têm casas prontas para financiamento Caixa no Jardim Tarumã?",
         respostaCasito:
-          "Excelente, Leonardo Talini! Temos casas com 3 quartos prontas para morar no Jardim Tarumã e correspondente Caixa próprio...",
+          "Excelente, Cliente Homologado 29! Temos casas com 3 quartos prontas para morar no Jardim Tarumã e correspondente Caixa próprio...",
         intencaoDetectada: "compra",
         fatosExtraidos: ["Jardim Tarumã", "Financiamento Caixa"],
         impactoScore: 20,
@@ -2050,9 +2050,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565996609900",
-    nome: "Cristian Vinicius Pagnussat",
-    cpf: "***.593.867-**",
+    telefone: "+5565990000030",
+    nome: "Cliente Homologado 30",
+    cpf: "***.000.000-**",
     scoreMaturidade: 92,
     temperatura: "super_quente",
     perfil: {
@@ -2085,7 +2085,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Jardim Buritis II? Tem garantia?",
         respostaCasito:
-          "Olá, Cristian Vinicius Pagnussat! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 30! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Jardim Buritis II"],
         impactoScore: 25,
@@ -2103,9 +2103,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565996622686",
-    nome: "Israel Ziegler",
-    cpf: "***.610.890-**",
+    telefone: "+5565990000031",
+    nome: "Cliente Homologado 31",
+    cpf: "***.000.000-**",
     scoreMaturidade: 86,
     temperatura: "super_quente",
     perfil: {
@@ -2140,7 +2140,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Centro pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Israel Ziegler! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 31! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -2158,9 +2158,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565996869562",
-    nome: "Anderson Carlos",
-    cpf: "***.627.913-**",
+    telefone: "+5565990000032",
+    nome: "Cliente Homologado 32",
+    cpf: "***.000.000-**",
     scoreMaturidade: 71,
     temperatura: "quente",
     perfil: {
@@ -2196,7 +2196,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Jardim Europa com 3 quartos até R$ 3050.",
         respostaCasito:
-          "Perfeito, Anderson Carlos! Temos excelentes opções no Jardim Europa e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 32! Temos excelentes opções no Jardim Europa e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Jardim Europa", "R$ 3050", "seguro_fianca"],
         impactoScore: 25,
@@ -2214,9 +2214,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999911830",
-    nome: "Valdecir",
-    cpf: "***.644.936-**",
+    telefone: "+5565990000033",
+    nome: "Cliente Homologado 33",
+    cpf: "***.000.000-**",
     scoreMaturidade: 93,
     temperatura: "super_quente",
     perfil: {
@@ -2252,7 +2252,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Alto da Boa Vista com 3 quartos até R$ 3650.",
         respostaCasito:
-          "Perfeito, Valdecir! Temos excelentes opções no Alto da Boa Vista e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 33! Temos excelentes opções no Alto da Boa Vista e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Alto da Boa Vista", "R$ 3650", "seguro_fianca"],
         impactoScore: 25,
@@ -2270,9 +2270,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999841960",
-    nome: "Rogerio Freitas",
-    cpf: "***.661.959-**",
+    telefone: "+5565990000034",
+    nome: "Cliente Homologado 34",
+    cpf: "***.000.000-**",
     scoreMaturidade: 98,
     temperatura: "super_quente",
     perfil: {
@@ -2305,7 +2305,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Vila Alta? Tem garantia?",
         respostaCasito:
-          "Olá, Rogerio Freitas! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 34! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Vila Alta"],
         impactoScore: 25,
@@ -2323,9 +2323,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999626044",
-    nome: "Gustavo Moises",
-    cpf: "***.678.982-**",
+    telefone: "+5565990000035",
+    nome: "Cliente Homologado 35",
+    cpf: "***.000.000-**",
     scoreMaturidade: 100,
     temperatura: "super_quente",
     perfil: {
@@ -2360,7 +2360,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Parque do Bosque pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Gustavo Moises! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 35! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -2378,9 +2378,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5516996376161",
-    nome: "Jian Gagliardi",
-    cpf: "***.695.206-**",
+    telefone: "+5565990000036",
+    nome: "Cliente Homologado 36",
+    cpf: "***.000.000-**",
     scoreMaturidade: 78,
     temperatura: "quente",
     perfil: {
@@ -2416,7 +2416,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Jardim Tarumã com 3 quartos até R$ 2450.",
         respostaCasito:
-          "Perfeito, Jian Gagliardi! Temos excelentes opções no Jardim Tarumã e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 36! Temos excelentes opções no Jardim Tarumã e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Jardim Tarumã", "R$ 2450", "caucao_3meses"],
         impactoScore: 25,
@@ -2433,9 +2433,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5562998573125",
-    nome: "Carlos Dambros",
-    cpf: "***.712.229-**",
+    telefone: "+5565990000037",
+    nome: "Cliente Homologado 37",
+    cpf: "***.000.000-**",
     scoreMaturidade: 76,
     temperatura: "quente",
     perfil: {
@@ -2469,7 +2469,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês têm casas prontas para financiamento Caixa no Jardim Buritis II?",
         respostaCasito:
-          "Excelente, Carlos Dambros! Temos casas com 3 quartos prontas para morar no Jardim Buritis II e correspondente Caixa próprio...",
+          "Excelente, Cliente Homologado 37! Temos casas com 3 quartos prontas para morar no Jardim Buritis II e correspondente Caixa próprio...",
         intencaoDetectada: "compra",
         fatosExtraidos: ["Jardim Buritis II", "Financiamento Caixa"],
         impactoScore: 20,
@@ -2487,9 +2487,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565996124512",
-    nome: "Rodrigo Manoel",
-    cpf: "***.729.252-**",
+    telefone: "+5565990000038",
+    nome: "Cliente Homologado 38",
+    cpf: "***.000.000-**",
     scoreMaturidade: 94,
     temperatura: "super_quente",
     perfil: {
@@ -2522,7 +2522,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Centro? Tem garantia?",
         respostaCasito:
-          "Olá, Rodrigo Manoel! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 38! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Centro"],
         impactoScore: 25,
@@ -2540,9 +2540,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565996957252",
-    nome: "Felipe Campos",
-    cpf: "***.746.275-**",
+    telefone: "+5565990000039",
+    nome: "Cliente Homologado 39",
+    cpf: "***.000.000-**",
     scoreMaturidade: 88,
     temperatura: "super_quente",
     perfil: {
@@ -2577,7 +2577,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Jardim Europa pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Felipe Campos! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 39! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -2595,9 +2595,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999597878",
-    nome: "Vitor Daleffe Moraes",
-    cpf: "***.763.298-**",
+    telefone: "+5565990000040",
+    nome: "Cliente Homologado 40",
+    cpf: "***.000.000-**",
     scoreMaturidade: 73,
     temperatura: "quente",
     perfil: {
@@ -2633,7 +2633,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Alto da Boa Vista com 3 quartos até R$ 4850.",
         respostaCasito:
-          "Perfeito, Vitor Daleffe Moraes! Temos excelentes opções no Alto da Boa Vista e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 40! Temos excelentes opções no Alto da Boa Vista e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Alto da Boa Vista", "R$ 4850", "seguro_fianca"],
         impactoScore: 25,
@@ -2651,9 +2651,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565984232768",
-    nome: "Alleson Parreira",
-    cpf: "***.780.321-**",
+    telefone: "+5565990000041",
+    nome: "Cliente Homologado 41",
+    cpf: "***.000.000-**",
     scoreMaturidade: 95,
     temperatura: "super_quente",
     perfil: {
@@ -2689,7 +2689,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Vila Alta com 3 quartos até R$ 2450.",
         respostaCasito:
-          "Perfeito, Alleson Parreira! Temos excelentes opções no Vila Alta e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 41! Temos excelentes opções no Vila Alta e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Vila Alta", "R$ 2450", "seguro_fianca"],
         impactoScore: 25,
@@ -2707,9 +2707,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999871699",
-    nome: "Jakson Lorenzetti",
-    cpf: "***.797.344-**",
+    telefone: "+5565990000042",
+    nome: "Cliente Homologado 42",
+    cpf: "***.000.000-**",
     scoreMaturidade: 100,
     temperatura: "super_quente",
     perfil: {
@@ -2742,7 +2742,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Parque do Bosque? Tem garantia?",
         respostaCasito:
-          "Olá, Jakson Lorenzetti! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 42! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Parque do Bosque"],
         impactoScore: 25,
@@ -2760,9 +2760,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5535998560717",
-    nome: "Gustavo Xavier",
-    cpf: "***.814.367-**",
+    telefone: "+5565990000043",
+    nome: "Cliente Homologado 43",
+    cpf: "***.000.000-**",
     scoreMaturidade: 92,
     temperatura: "super_quente",
     perfil: {
@@ -2797,7 +2797,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Jardim Tarumã pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Gustavo Xavier! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 43! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -2815,9 +2815,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565997386185",
-    nome: "Debora Santos",
-    cpf: "***.831.390-**",
+    telefone: "+5565990000044",
+    nome: "Cliente Homologado 44",
+    cpf: "***.000.000-**",
     scoreMaturidade: 80,
     temperatura: "quente",
     perfil: {
@@ -2853,7 +2853,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Jardim Buritis II com 3 quartos até R$ 4250.",
         respostaCasito:
-          "Perfeito, Debora Santos! Temos excelentes opções no Jardim Buritis II e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 44! Temos excelentes opções no Jardim Buritis II e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Jardim Buritis II", "R$ 4250", "caucao_3meses"],
         impactoScore: 25,
@@ -2870,9 +2870,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565992803091",
-    nome: "David Garcia",
-    cpf: "***.848.413-**",
+    telefone: "+5565990000045",
+    nome: "Cliente Homologado 45",
+    cpf: "***.000.000-**",
     scoreMaturidade: 78,
     temperatura: "quente",
     perfil: {
@@ -2906,7 +2906,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês têm casas prontas para financiamento Caixa no Centro?",
         respostaCasito:
-          "Excelente, David Garcia! Temos casas com 3 quartos prontas para morar no Centro e correspondente Caixa próprio...",
+          "Excelente, Cliente Homologado 45! Temos casas com 3 quartos prontas para morar no Centro e correspondente Caixa próprio...",
         intencaoDetectada: "compra",
         fatosExtraidos: ["Centro", "Financiamento Caixa"],
         impactoScore: 20,
@@ -2923,9 +2923,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5581994643964",
-    nome: "Almir Estofados",
-    cpf: "***.865.436-**",
+    telefone: "+5565990000046",
+    nome: "Cliente Homologado 46",
+    cpf: "***.000.000-**",
     scoreMaturidade: 96,
     temperatura: "super_quente",
     perfil: {
@@ -2958,7 +2958,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Vocês atendem emergência de elétrica e ar-condicionado no Jardim Europa? Tem garantia?",
         respostaCasito:
-          "Olá, Almir Estofados! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
+          "Olá, Cliente Homologado 46! A equipe Resolve Serviços tem técnicos credenciados de prontidão em Tangará com garantia formal de 90 dias...",
         intencaoDetectada: "resolve_servicos",
         fatosExtraidos: ["Resolve Serviços", "Garantia 90 dias", "Jardim Europa"],
         impactoScore: 25,
@@ -2976,9 +2976,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999875997",
-    nome: "Mario professor",
-    cpf: "***.882.459-**",
+    telefone: "+5565990000047",
+    nome: "Cliente Homologado 47",
+    cpf: "***.000.000-**",
     scoreMaturidade: 90,
     temperatura: "super_quente",
     perfil: {
@@ -3013,7 +3013,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         perguntaCliente:
           "Tenho interesse em construir no Alto da Boa Vista pela Construtora Casa Nova. A Caixa financia o terreno junto?",
         respostaCasito:
-          "Olá, Mario professor! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
+          "Olá, Cliente Homologado 47! Sim, pela Construtora Casa Nova unificamos o terreno e a obra em até 420 meses pela Caixa...",
         intencaoDetectada: "construcao",
         fatosExtraidos: ["Construtora Casa Nova", "Financiamento Caixa", "Garantia 5 anos"],
         impactoScore: 30,
@@ -3031,9 +3031,9 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
     atualizadoEm: "2026-11-16T23:55:00.000Z",
   },
   {
-    telefone: "+5565999399148",
-    nome: "Lucas Ruicci",
-    cpf: "***.899.482-**",
+    telefone: "+5565990000048",
+    nome: "Cliente Homologado 48",
+    cpf: "***.000.000-**",
     scoreMaturidade: 75,
     temperatura: "quente",
     perfil: {
@@ -3069,7 +3069,7 @@ export const PRONTUARIOS_REAIS_INICIAIS: ProntuarioCognitivoCliente[] = [
         origem: "whatsapp",
         perguntaCliente: "Gostaria de opções para alugar no Vila Alta com 3 quartos até R$ 3650.",
         respostaCasito:
-          "Perfeito, Lucas Ruicci! Temos excelentes opções no Vila Alta e aprovamos sua locação com Seguro Fiança em 15 minutos...",
+          "Perfeito, Cliente Homologado 48! Temos excelentes opções no Vila Alta e aprovamos sua locação com Seguro Fiança em 15 minutos...",
         intencaoDetectada: "locacao",
         fatosExtraidos: ["Vila Alta", "R$ 3650", "seguro_fianca"],
         impactoScore: 25,

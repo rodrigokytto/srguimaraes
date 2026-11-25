@@ -138,7 +138,8 @@ DADOS APURADOS:
 
     try {
       if (geminiKey) {
-        const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+        const modelo = process.env.GEMINI_MODEL || "gemini-1.5-flash";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
         const resp = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
@@ -152,7 +153,7 @@ DADOS APURADOS:
           const json = (await resp.json()) as any;
           const texto = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
           if (texto) {
-            resultado.parecerEconomico = `AVALIAÇÃO EXECUTIVA IA (Google Gemini 2.5 Flash Live):
+            resultado.parecerEconomico = `AVALIAÇÃO EXECUTIVA IA (Google Gemini ${modelo} Live):
 
 ${texto}`;
             return resultado;

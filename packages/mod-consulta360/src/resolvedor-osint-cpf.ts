@@ -511,26 +511,37 @@ export class ResolvedorOsintCpf {
         const data = (await resp.json()) as any;
         return data.access_token || null;
       }
-    } catch {}
+    } catch (err) {
+      console.warn("[resolvedor-osint-cpf] Erro ao obter token GCP:", err);
+    }
     return null;
   }
 
   /**
-   * Executa busca OSINT com Google Search Grounding via Gemini API ou Vertex AI GCP
+   * Executa busca OSINT com Google Search Grounding via Gemini API ou Vertex AI GCP.
+   * Diretriz de Compliance LGPD (17/11): Busca de pessoas físicas na internet desativada.
    */
   private async consultarGeminiSearchGrounding(prompt: string): Promise<any | null> {
+    // LGPD: Vedada a realização de buscas não autorizadas de pessoas físicas na internet a partir de CPF/nome
+    return null;
+  }
+
+  private async executarConsultaIaGenerica(prompt: string): Promise<any | null> {
     const apiKey = process.env.GEMINI_API_KEY || "";
+    const modelo = process.env.GEMINI_MODEL || "gemini-1.5-flash";
 
     // 1. Tenta via GEMINI_API_KEY se presente
     if (apiKey) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
         const resp = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            tools: [{ google_search: {} }],
             generationConfig: {
               temperature: 0.0,
               thinkingConfig: { thinkingBudget: 0 },
@@ -546,7 +557,9 @@ export class ResolvedorOsintCpf {
             return JSON.parse(match[0]);
           }
         }
-      } catch {}
+      } catch (err) {
+        console.warn("[resolvedor-osint-cpf] Falha na consulta Gemini:", err);
+      }
     }
 
     // 2. Tenta via Vertex AI com Service Account do Cloud Run (GCP nativo)
@@ -554,7 +567,7 @@ export class ResolvedorOsintCpf {
     if (tokenGcp) {
       const projectId = process.env.GOOGLE_CLOUD_PROJECT || process.env.GCP_PROJECT_ID || "kytto-514916";
       try {
-        const url = `https://us-central1-aiplatform.googleapis.com/v1/projects/${projectId}/locations/us-central1/publishers/google/models/gemini-2.5-flash:generateContent`;
+        const url = `https://us-central1-aiplatform.googleapis.com/v1/projects/${projectId}/locations/us-central1/publishers/google/models/${modelo}:generateContent`;
         const resp = await fetch(url, {
           method: "POST",
           headers: {
@@ -563,7 +576,6 @@ export class ResolvedorOsintCpf {
           },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: prompt }] }],
-            tools: [{ googleSearch: {} }],
             generationConfig: {
               temperature: 0.0,
               thinkingConfig: { thinkingBudget: 0 },
@@ -579,7 +591,9 @@ export class ResolvedorOsintCpf {
             return JSON.parse(match[0]);
           }
         }
-      } catch {}
+      } catch (err) {
+        console.warn("[resolvedor-osint-cpf] Falha na consulta Vertex AI:", err);
+      }
     }
 
     return null;
@@ -629,25 +643,8 @@ export class ResolvedorOsintCpf {
     }
 
     // 2. Se não estiver no índice auditado local, tenta resolução em tempo real via API InfoSimples (se token ativo) ou Google Search Grounding
-    let osintDinamico: any = null;
-    if (!registroAuditado && cpfLimpo !== "00000000191") {
-      const prompt = `Você é um auditor técnico de Diários Oficiais, Editais Públicos e Registros Empresariais (CNPJ).
-Pesquise no Google a string exata "${cpfLimpo}" e "${cpfFormatado}"${nomeInformado ? ` e "${nomeInformado}"` : ""}.
-Caso encontre o nome da pessoa associada a esse número em Diários Oficiais ou processos, pesquise também CNPJs registrados com esse nome e perfil público no LinkedIn.
-Retorne APENAS um JSON válido com o formato:
-{
-  "encontrado": boolean,
-  "nomeCompleto": string | null,
-  "municipio": string | null,
-  "uf": string | null,
-  "cnpjsCandidatos": string[],
-  "cargoProfissional": string | null,
-  "empresaOuOrgao": string | null,
-  "linkedinUrl": string | null,
-  "resumoEvidencia": string | null
-}`;
-      osintDinamico = await this.consultarGeminiSearchGrounding(prompt);
-    }
+    const osintDinamico: any = null;
+    // LGPD: Busca de pessoa física na internet via grounding desativada conforme diretriz de compliance.
 
     const nomeResolvido =
       registroAuditado?.nomeCompleto ||

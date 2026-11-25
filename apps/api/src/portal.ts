@@ -5651,13 +5651,13 @@ export async function registrarPortal(
         const respKytto = await iaKyttoCasanova.processarMensagem({
           mensagem: pergunta,
           telefoneCliente: "+5565900000001",
-          nomeCliente: "Rodrigo Gonçalves",
+          nomeCliente: "Cliente Demonstração",
           imovelCodigoContexto: "TARUMA-01",
         });
         const respIa = casitoBrain.processarMensagem({
           mensagem: pergunta,
           telefoneCliente: "+5565900000001",
-          nomeCliente: "Rodrigo Gonçalves",
+          nomeCliente: "Cliente Demonstração",
           imovelCodigoContexto: "TARUMA-01",
         });
         return {
@@ -5672,7 +5672,7 @@ export async function registrarPortal(
           modeloUtilizado: respKytto.modeloUtilizado,
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
           statusIa: iaKyttoCasanova.obterStatusIa(),
-          prontuario: casitoCerebroCognitivo.obterProntuario("+556599382801", "Rodrigo Ribeiro Gonçalves"),
+          prontuario: casitoCerebroCognitivo.obterProntuario("+5565900000001", "Cliente Demonstração"),
           cerebroStatus: casitoCerebroCognitivo.obterStatusCerebro(),
         };
       }
@@ -6244,7 +6244,7 @@ export async function registrarPortal(
         return { ok: false, erro: "A pergunta do cliente é obrigatória para simulação cognitiva." };
       }
       const resultado = casitoCerebroCognitivo.simularPerguntaComRespostaReal({
-        telefoneCliente: body.telefoneCliente || "+556599382801",
+        telefoneCliente: body.telefoneCliente || "+5565900000001",
         nomeCliente: body.nomeCliente || "Cliente Simulado Tangará",
         pergunta: body.pergunta,
         imovelContexto: body.imovelContexto,

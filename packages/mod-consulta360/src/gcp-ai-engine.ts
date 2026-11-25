@@ -25,10 +25,11 @@ export interface ContextoAnaliseGcp {
 export class MotorIaGcpConsulta360 {
   private readonly apiKey: string;
   private readonly emailContaGcp = "rodrigo.goncalves@kytto.com.br";
-  private readonly modelo = "gemini-2.5-flash";
+  private readonly modelo: string;
 
   constructor(apiKey?: string) {
     this.apiKey = apiKey !== undefined ? apiKey : process.env.GEMINI_API_KEY || "";
+    this.modelo = process.env.GEMINI_MODEL || "gemini-1.5-flash";
   }
 
   /**
@@ -60,7 +61,7 @@ export class MotorIaGcpConsulta360 {
    * Chamada direta via HTTP REST à API Google Gemini 2.5 Flash
    */
   private async chamarApiGemini(ctx: ContextoAnaliseGcp): Promise<SinteseIaGcp | null> {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.modelo}:generateContent?key=${this.apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.modelo}:generateContent`;
 
     const prompt = `
 Você é o Perito Sênior de Compliance, Análise de Crédito Imobiliário e KYC/AML da Casa Nova Imóveis e Ultra Construtora (Conta GCP rodrigo.goncalves@kytto.com.br).
@@ -108,7 +109,10 @@ Gere um JSON estrito com o seguinte formato:
 
     const resp = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": this.apiKey,
+      },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });

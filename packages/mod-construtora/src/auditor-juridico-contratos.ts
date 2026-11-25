@@ -148,7 +148,8 @@ Retenção Técnica: ${params.retencaoGarantiaPercentual}%`;
 
     try {
       if (geminiKey) {
-        const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+        const modelo = process.env.GEMINI_MODEL || "gemini-1.5-flash";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
         const resp = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
@@ -162,11 +163,10 @@ Retenção Técnica: ${params.retencaoGarantiaPercentual}%`;
           const json = (await resp.json()) as any;
           const texto = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
           if (texto) {
-            parecer.vereditoLlmJudge = `PARECER OFICIAL DO LLM JUDGE (Google Gemini 2.5 Flash Live):
+            parecer.vereditoLlmJudge = `PARECER OFICIAL DO LLM JUDGE (Google Gemini ${modelo} Live):
 
 ${texto}`;
-            parecer.rastreabilidadeProcesso.camadaValidacao =
-              "Google Vertex AI LLM Judge (Gemini 2.5 Flash Live Production)";
+            parecer.rastreabilidadeProcesso.camadaValidacao = `Google Vertex AI LLM Judge (Gemini ${modelo} Live Production)`;
             return parecer;
           }
         }

@@ -1230,8 +1230,8 @@ export const canais = criarModuloCanais({
         "";
       const saida = casitoBrain.processarMensagem({
         mensagem: ultimaMsg,
-        telefoneCliente: "+556599382801",
-        nomeCliente: "Rodrigo Ribeiro Gonçalves",
+        telefoneCliente: "+5565900000001",
+        nomeCliente: "Cliente Atendimento",
       });
       return {
         texto: saida.respostaTexto,

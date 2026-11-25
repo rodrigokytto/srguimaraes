@@ -266,7 +266,8 @@ export async function executarInferenciaGcp(
   const geminiKey = process.env.GEMINI_API_KEY || "";
   if (geminiKey) {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+      const modeloGemini = process.env.GEMINI_MODEL || "gemini-1.5-flash";
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modeloGemini}:generateContent`;
       const payload = {
         systemInstruction: {
           parts: [
@@ -283,7 +284,10 @@ Responda de forma completa, precisa, profissional e estritamente aderente à leg
 
       const resp = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": geminiKey,
+        },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(3500),
       });
@@ -298,7 +302,9 @@ Responda de forma completa, precisa, profissional e estritamente aderente à leg
           provedorReal = `Google Cloud Platform - Vertex AI Model Garden (${modelo.nome}) [us-central1]`;
         }
       }
-    } catch {}
+    } catch (err) {
+      console.warn("[evolucao-plataforma-rotas] Erro ao chamar Gemini API:", err);
+    }
   }
 
   // 2. Se não respondeu, utiliza o motor semântico local de alta fidelidade

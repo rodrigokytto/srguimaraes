@@ -298,7 +298,8 @@ export class OrquestradorLlmMultimodal {
     ): Promise<{ texto: string; tokensEntrada: number; tokensSaida: number } | null> => {
       if (!geminiKey) return null;
       try {
-        const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+        const modelo = process.env.GEMINI_MODEL || "gemini-1.5-flash";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
         const corpo = {
           contents: [
             {

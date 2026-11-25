@@ -54,7 +54,8 @@ export class ExtratorMatriculaIa {
     const geminiKey = process.env.GEMINI_API_KEY;
     if (geminiKey && textoDocumento.trim().length > 30) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+        const modelo = process.env.GEMINI_MODEL || "gemini-1.5-flash";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
         const prompt = `Você é um perito notarial imobiliário da Casa Nova Imóveis em Mato Grosso.
 Analise a certidão de matrícula imobiliária a seguir e extraia os dados estruturados no formato JSON estrito:
 {
@@ -99,7 +100,10 @@ Responda APENAS o JSON puro sem formatação markdown.`;
 
         const resp = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": geminiKey,
+          },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
@@ -116,12 +120,12 @@ Responda APENAS o JSON puro sem formatação markdown.`;
             return {
               ...parsed,
               hashDocumentoSha256: hash,
-              motorUtilizado: "GEMINI_2_5_FLASH",
+              motorUtilizado: `GEMINI_${modelo.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`,
             };
           }
         }
-      } catch {
-        // Fallback para heurístico
+      } catch (err) {
+        console.warn("[extrator-matricula-ia] Falha ao processar com IA, aplicando motor heurístico:", err);
       }
     }
 

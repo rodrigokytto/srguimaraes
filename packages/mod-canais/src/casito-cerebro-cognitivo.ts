@@ -403,10 +403,10 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+556599382801",
-            nomeCliente: "Rodrigo Ribeiro Gonçalves",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Demonstração 01",
             pergunta: "Vocês trabalham com seguro fiança para aluguel? Como funciona a caução de 3 meses?",
-            respostaDada: "Excelente escolha, Rodrigo! O Seguro Fiança Locatícia é a forma mais prática...",
+            respostaDada: "Excelente escolha! O Seguro Fiança Locatícia é a forma mais prática...",
             dataHora: agora,
           },
         ],
@@ -455,8 +455,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+556599382801",
-            nomeCliente: "Rodrigo Ribeiro Gonçalves",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Demonstração 01",
             pergunta: "Gostaria de consultar as opções de casas de 3 quartos no Jardim Tarumã.",
             respostaDada: "Notícia fantástica! Aqui na Casa Nova Imóveis temos correspondente bancário oficial...",
             dataHora: agora,
@@ -550,10 +550,10 @@ export class CasitoCerebroCognitivo {
     }
 
     // 3. Prontuários Cognitivos Iniciais Integrados
-    const prontuarioRodrigo: ProntuarioCognitivoCliente = {
-      telefone: "+556599382801",
-      nome: "Rodrigo Ribeiro Gonçalves",
-      cpf: "847.192.301-44",
+    const prontuarioExemplo: ProntuarioCognitivoCliente = {
+      telefone: "+5565900000001",
+      nome: "Cliente Homologado 01",
+      cpf: "000.000.001-91",
       scoreMaturidade: 85,
       temperatura: "super_quente",
       perfil: {
@@ -620,7 +620,7 @@ export class CasitoCerebroCognitivo {
       criadoEm: agora,
       atualizadoEm: agora,
     };
-    this.prontuarios.set(prontuarioRodrigo.telefone, prontuarioRodrigo);
+    this.prontuarios.set(prontuarioExemplo.telefone, prontuarioExemplo);
 
     const prontuarioRoberto: ProntuarioCognitivoCliente = {
       telefone: "+5565998811223",
