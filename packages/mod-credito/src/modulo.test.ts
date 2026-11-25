@@ -148,6 +148,7 @@ describe("mesa de crédito", () => {
     expect(m.modulo.ferramentas?.map((f) => [f.nome, f.permissao, f.efeitoColateral])).toEqual([
       ["credito_status_dossie", "credito.ler", false],
       ["credito_documentos_pendentes", "credito.ler", false],
+      ["credito_diligencia_dossie", "credito.analisar", false],
     ]);
   });
 

@@ -59,6 +59,8 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/sketchup-video-obras", "construtora.ler"],
   ["/open-finance-conciliacao", "credito.ler"],
   ["/telemetria", "integracoes.ler"],
+  // Consulta CPF passou a ser o dossiê de crédito (25/11/2026): exige a permissão da mesa.
+  ["/consulta-cpf", "credito.ler"],
 ];
 const permissaoAntiga = (para: string) =>
   PERMISSAO_ANTIGA.find(([trecho]) => para.includes(trecho))?.[1] ?? "imobiliaria.ler";

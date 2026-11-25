@@ -242,6 +242,18 @@ export const TIPOS_CONSULTA = [
   "historico_locacao",
   "protestos",
   "patrimonio_registro",
+  "sancoes_onu",
+  "sancoes_ofac",
+  "processos_judiciais",
+  "obito",
+  "certidao_trabalhista",
+  "cnd_estadual",
+  "divida_ativa_uniao",
+  "identidade_datavalid",
+  "tcu_inabilitados",
+  "tcu_inidoneos",
+  "lista_suja_mte",
+  "extrato_bancario",
 ] as const;
 export type TipoConsulta = (typeof TIPOS_CONSULTA)[number];
 /** Finalidade de consentimento exigida em core.consentimentos antes de cada consulta. */
@@ -255,9 +267,21 @@ export const FINALIDADE_CONSULTA = {
   historico_locacao: "analise_credito",
   protestos: "analise_credito",
   patrimonio_registro: "analise_credito",
+  sancoes_onu: "analise_credito",
+  sancoes_ofac: "analise_credito",
+  processos_judiciais: "analise_credito",
+  obito: "analise_credito",
+  certidao_trabalhista: "analise_credito",
+  cnd_estadual: "analise_credito",
+  divida_ativa_uniao: "analise_credito",
+  identidade_datavalid: "analise_credito",
+  tcu_inabilitados: "analise_credito",
+  tcu_inidoneos: "analise_credito",
+  lista_suja_mte: "analise_credito",
+  extrato_bancario: "analise_credito",
 } as const satisfies Record<TipoConsulta, "analise_credito" | "open_finance">;
 
-/** Fonte de consulta (birô via contrato, SCR via IF parceira, Open Finance via receptora). Nenhuma ligada nesta versão. */
+/** Fonte de consulta do dossiê. Cada uma liga pela chave do fornecedor no servidor; sem chave, fica desligada. */
 export interface FonteConsulta {
   readonly tipo: TipoConsulta;
   readonly nome: string;

@@ -5,27 +5,16 @@ import { describe, expect, it } from "vitest";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 
 describe("Proteção e Conformidade LGPD da Consulta 360 (Contra Recaída)", () => {
-  it("garante que a consulta não vaza nomes de terceiros nem CPFs reais", async () => {
+  it("a consulta legada não responde com dado de pessoa (contenção de 25/11/2026)", async () => {
     const app = Fastify();
     await registrarConsultaCpf360Rotas(app);
-
     const res = await app.inject({
       method: "POST",
       url: "/api/cpf-360/consultar",
-      payload: {
-        cpf: "000.000.001-91",
-        modo: "hibrido",
-      },
+      payload: { cpf: "000.000.001-91", modo: "hibrido" },
     });
-
-    expect(res.statusCode).toBe(200);
-    const corpo = JSON.parse(res.payload);
-    expect(corpo.sucesso).toBe(true);
-
-    // Parentes colaterais devem permanecer suprimidos
-    expect(corpo.proponente.irmaos).toEqual([]);
-    expect(corpo.parecerDpo.status).toBe("HOMOLOGADO_COMPLIANCE");
-    expect(corpo.proponente.nomeCompleto).toContain("RIBEIRO GONÇALVES");
+    expect(res.statusCode).toBe(410);
+    expect(res.payload).not.toMatch(/GONÇALVES|proponente|nomeMae/i);
   });
 
   it("garante que o verificador de dados pessoais (SHA-256) roda sem violações", () => {

@@ -162,3 +162,46 @@ describe("análise imobiliária", () => {
     expect(sem.alertas.some((x) => x.includes("vezes o aluguel"))).toBe(true);
   });
 });
+
+describe("diligências complementares na análise", () => {
+  const op = "financiamento_imobiliario";
+  const ind = calcularIndicadores(op, valores(), [titular(1_500_000)]);
+  it("lista da ONU e óbito viram restrição; processos, certidões e dívida ativa viram alerta", () => {
+    const a = analisarImobiliaria(
+      op,
+      valores(),
+      [titular(1_500_000)],
+      [
+        consulta("sancoes_onu", TIT, { correspondencias: 1, correspondenciaForte: true, referenciasOnu: "QDi.900" }),
+        consulta("obito", TIT, { obitoConsta: true }),
+        consulta("processos_judiciais", TIT, { despejosComoReu: 1, execucoesComoReu: 2 }),
+        consulta("certidao_trabalhista", TIT, { debitoTrabalhista: true }),
+        consulta("cnd_estadual", TIT, { debitoEstadual: true, ufCertidao: "MT" }),
+        consulta("divida_ativa_uniao", TIT, { dividaAtivaEmCobranca: 1 }),
+      ],
+      ind,
+    );
+    expect(a.restricoes.some((r) => r.includes("sanções da ONU") && r.includes("QDi.900"))).toBe(true);
+    expect(a.restricoes.some((r) => r.includes("óbito"))).toBe(true);
+    expect(a.alertas.join(" ")).toMatch(/despejo.*execução|execução.*despejo/s);
+    expect(a.alertas.join(" ")).toContain("CNDT");
+    expect(a.alertas.join(" ")).toContain("MT");
+    expect(a.alertas.join(" ")).toContain("dívida ativa");
+  });
+
+  it("diligência limpa não cria restrição nem alerta", () => {
+    const a = analisarImobiliaria(
+      op,
+      valores(),
+      [titular(1_500_000)],
+      [
+        consulta("sancoes_onu", TIT, { correspondencias: 0, correspondenciaForte: false }),
+        consulta("obito", TIT, { obitoConsta: false }),
+        consulta("processos_judiciais", TIT, { despejosComoReu: 0, execucoesComoReu: 0 }),
+      ],
+      ind,
+    );
+    expect(a.restricoes).toEqual([]);
+    expect(a.alertas).toEqual([]);
+  });
+});

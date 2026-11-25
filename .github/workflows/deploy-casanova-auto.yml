@@ -40,7 +40,7 @@ concurrency:
 jobs:
   qualidade-e-seguranca:
     name: Gates de Qualidade e Seguranca
-    if: github.event.inputs.confirmar_deploy_prd == 'SIM' && github.ref == 'refs/heads/main'
+    if: github.event.inputs.confirmar_deploy_prd == 'SIM' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/cpf360-completo')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

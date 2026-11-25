@@ -64,7 +64,20 @@ describe("Pluggy (Open Finance)", () => {
     }) as unknown as typeof fetch;
     const c = criarClientePluggy({ clientId: "id", clientSecret: "s" }, requisitar);
     expect((await c.tokenConexao("00000000-0000-4000-8000-000000000002")).token).toBe("tok");
-    expect(corpos[0]).toContain("00000000-0000-4000-8000-000000000002");
+    expect(JSON.parse(corpos[0] ?? "{}")).toEqual({
+      options: { clientUserId: "00000000-0000-4000-8000-000000000002", avoidDuplicates: true },
+    });
+  });
+
+  it("lê o dono (clientUserId) de uma conexão para conferir o convite", async () => {
+    const requisitar = (async (url: string | URL | Request) => {
+      if (String(url).endsWith("/auth")) return json({ apiKey: "k" });
+      if (String(url).endsWith("/items/item-1")) return json({ id: "item-1", clientUserId: "convite-9" });
+      return new Response("", { status: 404 });
+    }) as unknown as typeof fetch;
+    const c = criarClientePluggy({ clientId: "id", clientSecret: "s" }, requisitar);
+    expect(await c.donoDoItem("item-1")).toBe("convite-9");
+    expect(await c.donoDoItem("item-2")).toBeNull();
   });
 });
 

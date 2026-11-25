@@ -21,6 +21,8 @@ export interface TransacaoOf {
   valorCentavos: number;
   categoria: string | null;
   tipo: "credito" | "debito";
+  /** Descrição do lançamento: usada só na memória para achar recorrências; nunca vai para o resumo. */
+  descricao?: string | null;
 }
 export interface DadosOpenFinance {
   instituicoes: string[];
@@ -64,16 +66,70 @@ const normal = (s: string | null) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-/** Resumo agregado (função pura). `meses` é a janela usada para médias. */
+const RENDA_DESCRICAO =
+  /\b(salario|sal\b|proventos|folha|pagto sal|cred sal|inss|aposent|pensao|pro.?labore|beneficio)/;
+const NAO_RENDA_DESCRICAO = /(mesma titularidade|entre contas|resgate|aplicacao|estorno|emprestimo|devol)/;
+const PARCELA_DESCRICAO = /(emprest|financ|consig|parcela|cdc\b|credito pessoal)/;
+const ALUGUEL_DESCRICAO = /(aluguel|locacao|imobiliaria)/;
+const DEVOLUCAO_DESCRICAO = /(devol|chq dev|cheque devolvido|sem fundo)/;
+const JUROS_LIMITE_DESCRICAO = /((juros|encargos|iof).*(limite|ch\.? ?esp|cheque especial|adiant))|(cheque especial)/;
+
+const mesDe = (data: string) => data.slice(0, 7);
+/** Descrição sem números, datas e espaços repetidos: agrupa o mesmo pagador ou credor mês a mês. */
+const chave = (d: string | null | undefined) =>
+  normal(d ?? null)
+    .replace(/[0-9./:-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 40);
+
+/** Lançamentos que se repetem em 2 ou mais meses com valor parecido (±25%): média mensal do grupo. */
+function recorrentes(ts: TransacaoOf[]) {
+  const grupos = new Map<string, TransacaoOf[]>();
+  for (const t of ts) {
+    const k = chave(t.descricao);
+    if (!k) continue;
+    grupos.set(k, [...(grupos.get(k) ?? []), t]);
+  }
+  let total = 0;
+  const meses = new Set<string>();
+  for (const g of grupos.values()) {
+    const porMes = new Map<string, number>();
+    for (const t of g) porMes.set(mesDe(t.data), (porMes.get(mesDe(t.data)) ?? 0) + Math.abs(t.valorCentavos));
+    if (porMes.size < 2) continue;
+    const valores = [...porMes.values()];
+    const media = valores.reduce((a, b) => a + b, 0) / valores.length;
+    if (valores.some((v) => Math.abs(v - media) > media * 0.25)) continue;
+    total += media;
+    for (const m of porMes.keys()) meses.add(m);
+  }
+  return { mediaMensalCentavos: Math.round(total), meses: meses.size };
+}
+
+function estabilidade(porMes: number[]) {
+  if (porMes.length < 2) return "sem histórico";
+  const media = porMes.reduce((a, b) => a + b, 0) / porMes.length;
+  if (!media) return "sem renda";
+  const desvio = Math.sqrt(porMes.reduce((a, b) => a + (b - media) ** 2, 0) / porMes.length);
+  const cv = desvio / media;
+  return cv < 0.15 ? "estável" : cv < 0.4 ? "variável" : "instável";
+}
+
+/**
+ * Motor próprio de leitura financeira (função pura), o mesmo para Open Finance e extrato OFX.
+ * `meses` é a janela usada para médias. O resumo leva só agregados: nenhuma descrição, contraparte ou conta.
+ */
 export function resumirOpenFinance(d: DadosOpenFinance, meses = 3) {
+  const desc = (t: TransacaoOf) => normal(t.descricao ?? null);
   const entradas = d.transacoes.filter((t) => t.valorCentavos > 0);
+  const naoRenda = (t: TransacaoOf) =>
+    NAO_RENDA.some((n) => normal(t.categoria).includes(n)) || NAO_RENDA_DESCRICAO.test(desc(t));
   const renda = entradas.filter((t) => {
+    if (naoRenda(t)) return false;
     const c = normal(t.categoria);
-    return RENDA.some((r) => c.includes(r)) && !NAO_RENDA.some((n) => c.includes(n));
+    return RENDA.some((r) => c.includes(r)) || RENDA_DESCRICAO.test(desc(t));
   });
-  const outrasEntradas = entradas.filter(
-    (t) => !renda.includes(t) && !NAO_RENDA.some((n) => normal(t.categoria).includes(n)),
-  );
+  const outrasEntradas = entradas.filter((t) => !renda.includes(t) && !naoRenda(t));
   const saidas = d.transacoes.filter((t) => t.valorCentavos < 0);
   const totalSaidas = saidas.reduce((s, t) => s - t.valorCentavos, 0);
   const porCategoria = new Map<string, number>();
@@ -82,20 +138,37 @@ export function resumirOpenFinance(d: DadosOpenFinance, meses = 3) {
     porCategoria.set(c, (porCategoria.get(c) ?? 0) - t.valorCentavos);
   }
   const principais = [...porCategoria.entries()]
+    .filter(([c]) => c !== "Sem categoria")
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([c, v]) => `${c} ${totalSaidas ? Math.round((v / totalSaidas) * 100) : 0}%`);
   const meses_ = Math.max(1, meses);
-  const parcelas = d.emprestimos.reduce((s, e) => s + (e.parcelaMensalCentavos ?? 0), 0);
+  const parcelasDeclaradas = d.emprestimos.reduce((s, e) => s + (e.parcelaMensalCentavos ?? 0), 0);
+  const parcelasNoExtrato = recorrentes(saidas.filter((t) => PARCELA_DESCRICAO.test(desc(t))));
+  const parcelas = Math.max(parcelasDeclaradas, parcelasNoExtrato.mediaMensalCentavos);
+  const rendaRecorrente = recorrentes(entradas.filter((t) => !naoRenda(t)));
+  const aluguel = recorrentes(saidas.filter((t) => ALUGUEL_DESCRICAO.test(desc(t))));
+  const rendaPorMes = new Map<string, number>();
+  for (const t of renda) rendaPorMes.set(mesDe(t.data), (rendaPorMes.get(mesDe(t.data)) ?? 0) + t.valorCentavos);
+  const rendaMedia = Math.round(renda.reduce((s, t) => s + t.valorCentavos, 0) / meses_);
+  const mesesJuros = new Set(saidas.filter((t) => JUROS_LIMITE_DESCRICAO.test(desc(t))).map((t) => mesDe(t.data)));
+  const base = Math.max(rendaMedia, rendaRecorrente.mediaMensalCentavos);
   return {
     instituicoes: d.instituicoes.join(", "),
-    rendaMediaCentavos: Math.round(renda.reduce((s, t) => s + t.valorCentavos, 0) / meses_),
+    rendaMediaCentavos: rendaMedia,
+    rendaRecorrenteMediaCentavos: rendaRecorrente.mediaMensalCentavos,
+    estabilidadeRenda: estabilidade([...rendaPorMes.values()]),
+    mesesComRenda: rendaPorMes.size,
     outrasEntradasMediaCentavos: Math.round(outrasEntradas.reduce((s, t) => s + t.valorCentavos, 0) / meses_),
     gastoMedioCentavos: Math.round(totalSaidas / meses_),
     principaisGastos: principais.join("; "),
     saldoContasCentavos: d.saldoContasCentavos,
     dividaEmprestimosCentavos: d.emprestimos.reduce((s, e) => s + e.saldoDevedorCentavos, 0),
     parcelasEmprestimosCentavos: parcelas,
+    comprometimentoParcelasPct: base ? Math.round((parcelas / base) * 100) : 0,
+    aluguelAtualMediaCentavos: aluguel.mediaMensalCentavos,
+    devolucoesCheque: saidas.filter((t) => DEVOLUCAO_DESCRICAO.test(desc(t))).length,
+    mesesComJurosChequeEspecial: mesesJuros.size,
     emprestimoEmAtraso: d.emprestimos.some((e) => e.atrasado),
     faturaCartoesCentavos: d.cartoes.reduce((s, c) => s + c.faturaAbertaCentavos, 0),
     investimentosCentavos: d.investimentosCentavos,

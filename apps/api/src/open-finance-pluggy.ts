@@ -72,6 +72,8 @@ export function criarClientePluggy(cfg: ConfigPluggy, requisitar: typeof fetch =
           valorCentavos: credito ? valor : -valor,
           categoria: typeof t.category === "string" ? t.category : null,
           tipo: credito ? "credito" : "debito",
+          // Só para o motor achar recorrências em memória; não vai para o resumo.
+          descricao: typeof t.description === "string" ? t.description.slice(0, 120) : null,
         });
       }
       if (pagina >= (num(j.totalPages) ?? 1)) break;
@@ -81,13 +83,22 @@ export function criarClientePluggy(cfg: ConfigPluggy, requisitar: typeof fetch =
 
   const cliente: ClienteOpenFinance & {
     tokenConexao(clientUserId: string): Promise<{ token: string; expiraEm: string | null }>;
+    donoDoItem(itemId: string): Promise<string | null>;
   } = {
     receptora: "Pluggy",
     async tokenConexao(clientUserId) {
       // clientUserId é o id interno da pessoa (uuid), nunca CPF.
-      const j = await chamar("/connect_token", { method: "POST", body: JSON.stringify({ clientUserId }) });
+      // clientUserId vai dentro de "options" (POST /connect_token); fora dele a Pluggy ignora e o item fica sem dono.
+      const j = await chamar("/connect_token", {
+        method: "POST",
+        body: JSON.stringify({ options: { clientUserId, avoidDuplicates: true } }),
+      });
       if (typeof j.accessToken !== "string") throw new Error("Pluggy: resposta sem token de conexão.");
       return { token: j.accessToken, expiraEm: new Date(agora() + 30 * 60_000).toISOString() };
+    },
+    async donoDoItem(itemId) {
+      const j = await chamar(`/items/${encodeURIComponent(itemId)}`);
+      return typeof j.clientUserId === "string" ? j.clientUserId : null;
     },
     async dados(itemIds, desde): Promise<DadosOpenFinance> {
       const d: DadosOpenFinance = {

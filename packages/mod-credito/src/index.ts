@@ -29,13 +29,19 @@ export {
 import { EntradaCreditoPortal } from "./entrada-portal.ts";
 
 export * from "./analise-imobiliaria.ts";
+export * from "./catalogo-fontes.ts";
 export * from "./entrada-portal.ts";
+export * from "./extrato-ofx.ts";
 export * from "./ficha-credito-360.ts";
+export * from "./fontes-diligencia.ts";
+export * from "./fontes-listas-documento.ts";
 export * from "./historico-locacao.ts";
 export * from "./open-finance.ts";
+export * from "./open-finance-convite.ts";
 export * from "./patrimonio.ts";
 export * from "./pep-sancoes.ts";
 export * from "./protestos.ts";
+export * from "./scr-registrato.ts";
 export * from "./serpro.ts";
 export * from "./vinculo.ts";
 
@@ -47,12 +53,14 @@ import {
   definirModulo,
   type FerramentaAgente,
   procedimentoComPermissao,
+  procedimentoPublico,
   router,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { type AdaptadorBanco, bancosPadrao, type FonteConsulta, type SituacaoBanco, TIPOS_CONSULTA } from "./bancos.ts";
 import { calcularIndicadores, OPERACOES, ROTULO_OPERACAO } from "./calculos.ts";
+import { CATALOGO_FONTES } from "./catalogo-fontes.ts";
 import { avaliarCincoCsCredito, type EntradaCincoCs } from "./cinco-cs-credito.ts";
 import {
   aprovarCreditoCasaNovaCorban,
@@ -65,10 +73,13 @@ import {
   simularFinanciamentoCorban,
 } from "./corban-esteira.ts";
 import { carregarExemploCredito } from "./exemplo.ts";
+import { resumirExtratoOfx } from "./extrato-ofx.ts";
 import { montarFichaCredito360 } from "./ficha-credito-360.ts";
 import { ErroOpenFinance, type ServicoConexoesOpenFinance } from "./open-finance.ts";
+import type { ServicoConvitesOpenFinance } from "./open-finance-convite.ts";
 import type { ServicoPatrimonio } from "./patrimonio.ts";
 import { regrasSchema } from "./regras.ts";
+import { entradaScrRegistrato, resumoScrRegistrato } from "./scr-registrato.ts";
 import {
   AVISO_CLIENTE,
   type DocumentosDaPessoa,
@@ -107,8 +118,10 @@ export interface ConfigCredito {
   /** Conexões de Open Finance por pessoa e o link de autorização da receptora. */
   openFinance?: {
     conexoes: ServicoConexoesOpenFinance;
-    /** Token de curta duração para a pessoa autorizar no app do banco (widget da receptora). */
-    tokenConexao: (tenantId: string, pessoaId: string) => Promise<{ token: string; expiraEm: string | null }>;
+    /** Token de curta duração para a pessoa autorizar no app do banco (widget da receptora). Sem receptora: ausente. */
+    tokenConexao?: (tenantId: string, pessoaId: string) => Promise<{ token: string; expiraEm: string | null }>;
+    /** Link que a pessoa abre no celular; sem ele, só o token para a tela de atendimento. */
+    convites?: ServicoConvitesOpenFinance;
   };
   exemplo?: boolean;
   agora?: () => Date;
@@ -141,6 +154,9 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 }
 
 const uuid = z.string().uuid();
+const codigoConvite = z.string().trim().min(40).max(300);
+/** OFX em base64: até ~3 MB de arquivo. */
+const arquivoOfx = z.string().min(40).max(4_200_000);
 const centavos = z.number().int().nonnegative().max(10_000_000_000);
 const valoresSchema = z
   .object({
@@ -177,6 +193,16 @@ export function criarModuloCredito(config: ConfigCredito) {
       credencialReferenciada: !!b.credencialRef,
     }));
   const fontes = config.fontes ?? [];
+  const conviteObrigatorio = () => {
+    const c = config.openFinance?.convites;
+    if (!c) throw new ErroOpenFinance("Open Finance não está disponível nesta imobiliária.");
+    return c;
+  };
+  const catalogo = () =>
+    CATALOGO_FONTES.map((c) => {
+      const f = fontes.find((x) => x.tipo === c.tipo);
+      return { ...c, ligada: !!f, nomeNoServidor: f?.nome ?? null };
+    });
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
   const carregados = new Map<string, Promise<void>>();
   const preparar = async (tenant: string) => {
@@ -435,6 +461,158 @@ export function criarModuloCredito(config: ConfigCredito) {
         .input(z.object({ id: uuid, motivo: z.string().trim().min(5).max(500) }))
         .mutation(({ ctx, input }) => regra(() => servico.cancelar(ctx.tenantId, autor(ctx), input.id, input.motivo))),
     }),
+    /**
+     * Consulta CPF: a porta de entrada da equipe. Não consulta nada fora de um dossiê: reaproveita o dossiê aberto da
+     * pessoa (ou abre um, só para consulta) e roda as fontes ligadas, cada uma com consentimento e trilha.
+     */
+    consultaCpf: router({
+      situacao: procedimentoComPermissao("credito.ler")
+        .input(z.object({ pessoaId: uuid }).strict())
+        .query(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          const consentimentos = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          let consentimento: boolean | null = null;
+          if (consentimentos)
+            consentimento = await consentimentos
+              .possuiBase(ctx.tenantId, input.pessoaId, "analise_credito")
+              .catch(() => false);
+          const dossies = (await servico.dossiesDaPessoa(ctx.tenantId, input.pessoaId))
+            .filter((d) => d.etapa !== "encerrado")
+            .map((d) => ({ id: d.id, numero: d.numero, etapa: d.etapa, operacao: d.operacao, criadoEm: d.criadoEm }));
+          return { consentimentoAnaliseCredito: consentimento, dossies, fontes: catalogo() };
+        }),
+      abrir: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid, operacao: z.enum(OPERACOES) }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const aberto = (await servico.dossiesDaPessoa(ctx.tenantId, input.pessoaId)).find(
+            (d) =>
+              d.etapa !== "encerrado" &&
+              d.operacao === input.operacao &&
+              d.participantes.some((p) => p.pessoaId === input.pessoaId && p.papel === "titular"),
+          );
+          if (aberto) return { dossieId: aberto.id, numero: aberto.numero, novo: false };
+          // Dossiê só para consulta: valores e renda ficam zerados até a equipe preencher na Análise de Crédito.
+          const d = await regra(() =>
+            servico.criar(ctx.tenantId, autor(ctx), {
+              operacao: input.operacao,
+              participantes: [
+                { pessoaId: input.pessoaId, papel: "titular", rendaMensalCentavos: 0, tipoRenda: "formal" },
+              ],
+              valores: {
+                valorBemCentavos: 0,
+                entradaCentavos: 0,
+                prazoMeses: 1,
+                taxaAnualPercent: 0,
+                sistema: "PRICE",
+                aluguelCentavos: 0,
+                compromissosMensaisCentavos: 0,
+              },
+            }),
+          );
+          await ctx.eventos.publicar("credito.dossie.criado", ctx.tenantId, { dossieId: d.id });
+          return { dossieId: d.id, numero: d.numero, novo: true };
+        }),
+      consultarTodas: procedimentoComPermissao("credito.analisar")
+        .input(
+          z
+            .object({ id: uuid, pessoaId: uuid, tipos: z.array(z.enum(TIPOS_CONSULTA)).min(1).max(30).optional() })
+            .strict(),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const consentimentos = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          const possuiBase = consentimentos
+            ? (pessoaId: string, finalidade: "analise_credito" | "open_finance") =>
+                consentimentos.possuiBase(ctx.tenantId, pessoaId, finalidade)
+            : null;
+          const manuais = new Set(CATALOGO_FONTES.filter((c) => c.manual).map((c) => c.tipo));
+          const tipos = input.tipos ?? fontes.map((f) => f.tipo).filter((t) => !manuais.has(t));
+          const resultado = [];
+          // Uma por vez: respeita o limite dos fornecedores e mantém a trilha em ordem.
+          for (const tipo of [...new Set(tipos)])
+            resultado.push(
+              await regra(() =>
+                servico.consultar(
+                  ctx.tenantId,
+                  autor(ctx),
+                  { id: input.id, tipo, pessoaId: input.pessoaId },
+                  possuiBase,
+                  fontes.find((f) => f.tipo === tipo) ?? null,
+                ),
+              ),
+            );
+          return resultado;
+        }),
+      /** Extrato OFX entregue ao analista: lido pelo motor próprio e descartado; fica só o resumo. */
+      registrarExtrato: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ id: uuid, pessoaId: uuid, arquivoBase64: arquivoOfx }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const consentimentos = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          return regra(async () =>
+            servico.registrarEntregue(
+              ctx.tenantId,
+              autor(ctx),
+              {
+                id: input.id,
+                tipo: "extrato_bancario",
+                pessoaId: input.pessoaId,
+                fonte: "Extrato OFX entregue ao analista · motor próprio",
+                resumo: resumirExtratoOfx(input.arquivoBase64),
+              },
+              consentimentos
+                ? (pessoaId, finalidade) => consentimentos.possuiBase(ctx.tenantId, pessoaId, finalidade)
+                : null,
+            ),
+          );
+        }),
+      /** SCR pelo Registrato: a pessoa baixa o relatório no gov.br e entrega; aqui ficam só os totais. */
+      registrarScr: procedimentoComPermissao("credito.analisar")
+        .input(entradaScrRegistrato)
+        .mutation(async ({ ctx, input }) => {
+          const consentimentos = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          return regra(() =>
+            servico.registrarEntregue(
+              ctx.tenantId,
+              autor(ctx),
+              {
+                id: input.id,
+                tipo: "scr",
+                pessoaId: input.pessoaId,
+                fonte: "Registrato do Banco Central (relatório entregue pela pessoa)",
+                resumo: resumoScrRegistrato(input),
+              },
+              consentimentos
+                ? (pessoaId, finalidade) => consentimentos.possuiBase(ctx.tenantId, pessoaId, finalidade)
+                : null,
+            ),
+          );
+        }),
+    }),
+    fontes: router({
+      /** Catálogo das fontes: ligada ou não neste servidor, custo de referência, cache e uso no mês. */
+      catalogo: procedimentoComPermissao("credito.ler").query(async ({ ctx }) => {
+        const mes = agora().toISOString().slice(0, 7);
+        const uso = new Map<string, { realizadas: number; erros: number; ultima: string | null }>();
+        for (const c of await servico.consultasDoMes(ctx.tenantId, mes)) {
+          const u = uso.get(c.tipo) ?? { realizadas: 0, erros: 0, ultima: null };
+          if (c.situacao === "realizada") u.realizadas++;
+          if (c.situacao === "erro") u.erros++;
+          if (!u.ultima || c.em > u.ultima) u.ultima = c.em;
+          uso.set(c.tipo, u);
+        }
+        return catalogo().map((f) => ({
+          ...f,
+          usoNoMes: uso.get(f.tipo) ?? { realizadas: 0, erros: 0, ultima: null },
+        }));
+      }),
+    }),
     ficha: router({
       /** Ficha de crédito 360: o que já foi consultado nos dossiês da pessoa, por assunto, com fonte e data. */
       obter: procedimentoComPermissao("credito.analisar")
@@ -467,6 +645,8 @@ export function criarModuloCredito(config: ConfigCredito) {
         .input(z.object({ pessoaId: uuid }).strict())
         .query(async ({ ctx, input }) => ({
           ligado: !!config.openFinance && fontes.some((f) => f.tipo === "open_finance"),
+          /** Link da pessoa disponível (extrato OFX sempre; banco só com receptora). */
+          link: !!config.openFinance?.convites,
           conexoes: config.openFinance
             ? (await config.openFinance.conexoes.ativos(ctx.tenantId, input.pessoaId)).length
             : 0,
@@ -474,10 +654,80 @@ export function criarModuloCredito(config: ConfigCredito) {
       tokenConexao: procedimentoComPermissao("credito.analisar")
         .input(z.object({ pessoaId: uuid }).strict())
         .mutation(({ ctx, input }) => {
-          const of = config.openFinance;
-          if (!of) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
-          return of.tokenConexao(ctx.tenantId, input.pessoaId);
+          const token = config.openFinance?.tokenConexao;
+          if (!token) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
+          return token(ctx.tenantId, input.pessoaId);
         }),
+      /** Link para a pessoa abrir no celular: envia o extrato OFX ou conecta o banco (exige `analise_credito`). */
+      criarLink: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid, dossieId: uuid.optional() }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const convites = config.openFinance?.convites;
+          if (!convites) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
+          const consent = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          const ok = consent
+            ? await consent.possuiBase(ctx.tenantId, input.pessoaId, "analise_credito").catch(() => false)
+            : false;
+          if (!ok)
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "Registre antes o consentimento de análise de crédito da pessoa no Cliente 360.",
+            });
+          return convites.criar(ctx.tenantId, autor(ctx), input);
+        }),
+      /** Página pública do link: sem login; o código assinado é a credencial. */
+      publico: router({
+        situacao: procedimentoPublico
+          .input(z.object({ codigo: codigoConvite }).strict())
+          .query(({ input }) => regra(() => conviteObrigatorio().situacao(input.codigo))),
+        token: procedimentoPublico.input(z.object({ codigo: codigoConvite }).strict()).mutation(({ ctx, input }) =>
+          regra(async () => {
+            const convites = conviteObrigatorio();
+            const p = await convites.pessoaDoConvite(input.codigo);
+            const consent = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+              ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+              : null;
+            const ok = consent
+              ? await consent.possuiBase(p.tenant, p.pessoaId, "open_finance").catch(() => false)
+              : false;
+            if (!ok)
+              throw new ErroOpenFinance(
+                "A imobiliária ainda não registrou sua autorização de Open Finance. Envie o extrato em OFX ou fale com ela.",
+              );
+            return convites.token(input.codigo);
+          }),
+        ),
+        /** Caminho sem banco conectado: a pessoa envia o extrato OFX pelo próprio link. */
+        enviarExtrato: procedimentoPublico
+          .input(z.object({ codigo: codigoConvite, arquivoBase64: arquivoOfx }).strict())
+          .mutation(({ ctx, input }) =>
+            regra(async () => {
+              const d = await conviteObrigatorio().destinoDoExtrato(input.codigo);
+              const resumo = resumirExtratoOfx(input.arquivoBase64);
+              const consent = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+                ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+                : null;
+              await servico.registrarEntregue(
+                d.tenant,
+                `pessoa:convite:${d.conviteId}`,
+                {
+                  id: d.dossieId,
+                  tipo: "extrato_bancario",
+                  pessoaId: d.pessoaId,
+                  fonte: "Extrato OFX enviado pela pessoa · motor próprio",
+                  resumo,
+                },
+                consent ? (pessoaId, finalidade) => consent.possuiBase(d.tenant, pessoaId, finalidade) : null,
+              );
+              return { recebido: true, meses: Number(resumo.mesesAnalisados) };
+            }),
+          ),
+        concluir: procedimentoPublico
+          .input(z.object({ codigo: codigoConvite, itemId: z.string().trim().min(8).max(80) }).strict())
+          .mutation(({ input }) => regra(() => conviteObrigatorio().concluir(input.codigo, input.itemId))),
+      }),
       vincular: procedimentoComPermissao("credito.analisar")
         .input(z.object({ pessoaId: uuid, itemId: z.string().trim().min(8).max(80) }).strict())
         .mutation(({ ctx, input }) => {
@@ -791,6 +1041,57 @@ export function criarModuloCredito(config: ConfigCredito) {
     },
   };
 
+  // Ferramentas da equipe (copiloto e servidor MCP interno). Não consultam fonte paga: dizem o que já foi consultado,
+  // as restrições e alertas da análise, e o que falta consultar, para uma pessoa decidir e clicar na Consulta CPF.
+  const entradaEquipe = z.object({ numero: numeroDossie });
+  const ferramentaDiligencia: FerramentaAgente = {
+    nome: "credito_diligencia_dossie",
+    descricao:
+      "Para a equipe de crédito: mostra, num dossiê (número CR-AAAA-NNNNNN), a situação de cada fonte consultada por participante (sem dado pessoal), as restrições e alertas da análise e as fontes ligadas ainda não consultadas, com custo de referência. Não consulta nada nem decide.",
+    entrada: entradaEquipe,
+    permissao: "credito.analisar",
+    efeitoColateral: false,
+    async executar(ctx, entrada) {
+      if (!tem(ctx, "credito.analisar"))
+        throw new TRPCError({ code: "FORBIDDEN", message: "Permissão necessária: credito.analisar" });
+      const { numero } = entradaEquipe.parse(entrada);
+      await preparar(ctx.tenantId);
+      const d = await servico.porNumero(ctx.tenantId, numero);
+      if (!d) return { encontrado: false };
+      const a = await servico.analise(ctx.tenantId, d, documentos(ctx));
+      const cat = catalogo();
+      const participantes = d.participantes.map((p, i) => {
+        const consultas = d.consultas.filter((c) => c.pessoaId === p.pessoaId);
+        const ultimaDe = (tipo: string) =>
+          consultas.filter((c) => c.tipo === tipo).sort((x, y) => y.em.localeCompare(x.em))[0];
+        return {
+          participante: `${p.papel} ${i + 1}`,
+          fontes: cat
+            .filter((f) => f.ligada || consultas.some((c) => c.tipo === f.tipo))
+            .map((f) => {
+              const c = ultimaDe(f.tipo);
+              return { fonte: f.titulo, situacao: c?.situacao ?? "nao_consultada", em: c?.em ?? null };
+            }),
+          faltam: cat
+            .filter(
+              (f) => f.ligada && !f.manual && !consultas.some((c) => c.tipo === f.tipo && c.situacao === "realizada"),
+            )
+            .map((f) => ({ fonte: f.titulo, custoReferencia: f.custoReferencia })),
+        };
+      });
+      return {
+        encontrado: true,
+        numero: d.numero,
+        etapa: d.etapa,
+        operacao: ROTULO_OPERACAO[d.operacao],
+        restricoes: a.imobiliaria?.restricoes ?? [],
+        alertas: a.imobiliaria?.alertas ?? [],
+        participantes,
+        ondeConsultar: "Plataforma › Consulta CPF (uma pessoa confirma antes de gastar consulta paga).",
+      };
+    },
+  };
+
   return {
     entradaPortal,
     situacaoBancos,
@@ -805,7 +1106,7 @@ export function criarModuloCredito(config: ConfigCredito) {
       permissoes: [...PERMISSOES_CREDITO],
       eventosPublicados: [...EVENTOS_CREDITO],
       router: creditoRouter,
-      ferramentas: [ferramentaStatus, ferramentaPendentes],
+      ferramentas: [ferramentaStatus, ferramentaPendentes, ferramentaDiligencia],
     }),
   };
 }

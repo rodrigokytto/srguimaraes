@@ -39,7 +39,6 @@ import {
   cerebroIa,
   conexaoPostgres,
   construtora,
-  consulta360,
   credito,
   dadosIniciais,
   documentos,
@@ -130,7 +129,7 @@ const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes,consulta360"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes"
 )
   .split(",")
   .map((m) => m.trim())
@@ -1193,7 +1192,7 @@ registrarSegundoFator(app, {
 await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: registros("dados") });
 await registrarBarramentoEventosEdaRotas(app, { sessaoEquipe: sessaoVigente });
 await registrarConsultaCpf360Rotas(app, { sessaoEquipe: sessaoVigente });
-registrarConsulta360Rotas(app, consulta360.servico, { sessaoEquipe: sessaoVigente });
+registrarConsulta360Rotas(app);
 await registrarConstrutoraAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
 await registrarOticaAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
 await registrarOticaIsolamentoRotas(app, async (req, reply) => {

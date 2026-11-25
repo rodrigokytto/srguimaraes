@@ -17,19 +17,29 @@ import {
   SinapiPostgres,
   solicitarCarimboTempo,
 } from "@plataforma/mod-construtora";
-import { criarModuloConsulta360 } from "@plataforma/mod-consulta360";
 import { moduloCore } from "@plataforma/mod-core";
 import {
   bancosMensageriaConectados,
   criarModuloCredito,
+  FonteBiro,
+  FonteCertidaoTrabalhista,
+  FonteCndEstadual,
+  FonteDividaAtiva,
   FonteHistoricoLocacao,
+  FonteIdentidadeDatavalid,
+  FonteListaPorDocumento,
+  FonteObito,
   FonteOpenFinance,
   FontePatrimonioRegistro,
   FontePepSancoes,
+  FonteProcessosJudiciais,
   FonteProtestos,
+  FonteSancoesOfac,
+  FonteSancoesOnu,
   FonteSerproCpf,
   FonteVinculoEmpregaticio,
   ServicoConexoesOpenFinance,
+  ServicoConvitesOpenFinance,
   ServicoPatrimonio,
 } from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
@@ -111,6 +121,18 @@ import { lerChavesAnteriores } from "./chaves-versionadas.ts";
 import { criarConsultaCnpjPublico } from "./cnpj-publico.ts";
 import { criarCofreCertificado } from "./cofre-certificado.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
+import {
+  criarClienteDatavalid,
+  criarClienteDividaAtivaSerpro,
+  criarClienteListaOfac,
+  criarClienteListaOnu,
+  criarClienteListaSuja,
+  criarClienteListaTcu,
+  criarClientesDirectd,
+  URL_LISTA_OFAC,
+  URL_LISTA_ONU,
+  URL_LISTA_SUJA,
+} from "./diligencia-fornecedores.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
 import { fonteAiAchei } from "./fonte-ai-achei.ts";
@@ -1416,9 +1438,30 @@ const pluggy = (() => {
 })();
 export const credito = criarModuloCredito({
   patrimonio: patrimonioCredito,
-  openFinance: pluggy
-    ? { conexoes: conexoesOpenFinance, tokenConexao: (_tenant, pessoaId) => pluggy.tokenConexao(pessoaId) }
-    : undefined,
+  // Link da pessoa (extrato OFX pelo motor próprio; banco pela Pluggy quando contratada). Chave derivada do
+  // segredo do painel; sem ele, nada de link público.
+  openFinance:
+    pluggy || process.env.PAINEL_SEGREDO
+      ? {
+          conexoes: conexoesOpenFinance,
+          ...(pluggy ? { tokenConexao: (_tenant: string, pessoaId: string) => pluggy.tokenConexao(pessoaId) } : {}),
+          ...(process.env.PAINEL_SEGREDO
+            ? {
+                convites: new ServicoConvitesOpenFinance({
+                  repo: repositorioCredito,
+                  conexoes: conexoesOpenFinance,
+                  chave: createHmac("sha256", process.env.PAINEL_SEGREDO).update("convite-open-finance").digest("hex"),
+                  ...(pluggy
+                    ? {
+                        tokenConexao: (id: string) => pluggy.tokenConexao(id),
+                        donoDoItem: (itemId: string) => pluggy.donoDoItem(itemId),
+                      }
+                    : {}),
+                }),
+              }
+            : {}),
+        }
+      : undefined,
   pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
   repositorio: repositorioCredito,
   bancos: bancosMensageriaConectados(process.env),
@@ -1462,6 +1505,105 @@ export const credito = criarModuloCredito({
           }),
         ]
       : []),
+    // Lista de sanções da ONU (Lei 13.810/2019): pública, sempre ligada; SANCOES_ONU_URL=desligado a desliga.
+    ...(process.env.SANCOES_ONU_URL === "desligado"
+      ? []
+      : [
+          new FonteSancoesOnu({
+            cliente: criarClienteListaOnu(process.env.SANCOES_ONU_URL || URL_LISTA_ONU),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]),
+    // Lista SDN da OFAC (EUA), para diligência reforçada de PLD: pública, ligada; SANCOES_OFAC_URL=desligado desliga.
+    ...(process.env.SANCOES_OFAC_URL === "desligado"
+      ? []
+      : [
+          new FonteSancoesOfac({
+            cliente: criarClienteListaOfac(process.env.SANCOES_OFAC_URL || URL_LISTA_OFAC),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]),
+    // Listas do TCU (inabilitados e inidôneos): JSON público, ligadas; TCU_LISTAS=desligado desliga.
+    ...(process.env.TCU_LISTAS === "desligado"
+      ? []
+      : [
+          new FonteListaPorDocumento("tcu_inabilitados", "Inabilitados do TCU (Lei 8.443/1992, art. 60)", {
+            cliente: criarClienteListaTcu("inabilitados"),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+          new FonteListaPorDocumento("tcu_inidoneos", "Inidôneos do TCU (Lei 8.443/1992, art. 46)", {
+            cliente: criarClienteListaTcu("inidoneos"),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]),
+    // Lista Suja do MTE (PDF semestral): ligada; LISTA_SUJA_URL troca o endereço, "desligado" desliga.
+    ...(process.env.LISTA_SUJA_URL === "desligado"
+      ? []
+      : [
+          new FonteListaPorDocumento("lista_suja_mte", "Cadastro de Empregadores do MTE (Lista Suja)", {
+            cliente: criarClienteListaSuja(process.env.LISTA_SUJA_URL || URL_LISTA_SUJA),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]),
+    // Processos, óbito, CNDT e CND estadual pela Direct Data: DIRECTD_TOKEN (ou o token dos protestos).
+    ...(() => {
+      const token = process.env.DIRECTD_TOKEN || process.env.PROTESTOS_DIRECTD_TOKEN;
+      if (!token) return [];
+      const dd = criarClientesDirectd(token);
+      const dados = (t: string, p: string) => pessoas.servico.dadosParaConsultaOficial(t, p);
+      return [
+        new FonteProcessosJudiciais({ repositorio: repositorioCredito, cliente: dd.processos, dados }),
+        new FonteObito({ repositorio: repositorioCredito, cliente: dd.obito, dados }),
+        new FonteCertidaoTrabalhista({ repositorio: repositorioCredito, cliente: dd.certidaoTrabalhista, dados }),
+        new FonteCndEstadual({
+          repositorio: repositorioCredito,
+          cliente: dd.cndEstadual,
+          uf: (process.env.CND_ESTADUAL_UF || "MT").toUpperCase(),
+          dados,
+        }),
+        // Birô pela mesma conta: BIRO_DIRECTD=quod (score, R$ 1,98) ou boavista (score, pendências, cheques,
+        // cadastro positivo e renda presumida, R$ 11,18). Pago por consulta: só liga com a variável.
+        ...(process.env.BIRO_DIRECTD === "quod" || process.env.BIRO_DIRECTD === "boavista"
+          ? [
+              new FonteBiro({
+                repositorio: repositorioCredito,
+                cliente: process.env.BIRO_DIRECTD === "quod" ? dd.biroQuod : dd.biroBoaVista,
+                dados,
+              }),
+            ]
+          : []),
+      ];
+    })(),
+    // Dívida ativa da União (PGFN) pelo SERPRO: SERPRO_DIVIDA_ATIVA_CHAVE, _SEGREDO e _URL (com {ni}).
+    ...(process.env.SERPRO_DIVIDA_ATIVA_CHAVE &&
+    process.env.SERPRO_DIVIDA_ATIVA_SEGREDO &&
+    process.env.SERPRO_DIVIDA_ATIVA_URL
+      ? [
+          new FonteDividaAtiva({
+            repositorio: repositorioCredito,
+            cliente: criarClienteDividaAtivaSerpro({
+              chave: process.env.SERPRO_DIVIDA_ATIVA_CHAVE,
+              segredo: process.env.SERPRO_DIVIDA_ATIVA_SEGREDO,
+              url: process.env.SERPRO_DIVIDA_ATIVA_URL,
+            }),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]
+      : []),
+    // Identidade pelo SERPRO Datavalid: DATAVALID_CHAVE, DATAVALID_SEGREDO e DATAVALID_URL (do contrato).
+    ...(process.env.DATAVALID_CHAVE && process.env.DATAVALID_SEGREDO && process.env.DATAVALID_URL
+      ? [
+          new FonteIdentidadeDatavalid({
+            cliente: criarClienteDatavalid({
+              chave: process.env.DATAVALID_CHAVE,
+              segredo: process.env.DATAVALID_SEGREDO,
+              url: process.env.DATAVALID_URL,
+            }),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]
+      : []),
+    // Birô de crédito: entra quando houver contrato (Serasa, Boa Vista ou Quod) e o adaptador do fornecedor.
     ...(pluggy ? [new FonteOpenFinance({ conexoes: conexoesOpenFinance, cliente: pluggy })] : []),
     // Pesquisa Nacional de Bens (ONR) registrada pela equipe com comprovante: sempre ligada.
     new FontePatrimonioRegistro(patrimonioCredito),
@@ -1495,9 +1637,6 @@ export const pessoas = criarModuloPessoas({
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 
-export const consulta360 = criarModuloConsulta360({
-  apiKeyGemini: process.env.GEMINI_API_KEY,
-});
 export const catalogoModulos = [
   moduloPortal,
   moduloCore,
@@ -1516,7 +1655,6 @@ export const catalogoModulos = [
   canais.modulo,
   documentos.modulo,
   credito.modulo,
-  consulta360.modulo,
 ];
 export const microsoftIA = criarMicrosoftIA({
   repositorio: registros("ia"),

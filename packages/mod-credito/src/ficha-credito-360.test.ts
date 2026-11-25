@@ -73,7 +73,7 @@ describe("Ficha de crédito 360", () => {
     expect(bloco("listas")?.situacao).toBe("desatualizado");
     expect(bloco("protestos")).toMatchObject({ situacao: "fonte_desligada", dados: null });
     expect(bloco("redes_sociais")?.situacao).toBe("fora_da_politica");
-    expect(f.completude).toEqual({ comDado: 2, total: 8 });
+    expect(f.completude).toEqual({ comDado: 2, total: 18 });
   });
 });
 

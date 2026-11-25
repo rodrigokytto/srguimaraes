@@ -454,6 +454,67 @@ export function analisarImobiliaria(
               ? "D"
               : "E";
 
+  // Diligências complementares: não mudam a nota (que só usa fatores com peso), mas viram restrição (dupla aprovação)
+  // ou alerta para a mesa. Fonte não consultada não aparece aqui: a tela mostra "não consultada", nunca "nada consta".
+  for (const id of pessoas) {
+    const papel = nomePapel(id);
+    const onu = ultima(consultas, "sancoes_onu", id)?.resumo;
+    if (onu && Number(onu.correspondencias) > 0)
+      restricoes.push(
+        `${papel}: ${onu.correspondenciaForte ? "correspondência" : "possível homônimo"} na lista de sanções da ONU (${onu.referenciasOnu ?? "ver consulta"}). Suspenda a operação e acione o responsável de PLD (Lei 13.810/2019).`,
+      );
+    const ofac = ultima(consultas, "sancoes_ofac", id)?.resumo;
+    if (ofac && Number(ofac.correspondencias) > 0)
+      alertas.push(
+        `${papel}: ${ofac.correspondenciaForte ? "correspondência" : "possível homônimo"} na lista SDN da OFAC (${ofac.referenciasOfac ?? "ver consulta"}). Diligência reforçada de PLD antes de seguir.`,
+      );
+    const ob = ultima(consultas, "obito", id)?.resumo;
+    if (ob?.obitoConsta === true) restricoes.push(`${papel}: consta óbito para o CPF informado.`);
+    const pr = ultima(consultas, "processos_judiciais", id)?.resumo;
+    if (pr) {
+      if (Number(pr.despejosComoReu) > 0)
+        alertas.push(`${papel}: ${pr.despejosComoReu} ação(ões) de despejo em andamento como réu.`);
+      if (Number(pr.execucoesComoReu) > 0)
+        alertas.push(`${papel}: ${pr.execucoesComoReu} execução(ões) ou cobrança(s) em andamento como réu.`);
+    }
+    const tr = ultima(consultas, "certidao_trabalhista", id)?.resumo;
+    if (tr?.debitoTrabalhista === true) alertas.push(`${papel}: débito trabalhista no BNDT (CNDT positiva).`);
+    const ce = ultima(consultas, "cnd_estadual", id)?.resumo;
+    if (ce?.debitoEstadual === true) alertas.push(`${papel}: débito estadual (${ce.ufCertidao ?? "UF"}).`);
+    const da = ultima(consultas, "divida_ativa_uniao", id)?.resumo;
+    if (da && Number(da.dividaAtivaEmCobranca) > 0)
+      alertas.push(`${papel}: ${da.dividaAtivaEmCobranca} inscrição(ões) em dívida ativa da União em cobrança.`);
+    const dv = ultima(consultas, "identidade_datavalid", id)?.resumo;
+    if (dv && (dv.nomeConfereDatavalid === false || dv.nascimentoConfereDatavalid === false))
+      alertas.push(`${papel}: nome ou nascimento não confere na base oficial (Datavalid). Confira o documento.`);
+    const inab = ultima(consultas, "tcu_inabilitados", id)?.resumo;
+    if (inab && Number(inab.correspondencias) > 0)
+      alertas.push(`${papel}: inabilitado pelo TCU para cargo público (${inab.referencias ?? "ver consulta"}).`);
+    const inid = ultima(consultas, "tcu_inidoneos", id)?.resumo;
+    if (inid && Number(inid.correspondencias) > 0)
+      alertas.push(`${papel}: declarado inidôneo pelo TCU (${inid.referencias ?? "ver consulta"}).`);
+    const ls = ultima(consultas, "lista_suja_mte", id)?.resumo;
+    if (ls && Number(ls.correspondencias) > 0)
+      alertas.push(`${papel}: consta na Lista Suja do trabalho escravo (MTE). Diligência reforçada antes de seguir.`);
+    const ext = ultima(consultas, "extrato_bancario", id)?.resumo;
+    if (ext && Number(ext.devolucoesCheque) > 0)
+      alertas.push(`${papel}: ${ext.devolucoesCheque} devolução(ões) de cheque ou débito no extrato.`);
+    if (ext && Number(ext.mesesComJurosChequeEspecial) >= 2)
+      alertas.push(`${papel}: juros de cheque especial em ${ext.mesesComJurosChequeEspecial} meses do extrato.`);
+    const scr = ultima(consultas, "scr", id)?.resumo;
+    if (scr && Number(scr.prejuizoCentavos) > 0)
+      alertas.push(`${papel}: dívida baixada como prejuízo no SCR (Registrato de ${scr.dataBase}).`);
+    else if (scr && Number(scr.vencidoCentavos) > 0)
+      alertas.push(`${papel}: dívida vencida no sistema financeiro (SCR, Registrato de ${scr.dataBase}).`);
+    if (scr && scr.autenticidadeConferida === false)
+      alertas.push(`${papel}: relatório do Registrato sem autenticidade conferida no Banco Central.`);
+    const bi = ultima(consultas, "biro", id)?.resumo;
+    if (bi && Number(bi.pendenciasFinanceiras) > 0)
+      alertas.push(`${papel}: ${bi.pendenciasFinanceiras} pendência(s) financeira(s) no birô de crédito.`);
+    if (bi && Number(bi.chequesSemFundo) > 0)
+      alertas.push(`${papel}: ${bi.chequesSemFundo} cheque(s) sem fundo no birô de crédito.`);
+  }
+
   const capacidade = calcularCapacidade(operacao, v, ind, politica);
 
   let garantiaSugerida: string | null = null;
