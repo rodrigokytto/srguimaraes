@@ -71,7 +71,7 @@ function Linhas({ itens }: { itens: Array<[string, ReactNode]> }) {
   );
 }
 
-function ResultadoEmpresa({ d }: { d: Dossie }) {
+export function ResultadoEmpresa({ d }: { d: Dossie }) {
   const e = d.cadastro.empresa;
   return (
     <div className="consulta-resultado">

@@ -63,6 +63,7 @@ import { lerTokenPainel } from "../lib/api";
 import { reais } from "../lib/formato";
 import { requisicao } from "../portal/api";
 import { CentralRestricoesBureaus } from "./CentralRestricoesBureaus";
+import ConsultaDocumentoReal from "./ConsultaDocumentoReal";
 import type { DadosCpfEnriquecidos } from "./consulta-cpf-tipos";
 import { GrafoRelacionamento360 } from "./GrafoRelacionamento360";
 import { HubNovasBasesDados } from "./HubNovasBasesDados";
@@ -8484,14 +8485,12 @@ export default function ConsultaCpfPage() {
                 marginBottom: 6,
               }}
             >
-              <ShieldCheck size={14} /> INTEGRAÇÃO FISCAL & BUREAU DE DADOS · RECEITA FEDERAL, IEPTB, BACEN & BRASILAPI
+              <ShieldCheck size={14} /> CONSULTA CPF E CNPJ · CLIENTE 360, RECEITA, CGU, CNJ E DIÁRIOS OFICIAIS
             </div>
-            <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, color: "#111827" }}>
-              Consulta de CPF, Renda, Protestos & Bureau 360°
-            </h1>
+            <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, color: "#111827" }}>Consulta de CPF e CNPJ 360°</h1>
             <p style={{ margin: "4px 0 0", color: "#4b5563", fontSize: 14 }}>
-              Validação oficial Módulo 11 RFB, capacidade de renda detalhada, pesquisa de protestos (IEPTB), cheques sem
-              fundos (CCF/BACEN), PEFIN/REFIN, score e certidões em tempo real.
+              Dados reais no primeiro quadro. Birôs pagos (protestos, CCF, PEFIN/REFIN, score) e certidões entram pelo
+              dossiê de crédito, com consentimento e contrato com a fonte.
             </p>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -8609,6 +8608,13 @@ export default function ConsultaCpfPage() {
         </div>
       </div>
 
+      {/* CONSULTA REAL POR CPF OU CNPJ (Cliente 360, Receita, CGU, CNJ, diários) */}
+      <ConsultaDocumentoReal />
+      <div className="grupo-aviso" role="note" style={{ margin: "16px 0" }}>
+        <strong>Daqui para baixo: ferramentas, simuladores e fichas de exemplo.</strong> Os perfis prontos abaixo são
+        fictícios e servem para treino e demonstração — não são dados de clientes. Para um cliente real, use o quadro
+        acima.
+      </div>
       {/* TELEMETRIA & VALIDAÇÃO M-LED EM TEMPO REAL + SELETOR M-LEAD */}
       {/* BARRA COMPACTA & CLEAN DE INTEGRAÇÕES E TELEMETRIA (MIGRADA PARA ADMINISTRAÇÃO) */}
       <div
