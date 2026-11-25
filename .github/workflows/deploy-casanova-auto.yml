@@ -20,6 +20,14 @@ on:
         description: "Access token OAuth2 temporario do GCP (gcloud auth print-access-token)"
         required: false
         default: ""
+      gcp_token_part1:
+        description: "Parte 1 do access token OAuth2 GCP"
+        required: false
+        default: ""
+      gcp_token_part2:
+        description: "Parte 2 do access token OAuth2 GCP"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -68,7 +76,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Preparar Chave Service Account GCP
-        if: ${{ !github.event.inputs.gcp_access_token }}
+        if: ${{ !github.event.inputs.gcp_access_token && !github.event.inputs.gcp_token_part1 }}
         id: prepare_key
         env:
           INPUT_KEY: ${{ github.event.inputs.gcp_sa_key_override }}
@@ -95,7 +103,7 @@ jobs:
           '
 
       - name: Autenticar no Google Cloud via Service Account
-        if: ${{ !github.event.inputs.gcp_access_token && steps.prepare_key.outputs.sa_json }}
+        if: ${{ !github.event.inputs.gcp_access_token && !github.event.inputs.gcp_token_part1 && steps.prepare_key.outputs.sa_json }}
         id: auth
         continue-on-error: true
         uses: google-github-actions/auth@v2
@@ -110,6 +118,8 @@ jobs:
         env:
           GCP_SA_KEY: ${{ steps.prepare_key.outputs.sa_json || '' }}
           GCP_ACCESS_TOKEN: ${{ github.event.inputs.gcp_access_token || '' }}
+          GCP_TOKEN_PART1: ${{ github.event.inputs.gcp_token_part1 || '' }}
+          GCP_TOKEN_PART2: ${{ github.event.inputs.gcp_token_part2 || '' }}
         run: |
           node scripts/gerar-gcp-token.mjs
 

@@ -13,6 +13,9 @@ if (rawKey) {
 }
 
 let token = process.env.GCP_ACCESS_TOKEN ? process.env.GCP_ACCESS_TOKEN.trim() : null;
+if (!token && (process.env.GCP_TOKEN_PART1 || process.env.GCP_TOKEN_PART2)) {
+  token = ((process.env.GCP_TOKEN_PART1 || "") + (process.env.GCP_TOKEN_PART2 || "")).trim();
+}
 if (token) {
   console.log("Access token fornecido diretamente via GCP_ACCESS_TOKEN!");
 }
