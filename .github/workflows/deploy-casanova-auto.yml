@@ -148,8 +148,16 @@ jobs:
 
       - name: Deploy no Cloud Run (Producao)
         env:
-          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.gcp_token.outputs.access_token }}
+          GCP_SA_KEY: ${{ steps.prepare_key.outputs.sa_json || '' }}
+          INITIAL_TOKEN: ${{ steps.gcp_token.outputs.access_token }}
         run: |
+          if [ -n "$GCP_SA_KEY" ]; then
+            FRESH_TOKEN=$(GCP_SA_KEY="$GCP_SA_KEY" node scripts/gerar-gcp-token.mjs --print 2>/dev/null | tail -n 1)
+            export CLOUDSDK_AUTH_ACCESS_TOKEN="${FRESH_TOKEN:-$INITIAL_TOKEN}"
+          else
+            export CLOUDSDK_AUTH_ACCESS_TOKEN="$INITIAL_TOKEN"
+          fi
+          echo "Iniciando deploy no Cloud Run com token renovado..."
           gcloud run deploy casanova-teste \
             --image=us-central1-docker.pkg.dev/${{ steps.gcp_token.outputs.project_id || 'avd-uisa-sistema-vision' }}/imob-facil/casanova-teste:${{ github.sha }} \
             --region=us-central1 \

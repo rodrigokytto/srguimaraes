@@ -85,6 +85,10 @@ if (!token) {
 const projectId = sa?.project_id || process.env.CLOUDSDK_CORE_PROJECT || process.env.GCP_PROJECT || "avd-uisa-sistema-vision";
 console.log(`Token pronto para uso no projeto ${projectId}`);
 
+if (process.argv.includes("--print")) {
+  console.log(token);
+}
+
 const githubOutput = process.env.GITHUB_OUTPUT;
 if (githubOutput) {
   fs.appendFileSync(githubOutput, `access_token=${token}\n`);
