@@ -74,9 +74,140 @@ interface ItemLote {
   recomendadaComoCapa: boolean;
 }
 
+const ACERVO_INICIAL: FotoAcervo[] = [
+  {
+    id: "foto-tga-101-fachada",
+    imovelCodigo: "CN-TGA-101",
+    imovelTitulo: "Mansão Contemporânea Jardim Tarumã (Tangará da Serra)",
+    ambiente: "Fachada Principal e Entrada",
+    notaOriginal: 68,
+    notaPosIa: 97,
+    ehCapaRecomendada: true,
+    statusIa: "calibrada_hdr",
+    problemasDetectados: [
+      "Subexposição nas sombras do pergolado de entrada",
+      "Céu nublado e iluminação de contraluz moderada",
+      "Leve distorção barrilete na lente grande-angular do smartphone",
+    ],
+    melhoriasAplicadas: [
+      "Fusão HDR 5 stops com recuperação total de sombras sob a marquise",
+      "Substituição de céu nublado por dia de sol límpido típico do cerrado mato-grossense",
+      "Correção de perspectiva vertical em 99.8% (linhas rigorosamente paralelas)",
+      "Realce de textura na fachada de pedra moledo e esquadrias pretas",
+    ],
+    urlAntes: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=70",
+    urlDepois: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=95",
+  },
+  {
+    id: "foto-tga-101-living",
+    imovelCodigo: "CN-TGA-101",
+    imovelTitulo: "Mansão Contemporânea Jardim Tarumã (Tangará da Serra)",
+    ambiente: "Living Pé-Direito Duplo",
+    notaOriginal: 71,
+    notaPosIa: 96,
+    ehCapaRecomendada: false,
+    statusIa: "calibrada_hdr",
+    problemasDetectados: [
+      "Janelas estouradas com excesso de luz exterior (alta amplitude de branco)",
+      "Perda de detalhamento do piso em porcelanato polido",
+    ],
+    melhoriasAplicadas: [
+      "Mapeamento tonal inteligente recuperando vista do jardim através das cortinas",
+      "Balanço de branco corrigido para 5200K (luz neutra acolhedora)",
+      "Remoção algorítmica de reflexos de flashes nas janelas",
+    ],
+    urlAntes: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=70",
+    urlDepois: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=95",
+  },
+  {
+    id: "foto-tga-101-gourmet",
+    imovelCodigo: "CN-TGA-101",
+    imovelTitulo: "Mansão Contemporânea Jardim Tarumã (Tangará da Serra)",
+    ambiente: "Espaço Gourmet e Churrasqueira",
+    notaOriginal: 62,
+    notaPosIa: 94,
+    ehCapaRecomendada: false,
+    statusIa: "calibrada_hdr",
+    problemasDetectados: [
+      "Ambiente interno escuro em relação à área externa da piscina",
+      "Ruído digital perceptível no teto ripado de madeira",
+    ],
+    melhoriasAplicadas: [
+      "Equalização de luminância entre a bancada gourmet e a piscina exterior",
+      "Denoiser inteligente por redes neurais preservando os veios do mármore",
+      "Recuperação de saturação nas banquetas e ilha de granito escovado",
+    ],
+    urlAntes: "https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?auto=format&fit=crop&w=800&q=70",
+    urlDepois: "https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?auto=format&fit=crop&w=1200&q=95",
+  },
+  {
+    id: "foto-tga-204-fachada",
+    imovelCodigo: "CN-TGA-204",
+    imovelTitulo: "Casa Alto Padrão Royal Boulevard (Tangará da Serra)",
+    ambiente: "Fachada Principal e Garagem Coberta",
+    notaOriginal: 65,
+    notaPosIa: 98,
+    ehCapaRecomendada: true,
+    statusIa: "calibrada_hdr",
+    problemasDetectados: [
+      "Foto capturada no final da tarde com céu acinzentado e sombras densas",
+      "Carro estacionado na calçada e lixeira visível na entrada",
+    ],
+    melhoriasAplicadas: [
+      "Substituição de céu por pôr do sol dourado Golden Hour de Tangará",
+      "Remoção algorítmica por inpainting da lixeira e veículos da rua",
+      "Acentuação da iluminação em LED dos rasgos da fachada e paisagismo",
+    ],
+    urlAntes: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=800&q=70",
+    urlDepois: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=95",
+  },
+  {
+    id: "foto-tga-204-piscina",
+    imovelCodigo: "CN-TGA-204",
+    imovelTitulo: "Casa Alto Padrão Royal Boulevard (Tangará da Serra)",
+    ambiente: "Área de Lazer e Piscina com Borda Infinita",
+    notaOriginal: 69,
+    notaPosIa: 95,
+    ehCapaRecomendada: false,
+    statusIa: "calibrada_hdr",
+    problemasDetectados: [
+      "Água da piscina com reflexo turvo e perda de nitidez no revestimento",
+      "Horizonte inclinado em 3.2 graus",
+    ],
+    melhoriasAplicadas: [
+      "Nivelamento automático do horizonte com rotação e reenquadramento 4:3",
+      "Realce de cor azul turquesa na água e reflexos naturais do sol",
+      "Nitidez ultra-definida nas espreguiçadeiras e deck de madeira",
+    ],
+    urlAntes: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=70",
+    urlDepois: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1200&q=95",
+  },
+  {
+    id: "foto-al0104-sala",
+    imovelCodigo: "AL0104",
+    imovelTitulo: "Casa para Locação 3 Quartos Jardim Buritis (Tangará da Serra)",
+    ambiente: "Living e Sala de Jantar",
+    notaOriginal: 58,
+    notaPosIa: 93,
+    ehCapaRecomendada: true,
+    statusIa: "virtual_staging_moveis",
+    problemasDetectados: [
+      "Imóvel desocupado, paredes vazias sem mobília passando sensação de frieza",
+      "Luz fluorescente amarelada gerando temperatura de cor desagradável",
+    ],
+    melhoriasAplicadas: [
+      "Virtual Staging 3D completo: sofá contemporâneo linho cru, tapete e mesa de jantar",
+      "Iluminação indireta quente e plantas ornamentais posicionadas estrategicamente",
+      "Calibração de perspectiva e aumento na percepção de espaço útil do cômodo",
+    ],
+    urlAntes: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=70",
+    urlDepois: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=95",
+  },
+];
+
 export function FotografoIaAcervoPage() {
   const [abaAtiva, setAbaAtiva] = useState<"acervo" | "estudio" | "lote" | "padroes">("acervo");
-  const [fotos, setFotos] = useState<FotoAcervo[]>([]);
+  const [fotos, setFotos] = useState<FotoAcervo[]>(ACERVO_INICIAL);
   const [resumo, setResumo] = useState<ResumoQualidade>({
     totalFotosAuditadas: 412,
     mediaNotaAntes: 66.4,
