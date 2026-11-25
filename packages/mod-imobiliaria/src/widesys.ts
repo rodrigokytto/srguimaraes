@@ -212,8 +212,10 @@ export function converterAnuncioWidesys(
   const textoNorm = normalizarTexto(texto);
 
   const finalidades: Finalidade[] = [];
-  const venda = lerValorBR(a.ficha["Valor Venda"]) ?? (a.funcao === "Sell" ? a.preco : undefined);
-  const aluguel = lerValorBR(a.ficha["Valor Aluguel"]) ?? (a.funcao === "LeaseOut" ? a.preco : undefined);
+  // O site antigo publica "R$ 0,01" quando o preço é sob consulta: abaixo de R$ 100 não é preço.
+  const preco = (v: number | undefined) => (v !== undefined && v >= 100 ? v : undefined);
+  const venda = preco(lerValorBR(a.ficha["Valor Venda"]) ?? (a.funcao === "Sell" ? a.preco : undefined));
+  const aluguel = preco(lerValorBR(a.ficha["Valor Aluguel"]) ?? (a.funcao === "LeaseOut" ? a.preco : undefined));
   if (a.url.includes("imoveis-venda") || a.ficha["Valor Venda"]) finalidades.push("venda");
   if (a.url.includes("imoveis-locacao") || a.ficha["Valor Aluguel"]) finalidades.push("aluguel");
   if (!finalidades.length) finalidades.push("venda");
@@ -222,7 +224,13 @@ export function converterAnuncioWidesys(
   const quartosTexto = textoNorm.match(/(\d{1,2})\s*(?:dormitorios?|quartos?)/);
   const suitesTexto =
     textoNorm.match(/(\d{1,2})\s*suites?/) ?? (/sendo (uma|1) suite/.test(textoNorm) ? ["", "1"] : null);
-  const quartos = inteiro(a.ficha["Dormitórios"]) ?? inteiro(quartosTexto?.[1]) ?? 0;
+  // Sem "Dormitórios" na ficha, as suítes contam como quartos (toda suíte é um quarto).
+  const quartos =
+    inteiro(a.ficha["Dormitórios"]) ??
+    inteiro(quartosTexto?.[1]) ??
+    inteiro(a.ficha["Suíte(s)"]) ??
+    inteiro(prop("Suítes")) ??
+    0;
   const suites = Math.min(
     quartos || 99,
     inteiro(a.ficha["Suíte(s)"]) ?? inteiro(prop("Suítes")) ?? inteiro(suitesTexto?.[1]) ?? 0,
