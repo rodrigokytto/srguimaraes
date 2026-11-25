@@ -54,6 +54,7 @@ import {
   servicosIaLocal,
   usuarios,
 } from "./catalogo.ts";
+import { comprimir, escolherCodificacao } from "./compressao-site.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
 import { registrarConstrutoraOnda33 } from "./construtora-onda33.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
@@ -114,6 +115,7 @@ import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
+import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
 import { registrarRotasWahaProtegido } from "./waha-rotas.ts";
 
@@ -151,6 +153,8 @@ servicos.registrar("portal.fechamento", { obter: (t: string, e: string, c: strin
 if (documentos.assinaturas) {
   servicos.registrar("documentos.assinaturas", documentos.assinaturas);
 }
+/** Migrações que não entraram no banco ao subir: aparecem no /health para não ficarem escondidas no log. */
+const falhasMigracao: string[] = [];
 if (conexaoPostgres) {
   // O radar de leilões grava no mesmo banco da imobiliária (ver catalogo.ts).
   const pastas = pastasMigracoes().filter((p) => p.modulo === "imobiliaria" || p.modulo === "leiloes");
@@ -162,6 +166,7 @@ if (conexaoPostgres) {
       await aplicarMigracoes(conexaoPostgres, pastas);
     } catch (errApli) {
       console.warn("Aviso ao aplicar migrações da imobiliária:", errApli);
+      falhasMigracao.push(errApli instanceof Error ? errApli.message : String(errApli));
     }
   }
   if (producaoEstrita) {
@@ -200,6 +205,7 @@ if (poolGrupo) {
       await aplicarMigracoes(poolGrupo, pastas);
     } catch (errApli) {
       console.warn("Aviso ao aplicar migrações do grupo:", errApli);
+      falhasMigracao.push(errApli instanceof Error ? errApli.message : String(errApli));
     }
   }
   if (producaoEstrita) await validarPapelBanco(poolGrupo);
@@ -246,6 +252,13 @@ const ROTAS_CORPO_GRANDE = new Set([
 app.addHook("onRoute", (rota) => {
   if (rota.url.startsWith("/trpc")) rota.bodyLimit = 20 * 1024 * 1024;
 });
+// Falha interna (ex.: consulta ao banco) não vai para o visitante: SQL, parâmetros e tenant ficam só no log.
+app.setErrorHandler((erro: { statusCode?: number }, req, reply) => {
+  const status = erro.statusCode && erro.statusCode >= 400 ? erro.statusCode : 500;
+  if (status < 500) return reply.send(erro);
+  req.log.error({ err: erro, rota: req.routeOptions?.url }, "falha interna");
+  return reply.code(status).send({ erro: "Não conseguimos concluir agora. Tente de novo em instantes." });
+});
 app.addHook("onRequest", async (req, reply) => {
   const caminho = req.url.split("?")[0] ?? "";
   if (!caminho.startsWith("/trpc/") || ROTAS_CORPO_GRANDE.has(caminho)) return;
@@ -275,6 +288,8 @@ app.get("/health", async (_req, reply) => {
     servicoCloudRun: process.env.K_SERVICE ?? "casanova-teste",
     commit: process.env.RELEASE_SHA ?? "local",
     envelopeVerificacao: null,
+    // Só o nome do arquivo de migração: a mensagem do banco fica no log.
+    migracoesPendentes: falhasMigracao.flatMap((m) => m.match(/[a-z-]+\/\d{4}_[a-z0-9_]+\.sql/gi) ?? ["desconhecida"]),
   };
 });
 
@@ -1762,8 +1777,16 @@ if (pastaSite && existsSync(pastaSite)) {
           }
         }
       }
+      const conteudo = await readFile(arquivo);
+      const codificacao = escolherCodificacao(req.headers["accept-encoding"], tipo, stats.size);
+      if (codificacao) {
+        const corpo = comprimir(conteudo, codificacao, imutavel ? caminho : undefined);
+        reply.header("content-encoding", codificacao).header("vary", "accept-encoding");
+        reply.header("content-length", String(corpo.length));
+        return reply.type(tipo).send(corpo);
+      }
       reply.header("content-length", String(stats.size));
-      return reply.type(tipo).send(await readFile(arquivo));
+      return reply.type(tipo).send(conteudo);
     }
     // Se for um chunk de build anterior que não existe mais, devolve 404 para acionar auto-recarga no front
     if (caminho.startsWith("/assets/")) {
@@ -1777,11 +1800,67 @@ if (pastaSite && existsSync(pastaSite)) {
       : /^\/loja-resolve2\/?$/.test(caminho)
         ? join(pastaSite, "loja-resolve2", "index.html")
         : join(pastaSite, "index.html");
-    return reply
+    let documento = await readFile(paginaHtml, "utf8");
+    if (paginaHtml === join(pastaSite, "index.html")) documento = await documentoComMeta(req, caminho, documento);
+    reply
       .type("text/html; charset=utf-8")
       .header("cache-control", "no-cache")
-      .send(await readFile(paginaHtml));
+      .header("x-content-type-options", "nosniff")
+      .header("referrer-policy", "strict-origin-when-cross-origin")
+      .header("x-frame-options", "SAMEORIGIN")
+      .header("strict-transport-security", "max-age=31536000");
+    const corpoHtml = Buffer.from(documento);
+    const codificacaoHtml = escolherCodificacao(req.headers["accept-encoding"], "text/html", corpoHtml.length);
+    if (!codificacaoHtml) return reply.send(corpoHtml);
+    return reply
+      .header("content-encoding", codificacaoHtml)
+      .header("vary", "accept-encoding")
+      .send(comprimir(corpoHtml, codificacaoHtml));
   });
+
+  /**
+   * Título, descrição, prévia (WhatsApp/redes) e dados estruturados por página. Falha aqui nunca derruba a página:
+   * volta o index.html original.
+   */
+  const documentoComMeta = async (
+    req: { hostname: string; url: string; log: { warn: (o: object, m: string) => void } },
+    caminho: string,
+    documento: string,
+  ) => {
+    const rota = caminho.replace(/\/+$/, "") || "/";
+    if (/^\/(painel|plataforma|cliente|proprietario|assinar|verificar-assinatura|parceiro)(\/|$)/.test(rota))
+      return documento;
+    try {
+      const site =
+        (await imobiliaria.repositorio.resolverSite(req.hostname.split(":")[0] ?? "")) ??
+        (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"));
+      if (!site) return documento;
+      const origem = politicaIndexacao(req.hostname, req.url, false).origemCanonica;
+      const slug = /^\/imovel\/([^/]+)$/.exec(rota)?.[1];
+      const imovel = slug
+        ? await imobiliaria.repositorio.obterImovelPorChave(site.tenantId, site.empresaId, slug)
+        : null;
+      const visivel = imovel && (imovel.status === "publicado" || imovel.status === "reservado") ? imovel : null;
+      const meta = metaDaPagina(
+        req.url,
+        {
+          nome: site.marca.nome,
+          creci: site.marca.creci,
+          cidade: site.contatos.cidade,
+          uf: site.contatos.uf,
+          telefone: site.contatos.telefoneFixo,
+          endereco: site.contatos.endereco,
+          logoUrl: site.marca.logoUrl,
+        },
+        origem,
+        visivel,
+      );
+      return injetarMeta(documento, meta, site.marca.nome);
+    } catch (erro) {
+      req.log.warn({ err: erro, rota }, "metadados da página não aplicados");
+      return documento;
+    }
+  };
 }
 
 const porta = Number(process.env.PORT ?? 3000);

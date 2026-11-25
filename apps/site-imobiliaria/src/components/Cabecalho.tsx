@@ -1,4 +1,4 @@
-import { Heart, Menu, MessageCircle, X } from "lucide-react";
+import { Heart, Menu, MessageCircle, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useFavoritos } from "../lib/favoritos";
@@ -6,16 +6,20 @@ import { linkWhatsApp, telefone } from "../lib/formato";
 import { useSite } from "../lib/marca";
 import { Logo } from "./Logo";
 
-const LINKS = [
-  { para: "/descobrir", texto: "Minha seleção" },
+/**
+ * Menu principal. No computador cabem só os atalhos de busca e anúncio: com os 9 itens o botão do WhatsApp ficava
+ * fora da tela. "A imobiliária" e "Área do cliente" ficam no menu do celular, no ícone de conta e no rodapé.
+ */
+const LINKS: { para: string; texto: string; soMenuCelular?: boolean }[] = [
   { para: "/imoveis?finalidade=venda", texto: "Comprar" },
   { para: "/imoveis?finalidade=aluguel", texto: "Alugar" },
+  { para: "/descobrir", texto: "Minha seleção" },
   { para: "/financiamento", texto: "Financiamento" },
   { para: "/quanto-vale", texto: "Quanto vale?" },
-  { para: "/anunciar", texto: "Anunciar meu imóvel" },
-  { para: "/loja-resolve", texto: "Loja Resolve & Serviços" },
-  { para: "/a-imobiliaria", texto: "A imobiliária" },
-  { para: "/cliente", texto: "Área do cliente" },
+  { para: "/anunciar", texto: "Anunciar" },
+  { para: "/loja-resolve", texto: "Serviços" },
+  { para: "/a-imobiliaria", texto: "A imobiliária", soMenuCelular: true },
+  { para: "/cliente", texto: "Área do cliente", soMenuCelular: true },
 ];
 
 export function Cabecalho() {
@@ -54,12 +58,21 @@ export function Cabecalho() {
           }}
         >
           {LINKS.map((l) => (
-            <NavLink key={l.para} to={l.para} className={() => (ativo(l.para) ? "ativo" : "")}>
+            <NavLink
+              key={l.para}
+              to={l.para}
+              className={() =>
+                [ativo(l.para) ? "ativo" : "", l.soMenuCelular ? "so-menu-celular" : ""].join(" ").trim()
+              }
+            >
               {l.texto}
             </NavLink>
           ))}
         </nav>
         <div className="cabecalho-acoes">
+          <Link to="/cliente" className="icone-botao so-desktop" aria-label="Área do cliente" title="Área do cliente">
+            <UserRound aria-hidden="true" />
+          </Link>
           <Link to="/favoritos" className="icone-botao" aria-label={`Favoritos (${lista.length})`}>
             <Heart aria-hidden="true" />
             {lista.length > 0 && <span className="contador">{lista.length}</span>}

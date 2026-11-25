@@ -90,6 +90,15 @@ export function Rodape() {
               <Link to="/financiamento">Simular financiamento</Link>
             </li>
             <li>
+              <Link to="/anunciar">Anunciar meu imóvel</Link>
+            </li>
+            <li>
+              <Link to="/a-imobiliaria">A imobiliária</Link>
+            </li>
+            <li>
+              <Link to="/cliente">Área do cliente</Link>
+            </li>
+            <li>
               <Link to="/privacidade">Privacidade e dados pessoais</Link>
             </li>
             <li>

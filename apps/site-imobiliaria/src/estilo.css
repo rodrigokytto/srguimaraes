@@ -597,6 +597,12 @@ fieldset legend {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Itens que só aparecem no menu do celular (no computador ficam no ícone de conta e no rodapé). */
+.menu a.so-menu-celular {
+  display: none;
 }
 
 .logo {
@@ -3104,6 +3110,10 @@ body:has(.barra-acao) .rodape {
     display: flex;
   }
 
+  .menu a.so-menu-celular {
+    display: block;
+  }
+
   .menu a {
     padding: 14px 4px;
     border-bottom: 1px solid var(--linha);
@@ -4111,5 +4121,16 @@ body:has(.aviso-lgpd) .whats-flutuante {
   body:has(.barra-mobile-inferior):not(:has(.barra-acao)) .whats-flutuante,
   body:has(.barra-mobile-inferior):not(:has(.barra-acao)) .assistente-abrir {
     bottom: calc(76px + env(safe-area-inset-bottom, 0px) + var(--altura-aviso-privacidade, 0px));
+  }
+  /*
+   * A barra inferior já tem o WhatsApp: o botão flutuante repetido e o do assistente cobriam o botão principal
+   * ("Criar minha seleção") no meio da tela. Fica só o assistente, no canto direito, acima da barra.
+   */
+  body:has(.barra-mobile-inferior):not(:has(.barra-acao)) .whats-flutuante {
+    display: none !important;
+  }
+  body:has(.barra-mobile-inferior):not(:has(.barra-acao)) .assistente-abrir {
+    left: auto;
+    right: 16px;
   }
 }

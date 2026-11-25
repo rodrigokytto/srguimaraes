@@ -1,6 +1,6 @@
 import { type Banco, comTenant } from "@plataforma/db";
 import type { EventoDominio } from "@plataforma/modulo-sdk";
-import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, gte, inArray, or, sql } from "drizzle-orm";
 import { conflitoDeAgenda, visitaAgendada } from "./agenda.ts";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import { type AlteracaoSugestao, prepararDecisao } from "./decisao-atomica.ts";
@@ -15,8 +15,10 @@ import {
 import {
   auditoria,
   buscas,
+  colunasImovelBase,
   configAgentes,
   execucoesAgente,
+  imobiliaria,
   imoveis,
   leads,
   sequenciais,
@@ -34,6 +36,21 @@ import type {
   TipoLead,
 } from "./tipos.ts";
 import type { RegistroAuditoria } from "./titular.ts";
+
+/**
+ * Colunas da migração 0007 (fotos com IA e busca por vetor, que depende do pgvector). Se o banco ainda não recebeu
+ * essa migração, o site não pode cair: as consultas deixam essas colunas de fora até elas existirem.
+ */
+const COLUNAS_IA = {
+  analiseFotos: "analise_fotos",
+  embedding: "embedding",
+  embeddingVersao: "embedding_versao",
+} as const;
+type ChaveColunaIa = keyof typeof COLUNAS_IA;
+/** A mesma tabela sem as colunas de IA: o insert do Drizzle lista todas as colunas da tabela. */
+const imoveisSemIa = imobiliaria.table("imovel", colunasImovelBase());
+/** Sem as colunas, confere de novo a cada 5 minutos: aplicada a migração, o servidor volta a usá-las sem reiniciar. */
+const RECHECAR_COLUNAS_MS = 5 * 60_000;
 
 type LinhaImovel = typeof imoveis.$inferSelect;
 type LinhaLead = typeof leads.$inferSelect;
@@ -168,8 +185,35 @@ function leadDeLinha(l: LinhaLead): Lead {
 /** Implementação em Postgres. Imóveis e pedidos rodam com RLS por tenant (comTenant). */
 export class RepositorioPostgres implements RepositorioImobiliaria {
   private readonly banco: Banco;
+  private colunasIa: { ausentes: Set<ChaveColunaIa>; em: number } | null = null;
   constructor(banco: Banco) {
     this.banco = banco;
+  }
+
+  /** Colunas de IA que ainda não existem no banco (migração 0007 pendente). */
+  private async colunasIaAusentes(): Promise<Set<ChaveColunaIa>> {
+    const c = this.colunasIa;
+    if (c && (c.ausentes.size === 0 || Date.now() - c.em < RECHECAR_COLUNAS_MS)) return c.ausentes;
+    const r = await this.banco.execute(
+      sql`select column_name from information_schema.columns
+          where table_schema = 'imobiliaria' and table_name = 'imovel'
+            and column_name in ('analise_fotos', 'embedding', 'embedding_versao')`,
+    );
+    const linhas = ((r as { rows?: unknown[] }).rows ?? (r as unknown as unknown[])) as { column_name: string }[];
+    const existentes = new Set(linhas.map((l) => l.column_name));
+    const ausentes = new Set(
+      (Object.keys(COLUNAS_IA) as ChaveColunaIa[]).filter((k) => !existentes.has(COLUNAS_IA[k])),
+    );
+    this.colunasIa = { ausentes, em: Date.now() };
+    return ausentes;
+  }
+
+  /** Projeção do imóvel só com as colunas que existem no banco. */
+  private async projecaoImovel() {
+    const ausentes = await this.colunasIaAusentes();
+    const colunas: Partial<ReturnType<typeof getTableColumns<typeof imoveis>>> = { ...getTableColumns(imoveis) };
+    for (const k of ausentes) delete colunas[k];
+    return colunas as ReturnType<typeof getTableColumns<typeof imoveis>>;
   }
 
   async resolverSite(chaveOuHost: string) {
@@ -219,9 +263,10 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
   }
 
   async listarImoveis(tenantId: string, empresaId: string, status?: readonly StatusImovel[]) {
+    const projecao = await this.projecaoImovel();
     const linhas = await comTenant(this.banco, tenantId, (tx) =>
       tx
-        .select()
+        .select(projecao)
         .from(imoveis)
         .where(
           and(
@@ -231,19 +276,20 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
           ),
         ),
     );
-    return linhas.map(imovelDeLinha);
+    return (linhas as LinhaImovel[]).map(imovelDeLinha);
   }
 
   async obterImovel(tenantId: string, id: string) {
     const alvo = id.trim();
     const cod = alvo.toUpperCase();
+    const projecao = await this.projecaoImovel();
     const [l] = await comTenant(this.banco, tenantId, (tx) =>
       tx
-        .select()
+        .select(projecao)
         .from(imoveis)
         .where(and(eq(imoveis.tenantId, tenantId), or(eq(imoveis.id, alvo), eq(imoveis.codigo, cod)))),
     );
-    return l ? imovelDeLinha(l) : null;
+    return l ? imovelDeLinha(l as LinhaImovel) : null;
   }
 
   async obterImovelPorChave(tenantId: string, empresaId: string, chave: string) {
@@ -255,17 +301,25 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
     if (codExtraido && codExtraido !== codExato) {
       clausulas.push(eq(imoveis.codigo, codExtraido));
     }
+    const projecao = await this.projecaoImovel();
     const [l] = await comTenant(this.banco, tenantId, (tx) =>
       tx
-        .select()
+        .select(projecao)
         .from(imoveis)
         .where(and(eq(imoveis.tenantId, tenantId), eq(imoveis.empresaId, empresaId), or(...clausulas))),
     );
-    return l ? imovelDeLinha(l) : null;
+    return l ? imovelDeLinha(l as LinhaImovel) : null;
   }
 
   async salvarImovel(imovel: Imovel) {
     const valores = linhaDeImovel(imovel);
+    if ((await this.colunasIaAusentes()).size > 0) {
+      const { analiseFotos: _a, embedding: _e, embeddingVersao: _v, ...base } = valores;
+      await comTenant(this.banco, imovel.tenantId, (tx) =>
+        tx.insert(imoveisSemIa).values(base).onConflictDoUpdate({ target: imoveisSemIa.id, set: base }),
+      );
+      return imovel;
+    }
     await comTenant(this.banco, imovel.tenantId, (tx) =>
       tx.insert(imoveis).values(valores).onConflictDoUpdate({ target: imoveis.id, set: valores }),
     );
@@ -527,6 +581,7 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
   }
 
   async confirmarDecisao(nova: SugestaoAgente, esperado: SugestaoAgente["status"], mudanca?: AlteracaoSugestao) {
+    const projecao = await this.projecaoImovel();
     return comTenant(this.banco, nova.tenantId, async (tx) => {
       const [atual] = await tx
         .select()
@@ -542,7 +597,7 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
       if (!atual || atual.status !== esperado) return null;
       const [linha] = mudanca
         ? await tx
-            .select()
+            .select(projecao)
             .from(imoveis)
             .where(
               and(
@@ -557,7 +612,7 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
         sugestaoDeLinha(atual),
         nova,
         esperado,
-        linha ? imovelDeLinha(linha) : null,
+        linha ? imovelDeLinha(linha as LinhaImovel) : null,
         mudanca,
       );
       if (!resultado) return null;

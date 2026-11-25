@@ -86,68 +86,50 @@ describe("rotas legadas de financeiro, crédito e pós-venda", () => {
     expect(del.json().deletado).toBe(false);
   });
 
-  it("deve emitir boleto oficial em HTML/PDF e expor rotas integradas de pós-venda (cobrança, obras e OSs)", async () => {
+  it("boleto inventado saiu e pós-venda exige login da equipe", async () => {
+    const semLogin = Fastify();
+    await registrarRotasPendenciasImobiliaria(semLogin);
+    const boleto = await semLogin.inject({ method: "GET", url: "/api/locacao/regua-dimob/boleto-pdf?contrato=X" });
+    expect(boleto.statusCode).toBe(410);
+    expect(boleto.body).not.toContain("BRADESCO");
+    for (const url of [
+      "/api/pos-venda/cobranca/consultar",
+      "/api/pos-venda/obras/consultar",
+      "/api/pos-venda/os/abrir",
+      "/api/pos-venda/os/consultar",
+    ]) {
+      const r = await semLogin.inject({ method: "POST", url, payload: { identificador: "00000000272" } });
+      expect(r.statusCode, url).toBe(401);
+      expect(r.body).not.toMatch(/clienteCpf|clienteTelefone/);
+    }
+
     const app = Fastify();
-    await registrarRotasPendenciasImobiliaria(app);
-    await app.ready();
-
-    // 1. Emissão de Boleto Oficial Registrado em HTML/PDF
-    const resBoleto = await app.inject({
-      method: "GET",
-      url: "/api/locacao/regua-dimob/boleto-pdf?contrato=LOC-2026-CS1042",
+    await registrarRotasPendenciasImobiliaria(app, {
+      sessaoEquipe: async () => ({ tenantId: "t", permissoes: ["*"] }),
     });
-    expect(resBoleto.statusCode).toBe(200);
-    expect(resBoleto.headers["content-type"]).toContain("text/html");
-    expect(resBoleto.body).toContain("BRADESCO");
-    expect(resBoleto.body).toContain("237-2");
-    expect(resBoleto.body).toContain("LOC-2026-CS1042");
-    expect(resBoleto.body).toContain("6.500,00");
-    expect(resBoleto.body).toContain("financeiro@casanovaimoveistga.com.br");
-
-    // 2. Consulta de cobrança por POST
-    const resCob = await app.inject({
-      method: "POST",
-      url: "/api/pos-venda/cobranca/consultar",
-      payload: { identificador: "00000000272" },
-    });
-    expect(resCob.statusCode).toBe(200);
-    const bodyCob = JSON.parse(resCob.body);
-    expect(bodyCob.encontrado).toBe(true);
-    expect(bodyCob.cobranca.contratoCodigo).toBe("LOC-2026-SB2080");
-
-    // 3. Consulta de obras por POST
     const resObra = await app.inject({
       method: "POST",
       url: "/api/pos-venda/obras/consultar",
       payload: { termo: "Residencial Buritis" },
     });
     expect(resObra.statusCode).toBe(200);
-    const bodyObra = JSON.parse(resObra.body);
-    expect(bodyObra.encontrado).toBe(true);
-    expect(bodyObra.obra.percentualGlobal).toBe(78);
 
-    // 4. Abertura e consulta de OS por POST
     const resAbreOs = await app.inject({
       method: "POST",
       url: "/api/pos-venda/os/abrir",
       payload: {
-        clienteNome: "Rodrigo Gonçalves",
-        clienteTelefone: "+55 65 99660-4681",
-        descricaoProblema: "Vazamento na torneira gourmet da pia da cozinha",
+        clienteNome: fakerPT_BR.person.fullName(),
+        clienteTelefone: fakerPT_BR.string.numeric(11),
+        descricaoProblema: "Vazamento na torneira da cozinha",
       },
     });
     expect(resAbreOs.statusCode).toBe(200);
-    const bodyAbre = JSON.parse(resAbreOs.body);
-    expect(bodyAbre.sucesso).toBe(true);
-    expect(bodyAbre.os.numeroOs).toContain("OS-2026-");
-    expect(bodyAbre.os.garantiaDias).toBe(90);
-
+    const numeroOs = resAbreOs.json().os.numeroOs as string;
     const resConsOs = await app.inject({
       method: "POST",
       url: "/api/pos-venda/os/consultar",
-      payload: { termoOuProtocolo: bodyAbre.os.numeroOs },
+      payload: { termoOuProtocolo: numeroOs },
     });
-    expect(resConsOs.statusCode).toBe(200);
-    expect(JSON.parse(resConsOs.body).encontrado).toBe(true);
+    expect(resConsOs.json().encontrado).toBe(true);
   });
 });

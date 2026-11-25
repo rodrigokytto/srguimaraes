@@ -20,7 +20,16 @@ export function podeVerAgendaEquipe(permissoes: ReadonlySet<string>) {
   return permissoes.has("*") || permissoes.has("acesso.gerenciar") || permissoes.has("agenda.equipe.ler");
 }
 
-const t = initTRPC.context<ContextoPlataforma>().create();
+/** Texto mostrado ao público quando o servidor falha: o erro original (consulta SQL, parâmetros) fica só no log. */
+export const MENSAGEM_ERRO_INTERNO = "Não conseguimos carregar agora. Tente de novo em instantes.";
+
+const t = initTRPC.context<ContextoPlataforma>().create({
+  errorFormatter({ shape, error }) {
+    if (error.code !== "INTERNAL_SERVER_ERROR") return shape;
+    const { stack: _stack, ...dados } = shape.data;
+    return { ...shape, message: MENSAGEM_ERRO_INTERNO, data: dados };
+  },
+});
 
 export const router = t.router;
 export const unirRouters = t.mergeRouters;

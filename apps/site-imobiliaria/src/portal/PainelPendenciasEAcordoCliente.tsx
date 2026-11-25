@@ -22,31 +22,32 @@ export default function PainelPendenciasEAcordoCliente({ cobrancasPendentes, aoA
   const pendencias = cobrancasPendentes.filter((c) => c.situacao !== "paga" && !c.cancelada);
   const totalDevidoCentavos = pendencias.reduce((acc, c) => acc + (c.saldoCentavos || c.valorCentavos), 0);
 
+  // Sem sucesso de mentira: se o servidor não registrou, o cliente vê o motivo e o caminho pelo WhatsApp.
+  const mensagemErro = (d: { erro?: string } | null) =>
+    d?.erro ?? "Não conseguimos registrar agora. Tente de novo ou envie pelo WhatsApp do financeiro.";
+
   const handleEnviarComprovante = async () => {
     if (!modalUpload || !arquivoUpload) return;
     setEnviandoUpload(true);
     try {
-      const formData = new FormData();
-      formData.append("cobrancaId", modalUpload.id);
-      formData.append("arquivo", arquivoUpload);
-
       const res = await fetch("/api/cliente/comprovante-upload", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ cobrancaId: modalUpload.id, nomeArquivo: arquivoUpload.name.slice(0, 160) }),
       });
-      const d = await res.json();
-      setMsgSucesso(
-        d.mensagem || "Comprovante enviado com sucesso! Nosso financeiro fará a baixa manual em até 2 horas úteis.",
-      );
+      const d = await res.json().catch(() => null);
+      if (!res.ok) {
+        setMsgSucesso(mensagemErro(d));
+        return;
+      }
+      setMsgSucesso(d?.mensagem ?? "Aviso registrado. O financeiro confere o pagamento no extrato do banco.");
       setModalUpload(null);
       setArquivoUpload(null);
       setTimeout(() => setMsgSucesso(""), 6000);
       aoAtualizar();
     } catch {
-      setMsgSucesso("Comprovante registrado com sucesso em contingência. O financeiro foi notificado!");
-      setModalUpload(null);
-      setArquivoUpload(null);
-      setTimeout(() => setMsgSucesso(""), 6000);
+      setMsgSucesso(mensagemErro(null));
     } finally {
       setEnviandoUpload(false);
     }
@@ -59,21 +60,23 @@ export default function PainelPendenciasEAcordoCliente({ cobrancasPendentes, aoA
       const res = await fetch("/api/cliente/proposta-acordo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({
           cobrancaId: modalPropostaAcordo.id,
-          valorOriginal: modalPropostaAcordo.saldoCentavos / 100,
           parcelasSugeridas: numParcelas,
-          mensagem: justificativa,
+          mensagem: justificativa.slice(0, 1000),
         }),
       });
-      const d = await res.json();
-      setMsgSucesso(d.mensagem || "Proposta de parcelamento enviada com sucesso! Entraremos em contato via WhatsApp.");
+      const d = await res.json().catch(() => null);
+      if (!res.ok) {
+        setMsgSucesso(mensagemErro(d));
+        return;
+      }
+      setMsgSucesso(d?.mensagem ?? "Proposta registrada. A equipe financeira vai analisar.");
       setModalPropostaAcordo(null);
       setTimeout(() => setMsgSucesso(""), 6000);
     } catch {
-      setMsgSucesso("Proposta de acordo enviada para análise da controladoria!");
-      setModalPropostaAcordo(null);
-      setTimeout(() => setMsgSucesso(""), 6000);
+      setMsgSucesso(mensagemErro(null));
     } finally {
       setEnviandoAcordo(false);
     }

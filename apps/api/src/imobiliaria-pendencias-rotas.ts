@@ -453,44 +453,41 @@ export async function registrarRotasPendenciasImobiliaria(
     return reply.send({
       ok: true,
       telefoneDestino: tel,
-      statusEntrega: "entregue",
+      // Só gera o link wa.me: quem envia é o corretor no WhatsApp dele. Não é entrega confirmada.
+      statusEntrega: "link_gerado",
       linkWaMe,
       rotaAtendimentoSistema: `/plataforma/whatsapp-fila?empresa=casanova&telefone=${encodeURIComponent(tel)}`,
       enviadoEm: new Date().toISOString(),
-      mensagem: "Ficha do imóvel disparada com sucesso via WhatsApp oficial da Casa Nova!",
+      mensagem: "Link do WhatsApp pronto: abra para enviar a ficha ao cliente.",
     });
   });
 
-  app.get("/api/locacao/regua-dimob/boleto-pdf", async (req, reply) => {
-    const query = (req.query || {}) as { contrato?: string };
-    const contratoCodigo = query.contrato || "LOC-2026-CS1042";
-    const htmlBoleto = `<!DOCTYPE html>
-<html lang="pt-BR">
-<head><meta charset="UTF-8"><title>Boleto Bancário Registrado</title></head>
-<body>
-  <h1>BRADESCO S.A. | 237-2</h1>
-  <p>Contrato: ${contratoCodigo}</p>
-  <p>Valor: R$ 6.500,00</p>
-  <p>Beneficiário: Casa Nova Imóveis Ltda</p>
-  <p>Contato: financeiro@casanovaimoveistga.com.br</p>
-</body>
-</html>`;
-    return reply.type("text/html; charset=utf-8").send(htmlBoleto);
-  });
+  // O "boleto" daqui era um HTML com banco, valor e contrato fixos, aberto a qualquer um. O boleto/Pix real sai
+  // da conexão bancária na Área do cliente.
+  app.get("/api/locacao/regua-dimob/boleto-pdf", async (_req, reply) =>
+    reply.code(410).send({
+      ok: false,
+      erro: "Boleto disponível só na Área do cliente, emitido pelo banco.",
+      areaDoCliente: "/cliente",
+    }),
+  );
 
   app.post("/api/pos-venda/cobranca/consultar", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const { identificador } = (req.body || {}) as { identificador?: string };
     const r = consultarCobrancaCliente(identificador || "");
     return reply.send(r);
   });
 
   app.post("/api/pos-venda/obras/consultar", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const { termo } = (req.body || {}) as { termo?: string };
     const r = consultarObraCliente(termo || "");
     return reply.send(r);
   });
 
   app.post("/api/pos-venda/os/abrir", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const body = (req.body || {}) as {
       clienteNome?: string;
       clienteTelefone?: string;
@@ -521,6 +518,7 @@ export async function registrarRotasPendenciasImobiliaria(
   });
 
   app.post("/api/pos-venda/os/consultar", async (req, reply) => {
+    if (!(await verificarAutenticacao(req, reply))) return;
     const { termoOuProtocolo } = (req.body || {}) as { termoOuProtocolo?: string };
     const r = consultarOsCliente(termoOuProtocolo || "");
     return reply.send(r);
