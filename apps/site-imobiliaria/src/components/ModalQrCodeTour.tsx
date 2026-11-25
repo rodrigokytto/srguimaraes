@@ -1,13 +1,17 @@
 import {
+  Box,
   Check,
   Copy,
   Download,
   ExternalLink,
+  FileText,
+  Layers,
   MessageCircle,
   Play,
   Printer,
   QrCode,
   Smartphone,
+  Sparkles,
   Volume2,
   X,
 } from "lucide-react";
@@ -38,11 +42,12 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
   const [dataUrl, setDataUrl] = useState<string>("");
   const [copiado, setCopiado] = useState(false);
   const [gerando, setGerando] = useState(true);
+  const [modoVisualizacao, setModoVisualizacao] = useState<"cartaz" | "3d" | "grafica">("3d");
+  const [tipoPlaca, setTipoPlaca] = useState<"VENDE-SE" | "ALUGA-SE">("VENDE-SE");
   const cartazRef = useRef<HTMLDivElement>(null);
 
   const origem = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
-  // O link gerado para o QR Code e compartilhamento já inclui parâmetros de som e reprodução imediata
-  const codLimpo = (imovel.codigo.match(/[a-zA-Z]{2}\d{2,6}/i)?.[0] || imovel.codigo).toLowerCase().trim();
+  const codLimpo = (imovel.codigo.match(/[a-zA-Z]{2}\\d{2,6}/i)?.[0] || imovel.codigo).toLowerCase().trim();
   const urlTour = imovel.tourUrl?.startsWith("http")
     ? imovel.tourUrl
     : imovel.tourUrl?.startsWith("/tour/")
@@ -62,7 +67,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
     }, 700);
 
     QRCode.toDataURL(urlTour, {
-      width: 600,
+      width: 700,
       margin: 2,
       color: {
         dark: "#062b19",
@@ -248,7 +253,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
       <body>
         <div class="topo">
           <div class="marca">Casa Nova · Imóveis & Construtora</div>
-          <div class="submarca">Tangará da Serra · Mato Grosso</div>
+          <div class="submarca">Tangará da Serra · Mato Grosso · Kytto Gestão</div>
         </div>
         <div class="chamada-caixa">
           <h1 class="chamada">ASSISTA AO VÍDEO TOUR COM SOM E NARRAÇÃO!</h1>
@@ -266,8 +271,537 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
         </div>
         <div class="rodape">
           <p class="contato-destaque">Central de Vendas: (65) 3325-1310 · Locação: (65) 99987-1239 · Plantão: (65) 99902-5800</p>
-          <p>casanova.kytto.com.br · Das primeiras ideias à entrega das chaves</p>
+          <p>casanova.kytto.com.br · Gestão Imobiliária Kytto</p>
         </div>
+        <script>
+          window.onload = function() { window.print(); };
+        </script>
+      </body>
+      </html>
+    `;
+    janela.document.write(html);
+    janela.document.close();
+  };
+
+  const imprimirPlacaGrafica = (tipo: "VENDE-SE" | "ALUGA-SE") => {
+    const janela = window.open("", "_blank");
+    if (!janela) return;
+    const corTema = tipo === "VENDE-SE" ? "#dc2626" : "#2563eb";
+    const foneDestaque = tipo === "VENDE-SE" ? "Plantão de Vendas: (65) 3325-1310" : "Depto. Locações: (65) 99987-1239";
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="pt-BR">
+      <head>
+        <meta charset="utf-8" />
+        <title>Placa Oficial Gráfica ${tipo} · Imóvel ${imovel.codigo} · Kytto</title>
+        <style>
+          @page { size: A3 landscape; margin: 8mm; }
+          * { box-sizing: border-box; }
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 16px;
+            background: #ffffff;
+            color: #0f172a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 96vh;
+          }
+          .placa-grafica {
+            width: 100%;
+            height: 95vh;
+            border: 14px solid #062b19;
+            border-radius: 24px;
+            padding: 30px 48px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: #ffffff;
+            position: relative;
+          }
+          .topo-placa {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 5px solid #062b19;
+            padding-bottom: 16px;
+          }
+          .logo-box h1 {
+            margin: 0;
+            font-size: 44px;
+            font-weight: 950;
+            color: #062b19;
+            letter-spacing: -1px;
+            line-height: 1;
+          }
+          .logo-box span {
+            font-size: 16px;
+            font-weight: 700;
+            color: #059669;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+          }
+          .creci-tag {
+            background: #062b19;
+            color: #ffffff;
+            padding: 10px 22px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 1px;
+          }
+          .tarja-principal {
+            background: ${corTema};
+            color: #ffffff;
+            font-size: 78px;
+            font-weight: 950;
+            letter-spacing: 6px;
+            text-align: center;
+            padding: 16px 24px;
+            border-radius: 18px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+            margin: 12px 0;
+            line-height: 1;
+          }
+          .corpo-conteudo {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 32px;
+            align-items: center;
+            margin: 10px 0;
+          }
+          .dados-imovel {
+            text-align: left;
+          }
+          .codigo-imovel {
+            display: inline-block;
+            background: #062b19;
+            color: #ffffff;
+            font-size: 24px;
+            font-weight: 900;
+            padding: 8px 24px;
+            border-radius: 30px;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+          }
+          .titulo-imovel {
+            font-size: 28px;
+            font-weight: 800;
+            color: #1e293b;
+            margin: 0 0 8px 0;
+            line-height: 1.2;
+          }
+          .bairro-imovel {
+            font-size: 22px;
+            font-weight: 700;
+            color: #059669;
+          }
+          .beneficios-chamada {
+            margin-top: 18px;
+            background: #ecfdf5;
+            border-left: 6px solid #059669;
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-size: 18px;
+            color: #062b19;
+            font-weight: 700;
+          }
+          .bloco-qr {
+            border: 6px solid #062b19;
+            border-radius: 20px;
+            padding: 16px;
+            background: #ffffff;
+            text-align: center;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+          }
+          .bloco-qr img {
+            width: 250px;
+            height: 250px;
+            display: block;
+            margin: 0 auto;
+          }
+          .bloco-qr p {
+            margin: 10px 0 4px 0;
+            font-size: 19px;
+            font-weight: 900;
+            color: #062b19;
+          }
+          .bloco-qr span {
+            font-size: 14px;
+            font-weight: 700;
+            color: #059669;
+          }
+          .rodape-placa {
+            border-top: 5px solid #062b19;
+            padding-top: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          }
+          .contato-destaque-grande {
+            font-size: 26px;
+            font-weight: 950;
+            color: #062b19;
+            letter-spacing: -0.5px;
+          }
+          .marca-rodape {
+            font-size: 16px;
+            font-weight: 800;
+            color: #059669;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="placa-grafica">
+          <div class="topo-placa">
+            <div class="logo-box">
+              <h1>CASA NOVA</h1>
+              <span>Imóveis & Construtora · Kytto Gestão</span>
+            </div>
+            <div class="creci-tag">CRECI J 6949</div>
+          </div>
+          <div class="tarja-principal">${tipo}</div>
+          <div class="corpo-conteudo">
+            <div class="dados-imovel">
+              <div class="codigo-imovel">CÓDIGO: ${imovel.codigo}</div>
+              <h2 class="titulo-imovel">${imovel.titulo}</h2>
+              <div class="bairro-imovel">${imovel.bairro ?? ""}${imovel.cidade ? ` · ${imovel.cidade}` : ""}</div>
+              <div class="beneficios-chamada">
+                🔊 Escaneie o QR Code e faça o Tour Virtual com fotos, cômodos, metragens e valores direto no celular!
+              </div>
+            </div>
+            <div class="bloco-qr">
+              <img src="${dataUrl}" alt="QR Code Tour" />
+              <p>📷 Aponte a Câmera</p>
+              <span>🔊 Tour com Som e Áudio Narração</span>
+            </div>
+          </div>
+          <div class="rodape-placa">
+            <div class="contato-destaque-grande">${foneDestaque} · Plantão: (65) 99902-5800</div>
+            <div class="marca-rodape">casanova.kytto.com.br · Tangará da Serra/MT</div>
+          </div>
+        </div>
+        <script>
+          window.onload = function() { window.print(); };
+        </script>
+      </body>
+      </html>
+    `;
+    janela.document.write(html);
+    janela.document.close();
+  };
+
+  const imprimirPlaca3D = (tipo: "VENDE-SE" | "ALUGA-SE") => {
+    const janela = window.open("", "_blank");
+    if (!janela) return;
+    const corTema = tipo === "VENDE-SE" ? "#dc2626" : "#2563eb";
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="pt-BR">
+      <head>
+        <meta charset="utf-8" />
+        <title>Ficha Técnica e Mockup 3D da Placa Oficial · ${tipo} · ${imovel.codigo}</title>
+        <style>
+          @page { size: A4 portrait; margin: 12mm; }
+          * { box-sizing: border-box; }
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            color: #0f172a;
+            background: #ffffff;
+          }
+          .cabecalho-doc {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #062b19;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+          }
+          .cabecalho-doc h1 {
+            font-size: 22px;
+            margin: 0;
+            color: #062b19;
+            font-weight: 900;
+          }
+          .cabecalho-doc span {
+            font-size: 13px;
+            color: #059669;
+            font-weight: 700;
+          }
+          .badge-norma {
+            background: #062b19;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 6px;
+          }
+          .cenario-3d {
+            perspective: 1000px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 25px 0 35px 0;
+            padding: 20px;
+            background: radial-gradient(circle at center, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 16px;
+            border: 1px solid #cbd5e1;
+            position: relative;
+            overflow: hidden;
+          }
+          .cavalete-metal {
+            position: relative;
+            width: 380px;
+            height: 290px;
+            transform: rotateY(-18deg) rotateX(10deg);
+            box-shadow: 25px 35px 40px rgba(0, 0, 0, 0.28);
+            border-radius: 12px;
+            background: #ffffff;
+            border: 6px solid #062b19;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px;
+            text-align: center;
+          }
+          .sombra-solo {
+            position: absolute;
+            bottom: 8px;
+            width: 380px;
+            height: 24px;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.35) 0%, transparent 70%);
+            border-radius: 50%;
+            z-index: 0;
+          }
+          .mockup-topo {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #062b19;
+            padding-bottom: 6px;
+          }
+          .mockup-marca {
+            font-size: 16px;
+            font-weight: 900;
+            color: #062b19;
+            text-align: left;
+            line-height: 1.1;
+          }
+          .mockup-creci {
+            font-size: 11px;
+            font-weight: 800;
+            background: #062b19;
+            color: #ffffff;
+            padding: 2px 6px;
+            border-radius: 4px;
+          }
+          .mockup-tarja {
+            background: ${corTema};
+            color: #ffffff;
+            font-size: 32px;
+            font-weight: 950;
+            letter-spacing: 2px;
+            padding: 8px;
+            border-radius: 8px;
+            margin: 6px 0;
+          }
+          .mockup-grid {
+            display: grid;
+            grid-template-columns: 1.8fr 1fr;
+            gap: 10px;
+            align-items: center;
+            text-align: left;
+          }
+          .mockup-cod {
+            font-size: 13px;
+            font-weight: 900;
+            background: #062b19;
+            color: #ffffff;
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+          }
+          .mockup-tit {
+            font-size: 13px;
+            font-weight: 800;
+            color: #1e293b;
+            margin: 4px 0 2px 0;
+          }
+          .mockup-bairro {
+            font-size: 11px;
+            font-weight: 700;
+            color: #059669;
+          }
+          .mockup-qr-box {
+            border: 2px solid #062b19;
+            border-radius: 8px;
+            padding: 4px;
+            background: #ffffff;
+            text-align: center;
+          }
+          .mockup-qr-box img {
+            width: 78px;
+            height: 78px;
+            display: block;
+            margin: 0 auto;
+          }
+          .mockup-qr-box span {
+            font-size: 8px;
+            font-weight: 800;
+            color: #062b19;
+            display: block;
+            margin-top: 2px;
+          }
+          .mockup-rodape {
+            border-top: 2px solid #062b19;
+            padding-top: 6px;
+            font-size: 11px;
+            font-weight: 800;
+            color: #062b19;
+            display: flex;
+            justify-content: space-between;
+          }
+          .tabela-specs {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 12px;
+          }
+          .tabela-specs th {
+            background: #062b19;
+            color: #ffffff;
+            text-align: left;
+            padding: 8px 12px;
+            font-weight: 700;
+          }
+          .tabela-specs td {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 8px 12px;
+            color: #334155;
+          }
+          .tabela-specs tr:nth-child(even) {
+            background-color: #f8fafc;
+          }
+          .bloco-assinaturas {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px dashed #cbd5e1;
+            text-align: center;
+          }
+          .linha-assinatura {
+            border-top: 1px solid #475569;
+            margin-top: 40px;
+            padding-top: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e293b;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="cabecalho-doc">
+          <div>
+            <h1>FICHA TÉCNICA E HOMOLOGAÇÃO DE PLACA 3D</h1>
+            <span>CASA NOVA IMÓVEIS & CONSTRUTORA · KYTTO TECNOLOGIA</span>
+          </div>
+          <div class="badge-norma">PADRÃO ENGENHARIA ABNT · 2026</div>
+        </div>
+
+        <div>
+          <strong>Imóvel:</strong> ${imovel.codigo} — ${imovel.titulo} (${imovel.bairro ?? ""}) | 
+          <strong>Finalidade:</strong> ${tipo} | 
+          <strong>Autor/Gestor:</strong> Rodrigo Ribeiro Gonçalves (Kytto)
+        </div>
+
+        <div class="cenario-3d">
+          <div class="cavalete-metal">
+            <div class="mockup-topo">
+              <div class="mockup-marca">
+                CASA NOVA<br/>
+                <span style="font-size: 9px; color: #059669;">Imóveis & Construtora</span>
+              </div>
+              <div class="mockup-creci">CRECI J 6949</div>
+            </div>
+            <div class="mockup-tarja">${tipo}</div>
+            <div class="mockup-grid">
+              <div>
+                <span class="mockup-cod">CÓD: ${imovel.codigo}</span>
+                <div class="mockup-tit">${imovel.titulo}</div>
+                <div class="mockup-bairro">${imovel.bairro ?? "Tangará da Serra"}</div>
+              </div>
+              <div class="mockup-qr-box">
+                <img src="${dataUrl}" alt="QR Code" />
+                <span>📷 ESCANEIE AQUI</span>
+              </div>
+            </div>
+            <div class="mockup-rodape">
+              <span>Plantão: (65) 3325-1310</span>
+              <span>casanova.kytto.com.br</span>
+            </div>
+          </div>
+          <div class="sombra-solo"></div>
+        </div>
+
+        <table class="tabela-specs">
+          <thead>
+            <tr>
+              <th>Parâmetro de Fabricação</th>
+              <th>Especificação Técnica Normatizada</th>
+              <th>Requisito de Homologação</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Dimensões Nominais</strong></td>
+              <td>60 cm (largura) x 40 cm (altura) x 3 mm (espessura)</td>
+              <td>Proporção áurea 3:2 legível a 30m de distância</td>
+            </tr>
+            <tr>
+              <td><strong>Substrato & Impressão</strong></td>
+              <td>Poliestireno (PS) de Alto Impacto com laminação UV</td>
+              <td>Resistência ao sol e chuva tropical de Tangará da Serra</td>
+            </tr>
+            <tr>
+              <td><strong>Módulo QR Code</strong></td>
+              <td>16 x 16 cm centralizado com correção de erro nível H</td>
+              <td>Leitura instantânea por lentes iOS/Android a 4 metros</td>
+            </tr>
+            <tr>
+              <td><strong>Destino do QR Code</strong></td>
+              <td>${urlTour}</td>
+              <td>Tour Virtual interativo com áudio nativo sintetizado</td>
+            </tr>
+            <tr>
+              <td><strong>Conformidade Legal</strong></td>
+              <td>Registro CRECI J 6949 impresso em local visível</td>
+              <td>Atendimento ao Art. 38 do Decreto Federal 81.871/1978</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="bloco-assinaturas">
+          <div>
+            <div class="linha-assinatura">
+              Rodrigo Ribeiro Gonçalves<br/>
+              <span style="font-size: 11px; font-weight: normal; color: #64748b;">Key User & Liderança Técnica · Kytto</span>
+            </div>
+          </div>
+          <div>
+            <div class="linha-assinatura">
+              Diretoria Operacional & CRECI<br/>
+              <span style="font-size: 11px; font-weight: normal; color: #64748b;">Casa Nova Imóveis & Construtora</span>
+            </div>
+          </div>
+        </div>
+
         <script>
           window.onload = function() { window.print(); };
         </script>
@@ -320,7 +854,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
               background: "#ffffff",
               borderRadius: "16px",
               width: "100%",
-              maxWidth: "540px",
+              maxWidth: "580px",
               maxHeight: "94vh",
               overflowY: "auto",
               boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
@@ -332,7 +866,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
             {/* Cabeçalho do Modal */}
             <div
               style={{
-                padding: "18px 24px",
+                padding: "16px 20px",
                 borderBottom: "1px solid #e2e8f0",
                 display: "flex",
                 alignItems: "center",
@@ -361,8 +895,8 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                   <h2
                     id="qr-modal-titulo"
                     style={{
-                      fontSize: "17px",
-                      fontWeight: 700,
+                      fontSize: "16px",
+                      fontWeight: 800,
                       color: "#0f172a",
                       margin: 0,
                       display: "flex",
@@ -370,10 +904,22 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                       gap: "6px",
                     }}
                   >
-                    <span>QR Code do Vídeo Tour pelo Celular</span>
+                    <span>Emissão de Placas & Tour Virtual</span>
+                    <span
+                      style={{
+                        background: "#059669",
+                        color: "#ffffff",
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        padding: "2px 6px",
+                        borderRadius: "6px",
+                      }}
+                    >
+                      3D / A3 / A4
+                    </span>
                   </h2>
                   <span style={{ fontSize: "12px", color: "#64748b" }}>
-                    Imóvel {imovel.codigo} · Acesso direto com áudio e som
+                    Imóvel {imovel.codigo} · Kytto Gestão Imobiliária
                   </span>
                 </div>
               </div>
@@ -394,357 +940,633 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
               </button>
             </div>
 
-            {/* Corpo do Modal com Cartaz Preview */}
-            <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: "16px" }}>
-              {/* Card Mockup de Cartaz para Placa de Vende-se / Vitrine */}
-              <div
-                style={{
-                  background: "linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%)",
-                  border: "2px solid #10b981",
-                  borderRadius: "14px",
-                  padding: "18px",
-                  textAlign: "center",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  boxShadow: "0 4px 12px rgba(5, 150, 105, 0.08)",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px",
-                    marginBottom: "4px",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 800,
-                      color: "#047857",
-                      textTransform: "uppercase",
-                      letterSpacing: "1px",
-                    }}
-                  >
-                    Casa Nova Imóveis · Tangará da Serra
-                  </span>
-                  <span
-                    style={{
-                      background: "#059669",
-                      color: "#ffffff",
-                      fontSize: "10px",
-                      fontWeight: 700,
-                      padding: "2px 8px",
-                      borderRadius: "10px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "3px",
-                    }}
-                  >
-                    <Volume2 size={11} /> Som Ativo
-                  </span>
-                </div>
-
-                <div
-                  style={{
-                    fontSize: "16px",
-                    fontWeight: 800,
-                    color: "#062b19",
-                    marginBottom: "4px",
-                  }}
-                >
-                  🎬 Assista ao Vídeo Tour pelo Celular!
-                </div>
-                <p
-                  style={{
-                    fontSize: "12px",
-                    color: "#475569",
-                    margin: "0 0 12px 0",
-                    maxWidth: "380px",
-                  }}
-                >
-                  Escaneie o QR Code abaixo com a câmera do seu celular para abrir o tour interativo com áudio, narração
-                  e som de cada cômodo.
-                </p>
-
-                {/* QR Code Clicável (Abre direto o tour no navegador para teste imediato) */}
-                <button
-                  type="button"
-                  onClick={abrirTourDireto}
-                  title="Clique para testar e abrir o tour agora no navegador"
-                  style={{
-                    padding: "12px",
-                    background: "#ffffff",
-                    borderRadius: "12px",
-                    border: "2px solid #062b19",
-                    boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
-                    marginBottom: "10px",
-                    cursor: "pointer",
-                    transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = "scale(1.02)";
-                    e.currentTarget.style.boxShadow = "0 8px 16px -2px rgba(5, 150, 105, 0.25)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = "scale(1)";
-                    e.currentTarget.style.boxShadow = "0 4px 6px -1px rgba(0, 0, 0, 0.1)";
-                  }}
-                >
-                  {gerando || !dataUrl ? (
-                    <div
-                      style={{
-                        width: "200px",
-                        height: "200px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        color: "#94a3b8",
-                      }}
-                    >
-                      Gerando QR Code…
-                    </div>
-                  ) : (
-                    <img
-                      src={dataUrl}
-                      alt={`QR Code Tour ${imovel.codigo}`}
-                      style={{ width: "200px", height: "200px", display: "block" }}
-                    />
-                  )}
-                </button>
-
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "10px",
-                    fontSize: "11px",
-                    color: "#062b19",
-                    fontWeight: 700,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                    <Smartphone size={14} color="#059669" />
-                    <span>Aponte a câmera do iPhone ou Android</span>
-                  </div>
-                  <span>·</span>
-                  <button
-                    type="button"
-                    onClick={abrirTourDireto}
-                    style={{
-                      color: "#059669",
-                      textDecoration: "underline",
-                      cursor: "pointer",
-                      background: "transparent",
-                      border: "none",
-                      padding: 0,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "2px",
-                    }}
-                  >
-                    ou clique para testar
-                  </button>
-                </div>
-
-                {/* Link direto formatado com botão copiar */}
-                <div
-                  style={{
-                    marginTop: "12px",
-                    padding: "8px 12px",
-                    background: "#f1f5f9",
-                    borderRadius: "8px",
-                    width: "100%",
-                    boxSizing: "border-box",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "8px",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: "11px",
-                      color: "#334155",
-                      fontFamily: "monospace",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      textAlign: "left",
-                    }}
-                  >
-                    {urlTour}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={copiarLink}
-                    style={{
-                      background: copiado ? "#059669" : "#ffffff",
-                      color: copiado ? "#ffffff" : "#0f172a",
-                      border: "1px solid #cbd5e1",
-                      borderRadius: "6px",
-                      padding: "4px 8px",
-                      fontSize: "11px",
-                      fontWeight: 600,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {copiado ? <Check size={12} /> : <Copy size={12} />}
-                    {copiado ? "Copiado!" : "Copiar"}
-                  </button>
-                </div>
-              </div>
-
-              {/* Botão Primário: Assistir Vídeo Tour com Som Agora */}
+            {/* SELETOR DE ABAS DE VISUALIZAÇÃO: PLACA 3D, PLACA GRÁFICA A3 E CARTAZ A4 */}
+            <div
+              style={{
+                display: "flex",
+                background: "#f1f5f9",
+                padding: "6px 12px",
+                gap: "6px",
+                borderBottom: "1px solid #e2e8f0",
+              }}
+            >
               <button
                 type="button"
-                onClick={abrirTourDireto}
+                onClick={() => setModoVisualizacao("3d")}
                 style={{
-                  padding: "12px 18px",
-                  background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: "10px",
+                  flex: 1,
+                  padding: "8px 10px",
+                  fontSize: "12px",
                   fontWeight: 700,
-                  fontSize: "14px",
+                  borderRadius: "8px",
+                  border: "none",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: "8px",
-                  boxShadow: "0 4px 12px rgba(5, 150, 105, 0.25)",
-                  transition: "transform 0.1s ease",
+                  gap: "6px",
+                  background: modoVisualizacao === "3d" ? "#062b19" : "transparent",
+                  color: modoVisualizacao === "3d" ? "#ffffff" : "#475569",
+                  boxShadow: modoVisualizacao === "3d" ? "0 2px 4px rgba(0,0,0,0.15)" : "none",
                 }}
               >
-                <Play size={17} fill="#ffffff" />
-                <span>Assistir ao Vídeo Tour com Som Agora</span>
-                <ExternalLink size={15} />
+                <Box size={14} />
+                <span>Placa em 3D</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setModoVisualizacao("grafica")}
+                style={{
+                  flex: 1,
+                  padding: "8px 10px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  borderRadius: "8px",
+                  border: "none",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
+                  background: modoVisualizacao === "grafica" ? "#062b19" : "transparent",
+                  color: modoVisualizacao === "grafica" ? "#ffffff" : "#475569",
+                  boxShadow: modoVisualizacao === "grafica" ? "0 2px 4px rgba(0,0,0,0.15)" : "none",
+                }}
+              >
+                <Layers size={14} />
+                <span>Placa Gráfica A3</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoVisualizacao("cartaz")}
+                style={{
+                  flex: 1,
+                  padding: "8px 10px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  borderRadius: "8px",
+                  border: "none",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
+                  background: modoVisualizacao === "cartaz" ? "#062b19" : "transparent",
+                  color: modoVisualizacao === "cartaz" ? "#ffffff" : "#475569",
+                  boxShadow: modoVisualizacao === "cartaz" ? "0 2px 4px rgba(0,0,0,0.15)" : "none",
+                }}
+              >
+                <FileText size={14} />
+                <span>Cartaz Vitrine A4</span>
+              </button>
+            </div>
 
-              {/* Grid de Botões de Ação para o Operador */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <button
-                  type="button"
-                  onClick={baixarPng}
-                  style={{
-                    padding: "10px 14px",
-                    background: "#062b19",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: "8px",
-                    fontWeight: 600,
-                    fontSize: "13px",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px",
-                    boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-                  }}
-                >
-                  <Download size={16} /> Baixar QR Code (PNG)
-                </button>
-                <button
-                  type="button"
-                  onClick={imprimirCartaz}
-                  style={{
-                    padding: "10px 14px",
-                    background: "#0f766e",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: "8px",
-                    fontWeight: 600,
-                    fontSize: "13px",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px",
-                    boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-                  }}
-                >
-                  <Printer size={16} /> Imprimir Placa / Vitrine A4
-                </button>
-              </div>
+            {/* SELETOR DE FINALIDADE */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: "8px",
+                padding: "10px 20px 0 20px",
+              }}
+            >
+              <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                Finalidade:
+              </span>
+              <button
+                type="button"
+                onClick={() => setTipoPlaca("VENDE-SE")}
+                style={{
+                  padding: "4px 12px",
+                  borderRadius: "6px",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  border: "1px solid",
+                  borderColor: tipoPlaca === "VENDE-SE" ? "#dc2626" : "#cbd5e1",
+                  background: tipoPlaca === "VENDE-SE" ? "#fee2e2" : "#ffffff",
+                  color: tipoPlaca === "VENDE-SE" ? "#dc2626" : "#475569",
+                  cursor: "pointer",
+                }}
+              >
+                VENDE-SE
+              </button>
+              <button
+                type="button"
+                onClick={() => setTipoPlaca("ALUGA-SE")}
+                style={{
+                  padding: "4px 12px",
+                  borderRadius: "6px",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  border: "1px solid",
+                  borderColor: tipoPlaca === "ALUGA-SE" ? "#2563eb" : "#cbd5e1",
+                  background: tipoPlaca === "ALUGA-SE" ? "#dbeafe" : "#ffffff",
+                  color: tipoPlaca === "ALUGA-SE" ? "#2563eb" : "#475569",
+                  cursor: "pointer",
+                }}
+              >
+                ALUGA-SE
+              </button>
+            </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <button
-                  type="button"
-                  onClick={compartilharWhatsApp}
+            {/* CORPO DO MODAL */}
+            <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: "14px" }}>
+              {/* MODO 1: VISUALIZAÇÃO DA PLACA EM 3D */}
+              {modoVisualizacao === "3d" && (
+                <div
                   style={{
-                    padding: "10px 12px",
-                    background: "#25d366",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: "8px",
-                    fontWeight: 600,
-                    fontSize: "12px",
-                    cursor: "pointer",
+                    background: "radial-gradient(circle at 50% 30%, #f8fafc 0%, #e2e8f0 100%)",
+                    border: "2px solid #cbd5e1",
+                    borderRadius: "14px",
+                    padding: "20px 16px 26px 16px",
                     display: "flex",
+                    flexDirection: "column",
                     alignItems: "center",
-                    justifyContent: "center",
-                    gap: "6px",
+                    position: "relative",
+                    overflow: "hidden",
+                    perspective: "800px",
                   }}
                 >
-                  <MessageCircle size={15} /> Mandar no WhatsApp
-                </button>
-                <button
-                  type="button"
-                  onClick={abrirTourDireto}
-                  style={{
-                    padding: "10px 12px",
-                    background: "#ffffff",
-                    color: "#0f172a",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: "8px",
-                    fontWeight: 600,
-                    fontSize: "12px",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "6px",
-                  }}
-                >
-                  <ExternalLink size={15} /> Abrir Tour no Navegador
-                </button>
-              </div>
-              {imovel.slug && (
-                <div style={{ marginTop: "4px" }}>
-                  <a
-                    href={`/imovel/${imovel.slug}#videos`}
-                    target="_blank"
-                    rel="noreferrer"
+                  <div
                     style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      padding: "10px 14px",
-                      background: "#f0fdf4",
-                      color: "#166534",
-                      border: "1px solid #86efac",
-                      borderRadius: "8px",
-                      fontWeight: 700,
-                      fontSize: "13px",
-                      cursor: "pointer",
+                      position: "absolute",
+                      top: "10px",
+                      left: "14px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      color: "#047857",
+                    }}
+                  >
+                    <Sparkles size={13} />
+                    <span>MOCKUP TRIDIMENSIONAL (3D)</span>
+                  </div>
+
+                  {/* PLACA ISOMÉTRICA 3D */}
+                  <div
+                    style={{
+                      marginTop: "16px",
+                      width: "320px",
+                      background: "#ffffff",
+                      border: "4px solid #062b19",
+                      borderRadius: "10px",
+                      padding: "12px",
+                      transform: "rotateY(-15deg) rotateX(8deg)",
+                      boxShadow: "16px 24px 30px rgba(0, 0, 0, 0.22)",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      textAlign: "center",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        borderBottom: "2px solid #062b19",
+                        paddingBottom: "4px",
+                      }}
+                    >
+                      <div style={{ textAlign: "left" }}>
+                        <div style={{ fontSize: "13px", fontWeight: 900, color: "#062b19", lineHeight: 1 }}>
+                          CASA NOVA
+                        </div>
+                        <div style={{ fontSize: "8px", fontWeight: 700, color: "#059669" }}>Imóveis & Construtora</div>
+                      </div>
+                      <div
+                        style={{
+                          background: "#062b19",
+                          color: "#ffffff",
+                          fontSize: "9px",
+                          fontWeight: 800,
+                          padding: "2px 5px",
+                          borderRadius: "4px",
+                        }}
+                      >
+                        CRECI J 6949
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        background: tipoPlaca === "VENDE-SE" ? "#dc2626" : "#2563eb",
+                        color: "#ffffff",
+                        fontSize: "24px",
+                        fontWeight: 950,
+                        letterSpacing: "2px",
+                        padding: "6px",
+                        borderRadius: "6px",
+                        margin: "6px 0",
+                      }}
+                    >
+                      {tipoPlaca}
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1.7fr 1fr",
+                        gap: "8px",
+                        alignItems: "center",
+                        textAlign: "left",
+                      }}
+                    >
+                      <div>
+                        <div
+                          style={{
+                            fontSize: "10px",
+                            fontWeight: 900,
+                            background: "#062b19",
+                            color: "#ffffff",
+                            display: "inline-block",
+                            padding: "2px 6px",
+                            borderRadius: "8px",
+                          }}
+                        >
+                          CÓD: {imovel.codigo}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            color: "#1e293b",
+                            margin: "3px 0 1px 0",
+                            lineHeight: 1.1,
+                          }}
+                        >
+                          {imovel.titulo}
+                        </div>
+                        <div style={{ fontSize: "9px", fontWeight: 700, color: "#059669" }}>
+                          {imovel.bairro ?? "Tangará da Serra"}
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          border: "1.5px solid #062b19",
+                          borderRadius: "6px",
+                          padding: "3px",
+                          background: "#ffffff",
+                          textAlign: "center",
+                        }}
+                      >
+                        {dataUrl ? (
+                          <img
+                            src={dataUrl}
+                            alt="QR Code"
+                            style={{ width: "65px", height: "65px", display: "block" }}
+                          />
+                        ) : (
+                          <div style={{ width: "65px", height: "65px", fontSize: "8px" }}>QR</div>
+                        )}
+                        <span style={{ fontSize: "7px", fontWeight: 800, color: "#062b19", display: "block" }}>
+                          📷 ESCANEIE
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        borderTop: "2px solid #062b19",
+                        paddingTop: "4px",
+                        marginTop: "4px",
+                        fontSize: "9px",
+                        fontWeight: 800,
+                        color: "#062b19",
+                        display: "flex",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <span>(65) 3325-1310</span>
+                      <span>casanova.kytto.com.br</span>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      width: "280px",
+                      height: "14px",
+                      background: "radial-gradient(ellipse at center, rgba(0,0,0,0.3) 0%, transparent 70%)",
+                      borderRadius: "50%",
+                      marginTop: "12px",
+                    }}
+                  />
+                  <span style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
+                    Visualização tridimensional realista para validação visual e aprovação com o proprietário
+                  </span>
+                </div>
+              )}
+
+              {/* MODO 2: CARTAZ OU GRÁFICA PREVIEW */}
+              {modoVisualizacao !== "3d" && (
+                <div
+                  style={{
+                    background: "linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%)",
+                    border: "2px solid #10b981",
+                    borderRadius: "14px",
+                    padding: "16px",
+                    textAlign: "center",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    boxShadow: "0 4px 12px rgba(5, 150, 105, 0.08)",
+                  }}
+                >
+                  <div
+                    style={{
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                       gap: "8px",
-                      textDecoration: "none",
+                      marginBottom: "4px",
+                      flexWrap: "wrap",
                     }}
                   >
-                    <ExternalLink size={16} color="#166534" /> Ver Anúncio do Imóvel ({imovel.codigo}) com Vídeo
-                  </a>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 800,
+                        color: "#047857",
+                        textTransform: "uppercase",
+                        letterSpacing: "1px",
+                      }}
+                    >
+                      Casa Nova Imóveis · Kytto Gestão
+                    </span>
+                    <span
+                      style={{
+                        background: "#059669",
+                        color: "#ffffff",
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        padding: "2px 8px",
+                        borderRadius: "10px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "3px",
+                      }}
+                    >
+                      <Volume2 size={11} /> Som Ativo
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: "15px",
+                      fontWeight: 800,
+                      color: "#062b19",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    {modoVisualizacao === "grafica"
+                      ? `Placa Gráfica Oficial (${tipoPlaca}) — 60x40 cm A3`
+                      : "Cartaz Vídeo Tour com Som para Vitrine A4"}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={abrirTourDireto}
+                    title="Clique para testar e abrir o tour agora no navegador"
+                    style={{
+                      padding: "10px",
+                      background: "#ffffff",
+                      borderRadius: "12px",
+                      border: "2px solid #062b19",
+                      boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
+                      margin: "8px 0",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {gerando || !dataUrl ? (
+                      <div
+                        style={{
+                          width: "160px",
+                          height: "160px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "#94a3b8",
+                        }}
+                      >
+                        Gerando QR Code…
+                      </div>
+                    ) : (
+                      <img
+                        src={dataUrl}
+                        alt={`QR Code Tour ${imovel.codigo}`}
+                        style={{ width: "160px", height: "160px", display: "block" }}
+                      />
+                    )}
+                  </button>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "8px",
+                      fontSize: "11px",
+                      color: "#062b19",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <Smartphone size={13} color="#059669" />
+                    <span>Aponte a câmera do celular ou clique para testar</span>
+                  </div>
                 </div>
               )}
+
+              {/* LINK DIRETO */}
+              <div
+                style={{
+                  padding: "6px 10px",
+                  background: "#f1f5f9",
+                  borderRadius: "8px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: "11px",
+                    color: "#334155",
+                    fontFamily: "monospace",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {urlTour}
+                </span>
+                <button
+                  type="button"
+                  onClick={copiarLink}
+                  style={{
+                    background: copiado ? "#059669" : "#ffffff",
+                    color: copiado ? "#ffffff" : "#0f172a",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "6px",
+                    padding: "3px 8px",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {copiado ? <Check size={12} /> : <Copy size={12} />}
+                  {copiado ? "Copiado!" : "Copiar"}
+                </button>
+              </div>
+
+              {/* BOTÕES DE IMPRESSÃO */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                <button
+                  type="button"
+                  onClick={() => imprimirPlaca3D(tipoPlaca)}
+                  style={{
+                    padding: "11px 14px",
+                    background: "linear-gradient(135deg, #062b19 0%, #0d4a2d 100%)",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "8px",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "6px",
+                    boxShadow: "0 2px 6px rgba(6, 43, 25, 0.3)",
+                  }}
+                >
+                  <Box size={16} />
+                  <span>Imprimir Placa em 3D</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => imprimirPlacaGrafica(tipoPlaca)}
+                  style={{
+                    padding: "11px 14px",
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "8px",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "6px",
+                    boxShadow: "0 2px 6px rgba(2, 132, 199, 0.3)",
+                  }}
+                >
+                  <Printer size={16} />
+                  <span>Imprimir Placa Gráfica A3</span>
+                </button>
+              </div>
+
+              {/* DEMAIS AÇÕES: CARTAZ A4, DOWNLOAD PNG E WHATSAPP */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+                <button
+                  type="button"
+                  onClick={imprimirCartaz}
+                  style={{
+                    padding: "8px 10px",
+                    background: "#ffffff",
+                    color: "#0f172a",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "6px",
+                    fontWeight: 600,
+                    fontSize: "11px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "4px",
+                  }}
+                >
+                  <FileText size={13} />
+                  <span>Cartaz A4</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={baixarPng}
+                  style={{
+                    padding: "8px 10px",
+                    background: "#ffffff",
+                    color: "#0f172a",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "6px",
+                    fontWeight: 600,
+                    fontSize: "11px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "4px",
+                  }}
+                >
+                  <Download size={13} />
+                  <span>Baixar QR (PNG)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={compartilharWhatsApp}
+                  style={{
+                    padding: "8px 10px",
+                    background: "#25d366",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "6px",
+                    fontWeight: 700,
+                    fontSize: "11px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "4px",
+                  }}
+                >
+                  <MessageCircle size={13} />
+                  <span>WhatsApp</span>
+                </button>
+              </div>
+
+              {/* BOTÃO ASSISTIR AO TOUR */}
+              <button
+                type="button"
+                onClick={abrirTourDireto}
+                style={{
+                  padding: "10px 16px",
+                  background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "8px",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
+                }}
+              >
+                <Play size={15} fill="#ffffff" />
+                <span>Assistir ao Vídeo Tour com Som Agora</span>
+                <ExternalLink size={14} />
+              </button>
             </div>
           </div>
         </div>,
