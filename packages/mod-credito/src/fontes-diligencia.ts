@@ -7,6 +7,7 @@
  * terceiro ou a resposta bruta do fornecedor. O transporte (URL, token, formato) fica no cliente injetado pela API.
  *
  * - `sancoes_onu`: lista consolidada do Conselho de Segurança da ONU, que a Lei 13.810/2019 manda cumprir sem demora.
+ * - `sancoes_ofac`: lista SDN da OFAC (EUA), para diligência reforçada de PLD.
  * - `processos_judiciais`, `obito`, `certidao_trabalhista`, `cnd_estadual`: fornecedor contratado (ex.: Direct Data).
  * - `divida_ativa_uniao`: SERPRO Consulta Dívida Ativa (PGFN).
  * - `biro`: score e pendências pelo birô contratado (Serasa, Boa Vista ou Quod). Sem contrato, a fonte fica desligada.
@@ -95,12 +96,15 @@ const tokens = (s: string) =>
     .sort()
     .join(" ");
 
-/** Lista baixada fica 12 horas em memória (a ONU regenera o arquivo uma vez por dia). */
+/** Lista baixada fica 12 horas em memória (as listas são regeneradas uma vez por dia). */
 const HORAS_LISTA = 12;
 
-export class FonteSancoesOnu implements FonteConsulta {
-  readonly tipo = "sancoes_onu" as const;
-  readonly nome = "Lista consolidada do Conselho de Segurança da ONU (Lei 13.810/2019)";
+/** Lista de sanções baixada inteira e cruzada localmente por nome, apelido, documento e nascimento. */
+abstract class FonteListaSancoes implements FonteConsulta {
+  abstract readonly tipo: TipoConsulta;
+  abstract readonly nome: string;
+  /** Chave do resumo com as referências encontradas (ex.: referenciasOnu). */
+  protected abstract readonly chaveReferencias: string;
   private lista: {
     baixadaEm: number;
     geradaEm: string;
@@ -112,7 +116,7 @@ export class FonteSancoesOnu implements FonteConsulta {
   private async indice(agora: Date) {
     if (this.lista && agora.getTime() - this.lista.baixadaEm < HORAS_LISTA * 36e5) return this.lista;
     const { geradaEm, registros } = await this.c.cliente.obter();
-    if (!registros.length && !geradaEm) throw new ErroDiligencia("Lista da ONU vazia ou ilegível: tente de novo.");
+    if (!registros.length && !geradaEm) throw new ErroDiligencia("Lista de sanções vazia ou ilegível: tente de novo.");
     const indice = new Map<string, RegistroOnu[]>();
     const docs = new Map<string, RegistroOnu[]>();
     const add = (m: Map<string, RegistroOnu[]>, k: string, r: RegistroOnu) => {
@@ -151,9 +155,22 @@ export class FonteSancoesOnu implements FonteConsulta {
       consultadoEm: agora.toISOString(),
       fonte: this.nome,
     };
-    if (achados.length) resumo.referenciasOnu = achados.map((r) => r.referencia).join("; ");
+    if (achados.length) resumo[this.chaveReferencias] = achados.map((r) => r.referencia).join("; ");
     return { resumo };
   }
+}
+
+export class FonteSancoesOnu extends FonteListaSancoes {
+  readonly tipo = "sancoes_onu" as const;
+  readonly nome = "Lista consolidada do Conselho de Segurança da ONU (Lei 13.810/2019)";
+  protected readonly chaveReferencias = "referenciasOnu";
+}
+
+/** Lista SDN da OFAC (EUA). Não é obrigação legal no Brasil; serve à diligência reforçada de PLD. */
+export class FonteSancoesOfac extends FonteListaSancoes {
+  readonly tipo = "sancoes_ofac" as const;
+  readonly nome = "Lista SDN da OFAC (Tesouro dos EUA)";
+  protected readonly chaveReferencias = "referenciasOfac";
 }
 
 // ---------- Processos judiciais ----------

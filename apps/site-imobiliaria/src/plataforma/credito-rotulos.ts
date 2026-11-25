@@ -12,6 +12,7 @@ export const NOME_CONSULTA = {
   protestos: "Protestos (CENPROT)",
   patrimonio_registro: "Imóveis no registro (ONR)",
   sancoes_onu: "Sanções da ONU",
+  sancoes_ofac: "Sanções da OFAC (EUA)",
   processos_judiciais: "Processos judiciais",
   obito: "Óbito",
   certidao_trabalhista: "Débitos trabalhistas (CNDT)",

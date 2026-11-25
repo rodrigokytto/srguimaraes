@@ -5,17 +5,19 @@
  * do titular, trilha de quem consultou e fontes oficiais ou contratadas. Fonte desligada aparece como desligada e
  * consulta bloqueada aparece como bloqueada; nada vira "nada consta" sem resposta da fonte.
  */
-import { CheckCircle2, CircleSlash, FileSearch, ShieldAlert, ShieldCheck } from "lucide-react";
+import { CheckCircle2, FileSearch, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
-import { dataHora, useAcao, Vazio } from "./credito-comum";
+import { dataCurta, type Leitura, lerConsulta, type Nivel, piorNivel, ROTULO_NIVEL } from "./consulta-cpf-leitura";
+import { dataHora, reais, useAcao, Vazio } from "./credito-comum";
 import { NOME_CONSULTA, ROTULO_RESUMO, valorResumo } from "./credito-rotulos";
 import "./grupo.css";
 import "./analise-credito.css";
+import "./consulta-cpf.css";
 
 type Situacao = Awaited<ReturnType<typeof api.credito.consultaCpf.situacao.query>>;
 type Consulta = Awaited<ReturnType<typeof api.credito.consultaCpf.consultarTodas.mutate>>[number];
@@ -28,21 +30,12 @@ const FINALIDADES: [Operacao, string][] = [
   ["crediario_otica", "Crediário da ótica"],
 ];
 
-const ROTULO_SITUACAO: Record<Consulta["situacao"], string> = {
-  realizada: "Consultada",
-  bloqueada_sem_consentimento: "Bloqueada: sem consentimento",
-  bloqueada_fonte_desconectada: "Fonte desligada neste servidor",
-  erro: "Erro na fonte",
-};
-
 export default function ConsultaCpfPage() {
   const [pessoaId, setPessoaId] = useState("");
   return (
     <section className="grupo-pagina" aria-labelledby="titulo-consulta-cpf">
       <header className="grupo-topo">
-        <h1 id="titulo-consulta-cpf">
-          <ShieldCheck aria-hidden="true" /> Consulta CPF
-        </h1>
+        <h1 id="titulo-consulta-cpf">Consulta CPF</h1>
         <p className="grupo-ajuda">
           Consulta de cadastro, sanções e crédito para locação, compra ou crediário. Só roda com o consentimento de
           análise de crédito da pessoa e fica registrada no dossiê, com quem consultou e quando.
@@ -72,6 +65,8 @@ function PessoaSelecionada({ pessoaId }: { pessoaId: string }) {
   if (!s.dados) return <Carregando texto="Conferindo consentimento e dossiês…" />;
   const sit: Situacao = s.dados;
   const ligadas = sit.fontes.filter((f) => f.ligada && !f.manual);
+  const custo = ligadas.reduce((t, f) => t + (f.custoCentavos ?? 0), 0);
+  const porContrato = ligadas.filter((f) => f.custoCentavos === null && f.custoReferencia === "por contrato").length;
 
   const consultar = () =>
     acao.executar(async () => {
@@ -86,12 +81,12 @@ function PessoaSelecionada({ pessoaId }: { pessoaId: string }) {
       <div className="grupo-cartao">
         <h2>2. Consentimento e finalidade</h2>
         {sit.consentimentoAnaliseCredito === true ? (
-          <p className="cred-ok">
-            <CheckCircle2 aria-hidden="true" /> Consentimento de análise de crédito vigente.
+          <p className="ccpf-aviso ok">
+            <CheckCircle2 aria-hidden="true" size={18} /> Consentimento de análise de crédito vigente.
           </p>
         ) : (
-          <p role="alert" className="grupo-erro">
-            <ShieldAlert aria-hidden="true" />{" "}
+          <p role="alert" className="ccpf-aviso restricao">
+            <ShieldAlert aria-hidden="true" size={18} />{" "}
             {sit.consentimentoAnaliseCredito === false
               ? "Sem consentimento de análise de crédito: as fontes não serão consultadas. Registre o consentimento da pessoa (proposta ou ficha assinada) no Cliente 360."
               : "Não foi possível conferir o consentimento agora: as consultas ficarão bloqueadas."}{" "}
@@ -121,11 +116,22 @@ function PessoaSelecionada({ pessoaId }: { pessoaId: string }) {
             </select>
           </label>
         </div>
-        <p className="grupo-ajuda">
-          {ligadas.length
-            ? `Serão consultadas ${ligadas.length} fonte(s) ligada(s): ${ligadas.map((f) => f.titulo).join(", ")}. Fontes pagas cobram por consulta; o resultado fica em cache e reabrir não paga de novo.`
-            : "Nenhuma fonte automática está ligada neste servidor. Veja o painel de fontes abaixo."}
-        </p>
+        {ligadas.length ? (
+          <div className="ccpf-plano">
+            <p>
+              <strong>{ligadas.length} fontes serão consultadas:</strong> {ligadas.map((f) => f.titulo).join(", ")}.
+            </p>
+            <p>
+              Custo estimado: <strong>até {reais(custo)}</strong> por tabela pública
+              {porContrato ? ` + ${porContrato} fonte(s) pelo valor do contrato` : ""}. Fonte já consultada dentro do
+              prazo de cache não é cobrada de novo.
+            </p>
+          </div>
+        ) : (
+          <p className="grupo-ajuda">
+            Nenhuma fonte automática está ligada neste servidor. Veja o painel de fontes abaixo.
+          </p>
+        )}
         {acao.avisos}
         <button
           type="button"
@@ -141,41 +147,96 @@ function PessoaSelecionada({ pessoaId }: { pessoaId: string }) {
   );
 }
 
+const ICONE_NIVEL: Record<Nivel, string> = { ok: "●", info: "●", atencao: "▲", restricao: "■", nao_consultada: "○" };
+
+function Selo({ nivel }: { nivel: Nivel }) {
+  return (
+    <span className={`ccpf-selo ${nivel}`}>
+      <span aria-hidden="true">{ICONE_NIVEL[nivel]}</span> {ROTULO_NIVEL[nivel]}
+    </span>
+  );
+}
+
 function Resultado({ dossieId, numero, consultas }: { dossieId: string; numero: string; consultas: Consulta[] }) {
+  const linhas = consultas.map((c) => ({ c, l: lerConsulta(c.tipo, c.situacao, c.resumo) as Leitura }));
+  const conta = (n: Nivel) => linhas.filter((x) => x.l.nivel === n).length;
+  const pior = piorNivel(linhas.map((x) => x.l));
+  const ordem: Nivel[] = ["restricao", "atencao", "nao_consultada", "info", "ok"];
+  const ordenadas = [...linhas].sort((a, b) => ordem.indexOf(a.l.nivel) - ordem.indexOf(b.l.nivel));
+  const titulo: Record<Nivel, string> = {
+    restricao: "Há restrição: a operação exige dupla aprovação ou deve ser suspensa.",
+    atencao: "Há pontos de atenção para a mesa de crédito.",
+    nao_consultada: "Parte das fontes não respondeu: o resultado está incompleto.",
+    info: "Sem apontamento nas fontes consultadas.",
+    ok: "Sem apontamento nas fontes consultadas.",
+  };
   return (
     <div className="grupo-cartao" aria-live="polite">
       <h2>3. Resultado · dossiê {numero}</h2>
-      <p className="grupo-ajuda">
-        Cada linha mostra a resposta da fonte, com data. A análise (restrições, alertas, capacidade e decisão) fica na{" "}
-        <Link to={`/plataforma/analise-credito?dossie=${encodeURIComponent(dossieId)}`}>Análise de Crédito</Link>.
-      </p>
       {consultas.length === 0 ? (
         <Vazio>Nenhuma fonte consultada.</Vazio>
       ) : (
-        <ul className="cred-lista-simples">
-          {consultas.map((c) => (
-            <li key={c.id}>
-              <strong>{NOME_CONSULTA[c.tipo]}</strong>{" "}
-              <span className={`cred-selo ${c.situacao === "realizada" ? "ok" : "atencao"}`}>
-                {c.situacao === "realizada" ? <CheckCircle2 aria-hidden="true" /> : <CircleSlash aria-hidden="true" />}{" "}
-                {ROTULO_SITUACAO[c.situacao]}
-              </span>
-              {c.resumo && (
-                <dl className="cred-indicadores">
-                  {Object.entries(c.resumo)
-                    .filter(([k]) => k !== "fonte")
-                    .map(([k, v]) => (
-                      <div key={k}>
-                        <dt>{ROTULO_RESUMO[k] ?? k}</dt>
-                        <dd>{k.endsWith("Em") && typeof v === "string" ? dataHora(v) : valorResumo(k, v)}</dd>
-                      </div>
-                    ))}
-                </dl>
-              )}
-              {c.fonte && <p className="grupo-ajuda">Fonte: {c.fonte}</p>}
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className={`ccpf-resumo ${pior}`}>
+            <p className="ccpf-resumo-titulo">{titulo[pior]}</p>
+            <ul className="ccpf-contagem">
+              {(["restricao", "atencao", "nao_consultada", "ok"] as Nivel[]).map((n) => (
+                <li key={n}>
+                  <strong>{n === "ok" ? conta("ok") + conta("info") : conta(n)}</strong> {ROTULO_NIVEL[n].toLowerCase()}
+                </li>
+              ))}
+            </ul>
+            <p>
+              A decisão é da mesa, na{" "}
+              <Link to={`/plataforma/analise-credito?dossie=${encodeURIComponent(dossieId)}`}>Análise de Crédito</Link>{" "}
+              (renda, capacidade, documentos e parecer).
+            </p>
+          </div>
+          <div className="cred-rolagem">
+            <table className="cred-tabela ccpf-tabela">
+              <thead>
+                <tr>
+                  <th scope="col">Fonte</th>
+                  <th scope="col">Situação</th>
+                  <th scope="col">O que a fonte respondeu</th>
+                  <th scope="col">Consultado em</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ordenadas.map(({ c, l }) => (
+                  <tr key={c.id}>
+                    <th scope="row">{NOME_CONSULTA[c.tipo]}</th>
+                    <td>
+                      <Selo nivel={l.nivel} />
+                    </td>
+                    <td>
+                      {l.frase}
+                      {c.resumo && c.situacao === "realizada" && (
+                        <details className="ccpf-detalhes">
+                          <summary>Detalhes e fonte</summary>
+                          <dl>
+                            {Object.entries(c.resumo)
+                              .filter(([k]) => !["fonte", "consultadoEm"].includes(k))
+                              .map(([k, v]) => (
+                                <div key={k}>
+                                  <dt>{ROTULO_RESUMO[k] ?? k}</dt>
+                                  <dd>
+                                    {/(Em|Ate)$/.test(k) && typeof v === "string" ? dataCurta(v) : valorResumo(k, v)}
+                                  </dd>
+                                </div>
+                              ))}
+                          </dl>
+                          {c.fonte && <p>Fonte: {c.fonte}</p>}
+                        </details>
+                      )}
+                    </td>
+                    <td>{dataHora(c.em)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );
@@ -206,26 +267,32 @@ function PainelFontes() {
             </tr>
           </thead>
           <tbody>
-            {f.dados.map((x) => (
-              <tr key={x.tipo}>
-                <th scope="row">
-                  {x.titulo}
-                  <br />
-                  <small>{x.oQueConsulta}</small>
-                </th>
-                <td>{x.ligada ? "Ligada" : x.manual ? "Manual" : "Desligada"}</td>
-                <td>{x.fornecedor}</td>
-                <td>{x.custoReferencia}</td>
-                <td>{x.cacheDias ? `${x.cacheDias} dia(s)` : "—"}</td>
-                <td>
-                  {x.usoNoMes.realizadas} consulta(s)
-                  {x.usoNoMes.erros ? `, ${x.usoNoMes.erros} erro(s)` : ""}
-                </td>
-                <td>
-                  <small>{x.liga}</small>
-                </td>
-              </tr>
-            ))}
+            {[...f.dados]
+              .sort((a, b) => Number(b.ligada) - Number(a.ligada))
+              .map((x) => (
+                <tr key={x.tipo}>
+                  <th scope="row">
+                    {x.titulo}
+                    <br />
+                    <small>{x.oQueConsulta}</small>
+                  </th>
+                  <td>
+                    <span className={`ccpf-selo ${x.ligada ? "ok" : x.manual ? "info" : "nao_consultada"}`}>
+                      {x.ligada ? "Ligada" : x.manual ? "Manual" : "Desligada"}
+                    </span>
+                  </td>
+                  <td>{x.fornecedor}</td>
+                  <td>{x.custoReferencia}</td>
+                  <td>{x.cacheDias ? `${x.cacheDias} dia(s)` : "—"}</td>
+                  <td>
+                    {x.usoNoMes.realizadas} consulta(s)
+                    {x.usoNoMes.erros ? `, ${x.usoNoMes.erros} erro(s)` : ""}
+                  </td>
+                  <td>
+                    <small>{x.liga}</small>
+                  </td>
+                </tr>
+              ))}
           </tbody>
         </table>
       </div>

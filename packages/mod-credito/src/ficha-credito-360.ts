@@ -84,6 +84,14 @@ export const BLOCOS_FICHA: DefBloco[] = [
     comoObter: 'No dossiê: consulta "Sanções da ONU" (lista pública, atualizada todo dia).',
   },
   {
+    chave: "sancoes_ofac",
+    titulo: "Sanções da OFAC (EUA)",
+    tipos: ["sancoes_ofac"],
+    validadeDias: 1,
+    baseLegal: "Diligência reforçada de PLD/FT (Lei 9.613/1998 e Resolução COFECI 1.336/2014).",
+    comoObter: 'No dossiê: consulta "Sanções da OFAC" (lista pública dos EUA).',
+  },
+  {
     chave: "obito",
     titulo: "Óbito",
     tipos: ["obito"],

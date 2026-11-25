@@ -7,6 +7,7 @@
  * - SERPRO Consulta Dívida Ativa (PGFN) e SERPRO Datavalid: OAuth2 client credentials com Consumer Key e Secret da
  *   Área do Cliente; a URL de cada contrato vem do manual entregue na contratação (SERPRO_DIVIDA_ATIVA_URL com {ni},
  *   DATAVALID_URL).
+ * - Lista SDN da OFAC (EUA): XML público em SANCOES_OFAC_URL (padrão: URL_LISTA_OFAC); "desligado" desliga.
  * - Lista consolidada do Conselho de Segurança da ONU: XML público, baixado pela URL em SANCOES_ONU_URL (padrão:
  *   o endereço oficial). Sem chave.
  *
@@ -202,6 +203,92 @@ export function criarClienteListaOnu(url = URL_LISTA_ONU, requisitar: typeof fet
     },
   };
 }
+
+// ---------- Lista SDN da OFAC ----------
+
+export const URL_LISTA_OFAC = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML";
+const MESES: Record<string, string> = {
+  jan: "01",
+  feb: "02",
+  mar: "03",
+  apr: "04",
+  may: "05",
+  jun: "06",
+  jul: "07",
+  aug: "08",
+  sep: "09",
+  oct: "10",
+  nov: "11",
+  dec: "12",
+};
+
+/** "12 Mar 1965" → "1965-03-12"; "1965" ou "circa 1965" → "1965". */
+function dataOfac(t: string): string {
+  const m = t.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/);
+  const [, dia = "", mesTexto = "", ano = ""] = m ?? [];
+  const mes = MESES[mesTexto.toLowerCase()];
+  if (mes) return `${ano}-${mes}-${dia.padStart(2, "0")}`;
+  return t.match(/\d{4}/)?.[0] ?? "";
+}
+
+export function lerListaOfac(xml: string): { geradaEm: string; registros: RegistroOnu[] } {
+  const p = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true, parseTagValue: false, trimValues: true });
+  const raiz = obj(obj(p.parse(xml)).sdnList);
+  const geradaEm = texto(obj(raiz.publshInformation).Publish_Date);
+  const nomeDe = (x: Obj) => [texto(x.firstName), texto(x.lastName)].filter(Boolean).join(" ");
+  const registros = lista(raiz.sdnEntry)
+    .map(obj)
+    .filter((x) => ["Individual", "Entity"].includes(texto(x.sdnType)))
+    .map((x): RegistroOnu => {
+      const nomes = [nomeDe(x)];
+      // Apelidos "weak" geram falso positivo demais; a OFAC recomenda não bloquear por eles.
+      for (const a of lista(obj(x.akaList).aka).map(obj))
+        if (texto(a.category).toLowerCase() !== "weak" && nomeDe(a)) nomes.push(nomeDe(a));
+      return {
+        referencia: `OFAC-${texto(x.uid)}`,
+        tipo: texto(x.sdnType) === "Individual" ? "individuo" : "entidade",
+        nomes: nomes.filter(Boolean),
+        nascimentos: lista(obj(x.dateOfBirthList).dateOfBirthItem)
+          .map((d) => dataOfac(texto(obj(d).dateOfBirth)))
+          .filter(Boolean),
+        documentos: lista(obj(x.idList).id)
+          .map((d) =>
+            texto(obj(d).idNumber)
+              .replace(/[^0-9A-Za-z]/g, "")
+              .toUpperCase(),
+          )
+          .filter(Boolean),
+      };
+    })
+    .filter((r) => texto(r.referencia) !== "OFAC-" && r.nomes.length);
+  return { geradaEm, registros };
+}
+
+/** Baixa uma lista de sanções em XML e lê com o leitor indicado. */
+export function criarClienteListaXml(
+  rotulo: string,
+  url: string,
+  ler: (xml: string) => { geradaEm: string; registros: RegistroOnu[] },
+  requisitar: typeof fetch = fetch,
+): ClienteListaOnu {
+  return {
+    async obter() {
+      let r: Response;
+      try {
+        r = await requisitar(url, { headers: { Accept: "application/xml" }, signal: AbortSignal.timeout(120_000) });
+      } catch {
+        throw new Error(`${rotulo} indisponível (falha de rede).`);
+      }
+      if (!r.ok) throw new Error(`${rotulo} indisponível (HTTP ${r.status}).`);
+      const l = ler(await r.text());
+      if (!l.registros.length) throw new Error(`${rotulo} veio vazia: formato mudou ou download incompleto.`);
+      return l;
+    },
+  };
+}
+
+export const criarClienteListaOfac = (url = URL_LISTA_OFAC, requisitar: typeof fetch = fetch) =>
+  criarClienteListaXml("Lista SDN da OFAC", url, lerListaOfac, requisitar);
 
 // ---------- SERPRO (OAuth2 client credentials) ----------
 

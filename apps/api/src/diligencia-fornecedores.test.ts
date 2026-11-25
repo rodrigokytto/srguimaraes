@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   criarClienteDatavalid,
   criarClienteDividaAtivaSerpro,
+  criarClienteListaOfac,
   criarClienteListaOnu,
   criarClientesDirectd,
+  lerListaOfac,
   lerListaOnu,
 } from "./diligencia-fornecedores.ts";
 
@@ -169,5 +171,41 @@ describe("SERPRO (dívida ativa e Datavalid)", () => {
     });
     const corpo = JSON.parse(String(chamadas[1]?.init?.body));
     expect(corpo).toEqual({ key: { cpf: CPF }, answer: { nome: "Nome Teste", data_nascimento: "1980-04-12" } });
+  });
+});
+
+describe("lista SDN da OFAC", () => {
+  const xml = `<?xml version="1.0"?>
+<sdnList xmlns="https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/XSD">
+  <publshInformation><Publish_Date>11/20/2026</Publish_Date></publshInformation>
+  <sdnEntry><uid>101</uid><firstName>Fulano</firstName><lastName>Exemplo</lastName><sdnType>Individual</sdnType>
+    <akaList><aka><type>a.k.a.</type><category>strong</category><lastName>Apelido Forte</lastName></aka>
+      <aka><type>a.k.a.</type><category>weak</category><lastName>Fraco</lastName></aka></akaList>
+    <idList><id><idType>Passport</idType><idNumber>AB-123.45</idNumber></id></idList>
+    <dateOfBirthList><dateOfBirthItem><dateOfBirth>12 Mar 1965</dateOfBirth></dateOfBirthItem>
+      <dateOfBirthItem><dateOfBirth>circa 1966</dateOfBirth></dateOfBirthItem></dateOfBirthList></sdnEntry>
+  <sdnEntry><uid>102</uid><lastName>Empresa Fictícia Ltda</lastName><sdnType>Entity</sdnType></sdnEntry>
+  <sdnEntry><uid>103</uid><lastName>NAVIO X</lastName><sdnType>Vessel</sdnType></sdnEntry>
+</sdnList>`;
+  it("lê pessoas e entidades, ignora navios e apelidos fracos, normaliza datas e documentos", () => {
+    const l = lerListaOfac(xml);
+    expect(l.geradaEm).toBe("11/20/2026");
+    expect(l.registros).toEqual([
+      {
+        referencia: "OFAC-101",
+        tipo: "individuo",
+        nomes: ["Fulano Exemplo", "Apelido Forte"],
+        nascimentos: ["1965-03-12", "1966"],
+        documentos: ["AB12345"],
+      },
+      { referencia: "OFAC-102", tipo: "entidade", nomes: ["Empresa Fictícia Ltda"], nascimentos: [], documentos: [] },
+    ]);
+  });
+  it("falha clara quando a lista vem vazia", async () => {
+    const c = criarClienteListaOfac(
+      "https://exemplo.invalid/sdn.xml",
+      (async () => new Response("<sdnList></sdnList>")) as unknown as typeof fetch,
+    );
+    await expect(c.obter()).rejects.toThrow("Lista SDN da OFAC veio vazia");
   });
 });

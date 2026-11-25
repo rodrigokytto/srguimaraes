@@ -10,6 +10,7 @@ import {
   FonteIdentidadeDatavalid,
   FonteObito,
   FonteProcessosJudiciais,
+  FonteSancoesOfac,
   FonteSancoesOnu,
   normalizarNome,
   type RegistroOnu,
@@ -288,5 +289,25 @@ describe("fontes por fornecedor", () => {
     const r = await f.consultar(TENANT, PESSOA);
     expect(chamadas).toBe(1);
     expect(r.resumo.doCache).toBe(true);
+  });
+});
+
+describe("lista SDN da OFAC", () => {
+  it("usa o mesmo cruzamento da ONU, com referências próprias", async () => {
+    const f = new FonteSancoesOfac({
+      cliente: {
+        async obter() {
+          return {
+            geradaEm: "2026-11-20",
+            registros: [{ referencia: "OFAC-123", tipo: "individuo", nomes: [nome], nascimentos: [], documentos: [] }],
+          };
+        },
+      },
+      dados: dados(),
+      agora,
+    });
+    const r = (await f.consultar(TENANT, PESSOA)).resumo;
+    expect(r).toMatchObject({ correspondencias: 1, correspondenciaForte: false, referenciasOfac: "OFAC-123" });
+    expect(r).not.toHaveProperty("referenciasOnu");
   });
 });

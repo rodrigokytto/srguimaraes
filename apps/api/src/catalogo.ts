@@ -32,6 +32,7 @@ import {
   FontePepSancoes,
   FonteProcessosJudiciais,
   FonteProtestos,
+  FonteSancoesOfac,
   FonteSancoesOnu,
   FonteSerproCpf,
   FonteVinculoEmpregaticio,
@@ -120,8 +121,10 @@ import { requisitadorPublico } from "./conector-publico.ts";
 import {
   criarClienteDatavalid,
   criarClienteDividaAtivaSerpro,
+  criarClienteListaOfac,
   criarClienteListaOnu,
   criarClientesDirectd,
+  URL_LISTA_OFAC,
   URL_LISTA_ONU,
 } from "./diligencia-fornecedores.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
@@ -1481,6 +1484,15 @@ export const credito = criarModuloCredito({
       : [
           new FonteSancoesOnu({
             cliente: criarClienteListaOnu(process.env.SANCOES_ONU_URL || URL_LISTA_ONU),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]),
+    // Lista SDN da OFAC (EUA), para diligência reforçada de PLD: pública, ligada; SANCOES_OFAC_URL=desligado desliga.
+    ...(process.env.SANCOES_OFAC_URL === "desligado"
+      ? []
+      : [
+          new FonteSancoesOfac({
+            cliente: criarClienteListaOfac(process.env.SANCOES_OFAC_URL || URL_LISTA_OFAC),
             dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
           }),
         ]),

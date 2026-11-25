@@ -463,6 +463,11 @@ export function analisarImobiliaria(
       restricoes.push(
         `${papel}: ${onu.correspondenciaForte ? "correspondência" : "possível homônimo"} na lista de sanções da ONU (${onu.referenciasOnu ?? "ver consulta"}). Suspenda a operação e acione o responsável de PLD (Lei 13.810/2019).`,
       );
+    const ofac = ultima(consultas, "sancoes_ofac", id)?.resumo;
+    if (ofac && Number(ofac.correspondencias) > 0)
+      alertas.push(
+        `${papel}: ${ofac.correspondenciaForte ? "correspondência" : "possível homônimo"} na lista SDN da OFAC (${ofac.referenciasOfac ?? "ver consulta"}). Diligência reforçada de PLD antes de seguir.`,
+      );
     const ob = ultima(consultas, "obito", id)?.resumo;
     if (ob?.obitoConsta === true) restricoes.push(`${papel}: consta óbito para o CPF informado.`);
     const pr = ultima(consultas, "processos_judiciais", id)?.resumo;
