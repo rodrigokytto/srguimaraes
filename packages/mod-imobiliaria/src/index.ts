@@ -84,6 +84,7 @@ export * from "./repositorio.ts";
 export * from "./repositorio-arquivo.ts";
 export * from "./repositorio-pg.ts";
 export * as schemaImobiliaria from "./schema.ts";
+export * from "./sincronizar-acervo.ts";
 export * from "./tipos.ts";
 export * from "./titular.ts";
 export * from "./valor.ts";

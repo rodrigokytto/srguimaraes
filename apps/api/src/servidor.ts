@@ -3,7 +3,13 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
-import { EVENTOS_IMOBILIARIA, reprocessarEventosPedidos } from "@plataforma/mod-imobiliaria";
+import {
+  acervoCasaNova,
+  EVENTOS_IMOBILIARIA,
+  reprocessarEventosPedidos,
+  saiuDoSiteAntigoCasaNova,
+  sincronizarAcervo,
+} from "@plataforma/mod-imobiliaria";
 import {
   BarramentoOutbox,
   type ContextoPlataforma,
@@ -1349,6 +1355,32 @@ app.post("/painel/usuarios", async (req, reply) => {
   } catch (e) {
     return reply.code(400).send({ erro: (e as Error).message });
   }
+});
+/**
+ * Leva ao banco o acervo coletado do site antigo (dados/casanova-acervo.json): cria os imóveis que faltam,
+ * completa só o que está vazio e tira do site os que saíram de lá. `{"aplicar": false}` devolve a prévia.
+ * Só administrador (acesso.gerenciar ou *).
+ */
+app.post("/painel/acervo/sincronizar", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s) return reply.code(401).send({ erro: "Entre novamente." });
+  if (!s.permissoes.includes("*") && !s.permissoes.includes("acesso.gerenciar"))
+    return reply.code(403).send({ erro: "Somente administrador." });
+  const aplicar = (req.body as { aplicar?: unknown } | null)?.aplicar === true;
+  const site = await imobiliaria.repositorio.resolverSite(s.site);
+  if (!site || site.tenantId !== s.tenantId) return reply.code(404).send({ erro: "Site não encontrado." });
+  const r = await sincronizarAcervo(
+    imobiliaria.repositorio,
+    site,
+    // Fotos no endereço do site antigo: as novas ainda não foram copiadas para o nosso bucket.
+    acervoCasaNova(),
+    { aplicar, saiuDoSiteAntigo: saiuDoSiteAntigoCasaNova() },
+  );
+  req.log.info(
+    { aplicar, criados: r.criados.length, completados: r.completados.length, inativados: r.inativados.length },
+    "sincronização do acervo",
+  );
+  return { aplicar, ...r };
 });
 app.patch<{ Params: { id: string } }>("/painel/usuarios/:id", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
