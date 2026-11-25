@@ -47,11 +47,12 @@ export interface Escopo {
 }
 
 export class ErroHttp extends Error {
-  constructor(
-    readonly status: number,
-    mensagem: string,
-    readonly extra: Record<string, unknown> = {},
-  ) {
+  // Campos declarados à parte: o Node (--experimental-strip-types) não aceita propriedades no construtor.
+  readonly status: number;
+  readonly extra: Record<string, unknown>;
+  constructor(status: number, mensagem: string, extra: Record<string, unknown> = {}) {
     super(mensagem);
+    this.status = status;
+    this.extra = extra;
   }
 }

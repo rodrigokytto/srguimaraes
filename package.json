@@ -20,7 +20,7 @@
     "licencas": "node scripts/licencas.mjs",
     "verificar:dados-pessoais": "node scripts/verificar-dados-pessoais.mjs",
     "e2e": "playwright test",
-    "verificar": "turbo run typecheck test && pnpm arquitetura && pnpm licencas && node scripts/verificar-dados-pessoais.mjs",
+    "verificar": "turbo run typecheck test && pnpm arquitetura && pnpm licencas && node scripts/verificar-dados-pessoais.mjs && node scripts/verificar-modo-dev.mjs",
     "ia:subir": "docker compose -f infra/ia/docker-compose.yml up -d",
     "e2e:portal": "playwright test --config playwright.portal.config.ts",
     "test:prd": "node scripts/testar-producao-local.mjs",

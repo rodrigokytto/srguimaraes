@@ -268,7 +268,10 @@ export class ConsultasPublicas {
   private readonly esperar: (ms: number) => Promise<void>;
   private readonly tentativasExtras: number;
 
-  constructor(private readonly c: ConfigConsultasPublicas = {}) {
+  private readonly c: ConfigConsultasPublicas;
+
+  constructor(c: ConfigConsultasPublicas = {}) {
+    this.c = c;
     this.requisitar = c.requisitar ?? fetch;
     this.agora = c.agora ?? (() => Date.now());
     this.prazo = c.prazoMs ?? 12_000;
