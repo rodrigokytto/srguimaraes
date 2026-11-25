@@ -2449,7 +2449,7 @@ export default function RoletaDistribuicaoLeads() {
                   </label>
                   <select
                     value={leadFormCategoria}
-                    onChange={(e) => setLeadFormCategoria(e.target.value as CategoriaLead)}
+                    onChange={(e) => setLeadFormCategoria(e.target.value as LeadRoleta["categoriaImovel"])}
                     style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
                   >
                     <option value="alto_padrao">Alto Padrão / Venda</option>
@@ -3406,7 +3406,7 @@ export default function RoletaDistribuicaoLeads() {
                   </label>
                   <select
                     value={webhookCategoria}
-                    onChange={(e) => setWebhookCategoria(e.target.value as CategoriaLead)}
+                    onChange={(e) => setWebhookCategoria(e.target.value as LeadRoleta["categoriaImovel"])}
                     style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
                   >
                     <option value="alto_padrao">Alto Padrão / Venda</option>
@@ -3994,7 +3994,7 @@ export default function RoletaDistribuicaoLeads() {
               </label>
               <select
                 value={simuladorCategoria}
-                onChange={(e) => setSimuladorCategoria(e.target.value as CategoriaLead)}
+                onChange={(e) => setSimuladorCategoria(e.target.value as LeadRoleta["categoriaImovel"])}
                 style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
               >
                 <option value="alto_padrao">Alto Padrão / Venda</option>

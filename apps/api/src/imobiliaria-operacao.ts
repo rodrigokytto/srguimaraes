@@ -175,7 +175,18 @@ interface DistribuicaoRoleta {
   corretorAtribuidoId: string | null;
   motivo: string;
   tentativas: { usuarioId: string; em: string; motivo: string }[];
-  status: "em_atendimento" | "aguardando_atribuicao" | "sla_estourado_transbordo" | "respondido";
+  status:
+    | "em_atendimento"
+    | "aguardando_atribuicao"
+    | "sla_estourado_transbordo"
+    | "respondido"
+    | "no_prazo"
+    | "atencao"
+    | "estourado"
+    | "visita_agendada"
+    | "proposta"
+    | "fechado_ganho"
+    | "perdido";
   prazoResposta: string | null;
   primeiraRespostaEm: string | null;
   recebidoEm: string;
@@ -1086,167 +1097,8 @@ export async function registrarOperacaoImobiliaria(
   // Roleta de leads
   // =============================================================================================================
 
-  const CORRETORES_OFICIAIS_CASANOVA = [
-    {
-      usuarioId: "rodrigo-goncalves",
-      nome: "Rodrigo Gonçalves",
-      creci: "CRECI-MT 12.854 / CRECI PJ 6949",
-      telefone: "(65) 99987-1239",
-      email: "rodrigo.goncalves@casanova.kytto.com.br",
-      participa: true,
-      status: "online" as const,
-      especialidades: ["alto_padrao", "rural", "mcmv"],
-      limiteAtivos: 15,
-    },
-    {
-      usuarioId: "roberto-santos",
-      nome: "Roberto Santos",
-      creci: "CRECI-MT 11.420",
-      telefone: "(65) 99965-4321",
-      email: "roberto.santos@casanova.kytto.com.br",
-      participa: true,
-      status: "online" as const,
-      especialidades: ["alto_padrao", "mcmv"],
-      limiteAtivos: 10,
-    },
-    {
-      usuarioId: "ana-paula-silva",
-      nome: "Ana Paula Silva",
-      creci: "CRECI-MT 9.821",
-      telefone: "(65) 99611-8899",
-      email: "anapaula.silva@casanova.kytto.com.br",
-      participa: true,
-      status: "online" as const,
-      especialidades: ["locacao", "alto_padrao"],
-      limiteAtivos: 12,
-    },
-    {
-      usuarioId: "marcos-vinicius",
-      nome: "Marcos Vinícius Barbosa",
-      creci: "CRECI-MT 16.310",
-      telefone: "(65) 99933-2211",
-      email: "marcos.barbosa@casanova.kytto.com.br",
-      participa: true,
-      status: "online" as const,
-      especialidades: ["rural", "alto_padrao"],
-      limiteAtivos: 8,
-    },
-    {
-      usuarioId: "plantao-vendas",
-      nome: "Plantão Central Tangará & Casito IA",
-      creci: "CRECI J 6949",
-      telefone: "(65) 99987-1239",
-      email: "contato@casanova.kytto.com.br",
-      participa: true,
-      status: "online" as const,
-      especialidades: ["mcmv", "locacao", "alto_padrao", "rural"],
-      limiteAtivos: 50,
-    },
-  ];
-
-  const LEADS_OFICIAIS_CASANOVA: DistribuicaoRoleta[] = [
-    {
-      id: "lead-2026-1042",
-      leadId: "lead-2026-1042",
-      clienteNome: "Dr. Luciano Siqueira",
-      origem: "ZAP Imóveis",
-      imovelInteresseCodigo: "CS1042",
-      bairroInteresse: "Jardim Buritis",
-      corretorAtribuidoId: "rodrigo-goncalves",
-      motivo: "atribuição roleta round-robin (especialidade alto padrão)",
-      tentativas: [
-        {
-          usuarioId: "rodrigo-goncalves",
-          em: new Date(Date.now() - 5 * 60000).toISOString(),
-          motivo: "especialidade alto padrão",
-        },
-      ],
-      status: "em_atendimento",
-      prazoResposta: new Date(Date.now() + 10 * 60000).toISOString(),
-      primeiraRespostaEm: null,
-      recebidoEm: new Date(Date.now() - 5 * 60000).toISOString(),
-    },
-    {
-      id: "lead-2026-104",
-      leadId: "lead-2026-104",
-      clienteNome: "Patrícia Helena Neves",
-      origem: "VivaReal",
-      imovelInteresseCodigo: "AP-104",
-      bairroInteresse: "Centro",
-      corretorAtribuidoId: "ana-paula-silva",
-      motivo: "atribuição roleta round-robin (especialidade locação)",
-      tentativas: [
-        {
-          usuarioId: "ana-paula-silva",
-          em: new Date(Date.now() - 11 * 60000).toISOString(),
-          motivo: "especialidade locação",
-        },
-      ],
-      status: "em_atendimento",
-      prazoResposta: new Date(Date.now() + 4 * 60000).toISOString(),
-      primeiraRespostaEm: null,
-      recebidoEm: new Date(Date.now() - 11 * 60000).toISOString(),
-    },
-    {
-      id: "lead-2026-304",
-      leadId: "lead-2026-304",
-      clienteNome: "João Carlos Fontana",
-      origem: "OLX",
-      imovelInteresseCodigo: "CH-304",
-      bairroInteresse: "Zona Rural",
-      corretorAtribuidoId: "marcos-vinicius",
-      motivo: "atribuição roleta round-robin (especialidade rural)",
-      tentativas: [
-        {
-          usuarioId: "marcos-vinicius",
-          em: new Date(Date.now() - 8 * 60000).toISOString(),
-          motivo: "especialidade rural",
-        },
-      ],
-      status: "em_atendimento",
-      prazoResposta: new Date(Date.now() + 7 * 60000).toISOString(),
-      primeiraRespostaEm: null,
-      recebidoEm: new Date(Date.now() - 8 * 60000).toISOString(),
-    },
-    {
-      id: "lead-2026-502",
-      leadId: "lead-2026-502",
-      clienteNome: "Eng. Marcos Aurélio Prado",
-      origem: "WhatsApp Casito",
-      imovelInteresseCodigo: "TE-502",
-      bairroInteresse: "Residencial Manacás",
-      corretorAtribuidoId: "roberto-santos",
-      motivo: "atribuição direta Casito IA",
-      tentativas: [
-        {
-          usuarioId: "roberto-santos",
-          em: new Date(Date.now() - 35 * 60000).toISOString(),
-          motivo: "qualificação Casito",
-        },
-      ],
-      status: "respondido",
-      prazoResposta: new Date(Date.now() - 20 * 60000).toISOString(),
-      primeiraRespostaEm: new Date(Date.now() - 28 * 60000).toISOString(),
-      recebidoEm: new Date(Date.now() - 35 * 60000).toISOString(),
-    },
-    {
-      id: "lead-2026-208",
-      leadId: "lead-2026-208",
-      clienteNome: "Camila Duarte Albuquerque",
-      origem: "Site Casa Nova",
-      imovelInteresseCodigo: "CS-208",
-      bairroInteresse: "Residencial Dona Júlia",
-      corretorAtribuidoId: "plantao-vendas",
-      motivo: "rodízio geral",
-      tentativas: [
-        { usuarioId: "plantao-vendas", em: new Date(Date.now() - 15 * 60000).toISOString(), motivo: "rodízio geral" },
-      ],
-      status: "visita_agendada",
-      prazoResposta: new Date(Date.now() - 5 * 60000).toISOString(),
-      primeiraRespostaEm: new Date(Date.now() - 12 * 60000).toISOString(),
-      recebidoEm: new Date(Date.now() - 15 * 60000).toISOString(),
-    },
-  ];
+  // Corretores e leads da roleta vêm só dos usuários e registros gravados. As listas fixas de 24/11
+  // (corretores e clientes com nome, CRECI e telefone) mandavam lead real para corretor que não existe no sistema.
 
   async function estadoRoleta(tenant: string, empresa: string, site: string) {
     const usuarios = (await deps.usuarios(tenant, site)).filter(
@@ -1287,18 +1139,6 @@ export async function registrarOperacaoImobiliaria(
       }
     }
 
-    if (corretores.length === 0 && (site === "casanova" || empresa === "casanova")) {
-      for (const ofi of CORRETORES_OFICIAIS_CASANOVA) {
-        corretores.push({
-          usuarioId: ofi.usuarioId,
-          nome: ofi.nome,
-          participa: ofi.participa,
-          status: ofi.status,
-          especialidades: ofi.especialidades,
-          limiteAtivos: ofi.limiteAtivos,
-        });
-      }
-    }
     return { regras, corretores, distribuicoes };
   }
 
@@ -1401,9 +1241,7 @@ export async function registrarOperacaoImobiliaria(
       const carga = cargaAtual(distribuicoes);
       const hoje = iso(agora()).slice(0, 10);
       const nomes = new Map(corretores.map((c) => [c.usuarioId, c.nome]));
-      const ehCasanova = (e.site === "casanova" || e.empresaId === "casanova") && e.gestor;
-      const distribuicoesEfetivas =
-        distribuicoes.length > 0 ? distribuicoes : ehCasanova ? LEADS_OFICIAIS_CASANOVA : [];
+      const distribuicoesEfetivas = distribuicoes;
       const visiveisEfetivos = e.gestor
         ? distribuicoesEfetivas
         : distribuicoes.filter((d) => d.corretorAtribuidoId === e.usuarioId);
@@ -1411,7 +1249,6 @@ export async function registrarOperacaoImobiliaria(
         ok: true,
         regras,
         corretores: corretores.map((c) => {
-          const ofi = CORRETORES_OFICIAIS_CASANOVA.find((x) => x.usuarioId === c.usuarioId);
           const minhas = distribuicoesEfetivas.filter((d) => d.tentativas.some((t) => t.usuarioId === c.usuarioId));
           const respondidas = minhas.filter((d) => d.corretorAtribuidoId === c.usuarioId && d.primeiraRespostaEm);
           const tempos = respondidas.map(
@@ -1421,9 +1258,9 @@ export async function registrarOperacaoImobiliaria(
             id: c.usuarioId,
             usuarioId: c.usuarioId,
             nome: c.nome,
-            creci: ofi?.creci || "CRECI-MT 12.854",
-            telefone: ofi?.telefone || "(65) 99987-1239",
-            email: ofi?.email || "contato@casanova.kytto.com.br",
+            creci: null,
+            telefone: null,
+            email: null,
             status: c.status,
             participa: c.participa,
             especialidades: c.especialidades,
@@ -1772,6 +1609,7 @@ export async function registrarOperacaoImobiliaria(
           status: "pausa",
           especialidades: [],
           limiteAtivos: 0,
+          atualizadoEm: iso(agora()),
         });
       });
       return { ok: true, mensagem: `Corretor ${id} removido da roleta.` };
