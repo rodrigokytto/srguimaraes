@@ -475,24 +475,24 @@ export const moduloFinanceiro = definirModulo({
 
 export type {
   AgingDuplicatas,
-  DreCorporativaGrupo,
-  ItemExtratoOfx,
+  BalanceteVerificacaoLinha,
   BoletoHibridoFebraban,
   ClassificacaoFiscalIa,
-  ItemEstoqueAbc,
+  DreCorporativaGrupo,
   HoleriteFuncionario,
   IndicadoresBiExecutivo,
-  BalanceteVerificacaoLinha,
+  ItemEstoqueAbc,
+  ItemExtratoOfx,
 } from "./erp-avancado.ts";
 export {
-  calcularAgingTitulos,
   apurarDreEbitdaCorporativa,
-  conciliarExtratoOfx,
-  emitirBoletoHibrido,
-  classificarFiscalmentePorIa,
+  calcularAgingTitulos,
   calcularCurvaAbcEstoque,
   calcularFolhaPagamento,
   calcularIndicadoresBi,
+  classificarFiscalmentePorIa,
+  conciliarExtratoOfx,
+  emitirBoletoHibrido,
   gerarPacoteFechamentoContabil,
 } from "./erp-avancado.ts";
 export * from "./erp-financeiro-construcao.ts";

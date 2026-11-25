@@ -39,25 +39,50 @@ describe("Segurança e LGPD: Governança do Casito e Cérebro Cognitivo", () => 
       }),
       producao: false,
       habilitado: () => true,
-      resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: "casanova" } : null),
+      resolverSite: async (s) =>
+        s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: "casanova" } : null,
       sessaoEquipe: async (h) => {
         if (!h) return null;
         if (h === "Bearer sem-permissao") {
-          return { tenantId: tenant, usuarioId: "op-1", site: "casanova", permissoes: ["outra.permissao"], expiraEm: Date.now() + 3600000 };
+          return {
+            tenantId: tenant,
+            usuarioId: "op-1",
+            site: "casanova",
+            permissoes: ["outra.permissao"],
+            expiraEm: Date.now() + 3600000,
+          };
         }
         if (h === "Bearer apenas-ler") {
-          return { tenantId: tenant, usuarioId: "op-2", site: "casanova", permissoes: ["ia.casito.ler"], expiraEm: Date.now() + 3600000 };
+          return {
+            tenantId: tenant,
+            usuarioId: "op-2",
+            site: "casanova",
+            permissoes: ["ia.casito.ler"],
+            expiraEm: Date.now() + 3600000,
+          };
         }
         if (h === "Bearer ler-e-conteudo") {
-          return { tenantId: tenant, usuarioId: "op-3", site: "casanova", permissoes: ["ia.casito.ler", "ia.ver_conteudo"], expiraEm: Date.now() + 3600000 };
+          return {
+            tenantId: tenant,
+            usuarioId: "op-3",
+            site: "casanova",
+            permissoes: ["ia.casito.ler", "ia.ver_conteudo"],
+            expiraEm: Date.now() + 3600000,
+          };
         }
         if (h === "Bearer apenas-gerir") {
-          return { tenantId: tenant, usuarioId: "op-4", site: "casanova", permissoes: ["ia.casito.gerir"], expiraEm: Date.now() + 3600000 };
+          return {
+            tenantId: tenant,
+            usuarioId: "op-4",
+            site: "casanova",
+            permissoes: ["ia.casito.gerir"],
+            expiraEm: Date.now() + 3600000,
+          };
         }
         return null;
       },
       adaptador: () => ({
-        consultar: async () => ({} as any),
+        consultar: async () => ({}) as any,
       }),
       webhookToken: () => "token-teste",
     });
@@ -186,7 +211,7 @@ describe("Segurança e LGPD: Governança do Casito e Cérebro Cognitivo", () => 
     const dados = respProntuarios.json();
     expect(dados.ok).toBe(true);
     expect(Array.isArray(dados.prontuarios)).toBe(true);
-    
+
     // Dados para operador autorizado não são mascarados com asteriscos forçados
     const encontrado = dados.prontuarios.find((p: any) => p.telefone === "+5565900000001");
     if (encontrado) {

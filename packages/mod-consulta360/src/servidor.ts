@@ -584,16 +584,24 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
 
   // 7. Inteligência OSINT & Mídias Sociais (Descontinuada - LGPD 17/11)
   app.get("/api/v1/osint/:documento", async (_request, reply) => {
-    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
+    return reply
+      .status(410)
+      .send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
   });
   app.get("/api/v1/osint/midias-sociais", async (_request, reply) => {
-    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
+    return reply
+      .status(410)
+      .send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
   });
   app.post("/api/v1/osint/midias-sociais", async (_request, reply) => {
-    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
+    return reply
+      .status(410)
+      .send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
   });
   app.get("/api/v1/hobbies/:documento", async (_request, reply) => {
-    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
+    return reply
+      .status(410)
+      .send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
   });
 
   // 8. Grafo de Rede de Lançamento Imobiliário (Ultra, Casanova, Lotes, Caixa e MGM)

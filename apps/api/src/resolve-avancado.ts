@@ -420,12 +420,7 @@ export function otimizarRotaTecnico(params: {
     for (let i = 0; i < naoVisitados.length; i++) {
       const item = naoVisitados[i];
       if (!item) continue;
-      const dist = calcularDistanciaHaversineKm(
-        pontoAtual.lat,
-        pontoAtual.lon,
-        item.lat,
-        item.lon,
-      );
+      const dist = calcularDistanciaHaversineKm(pontoAtual.lat, pontoAtual.lon, item.lat, item.lon);
       if (dist < menorDist) {
         menorDist = dist;
         indiceEscolhido = i;

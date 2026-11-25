@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * Verificação automatizada de proteção de dados pessoais (LGPD) e isolamento cadastral.
- * 
+ *
  * Critérios auditados:
  * 1. Hashes SHA-256 irreversíveis para detecção de CPFs e n-gramas de dados pessoais reais bloqueados.
  * 2. Telefones com DDD brasileiro fora da faixa de teste estrita (+55 65 90000-00XX / 55659000000XX).
  * 3. Pares óbvios de nome pessoal + telefone em literais de objeto fora dos padrões de teste fictício.
- * 
+ *
  * Suporta a flag --strict para garantir exit code 1 em caso de qualquer violação.
  */
 import { createHash } from "node:crypto";
@@ -98,7 +98,7 @@ const REGEX_TELEFONE_BR = /(\+55\s?\(?\d{2}\)?\s?\d{4,5}-?\d{4}|\b55\d{10,11}\b|
 // Verifica se um telefone está dentro da faixa de teste autorizada
 function ehTelefoneTesteAutorizado(telStr) {
   const limpo = telStr.replace(/\D/g, "");
-  
+
   // Padrão de teste: final 900000000 até 900000099
   // Exemplos: 5565900000001, 65900000001, 900000001
   if (limpo.endsWith("900000001") || /9000000\d{2}$/.test(limpo) || /9000000\d{1}$/.test(limpo)) {
@@ -148,7 +148,9 @@ for (const arq of arquivos) {
       for (const cand of candidatosCpf) {
         const digitos = cand.replace(/\D/g, "");
         if (digitos.length === 11 && HASHES_CPF_BLOQUEADOS.has(sha256Hex(digitos))) {
-          violacoes.push(`${rel}:${i + 1} -> CPF real bloqueado detectado por hash SHA-256: ${cand.slice(0, 3)}.***.***-**`);
+          violacoes.push(
+            `${rel}:${i + 1} -> CPF real bloqueado detectado por hash SHA-256: ${cand.slice(0, 3)}.***.***-**`,
+          );
         }
       }
     }
@@ -184,7 +186,9 @@ for (const arq of arquivos) {
           if (!ehTelefoneTesteAutorizado(m)) {
             // Ignorar expressões regulares ou literais em documentação
             if (linha.includes("REGEX_") || linha.includes("toMatch") || linha.includes("test(")) continue;
-            violacoes.push(`${rel}:${i + 1} -> Telefone com DDD fora da faixa de teste autorizada (+55 65 90000-00XX): "${m}"`);
+            violacoes.push(
+              `${rel}:${i + 1} -> Telefone com DDD fora da faixa de teste autorizada (+55 65 90000-00XX): "${m}"`,
+            );
           }
         }
       }
@@ -201,7 +205,9 @@ for (const arq of arquivos) {
       if (matchesTelObj) {
         for (const m of matchesTelObj) {
           if (!ehTelefoneTesteAutorizado(m)) {
-            violacoes.push(`${rel}:${i + 1} -> Par nome + telefone detectado fora da faixa de teste autorizada: "${m}"`);
+            violacoes.push(
+              `${rel}:${i + 1} -> Par nome + telefone detectado fora da faixa de teste autorizada: "${m}"`,
+            );
           }
         }
       }
@@ -210,7 +216,9 @@ for (const arq of arquivos) {
 }
 
 if (violacoes.length > 0) {
-  console.error(`\n❌ [LGPD / Proteção de Dados] Encontradas ${violacoes.length} violação(ões) de dados pessoais no repositório:`);
+  console.error(
+    `\n❌ [LGPD / Proteção de Dados] Encontradas ${violacoes.length} violação(ões) de dados pessoais no repositório:`,
+  );
   for (const v of violacoes.slice(0, 50)) {
     console.error(`  - ${v}`);
   }

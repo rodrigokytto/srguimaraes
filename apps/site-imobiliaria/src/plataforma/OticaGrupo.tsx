@@ -1521,8 +1521,8 @@ function DemonstracaoLentes() {
     <div style={{ background: "#f8fafc", padding: 20, borderRadius: 12, border: "1px solid #cbd5e1" }}>
       <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>🔬 Simulador Óptico e Comparador de Lentes</h3>
       <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
-        Comparativo físico de espessura de borda, peso específico e dispersão cromática (Número Abbe) para índices
-        de refração 1.50 a 1.74 e tratamentos de alta performance.
+        Comparativo físico de espessura de borda, peso específico e dispersão cromática (Número Abbe) para índices de
+        refração 1.50 a 1.74 e tratamentos de alta performance.
       </p>
       <div
         style={{
@@ -1538,16 +1538,12 @@ function DemonstracaoLentes() {
           <div style={{ fontSize: 13, margin: "6px 0", color: "#b91c1c" }}>
             Espessura Borda (-5.00D): 6.8 mm (Base 100%)
           </div>
-          <div style={{ fontSize: 12, color: "#475569" }}>
-            Indicada apenas para graus baixos (até 2.00 dioptrias).
-          </div>
+          <div style={{ fontSize: 12, color: "#475569" }}>Indicada apenas para graus baixos (até 2.00 dioptrias).</div>
         </div>
         <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
           <div style={{ fontWeight: 700, color: "#0f172a" }}>Policarbonato Airwear 1.59 Antichoque</div>
           <div style={{ fontSize: 13, color: "#64748b" }}>Abbe: 30 | Densidade: 1.20 g/cm³ (Leve)</div>
-          <div style={{ fontSize: 13, margin: "6px 0", color: "#2563eb" }}>
-            Espessura Borda (-5.00D): 5.1 mm (-25%)
-          </div>
+          <div style={{ fontSize: 13, margin: "6px 0", color: "#2563eb" }}>Espessura Borda (-5.00D): 5.1 mm (-25%)</div>
           <div style={{ fontSize: 12, color: "#475569" }}>
             Máxima resistência ao impacto, ideal para crianças e esportes.
           </div>
@@ -1555,9 +1551,7 @@ function DemonstracaoLentes() {
         <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
           <div style={{ fontWeight: 700, color: "#0f172a" }}>Alto Índice Slim 1.67</div>
           <div style={{ fontSize: 13, color: "#64748b" }}>Abbe: 32 | Densidade: 1.37 g/cm³</div>
-          <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a" }}>
-            Espessura Borda (-5.00D): 4.1 mm (-40%)
-          </div>
+          <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a" }}>Espessura Borda (-5.00D): 4.1 mm (-40%)</div>
           <div style={{ fontSize: 12, color: "#475569" }}>
             Elegante, perfil fino, recomendada para dioptrias entre 2.00 e 6.00.
           </div>
@@ -1568,9 +1562,7 @@ function DemonstracaoLentes() {
           <div style={{ fontSize: 13, margin: "6px 0", color: "#4f46e5", fontWeight: 600 }}>
             Espessura Borda (-5.00D): 3.4 mm (-50%)
           </div>
-          <div style={{ fontSize: 12, color: "#475569" }}>
-            Extrema finura e estética superior para graus elevados.
-          </div>
+          <div style={{ fontSize: 12, color: "#475569" }}>Extrema finura e estética superior para graus elevados.</div>
         </div>
       </div>
     </div>
@@ -1580,16 +1572,12 @@ function DemonstracaoLentes() {
 function CrediarioOtica() {
   return (
     <div style={{ background: "#f8fafc", padding: 20, borderRadius: 12, border: "1px solid #cbd5e1" }}>
-      <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
-        💳 Crediário Próprio Casa Nova Integrado à Mesa Corban
-      </h3>
+      <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>💳 Crediário Próprio Casa Nova Integrado à Mesa Corban</h3>
       <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
-        Análise instantânea de crédito com motor de 5 Cs, alçadas de risco A a D, parcelamento em até 10x e
-        emissão de carnê com Pix Dinâmico por parcela.
+        Análise instantânea de crédito com motor de 5 Cs, alçadas de risco A a D, parcelamento em até 10x e emissão de
+        carnê com Pix Dinâmico por parcela.
       </p>
-      <div
-        style={{ background: "#fff", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0", marginTop: 16 }}
-      >
+      <div style={{ background: "#fff", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0", marginTop: 16 }}>
         <div
           style={{
             display: "grid",
@@ -1615,8 +1603,7 @@ function CrediarioOtica() {
           Carnê Digital com Pix por Parcela:
         </div>
         <div style={{ fontSize: 13, color: "#64748b" }}>
-          Parcela 1/10 (Vencimento 21/12/2026): R$ 120,00 — Chave Pix Copia-e-Cola gerada e enviada via WhatsApp
-          WAHA.
+          Parcela 1/10 (Vencimento 21/12/2026): R$ 120,00 — Chave Pix Copia-e-Cola gerada e enviada via WhatsApp WAHA.
         </div>
       </div>
     </div>
@@ -1630,8 +1617,8 @@ function NfceQuatroLojas() {
         🧾 Gestão das 4 Lojas Físicas e Frente de Caixa NFC-e SEFAZ-MT
       </h3>
       <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
-        Operação consolidada das 4 unidades do Grupo Casa Nova em Tangará da Serra, Cuiabá e Rondonópolis, com
-        emissão de NFC-e 4.00 e fechamento cego de caixa.
+        Operação consolidada das 4 unidades do Grupo Casa Nova em Tangará da Serra, Cuiabá e Rondonópolis, com emissão
+        de NFC-e 4.00 e fechamento cego de caixa.
       </p>
       <div
         style={{
@@ -1647,9 +1634,7 @@ function NfceQuatroLojas() {
           <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
             Caixa Aberto: R$ 3.450,00 (Vendas Dia: R$ 9.840,00)
           </div>
-          <div style={{ fontSize: 12, color: "#475569" }}>
-            Última NFC-e autorizada: Nº 1045 (Chave 512611...4)
-          </div>
+          <div style={{ fontSize: 12, color: "#475569" }}>Última NFC-e autorizada: Nº 1045 (Chave 512611...4)</div>
         </div>
         <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
           <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 02 · Shopping Tarumã (TGA)</div>

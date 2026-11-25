@@ -6316,9 +6316,7 @@ export async function registrarPortal(
       if (!temPermissao) {
         throw new ErroPortal(`Permissão '${permissaoExigida}' necessária.`, 403);
       }
-      const podeVerConteudo =
-        permissoes.includes("ia.ver_conteudo") ||
-        permissoes.includes("administrador");
+      const podeVerConteudo = permissoes.includes("ia.ver_conteudo") || permissoes.includes("administrador");
       return { sessao, podeVerConteudo };
     };
 
@@ -6327,7 +6325,8 @@ export async function registrarPortal(
       const limpo = tel.replace(/\D/g, "");
       if (limpo.length <= 4) return "****";
       const ultimos4 = limpo.slice(-4);
-      const ddd = limpo.length >= 10 ? limpo.slice(limpo.startsWith("55") ? 2 : 0, limpo.startsWith("55") ? 4 : 2) : "65";
+      const ddd =
+        limpo.length >= 10 ? limpo.slice(limpo.startsWith("55") ? 2 : 0, limpo.startsWith("55") ? 4 : 2) : "65";
       return `+55 ${ddd} *****-${ultimos4}`;
     };
 

@@ -2580,14 +2580,16 @@ Gere um parecer executivo de alto nível profissional contendo:
             }),
           }),
         )
-        .mutation(({ input }) => processarSaidaMaterialAlmoxarifado({
-          itemAtual: input.itensExistentes[0] as any,
-          quantidadeRetirada: input.requisicao.quantidadeRequisitada,
-          numeroRequisicao: input.requisicao.id,
-          etapaEap: input.requisicao.etapaEap,
-          unidadeObra: "CASA-01",
-          mestreObrasNome: input.requisicao.solicitante,
-        })),
+        .mutation(({ input }) =>
+          processarSaidaMaterialAlmoxarifado({
+            itemAtual: input.itensExistentes[0] as any,
+            quantidadeRetirada: input.requisicao.quantidadeRequisitada,
+            numeroRequisicao: input.requisicao.id,
+            etapaEap: input.requisicao.etapaEap,
+            unidadeObra: "CASA-01",
+            mestreObrasNome: input.requisicao.solicitante,
+          }),
+        ),
       verificarAlertas: procedimentoComPermissao("construtora.ler")
         .input(z.object({ itens: z.array(ItemEstoqueSchema) }))
         .query(({ input }) => verificarAlertasRessuprimento(input.itens)),

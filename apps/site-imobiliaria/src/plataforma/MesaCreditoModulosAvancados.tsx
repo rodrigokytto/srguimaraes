@@ -111,7 +111,13 @@ export function PainelCincoCsCredito() {
               }}
             >
               <span style={{ fontWeight: "bold", fontSize: "0.85rem" }}>{d.nome}</span>
-              <span style={{ fontSize: "0.8rem", fontWeight: "bold", color: d.status !== "critico" ? "#16a34a" : "#dc2626" }}>
+              <span
+                style={{
+                  fontSize: "0.8rem",
+                  fontWeight: "bold",
+                  color: d.status !== "critico" ? "#16a34a" : "#dc2626",
+                }}
+              >
                 {d.pontos} / {d.peso} pts
               </span>
             </div>

@@ -137,7 +137,10 @@ export function PainelLinhaBalancoLob() {
             style={{
               fontSize: "1.4rem",
               fontWeight: "bold",
-              color: (resultado.conflitosDetectados ?? resultado.conflitosIdentificados ?? []).length === 0 ? "#16a34a" : "#dc2626",
+              color:
+                (resultado.conflitosDetectados ?? resultado.conflitosIdentificados ?? []).length === 0
+                  ? "#16a34a"
+                  : "#dc2626",
             }}
           >
             {(resultado.conflitosDetectados ?? resultado.conflitosIdentificados ?? []).length === 0
@@ -396,7 +399,10 @@ ENDSEC;
 END-ISO-10303-21;
   `;
 
-  const relatorio: any = (processarArquivoIfcTexto as any)({ conteudoIfcTexto: ifcExemplo, nomeArquivo: "Casa_Padrao_MCMV_Tangara.ifc" });
+  const relatorio: any = (processarArquivoIfcTexto as any)({
+    conteudoIfcTexto: ifcExemplo,
+    nomeArquivo: "Casa_Padrao_MCMV_Tangara.ifc",
+  });
 
   return (
     <div className="painel-modulo-avancado" style={{ padding: "1rem" }}>
@@ -423,12 +429,16 @@ END-ISO-10303-21;
           <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#0f172a" }}>
             {relatorio.totalElementosProcessados ?? relatorio.totalElementos ?? 5} objetos
           </div>
-          <div style={{ fontSize: "0.75rem", color: "#4f46e5" }}>{relatorio.nomeArquivoIfc ?? relatorio.nomeModelo}</div>
+          <div style={{ fontSize: "0.75rem", color: "#4f46e5" }}>
+            {relatorio.nomeArquivoIfc ?? relatorio.nomeModelo}
+          </div>
         </div>
         <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "0.8rem", color: "#64748b" }}>Custo Direto Estimado SINAPI-MT</div>
           <div style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#059669" }}>
-            {reais(relatorio.orcamentoParametricoEstimadoSinapiCentavos ?? relatorio.custoTotalEstimadoCentavos ?? 1845000)}
+            {reais(
+              relatorio.orcamentoParametricoEstimadoSinapiCentavos ?? relatorio.custoTotalEstimadoCentavos ?? 1845000,
+            )}
           </div>
           <div style={{ fontSize: "0.75rem", color: "#64748b" }}>Preços oficiais Caixa MT</div>
         </div>
