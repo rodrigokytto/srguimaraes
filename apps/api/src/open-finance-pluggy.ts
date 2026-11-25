@@ -72,6 +72,8 @@ export function criarClientePluggy(cfg: ConfigPluggy, requisitar: typeof fetch =
           valorCentavos: credito ? valor : -valor,
           categoria: typeof t.category === "string" ? t.category : null,
           tipo: credito ? "credito" : "debito",
+          // Só para o motor achar recorrências em memória; não vai para o resumo.
+          descricao: typeof t.description === "string" ? t.description.slice(0, 120) : null,
         });
       }
       if (pagina >= (num(j.totalPages) ?? 1)) break;

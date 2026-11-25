@@ -4,9 +4,12 @@ import {
   criarClienteDividaAtivaSerpro,
   criarClienteListaOfac,
   criarClienteListaOnu,
+  criarClienteListaSuja,
+  criarClienteListaTcu,
   criarClientesDirectd,
   lerListaOfac,
   lerListaOnu,
+  lerListaSuja,
 } from "./diligencia-fornecedores.ts";
 
 const CPF = "52998224725"; // dígitos válidos, de exemplo; não é de cliente.
@@ -247,5 +250,64 @@ describe("birô pela Direct Data", () => {
       credores: 2,
     });
     expect(JSON.stringify(r)).not.toContain("LOJA");
+  });
+});
+
+describe("listas do TCU", () => {
+  it("segue a paginação e normaliza documento, referência e data final", async () => {
+    const paginas = [
+      {
+        items: [
+          {
+            cpf: "529.982.247-25",
+            processo: "000.001/2020-1",
+            deliberacao: "AC-1/2021-PL",
+            data_final: "2031-03-01T00:00:00Z",
+          },
+        ],
+        hasMore: true,
+      },
+      {
+        items: [
+          {
+            cpf_cnpj: "11.222.333/0001-81",
+            processo: "000.002/2020-2",
+            deliberacao: "",
+            data_final: "2025-01-01T00:00:00Z",
+          },
+        ],
+        hasMore: false,
+      },
+    ];
+    const urls: string[] = [];
+    const requisitar = (async (u: string) => {
+      urls.push(u);
+      return new Response(JSON.stringify(paginas[urls.length - 1]));
+    }) as unknown as typeof fetch;
+    const l = await criarClienteListaTcu("inabilitados", "https://exemplo.invalid", requisitar).obter();
+    expect(urls[1]).toContain("offset=1");
+    expect(l.registros).toEqual([
+      { documento: CPF, referencia: "000.001/2020-1 · AC-1/2021-PL", vigenteAte: "2031-03-01" },
+      { documento: "11222333000181", referencia: "000.002/2020-2", vigenteAte: "2025-01-01" },
+    ]);
+  });
+});
+
+describe("Lista Suja do MTE", () => {
+  it("extrai CPFs e CNPJs e a data da atualização, sem nomes", () => {
+    const l = lerListaSuja(
+      "Cadastro atualizado em 14/07/2026. 1 2024 MT FULANO FICTICIO 529.982.247-25 FAZENDA X 2 2025 PR EMPRESA Y 11.222.333/0001-81 529.982.247-25",
+    );
+    expect(l.atualizadaEm).toBe("2026-07-14");
+    expect(l.registros.map((r) => r.documento)).toEqual([CPF, "11222333000181"]);
+    expect(JSON.stringify(l)).not.toContain("FULANO");
+  });
+  it("falha clara quando o PDF não tem documentos", async () => {
+    const c = criarClienteListaSuja(
+      "https://exemplo.invalid/x.pdf",
+      (async () => new Response(new Uint8Array([1, 2]))) as unknown as typeof fetch,
+      async () => "sem documentos",
+    );
+    await expect(c.obter()).rejects.toThrow("formato do PDF mudou");
   });
 });

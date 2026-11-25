@@ -84,3 +84,22 @@ describe("leitura do SCR e do Open Finance", () => {
     expect(lerConsulta("open_finance", "realizada", { rendaMediaCentavos: 500000 }).nivel).toBe("info");
   });
 });
+
+describe("leitura das listas públicas e do extrato", () => {
+  it("lista com correspondência é atenção", () => {
+    expect(lerConsulta("tcu_inabilitados", "realizada", { correspondencias: 1, referencias: "TC 1" }).nivel).toBe(
+      "atencao",
+    );
+    expect(lerConsulta("lista_suja_mte", "realizada", { correspondencias: 0 }).nivel).toBe("ok");
+  });
+  it("extrato com juros de cheque especial recorrente é atenção", () => {
+    const r = lerConsulta("extrato_bancario", "realizada", {
+      rendaMediaCentavos: 450000,
+      estabilidadeRenda: "estável",
+      mesesComJurosChequeEspecial: 3,
+      mesesAnalisados: 3,
+    });
+    expect(r.nivel).toBe("atencao");
+    expect(r.frase).toContain("cheque especial em 3 meses");
+  });
+});

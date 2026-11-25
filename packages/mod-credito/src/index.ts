@@ -31,8 +31,10 @@ import { EntradaCreditoPortal } from "./entrada-portal.ts";
 export * from "./analise-imobiliaria.ts";
 export * from "./catalogo-fontes.ts";
 export * from "./entrada-portal.ts";
+export * from "./extrato-ofx.ts";
 export * from "./ficha-credito-360.ts";
 export * from "./fontes-diligencia.ts";
+export * from "./fontes-listas-documento.ts";
 export * from "./historico-locacao.ts";
 export * from "./open-finance.ts";
 export * from "./open-finance-convite.ts";
@@ -71,6 +73,7 @@ import {
   simularFinanciamentoCorban,
 } from "./corban-esteira.ts";
 import { carregarExemploCredito } from "./exemplo.ts";
+import { resumirExtratoOfx } from "./extrato-ofx.ts";
 import { montarFichaCredito360 } from "./ficha-credito-360.ts";
 import { ErroOpenFinance, type ServicoConexoesOpenFinance } from "./open-finance.ts";
 import type { ServicoConvitesOpenFinance } from "./open-finance-convite.ts";
@@ -115,8 +118,8 @@ export interface ConfigCredito {
   /** Conexões de Open Finance por pessoa e o link de autorização da receptora. */
   openFinance?: {
     conexoes: ServicoConexoesOpenFinance;
-    /** Token de curta duração para a pessoa autorizar no app do banco (widget da receptora). */
-    tokenConexao: (tenantId: string, pessoaId: string) => Promise<{ token: string; expiraEm: string | null }>;
+    /** Token de curta duração para a pessoa autorizar no app do banco (widget da receptora). Sem receptora: ausente. */
+    tokenConexao?: (tenantId: string, pessoaId: string) => Promise<{ token: string; expiraEm: string | null }>;
     /** Link que a pessoa abre no celular; sem ele, só o token para a tela de atendimento. */
     convites?: ServicoConvitesOpenFinance;
   };
@@ -152,6 +155,8 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 
 const uuid = z.string().uuid();
 const codigoConvite = z.string().trim().min(40).max(300);
+/** OFX em base64: até ~3 MB de arquivo. */
+const arquivoOfx = z.string().min(40).max(4_200_000);
 const centavos = z.number().int().nonnegative().max(10_000_000_000);
 const valoresSchema = z
   .object({
@@ -541,6 +546,30 @@ export function criarModuloCredito(config: ConfigCredito) {
             );
           return resultado;
         }),
+      /** Extrato OFX entregue ao analista: lido pelo motor próprio e descartado; fica só o resumo. */
+      registrarExtrato: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ id: uuid, pessoaId: uuid, arquivoBase64: arquivoOfx }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const consentimentos = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          return regra(async () =>
+            servico.registrarEntregue(
+              ctx.tenantId,
+              autor(ctx),
+              {
+                id: input.id,
+                tipo: "extrato_bancario",
+                pessoaId: input.pessoaId,
+                fonte: "Extrato OFX entregue ao analista · motor próprio",
+                resumo: resumirExtratoOfx(input.arquivoBase64),
+              },
+              consentimentos
+                ? (pessoaId, finalidade) => consentimentos.possuiBase(ctx.tenantId, pessoaId, finalidade)
+                : null,
+            ),
+          );
+        }),
       /** SCR pelo Registrato: a pessoa baixa o relatório no gov.br e entrega; aqui ficam só os totais. */
       registrarScr: procedimentoComPermissao("credito.analisar")
         .input(entradaScrRegistrato)
@@ -616,6 +645,8 @@ export function criarModuloCredito(config: ConfigCredito) {
         .input(z.object({ pessoaId: uuid }).strict())
         .query(async ({ ctx, input }) => ({
           ligado: !!config.openFinance && fontes.some((f) => f.tipo === "open_finance"),
+          /** Link da pessoa disponível (extrato OFX sempre; banco só com receptora). */
+          link: !!config.openFinance?.convites,
           conexoes: config.openFinance
             ? (await config.openFinance.conexoes.ativos(ctx.tenantId, input.pessoaId)).length
             : 0,
@@ -623,11 +654,11 @@ export function criarModuloCredito(config: ConfigCredito) {
       tokenConexao: procedimentoComPermissao("credito.analisar")
         .input(z.object({ pessoaId: uuid }).strict())
         .mutation(({ ctx, input }) => {
-          const of = config.openFinance;
-          if (!of) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
-          return of.tokenConexao(ctx.tenantId, input.pessoaId);
+          const token = config.openFinance?.tokenConexao;
+          if (!token) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
+          return token(ctx.tenantId, input.pessoaId);
         }),
-      /** Link de autorização para a pessoa abrir no celular (exige consentimento `open_finance` registrado). */
+      /** Link para a pessoa abrir no celular: envia o extrato OFX ou conecta o banco (exige `analise_credito`). */
       criarLink: procedimentoComPermissao("credito.analisar")
         .input(z.object({ pessoaId: uuid, dossieId: uuid.optional() }).strict())
         .mutation(async ({ ctx, input }) => {
@@ -637,12 +668,12 @@ export function criarModuloCredito(config: ConfigCredito) {
             ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
             : null;
           const ok = consent
-            ? await consent.possuiBase(ctx.tenantId, input.pessoaId, "open_finance").catch(() => false)
+            ? await consent.possuiBase(ctx.tenantId, input.pessoaId, "analise_credito").catch(() => false)
             : false;
           if (!ok)
             throw new TRPCError({
               code: "PRECONDITION_FAILED",
-              message: "Registre antes o consentimento de Open Finance da pessoa no Cliente 360.",
+              message: "Registre antes o consentimento de análise de crédito da pessoa no Cliente 360.",
             });
           return convites.criar(ctx.tenantId, autor(ctx), input);
         }),
@@ -651,9 +682,48 @@ export function criarModuloCredito(config: ConfigCredito) {
         situacao: procedimentoPublico
           .input(z.object({ codigo: codigoConvite }).strict())
           .query(({ input }) => regra(() => conviteObrigatorio().situacao(input.codigo))),
-        token: procedimentoPublico
-          .input(z.object({ codigo: codigoConvite }).strict())
-          .mutation(({ input }) => regra(() => conviteObrigatorio().token(input.codigo))),
+        token: procedimentoPublico.input(z.object({ codigo: codigoConvite }).strict()).mutation(({ ctx, input }) =>
+          regra(async () => {
+            const convites = conviteObrigatorio();
+            const p = await convites.pessoaDoConvite(input.codigo);
+            const consent = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+              ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+              : null;
+            const ok = consent
+              ? await consent.possuiBase(p.tenant, p.pessoaId, "open_finance").catch(() => false)
+              : false;
+            if (!ok)
+              throw new ErroOpenFinance(
+                "A imobiliária ainda não registrou sua autorização de Open Finance. Envie o extrato em OFX ou fale com ela.",
+              );
+            return convites.token(input.codigo);
+          }),
+        ),
+        /** Caminho sem banco conectado: a pessoa envia o extrato OFX pelo próprio link. */
+        enviarExtrato: procedimentoPublico
+          .input(z.object({ codigo: codigoConvite, arquivoBase64: arquivoOfx }).strict())
+          .mutation(({ ctx, input }) =>
+            regra(async () => {
+              const d = await conviteObrigatorio().destinoDoExtrato(input.codigo);
+              const resumo = resumirExtratoOfx(input.arquivoBase64);
+              const consent = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+                ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+                : null;
+              await servico.registrarEntregue(
+                d.tenant,
+                `pessoa:convite:${d.conviteId}`,
+                {
+                  id: d.dossieId,
+                  tipo: "extrato_bancario",
+                  pessoaId: d.pessoaId,
+                  fonte: "Extrato OFX enviado pela pessoa · motor próprio",
+                  resumo,
+                },
+                consent ? (pessoaId, finalidade) => consent.possuiBase(d.tenant, pessoaId, finalidade) : null,
+              );
+              return { recebido: true, meses: Number(resumo.mesesAnalisados) };
+            }),
+          ),
         concluir: procedimentoPublico
           .input(z.object({ codigo: codigoConvite, itemId: z.string().trim().min(8).max(80) }).strict())
           .mutation(({ input }) => regra(() => conviteObrigatorio().concluir(input.codigo, input.itemId))),

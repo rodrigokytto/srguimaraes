@@ -92,6 +92,22 @@ export const BLOCOS_FICHA: DefBloco[] = [
     comoObter: 'No dossiê: consulta "Sanções da OFAC" (lista pública dos EUA).',
   },
   {
+    chave: "tcu",
+    titulo: "Inabilitados e inidôneos do TCU",
+    tipos: ["tcu_inabilitados", "tcu_inidoneos"],
+    validadeDias: 1,
+    baseLegal: "Listas públicas do TCU (Lei 8.443/1992, arts. 46 e 60); diligência de PLD.",
+    comoObter: 'No dossiê: consultas "Inabilitados do TCU" e "Inidôneos do TCU".',
+  },
+  {
+    chave: "lista_suja",
+    titulo: "Lista Suja do trabalho escravo",
+    tipos: ["lista_suja_mte"],
+    validadeDias: 30,
+    baseLegal: "Cadastro público do MTE (Portaria Interministerial MTE/MDHC/MIR nº 18/2024).",
+    comoObter: 'No dossiê: consulta "Lista Suja do trabalho escravo".',
+  },
+  {
     chave: "obito",
     titulo: "Óbito",
     tipos: ["obito"],
@@ -159,10 +175,11 @@ export const BLOCOS_FICHA: DefBloco[] = [
   {
     chave: "financas",
     titulo: "Renda, dívidas bancárias, investimentos e gastos",
-    tipos: ["open_finance"],
+    tipos: ["open_finance", "extrato_bancario"],
     validadeDias: 30,
     baseLegal: "Consentimento da pessoa no app do banco (Res. Conjunta 1/2020) e no Cliente 360.",
-    comoObter: 'A pessoa conecta o banco pelo link de Open Finance; depois, consulta "Open Finance" no dossiê.',
+    comoObter:
+      'Pelo link da pessoa: conectar o banco (Open Finance) ou enviar o extrato OFX; depois, "Ler Open Finance" no dossiê.',
   },
   {
     chave: "vinculo",

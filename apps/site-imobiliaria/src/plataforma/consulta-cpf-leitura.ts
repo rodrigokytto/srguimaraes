@@ -150,11 +150,36 @@ export function lerConsulta(tipo: string, situacao: Situacao, r: Resumo): Leitur
         return { nivel: "atencao", frase: `${base}; autenticidade não conferida no Banco Central.` };
       return { nivel: "ok", frase: `${base}; nada vencido.` };
     }
-    case "open_finance": {
-      const frase = `Renda média ${reais(n(r.rendaMediaCentavos))}/mês; parcelas ${reais(n(r.parcelasEmprestimosCentavos))}/mês; dívida em banco ${reais(n(r.dividaEmprestimosCentavos))} (${r.mesesAnalisados ?? 3} meses).`;
-      return r.emprestimoEmAtraso === true
-        ? { nivel: "atencao", frase: `Empréstimo em atraso. ${frase}` }
-        : { nivel: "info", frase };
+    case "open_finance":
+    case "extrato_bancario": {
+      const renda = Math.max(n(r.rendaMediaCentavos), n(r.rendaRecorrenteMediaCentavos));
+      const partes = [`Renda ${reais(renda)}/mês${r.estabilidadeRenda ? ` (${r.estabilidadeRenda})` : ""}`];
+      if (n(r.parcelasEmprestimosCentavos) > 0)
+        partes.push(
+          `parcelas ${reais(n(r.parcelasEmprestimosCentavos))}${r.comprometimentoParcelasPct !== undefined ? ` (${n(r.comprometimentoParcelasPct)}% da renda)` : ""}`,
+        );
+      if (n(r.aluguelAtualMediaCentavos) > 0)
+        partes.push(`já paga aluguel de ${reais(n(r.aluguelAtualMediaCentavos))}`);
+      const sinais = [];
+      if (r.emprestimoEmAtraso === true) sinais.push("empréstimo em atraso");
+      if (n(r.devolucoesCheque) > 0) sinais.push(plural(n(r.devolucoesCheque), "devolução", "devoluções"));
+      if (n(r.mesesComJurosChequeEspecial) >= 2)
+        sinais.push(`cheque especial em ${n(r.mesesComJurosChequeEspecial)} meses`);
+      const frase = `${partes.join("; ")}${sinais.length ? `; ${sinais.join(", ")}` : ""} (${n(r.mesesAnalisados) || 3} meses).`;
+      return { nivel: sinais.length || n(r.comprometimentoParcelasPct) > 30 ? "atencao" : "info", frase };
+    }
+    case "tcu_inabilitados":
+    case "tcu_inidoneos":
+    case "lista_suja_mte": {
+      const lista =
+        tipo === "lista_suja_mte"
+          ? "na Lista Suja do MTE"
+          : tipo === "tcu_inidoneos"
+            ? "entre os inidôneos do TCU"
+            : "entre os inabilitados do TCU";
+      return n(r.correspondencias) > 0
+        ? { nivel: "atencao", frase: `Consta ${lista} (${r.referencias ?? "ver detalhes"}).` }
+        : { nivel: "ok", frase: `Não consta ${lista}.` };
     }
     case "historico_locacao":
       if (r.possuiHistorico === false) return { nivel: "info", frase: "Sem locação na carteira da imobiliária." };

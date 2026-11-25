@@ -27,6 +27,7 @@ import {
   FonteDividaAtiva,
   FonteHistoricoLocacao,
   FonteIdentidadeDatavalid,
+  FonteListaPorDocumento,
   FonteObito,
   FonteOpenFinance,
   FontePatrimonioRegistro,
@@ -125,9 +126,12 @@ import {
   criarClienteDividaAtivaSerpro,
   criarClienteListaOfac,
   criarClienteListaOnu,
+  criarClienteListaSuja,
+  criarClienteListaTcu,
   criarClientesDirectd,
   URL_LISTA_OFAC,
   URL_LISTA_ONU,
+  URL_LISTA_SUJA,
 } from "./diligencia-fornecedores.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
@@ -1434,24 +1438,30 @@ const pluggy = (() => {
 })();
 export const credito = criarModuloCredito({
   patrimonio: patrimonioCredito,
-  openFinance: pluggy
-    ? {
-        conexoes: conexoesOpenFinance,
-        tokenConexao: (_tenant, pessoaId) => pluggy.tokenConexao(pessoaId),
-        // Link para a pessoa abrir no celular; chave derivada do segredo do painel.
-        ...(process.env.PAINEL_SEGREDO
-          ? {
-              convites: new ServicoConvitesOpenFinance({
-                repo: repositorioCredito,
-                conexoes: conexoesOpenFinance,
-                chave: createHmac("sha256", process.env.PAINEL_SEGREDO).update("convite-open-finance").digest("hex"),
-                tokenConexao: (id) => pluggy.tokenConexao(id),
-                donoDoItem: (itemId) => pluggy.donoDoItem(itemId),
-              }),
-            }
-          : {}),
-      }
-    : undefined,
+  // Link da pessoa (extrato OFX pelo motor próprio; banco pela Pluggy quando contratada). Chave derivada do
+  // segredo do painel; sem ele, nada de link público.
+  openFinance:
+    pluggy || process.env.PAINEL_SEGREDO
+      ? {
+          conexoes: conexoesOpenFinance,
+          ...(pluggy ? { tokenConexao: (_tenant: string, pessoaId: string) => pluggy.tokenConexao(pessoaId) } : {}),
+          ...(process.env.PAINEL_SEGREDO
+            ? {
+                convites: new ServicoConvitesOpenFinance({
+                  repo: repositorioCredito,
+                  conexoes: conexoesOpenFinance,
+                  chave: createHmac("sha256", process.env.PAINEL_SEGREDO).update("convite-open-finance").digest("hex"),
+                  ...(pluggy
+                    ? {
+                        tokenConexao: (id: string) => pluggy.tokenConexao(id),
+                        donoDoItem: (itemId: string) => pluggy.donoDoItem(itemId),
+                      }
+                    : {}),
+                }),
+              }
+            : {}),
+        }
+      : undefined,
   pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
   repositorio: repositorioCredito,
   bancos: bancosMensageriaConectados(process.env),
@@ -1510,6 +1520,28 @@ export const credito = criarModuloCredito({
       : [
           new FonteSancoesOfac({
             cliente: criarClienteListaOfac(process.env.SANCOES_OFAC_URL || URL_LISTA_OFAC),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]),
+    // Listas do TCU (inabilitados e inidôneos): JSON público, ligadas; TCU_LISTAS=desligado desliga.
+    ...(process.env.TCU_LISTAS === "desligado"
+      ? []
+      : [
+          new FonteListaPorDocumento("tcu_inabilitados", "Inabilitados do TCU (Lei 8.443/1992, art. 60)", {
+            cliente: criarClienteListaTcu("inabilitados"),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+          new FonteListaPorDocumento("tcu_inidoneos", "Inidôneos do TCU (Lei 8.443/1992, art. 46)", {
+            cliente: criarClienteListaTcu("inidoneos"),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]),
+    // Lista Suja do MTE (PDF semestral): ligada; LISTA_SUJA_URL troca o endereço, "desligado" desliga.
+    ...(process.env.LISTA_SUJA_URL === "desligado"
+      ? []
+      : [
+          new FonteListaPorDocumento("lista_suja_mte", "Cadastro de Empregadores do MTE (Lista Suja)", {
+            cliente: criarClienteListaSuja(process.env.LISTA_SUJA_URL || URL_LISTA_SUJA),
             dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
           }),
         ]),

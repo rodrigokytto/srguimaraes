@@ -1,7 +1,8 @@
 /**
  * Link de autorização de Open Finance que a pessoa abre no próprio celular.
  *
- * - O analista gera o link no dossiê (exige consentimento `open_finance` já registrado no Cliente 360) e manda
+ * - O analista gera o link no dossiê (exige consentimento `analise_credito`; conectar o banco exige também
+ *   `open_finance`) e manda
  *   pelo canal de atendimento. O link vale 72 horas e serve uma vez.
  * - O link carrega `tenant.convite.expira.assinatura` (HMAC-SHA256). Não leva CPF, nome nem id da pessoa; vai no
  *   fragmento (#) da URL, que o navegador não envia ao servidor nem a logs de proxy.
@@ -31,10 +32,10 @@ export class ServicoConvitesOpenFinance {
       repo: RepositorioRegistros;
       conexoes: ServicoConexoesOpenFinance;
       chave: string;
-      /** Token curto do widget da receptora, com clientUserId = id do convite. */
-      tokenConexao: (clientUserId: string) => Promise<{ token: string; expiraEm: string | null }>;
+      /** Token curto do widget da receptora, com clientUserId = id do convite. Sem receptora: só extrato OFX. */
+      tokenConexao?: (clientUserId: string) => Promise<{ token: string; expiraEm: string | null }>;
       /** clientUserId com que a conexão foi criada na receptora (null se não existir). */
-      donoDoItem: (itemId: string) => Promise<string | null>;
+      donoDoItem?: (itemId: string) => Promise<string | null>;
       agora?: () => Date;
     },
   ) {
@@ -80,21 +81,37 @@ export class ServicoConvitesOpenFinance {
     return { tenant, id, convite };
   }
 
+  /** Convite ainda válido, para registrar o extrato que a pessoa enviou pela página pública. */
+  async destinoDoExtrato(codigo: string) {
+    const { tenant, id, convite } = await this.abrirConvite(codigo);
+    if (!convite.dossieId) throw new ErroOpenFinance("Este link não está ligado a um dossiê. Peça um novo.");
+    return { tenant, conviteId: id, pessoaId: convite.pessoaId, dossieId: convite.dossieId };
+  }
+
   /** O que a página pública mostra: nada da pessoa além de "já conectado". */
   async situacao(codigo: string) {
     const { convite } = await this.abrirConvite(codigo);
-    return { expiraEm: convite.expiraEm, concluido: !!convite.concluidoEm };
+    return { expiraEm: convite.expiraEm, concluido: !!convite.concluidoEm, conectarBanco: !!this.c.tokenConexao };
+  }
+
+  /** Tenant e pessoa do convite, para conferir consentimento antes de abrir o banco. */
+  async pessoaDoConvite(codigo: string) {
+    const { tenant, convite } = await this.abrirConvite(codigo);
+    return { tenant, pessoaId: convite.pessoaId };
   }
 
   async token(codigo: string) {
     const { id, convite } = await this.abrirConvite(codigo);
     if (convite.concluidoEm) throw new ErroOpenFinance("Este link já foi usado: o banco já está conectado.");
+    if (!this.c.tokenConexao)
+      throw new ErroOpenFinance("Conexão direta com o banco indisponível: envie o extrato em OFX.");
     return this.c.tokenConexao(id);
   }
 
   async concluir(codigo: string, itemId: string) {
     const { tenant, id, convite } = await this.abrirConvite(codigo);
     if (convite.concluidoEm) return { conexoes: (await this.c.conexoes.ativos(tenant, convite.pessoaId)).length };
+    if (!this.c.donoDoItem) throw new ErroOpenFinance("Conexão direta com o banco indisponível.");
     const dono = await this.c.donoDoItem(itemId);
     if (dono !== id) throw new ErroOpenFinance("Não reconhecemos esta conexão. Tente de novo pelo link.");
     const r = await this.c.conexoes.vincular(tenant, `pessoa:convite:${id}`, { pessoaId: convite.pessoaId, itemId });

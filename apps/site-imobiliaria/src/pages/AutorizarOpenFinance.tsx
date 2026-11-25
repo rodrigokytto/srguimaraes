@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { base64DoArquivo } from "../lib/arquivo-base64";
 import "../plataforma/consulta-cpf.css";
 
 const SCRIPT_PLUGGY = "https://cdn.pluggy.ai/pluggy-connect/latest/pluggy-connect.js";
@@ -38,7 +39,7 @@ function carregarPluggy(): Promise<ConstrutorPluggy> {
 type Estado =
   | { fase: "lendo" }
   | { fase: "invalido"; motivo: string }
-  | { fase: "pronto"; expiraEm: string }
+  | { fase: "pronto"; conectarBanco: boolean }
   | { fase: "conectando" }
   | { fase: "concluido" };
 
@@ -46,6 +47,24 @@ export default function AutorizarOpenFinance() {
   const [codigo] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("c") ?? "");
   const [estado, setEstado] = useState<Estado>({ fase: "lendo" });
   const [erro, setErro] = useState("");
+  const [extrato, setExtrato] = useState<"enviando" | "recebido" | null>(null);
+
+  async function enviarExtrato(arquivo: File) {
+    setErro("");
+    if (arquivo.size > 3 * 1024 * 1024) {
+      setErro("Arquivo grande demais: envie até 3 MB (os últimos 3 a 6 meses bastam).");
+      return;
+    }
+    setExtrato("enviando");
+    try {
+      const arquivoBase64 = await base64DoArquivo(arquivo);
+      await api.credito.openFinance.publico.enviarExtrato.mutate({ codigo, arquivoBase64 });
+      setExtrato("recebido");
+    } catch (e) {
+      setExtrato(null);
+      setErro(e instanceof Error ? e.message : "Não conseguimos ler o extrato.");
+    }
+  }
 
   useEffect(() => {
     window.history.replaceState(null, "", window.location.pathname);
@@ -55,7 +74,7 @@ export default function AutorizarOpenFinance() {
     }
     api.credito.openFinance.publico.situacao
       .query({ codigo })
-      .then((s) => setEstado(s.concluido ? { fase: "concluido" } : { fase: "pronto", expiraEm: s.expiraEm }))
+      .then((s) => setEstado(s.concluido ? { fase: "concluido" } : { fase: "pronto", conectarBanco: s.conectarBanco }))
       .catch((e: unknown) =>
         setEstado({ fase: "invalido", motivo: e instanceof Error ? e.message : "Link inválido ou vencido." }),
       );
@@ -79,24 +98,24 @@ export default function AutorizarOpenFinance() {
             .then(() => setEstado({ fase: "concluido" }))
             .catch((e: unknown) => {
               setErro(e instanceof Error ? e.message : "Não conseguimos registrar a conexão.");
-              setEstado({ fase: "pronto", expiraEm: "" });
+              setEstado({ fase: "pronto", conectarBanco: true });
             });
         },
         onError: () => {
           setErro("O banco não concluiu a autorização. Você pode tentar de novo.");
-          setEstado({ fase: "pronto", expiraEm: "" });
+          setEstado({ fase: "pronto", conectarBanco: true });
         },
       });
       await widget.init();
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível abrir a conexão com o banco.");
-      setEstado({ fase: "pronto", expiraEm: "" });
+      setEstado({ fase: "pronto", conectarBanco: true });
     }
   }
 
   return (
     <main className="ccpf-publico">
-      <h1>Autorizar Open Finance</h1>
+      <h1>Dados do banco para análise de crédito</h1>
       {estado.fase === "lendo" && <p>Conferindo o link…</p>}
       {estado.fase === "invalido" && (
         <p role="alert" className="ccpf-aviso restricao">
@@ -106,23 +125,16 @@ export default function AutorizarOpenFinance() {
       {(estado.fase === "pronto" || estado.fase === "conectando") && (
         <>
           <p>
-            A imobiliária pediu para analisar seu crédito com dados do seu banco, pelo Open Finance do Banco Central.
-            Você escolhe o banco e autoriza no aplicativo dele.
+            A imobiliária pediu para analisar seu crédito com dados da sua conta no banco. Escolha um dos caminhos
+            abaixo.
           </p>
           <ul>
             <li>
-              <strong>O que é lido:</strong> contas, entradas e saídas, empréstimos, cartões e investimentos dos últimos
-              meses.
-            </li>
-            <li>
-              <strong>O que fica guardado:</strong> só totais, como renda média, parcelas e dívida em banco. Nenhuma
-              transação, descrição ou número de conta.
+              <strong>O que fica guardado:</strong> só totais, como renda média, parcelas e aluguel. Nenhuma transação,
+              descrição ou número de conta.
             </li>
             <li>
               <strong>Para que:</strong> análise de crédito do seu cadastro (locação ou compra).
-            </li>
-            <li>
-              <strong>Você pode cancelar</strong> quando quiser, no app do banco.
             </li>
           </ul>
           {erro && (
@@ -130,15 +142,49 @@ export default function AutorizarOpenFinance() {
               {erro}
             </p>
           )}
-          <button
-            type="button"
-            className="ccpf-botao"
-            disabled={estado.fase === "conectando"}
-            onClick={() => void conectar()}
-          >
-            {estado.fase === "conectando" ? "Abrindo…" : "Conectar meu banco"}
-          </button>
-          <p className="ccpf-nota">A conexão é feita pela Pluggy, receptora de dados autorizada pelo Banco Central.</p>
+          <section className="ccpf-opcao">
+            <h2>Enviar o extrato (arquivo OFX)</h2>
+            {extrato === "recebido" ? (
+              <p className="ccpf-aviso ok">Extrato recebido. O arquivo foi lido e descartado; pode fechar a página.</p>
+            ) : (
+              <>
+                <p className="ccpf-nota">
+                  No app ou site do seu banco, abra o extrato da conta, escolha os últimos 3 a 6 meses e baixe em
+                  <strong> OFX</strong> (às vezes aparece como "Money" ou "exportar para outros programas").
+                </p>
+                <label className="ccpf-botao arquivo">
+                  {extrato === "enviando" ? "Enviando…" : "Escolher o arquivo .ofx"}
+                  <input
+                    type="file"
+                    accept=".ofx,.OFX,application/x-ofx"
+                    disabled={extrato === "enviando"}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (f) void enviarExtrato(f);
+                    }}
+                  />
+                </label>
+              </>
+            )}
+          </section>
+          {estado.fase === "conectando" || estado.conectarBanco ? (
+            <section className="ccpf-opcao">
+              <h2>Ou conectar o banco pelo Open Finance</h2>
+              <p className="ccpf-nota">
+                Você escolhe o banco e autoriza no aplicativo dele, pelo Open Finance do Banco Central. Pode cancelar
+                quando quiser, no app do banco. A conexão é feita pela Pluggy, receptora de dados autorizada.
+              </p>
+              <button
+                type="button"
+                className="ccpf-botao sec"
+                disabled={estado.fase === "conectando"}
+                onClick={() => void conectar()}
+              >
+                {estado.fase === "conectando" ? "Abrindo…" : "Conectar meu banco"}
+              </button>
+            </section>
+          ) : null}
         </>
       )}
       {estado.fase === "concluido" && (

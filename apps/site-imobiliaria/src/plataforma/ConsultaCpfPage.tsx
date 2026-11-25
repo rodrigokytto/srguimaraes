@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api } from "../lib/api";
+import { base64DoArquivo } from "../lib/arquivo-base64";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import { dataCurta, type Leitura, lerConsulta, type Nivel, piorNivel, ROTULO_NIVEL } from "./consulta-cpf-leitura";
@@ -219,6 +220,15 @@ function FontesDaPessoa({
       aoRegistrar(d, c);
     }, "Open Finance lido e registrado no dossiê.");
 
+  const enviarExtrato = (arquivo: File) =>
+    acaoOf.executar(async () => {
+      if (arquivo.size > 3 * 1024 * 1024) throw new Error("Extrato grande demais: até 3 MB.");
+      const arquivoBase64 = await base64DoArquivo(arquivo);
+      const d = await api.credito.consultaCpf.abrir.mutate({ pessoaId, operacao });
+      const c = await api.credito.consultaCpf.registrarExtrato.mutate({ id: d.dossieId, pessoaId, arquivoBase64 });
+      aoRegistrar(d, [c]);
+    }, "Extrato lido pelo motor próprio e registrado no dossiê. O arquivo não foi guardado.");
+
   const registrarScr = () =>
     acaoScr.executar(async () => {
       const valores = {
@@ -246,47 +256,59 @@ function FontesDaPessoa({
       <h2>3. O que depende da pessoa</h2>
       <p className="grupo-ajuda">
         Renda real, dívidas em banco e o SCR do Banco Central não têm consulta aberta para imobiliária: a própria pessoa
-        autoriza ou entrega. Tudo fica no mesmo dossiê.
+        envia ou autoriza. Tudo fica no mesmo dossiê, com trilha.
       </p>
 
       <div className="ccpf-bloco">
-        <h3>Open Finance: renda, dívidas e gastos no banco</h3>
-        {!of.dados ? null : !of.dados.ligado ? (
-          <p className="grupo-ajuda">
-            Desligado neste servidor: precisa do contrato com a receptora (Pluggy) e das chaves PLUGGY_CLIENT_ID e
-            PLUGGY_CLIENT_SECRET.
-          </p>
-        ) : (
+        <h3>Renda, dívidas e gastos no banco</h3>
+        {!of.dados ? null : (
           <>
             <p className="grupo-ajuda">
-              {of.dados.conexoes
-                ? `${of.dados.conexoes} banco(s) conectado(s) pela pessoa.`
-                : "A pessoa ainda não conectou nenhum banco."}{" "}
-              Ela recebe um link, escolhe o banco e autoriza no app dele. Pode revogar quando quiser. Exige o
-              consentimento de Open Finance registrado no Cliente 360.
+              Motor próprio: a pessoa envia o <strong>extrato em OFX</strong> (todo banco exporta no internet banking) e
+              lemos renda recorrente, estabilidade, parcelas, aluguel que já paga, cheque especial e devoluções. O
+              arquivo é descartado; fica só o resumo.
+              {of.dados.ligado
+                ? ` Pelo mesmo link ela também pode conectar o banco pelo Open Finance (${of.dados.conexoes} banco(s) conectado(s)).`
+                : " Conexão direta pelo Open Finance: desligada (precisa do contrato com a receptora)."}
             </p>
             {acaoOf.avisos}
             <div className="ccpf-acoes">
               <button
                 type="button"
                 className="plat-botao sec"
-                disabled={acaoOf.ocupado}
+                disabled={acaoOf.ocupado || !of.dados.link || !consentiu}
                 onClick={() => void gerarLink()}
               >
                 Gerar link para a pessoa
               </button>
-              <button
-                type="button"
-                className="plat-botao"
-                disabled={acaoOf.ocupado || !of.dados.conexoes || !consentiu}
-                onClick={() => void lerOpenFinance()}
-              >
-                Ler Open Finance
-              </button>
+              <label className="plat-botao sec ccpf-arquivo">
+                Recebi o extrato (.ofx)
+                <input
+                  type="file"
+                  accept=".ofx,.OFX,application/x-ofx"
+                  disabled={acaoOf.ocupado || !consentiu}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (f) void enviarExtrato(f);
+                  }}
+                />
+              </label>
+              {of.dados.ligado && (
+                <button
+                  type="button"
+                  className="plat-botao"
+                  disabled={acaoOf.ocupado || !of.dados.conexoes || !consentiu}
+                  onClick={() => void lerOpenFinance()}
+                >
+                  Ler Open Finance
+                </button>
+              )}
             </div>
+            {!of.dados.link && <p className="grupo-ajuda">Link indisponível: o servidor está sem PAINEL_SEGREDO.</p>}
             {link && (
               <div className="ccpf-link">
-                <input readOnly value={link.url} aria-label="Link de autorização" onFocus={(e) => e.target.select()} />
+                <input readOnly value={link.url} aria-label="Link para a pessoa" onFocus={(e) => e.target.select()} />
                 <button
                   type="button"
                   className="plat-botao sec peq"

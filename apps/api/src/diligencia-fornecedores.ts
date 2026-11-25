@@ -18,10 +18,12 @@ import type {
   ClienteCertidao,
   ClienteDatavalid,
   ClienteDividaAtiva,
+  ClienteListaDocumentos,
   ClienteListaOnu,
   ClienteObito,
   ClienteProcessos,
   ProcessoResumido,
+  RegistroListaDocumento,
   RegistroOnu,
   ResultadoBiro,
   ResultadoCertidao,
@@ -342,6 +344,100 @@ export function criarClienteListaXml(
 
 export const criarClienteListaOfac = (url = URL_LISTA_OFAC, requisitar: typeof fetch = fetch) =>
   criarClienteListaXml("Lista SDN da OFAC", url, lerListaOfac, requisitar);
+
+// ---------- Listas do TCU (JSON público, paginado pelo ORDS) ----------
+
+export const URL_TCU = "https://contas.tcu.gov.br/ords/condenacao/consulta";
+
+/** Lê uma lista do TCU inteira (`inabilitados` ou `inidoneos`), seguindo a paginação. */
+export function criarClienteListaTcu(
+  qual: "inabilitados" | "inidoneos",
+  base = URL_TCU,
+  requisitar: typeof fetch = fetch,
+  agora = () => new Date(),
+): ClienteListaDocumentos {
+  return {
+    async obter() {
+      const registros: RegistroListaDocumento[] = [];
+      for (let pagina = 0, offset = 0; pagina < 30; pagina++) {
+        let r: Response;
+        try {
+          r = await requisitar(`${base}/${qual}?limit=1000&offset=${offset}`, {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(60_000),
+          });
+        } catch {
+          throw new Error(`Lista do TCU (${qual}) indisponível (falha de rede).`);
+        }
+        if (!r.ok) throw new Error(`Lista do TCU (${qual}) indisponível (HTTP ${r.status}).`);
+        const j = obj(await r.json());
+        const itens = lista(j.items).map(obj);
+        for (const x of itens)
+          registros.push({
+            documento: texto(x.cpf ?? x.cpf_cnpj).replace(/\D/g, ""),
+            referencia: [texto(x.processo), texto(x.deliberacao)].filter(Boolean).join(" · ") || "TCU",
+            vigenteAte: dataIso(x.data_final),
+          });
+        if (j.hasMore !== true || !itens.length) break;
+        offset += itens.length;
+      }
+      return { atualizadaEm: agora().toISOString().slice(0, 10), registros };
+    },
+  };
+}
+
+// ---------- Lista Suja do MTE (PDF público) ----------
+
+export const URL_LISTA_SUJA =
+  "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/areas-de-atuacao/documentos-pdf/cadastro_de_empregadores.pdf";
+
+/** Tira do texto do PDF os CPFs e CNPJs listados e a data da atualização. Nome e endereço não são guardados. */
+export function lerListaSuja(textoPdf: string): { atualizadaEm: string; registros: RegistroListaDocumento[] } {
+  const atualizada = textoPdf.match(/Cadastro atualizado em (\d{2})\/(\d{2})\/(\d{4})/);
+  const atualizadaEm = atualizada ? `${atualizada[3]}-${atualizada[2]}-${atualizada[1]}` : "";
+  const docs = textoPdf.match(/\d{3}\.\d{3}\.\d{3}-\d{2}|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/g) ?? [];
+  const vistos = new Set<string>();
+  const registros: RegistroListaDocumento[] = [];
+  for (const d of docs) {
+    const doc = d.replace(/\D/g, "");
+    if (vistos.has(doc)) continue;
+    vistos.add(doc);
+    registros.push({
+      documento: doc,
+      referencia: `Cadastro de Empregadores do MTE${atualizadaEm ? ` de ${atualizadaEm}` : ""}`,
+      vigenteAte: null,
+    });
+  }
+  return { atualizadaEm, registros };
+}
+
+export function criarClienteListaSuja(
+  url = URL_LISTA_SUJA,
+  requisitar: typeof fetch = fetch,
+  extrairTexto: (pdf: Uint8Array) => Promise<string> = textoDoPdf,
+): ClienteListaDocumentos {
+  return {
+    async obter() {
+      let r: Response;
+      try {
+        r = await requisitar(url, { signal: AbortSignal.timeout(90_000) });
+      } catch {
+        throw new Error("Lista Suja do MTE indisponível (falha de rede).");
+      }
+      if (!r.ok) throw new Error(`Lista Suja do MTE indisponível (HTTP ${r.status}).`);
+      const l = lerListaSuja(await extrairTexto(new Uint8Array(await r.arrayBuffer())));
+      if (!l.registros.length) throw new Error("Lista Suja do MTE sem documentos: o formato do PDF mudou.");
+      return l;
+    },
+  };
+}
+
+async function textoDoPdf(pdf: Uint8Array) {
+  const { extractText, getDocumentProxy } = await import("unpdf");
+  const doc = await getDocumentProxy(pdf);
+  const { text } = await extractText(doc, { mergePages: true });
+  return text;
+}
 
 // ---------- SERPRO (OAuth2 client credentials) ----------
 

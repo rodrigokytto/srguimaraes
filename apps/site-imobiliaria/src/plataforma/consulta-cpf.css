@@ -204,3 +204,39 @@
   font-size: 0.85rem;
   color: #4b5563;
 }
+.ccpf-arquivo {
+  position: relative;
+  overflow: hidden;
+}
+.ccpf-arquivo input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ccpf-publico .ccpf-botao.sec {
+  background: #fff;
+  color: #135c3e;
+  border: 1px solid #135c3e;
+}
+.ccpf-publico .ccpf-opcao {
+  border: 1px solid #d9dee3;
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin: 1rem 0;
+}
+.ccpf-publico .ccpf-opcao h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.4rem;
+}
+.ccpf-publico .ccpf-botao.arquivo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ccpf-publico .ccpf-botao.arquivo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}

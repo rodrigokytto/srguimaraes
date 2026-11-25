@@ -487,6 +487,20 @@ export function analisarImobiliaria(
     const dv = ultima(consultas, "identidade_datavalid", id)?.resumo;
     if (dv && (dv.nomeConfereDatavalid === false || dv.nascimentoConfereDatavalid === false))
       alertas.push(`${papel}: nome ou nascimento não confere na base oficial (Datavalid). Confira o documento.`);
+    const inab = ultima(consultas, "tcu_inabilitados", id)?.resumo;
+    if (inab && Number(inab.correspondencias) > 0)
+      alertas.push(`${papel}: inabilitado pelo TCU para cargo público (${inab.referencias ?? "ver consulta"}).`);
+    const inid = ultima(consultas, "tcu_inidoneos", id)?.resumo;
+    if (inid && Number(inid.correspondencias) > 0)
+      alertas.push(`${papel}: declarado inidôneo pelo TCU (${inid.referencias ?? "ver consulta"}).`);
+    const ls = ultima(consultas, "lista_suja_mte", id)?.resumo;
+    if (ls && Number(ls.correspondencias) > 0)
+      alertas.push(`${papel}: consta na Lista Suja do trabalho escravo (MTE). Diligência reforçada antes de seguir.`);
+    const ext = ultima(consultas, "extrato_bancario", id)?.resumo;
+    if (ext && Number(ext.devolucoesCheque) > 0)
+      alertas.push(`${papel}: ${ext.devolucoesCheque} devolução(ões) de cheque ou débito no extrato.`);
+    if (ext && Number(ext.mesesComJurosChequeEspecial) >= 2)
+      alertas.push(`${papel}: juros de cheque especial em ${ext.mesesComJurosChequeEspecial} meses do extrato.`);
     const scr = ultima(consultas, "scr", id)?.resumo;
     if (scr && Number(scr.prejuizoCentavos) > 0)
       alertas.push(`${papel}: dívida baixada como prejuízo no SCR (Registrato de ${scr.dataBase}).`);
