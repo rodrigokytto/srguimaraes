@@ -903,6 +903,57 @@ export function criarModuloCredito(config: ConfigCredito) {
     },
   };
 
+  // Ferramentas da equipe (copiloto e servidor MCP interno). Não consultam fonte paga: dizem o que já foi consultado,
+  // as restrições e alertas da análise, e o que falta consultar, para uma pessoa decidir e clicar na Consulta CPF.
+  const entradaEquipe = z.object({ numero: numeroDossie });
+  const ferramentaDiligencia: FerramentaAgente = {
+    nome: "credito_diligencia_dossie",
+    descricao:
+      "Para a equipe de crédito: mostra, num dossiê (número CR-AAAA-NNNNNN), a situação de cada fonte consultada por participante (sem dado pessoal), as restrições e alertas da análise e as fontes ligadas ainda não consultadas, com custo de referência. Não consulta nada nem decide.",
+    entrada: entradaEquipe,
+    permissao: "credito.analisar",
+    efeitoColateral: false,
+    async executar(ctx, entrada) {
+      if (!tem(ctx, "credito.analisar"))
+        throw new TRPCError({ code: "FORBIDDEN", message: "Permissão necessária: credito.analisar" });
+      const { numero } = entradaEquipe.parse(entrada);
+      await preparar(ctx.tenantId);
+      const d = await servico.porNumero(ctx.tenantId, numero);
+      if (!d) return { encontrado: false };
+      const a = await servico.analise(ctx.tenantId, d, documentos(ctx));
+      const cat = catalogo();
+      const participantes = d.participantes.map((p, i) => {
+        const consultas = d.consultas.filter((c) => c.pessoaId === p.pessoaId);
+        const ultimaDe = (tipo: string) =>
+          consultas.filter((c) => c.tipo === tipo).sort((x, y) => y.em.localeCompare(x.em))[0];
+        return {
+          participante: `${p.papel} ${i + 1}`,
+          fontes: cat
+            .filter((f) => f.ligada || consultas.some((c) => c.tipo === f.tipo))
+            .map((f) => {
+              const c = ultimaDe(f.tipo);
+              return { fonte: f.titulo, situacao: c?.situacao ?? "nao_consultada", em: c?.em ?? null };
+            }),
+          faltam: cat
+            .filter(
+              (f) => f.ligada && !f.manual && !consultas.some((c) => c.tipo === f.tipo && c.situacao === "realizada"),
+            )
+            .map((f) => ({ fonte: f.titulo, custoReferencia: f.custoReferencia })),
+        };
+      });
+      return {
+        encontrado: true,
+        numero: d.numero,
+        etapa: d.etapa,
+        operacao: ROTULO_OPERACAO[d.operacao],
+        restricoes: a.imobiliaria?.restricoes ?? [],
+        alertas: a.imobiliaria?.alertas ?? [],
+        participantes,
+        ondeConsultar: "Plataforma › Consulta CPF (uma pessoa confirma antes de gastar consulta paga).",
+      };
+    },
+  };
+
   return {
     entradaPortal,
     situacaoBancos,
@@ -917,7 +968,7 @@ export function criarModuloCredito(config: ConfigCredito) {
       permissoes: [...PERMISSOES_CREDITO],
       eventosPublicados: [...EVENTOS_CREDITO],
       router: creditoRouter,
-      ferramentas: [ferramentaStatus, ferramentaPendentes],
+      ferramentas: [ferramentaStatus, ferramentaPendentes, ferramentaDiligencia],
     }),
   };
 }

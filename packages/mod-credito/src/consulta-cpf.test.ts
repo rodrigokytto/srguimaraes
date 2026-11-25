@@ -89,3 +89,49 @@ describe("Consulta CPF pelo dossiê", () => {
     expect(cat.find((f) => f.tipo === "biro")).toMatchObject({ ligada: false });
   });
 });
+
+describe("ferramenta de agente da equipe", () => {
+  it("diligência do dossiê: situação por fonte, o que falta e restrições, sem consultar nem expor dado pessoal", async () => {
+    const servicos = new RegistroServicos();
+    servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, { possuiBase: async () => true } satisfies ServicoConsentimentos);
+    let chamadas = 0;
+    const m = criarModuloCredito({
+      repositorio: new RegistrosMemoria(),
+      fontes: [
+        {
+          tipo: "sancoes_onu",
+          nome: "ONU",
+          consultar: async () => {
+            chamadas++;
+            return { resumo: { correspondencias: 1, correspondenciaForte: true, referenciasOnu: "QDi.900" } };
+          },
+        },
+        { tipo: "obito", nome: "Óbito", consultar: async () => ({ resumo: { obitoConsta: false } }) },
+      ],
+      agora: () => new Date("2026-11-25T12:00:00Z"),
+    });
+    const ctx: ContextoPlataforma = {
+      tenantId: T,
+      usuarioId: "analista",
+      permissoes: new Set(["credito.ler", "credito.analisar"]),
+      db: null,
+      eventos: new BarramentoMemoria(),
+      servicos,
+    };
+    const api = m.router.createCaller(ctx);
+    const d = await api.consultaCpf.abrir({ pessoaId: P, operacao: "locacao_fiador" });
+    await api.consultaCpf.consultarTodas({ id: d.dossieId, pessoaId: P, tipos: ["sancoes_onu"] });
+    const f = m.modulo.ferramentas?.find((x) => x.nome === "credito_diligencia_dossie");
+    const r = (await f?.executar({ ...ctx, tenantId: T }, { numero: d.numero })) as {
+      restricoes: string[];
+      participantes: { fontes: { fonte: string; situacao: string }[]; faltam: { fonte: string }[] }[];
+    };
+    expect(chamadas).toBe(1);
+    expect(r.restricoes.join(" ")).toContain("ONU");
+    expect(r.participantes[0]?.faltam.map((x) => x.fonte)).toEqual(["Óbito"]);
+    expect(JSON.stringify(r)).not.toContain(P);
+    await expect(
+      f?.executar({ ...ctx, tenantId: T, permissoes: new Set(["credito.ler"]) }, { numero: d.numero }),
+    ).rejects.toThrow("credito.analisar");
+  });
+});
