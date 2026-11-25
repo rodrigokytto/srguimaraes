@@ -124,10 +124,10 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   { label: "Contatos do site", icon: Users, path: "/clientes", permissao: "imobiliaria.ler" },
   {
-    label: "Consulta CPF 360",
+    label: "Consulta CPF",
     icon: ShieldCheck,
     path: "/consulta-cpf",
-    permissao: "imobiliaria.ler",
+    permissao: "credito.ler",
     outrosCaminhos: ["/plataforma/consulta-cpf", "/plataforma/score-detalhe", "/score-detalhe"],
   },
   // Imobiliária › Acervo e publicação
@@ -993,7 +993,6 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Roteiro de visitas",
       "Rede de parcerias & Co-corretagem",
       "Contatos do site",
-      "Consulta CPF 360",
     ],
   },
   {
@@ -1049,6 +1048,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Esteira Corban (Habitacional)",
       "Boletos & Cobranças Febraban",
       "Análise de crédito",
+      "Consulta CPF",
       "Open Finance, SERPRO & Bancos",
     ],
   },

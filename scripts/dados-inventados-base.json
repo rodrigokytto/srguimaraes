@@ -32,10 +32,6 @@
   "packages/mod-canais/src/casito-operacoes-reais.ts": 1,
   "packages/mod-canais/src/index.ts": 1,
   "packages/mod-construtora/src/portal-cliente-obra.ts": 1,
-  "packages/mod-consulta360/src/carteira-digital.ts": 2,
-  "packages/mod-consulta360/src/fontes-kytto-confiaveis.ts": 1,
-  "packages/mod-consulta360/src/gateway-bureaus-creditos.ts": 2,
-  "packages/mod-consulta360/src/servico.ts": 1,
   "packages/mod-imobiliaria/src/regras.ts": 1,
   "packages/mod-portal/src/automacao-cobranca.ts": 1
 }

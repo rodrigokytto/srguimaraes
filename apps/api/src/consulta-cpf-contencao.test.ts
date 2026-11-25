@@ -7,18 +7,10 @@ import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 // veículos, certidões "nada consta"), algumas sem login. Consulta de CPF só pelo dossiê de crédito, com consentimento.
 const CPF_TESTE = "52998224725"; // CPF de exemplo com dígitos válidos, usado em documentação; não é de cliente.
 
-const servicoQueNaoPodeSerChamado = {
-  consultar: async () => {
-    throw new Error("o serviço de dossiê inventado não pode mais ser chamado");
-  },
-} as never;
-
 describe("contenção da consulta de CPF inventada", () => {
   it("/api/consulta360 não monta dossiê, com ou sem login", async () => {
     const app = Fastify();
-    registrarConsulta360Rotas(app, servicoQueNaoPodeSerChamado, {
-      sessaoEquipe: async () => ({ usuarioId: "u1", tenantId: "t1", permissoes: ["*"] }),
-    });
+    registrarConsulta360Rotas(app);
     const chamadas = [
       { method: "POST", url: "/api/consulta360/consultar", payload: { documentoOuNome: CPF_TESTE } },
       { method: "GET", url: `/api/consulta360/dossie/${CPF_TESTE}` },
@@ -30,13 +22,13 @@ describe("contenção da consulta de CPF inventada", () => {
       const r = await app.inject({ ...c, headers: { authorization: "Bearer x" } });
       expect(r.statusCode, c.url).toBe(410);
       expect(r.payload).not.toContain(CPF_TESTE);
-      expect(JSON.parse(r.payload).ondeConsultar).toContain("Análise de Crédito");
+      expect(JSON.parse(r.payload).ondeConsultar).toContain("Consulta CPF");
     }
   });
 
   it("/api/consulta360/saude não anuncia integrações que não existem", async () => {
     const app = Fastify();
-    registrarConsulta360Rotas(app, servicoQueNaoPodeSerChamado);
+    registrarConsulta360Rotas(app);
     const r = await app.inject({ method: "GET", url: "/api/consulta360/saude" });
     expect(r.statusCode).toBe(200);
     const corpo = JSON.parse(r.payload);

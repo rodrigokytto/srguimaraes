@@ -15,7 +15,6 @@
     "@plataforma/mod-automacao": "workspace:*",
     "@plataforma/mod-canais": "workspace:*",
     "@plataforma/mod-construtora": "workspace:*",
-    "@plataforma/mod-consulta360": "workspace:*",
     "@plataforma/mod-core": "workspace:*",
     "@plataforma/mod-credito": "workspace:*",
     "@plataforma/mod-crm": "workspace:*",

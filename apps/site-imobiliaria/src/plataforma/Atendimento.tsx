@@ -1112,7 +1112,7 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
             fontWeight: 600,
           }}
         >
-          <Search size={13} color="#059669" /> Consulta CPF 360 do Cliente
+          <Search size={13} color="#059669" /> Consulta CPF do cliente
         </a>
         <a
           href={`https://wa.me/55${c.telefone.replace(/\D/g, "")}`}

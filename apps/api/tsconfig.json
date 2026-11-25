@@ -4,8 +4,7 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "paths": {
-      "@plataforma/mod-financeiro": ["../../packages/mod-financeiro/src/index.ts"],
-      "@plataforma/mod-consulta360": ["../../packages/mod-consulta360/src/index.ts"]
+      "@plataforma/mod-financeiro": ["../../packages/mod-financeiro/src/index.ts"]
     }
   },
   "include": ["src"]

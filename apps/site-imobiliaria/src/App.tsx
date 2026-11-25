@@ -84,7 +84,6 @@ const MercadoRegiaoDetalhe = lazy(() =>
 );
 
 const ConsultaCpfPage = lazy(() => import("./plataforma/ConsultaCpfPage"));
-const ScoreDetalhePage = lazy(() => import("./plataforma/ScoreDetalhePage"));
 const TelemetriaCircuitosPage = lazy(() => import("./plataforma/TelemetriaCircuitosPage"));
 const TourQrCode = lazy(() => import("./pages/TourQrCode").then((m) => ({ default: m.TourQrCode })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
@@ -1184,22 +1183,8 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="score-detalhe"
-          element={
-            <Suspense fallback={espera}>
-              <ScoreDetalhePage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="consulta-cpf/score-detalhe"
-          element={
-            <Suspense fallback={espera}>
-              <ScoreDetalhePage />
-            </Suspense>
-          }
-        />
+        <Route path="score-detalhe" element={<Navigate to="/plataforma/consulta-cpf" replace />} />
+        <Route path="consulta-cpf/score-detalhe" element={<Navigate to="/plataforma/consulta-cpf" replace />} />
         <Route
           path="mercado-concorrentes"
           element={

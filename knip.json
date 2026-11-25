@@ -28,7 +28,6 @@
         "src/plataforma/mapa-site-tipos.ts",
         "src/plataforma/MapaCalor.tsx",
         "src/plataforma/MapaSite.tsx",
-        "src/plataforma/PainelStatusMled.tsx",
         "src/plataforma/PainelAgendamentosBackofficeErpKytto.tsx"
       ],
       "ignoreDependencies": ["@plataforma/mod-fiscal"]
@@ -61,19 +60,6 @@
     },
     "servicos/estudio-servidor": {
       "entry": ["skp_para_glb.mjs"]
-    },
-    "packages/mod-consulta360": {
-      "ignoreDependencies": [
-        "@plataforma/db",
-        "@plataforma/mod-core",
-        "@plataforma/mod-dados",
-        "@plataforma/mod-documentos",
-        "@plataforma/modulo-sdk",
-        "@trpc/server",
-        "graphology",
-        "@electric-sql/pglite",
-        "@faker-js/faker"
-      ]
     },
     "packages/mod-financeiro": {
       "ignoreDependencies": ["@plataforma/db", "@plataforma/mod-core"]
