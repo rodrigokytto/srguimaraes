@@ -1,6 +1,7 @@
 export * from "./assinatura-captacao.ts";
 export * from "./assinatura-contratos.ts";
 export * from "./coleta.ts";
+export * from "./documentos-br.ts";
 export * from "./dossie-captacao.ts";
 export * from "./eventos.ts";
 export * from "./formatadores.ts";

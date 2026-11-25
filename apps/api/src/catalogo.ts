@@ -65,6 +65,7 @@ import {
   siteCasaNova,
 } from "@plataforma/mod-imobiliaria";
 import {
+  configConsultasPublicasDoAmbiente,
   consultarMercadoCredito,
   criarModuloIntegracoes,
   fontesTgaEspeciais,
@@ -338,6 +339,8 @@ export const oauthMercadoLivre = criarOAuthMercadoLivre({
 const mercadoLivrePronto = oauthMercadoLivre.configurado && process.env.MERCADO_LIVRE_COTACOES_HOMOLOGADAS === "1";
 export const integracoes = criarModuloIntegracoes({
   modoProducao: true,
+  // CNPJ (BrasilAPI → Minha Receita → CNPJá), CGU por CNPJ, DataJud e Querido Diário. Sem chave, a fonte diz "sem_chave".
+  consultasPublicas: configConsultasPublicasDoAmbiente(process.env),
   repositorioMercado: registros("leiloes"),
   fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
   pausasMercado: {},
@@ -1486,7 +1489,8 @@ export const pessoas = criarModuloPessoas({
     const r = referenciaBairroTga(nome);
     return r ? { nome: r.nome, codigoIbge: r.codigoIbge, fonte: r.fonte, url: r.url } : undefined;
   },
-  consultarCnpj: process.env.CNPJ_PUBLICO === "1" ? criarConsultaCnpjPublico() : undefined,
+  // Ligado por padrão (dado público de PJ informado pela própria pessoa); CNPJ_PUBLICO=0 desliga.
+  consultarCnpj: process.env.CNPJ_PUBLICO !== "0" ? criarConsultaCnpjPublico() : undefined,
   acervo: criarAcervoParaPessoas(async (tenant) => {
     const site = await resolverEmpresa(tenant, process.env.IMOB_SITE_PADRAO ?? "casanova");
     return site ? imobiliaria.repositorio.listarImoveis(tenant, site.id, ["publicado"]) : [];

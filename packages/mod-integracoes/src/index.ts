@@ -1,8 +1,18 @@
 import type { RepositorioRegistros } from "@plataforma/db";
-import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
+import {
+  definirModulo,
+  extrairCodigosVerificaveis,
+  type FerramentaAgente,
+  lerBoleto,
+  lerChaveDfe,
+  lerPixCopiaECola,
+  procedimentoComPermissao,
+  router,
+} from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { coberturaTga } from "./cobertura-tga.ts";
+import { type ConfigConsultasPublicas, ConsultasPublicas } from "./consultas-publicas.ts";
 import { type ColetorDefinido, ControleColetas, ErroColetaAdiada } from "./coletas.ts";
 import { type EmpresaPublica, EmpresasTga } from "./prospeccao.ts";
 
@@ -764,8 +774,11 @@ interface Config {
   identidadeAnalise?: (tenant: string, empresa: string, analise: AnaliseMercado) => string;
   projetarMercado?: (tenant: string, empresa: string, analises: AnaliseMercado[]) => Promise<void>;
   modoProducao?: boolean;
+  /** Consultas públicas gratuitas (CNPJ, CGU, DataJud, Querido Diário). Chaves vêm do ambiente. */
+  consultasPublicas?: ConfigConsultasPublicas;
 }
 export function criarModuloIntegracoes(config: Config) {
+  const consultasPublicas = new ConsultasPublicas(config.consultasPublicas);
   const prospeccao = new EmpresasTga(config.repositorio, config.requisitarEmpresas ?? fetch, config.agora);
   // Uma página confirmada no banco continua útil mesmo quando a fonte adia a seguinte.
   async function coletarEmpresas(t: string, e: string, ator: string, podeProjetar: boolean) {
@@ -1455,7 +1468,62 @@ export function criarModuloIntegracoes(config: Config) {
         })),
     };
   };
+  const cnpjEntrada = entrada.extend({ cnpj: z.string().min(14).max(20) });
+  /** Trilha de quem consultou o quê (só pessoa jurídica ou número de processo; nunca CPF). */
+  const registrarConsulta = async (tenant: string, empresaId: string, ator: string, tipo: string, alvo: string, estado: string) => {
+    const em = (config.agora?.() ?? new Date()).toISOString();
+    await config.repositorio.transacao(tenant, (tx) =>
+      tx.salvar("consulta_publica", `${em}:${tipo}:${alvo}`, empresaId, { em, ator, tipo, alvo, estado }),
+    );
+  };
+  const consultasPublicasRouter = router({
+    cnpj: procedimentoComPermissao("integracoes.ler")
+      .input(cnpjEntrada)
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        const r = await consultasPublicas.cnpj(input.cnpj);
+        await registrarConsulta(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", "cnpj", r.empresa?.cnpj ?? input.cnpj.replace(/[^0-9A-Z]/gi, ""), r.empresa ? "ok" : "nao_confirmado");
+        return r;
+      }),
+    dossieEmpresa: procedimentoComPermissao("integracoes.ler")
+      .input(cnpjEntrada.extend({ territorioIbge: z.string().regex(/^\d{7}$/).optional() }))
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        const r = await consultasPublicas.dossieEmpresa(input.cnpj, input.territorioIbge);
+        await registrarConsulta(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", "dossie_empresa", r.cnpj, r.risco);
+        return r;
+      }),
+    processo: procedimentoComPermissao("integracoes.ler")
+      .input(entrada.extend({ numero: z.string().min(20).max(30) }))
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        const r = await consultasPublicas.processo(input.numero);
+        await registrarConsulta(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", "processo", input.numero.replace(/\D/g, ""), r.estado);
+        return r;
+      }),
+    /** Lê boleto, conta, chave de NF-e ou PIX sem rede: só o que confere nos dígitos verificadores. */
+    decodificar: procedimentoComPermissao("integracoes.ler")
+      .input(entrada.extend({ texto: z.string().min(10).max(20_000) }))
+      .query(({ input }) => {
+        const t = input.texto.trim();
+        const direto = [lerBoleto(t), lerChaveDfe(t), lerPixCopiaECola(t)].find((r) => r.ok);
+        if (direto) return { codigos: extrairCodigosVerificaveis(t), erro: null };
+        const codigos = extrairCodigosVerificaveis(t);
+        return {
+          codigos,
+          erro: codigos.length ? null : (lerBoleto(t) as { erro?: string }).erro ?? "Nenhum código verificável encontrado.",
+        };
+      }),
+    /** Testa cada fonte de verdade (chamada leve, latência medida). */
+    verificarFontes: procedimentoComPermissao("integracoes.verificar")
+      .input(entrada)
+      .mutation(async ({ ctx, input }) => {
+        await empresa(ctx.tenantId, input.site);
+        return consultasPublicas.verificarFontes();
+      }),
+  });
   const integracoesRouter = router({
+    consultasPublicas: consultasPublicasRouter,
     economia: router({
       consultar: procedimentoComPermissao("integracoes.ler")
         .input(entrada)
@@ -2415,6 +2483,7 @@ export function criarModuloIntegracoes(config: Config) {
     },
   };
   return {
+    consultasPublicas,
     prospeccao,
     territorio,
     coletas,
@@ -2430,6 +2499,23 @@ export function criarModuloIntegracoes(config: Config) {
       ferramentas: [
         ferramenta,
         ferramentaMercado,
+        {
+          nome: "integracoes_dossie_empresa",
+          descricao:
+            "Dossiê público de uma EMPRESA pelo CNPJ: cadastro na Receita (sem nomes de sócios), sanções da CGU (CEIS, CNEP, CEPIM, leniência) e menções em diários oficiais municipais. Só pessoa jurídica; não aceita CPF nem nome. Quando uma fonte não foi consultada, isso não é \"nada consta\".",
+          entrada: cnpjEntrada,
+          permissao: "integracoes.ler",
+          efeitoColateral: false,
+          async executar(ctx, bruto) {
+            if (!ctx.permissoes.has("integracoes.ler") && !ctx.permissoes.has("*"))
+              throw new TRPCError({ code: "FORBIDDEN" });
+            const i = cnpjEntrada.parse(bruto);
+            const e = await empresa(ctx.tenantId, i.site);
+            const r = await consultasPublicas.dossieEmpresa(i.cnpj);
+            await registrarConsulta(ctx.tenantId, e.id, ctx.usuarioId ?? "agente", "dossie_empresa", r.cnpj, r.risco);
+            return r;
+          },
+        },
         {
           nome: "integracoes_empresas_tga",
           descricao:
@@ -2467,6 +2553,7 @@ export function criarModuloIntegracoes(config: Config) {
   };
 }
 
+export * from "./consultas-publicas.ts";
 export { IndicadoresEconomicos, interpretarSerieEconomica } from "./economia.ts";
 export {
   consultarMercadoCredito,
