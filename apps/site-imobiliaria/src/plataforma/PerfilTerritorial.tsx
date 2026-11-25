@@ -181,8 +181,8 @@ export function PerfilEntorno(props: {
     return (
       <p className="c360-vazio">
         Sem perfil do Censo para este endereço. A base cobre os {r.dados.cobertura.municipios} municípios de{" "}
-        {r.dados.cobertura.uf}, {r.dados.cobertura.bairros} bairros oficiais e os setores da{" "}
-        {r.dados.cobertura.regiaoSetores}.
+        {r.dados.cobertura.uf}, {r.dados.cobertura.bairros} bairros oficiais e{" "}
+        {r.dados.cobertura.setoresComPoligono.toLocaleString("pt-BR")} setores censitários.
       </p>
     );
   return <CartaoPerfilTerritorial perfil={r.dados.perfil} titulo={props.titulo} />;

@@ -6,7 +6,7 @@ Ter mais informação de consumo e perfil para CPF, CNPJ e imóveis, com dados r
 
 ## Requisitos
 
-1. Base real do IBGE (Censo 2022) por município (MT), bairro oficial (MT) e setor censitário (região imediata de Tangará da Serra), gerada por script reprodutível com hash de cada arquivo.
+1. Base real do IBGE (Censo 2022) por município (MT), bairro oficial (MT) e setor censitário (os 9.385 de MT), gerada por script reprodutível com hash de cada arquivo.
 2. Rendimento médio e mediano do responsável, comparado ao município; moradia, tamanho das famílias, banheiros, saneamento, faixa etária e entorno urbanístico.
 3. Busca por coordenada já existente (setor), por bairro e cidade (bairro) e por cidade (município). Nunca geocodificar endereço de pessoa nem enviá-lo para fora.
 4. Cor ou raça fora da base.
@@ -23,7 +23,7 @@ Ter mais informação de consumo e perfil para CPF, CNPJ e imóveis, com dados r
 
 ## Tarefas
 
-- [x] Script e base gerada (141 municípios, 635 bairros, 641 setores).
+- [x] Script e base gerada (141 municípios, 635 bairros, 9.385 setores).
 - [x] Biblioteca e testes contra os CSVs e a malha original.
 - [x] Rotas, ferramenta de agente e testes de permissão e tenant.
 - [x] Cliente 360, Consulta CPF/CNPJ, ficha do imóvel e Mercado do dia.

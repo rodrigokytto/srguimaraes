@@ -6,7 +6,9 @@ packages/mod-imobiliaria/dados/censo2022/:
 
   municipios-<UF>.json  indicadores por município (todos os municípios da UF)
   bairros-<UF>.json     indicadores por bairro oficial do IBGE (com faixa de renda dos setores)
-  setores-<RGI>.json    indicadores e polígono simplificado de cada setor da região imediata
+  setores-<UF>.json     indicadores e polígono simplificado de cada setor (todos da UF, ou só de uma
+                        região imediata com --rgi <código>), em formato compacto: cabeçalho de campos,
+                        uma linha por setor e polígonos em polyline codificada (precisão 1e-5)
   fontes.json           URL, data e SHA-256 de cada arquivo baixado
 
 Só usa a biblioteca padrão. Cor ou raça fica de fora de propósito: o perfil do
@@ -188,6 +190,44 @@ def indicadores(codigo: str, temas: dict[str, dict[str, dict[str, str]]]) -> dic
     }
 
 
+# Ordem fixa dos indicadores achatados nas linhas de setor ("a.b" = campo b dentro de a).
+CAMPOS_INDICADORES = [
+    "pessoas", "domicilios", "domiciliosOcupados", "mediaMoradores", "domiciliosVagos",
+    "domiciliosUsoOcasional", "responsaveis", "rendaMedia", "rendaMediana", "baseDomicilios",
+    "especie.casa", "especie.condominio", "especie.apartamento", "moradores.um", "moradores.dois",
+    "banheiros.um", "banheiros.dois", "banheiros.tres", "banheiros.quatroOuMais", "banheiros.nenhum",
+    "saneamento.aguaRede", "saneamento.esgotoRede", "saneamento.lixoColetado",
+    "idade.base", "idade.ate14", "idade.de15a29", "idade.de30a59", "idade.de60mais",
+    "entorno.base", "entorno.pavimentada", "entorno.bueiro", "entorno.iluminacao",
+    "entorno.pontoOnibus", "entorno.calcada", "entorno.arborizada",
+]
+
+
+def achatar(ind: dict) -> list:
+    saida = []
+    for campo in CAMPOS_INDICADORES:
+        v = ind
+        for parte in campo.split("."):
+            v = v.get(parte) if isinstance(v, dict) else None
+        saida.append(v)
+    return saida
+
+
+def polyline(pontos: list[list[float]]) -> str:
+    """Codificação polyline (algoritmo do Google), precisão 1e-5, pares [lng, lat] na ordem dada."""
+    saida, ant = [], [0, 0]
+    for p in pontos:
+        for i in (0, 1):
+            v = int(round(p[i] * 1e5))
+            d, ant[i] = v - ant[i], v
+            d = ~(d << 1) if d < 0 else d << 1
+            while d >= 0x20:
+                saida.append(chr((0x20 | (d & 0x1F)) + 63))
+                d >>= 5
+            saida.append(chr(d + 63))
+    return "".join(saida)
+
+
 # --- Geometria: GeoPackage (cabeçalho GP + WKB) sem dependências -------------
 
 
@@ -293,7 +333,7 @@ def mediana(valores: list[float]) -> float:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--uf", default="51", help="código IBGE da UF (51 = MT)")
-    ap.add_argument("--rgi", default="510002", help="região geográfica imediata com polígonos de setor")
+    ap.add_argument("--rgi", default="todas", help="região imediata com polígonos de setor ('todas' = a UF inteira)")
     ap.add_argument("--cache", type=Path, required=True, help="pasta para os downloads (fora do repositório)")
     ap.add_argument("--saida", type=Path, default=Path("packages/mod-imobiliaria/dados/censo2022"))
     ap.add_argument("--tolerancia", type=float, default=0.00004, help="simplificação urbana em graus (~4 m)")
@@ -347,34 +387,36 @@ def main() -> None:
             }
         )
 
-    setores = []
-    for cd_setor, situacao, cd_mun, nm_mun, cd_bairro, nm_bairro, cd_rgi, _nm_rgi, area, geom in setores_malha:
-        if cd_rgi != a.rgi:
+    linhas = []
+    for cd_setor, situacao, cd_mun, _nm_mun, cd_bairro, _nm_bairro, cd_rgi, _nm_rgi, area, geom in setores_malha:
+        if a.rgi != "todas" and cd_rgi != a.rgi:
             continue
         tolerancia = a.tolerancia if situacao == "Urbana" else a.tolerancia_rural
         poligonos = simplificar(ler_gpkg(geom), tolerancia)
-        setores.append(
-            {
-                "codigo": cd_setor,
-                "situacao": situacao,
-                "municipio": cd_mun,
-                "nomeMunicipio": nm_mun,
-                "bairro": None if cd_bairro in (None, ".") else cd_bairro,
-                "nomeBairro": nm_bairro,
-                "areaKm2": round(area, 4) if area else None,
-                **indicadores(cd_setor, por_nivel["setor"]),
-                "caixa": caixa(poligonos),
-                "poligonos": poligonos,
-            }
+        linhas.append(
+            [
+                cd_setor,
+                situacao,
+                cd_mun,
+                None if cd_bairro in (None, ".") else cd_bairro,
+                round(area, 4) if area else None,
+                *achatar(indicadores(cd_setor, por_nivel["setor"])),
+                caixa(poligonos),
+                [[polyline(anel) for anel in pol] for pol in poligonos],
+            ]
         )
-    setores.sort(key=lambda s: s["codigo"])
+    linhas.sort(key=lambda linha: linha[0])
+    setores = {
+        "campos": ["codigo", "situacao", "municipio", "bairro", "areaKm2", *CAMPOS_INDICADORES, "caixa", "poligonos"],
+        "setores": linhas,
+    }
 
     hoje = dt.date.today().isoformat()
     meta = {
         "fonte": "IBGE — Censo Demográfico 2022, Agregados por Setores Censitários (resultados do universo)",
         "geradoEm": hoje,
         "uf": sigla,
-        "regiaoImediata": a.rgi,
+        "setores": "todos da UF" if a.rgi == "todas" else f"região imediata {a.rgi}",
         "toleranciaSimplificacaoGraus": {"urbana": a.tolerancia, "rural": a.tolerancia_rural},
         "observacao": "Indicadores agregados do território; não são dados de nenhuma pessoa. Cor ou raça excluída de propósito.",
         "arquivos": fontes,
@@ -387,9 +429,9 @@ def main() -> None:
 
     gravar(f"municipios-{sigla.lower()}.json", municipios)
     gravar(f"bairros-{sigla.lower()}.json", bairros)
-    gravar(f"setores-rgi-{a.rgi}.json", setores)
+    gravar(f"setores-{sigla.lower()}.json" if a.rgi == "todas" else f"setores-rgi-{a.rgi}.json", setores)
     gravar("fontes.json", meta)
-    print(f"{len(municipios)} municípios, {len(bairros)} bairros, {len(setores)} setores", file=sys.stderr)
+    print(f"{len(municipios)} municípios, {len(bairros)} bairros, {len(linhas)} setores", file=sys.stderr)
 
 
 if __name__ == "__main__":

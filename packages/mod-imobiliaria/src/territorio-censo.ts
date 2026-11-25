@@ -1,13 +1,13 @@
 import bairrosMt from "../dados/censo2022/bairros-mt.json" with { type: "json" };
 import fontesCenso from "../dados/censo2022/fontes.json" with { type: "json" };
 import municipiosMt from "../dados/censo2022/municipios-mt.json" with { type: "json" };
-import setoresRgi from "../dados/censo2022/setores-rgi-510002.json" with { type: "json" };
+import setoresMt from "../dados/censo2022/setores-mt.json" with { type: "json" };
 import { chaveBairro } from "./geografia-tga.ts";
 import { normalizarTexto } from "./regras.ts";
 
 /**
  * Perfil do entorno a partir do Censo 2022 (IBGE), em três níveis: município, bairro oficial e setor
- * censitário. Base gerada por scripts/censo2022/gerar_base_territorial.py, com hash de cada arquivo em
+ * censitário (os 9.385 setores de MT). Base gerada por scripts/censo2022/gerar_base_territorial.py, com hash de cada arquivo em
  * dados/censo2022/fontes.json. São indicadores agregados do território: não dizem nada sobre a renda,
  * os hábitos ou o consumo de uma pessoa específica e não servem, sozinhos, para decisão de crédito.
  */
@@ -58,18 +58,74 @@ interface SetorBruto extends IndicadoresBrutos {
   codigo: string;
   situacao: string | null;
   municipio: string | null;
-  nomeMunicipio: string | null;
   bairro: string | null;
-  nomeBairro: string | null;
   areaKm2: number | null;
-  caixa: number[];
-  poligonos: Anel[][];
+  caixa: [number, number, number, number];
+  /** Polígonos em polyline codificada (pares [lng, lat], precisão 1e-5); decodificados sob demanda. */
+  poligonosCodificados: string[][];
 }
 
 const MUNICIPIOS = municipiosMt as MunicipioBruto[];
 const BAIRROS = bairrosMt as BairroBruto[];
-const SETORES = setoresRgi as SetorBruto[];
+const SETORES = lerSetores(setoresMt as { campos: string[]; setores: unknown[][] });
 const UF_COBERTA = "MT";
+
+/**
+ * Lê o formato compacto do gerador: cabeçalho `campos` e uma linha por setor. Campos com ponto
+ * ("especie.casa") voltam a ser objetos; `entorno` sem base vira null, como nos outros níveis.
+ */
+function lerSetores(bruto: { campos: string[]; setores: unknown[][] }): SetorBruto[] {
+  return bruto.setores.map((linha) => {
+    const o: Record<string, unknown> = {};
+    bruto.campos.forEach((campo, i) => {
+      const valor = linha.at(i) ?? null;
+      const [grupo, chave] = campo.split(".");
+      if (!chave) {
+        o[campo] = valor;
+        return;
+      }
+      const g = (o[grupo!] ?? {}) as Record<string, unknown>;
+      g[chave] = valor;
+      o[grupo!] = g;
+    });
+    if ((o.entorno as { base: number | null } | undefined)?.base == null) o.entorno = null;
+    o.poligonosCodificados = o.poligonos;
+    delete o.poligonos;
+    return o as unknown as SetorBruto;
+  });
+}
+
+/** Decodifica uma polyline (algoritmo do Google, precisão 1e-5) em pares [lng, lat]. */
+export function decodificarPolyline(texto: string): Anel {
+  const pontos: Anel = [];
+  const atual = [0, 0];
+  let i = 0;
+  while (i < texto.length) {
+    for (const eixo of [0, 1] as const) {
+      let resultado = 0;
+      let deslocamento = 0;
+      let b: number;
+      do {
+        b = texto.charCodeAt(i++) - 63;
+        resultado |= (b & 0x1f) << deslocamento;
+        deslocamento += 5;
+      } while (b >= 0x20);
+      atual[eixo] = (atual[eixo] ?? 0) + (resultado & 1 ? ~(resultado >> 1) : resultado >> 1);
+    }
+    pontos.push([(atual[0] ?? 0) / 1e5, (atual[1] ?? 0) / 1e5]);
+  }
+  return pontos;
+}
+
+const poligonosDecodificados = new Map<string, Anel[][]>();
+function poligonosDoSetor(s: SetorBruto): Anel[][] {
+  let p = poligonosDecodificados.get(s.codigo);
+  if (!p) {
+    p = s.poligonosCodificados.map((pol) => pol.map(decodificarPolyline));
+    poligonosDecodificados.set(s.codigo, p);
+  }
+  return p;
+}
 const URL_FONTE = "https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/";
 /** Abaixo disso o IBGE já aplica sigilo em parte das variáveis; avisamos que a base é pequena. */
 const BASE_MINIMA_RESPONSAVEIS = 50;
@@ -396,12 +452,12 @@ export function pontoNoPoligono(longitude: number, latitude: number, poligono: A
   return !furos.some((f) => dentroDoAnel(longitude, latitude, f));
 }
 
-/** Setor censitário que contém a coordenada (só na região imediata com polígonos carregados). */
+/** Setor censitário de MT que contém a coordenada. */
 export function setorPorCoordenada(latitude: number, longitude: number): SetorBruto | undefined {
   for (const s of SETORES) {
-    const [x0, y0, x1, y1] = s.caixa as [number, number, number, number];
+    const [x0, y0, x1, y1] = s.caixa;
     if (longitude < x0 || longitude > x1 || latitude < y0 || latitude > y1) continue;
-    if (s.poligonos.some((p) => pontoNoPoligono(longitude, latitude, p))) return s;
+    if (poligonosDoSetor(s).some((p) => pontoNoPoligono(longitude, latitude, p))) return s;
   }
   return undefined;
 }
@@ -410,7 +466,7 @@ export function perfilPorCoordenada(latitude: number, longitude: number): Perfil
   const s = setorPorCoordenada(latitude, longitude);
   const m = s?.municipio ? municipioPorCodigo.get(s.municipio) : undefined;
   if (!s || !m) return undefined;
-  const nomeBairro = s.bairro ? (bairroPorCodigo.get(s.bairro)?.nome ?? s.nomeBairro) : null;
+  const nomeBairro = s.bairro ? (bairroPorCodigo.get(s.bairro)?.nome ?? null) : null;
   return montar("setor", s, {
     codigo: s.codigo,
     nome: `Setor ${s.codigo}${nomeBairro ? ` · ${nomeBairro}` : ""}`,
@@ -458,7 +514,7 @@ export function coberturaTerritorial(): CoberturaTerritorial {
     municipios: MUNICIPIOS.length,
     bairros: BAIRROS.length,
     setoresComPoligono: SETORES.length,
-    regiaoSetores: "Região imediata de Tangará da Serra (IBGE 510002)",
+    regiaoSetores: "todo o estado de Mato Grosso",
     geradoEm: fontesCenso.geradoEm,
     fonte: fontesCenso.fonte,
   };

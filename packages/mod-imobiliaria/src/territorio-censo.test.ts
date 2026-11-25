@@ -3,6 +3,7 @@ import {
   AVISO_PERFIL_TERRITORIAL,
   bairrosDoMunicipio,
   coberturaTerritorial,
+  decodificarPolyline,
   perfilBairro,
   perfilBairroPorCodigo,
   perfilMunicipio,
@@ -109,6 +110,33 @@ describe("perfil territorial do Censo 2022", () => {
     expect(p.leitura.some((l) => l.startsWith("Predomínio de casas"))).toBe(true);
   });
 
+  it.each([
+    ["Cuiabá", -15.596, -56.097, "510340305410084", "5103403002"],
+    ["Sinop", -11.8642, -55.5093, "510790905000014", "5107909002"],
+    ["Rondonópolis", -16.4673, -54.6372, "510760205000004", null],
+    ["Várzea Grande", -15.6467, -56.1325, "510840205000070", "5108402060"],
+  ])("todo MT: coordenada em %s cai no mesmo setor da malha original", (municipio, lat, lng, setor, bairro) => {
+    const p = perfilPorCoordenada(lat, lng)!;
+    expect(p.codigo).toBe(setor);
+    expect(p.municipio.nome).toBe(municipio);
+    expect(p.bairro?.codigo ?? null).toBe(bairro);
+  });
+
+  it("polyline decodifica o exemplo oficial do Google", () => {
+    // Exemplo da documentação (pares lat,lng) — aqui só a decodificação dos números importa.
+    expect(decodificarPolyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@")).toEqual([
+      [38.5, -120.2],
+      [40.7, -120.95],
+      [43.252, -126.453],
+    ]);
+  });
+
+  it("busca por coordenada em todo MT é rápida", () => {
+    const inicio = performance.now();
+    for (let i = 0; i < 200; i++) perfilPorCoordenada(-15.5 - i * 0.001, -56.1);
+    expect(performance.now() - inicio).toBeLessThan(2000);
+  });
+
   it("setor rural fora de bairro, em Nova Olímpia", () => {
     const p = perfilPorCoordenada(-14.7967, -57.2881)!;
     expect(p.codigo).toBe("510623205000038");
@@ -116,9 +144,9 @@ describe("perfil territorial do Censo 2022", () => {
     expect(p.municipio.nome).toBe("Nova Olímpia");
   });
 
-  it("fora da região com polígonos não inventa setor", () => {
+  it("fora de MT não inventa setor", () => {
     expect(perfilPorCoordenada(-23.55, -46.63)).toBeUndefined();
-    expect(perfilPorCoordenada(-15.6, -56.1)).toBeUndefined(); // Cuiabá: fora da região imediata carregada
+    expect(perfilPorCoordenada(-8, -40)).toBeUndefined(); // Pernambuco: fora de MT
   });
 
   it("escolhe do mais fino ao mais amplo e não geocodifica endereço", () => {
@@ -150,6 +178,6 @@ describe("perfil territorial do Censo 2022", () => {
 
   it("cobertura declarada", () => {
     const c = coberturaTerritorial();
-    expect(c).toMatchObject({ uf: "MT", municipios: 141, bairros: 635, setoresComPoligono: 641 });
+    expect(c).toMatchObject({ uf: "MT", municipios: 141, bairros: 635, setoresComPoligono: 9385 });
   });
 });
