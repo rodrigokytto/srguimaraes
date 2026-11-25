@@ -172,7 +172,10 @@ if (conexaoPostgres) {
       await aplicarMigracoes(conexaoPostgres, pastas);
     } catch (errApli) {
       console.warn("Aviso ao aplicar migrações da imobiliária:", errApli);
-      falhasMigracao.push(errApli instanceof Error ? errApli.message : String(errApli));
+      // A verificação lista os arquivos pendentes; a falha ao aplicar diz o motivo (ex.: permissão).
+      falhasMigracao.push(
+        `${errMigr instanceof Error ? errMigr.message : String(errMigr)} ${errApli instanceof Error ? errApli.message : String(errApli)}`,
+      );
     }
   }
   if (producaoEstrita) {
@@ -211,7 +214,10 @@ if (poolGrupo) {
       await aplicarMigracoes(poolGrupo, pastas);
     } catch (errApli) {
       console.warn("Aviso ao aplicar migrações do grupo:", errApli);
-      falhasMigracao.push(errApli instanceof Error ? errApli.message : String(errApli));
+      // A verificação lista os arquivos pendentes; a falha ao aplicar diz o motivo (ex.: permissão).
+      falhasMigracao.push(
+        `${errMigr instanceof Error ? errMigr.message : String(errMigr)} ${errApli instanceof Error ? errApli.message : String(errApli)}`,
+      );
     }
   }
   if (producaoEstrita) await validarPapelBanco(poolGrupo);
@@ -295,7 +301,9 @@ app.get("/health", async (_req, reply) => {
     commit: process.env.RELEASE_SHA ?? "local",
     envelopeVerificacao: null,
     // Só o nome do arquivo de migração: a mensagem do banco fica no log.
-    migracoesPendentes: falhasMigracao.flatMap((m) => m.match(/[a-z-]+\/\d{4}_[a-z0-9_]+\.sql/gi) ?? ["desconhecida"]),
+    migracoesPendentes: [
+      ...new Set(falhasMigracao.flatMap((m) => m.match(/[a-z0-9-]+\/\d{4}_[a-z0-9_]+\.sql/gi) ?? ["desconhecida"])),
+    ],
   };
 });
 
