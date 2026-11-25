@@ -1100,11 +1100,11 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.ok).toBe(true);
-    expect(body.acervoCasaNova.totalImoveis).toBe(355);
+    expect(body.acervoCasaNova.totalImoveis).toBe(396);
     expect(body.mercadoTangaraSentinela.totalImoveisMonitorados).toBe(2275);
     expect(body.mercadoTangaraSentinela.bairrosMapeados.length).toBeGreaterThanOrEqual(5);
     expect(body.statusPortais.length).toBeGreaterThanOrEqual(4);
-    expect(body.saudeTecnicaSiteSeo.sitemapTotalUrls).toBe(355);
+    expect(body.saudeTecnicaSiteSeo.sitemapTotalUrls).toBe(396);
     expect(body.gapsCaptacaoEOferta.length).toBeGreaterThanOrEqual(3);
     expect(body.funilCasitoSite.interacoesCasitoWhatsApp).toBeGreaterThan(100);
   });

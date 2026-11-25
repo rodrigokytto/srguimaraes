@@ -505,6 +505,13 @@ export const ORIGEM_FOTOS_CASANOVA = "https://widesysw1255.s3.sa-east-1.amazonaw
  * @param fotosBase Endereço das fotos já copiadas para o nosso armazenamento
  *   (ex.: https://storage.googleapis.com/meu-bucket/casanova/). Sem ele, usa o do fornecedor atual.
  */
+let saiuDoSiteAntigoCache: string[] | null = null;
+/** Códigos que estavam na coleta anterior do site antigo e sumiram da atual (vendidos, alugados ou retirados). */
+export function saiuDoSiteAntigoCasaNova(): string[] {
+  if (saiuDoSiteAntigoCache === null) acervoCasaNova();
+  return saiuDoSiteAntigoCache ?? [];
+}
+
 export function acervoCasaNova(opcoes: { fotosBase?: string } = {}): Imovel[] {
   const base = opcoes.fotosBase ? opcoes.fotosBase.replace(/\/?$/, "/") : null;
   let conteudoJson = "";
@@ -524,7 +531,9 @@ export function acervoCasaNova(opcoes: { fotosBase?: string } = {}): Imovel[] {
   }
   const arquivo = JSON.parse(conteudoJson || '{"imoveis":[]}') as {
     imoveis: ImovelConvertido[];
+    saiuDoSiteAntigo?: string[];
   };
+  saiuDoSiteAntigoCache = arquivo.saiuDoSiteAntigo ?? [];
   return arquivo.imoveis.map((i) => {
     const publicado = i.publicadoEm ? new Date(i.publicadoEm) : new Date("2026-10-21T12:00:00Z");
     const fotos = base

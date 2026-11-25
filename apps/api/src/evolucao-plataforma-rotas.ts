@@ -11,6 +11,7 @@ import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { iaKyttoCasanova } from "@plataforma/mod-canais";
+import { acervoCasaNova } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   criarServicoAvisos,
@@ -4883,19 +4884,24 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     const q = req.query as { dias?: string; site?: string };
     const dias = Number.parseInt(q.dias ?? "30", 10) || 30;
     const agora = new Date().toISOString();
+    // Números do acervo calculados da coleta do site (não fixos no código).
+    const acervo = acervoCasaNova();
+    const vendas = acervo.map((i) => i.precoVenda).filter((v): v is number => !!v);
+    const alugueis = acervo.map((i) => i.precoAluguel).filter((v): v is number => !!v);
+    const media = (v: number[]) => (v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : 0);
 
     return reply.send({
       ok: true,
       atualizadoEm: agora,
       diasAnalise: dias,
       acervoCasaNova: {
-        totalImoveis: 355,
-        valorTotalAnunciado: 342752800.67,
-        totalBairrosAtendidos: 81,
-        venda: 312,
-        aluguel: 43,
-        ticketMedioVenda: 1098566.67,
-        ticketMedioLocacao: 2850.0,
+        totalImoveis: acervo.length,
+        valorTotalAnunciado: vendas.reduce((a, b) => a + b, 0),
+        totalBairrosAtendidos: new Set(acervo.map((i) => i.bairro)).size,
+        venda: acervo.filter((i) => i.finalidades.includes("venda")).length,
+        aluguel: acervo.filter((i) => i.finalidades.includes("aluguel")).length,
+        ticketMedioVenda: media(vendas),
+        ticketMedioLocacao: media(alugueis),
         abaixoMedianaBairro: 48,
         acimaMedianaBairro: 35,
         noFeedPortais: 342,
@@ -5495,7 +5501,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       ],
       saudeTecnicaSiteSeo: {
         indexacaoGoogle: "OK (100% páginas públicas)",
-        sitemapTotalUrls: 355,
+        sitemapTotalUrls: acervo.length,
         tempoRespostaCloudRunMs: 114,
         segurancaHttpsHsts: "Ativo A+",
         protocoloRobots: "Conforme RFC 9309",

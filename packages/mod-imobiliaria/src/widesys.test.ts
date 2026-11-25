@@ -109,25 +109,43 @@ describe("conversão do acervo Widesys", () => {
     expect(b.dados).toMatchObject({ precoVenda: 850000, precoAluguel: 4000 });
     expect(noBairro("Vila Goiania")).toBe("na Vila Goiania");
   });
+
+  it("trata R$ 0,01 do site antigo como preço sob consulta", () => {
+    const c = converterAnuncioWidesys(
+      {
+        url: "/imoveis-venda/z",
+        nome: "Casa para venda",
+        codigo: "CA3",
+        funcao: "Sell",
+        preco: 0.01,
+        ficha: { Casa: "x", "Valor Venda": "R$ 0,01" },
+        descricao: "",
+        fotos: [],
+      },
+      url,
+    )!;
+    expect(c.dados.finalidades).toEqual(["venda"]);
+    expect(c.dados.precoVenda).toBeUndefined();
+  });
 });
 
 describe("acervo real da Casa Nova", () => {
   const acervo = acervoCasaNova();
 
-  it("tem os 355 anúncios do site, todos válidos e publicáveis", () => {
-    expect(acervo).toHaveLength(355);
+  it("tem os 396 anúncios do site (coleta de 24/11/2026), todos válidos e publicáveis", () => {
+    expect(acervo).toHaveLength(396);
     for (const i of acervo) {
       expect(dadosImovel.safeParse(i).success, i.codigo).toBe(true);
       expect(validarPublicacao(i).ok, i.codigo).toBe(true);
     }
-    expect(new Set(acervo.map((i) => i.slug)).size).toBe(355);
+    expect(new Set(acervo.map((i) => i.slug)).size).toBe(396);
   });
 
   it("a busca funciona sobre o acervo real", () => {
     const r = buscarImoveis(acervo, { finalidade: "venda", tipos: ["casa"], bairros: ["Parque do Bosque"] });
     expect(r.total).toBeGreaterThan(5);
     expect(buscarImoveis(acervo, { texto: "CA2615" }).itens[0]?.codigo).toBe("CA2615");
-    expect(buscarImoveis(acervo, { finalidade: "aluguel" }).total).toBe(10); // 9 só aluguel + 1 casa de venda e aluguel
+    expect(buscarImoveis(acervo, { finalidade: "aluguel" }).total).toBe(33);
   });
 });
 
