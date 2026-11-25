@@ -1,12 +1,10 @@
+import { processarArquivoIfcTexto } from "@plataforma/mod-construtora/bim";
+import { processarEntradaNfeAlmoxarifado } from "@plataforma/mod-construtora/estoque";
 import {
   type AtividadeRitmica,
   calcularLinhaBalanco,
-  type ItemEstoque,
-  type MovimentoKardex,
-  processarArquivoIfcTexto,
-  processarEntradaNfeAlmoxarifado,
   type UnidadeRepeticao,
-} from "@plataforma/mod-construtora";
+} from "@plataforma/mod-construtora/linha-balanco";
 import { Calendar, Coins, Layers, Percent, TrendingUp, Warehouse } from "lucide-react";
 import { useState } from "react";
 

@@ -19,6 +19,10 @@
       "@plataforma/mod-fiscal": ["../../packages/mod-fiscal/src/index.ts"],
       "@plataforma/mod-fiscal/matriz-tributaria-mt": ["../../packages/mod-fiscal/src/matriz-tributaria-mt.ts"],
       "@plataforma/mod-construtora": ["../../packages/mod-construtora/src/index.ts"],
+      "@plataforma/mod-construtora/linha-balanco": ["../../packages/mod-construtora/src/linha-balanco.ts"],
+      "@plataforma/mod-construtora/estoque": ["../../packages/mod-construtora/src/estoque-almoxarifado-obra.ts"],
+      "@plataforma/mod-construtora/bim": ["../../packages/mod-construtora/src/bim-ifc-integrador.ts"],
+      "@plataforma/mod-construtora/fiscal": ["../../packages/mod-construtora/src/inteligencia-fiscal-logistica-mt.ts"],
       "@plataforma/mod-construtora/*": ["../../packages/mod-construtora/src/*"]
     }
   },

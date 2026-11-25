@@ -41,7 +41,7 @@ describe("Operação da imobiliária", () => {
     expect(resultado[0]?.pedidos.map((p) => p.id)).toEqual(["novo", "antigo"]);
   });
   it("não funde pessoas diferentes apenas pelo nome", () => {
-    expect(agruparClientes([pedido(), pedido({ id: "pedido-2", telefone: "+5565900000001" })])).toHaveLength(2);
+    expect(agruparClientes([pedido(), pedido({ id: "pedido-2", telefone: "+5565900000002" })])).toHaveLength(2);
   });
   it("não altera a ordenação dos dados de origem", () => {
     const pedidos = [pedido({ id: "antigo", criadoEm: "2026-10-20T14:00:00Z" }), pedido({ id: "novo" })];
