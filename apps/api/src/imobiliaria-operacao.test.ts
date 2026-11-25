@@ -419,6 +419,77 @@ describe("roleta de leads", () => {
       ).statusCode,
     ).toBe(404);
   });
+
+  it("executa ciclo completo de WhatsApp, reatribuição, status e exclusão na roleta", async () => {
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/distribuir",
+      headers: como("gestorA"),
+      payload: { leadId: l.id },
+    });
+
+    // 1. Enviar WhatsApp integrado (com contingência e registro de 1ª resposta)
+    const resWa = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/enviar-whatsapp",
+      headers: como("gestorA"),
+      payload: {
+        leadId: l.id,
+        telefone: "(65) 99987-1239",
+        mensagem: "Olá! Sou o corretor da Casa Nova Imóveis.",
+        corretorId: "ana",
+        corretorNome: "Ana Paula Silva",
+      },
+    });
+    expect(resWa.statusCode).toBe(200);
+    const corpoWa = resWa.json();
+    expect(corpoWa.ok).toBe(true);
+    expect(corpoWa.linkWhatsAppWeb).toContain("5565999871239");
+
+    // 2. Reatribuir lead para outro corretor (belo)
+    const resReatrib = await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/reatribuir",
+      headers: como("gestorA"),
+      payload: {
+        leadId: l.id,
+        novoCorretorId: "belo",
+        motivo: "Reatribuição de teste",
+        reiniciarSla: true,
+      },
+    });
+    expect(resReatrib.statusCode).toBe(200);
+    expect(resReatrib.json().lead.corretorAtribuidoId).toBe("belo");
+
+    // 3. Atualizar status do lead
+    const resStatus = await m.app.inject({
+      method: "POST",
+      url: `/api/crm/roleta-leads/leads/${l.id}/status`,
+      headers: como("gestorA"),
+      payload: { status: "visita_agendada" },
+    });
+    expect(resStatus.statusCode).toBe(200);
+    expect(resStatus.json().lead.status).toBe("visita_agendada");
+
+    // 4. Excluir lead
+    const resDelLead = await m.app.inject({
+      method: "DELETE",
+      url: `/api/crm/roleta-leads/leads/${l.id}`,
+      headers: como("gestorA"),
+    });
+    expect(resDelLead.statusCode).toBe(200);
+    expect(resDelLead.json().ok).toBe(true);
+
+    // 5. Excluir corretor
+    const resDelCorretor = await m.app.inject({
+      method: "DELETE",
+      url: "/api/crm/roleta-leads/corretores/ana",
+      headers: como("gestorA"),
+    });
+    expect(resDelCorretor.statusCode).toBe(200);
+    expect(resDelCorretor.json().ok).toBe(true);
+  });
 });
 
 describe("webhook de portais", () => {
@@ -849,6 +920,104 @@ describe("rateio de comissão e parcerias", () => {
       payload: { linha: 1, evidencia: "Comprovante Pix e2e E123456789", data: "2026-11-19" },
     });
     expect(pago.json().rateio.split[1].statusPagamento).toBe("pago");
+  });
+
+  it("radar de IA de particulares em Tangará da Serra capta oportunidade, gera roteiro e sincroniza com o ERP por evento interno", async () => {
+    const m = await montar();
+    // 1. Radar de oportunidades IA
+    const radar = (
+      await m.app.inject({
+        method: "GET",
+        url: "/api/mercado/parcerias/oportunidades-ia",
+        headers: como("gestorA"),
+      })
+    ).json();
+    expect(radar.cidade).toBe("Tangará da Serra - MT");
+    expect(radar.oportunidades.length).toBeGreaterThan(0);
+    const op1 = radar.oportunidades[0];
+
+    // 2. Roteiro IA
+    const rot = (
+      await m.app.inject({
+        method: "POST",
+        url: `/api/mercado/parcerias/oportunidades-ia/${op1.id}/roteiro-personalizado`,
+        headers: como("gestorA"),
+        payload: { tom: "investidor" },
+      })
+    ).json();
+    expect(rot.roteiroPersonalizado.whatsapp).toContain("deságio");
+    expect(rot.roteiroPersonalizado.ligacao).toContain("Casa Nova Imóveis");
+
+    // 3. Captação de oportunidade
+    const captada = (
+      await m.app.inject({
+        method: "POST",
+        url: `/api/mercado/parcerias/oportunidades-ia/${op1.id}/captar`,
+        headers: como("gestorA"),
+      })
+    ).json();
+    expect(captada.ok).toBe(true);
+    expect(captada.imovelCaptado.imovelCodigo).toBeDefined();
+    const imovelId = captada.imovelCaptado.id;
+
+    // 4. Upload seguro de foto com SHA-256
+    const fotoUpload = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/upload-foto",
+        headers: como("gestorA"),
+        payload: {
+          nome: "fachada-principal.jpg",
+          fotoBase64: Buffer.from("conteudo-foto-tangara-segura").toString("base64"),
+        },
+      })
+    ).json();
+    expect(fotoUpload.ok).toBe(true);
+    expect(fotoUpload.hashSha256).toBeDefined();
+
+    // 5. Minuta Jurídica do Termo de Co-corretagem CRECI-MT
+    const minuta = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/termo-juridico",
+        headers: como("gestorA"),
+        payload: {
+          imovelCodigo: captada.imovelCaptado.imovelCodigo,
+          tituloImovel: captada.imovelCaptado.titulo,
+          valorImovel: captada.imovelCaptado.valor,
+          percentualComissaoTotal: 6,
+          splitCaptadorPct: 50,
+          splitVendedorPct: 50,
+          captadorNome: "Ana Silva",
+          captadorCreci: "CRECI-MT 12345",
+          parceiroNome: "Carlos Santos",
+          parceiroCreci: "CRECI-MT 54321",
+          cidade: "Tangará da Serra",
+        },
+      })
+    ).json();
+    expect(minuta.ok).toBe(true);
+    expect(minuta.minutaTexto).toContain("CRECI-MT");
+    expect(minuta.minutaTexto).toContain("Tangará da Serra");
+    expect(minuta.hashSha256).toBeDefined();
+
+    // 6. Sincronização por evento interno com ERP
+    const sinc = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/sincronizar-erp",
+        headers: como("gestorA"),
+        payload: {
+          parceriaId: imovelId,
+          tipoEvento: "SPLIT_PARCERIA_SINCRONIZADO",
+        },
+      })
+    ).json();
+    expect(sinc.ok).toBe(true);
+    expect(sinc.eventoId).toBeDefined();
+    expect(sinc.hashSha256).toBeDefined();
+    expect(sinc.padraoArquitetura).toContain("Event-Driven Internal Sync");
+    expect(sinc.registroErp.apuracaoReforma2026.aliquotaTotalPct).toBe(26.3);
   });
 });
 
