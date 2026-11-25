@@ -13,6 +13,7 @@ import { GuiaRequisitosIntegracoes } from "./GuiaRequisitosIntegracoes";
 import HabilitacaoCompras from "./HabilitacaoCompras";
 import HubNovasBasesDados from "./HubNovasBasesDados";
 import MetaLeads from "./MetaLeads";
+import PainelConsultasPublicas from "./PainelConsultasPublicas";
 import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
 import PainelSaudeFontesTI from "./PainelSaudeFontesTI";
 import ProspeccaoEmpresas from "./ProspeccaoEmpresas";
@@ -131,9 +132,7 @@ export default function IntegracoesGrupo() {
     setAviso("");
     try {
       const res = await api.integracoes.sincronizacaoSistemas.sincronizar.mutate({ site: SITE, sistema });
-      setAviso(
-        `Sincronização por evento interno executada com sucesso! ${res.eventosEmitidos?.length || 0} eventos emitidos e registrados com hash SHA-256 no barramento.`,
-      );
+      setAviso(res.ok ? `${res.eventosEmitidos.length} evento(s) recebido(s) do sistema de origem.` : res.aviso);
       sinc.recarregar();
       r.recarregar();
     } catch (e) {
@@ -202,6 +201,9 @@ export default function IntegracoesGrupo() {
         </div>
       </header>
 
+      {/* Consultas públicas com estado medido: primeiro painel da tela */}
+      <PainelConsultasPublicas />
+
       {/* PAINEL PRIORITÁRIO: SINCRONIZAÇÃO POR EVENTOS INTERNOS DO GRUPO (EDA) */}
       <section
         className="grupo-cartao"
@@ -230,7 +232,7 @@ export default function IntegracoesGrupo() {
                   borderRadius: 4,
                 }}
               >
-                ONLINE · SINCRONIZADO
+                {sinc.dados?.totalEventosTrafegados ? "EVENTOS RECEBIDOS" : "AGUARDANDO CONEXÃO COM A ORIGEM"}
               </span>
               <span className="grupo-eyebrow" style={{ color: "#059669", fontWeight: 600 }}>
                 Barramento EDA de Eventos Internos (HMAC-SHA256)
@@ -304,7 +306,7 @@ export default function IntegracoesGrupo() {
               <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "#0f172a" }}>
                 {sinc.dados.totalEventosTrafegados}
               </div>
-              <span style={{ fontSize: "0.75rem", color: "#16a34a" }}>100% integridade garantida</span>
+              <span style={{ fontSize: "0.75rem", color: "#64748b" }}>Só eventos recebidos dos sistemas de origem</span>
             </div>
             <div>
               <span

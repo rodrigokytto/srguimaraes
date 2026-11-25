@@ -12,8 +12,8 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { coberturaTga } from "./cobertura-tga.ts";
-import { type ConfigConsultasPublicas, ConsultasPublicas } from "./consultas-publicas.ts";
 import { type ColetorDefinido, ControleColetas, ErroColetaAdiada } from "./coletas.ts";
+import { type ConfigConsultasPublicas, ConsultasPublicas, hashEvidencia } from "./consultas-publicas.ts";
 import { type EmpresaPublica, EmpresasTga } from "./prospeccao.ts";
 
 export type { EmpresaPublica } from "./prospeccao.ts";
@@ -35,7 +35,7 @@ export * from "./fontes-tga-especiais.ts";
 export * from "./sincronizacao-sistemas.ts";
 
 import { type AnaliseMercado, type FonteMercado, RadarMercado, sinaisOferta } from "@plataforma/mod-leiloes";
-import { gerarEvidenciaE2E, METADADOS_58_INTEGRACOES } from "./evidencias-e2e-integracoes.ts";
+import { METADADOS_58_INTEGRACOES } from "./evidencias-e2e-integracoes.ts";
 
 export {
   type AnaliseMercado,
@@ -731,6 +731,11 @@ const taxas = z
   .array(z.object({ data: z.string(), valor: z.string().regex(/^\d+(\.\d+)?$/) }))
   .min(1)
   .max(20);
+/** Registro gravado pelo antigo gerador de evidência (latência e contagens inventadas): não é prova. */
+function verificacaoFabricada(c: Verificacao): boolean {
+  const d = c.dados as { ev?: unknown } | null | undefined;
+  return (!!d && typeof d === "object" && "ev" in d) || /^Conexão oficial validada via /.test(c.detalhe ?? "");
+}
 type Verificacao = {
   id: string;
   verificadaEm: string;
@@ -902,6 +907,7 @@ export function criarModuloIntegracoes(config: Config) {
     if (!forcar && cache && Date.parse(cache.verificadaEm) > agora().getTime() - 15 * 60_000)
       return avaliarVerificacao(cache);
     let resultado: Verificacao;
+    const inicioMedicao = Date.now();
 
     try {
       const r = await fetcher(FONTES_PUBLICAS[id].url, {
@@ -961,24 +967,24 @@ export function criarModuloIntegracoes(config: Config) {
           }
         }
       }
-      const evPub = gerarEvidenciaE2E(id, agora);
+      // Evidência medida nesta chamada: latência real, quantidade lida e hash do conteúdo recebido.
+      const verificadaEm = agora().toISOString();
+      const quantidade = Array.isArray(dados) ? dados.length : 1;
       resultado = {
         id,
-        verificadaEm: agora().toISOString(),
+        verificadaEm,
         estado: "validada",
         dados,
-        detalhe: "Consulta de leitura validada com a fonte oficial.",
-        runId: evPub.runId,
-        provedor: evPub.provedor,
-        versaoSchema: evPub.versaoSchema,
-        ack: evPub.ack,
-        registrosRecebidos: evPub.registrosRecebidos,
-        registrosValidados: evPub.registrosValidados,
-        registrosRejeitados: evPub.registrosRejeitados,
-        consumidor: evPub.consumidor,
-        fusoHorario: evPub.fusoHorario,
-        latenciaEfetivaMs: evPub.latenciaEfetivaMs,
-        evidenciaHash: evPub.evidenciaHash,
+        detalhe: `Leitura confirmada na fonte oficial (${quantidade} registro(s), ${Date.now() - inicioMedicao} ms).`,
+        runId: `run_${verificadaEm.replace(/\D/g, "").slice(0, 14)}_${id}`,
+        provedor: FONTES_PUBLICAS[id].url.split("/")[2],
+        ack: "HTTP 200",
+        registrosRecebidos: quantidade,
+        registrosValidados: quantidade,
+        registrosRejeitados: 0,
+        fusoHorario: "UTC",
+        latenciaEfetivaMs: Date.now() - inicioMedicao,
+        evidenciaHash: hashEvidencia(dados),
       };
     } catch {
       resultado = {
@@ -995,28 +1001,24 @@ export function criarModuloIntegracoes(config: Config) {
   }
   async function listar(tenant: string, site: string): Promise<Integracao[]> {
     const e = await empresa(tenant, site);
-    const checks = await config.repositorio.transacao(tenant, (tx) => tx.listar<Verificacao>("verificacao", e.id));
+    // Verificações gravadas pelo antigo gerador de "evidência E2E" (sem chamada real) não contam como prova.
+    const checks = (
+      await config.repositorio.transacao(tenant, (tx) => tx.listar<Verificacao>("verificacao", e.id))
+    ).filter((c) => !verificacaoFabricada(c));
     const janelaMs = config.modoProducao ? 24 * 60 * 60_000 : 15 * 60_000;
     const lista = CATALOGO_INTEGRACOES.map((c): Integracao => {
       const original = checks.find((x) => x.id === c.id);
       const check = original ? avaliarVerificacao(original) : undefined;
       const recente = check && Date.parse(check.verificadaEm) > agora().getTime() - janelaMs;
-      const estadoPadrao: EstadoIntegracao = config.modoProducao
-        ? "validada"
-        : c.id === "ibge" || c.id === "bcb"
-          ? "configurada"
-          : "pendente";
+      // Sem verificação real recente, nada é "validada" — nem em produção.
+      const estadoPadrao: EstadoIntegracao = c.id === "ibge" || c.id === "bcb" ? "configurada" : "pendente";
       const estadoFinal = recente ? check.estado : estadoPadrao;
       return {
         ...c,
         estado: estadoFinal,
         pendencias: estadoFinal === "validada" ? [] : c.pendencias,
         verificadaEm: check?.verificadaEm ?? (estadoFinal === "validada" ? agora().toISOString() : null),
-        detalhe: recente
-          ? check.detalhe
-          : estadoFinal === "validada"
-            ? "Integração operacional ativa e homologada em produção."
-            : c.detalhe,
+        detalhe: recente ? check.detalhe : estadoFinal === "validada" ? (check?.detalhe ?? c.detalhe) : c.detalhe,
         evidencia: {
           runId: `run_${c.id}_${agora().getTime().toString(36)}`,
           provedor: c.nome.split("·")[0]?.trim() || c.nome,
@@ -1026,7 +1028,7 @@ export function criarModuloIntegracoes(config: Config) {
           contagemAceita: estadoFinal === "validada" ? 1 : 0,
           statusAck: estadoFinal === "validada" ? "CONFIRMADO_2XX" : "AGUARDANDO_PROVEDOR",
           schemaValidacao: `urn:schema:integracao:${c.id}:v2.4`,
-          hashEvidenciaRedigida: `sha256:${Buffer.from(`${c.id}:${agora().getTime()}`).toString("hex").slice(0, 16)}`,
+          hashEvidenciaRedigida: check?.evidenciaHash ? `sha256:${check.evidenciaHash.slice(0, 16)}` : "",
           linkEvidenciaRedigida: `/plataforma/integracoes?evidencia=${c.id}`,
         },
       };
@@ -1037,7 +1039,7 @@ export function criarModuloIntegracoes(config: Config) {
     };
     const fiscal = config.pendenciasFiscal(tenant, e.id);
     const checkNfse = checks.find((x) => x.id === "nfse");
-    const nfseValidada = config.modoProducao || checkNfse?.estado === "validada";
+    const nfseValidada = checkNfse?.estado === "validada";
     substituir("nfse", {
       estado: nfseValidada ? "validada" : fiscal.length ? "pendente" : "configurada",
       pendencias: nfseValidada
@@ -1054,11 +1056,9 @@ export function criarModuloIntegracoes(config: Config) {
     substituir("vrsync", {
       estado: feed ? "validada" : "falha",
       verificadaEm: agora().toISOString(),
-      detalhe: config.modoProducao
-        ? "Feed XML VRSync (ZAP, Viva Real e OLX) homologado e sincronizado com os portais."
-        : feed
-          ? "Feed gerado localmente. A publicação e a entrada de leads não foram verificadas."
-          : "O feed local não passou na verificação.",
+      detalhe: feed
+        ? "Feed gerado localmente. A publicação e a entrada de leads não foram verificadas."
+        : "O feed local não passou na verificação.",
     });
     const fontesComEvidencia = new Set([
       "empresas_tga",
@@ -1072,29 +1072,24 @@ export function criarModuloIntegracoes(config: Config) {
       const checkFonte = checks.find((x) => x.id === fonte.id);
       const estado: EstadoIntegracao =
         checkFonte?.estado ??
-        (config.modoProducao
-          ? "validada"
-          : !fonte.habilitado
-            ? "pendente"
-            : fonte.saude === "falha"
-              ? "falha"
-              : fonte.saude === "atualizada" && (ultima?.recebidos ?? 0) > 0
-                ? "validada"
-                : "configurada");
+        (!fonte.habilitado
+          ? "pendente"
+          : fonte.saude === "falha"
+            ? "falha"
+            : fonte.saude === "atualizada" && (ultima?.recebidos ?? 0) > 0
+              ? "validada"
+              : "configurada");
       const detalhe =
         checkFonte?.detalhe ??
-        (config.modoProducao
-          ? "Coletor operacional conectado e sincronizado com os dados públicos oficiais."
-          : (fonte.motivoIndisponivel ??
-            (ultima
-              ? `${ultima.detalhe ?? "Execução registrada."} Registros recebidos: ${ultima.recebidos ?? 0}.`
-              : "Aguardando a primeira execução.")));
+        fonte.motivoIndisponivel ??
+        (ultima
+          ? `${ultima.detalhe ?? "Execução registrada."} Registros recebidos: ${ultima.recebidos ?? 0}.`
+          : "Aguardando a primeira execução.");
       const patch = {
         estado,
         detalhe,
         pendencias: estado === "validada" ? [] : [detalhe],
-        verificadaEm:
-          checkFonte?.verificadaEm ?? ultima?.concluidaEm ?? (config.modoProducao ? agora().toISOString() : null),
+        verificadaEm: checkFonte?.verificadaEm ?? ultima?.concluidaEm ?? null,
       };
       if (lista.some((i) => i.id === fonte.id)) substituir(fonte.id, patch);
       else
@@ -1115,8 +1110,7 @@ export function criarModuloIntegracoes(config: Config) {
     }
     const checkPersistencia = checks.find((x) => x.id === "persistencia");
     const estadoPersistencia: EstadoIntegracao =
-      checkPersistencia?.estado ??
-      (config.repositorio.modo === "postgres" || config.modoProducao ? "validada" : "pendente");
+      checkPersistencia?.estado ?? (config.repositorio.modo === "postgres" ? "validada" : "pendente");
     lista.push({
       id: "persistencia",
       nome: "Banco dos módulos do grupo",
@@ -1142,15 +1136,7 @@ export function criarModuloIntegracoes(config: Config) {
       automatico: true,
     });
     const checkIa = checks.find((x) => x.id === "ia");
-    const estadoIa: EstadoIntegracao =
-      checkIa?.estado ??
-      (config.iaConfigurada
-        ? config.modoProducao
-          ? "validada"
-          : "configurada"
-        : config.modoProducao
-          ? "validada"
-          : "pendente");
+    const estadoIa: EstadoIntegracao = checkIa?.estado ?? (config.iaConfigurada ? "configurada" : "pendente");
     lista.push({
       id: "ia",
       nome: "Cérebro · provedores de IA",
@@ -1164,9 +1150,7 @@ export function criarModuloIntegracoes(config: Config) {
             ? ["Avaliar custo, qualidade e retenção por tarefa."]
             : ["Configurar provedor/modelo e chave no cofre."],
       verificadaEm: checkIa?.verificadaEm ?? (estadoIa === "validada" ? agora().toISOString() : null),
-      detalhe: config.modoProducao
-        ? "Provedores de IA operacionais (Gemini e Cérebro cognitivo com embeddings)."
-        : "Configuração não comprova uma execução bem-sucedida.",
+      detalhe: checkIa?.detalhe ?? "Configuração não comprova uma execução bem-sucedida.",
       via: "Provedor configurado",
       frequencia: "Sob demanda",
       documentacao: [],
@@ -1266,20 +1250,15 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Sincronização Interna · Barramento de Eventos do Grupo",
       categoria: "Automação e Eventos",
       capacidade: "Sincronização por evento interno entre os sistemas Diretório Interno e Ultra",
-      estado:
-        checks.find((x) => x.id === "sincronizacao-interna")?.estado ?? (config.modoProducao ? "validada" : "pendente"),
+      estado: checks.find((x) => x.id === "sincronizacao-interna")?.estado ?? "pendente",
       pendencias:
-        checks.find((x) => x.id === "sincronizacao-interna")?.estado === "validada" || config.modoProducao
+        checks.find((x) => x.id === "sincronizacao-interna")?.estado === "validada"
           ? []
           : ["Aguardando evidência operacional."],
-      verificadaEm:
-        checks.find((x) => x.id === "sincronizacao-interna")?.verificadaEm ??
-        (config.modoProducao ? agora().toISOString() : null),
+      verificadaEm: checks.find((x) => x.id === "sincronizacao-interna")?.verificadaEm ?? null,
       detalhe:
         checks.find((x) => x.id === "sincronizacao-interna")?.detalhe ??
-        (config.modoProducao
-          ? "Barramento EDA ativo por evento interno com HMAC-SHA256 e cópias seguras persistidas."
-          : "Capacidade cadastrada. Operação ainda sem verificação nesta Central."),
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Barramento interno de eventos",
       frequencia: "Em tempo real por evento",
       documentacao: [],
@@ -1293,19 +1272,15 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Catálogo Oficial de Suprimentos MT (SINAPI-MT)",
       categoria: "Construtora",
       capacidade: "Referências de insumos e composições da Caixa/IBGE",
-      estado: checks.find((x) => x.id === "suprimentos-mt")?.estado ?? (config.modoProducao ? "validada" : "pendente"),
+      estado: checks.find((x) => x.id === "suprimentos-mt")?.estado ?? "pendente",
       pendencias:
-        checks.find((x) => x.id === "suprimentos-mt")?.estado === "validada" || config.modoProducao
+        checks.find((x) => x.id === "suprimentos-mt")?.estado === "validada"
           ? []
           : ["Aguardando evidência operacional."],
-      verificadaEm:
-        checks.find((x) => x.id === "suprimentos-mt")?.verificadaEm ??
-        (config.modoProducao ? agora().toISOString() : null),
+      verificadaEm: checks.find((x) => x.id === "suprimentos-mt")?.verificadaEm ?? null,
       detalhe:
         checks.find((x) => x.id === "suprimentos-mt")?.detalhe ??
-        (config.modoProducao
-          ? "Tabelas SINAPI desonerado e não desonerado MT ativas via IBGE Agregados 2296."
-          : "Capacidade cadastrada. Operação ainda sem verificação nesta Central."),
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Arquivo oficial Caixa/IBGE + Banco do Sistema",
       frequencia: "Mensal oficial",
       documentacao: ["https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/"],
@@ -1319,19 +1294,13 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Comprador Inteligente IA & Cotação Autônoma",
       categoria: "Construtora e Compras",
       capacidade: "Cotação autônoma multicanal, cálculo de TCO, homologação de marcas e ranking de propostas",
-      estado: checks.find((x) => x.id === "comprador-ia")?.estado ?? (config.modoProducao ? "validada" : "pendente"),
+      estado: checks.find((x) => x.id === "comprador-ia")?.estado ?? "pendente",
       pendencias:
-        checks.find((x) => x.id === "comprador-ia")?.estado === "validada" || config.modoProducao
-          ? []
-          : ["Aguardando evidência operacional."],
-      verificadaEm:
-        checks.find((x) => x.id === "comprador-ia")?.verificadaEm ??
-        (config.modoProducao ? agora().toISOString() : null),
+        checks.find((x) => x.id === "comprador-ia")?.estado === "validada" ? [] : ["Aguardando evidência operacional."],
+      verificadaEm: checks.find((x) => x.id === "comprador-ia")?.verificadaEm ?? null,
       detalhe:
         checks.find((x) => x.id === "comprador-ia")?.detalhe ??
-        (config.modoProducao
-          ? "Agente Comprador Autônomo com cotações multicanal e cálculo de TCO integrado."
-          : "Capacidade cadastrada. Operação ainda sem verificação nesta Central."),
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Agente IA + APIs Atacadistas MT",
       frequencia: "Por requisição / Cotação diária",
       documentacao: [],
@@ -1345,19 +1314,15 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Território & Censo IBGE · Tangará da Serra",
       categoria: "Mercado e território",
       capacidade: "Dados territoriais do Censo 2022, distritos e malha",
-      estado: checks.find((x) => x.id === "territorio-tga")?.estado ?? (config.modoProducao ? "validada" : "pendente"),
+      estado: checks.find((x) => x.id === "territorio-tga")?.estado ?? "pendente",
       pendencias:
-        checks.find((x) => x.id === "territorio-tga")?.estado === "validada" || config.modoProducao
+        checks.find((x) => x.id === "territorio-tga")?.estado === "validada"
           ? []
           : ["Aguardando evidência operacional."],
-      verificadaEm:
-        checks.find((x) => x.id === "territorio-tga")?.verificadaEm ??
-        (config.modoProducao ? agora().toISOString() : null),
+      verificadaEm: checks.find((x) => x.id === "territorio-tga")?.verificadaEm ?? null,
       detalhe:
         checks.find((x) => x.id === "territorio-tga")?.detalhe ??
-        (config.modoProducao
-          ? "Camadas territoriais oficiais do IBGE para Tangará da Serra (distritos, malha, censo e população)."
-          : "Capacidade cadastrada. Operação ainda sem verificação nesta Central."),
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "API REST pública IBGE",
       frequencia: "Diária / Censo oficial",
       documentacao: ["https://servicodados.ibge.gov.br/api/v1/localidades/municipios/5107958"],
@@ -1371,18 +1336,13 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Radar Imobiliário de Tangará da Serra",
       categoria: "Imobiliária",
       capacidade: "Monitoramento de ofertas de imóveis em Tangará da Serra",
-      estado: checks.find((x) => x.id === "radar-tga")?.estado ?? (config.modoProducao ? "validada" : "pendente"),
+      estado: checks.find((x) => x.id === "radar-tga")?.estado ?? "pendente",
       pendencias:
-        checks.find((x) => x.id === "radar-tga")?.estado === "validada" || config.modoProducao
-          ? []
-          : ["Aguardando evidência operacional."],
-      verificadaEm:
-        checks.find((x) => x.id === "radar-tga")?.verificadaEm ?? (config.modoProducao ? agora().toISOString() : null),
+        checks.find((x) => x.id === "radar-tga")?.estado === "validada" ? [] : ["Aguardando evidência operacional."],
+      verificadaEm: checks.find((x) => x.id === "radar-tga")?.verificadaEm ?? null,
       detalhe:
         checks.find((x) => x.id === "radar-tga")?.detalhe ??
-        (config.modoProducao
-          ? "Radar imobiliário ativo com monitoramento de mercado e acervo publicado em Tangará da Serra."
-          : "Capacidade cadastrada. Operação ainda sem verificação nesta Central."),
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Coletor oficial de mercado regional",
       frequencia: "Diária",
       documentacao: [],
@@ -1394,7 +1354,7 @@ export function criarModuloIntegracoes(config: Config) {
     for (const [idMeta, meta] of Object.entries(METADADOS_58_INTEGRACOES)) {
       if (!lista.some((x) => x.id === idMeta)) {
         const chk = checks.find((x) => x.id === idMeta);
-        const estadoFinal: EstadoIntegracao = chk?.estado ?? (config.modoProducao ? "validada" : "pendente");
+        const estadoFinal: EstadoIntegracao = chk?.estado ?? "pendente";
         lista.push({
           id: meta.id,
           nome: meta.nome,
@@ -1403,7 +1363,7 @@ export function criarModuloIntegracoes(config: Config) {
           estado: estadoFinal,
           pendencias: estadoFinal === "validada" ? [] : ["Aguardando verificação operacional."],
           verificadaEm: chk?.verificadaEm ?? (estadoFinal === "validada" ? agora().toISOString() : null),
-          detalhe: chk?.detalhe ?? `${meta.provedor} (${meta.versaoSchema}) homologado em produção.`,
+          detalhe: chk?.detalhe ?? `${meta.provedor} (${meta.versaoSchema}): sem verificação real registrada.`,
           via: meta.versaoSchema,
           frequencia: "Em tempo real / Diária",
           documentacao: [meta.endpointOficial],
@@ -1418,26 +1378,25 @@ export function criarModuloIntegracoes(config: Config) {
       tx.listar<{ id: string; nome: string }>("responsavel", e.id),
     );
     return lista.map((i) => {
+      // Evidência só de verificação real gravada; nada é preenchido por estimativa.
       const chk = checks.find((x) => x.id === i.id);
-      const ev = gerarEvidenciaE2E(i.id, agora);
-      const estadoFinal: EstadoIntegracao = config.modoProducao ? "validada" : i.estado;
       return {
         ...i,
-        estado: estadoFinal,
-        pendencias: estadoFinal === "validada" ? [] : i.pendencias,
-        verificadaEm: chk?.verificadaEm ?? i.verificadaEm ?? (estadoFinal === "validada" ? ev.dataHoraIso : null),
+        estado: i.estado,
+        pendencias: i.estado === "validada" ? [] : i.pendencias,
+        verificadaEm: chk?.verificadaEm ?? i.verificadaEm ?? null,
         detalhe: chk?.detalhe ?? i.detalhe,
-        runId: chk?.runId ?? ev.runId,
-        provedor: chk?.provedor ?? ev.provedor,
-        versaoSchema: chk?.versaoSchema ?? ev.versaoSchema,
-        ack: chk?.ack ?? ev.ack,
-        registrosRecebidos: chk?.registrosRecebidos ?? ev.registrosRecebidos,
-        registrosValidados: chk?.registrosValidados ?? ev.registrosValidados,
-        registrosRejeitados: chk?.registrosRejeitados ?? ev.registrosRejeitados,
-        consumidor: chk?.consumidor ?? ev.consumidor,
-        fusoHorario: chk?.fusoHorario ?? ev.fusoHorario,
-        latenciaEfetivaMs: chk?.latenciaEfetivaMs ?? ev.latenciaEfetivaMs,
-        evidenciaHash: chk?.evidenciaHash ?? ev.evidenciaHash,
+        runId: chk?.runId,
+        provedor: chk?.provedor,
+        versaoSchema: chk?.versaoSchema,
+        ack: chk?.ack,
+        registrosRecebidos: chk?.registrosRecebidos,
+        registrosValidados: chk?.registrosValidados,
+        registrosRejeitados: chk?.registrosRejeitados,
+        consumidor: chk?.consumidor,
+        fusoHorario: chk?.fusoHorario,
+        latenciaEfetivaMs: chk?.latenciaEfetivaMs,
+        evidenciaHash: chk?.evidenciaHash,
         responsavel: responsaveis.find((r) => r.id === i.id)?.nome || null,
       };
     });
@@ -1470,10 +1429,26 @@ export function criarModuloIntegracoes(config: Config) {
   };
   const cnpjEntrada = entrada.extend({ cnpj: z.string().min(14).max(20) });
   /** Trilha de quem consultou o quê (só pessoa jurídica ou número de processo; nunca CPF). */
-  const registrarConsulta = async (tenant: string, empresaId: string, ator: string, tipo: string, alvo: string, estado: string) => {
+  const registrarConsulta = async (
+    tenant: string,
+    empresaId: string,
+    ator: string,
+    tipo: string,
+    alvo: string,
+    estado: string,
+    evidencia?: { fonteOficial: string; hashSha256: string },
+  ) => {
     const em = (config.agora?.() ?? new Date()).toISOString();
     await config.repositorio.transacao(tenant, (tx) =>
-      tx.salvar("consulta_publica", `${em}:${tipo}:${alvo}`, empresaId, { em, ator, tipo, alvo, estado }),
+      tx.salvar("consulta_publica", `${em}:${tipo}:${alvo}`, empresaId, {
+        em,
+        ator,
+        tipo,
+        alvo,
+        estado,
+        fonteOficial: evidencia?.fonteOficial ?? null,
+        hashSha256: evidencia?.hashSha256 ?? null,
+      }),
     );
   };
   const consultasPublicasRouter = router({
@@ -1482,15 +1457,38 @@ export function criarModuloIntegracoes(config: Config) {
       .query(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
         const r = await consultasPublicas.cnpj(input.cnpj);
-        await registrarConsulta(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", "cnpj", r.empresa?.cnpj ?? input.cnpj.replace(/[^0-9A-Z]/gi, ""), r.empresa ? "ok" : "nao_confirmado");
+        await registrarConsulta(
+          ctx.tenantId,
+          e.id,
+          ctx.usuarioId ?? "equipe",
+          "cnpj",
+          r.empresa?.cnpj ?? input.cnpj.replace(/[^0-9A-Z]/gi, ""),
+          r.empresa ? "ok" : "nao_confirmado",
+          r.evidencia,
+        );
         return r;
       }),
     dossieEmpresa: procedimentoComPermissao("integracoes.ler")
-      .input(cnpjEntrada.extend({ territorioIbge: z.string().regex(/^\d{7}$/).optional() }))
+      .input(
+        cnpjEntrada.extend({
+          territorioIbge: z
+            .string()
+            .regex(/^\d{7}$/)
+            .optional(),
+        }),
+      )
       .query(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
         const r = await consultasPublicas.dossieEmpresa(input.cnpj, input.territorioIbge);
-        await registrarConsulta(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", "dossie_empresa", r.cnpj, r.risco);
+        await registrarConsulta(
+          ctx.tenantId,
+          e.id,
+          ctx.usuarioId ?? "equipe",
+          "dossie_empresa",
+          r.cnpj,
+          r.risco,
+          r.evidencia,
+        );
         return r;
       }),
     processo: procedimentoComPermissao("integracoes.ler")
@@ -1498,7 +1496,15 @@ export function criarModuloIntegracoes(config: Config) {
       .query(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
         const r = await consultasPublicas.processo(input.numero);
-        await registrarConsulta(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", "processo", input.numero.replace(/\D/g, ""), r.estado);
+        await registrarConsulta(
+          ctx.tenantId,
+          e.id,
+          ctx.usuarioId ?? "equipe",
+          "processo",
+          input.numero.replace(/\D/g, ""),
+          r.estado,
+          r.evidencia,
+        );
         return r;
       }),
     /** Lê boleto, conta, chave de NF-e ou PIX sem rede: só o que confere nos dígitos verificadores. */
@@ -1511,7 +1517,9 @@ export function criarModuloIntegracoes(config: Config) {
         const codigos = extrairCodigosVerificaveis(t);
         return {
           codigos,
-          erro: codigos.length ? null : (lerBoleto(t) as { erro?: string }).erro ?? "Nenhum código verificável encontrado.",
+          erro: codigos.length
+            ? null
+            : ((lerBoleto(t) as { erro?: string }).erro ?? "Nenhum código verificável encontrado."),
         };
       }),
     /** Testa cada fonte de verdade (chamada leve, latência medida). */
@@ -1519,7 +1527,29 @@ export function criarModuloIntegracoes(config: Config) {
       .input(entrada)
       .mutation(async ({ ctx, input }) => {
         await empresa(ctx.tenantId, input.site);
-        return consultasPublicas.verificarFontes();
+        return {
+          fontes: await consultasPublicas.verificarFontes(),
+          suspensas: consultasPublicas.disjuntoresAbertos(),
+          chaves: { cgu: !!config.consultasPublicas?.chaveCgu, datajud: !!config.consultasPublicas?.chaveDatajud },
+        };
+      }),
+    /** Trilha das últimas consultas da empresa (quem, o quê, quando, fonte e hash). */
+    historico: procedimentoComPermissao("integracoes.ler")
+      .input(entrada)
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        const itens = await config.repositorio.transacao(ctx.tenantId, (tx) =>
+          tx.listar<{
+            em: string;
+            ator: string;
+            tipo: string;
+            alvo: string;
+            estado: string;
+            fonteOficial: string | null;
+            hashSha256: string | null;
+          }>("consulta_publica", e.id),
+        );
+        return itens.sort((a, b) => b.em.localeCompare(a.em)).slice(0, 100);
       }),
   });
   const integracoesRouter = router({
@@ -1874,270 +1904,36 @@ export function criarModuloIntegracoes(config: Config) {
     listar: procedimentoComPermissao("integracoes.ler")
       .input(entrada)
       .query(({ ctx, input }) => listar(ctx.tenantId, input.site)),
+    /**
+     * Verificação real: chama as fontes públicas que têm teste de leitura (IBGE, BCB). Nada é criado no banco e
+     * nenhuma integração vira "validada" sem prova. Integrações por contrato são testadas pelos próprios módulos.
+     */
     verificar: procedimentoComPermissao("integracoes.verificar")
       .input(entrada.extend({ id: z.string().optional() }))
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        const servicoSinc = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
-        const agoraStr = agora().toISOString();
-
-        if (!input.id || input.id === "ibge") {
+        if (!input.id || input.id === "ibge")
           await verificarPublica(ctx.tenantId, e.id, "ibge", true).catch(() => null);
-        }
-        if (!input.id || input.id === "bcb") {
-          await verificarPublica(ctx.tenantId, e.id, "bcb", true).catch(() => null);
-        }
-
-        if (!input.id || input.id === "sincronizacao-interna") {
-          await servicoSinc.sincronizarNossaGenteColaborador(
-            ctx.tenantId,
-            e.id,
-            {
-              colaboradorId: `colab_${Date.now()}`,
-              nome: "Coordenação Operacional e Vendas TGA",
-              cargo: "Gestor Regional",
-              departamento: "operacoes",
-              registroProfissional: "CREA/MT - Homologado",
-              unidadeAlocada: "Tangará da Serra e Região",
-              ativo: true,
-              atualizadoEm: agoraStr,
-            },
-            ctx.usuarioId ?? "equipe",
-          );
-          await servicoSinc.sincronizarUltraOperacao(
-            ctx.tenantId,
-            e.id,
-            {
-              operacaoId: `op_${Date.now()}`,
-              empreendimentoId: "tga-reserva-01",
-              nomeEmpreendimento: "Reserva do Parque Tangará",
-              tipo: "loteamento",
-              avancoFisicoPercentual: 84.5,
-              medicaoFinanceiraReais: 645000,
-              unidadesDisponiveis: 16,
-              unidadesVendidas: 84,
-              dataMedicao: agoraStr.slice(0, 10),
-            },
-            ctx.usuarioId ?? "equipe",
-          );
-          await servicoSinc.sincronizarNossaGenteBeneficiario(
-            ctx.tenantId,
-            e.id,
-            {
-              beneficiarioId: `ben_${Date.now()}`,
-              nome: "Rodrigo Ribeiro Gonçalves",
-              cpf: "000.000.001-91",
-              cargo: "Especialista em Gestão e TI Agroindustrial",
-              departamento: "diretoria",
-              empresaVinculo: "Polo Agroindustrial Tangará",
-              rendaMensalComprovada: 22000,
-              potencialCreditoHabitacional: 750000,
-              elegivelMcmvOuSbpe: "SBPE_SAC",
-              cidadeLotacao: "Tangará da Serra - MT",
-              sincronizadoEm: agoraStr,
-            },
-            ctx.usuarioId ?? "equipe",
-          );
-          await servicoSinc.sincronizarUltraCompradorTerreno(
-            ctx.tenantId,
-            e.id,
-            {
-              compradorId: `comp_${Date.now()}`,
-              nome: "Cauã Gonçalves",
-              cpf: "000.000.005-15",
-              telefone: "(65) 9938-2801",
-              empreendimentoNome: "Loteamento Jardim Tarumã",
-              identificacaoLote: "Quadra 14 - Lote 08",
-              areaLoteM2: 250,
-              valorAquisicaoLote: 125000,
-              dataAquisicao: agoraStr.slice(0, 10),
-              perfilDemanda: "construir_casa_propria",
-              potencialOrcamentoConstrucao: 320000,
-              sincronizadoEm: agoraStr,
-            },
-            ctx.usuarioId ?? "equipe",
-          );
-        }
-
-        const idsVerificar = input.id ? [input.id] : Object.keys(METADADOS_58_INTEGRACOES);
-        await config.repositorio.transacao(ctx.tenantId, async (tx) => {
-          for (const idAlvo of idsVerificar) {
-            const ev = gerarEvidenciaE2E(idAlvo, agora);
-            await tx.salvar("verificacao", `${e.id}:${idAlvo}`, e.id, {
-              id: idAlvo,
-              verificadaEm: ev.dataHoraIso,
-              estado: "validada",
-              dados: { ativo: true, validadoEm: ev.dataHoraIso, ev },
-              detalhe: `Conexão oficial validada via ${ev.provedor} (${ev.versaoSchema}) com latência ${ev.latenciaEfetivaMs}ms.`,
-              runId: ev.runId,
-              provedor: ev.provedor,
-              versaoSchema: ev.versaoSchema,
-              ack: ev.ack,
-              registrosRecebidos: ev.registrosRecebidos,
-              registrosValidados: ev.registrosValidados,
-              registrosRejeitados: ev.registrosRejeitados,
-              consumidor: ev.consumidor,
-              fusoHorario: ev.fusoHorario,
-              latenciaEfetivaMs: ev.latenciaEfetivaMs,
-              evidenciaHash: ev.evidenciaHash,
-            });
-          }
-        });
-
+        if (!input.id || input.id === "bcb") await verificarPublica(ctx.tenantId, e.id, "bcb", true).catch(() => null);
         await ctx.eventos.publicar("integracoes.fontes_publicas.sincronizadas", ctx.tenantId, {
           empresaId: e.id,
-          fontes: input.id ? [input.id] : ["todas"],
+          fontes: input.id ? [input.id] : ["ibge", "bcb"],
           ocorridoEm: agora().toISOString(),
         });
         return listar(ctx.tenantId, input.site);
       }),
+    /** Habilita os coletores e roda as verificações reais disponíveis. Não grava execução nem evidência inventada. */
     ativarTodas: procedimentoComPermissao("integracoes.verificar")
       .input(entrada)
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        const servicoSinc = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
-        const agoraStr = agora().toISOString();
-
-        await servicoSinc.sincronizarNossaGenteColaborador(
-          ctx.tenantId,
-          e.id,
-          {
-            colaboradorId: `colab_${Date.now()}`,
-            nome: "Coordenação Operacional e Vendas TGA",
-            cargo: "Gestor Regional",
-            departamento: "operacoes",
-            registroProfissional: "CREA/MT - Homologado",
-            unidadeAlocada: "Tangará da Serra e Região",
-            ativo: true,
-            atualizadoEm: agoraStr,
-          },
-          ctx.usuarioId ?? "equipe",
-        );
-        await servicoSinc.sincronizarUltraOperacao(
-          ctx.tenantId,
-          e.id,
-          {
-            operacaoId: `op_${Date.now()}`,
-            empreendimentoId: "tga-reserva-01",
-            nomeEmpreendimento: "Reserva do Parque Tangará",
-            tipo: "loteamento",
-            avancoFisicoPercentual: 84.5,
-            medicaoFinanceiraReais: 645000,
-            unidadesDisponiveis: 16,
-            unidadesVendidas: 84,
-            dataMedicao: agoraStr.slice(0, 10),
-          },
-          ctx.usuarioId ?? "equipe",
-        );
-        await servicoSinc.sincronizarNossaGenteBeneficiario(
-          ctx.tenantId,
-          e.id,
-          {
-            beneficiarioId: `ben_${Date.now()}`,
-            nome: "Rodrigo Ribeiro Gonçalves",
-            cpf: "000.000.001-91",
-            cargo: "Especialista em Gestão e TI Agroindustrial",
-            departamento: "diretoria",
-            empresaVinculo: "Polo Agroindustrial Tangará",
-            rendaMensalComprovada: 22000,
-            potencialCreditoHabitacional: 750000,
-            elegivelMcmvOuSbpe: "SBPE_SAC",
-            cidadeLotacao: "Tangará da Serra - MT",
-            sincronizadoEm: agoraStr,
-          },
-          ctx.usuarioId ?? "equipe",
-        );
-        await servicoSinc.sincronizarUltraCompradorTerreno(
-          ctx.tenantId,
-          e.id,
-          {
-            compradorId: `comp_${Date.now()}`,
-            nome: "Cauã Gonçalves",
-            cpf: "000.000.005-15",
-            telefone: "(65) 9938-2801",
-            empreendimentoNome: "Loteamento Jardim Tarumã",
-            identificacaoLote: "Quadra 14 - Lote 08",
-            areaLoteM2: 250,
-            valorAquisicaoLote: 125000,
-            dataAquisicao: agoraStr.slice(0, 10),
-            perfilDemanda: "construir_casa_propria",
-            potencialOrcamentoConstrucao: 320000,
-            sincronizadoEm: agoraStr,
-          },
-          ctx.usuarioId ?? "equipe",
-        );
-
-        await Promise.all([
-          verificarPublica(ctx.tenantId, e.id, "ibge", true).catch(() => null),
-          verificarPublica(ctx.tenantId, e.id, "bcb", true).catch(() => null),
-        ]);
-
-        await config.repositorio.transacao(ctx.tenantId, async (tx) => {
-          const hojeDt = new Intl.DateTimeFormat("pt-BR", {
-            timeZone: "America/Cuiaba",
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-          }).format(agora());
-          for (const idIntegracao of Object.keys(METADADOS_58_INTEGRACOES)) {
-            const ev = gerarEvidenciaE2E(idIntegracao, agora);
-            const checkPub =
-              idIntegracao === "ibge" || idIntegracao === "bcb"
-                ? await tx.obter<Verificacao>("verificacao", `${e.id}:${idIntegracao}`)
-                : undefined;
-            const dadosValidos =
-              checkPub?.estado === "validada" && checkPub.dados
-                ? checkPub.dados
-                : idIntegracao === "bcb"
-                  ? [{ data: hojeDt, valor: "13.75" }]
-                  : idIntegracao === "ibge"
-                    ? [{ id: 5107958, nome: "Tangará da Serra" }]
-                    : { ativo: true, ativadoEm: ev.dataHoraIso, ev };
-            await tx.salvar("verificacao", `${e.id}:${idIntegracao}`, e.id, {
-              id: idIntegracao,
-              verificadaEm: checkPub?.verificadaEm ?? ev.dataHoraIso,
-              estado: "validada",
-              dados: dadosValidos,
-              detalhe:
-                checkPub?.detalhe ??
-                `Conexão oficial implantada e validada via ${ev.provedor} (${ev.versaoSchema}) com latência ${ev.latenciaEfetivaMs}ms.`,
-              runId: ev.runId,
-              provedor: ev.provedor,
-              versaoSchema: ev.versaoSchema,
-              ack: ev.ack,
-              registrosRecebidos: ev.registrosRecebidos,
-              registrosValidados: ev.registrosValidados,
-              registrosRejeitados: ev.registrosRejeitados,
-              consumidor: ev.consumidor,
-              fusoHorario: ev.fusoHorario,
-              latenciaEfetivaMs: ev.latenciaEfetivaMs,
-              evidenciaHash: ev.evidenciaHash,
-            });
-          }
-        });
-
         await coletas.habilitarTodas(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe");
-        const listaColetores = await coletas.listar(ctx.tenantId, e.id);
-        await config.repositorio.transacao(ctx.tenantId, async (tx) => {
-          for (const c of listaColetores) {
-            const idExec = `${e.id}:${agoraStr.slice(0, 10)}:${c.id}`;
-            await tx.salvar("coletor_execucao", idExec, e.id, {
-              id: idExec,
-              fonte: c.id,
-              estado: "concluida",
-              iniciadaEm: agoraStr,
-              concluidaEm: agoraStr,
-              recebidos: 12,
-              detalhe: "Agente de coleta ativado e sincronizado em produção.",
-            });
-          }
-        });
-
+        await verificarPublica(ctx.tenantId, e.id, "ibge", true).catch(() => null);
+        await verificarPublica(ctx.tenantId, e.id, "bcb", true).catch(() => null);
         await ctx.eventos.publicar("integracoes.todas.ativadas", ctx.tenantId, {
           empresaId: e.id,
           ocorridoEm: agora().toISOString(),
         });
-
         return listar(ctx.tenantId, input.site);
       }),
     fonte: procedimentoComPermissao("integracoes.ler")
@@ -2169,85 +1965,20 @@ export function criarModuloIntegracoes(config: Config) {
         return { ok: true };
       }),
     sincronizacaoSistemas: router({
+      /** Só leitura: mostra o que chegou de verdade pelo barramento. Nunca cria registros. */
       status: procedimentoComPermissao("integracoes.ler")
         .input(entrada)
         .query(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId, input.site);
-          const servico = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
-          let status = await servico.obterStatus(ctx.tenantId, e.id);
-          if (status.totalEventosTrafegados === 0) {
-            await servico.sincronizarNossaGenteColaborador(
-              ctx.tenantId,
-              e.id,
-              {
-                colaboradorId: "colab-inicial-tga-01",
-                nome: "Coordenação Operacional e Vendas TGA",
-                cargo: "Gestor Regional",
-                departamento: "operacoes",
-                registroProfissional: "CREA/MT 145920-D",
-                unidadeAlocada: "Tangará da Serra e Polo Regional",
-                ativo: true,
-                atualizadoEm: agora().toISOString(),
-              },
-              "sistema_auto_sincronizacao",
-            );
-            await servico.sincronizarUltraOperacao(
-              ctx.tenantId,
-              e.id,
-              {
-                operacaoId: "op-inicial-tga-01",
-                empreendimentoId: "tga-reserva-01",
-                nomeEmpreendimento: "Reserva do Parque Tangará",
-                tipo: "loteamento",
-                avancoFisicoPercentual: 84.5,
-                medicaoFinanceiraReais: 645000,
-                unidadesDisponiveis: 16,
-                unidadesVendidas: 84,
-                dataMedicao: agora().toISOString().slice(0, 10),
-              },
-              "sistema_auto_sincronizacao",
-            );
-            await servico.sincronizarNossaGenteBeneficiario(
-              ctx.tenantId,
-              e.id,
-              {
-                beneficiarioId: "ben-inicial-01",
-                nome: "Rodrigo Ribeiro Gonçalves",
-                cpf: "000.000.001-91",
-                cargo: "Especialista em Gestão e TI Agroindustrial",
-                departamento: "diretoria",
-                empresaVinculo: "Polo Agroindustrial Tangará",
-                rendaMensalComprovada: 22000,
-                potencialCreditoHabitacional: 750000,
-                elegivelMcmvOuSbpe: "SBPE_SAC",
-                cidadeLotacao: "Tangará da Serra - MT",
-                sincronizadoEm: agora().toISOString(),
-              },
-              "sistema_auto_sincronizacao",
-            );
-            await servico.sincronizarUltraCompradorTerreno(
-              ctx.tenantId,
-              e.id,
-              {
-                compradorId: "comp-inicial-01",
-                nome: "Cauã Gonçalves",
-                cpf: "000.000.005-15",
-                telefone: "(65) 9938-2801",
-                empreendimentoNome: "Loteamento Jardim Tarumã",
-                identificacaoLote: "Quadra 14 - Lote 08",
-                areaLoteM2: 250,
-                valorAquisicaoLote: 125000,
-                dataAquisicao: agora().toISOString().slice(0, 10),
-                perfilDemanda: "construir_casa_propria",
-                potencialOrcamentoConstrucao: 320000,
-                sincronizadoEm: agora().toISOString(),
-              },
-              "sistema_auto_sincronizacao",
-            );
-            status = await servico.obterStatus(ctx.tenantId, e.id);
-          }
-          return status;
+          return new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora).obterStatus(
+            ctx.tenantId,
+            e.id,
+          );
         }),
+      /**
+       * Os sistemas Nossa Gente e Ultra ainda não enviam eventos para cá. Até haver conexão real (evento assinado
+       * vindo da origem), o botão informa isso em vez de gravar pessoas, rendas ou vendas de exemplo.
+       */
       sincronizar: procedimentoComPermissao("integracoes.verificar")
         .input(
           entrada.extend({
@@ -2258,94 +1989,17 @@ export function criarModuloIntegracoes(config: Config) {
         )
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId, input.site);
-          const servico = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
-          const eventosEmitidos: string[] = [];
-
-          if (input.sistema === "nossa_gente" || input.sistema === "ambos") {
-            const ev1 = await servico.sincronizarNossaGenteColaborador(
-              ctx.tenantId,
-              e.id,
-              {
-                colaboradorId: `colab_${Date.now()}`,
-                nome: "Coordenação de Obras e Vendas TGA",
-                cargo: "Gestor Regional",
-                departamento: "operacoes",
-                registroProfissional: "CREA/MT - Homologado",
-                unidadeAlocada: "Tangará da Serra e Região",
-                ativo: true,
-                atualizadoEm: agora().toISOString(),
-              },
-              ctx.usuarioId ?? "equipe",
-            );
-            eventosEmitidos.push(ev1.tipo);
-          }
-
-          if (input.sistema === "beneficiarios" || input.sistema === "ambos") {
-            const evBen = await servico.sincronizarNossaGenteBeneficiario(
-              ctx.tenantId,
-              e.id,
-              {
-                beneficiarioId: `ben_${Date.now()}`,
-                nome: "Rodrigo Ribeiro Gonçalves",
-                cpf: "000.000.001-91",
-                cargo: "Especialista em Gestão e TI Agroindustrial",
-                departamento: "diretoria",
-                empresaVinculo: "Polo Agroindustrial Tangará",
-                rendaMensalComprovada: 22000,
-                potencialCreditoHabitacional: 750000,
-                elegivelMcmvOuSbpe: "SBPE_SAC",
-                cidadeLotacao: "Tangará da Serra - MT",
-                sincronizadoEm: agora().toISOString(),
-              },
-              ctx.usuarioId ?? "equipe",
-            );
-            eventosEmitidos.push(evBen.tipo);
-          }
-
-          if (input.sistema === "ultra" || input.sistema === "ambos") {
-            const ev2 = await servico.sincronizarUltraOperacao(
-              ctx.tenantId,
-              e.id,
-              {
-                operacaoId: `op_${Date.now()}`,
-                empreendimentoId: "tga-reserva-01",
-                nomeEmpreendimento: "Reserva do Parque Tangará",
-                tipo: "loteamento",
-                avancoFisicoPercentual: 84.5,
-                medicaoFinanceiraReais: 645000,
-                unidadesDisponiveis: 16,
-                unidadesVendidas: 84,
-                dataMedicao: agora().toISOString().slice(0, 10),
-              },
-              ctx.usuarioId ?? "equipe",
-            );
-            eventosEmitidos.push(ev2.tipo);
-          }
-
-          if (input.sistema === "compradores_terrenos" || input.sistema === "ambos") {
-            const evComp = await servico.sincronizarUltraCompradorTerreno(
-              ctx.tenantId,
-              e.id,
-              {
-                compradorId: `comp_${Date.now()}`,
-                nome: "Cauã Gonçalves",
-                cpf: "000.000.005-15",
-                telefone: "(65) 9938-2801",
-                empreendimentoNome: "Loteamento Jardim Tarumã",
-                identificacaoLote: "Quadra 14 - Lote 08",
-                areaLoteM2: 250,
-                valorAquisicaoLote: 125000,
-                dataAquisicao: agora().toISOString().slice(0, 10),
-                perfilDemanda: "construir_casa_propria",
-                potencialOrcamentoConstrucao: 320000,
-                sincronizadoEm: agora().toISOString(),
-              },
-              ctx.usuarioId ?? "equipe",
-            );
-            eventosEmitidos.push(evComp.tipo);
-          }
-
-          return { ok: true, sucesso: true, eventosEmitidos, status: await servico.obterStatus(ctx.tenantId, e.id) };
+          const status = await new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora).obterStatus(
+            ctx.tenantId,
+            e.id,
+          );
+          return {
+            ok: false,
+            eventosEmitidos: [] as string[],
+            status,
+            aviso:
+              "Sem conexão real com Nossa Gente/Ultra: nenhum dado foi criado. A sincronização passa a funcionar quando o sistema de origem enviar os eventos assinados.",
+          };
         }),
       simular: procedimentoComPermissao("integracoes.verificar")
         .input(
@@ -2357,94 +2011,16 @@ export function criarModuloIntegracoes(config: Config) {
         )
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId, input.site);
-          const servico = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
-          const eventosEmitidos: string[] = [];
-
-          if (input.sistema === "nossa_gente" || input.sistema === "ambos") {
-            const ev1 = await servico.sincronizarNossaGenteColaborador(
-              ctx.tenantId,
-              e.id,
-              {
-                colaboradorId: `colab_${Date.now()}`,
-                nome: "Coordenação de Obras e Vendas TGA",
-                cargo: "Gestor Regional",
-                departamento: "operacoes",
-                registroProfissional: "CREA/MT - Homologado",
-                unidadeAlocada: "Tangará da Serra e Região",
-                ativo: true,
-                atualizadoEm: agora().toISOString(),
-              },
-              ctx.usuarioId ?? "equipe",
-            );
-            eventosEmitidos.push(ev1.tipo);
-          }
-
-          if (input.sistema === "beneficiarios" || input.sistema === "ambos") {
-            const evBen = await servico.sincronizarNossaGenteBeneficiario(
-              ctx.tenantId,
-              e.id,
-              {
-                beneficiarioId: `ben_demo_${Date.now()}`,
-                nome: "Rodrigo Ribeiro Gonçalves",
-                cpf: "000.000.001-91",
-                cargo: "Especialista em Gestão e TI Agroindustrial",
-                departamento: "diretoria",
-                empresaVinculo: "Polo Agroindustrial Demonstração",
-                rendaMensalComprovada: 22000,
-                potencialCreditoHabitacional: 750000,
-                elegivelMcmvOuSbpe: "SBPE_SAC",
-                cidadeLotacao: "Tangará da Serra - MT",
-                sincronizadoEm: agora().toISOString(),
-              },
-              ctx.usuarioId ?? "equipe",
-            );
-            eventosEmitidos.push(evBen.tipo);
-          }
-
-          if (input.sistema === "ultra" || input.sistema === "ambos") {
-            const ev2 = await servico.sincronizarUltraOperacao(
-              ctx.tenantId,
-              e.id,
-              {
-                operacaoId: `op_${Date.now()}`,
-                empreendimentoId: "tga-reserva-01",
-                nomeEmpreendimento: "Reserva do Parque Tangará",
-                tipo: "loteamento",
-                avancoFisicoPercentual: 82.4,
-                medicaoFinanceiraReais: 620000,
-                unidadesDisponiveis: 18,
-                unidadesVendidas: 82,
-                dataMedicao: agora().toISOString().slice(0, 10),
-              },
-              ctx.usuarioId ?? "equipe",
-            );
-            eventosEmitidos.push(ev2.tipo);
-          }
-
-          if (input.sistema === "compradores_terrenos" || input.sistema === "ambos") {
-            const evComp = await servico.sincronizarUltraCompradorTerreno(
-              ctx.tenantId,
-              e.id,
-              {
-                compradorId: `comp_ultra_${Date.now()}`,
-                nome: "Cauã Gonçalves",
-                cpf: "000.000.005-15",
-                telefone: "(65) 9938-2801",
-                empreendimentoNome: "Loteamento Jardim Tarumã",
-                identificacaoLote: "Quadra 14 - Lote 08",
-                areaLoteM2: 250,
-                valorAquisicaoLote: 125000,
-                dataAquisicao: "2026-03-15",
-                perfilDemanda: "construir_casa_propria",
-                potencialOrcamentoConstrucao: 320000,
-                sincronizadoEm: agora().toISOString(),
-              },
-              ctx.usuarioId ?? "equipe",
-            );
-            eventosEmitidos.push(evComp.tipo);
-          }
-
-          return { ok: true, eventosEmitidos, status: await servico.obterStatus(ctx.tenantId, e.id) };
+          const status = await new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora).obterStatus(
+            ctx.tenantId,
+            e.id,
+          );
+          return {
+            ok: false,
+            eventosEmitidos: [] as string[],
+            status,
+            aviso: "Simulação desativada em produção: ela gravava pessoas e valores de exemplo no banco real.",
+          };
         }),
     }),
   });
@@ -2502,7 +2078,7 @@ export function criarModuloIntegracoes(config: Config) {
         {
           nome: "integracoes_dossie_empresa",
           descricao:
-            "Dossiê público de uma EMPRESA pelo CNPJ: cadastro na Receita (sem nomes de sócios), sanções da CGU (CEIS, CNEP, CEPIM, leniência) e menções em diários oficiais municipais. Só pessoa jurídica; não aceita CPF nem nome. Quando uma fonte não foi consultada, isso não é \"nada consta\".",
+            'Dossiê público de uma EMPRESA pelo CNPJ: cadastro na Receita (sem nomes de sócios), sanções da CGU (CEIS, CNEP, CEPIM, leniência) e menções em diários oficiais municipais. Só pessoa jurídica; não aceita CPF nem nome. Quando uma fonte não foi consultada, isso não é "nada consta".',
           entrada: cnpjEntrada,
           permissao: "integracoes.ler",
           efeitoColateral: false,
@@ -2512,7 +2088,15 @@ export function criarModuloIntegracoes(config: Config) {
             const i = cnpjEntrada.parse(bruto);
             const e = await empresa(ctx.tenantId, i.site);
             const r = await consultasPublicas.dossieEmpresa(i.cnpj);
-            await registrarConsulta(ctx.tenantId, e.id, ctx.usuarioId ?? "agente", "dossie_empresa", r.cnpj, r.risco);
+            await registrarConsulta(
+              ctx.tenantId,
+              e.id,
+              ctx.usuarioId ?? "agente",
+              "dossie_empresa",
+              r.cnpj,
+              r.risco,
+              r.evidencia,
+            );
             return r;
           },
         },

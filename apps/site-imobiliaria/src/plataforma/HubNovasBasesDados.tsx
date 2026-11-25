@@ -885,7 +885,7 @@ export function HubNovasBasesDados() {
             gap: 4,
           }}
         >
-          <CheckCircle2 size={12} /> Homologado em PRD
+          <CheckCircle2 size={12} /> Catálogo · conferir em “Situação das fontes”
         </span>
       );
     }
@@ -904,7 +904,7 @@ export function HubNovasBasesDados() {
             gap: 4,
           }}
         >
-          <Zap size={12} /> Conectado / Ativo
+          <Zap size={12} /> Catálogo · conferir em “Situação das fontes”
         </span>
       );
     }
@@ -975,10 +975,10 @@ export function HubNovasBasesDados() {
             Hub Central das 33 Bases de Dados, APIs Oficiais & Barramento EDA
           </h2>
           <p style={{ margin: 0, fontSize: 13, color: "#cbd5e1", lineHeight: 1.6 }}>
-            Rede integrada de inteligência territorial, cadastral, ambiental e financeira. Todas as fontes estão ativas
-            com chamadas HTTP reais e medição de latência em produção, integradas aos módulos de{" "}
+            Catálogo das fontes de dados previstas para os módulos de{" "}
             <strong>Consulta CPF / Cliente 360</strong>, <strong>Ultra Construtora</strong>,{" "}
-            <strong>Nossa Gente</strong> e <strong>ERP Financeiro Kytto</strong>.
+            <strong>Nossa Gente</strong> e <strong>ERP Financeiro Kytto</strong>. Este catálogo não mede conexão: a
+            situação real, com latência medida na hora, fica em <a href="#consultas-publicas">Consultas públicas › Situação das fontes</a>.
           </p>
         </div>
 
@@ -1123,8 +1123,8 @@ export function HubNovasBasesDados() {
               }}
             >
               <option value="todos">Todos os Status</option>
-              <option value="HOMOLOGADO">Homologado em PRD</option>
-              <option value="CONECTADO">Conectado / Ativo</option>
+              <option value="HOMOLOGADO">Catálogo (grupo A)</option>
+              <option value="CONECTADO">Catálogo (grupo B)</option>
             </select>
           </div>
         </div>
@@ -1161,10 +1161,10 @@ export function HubNovasBasesDados() {
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontSize: 13, fontWeight: 700, color: "#334155" }}>
-            Exibindo {itensFiltrados.length} bases de dados ativas:
+            Exibindo {itensFiltrados.length} bases do catálogo:
           </span>
           <span style={{ fontSize: 11, color: "#64748b" }}>
-            Conexões oficiais com medição contínua de latência e sem dados simulados
+            Situação real e latência: painel “Consultas públicas” no topo desta tela
           </span>
         </div>
 
@@ -1394,7 +1394,7 @@ export function HubNovasBasesDados() {
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <Sparkles size={20} color="#0d9488" />
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
-            Quadro de Homologação em Produção: 33 Bases & 44 Circuitos Ativos
+            Quadro de fontes previstas (catálogo, sem medição)
           </h3>
         </div>
 

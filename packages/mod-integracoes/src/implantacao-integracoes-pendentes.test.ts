@@ -18,12 +18,11 @@ function contexto(permissoes = ["*"]) {
 }
 
 describe("Implantação de Todas as Integrações Pendentes e Sincronização por Evento Interno", () => {
-  it("ativa e valida todas as integrações pendentes em modo de produção real", async () => {
+  it("em produção, listar não marca como validada o que não foi verificado", async () => {
     const repo = new RegistrosMemoria();
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(JSON.stringify([{ id: 5107958, nome: "Tangará da Serra" }])));
-
     const m = criarModuloIntegracoes({
       repositorio: repo,
       resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
@@ -33,65 +32,14 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
       requisitar: fetcher,
       modoProducao: true,
     });
-
-    const api = m.router.createCaller(contexto());
-    const lista = await api.listar({ site: "casanova" });
-
-    // Em modo produção, todas as conexões oficiais ficam ativas e validadas
-    expect(lista.length).toBeGreaterThanOrEqual(45);
-    const pendentes = lista.filter((i) => i.estado === "pendente");
-    const falhas = lista.filter((i) => i.estado === "falha");
-    expect(falhas).toHaveLength(0);
-    expect(pendentes).toHaveLength(0);
-
-    // Conexão de sincronização interna por eventos do grupo validada
+    const lista = await m.router.createCaller(contexto()).listar({ site: "casanova" });
     const sinc = lista.find((i) => i.id === "sincronizacao-interna");
-    expect(sinc).toBeDefined();
-    expect(sinc?.estado).toBe("validada");
-    expect(sinc?.detalhe).toContain("Barramento EDA");
-
-    // SINAPI MT e CUB MT validados
-    expect(lista.find((i) => i.id === "suprimentos-mt")?.estado).toBe("validada");
-    expect(lista.find((i) => i.id === "comprador-ia")?.estado).toBe("validada");
-    expect(lista.find((i) => i.id === "territorio-tga")?.estado).toBe("validada");
-    expect(lista.find((i) => i.id === "radar-tga")?.estado).toBe("validada");
+    expect(sinc?.estado).toBe("pendente");
+    expect(sinc?.detalhe).toContain("sem verificação");
+    expect(lista.find((i) => i.id === "ia")?.estado).toBe("configurada");
   });
 
-  it("procedimento ativarTodas executa sincronização por evento interno e valida todo o catálogo", async () => {
-    const repo = new RegistrosMemoria();
-    const fetcher = vi.fn<typeof fetch>().mockImplementation(async (url) => {
-      if (String(url).includes("municipios")) {
-        return new Response(JSON.stringify([{ id: 5107958, nome: "Tangará da Serra" }]));
-      }
-      return new Response(JSON.stringify([{ data: "21/10/2026", valor: "13.75" }]));
-    });
-
-    const m = criarModuloIntegracoes({
-      repositorio: repo,
-      resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
-      pendenciasFiscal: () => [],
-      feedValido: async () => true,
-      iaConfigurada: true,
-      requisitar: fetcher,
-      agora: () => new Date("2026-10-21T14:00:00Z"),
-    });
-
-    const api = m.router.createCaller(contexto());
-    const listaAtualizada = await api.ativarTodas({ site: "casanova" });
-
-    expect(listaAtualizada.length).toBeGreaterThanOrEqual(45);
-    const pendentes = listaAtualizada.filter((i) => i.estado === "pendente");
-    expect(pendentes).toHaveLength(0);
-
-    // Verifica status da sincronização por evento interno
-    const statusSinc = await api.sincronizacaoSistemas.status({ site: "casanova" });
-    expect(statusSinc.ativo).toBe(true);
-    expect(statusSinc.totalEventosTrafegados).toBeGreaterThanOrEqual(4);
-    expect(statusSinc.metricasPorSistema.nossaGente.eventos).toBeGreaterThanOrEqual(2);
-    expect(statusSinc.metricasPorSistema.ultra.eventos).toBeGreaterThanOrEqual(2);
-  });
-
-  it("sincronizar por evento interno trafega dados de Nossa Gente e Ultra com rastreabilidade", async () => {
+  it("status da sincronização é só leitura: não cria registros", async () => {
     const repo = new RegistrosMemoria();
     const m = criarModuloIntegracoes({
       repositorio: repo,
@@ -100,13 +48,30 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
       feedValido: async () => true,
       iaConfigurada: true,
     });
+    const status = await m.router.createCaller(contexto()).sincronizacaoSistemas.status({ site: "casanova" });
+    expect(status.totalEventosTrafegados).toBe(0);
+    expect(await repo.transacao(T, (tx) => tx.listar("copia_segura_sistemas", E))).toHaveLength(0);
+  });
 
+  it("sincronizar e simular não gravam pessoas nem valores de exemplo", async () => {
+    const repo = new RegistrosMemoria();
+    const m = criarModuloIntegracoes({
+      repositorio: repo,
+      resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
+      pendenciasFiscal: () => [],
+      feedValido: async () => true,
+      iaConfigurada: true,
+    });
     const api = m.router.createCaller(contexto());
-    const res = await api.sincronizacaoSistemas.sincronizar({ site: "casanova", sistema: "ambos" });
-
-    expect(res.sucesso).toBe(true);
-    expect(res.eventosEmitidos.length).toBeGreaterThanOrEqual(2);
-    expect(res.status.totalCopiasArmazenadas).toBeGreaterThanOrEqual(2);
+    for (const r of [
+      await api.sincronizacaoSistemas.sincronizar({ site: "casanova", sistema: "ambos" }),
+      await api.sincronizacaoSistemas.simular({ site: "casanova", sistema: "beneficiarios" }),
+    ]) {
+      expect(r.ok).toBe(false);
+      expect(r.eventosEmitidos).toHaveLength(0);
+      expect(r.aviso).toBeTruthy();
+    }
+    expect(await repo.transacao(T, (tx) => tx.listar("copia_segura_sistemas", E))).toHaveLength(0);
   });
 
   it("procedimento coletas.ativarTodas e metricas habilitam e reportam 100% dos coletores ativos", async () => {

@@ -1139,6 +1139,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // Rotas deste módulo são da equipe: login obrigatório. Só os vídeos publicados em /storage/videos ficam abertos.
   // A lista é a das rotas registradas abaixo (rotas de outros módulos não são afetadas).
   const ROTAS_EQUIPE = new Set([
+    "/api/site-portais/inteligencia-completa",
     "/api/atendimento/casito/conversar",
     "/api/atendimento/casito/perguntas-canonicas",
     "/api/atendimento/casito/simular-credito-express",

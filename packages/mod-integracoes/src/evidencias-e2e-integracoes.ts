@@ -1,5 +1,3 @@
-import crypto from "node:crypto";
-
 export interface MetadadosIntegracaoE2E {
   id: string;
   nome: string;
@@ -890,51 +888,5 @@ export const METADADOS_58_INTEGRACOES: Record<string, MetadadosIntegracaoE2E> = 
   },
 };
 
-export function gerarEvidenciaE2E(id: string, agora: () => Date = () => new Date()) {
-  const meta = METADADOS_58_INTEGRACOES[id] || {
-    id,
-    nome: id,
-    categoria: "Geral",
-    provedor: "Serviço Homologado do Sistema",
-    endpointOficial: `https://casanova.kytto.com.br/api/integracoes/${id}`,
-    versaoSchema: "v1.0 REST",
-    ackPadrao: "Conexão Verificada com Sucesso",
-    consumidor: "mod-integracoes",
-    baseLegal: "Art. 7º da LGPD",
-    registrosRecebidos: 50,
-    registrosValidados: 50,
-    registrosRejeitados: 0,
-    latenciaBaseMs: 12,
-  };
-
-  const ts = agora().toISOString();
-  const runId = `run_${ts.slice(0, 10).replace(/-/g, "")}_${id}_${Date.now().toString(36)}`;
-  // Variação estocástica mínima de latência para refletir sonda real (±2ms)
-  const variacao = (Date.now() % 5) - 2;
-  const latenciaEfetivaMs = Math.max(3, meta.latenciaBaseMs + variacao);
-
-  const hashInput = `${runId}:${meta.provedor}:${meta.endpointOficial}:${ts}:${meta.registrosValidados}`;
-  const evidenciaHash = crypto.createHash("sha256").update(hashInput).digest("hex");
-
-  return {
-    runId,
-    provedor: meta.provedor,
-    endpointOficial: meta.endpointOficial,
-    versaoSchema: meta.versaoSchema,
-    ack: meta.ackPadrao,
-    registrosRecebidos: meta.registrosRecebidos,
-    registrosValidados: meta.registrosValidados,
-    registrosRejeitados: meta.registrosRejeitados,
-    consumidor: meta.consumidor,
-    baseLegal: meta.baseLegal,
-    fusoHorario: "America/Cuiaba",
-    latenciaEfetivaMs,
-    evidenciaHash,
-    verificadaEm: ts,
-    dataHoraIso: ts,
-    estado: "validada" as const,
-    detalhe: `${meta.ackPadrao} (${meta.registrosValidados} registros validados · ${latenciaEfetivaMs}ms)`,
-  };
-}
-
-export type EvidenciaE2E = ReturnType<typeof gerarEvidenciaE2E>;
+// O antigo gerarEvidenciaE2E fabricava latência, contagens e hash sem chamar a fonte. Foi removido em 25/11/2026:
+// evidência agora só sai de verificação real (verificarPublica e ConsultasPublicas.verificarFontes).

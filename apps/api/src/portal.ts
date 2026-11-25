@@ -6909,7 +6909,8 @@ export async function registrarPortal(
     });
 
     // 5.8 TELEMETRIA AO VIVO DOS 18 CIRCUITOS E INTEGRAÇÕES OFICIAIS DA CONSULTA 360
-    rotas.get("/api/gestao-portal/consulta-cpf/telemetria-integracoes", async () => {
+    rotas.get("/api/gestao-portal/consulta-cpf/telemetria-integracoes", async (req) => {
+      await escopo(req); // só a equipe: o painel lista fontes e taxas usadas na análise
       const inicioGlobal = Date.now();
       let selic = "13,75% a.a.";
       let tr = "0,1196% a.m.";
@@ -10128,7 +10129,8 @@ export async function registrarPortal(
     };
 
     // Rota: Saldo atual de créditos e planos de compra
-    rotas.get("/api/gestao-portal/consulta-cpf/bureaus-pagos/saldo", async () => {
+    rotas.get("/api/gestao-portal/consulta-cpf/bureaus-pagos/saldo", async (req) => {
+      await escopoCredito(req); // saldo de créditos pagos: só equipe com permissão financeira
       return {
         ok: true,
         saldoCentavos: saldoCreditosMemoria.saldoCentavos,

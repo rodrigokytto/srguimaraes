@@ -14,6 +14,7 @@
  * continuam só na ficha de crédito, com consentimento (FontePepSancoes). O quadro de sócios não é lido nem
  * guardado, e CPFs que aparecem em trechos de diário oficial são mascarados.
  */
+import { createHash } from "node:crypto";
 import { validarCnpj } from "@plataforma/modulo-sdk";
 
 export type Requisitar = typeof fetch;
@@ -25,6 +26,34 @@ export interface ConfigConsultasPublicas {
   chaveDatajud?: string;
   urlOpenCnpj?: string;
   prazoMs?: number;
+  /** Pausa entre tentativas (injetável nos testes). */
+  esperar?: (ms: number) => Promise<void>;
+  /** Novas tentativas para GET com falha de rede, 429 ou 5xx (padrão 2). */
+  tentativasExtras?: number;
+}
+
+/** Prova da consulta: de onde veio, quando e o hash do que foi devolvido (para auditoria e compliance). */
+export interface Evidencia {
+  fonteOficial: string;
+  consultadoEmUtc: string;
+  hashSha256: string;
+}
+
+/** SHA-256 do JSON com chaves ordenadas: o mesmo conteúdo sempre dá o mesmo hash. */
+export function hashEvidencia(valor: unknown): string {
+  const ordenar = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(ordenar)
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.keys(v as object)
+              .sort()
+              .map((k) => [k, ordenar((v as Record<string, unknown>)[k])]),
+          )
+        : v;
+  return createHash("sha256")
+    .update(JSON.stringify(ordenar(valor)))
+    .digest("hex");
 }
 
 export type EstadoFonte = "ok" | "sem_chave" | "falha" | "nao_configurada";
@@ -63,6 +92,7 @@ export interface ResultadoSancoes {
   sancoes: SancaoCgu[];
   mensagem?: string;
   consultadoEm: string;
+  evidencia?: Evidencia;
 }
 
 export interface MencaoDiario {
@@ -79,6 +109,7 @@ export interface ResultadoDiarios {
   mencoes: MencaoDiario[];
   mensagem?: string;
   consultadoEm: string;
+  evidencia?: Evidencia;
 }
 
 export interface ProcessoDatajud {
@@ -98,6 +129,7 @@ export interface ResultadoProcesso {
   processo: ProcessoDatajud | null;
   mensagem?: string;
   consultadoEm: string;
+  evidencia?: Evidencia;
 }
 
 export interface SaudeFonte {
@@ -116,8 +148,33 @@ const QUERIDO_DIARIO_BASE = "https://queridodiario.ok.org.br/api";
 
 /** UFs na ordem do código "TR" do número CNJ para a Justiça Estadual (J=8) e Eleitoral (J=6). */
 const UFS_CNJ = [
-  "ac", "al", "ap", "am", "ba", "ce", "dft", "es", "go", "ma", "mt", "ms", "mg", "pa",
-  "pb", "pr", "pe", "pi", "rj", "rn", "rs", "ro", "rr", "sc", "se", "sp", "to",
+  "ac",
+  "al",
+  "ap",
+  "am",
+  "ba",
+  "ce",
+  "dft",
+  "es",
+  "go",
+  "ma",
+  "mt",
+  "ms",
+  "mg",
+  "pa",
+  "pb",
+  "pr",
+  "pe",
+  "pi",
+  "rj",
+  "rn",
+  "rs",
+  "ro",
+  "rr",
+  "sc",
+  "se",
+  "sp",
+  "to",
 ];
 
 const somenteDigitos = (v: string) => (v ?? "").replace(/\D/g, "");
@@ -129,7 +186,7 @@ export function validarNumeroCnj(numero: string): boolean {
   const n = d.slice(0, 7);
   const dv = d.slice(7, 9);
   const resto = d.slice(9);
-  const calculado = 98n - (BigInt(n + resto + "00") % 97n);
+  const calculado = 98n - (BigInt(`${n + resto}00`) % 97n);
   return calculado.toString().padStart(2, "0") === dv;
 }
 
@@ -206,11 +263,27 @@ export class ConsultasPublicas {
   private readonly agora: () => number;
   private readonly prazo: number;
   private readonly cacheCnpj = new Map<string, { expira: number; valor: EmpresaCnpj | null }>();
+  /** Disjuntor por servidor: 5 falhas seguidas suspendem a fonte por 2 minutos. */
+  private readonly disjuntores = new Map<string, { falhasSeguidas: number; abertoAte: number }>();
+  private readonly esperar: (ms: number) => Promise<void>;
+  private readonly tentativasExtras: number;
 
   constructor(private readonly c: ConfigConsultasPublicas = {}) {
     this.requisitar = c.requisitar ?? fetch;
     this.agora = c.agora ?? (() => Date.now());
     this.prazo = c.prazoMs ?? 12_000;
+    this.esperar = c.esperar ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    this.tentativasExtras = c.tentativasExtras ?? 2;
+  }
+
+  private evidencia(fonteOficial: string, valor: unknown): Evidencia {
+    return { fonteOficial, consultadoEmUtc: this.carimbo(), hashSha256: hashEvidencia(valor) };
+  }
+
+  /** Estado dos disjuntores (para a tela de fontes). */
+  disjuntoresAbertos(): string[] {
+    const agora = this.agora();
+    return [...this.disjuntores].filter(([, d]) => d.abertoAte > agora).map(([host]) => host);
   }
 
   private carimbo() {
@@ -218,11 +291,48 @@ export class ConsultasPublicas {
   }
 
   private async json(url: string, init: RequestInit = {}): Promise<{ status: number; corpo: unknown }> {
+    const host = new URL(url).host;
+    const d = this.disjuntores.get(host) ?? { falhasSeguidas: 0, abertoAte: 0 };
+    if (d.abertoAte > this.agora())
+      throw new Error(`Fonte ${host} suspensa por falhas seguidas; nova tentativa em até 2 minutos.`);
+    const podeRepetir = !init.method || init.method === "GET";
+    for (let tentativa = 0; ; tentativa++) {
+      try {
+        const r = await this.uma(url, init);
+        const falhaServidor = r.status === 429 || r.status >= 500;
+        if (falhaServidor && podeRepetir && tentativa < this.tentativasExtras) {
+          await this.esperar(300 * 2 ** tentativa + Math.floor(Math.random() * 200));
+          continue;
+        }
+        if (falhaServidor) this.registrarFalha(host, d);
+        else this.disjuntores.set(host, { falhasSeguidas: 0, abertoAte: 0 });
+        return r;
+      } catch (erro) {
+        if (podeRepetir && tentativa < this.tentativasExtras) {
+          await this.esperar(300 * 2 ** tentativa + Math.floor(Math.random() * 200));
+          continue;
+        }
+        this.registrarFalha(host, d);
+        throw erro;
+      }
+    }
+  }
+
+  private registrarFalha(host: string, d: { falhasSeguidas: number; abertoAte: number }) {
+    const falhasSeguidas = d.falhasSeguidas + 1;
+    this.disjuntores.set(host, { falhasSeguidas, abertoAte: falhasSeguidas >= 5 ? this.agora() + 120_000 : 0 });
+  }
+
+  private async uma(url: string, init: RequestInit): Promise<{ status: number; corpo: unknown }> {
     const r = await this.requisitar(url, {
       ...init,
       redirect: "error",
       signal: AbortSignal.timeout(this.prazo),
-      headers: { accept: "application/json", "user-agent": "PlataformaGrupo/1.0 (consultas-publicas)", ...(init.headers ?? {}) },
+      headers: {
+        accept: "application/json",
+        "user-agent": "PlataformaGrupo/1.0 (consultas-publicas)",
+        ...(init.headers ?? {}),
+      },
     });
     const bruto = await r.text();
     if (bruto.length > LIMITE_BYTES) throw new Error("Resposta acima do limite.");
@@ -239,13 +349,18 @@ export class ConsultasPublicas {
 
   // ---------------------------------------------------------------- CNPJ
 
-  private fontesCnpj(): Array<{ nome: string; url: (c: string) => string; ler: (d: Record<string, unknown>, c: string) => EmpresaCnpj | null }> {
+  private fontesCnpj(): Array<{
+    nome: string;
+    url: (c: string) => string;
+    ler: (d: Record<string, unknown>, c: string) => EmpresaCnpj | null;
+  }> {
     const ts = () => this.carimbo();
     const brasilApi = {
       nome: "Receita Federal · BrasilAPI",
       url: (c: string) => `https://brasilapi.com.br/api/cnpj/v1/${c}`,
       ler: (d: Record<string, unknown>, c: string): EmpresaCnpj | null => {
-        if (somenteDigitos(String(d.cnpj ?? "")) !== somenteDigitos(c) && String(d.cnpj ?? "").toUpperCase() !== c) return null;
+        if (somenteDigitos(String(d.cnpj ?? "")) !== somenteDigitos(c) && String(d.cnpj ?? "").toUpperCase() !== c)
+          return null;
         return {
           cnpj: c,
           razaoSocial: texto(d.razao_social),
@@ -267,7 +382,11 @@ export class ConsultasPublicas {
         };
       },
     };
-    const minhaReceita = { ...brasilApi, nome: "Receita Federal · Minha Receita", url: (c: string) => `https://minhareceita.org/${c}` };
+    const minhaReceita = {
+      ...brasilApi,
+      nome: "Receita Federal · Minha Receita",
+      url: (c: string) => `https://minhareceita.org/${c}`,
+    };
     const minhaReceitaLer = (d: Record<string, unknown>, c: string) => {
       const r = brasilApi.ler(d, c);
       return r ? { ...r, fonte: "Receita Federal · Minha Receita" } : null;
@@ -304,11 +423,11 @@ export class ConsultasPublicas {
         };
       },
     };
-    const lista: Array<{ nome: string; url: (c: string) => string; ler: (d: Record<string, unknown>, c: string) => EmpresaCnpj | null }> = [
-      brasilApi,
-      { nome: minhaReceita.nome, url: minhaReceita.url, ler: minhaReceitaLer },
-      cnpja,
-    ];
+    const lista: Array<{
+      nome: string;
+      url: (c: string) => string;
+      ler: (d: Record<string, unknown>, c: string) => EmpresaCnpj | null;
+    }> = [brasilApi, { nome: minhaReceita.nome, url: minhaReceita.url, ler: minhaReceitaLer }, cnpja];
     const urlOpen = this.c.urlOpenCnpj?.trim();
     if (urlOpen && /^https:\/\/[a-z0-9.-]+(\/[a-z0-9/_-]*)?$/i.test(urlOpen)) {
       lista.splice(1, 0, {
@@ -327,11 +446,20 @@ export class ConsultasPublicas {
    * Cadastro do CNPJ na Receita, tentando as fontes abertas em ordem. Devolve null quando nenhuma respondeu
    * ou o CNPJ não existe; o motivo vai em `ultimaFalha`.
    */
-  async cnpj(entrada: string): Promise<{ empresa: EmpresaCnpj | null; tentativas: Array<{ fonte: string; resultado: string }> }> {
+  async cnpj(entrada: string): Promise<{
+    empresa: EmpresaCnpj | null;
+    tentativas: Array<{ fonte: string; resultado: string }>;
+    evidencia?: Evidencia;
+  }> {
     const c = cnpjValido(entrada);
     if (!c) throw new Error("CNPJ inválido.");
     const guardado = this.cacheCnpj.get(c);
-    if (guardado && guardado.expira > this.agora()) return { empresa: structuredClone(guardado.valor), tentativas: [{ fonte: "cache", resultado: "ok" }] };
+    if (guardado && guardado.expira > this.agora())
+      return {
+        empresa: structuredClone(guardado.valor),
+        tentativas: [{ fonte: "cache (24 h)", resultado: "ok" }],
+        evidencia: guardado.valor ? this.evidencia(guardado.valor.fonte, guardado.valor) : undefined,
+      };
     const tentativas: Array<{ fonte: string; resultado: string }> = [];
     let empresa: EmpresaCnpj | null = null;
     let naoExiste = false;
@@ -362,7 +490,11 @@ export class ConsultasPublicas {
       this.cacheCnpj.set(c, { expira: this.agora() + (empresa ? 86_400_000 : 3_600_000), valor: empresa });
       if (this.cacheCnpj.size > 2_000) this.cacheCnpj.delete(this.cacheCnpj.keys().next().value as string);
     }
-    return { empresa: structuredClone(empresa), tentativas };
+    return {
+      empresa: structuredClone(empresa),
+      tentativas,
+      evidencia: empresa ? this.evidencia(empresa.fonte, empresa) : undefined,
+    };
   }
 
   // ---------------------------------------------------------------- CGU
@@ -378,7 +510,7 @@ export class ConsultasPublicas {
         sancoes: [],
         consultadoEm,
         mensagem:
-          "Sem chave do Portal da Transparência: cadastre a chave gratuita (gov.br) em PORTAL_TRANSPARENCIA_CHAVE. Não consultado — não significa \"nada consta\".",
+          'Sem chave do Portal da Transparência: cadastre a chave gratuita (gov.br) em PORTAL_TRANSPARENCIA_CHAVE. Não consultado — não significa "nada consta".',
       };
     const cabecalho = { "chave-api-dados": this.c.chaveCgu };
     const buscar = async (caminho: string, params: Record<string, string>) => {
@@ -386,7 +518,8 @@ export class ConsultasPublicas {
       const { status, corpo } = await this.json(`${CGU_BASE}${caminho}?${q}`, { headers: cabecalho });
       if (status === 401 || status === 403) throw new Error("A CGU recusou a chave do Portal da Transparência.");
       if (status === 429) throw new Error("Limite de consultas da CGU atingido. Tente em 1 minuto.");
-      if (status !== 200 || !Array.isArray(corpo)) throw new Error(`Portal da Transparência indisponível (HTTP ${status}).`);
+      if (status !== 200 || !Array.isArray(corpo))
+        throw new Error(`Portal da Transparência indisponível (HTTP ${status}).`);
       return corpo as Record<string, unknown>[];
     };
     try {
@@ -410,22 +543,31 @@ export class ConsultasPublicas {
           inicio: dataIso(x.dataInicioSancao ?? x.dataInicioAcordo ?? x.dataReferencia ?? x.dataPublicacao),
           fim: dataIso(x.dataFimSancao ?? x.dataFimAcordo),
           fundamentacao: texto(
-            Array.isArray(x.fundamentacao) ? (x.fundamentacao as unknown[]).map((f) => texto(f)).join("; ") : x.fundamentacao,
+            Array.isArray(x.fundamentacao)
+              ? (x.fundamentacao as unknown[]).map((f) => texto(f)).join("; ")
+              : x.fundamentacao,
             500,
           ),
         });
+      const sancoes = [
+        ...ceis.filter(doCnpj).map(mapear("CEIS")),
+        ...cnep.filter(doCnpj).map(mapear("CNEP")),
+        ...cepim.filter(doCnpj).map(mapear("CEPIM")),
+        ...leniencia.filter(doCnpj).map(mapear("Leniência")),
+      ];
       return {
         estado: "ok",
         consultadoEm,
-        sancoes: [
-          ...ceis.filter(doCnpj).map(mapear("CEIS")),
-          ...cnep.filter(doCnpj).map(mapear("CNEP")),
-          ...cepim.filter(doCnpj).map(mapear("CEPIM")),
-          ...leniencia.filter(doCnpj).map(mapear("Leniência")),
-        ],
+        sancoes,
+        evidencia: this.evidencia("CGU · Portal da Transparência (CEIS, CNEP, CEPIM, leniência)", { cnpj: c, sancoes }),
       };
     } catch (erro) {
-      return { estado: "falha", sancoes: [], consultadoEm, mensagem: erro instanceof Error ? erro.message : "Falha na CGU." };
+      return {
+        estado: "falha",
+        sancoes: [],
+        consultadoEm,
+        mensagem: erro instanceof Error ? erro.message : "Falha na CGU.",
+      };
     }
   }
 
@@ -436,28 +578,43 @@ export class ConsultasPublicas {
     const c = cnpjValido(entrada);
     if (!c) throw new Error("CNPJ inválido.");
     const consultadoEm = this.carimbo();
-    const q = new URLSearchParams({ querystring: `"${formatarCnpj(c)}"`, size: "10", excerpt_size: "300", number_of_excerpts: "2" });
+    const q = new URLSearchParams({
+      querystring: `"${formatarCnpj(c)}"`,
+      size: "10",
+      excerpt_size: "300",
+      number_of_excerpts: "2",
+    });
     if (territorioIbge && /^\d{7}$/.test(territorioIbge)) q.append("territory_ids", territorioIbge);
     try {
       const { status, corpo } = await this.json(`${QUERIDO_DIARIO_BASE}/gazettes?${q}`);
-      if (status !== 200 || !corpo || typeof corpo !== "object") throw new Error(`Querido Diário indisponível (HTTP ${status}).`);
+      if (status !== 200 || !corpo || typeof corpo !== "object")
+        throw new Error(`Querido Diário indisponível (HTTP ${status}).`);
       const d = corpo as { total_gazettes?: number; gazettes?: Array<Record<string, unknown>> };
+      const mencoes = (d.gazettes ?? []).slice(0, 10).map((g) => ({
+        municipio: texto(g.territory_name),
+        uf: texto(g.state_code, 2),
+        data: dataIso(g.date) ?? "",
+        url: /^https:\/\//.test(String(g.url ?? "")) ? String(g.url) : "",
+        trechos: (Array.isArray(g.excerpts) ? (g.excerpts as unknown[]) : [])
+          .slice(0, 2)
+          .map((t) => mascararCpfsNoTexto(texto(t, 400).replace(/\s+/g, " "))),
+      }));
+      const total = Number(d.total_gazettes) || 0;
       return {
         estado: "ok",
         consultadoEm,
-        total: Number(d.total_gazettes) || 0,
-        mencoes: (d.gazettes ?? []).slice(0, 10).map((g) => ({
-          municipio: texto(g.territory_name),
-          uf: texto(g.state_code, 2),
-          data: dataIso(g.date) ?? "",
-          url: /^https:\/\//.test(String(g.url ?? "")) ? String(g.url) : "",
-          trechos: (Array.isArray(g.excerpts) ? (g.excerpts as unknown[]) : [])
-            .slice(0, 2)
-            .map((t) => mascararCpfsNoTexto(texto(t, 400).replace(/\s+/g, " "))),
-        })),
+        total,
+        mencoes,
+        evidencia: this.evidencia("Open Knowledge Brasil · Querido Diário", { cnpj: c, total, mencoes }),
       };
     } catch (erro) {
-      return { estado: "falha", total: 0, mencoes: [], consultadoEm, mensagem: erro instanceof Error ? erro.message : "Falha." };
+      return {
+        estado: "falha",
+        total: 0,
+        mencoes: [],
+        consultadoEm,
+        mensagem: erro instanceof Error ? erro.message : "Falha.",
+      };
     }
   }
 
@@ -474,7 +631,8 @@ export class ConsultasPublicas {
         estado: "sem_chave",
         processo: null,
         consultadoEm,
-        mensagem: "Configure DATAJUD_API_KEY com a chave pública publicada pelo CNJ (datajud-wiki.cnj.jus.br/api-publica/acesso).",
+        mensagem:
+          "Configure DATAJUD_API_KEY com a chave pública publicada pelo CNJ (datajud-wiki.cnj.jus.br/api-publica/acesso).",
       };
     const d = somenteDigitos(numero);
     try {
@@ -483,31 +641,45 @@ export class ConsultasPublicas {
         headers: { Authorization: `APIKey ${this.c.chaveDatajud}`, "content-type": "application/json" },
         body: JSON.stringify({ size: 1, query: { match: { numeroProcesso: d } } }),
       });
-      if (status === 401 || status === 403) throw new Error("O CNJ recusou a chave do DataJud: confira a chave pública vigente.");
-      if (status !== 200 || !corpo || typeof corpo !== "object") throw new Error(`DataJud indisponível (HTTP ${status}).`);
-      const hit = ((corpo as { hits?: { hits?: Array<{ _source?: Record<string, unknown> }> } }).hits?.hits ?? [])[0]?._source;
-      if (!hit) return { estado: "nao_encontrado", processo: null, consultadoEm, mensagem: "Processo não encontrado (pode ser sigiloso)." };
+      if (status === 401 || status === 403)
+        throw new Error("O CNJ recusou a chave do DataJud: confira a chave pública vigente.");
+      if (status !== 200 || !corpo || typeof corpo !== "object")
+        throw new Error(`DataJud indisponível (HTTP ${status}).`);
+      const hit = ((corpo as { hits?: { hits?: Array<{ _source?: Record<string, unknown> }> } }).hits?.hits ?? [])[0]
+        ?._source;
+      if (!hit)
+        return {
+          estado: "nao_encontrado",
+          processo: null,
+          consultadoEm,
+          mensagem: "Processo não encontrado (pode ser sigiloso).",
+        };
       const movimentos = (Array.isArray(hit.movimentos) ? (hit.movimentos as Record<string, unknown>[]) : [])
         .map((m) => ({ data: typeof m.dataHora === "string" ? m.dataHora : null, nome: texto(m.nome, 200) }))
         .sort((a, b) => String(b.data).localeCompare(String(a.data)))
         .slice(0, 30);
-      return {
-        estado: "ok",
-        consultadoEm,
-        processo: {
-          numero: d,
-          tribunal: texto(hit.tribunal, 20),
-          grau: texto(hit.grau, 10) || null,
-          classe: texto(hit.classe) || null,
-          orgaoJulgador: texto(hit.orgaoJulgador) || null,
-          ajuizamento: dataIso(hit.dataAjuizamento),
-          assuntos: (Array.isArray(hit.assuntos) ? (hit.assuntos as unknown[]) : []).map((a) => texto(a)).filter(Boolean).slice(0, 10),
-          ultimaAtualizacao: typeof hit.dataHoraUltimaAtualizacao === "string" ? hit.dataHoraUltimaAtualizacao : null,
-          movimentos,
-        },
+      const processo: ProcessoDatajud = {
+        numero: d,
+        tribunal: texto(hit.tribunal, 20),
+        grau: texto(hit.grau, 10) || null,
+        classe: texto(hit.classe) || null,
+        orgaoJulgador: texto(hit.orgaoJulgador) || null,
+        ajuizamento: dataIso(hit.dataAjuizamento),
+        assuntos: (Array.isArray(hit.assuntos) ? (hit.assuntos as unknown[]) : [])
+          .map((a) => texto(a))
+          .filter(Boolean)
+          .slice(0, 10),
+        ultimaAtualizacao: typeof hit.dataHoraUltimaAtualizacao === "string" ? hit.dataHoraUltimaAtualizacao : null,
+        movimentos,
       };
+      return { estado: "ok", consultadoEm, processo, evidencia: this.evidencia(`CNJ · DataJud (${indice})`, processo) };
     } catch (erro) {
-      return { estado: "falha", processo: null, consultadoEm, mensagem: erro instanceof Error ? erro.message : "Falha no DataJud." };
+      return {
+        estado: "falha",
+        processo: null,
+        consultadoEm,
+        mensagem: erro instanceof Error ? erro.message : "Falha no DataJud.",
+      };
     }
   }
 
@@ -517,23 +689,39 @@ export class ConsultasPublicas {
   async dossieEmpresa(entrada: string, territorioIbge?: string) {
     const c = cnpjValido(entrada);
     if (!c) throw new Error("CNPJ inválido.");
-    const [cadastro, sancoes, diarios] = await Promise.all([this.cnpj(c), this.sancoesCnpj(c), this.diariosCnpj(c, territorioIbge)]);
+    const [cadastro, sancoes, diarios] = await Promise.all([
+      this.cnpj(c),
+      this.sancoesCnpj(c),
+      this.diariosCnpj(c, territorioIbge),
+    ]);
     const alertas: string[] = [];
     const sit = (cadastro.empresa?.situacao ?? "").toUpperCase();
     if (!cadastro.empresa) alertas.push("Cadastro na Receita não confirmado pelas fontes abertas.");
     else if (sit && !sit.includes("ATIVA")) alertas.push(`Situação cadastral: ${cadastro.empresa.situacao}.`);
-    const vigentes = sancoes.sancoes.filter((s) => !s.fim || s.fim >= new Date(this.agora()).toISOString().slice(0, 10));
+    const vigentes = sancoes.sancoes.filter(
+      (s) => !s.fim || s.fim >= new Date(this.agora()).toISOString().slice(0, 10),
+    );
     for (const s of vigentes) alertas.push(`Consta no ${s.cadastro}: ${s.tipo}${s.orgao ? ` (${s.orgao})` : ""}.`);
-    if (sancoes.estado !== "ok") alertas.push("Sanções da CGU não verificadas: o resultado não é \"nada consta\".");
+    if (sancoes.estado !== "ok") alertas.push('Sanções da CGU não verificadas: o resultado não é "nada consta".');
+    const risco = vigentes.length > 0 ? "alto" : alertas.length > 0 ? "atencao" : "sem_apontamentos";
+    const corpo = {
+      cnpj: c,
+      cadastro: cadastro.empresa,
+      sancoes: sancoes.sancoes,
+      diarios: diarios.mencoes,
+      alertas,
+      risco,
+    };
     return {
       cnpj: c,
       cadastro,
       sancoes,
       diarios,
       alertas,
-      risco: vigentes.length > 0 ? "alto" : alertas.length > 0 ? "atencao" : "sem_apontamentos",
+      risco: risco as "alto" | "atencao" | "sem_apontamentos",
       geradoEm: this.carimbo(),
-    } as const;
+      evidencia: this.evidencia("Dossiê de empresa · fontes públicas oficiais", corpo),
+    };
   }
 
   // ---------------------------------------------------------------- Saúde das fontes
@@ -548,9 +736,22 @@ export class ConsultasPublicas {
       const inicio = Date.now();
       try {
         const r = await executar();
-        return { id, nome, ...r, latenciaMs: r.estado === "ok" || r.estado === "falha" ? Date.now() - inicio : null, verificadoEm: this.carimbo() };
+        return {
+          id,
+          nome,
+          ...r,
+          latenciaMs: r.estado === "ok" || r.estado === "falha" ? Date.now() - inicio : null,
+          verificadoEm: this.carimbo(),
+        };
       } catch (erro) {
-        return { id, nome, estado: "falha", detalhe: erro instanceof Error ? erro.message.slice(0, 160) : "falha", latenciaMs: Date.now() - inicio, verificadoEm: this.carimbo() };
+        return {
+          id,
+          nome,
+          estado: "falha",
+          detalhe: erro instanceof Error ? erro.message.slice(0, 160) : "falha",
+          latenciaMs: Date.now() - inicio,
+          verificadoEm: this.carimbo(),
+        };
       }
     };
     // CNPJ público de referência: Banco do Brasil S.A. (00.000.000/0001-91).
@@ -563,22 +764,30 @@ export class ConsultasPublicas {
       ...this.fontesCnpj().map((f, i) =>
         medir(`cnpj_${i}`, f.nome, async () => {
           const s = await http(f.url(ref));
-          return s === 200 ? { estado: "ok" as const, detalhe: "Respondeu ao CNPJ de referência." } : { estado: "falha" as const, detalhe: `HTTP ${s}` };
+          return s === 200
+            ? { estado: "ok" as const, detalhe: "Respondeu ao CNPJ de referência." }
+            : { estado: "falha" as const, detalhe: `HTTP ${s}` };
         }),
       ),
       medir("cgu", "CGU · Portal da Transparência (sanções)", async () => {
-        if (!this.c.chaveCgu) return { estado: "sem_chave", detalhe: "Falta PORTAL_TRANSPARENCIA_CHAVE (gratuita, gov.br)." };
-        const s = await http(`${CGU_BASE}/ceis?${new URLSearchParams({ codigoSancionado: ref, pagina: "1" })}`, { headers: { "chave-api-dados": this.c.chaveCgu } });
+        if (!this.c.chaveCgu)
+          return { estado: "sem_chave", detalhe: "Falta PORTAL_TRANSPARENCIA_CHAVE (gratuita, gov.br)." };
+        const s = await http(`${CGU_BASE}/ceis?${new URLSearchParams({ codigoSancionado: ref, pagina: "1" })}`, {
+          headers: { "chave-api-dados": this.c.chaveCgu },
+        });
         return s === 200 ? { estado: "ok", detalhe: "Chave aceita." } : { estado: "falha", detalhe: `HTTP ${s}` };
       }),
       medir("datajud", "CNJ · DataJud (processos)", async () => {
-        if (!this.c.chaveDatajud) return { estado: "sem_chave", detalhe: "Falta DATAJUD_API_KEY (chave pública do CNJ)." };
+        if (!this.c.chaveDatajud)
+          return { estado: "sem_chave", detalhe: "Falta DATAJUD_API_KEY (chave pública do CNJ)." };
         const s = await http(`${DATAJUD_BASE}/api_publica_tjmt/_search`, {
           method: "POST",
           headers: { Authorization: `APIKey ${this.c.chaveDatajud}`, "content-type": "application/json" },
           body: JSON.stringify({ size: 0, query: { match_all: {} } }),
         });
-        return s === 200 ? { estado: "ok", detalhe: "Chave aceita (índice TJMT)." } : { estado: "falha", detalhe: `HTTP ${s}` };
+        return s === 200
+          ? { estado: "ok", detalhe: "Chave aceita (índice TJMT)." }
+          : { estado: "falha", detalhe: `HTTP ${s}` };
       }),
       medir("querido_diario", "OKBR · Querido Diário (diários municipais)", async () => {
         const s = await http(`${QUERIDO_DIARIO_BASE}/gazettes?${new URLSearchParams({ size: "1" })}`);

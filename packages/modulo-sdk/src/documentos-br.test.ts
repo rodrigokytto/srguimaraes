@@ -80,7 +80,7 @@ describe("arrecadação (contas e tributos)", () => {
     expect(r.ok && r.boleto.codigoBarras).toBe(cb);
   });
   it("recusa bloco com DV errado", () => {
-    const linha = [0, 1, 2, 3].map((b) => cb.slice(b * 11, b * 11 + 11) + "0").join("");
+    const linha = [0, 1, 2, 3].map((b) => `${cb.slice(b * 11, b * 11 + 11)}0`).join("");
     expect(lerBoleto(linha).ok).toBe(false);
   });
 });
