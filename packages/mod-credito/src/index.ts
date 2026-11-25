@@ -35,9 +35,11 @@ export * from "./ficha-credito-360.ts";
 export * from "./fontes-diligencia.ts";
 export * from "./historico-locacao.ts";
 export * from "./open-finance.ts";
+export * from "./open-finance-convite.ts";
 export * from "./patrimonio.ts";
 export * from "./pep-sancoes.ts";
 export * from "./protestos.ts";
+export * from "./scr-registrato.ts";
 export * from "./serpro.ts";
 export * from "./vinculo.ts";
 
@@ -49,6 +51,7 @@ import {
   definirModulo,
   type FerramentaAgente,
   procedimentoComPermissao,
+  procedimentoPublico,
   router,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
@@ -70,8 +73,10 @@ import {
 import { carregarExemploCredito } from "./exemplo.ts";
 import { montarFichaCredito360 } from "./ficha-credito-360.ts";
 import { ErroOpenFinance, type ServicoConexoesOpenFinance } from "./open-finance.ts";
+import type { ServicoConvitesOpenFinance } from "./open-finance-convite.ts";
 import type { ServicoPatrimonio } from "./patrimonio.ts";
 import { regrasSchema } from "./regras.ts";
+import { entradaScrRegistrato, resumoScrRegistrato } from "./scr-registrato.ts";
 import {
   AVISO_CLIENTE,
   type DocumentosDaPessoa,
@@ -112,6 +117,8 @@ export interface ConfigCredito {
     conexoes: ServicoConexoesOpenFinance;
     /** Token de curta duração para a pessoa autorizar no app do banco (widget da receptora). */
     tokenConexao: (tenantId: string, pessoaId: string) => Promise<{ token: string; expiraEm: string | null }>;
+    /** Link que a pessoa abre no celular; sem ele, só o token para a tela de atendimento. */
+    convites?: ServicoConvitesOpenFinance;
   };
   exemplo?: boolean;
   agora?: () => Date;
@@ -144,6 +151,7 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 }
 
 const uuid = z.string().uuid();
+const codigoConvite = z.string().trim().min(40).max(300);
 const centavos = z.number().int().nonnegative().max(10_000_000_000);
 const valoresSchema = z
   .object({
@@ -180,6 +188,11 @@ export function criarModuloCredito(config: ConfigCredito) {
       credencialReferenciada: !!b.credencialRef,
     }));
   const fontes = config.fontes ?? [];
+  const conviteObrigatorio = () => {
+    const c = config.openFinance?.convites;
+    if (!c) throw new ErroOpenFinance("Open Finance não está disponível nesta imobiliária.");
+    return c;
+  };
   const catalogo = () =>
     CATALOGO_FONTES.map((c) => {
       const f = fontes.find((x) => x.tipo === c.tipo);
@@ -528,6 +541,30 @@ export function criarModuloCredito(config: ConfigCredito) {
             );
           return resultado;
         }),
+      /** SCR pelo Registrato: a pessoa baixa o relatório no gov.br e entrega; aqui ficam só os totais. */
+      registrarScr: procedimentoComPermissao("credito.analisar")
+        .input(entradaScrRegistrato)
+        .mutation(async ({ ctx, input }) => {
+          const consentimentos = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          return regra(() =>
+            servico.registrarEntregue(
+              ctx.tenantId,
+              autor(ctx),
+              {
+                id: input.id,
+                tipo: "scr",
+                pessoaId: input.pessoaId,
+                fonte: "Registrato do Banco Central (relatório entregue pela pessoa)",
+                resumo: resumoScrRegistrato(input),
+              },
+              consentimentos
+                ? (pessoaId, finalidade) => consentimentos.possuiBase(ctx.tenantId, pessoaId, finalidade)
+                : null,
+            ),
+          );
+        }),
     }),
     fontes: router({
       /** Catálogo das fontes: ligada ou não neste servidor, custo de referência, cache e uso no mês. */
@@ -590,6 +627,37 @@ export function criarModuloCredito(config: ConfigCredito) {
           if (!of) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
           return of.tokenConexao(ctx.tenantId, input.pessoaId);
         }),
+      /** Link de autorização para a pessoa abrir no celular (exige consentimento `open_finance` registrado). */
+      criarLink: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid, dossieId: uuid.optional() }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const convites = config.openFinance?.convites;
+          if (!convites) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Open Finance não contratado." });
+          const consent = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          const ok = consent
+            ? await consent.possuiBase(ctx.tenantId, input.pessoaId, "open_finance").catch(() => false)
+            : false;
+          if (!ok)
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "Registre antes o consentimento de Open Finance da pessoa no Cliente 360.",
+            });
+          return convites.criar(ctx.tenantId, autor(ctx), input);
+        }),
+      /** Página pública do link: sem login; o código assinado é a credencial. */
+      publico: router({
+        situacao: procedimentoPublico
+          .input(z.object({ codigo: codigoConvite }).strict())
+          .query(({ input }) => regra(() => conviteObrigatorio().situacao(input.codigo))),
+        token: procedimentoPublico
+          .input(z.object({ codigo: codigoConvite }).strict())
+          .mutation(({ input }) => regra(() => conviteObrigatorio().token(input.codigo))),
+        concluir: procedimentoPublico
+          .input(z.object({ codigo: codigoConvite, itemId: z.string().trim().min(8).max(80) }).strict())
+          .mutation(({ input }) => regra(() => conviteObrigatorio().concluir(input.codigo, input.itemId))),
+      }),
       vincular: procedimentoComPermissao("credito.analisar")
         .input(z.object({ pessoaId: uuid, itemId: z.string().trim().min(8).max(80) }).strict())
         .mutation(({ ctx, input }) => {

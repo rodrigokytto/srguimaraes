@@ -71,3 +71,16 @@ describe("leitura da OFAC", () => {
     expect(lerConsulta("sancoes_ofac", "realizada", { correspondencias: 0 }).nivel).toBe("ok");
   });
 });
+
+describe("leitura do SCR e do Open Finance", () => {
+  it("SCR com vencido é atenção; limpo e conferido é sem apontamento", () => {
+    const base = { dataBase: "2026-10", endividamentoCentavos: 100, instituicoes: 1, autenticidadeConferida: true };
+    expect(lerConsulta("scr", "realizada", { ...base, vencidoCentavos: 5000 }).nivel).toBe("atencao");
+    expect(lerConsulta("scr", "realizada", base).nivel).toBe("ok");
+    expect(lerConsulta("scr", "realizada", { ...base, autenticidadeConferida: false }).nivel).toBe("atencao");
+  });
+  it("Open Finance com empréstimo em atraso é atenção", () => {
+    expect(lerConsulta("open_finance", "realizada", { emprestimoEmAtraso: true }).nivel).toBe("atencao");
+    expect(lerConsulta("open_finance", "realizada", { rendaMediaCentavos: 500000 }).nivel).toBe("info");
+  });
+});

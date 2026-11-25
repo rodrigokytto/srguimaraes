@@ -13,6 +13,7 @@ import { AssinarDocumento, VerificarAssinatura } from "./pages/Assinatura";
 import { Busca } from "./pages/Busca";
 
 const PortalFornecedor = lazy(() => import("./pages/PortalFornecedor"));
+const AutorizarOpenFinance = lazy(() => import("./pages/AutorizarOpenFinance"));
 const LojaResolvePublica = lazy(() => import("./pages/LojaResolvePublica"));
 const LojaResolveAlternativa = lazy(() => import("./pages/LojaResolveAlternativa"));
 const LojaResolveModernaPage = lazy(() => import("./pages/LojaResolveModernaPage"));
@@ -200,6 +201,14 @@ export function App() {
         element={
           <Suspense fallback={espera}>
             <WhatsappFilaTrex />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/autorizar/open-finance"
+        element={
+          <Suspense fallback={<p>Carregando…</p>}>
+            <AutorizarOpenFinance />
           </Suspense>
         }
       />

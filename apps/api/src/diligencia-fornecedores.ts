@@ -14,6 +14,7 @@
  * Os leitores aceitam variações de nome de campo e guardam só o que o resumo da mesa usa.
  */
 import type {
+  ClienteBiro,
   ClienteCertidao,
   ClienteDatavalid,
   ClienteDividaAtiva,
@@ -22,6 +23,7 @@ import type {
   ClienteProcessos,
   ProcessoResumido,
   RegistroOnu,
+  ResultadoBiro,
   ResultadoCertidao,
 } from "@plataforma/mod-credito";
 import { XMLParser } from "fast-xml-parser";
@@ -139,7 +141,58 @@ export function criarClientesDirectd(token: string, requisitar: typeof fetch = f
     },
   });
 
+  const biroQuod: ClienteBiro = {
+    fornecedor: "Quod pela Direct Data",
+    async consultar(cpf): Promise<ResultadoBiro> {
+      const pf = obj((await chamar("Score", { CPF: cpf })).pessoaFisica);
+      const score = Math.round(numero(pf.score));
+      return {
+        score: score > 0 ? score : null,
+        faixa: texto(pf.faixaScore) || null,
+        pendencias: 0,
+        valorPendenciasCentavos: 0,
+        capacidadePagamento: texto(pf.capacidadePagamento) || null,
+      };
+    },
+  };
+
+  const biroBoaVista: ClienteBiro = {
+    fornecedor: "Boa Vista Acerta Positivo pela Direct Data",
+    async consultar(cpf): Promise<ResultadoBiro> {
+      const r = await chamar("BoaVistaAcertaMaisPositivoPF", { CPF: cpf });
+      const scores = lista(obj(r.scores).ocorrencias).map(obj);
+      const sc = scores.find((x) => numero(x.score) > 0) ?? scores[0] ?? {};
+      const pend = obj(r.pendenciasFinanceiras);
+      const qtd = (b: unknown) => Math.round(numero(obj(b).quantidadeOcorrencia ?? obj(b).quantidadeOcorrencias));
+      const prob = numero(sc.probabilidadeInadimplencia);
+      const renda = obj(r.rendaPresumida);
+      const nota = lista(obj(r.controlePositivo).ocorrenciasNotaComportamentosContratosRecentes)
+        .map((x) => texto(obj(x).nota))
+        .find(Boolean);
+      const credores = new Set(
+        lista(pend.ocorrencias)
+          .map((x) => texto(obj(x).credor))
+          .filter(Boolean),
+      );
+      return {
+        score: Math.round(numero(sc.score)) || null,
+        faixa: texto(sc.classificacaoABC ?? sc.descricaoScore) || null,
+        pendencias: qtd(pend),
+        valorPendenciasCentavos: Math.round(numero(pend.valorTotal) * 100),
+        probabilidadeInadimplencia: prob > 0 ? prob : null,
+        restricoes: qtd(r.restricoes),
+        chequesSemFundo: qtd(r.chequeSemFundoVarejo) + qtd(r.chequeSemFundoBacen),
+        acoesCiveis: qtd(r.acoesCiveis),
+        rendaPresumidaFaixa: texto(renda.faixa ?? r.faixaRenda) || null,
+        notaCadastroPositivo: nota || null,
+        credores: Math.max(credores.size, Math.round(numero(pend.totalCredores))) || null,
+      };
+    },
+  };
+
   return {
+    biroQuod,
+    biroBoaVista,
     processos,
     obito,
     certidaoTrabalhista: certidao("TSTCertidaoNegativaDebitosTrabalhistas", false),

@@ -120,3 +120,87 @@
   margin: 0;
   font-weight: 600;
 }
+
+.ccpf-bloco {
+  border-top: 1px solid var(--plat-borda, #e5e7eb);
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+}
+.ccpf-bloco h3 {
+  display: inline;
+  font-size: 1rem;
+  margin: 0;
+}
+.ccpf-bloco summary {
+  cursor: pointer;
+  margin-bottom: 0.5rem;
+}
+.ccpf-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.ccpf-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.ccpf-link input {
+  flex: 1 1 22rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+.ccpf-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ccpf-publico {
+  max-width: 34rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  line-height: 1.5;
+}
+.ccpf-publico ul {
+  padding-left: 1.1rem;
+}
+.ccpf-publico li {
+  margin-bottom: 0.4rem;
+}
+.grupo-form label.ccpf-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--p-tinta, #1f2a24);
+}
+.grupo-form .ccpf-check input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  min-height: 0;
+  padding: 0;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.ccpf-publico .ccpf-botao {
+  width: 100%;
+  min-height: 48px;
+  margin: 0.5rem 0 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: #135c3e;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ccpf-publico .ccpf-botao:disabled {
+  opacity: 0.6;
+}
+.ccpf-publico .ccpf-nota {
+  font-size: 0.85rem;
+  color: #4b5563;
+}

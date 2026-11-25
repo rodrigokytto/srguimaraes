@@ -366,6 +366,49 @@ export class ServicoCredito {
   }
 
   /**
+   * Registra no dossiê uma fonte que a própria pessoa entrega (hoje: relatório SCR do Registrato, que só
+   * instituição financeira consulta direto). Exige o mesmo consentimento da consulta e entra na trilha.
+   */
+  async registrarEntregue(
+    tenant: string,
+    autor: string,
+    c: {
+      id: string;
+      tipo: TipoConsulta;
+      pessoaId: string;
+      fonte: string;
+      resumo: Record<string, string | number | boolean>;
+    },
+    possuiBase: ((pessoaId: string, finalidade: "analise_credito" | "open_finance") => Promise<boolean>) | null,
+  ): Promise<Consulta> {
+    const d = await this.obter(tenant, c.id);
+    if (!d.participantes.some((p) => p.pessoaId === c.pessoaId))
+      throw new ErroCredito("A pessoa precisa estar no dossiê.");
+    let consentiu = false;
+    try {
+      consentiu = possuiBase ? await possuiBase(c.pessoaId, FINALIDADE_CONSULTA[c.tipo]) : false;
+    } catch {
+      consentiu = false;
+    }
+    if (!consentiu) throw new ErroCredito("Sem consentimento de análise de crédito da pessoa: registre antes.");
+    const consulta: Consulta = {
+      id: randomUUID(),
+      tipo: c.tipo,
+      pessoaId: c.pessoaId,
+      por: autor,
+      em: this.iso(),
+      situacao: "realizada",
+      fonte: c.fonte,
+      resumo: c.resumo,
+    };
+    await this.alterar(tenant, c.id, (x) => {
+      x.consultas.push(consulta);
+      x.trilha.push({ em: consulta.em, autor, acao: `registro_${c.tipo}`, detalhe: "entregue_pela_pessoa" });
+    });
+    return consulta;
+  }
+
+  /**
    * Parecer preliminar pela IA (rota `parecer_credito`, que exige aprovação). O prompt leva só operação,
    * indicadores, regras e situação do checklist — nenhum nome, CPF ou id. O parecer não muda etapa nem decisão.
    */

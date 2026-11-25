@@ -21,6 +21,7 @@ import { moduloCore } from "@plataforma/mod-core";
 import {
   bancosMensageriaConectados,
   criarModuloCredito,
+  FonteBiro,
   FonteCertidaoTrabalhista,
   FonteCndEstadual,
   FonteDividaAtiva,
@@ -37,6 +38,7 @@ import {
   FonteSerproCpf,
   FonteVinculoEmpregaticio,
   ServicoConexoesOpenFinance,
+  ServicoConvitesOpenFinance,
   ServicoPatrimonio,
 } from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
@@ -1433,7 +1435,22 @@ const pluggy = (() => {
 export const credito = criarModuloCredito({
   patrimonio: patrimonioCredito,
   openFinance: pluggy
-    ? { conexoes: conexoesOpenFinance, tokenConexao: (_tenant, pessoaId) => pluggy.tokenConexao(pessoaId) }
+    ? {
+        conexoes: conexoesOpenFinance,
+        tokenConexao: (_tenant, pessoaId) => pluggy.tokenConexao(pessoaId),
+        // Link para a pessoa abrir no celular; chave derivada do segredo do painel.
+        ...(process.env.PAINEL_SEGREDO
+          ? {
+              convites: new ServicoConvitesOpenFinance({
+                repo: repositorioCredito,
+                conexoes: conexoesOpenFinance,
+                chave: createHmac("sha256", process.env.PAINEL_SEGREDO).update("convite-open-finance").digest("hex"),
+                tokenConexao: (id) => pluggy.tokenConexao(id),
+                donoDoItem: (itemId) => pluggy.donoDoItem(itemId),
+              }),
+            }
+          : {}),
+      }
     : undefined,
   pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
   repositorio: repositorioCredito,
@@ -1512,6 +1529,17 @@ export const credito = criarModuloCredito({
           uf: (process.env.CND_ESTADUAL_UF || "MT").toUpperCase(),
           dados,
         }),
+        // Birô pela mesma conta: BIRO_DIRECTD=quod (score, R$ 1,98) ou boavista (score, pendências, cheques,
+        // cadastro positivo e renda presumida, R$ 11,18). Pago por consulta: só liga com a variável.
+        ...(process.env.BIRO_DIRECTD === "quod" || process.env.BIRO_DIRECTD === "boavista"
+          ? [
+              new FonteBiro({
+                repositorio: repositorioCredito,
+                cliente: process.env.BIRO_DIRECTD === "quod" ? dd.biroQuod : dd.biroBoaVista,
+                dados,
+              }),
+            ]
+          : []),
       ];
     })(),
     // Dívida ativa da União (PGFN) pelo SERPRO: SERPRO_DIVIDA_ATIVA_CHAVE, _SEGREDO e _URL (com {ni}).

@@ -209,3 +209,43 @@ describe("lista SDN da OFAC", () => {
     await expect(c.obter()).rejects.toThrow("Lista SDN da OFAC veio vazia");
   });
 });
+
+describe("birô pela Direct Data", () => {
+  const responder = (corpo: unknown) =>
+    (async () => new Response(JSON.stringify({ metaDados: {}, retorno: corpo }))) as unknown as typeof fetch;
+  it("Quod traz score, faixa e capacidade de pagamento", async () => {
+    const f = responder({ pessoaFisica: { score: 712, faixaScore: "B", capacidadePagamento: "Média" } });
+    const r = await criarClientesDirectd("tk", f).biroQuod.consultar(CPF);
+    expect(r).toMatchObject({ score: 712, faixa: "B", pendencias: 0, capacidadePagamento: "Média" });
+  });
+  it("Boa Vista soma pendências, cheques e conta credores sem guardar nomes", async () => {
+    const f = responder({
+      scores: { ocorrencias: [{ score: "540", classificacaoABC: "C", probabilidadeInadimplencia: "12,5" }] },
+      pendenciasFinanceiras: {
+        quantidadeOcorrencia: "2",
+        valorTotal: "1.234,50",
+        ocorrencias: [{ credor: "LOJA A" }, { credor: "LOJA B" }],
+      },
+      restricoes: { quantidadeOcorrencias: 1 },
+      chequeSemFundoVarejo: { quantidadeOcorrencia: 1 },
+      chequeSemFundoBacen: { quantidadeOcorrencia: "0" },
+      rendaPresumida: { faixa: "R$ 3 mil a R$ 5 mil" },
+      controlePositivo: { ocorrenciasNotaComportamentosContratosRecentes: [{ nota: "Bom" }] },
+    });
+    const r = await criarClientesDirectd("tk", f).biroBoaVista.consultar(CPF);
+    expect(r).toEqual({
+      score: 540,
+      faixa: "C",
+      pendencias: 2,
+      valorPendenciasCentavos: 123450,
+      probabilidadeInadimplencia: 12.5,
+      restricoes: 1,
+      chequesSemFundo: 1,
+      acoesCiveis: 0,
+      rendaPresumidaFaixa: "R$ 3 mil a R$ 5 mil",
+      notaCadastroPositivo: "Bom",
+      credores: 2,
+    });
+    expect(JSON.stringify(r)).not.toContain("LOJA");
+  });
+});

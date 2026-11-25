@@ -142,8 +142,230 @@ function PessoaSelecionada({ pessoaId }: { pessoaId: string }) {
           <FileSearch aria-hidden="true" /> {acao.ocupado ? "Consultando…" : "Consultar fontes ligadas"}
         </button>
       </div>
+      <FontesDaPessoa
+        pessoaId={pessoaId}
+        operacao={operacao}
+        consentiu={sit.consentimentoAnaliseCredito === true}
+        aoRegistrar={(d, novas) =>
+          setResultado((r) =>
+            r && r.dossieId === d.dossieId
+              ? { ...r, consultas: [...r.consultas.filter((c) => !novas.some((n) => n.tipo === c.tipo)), ...novas] }
+              : { dossieId: d.dossieId, numero: d.numero, consultas: novas },
+          )
+        }
+      />
       {resultado && <Resultado {...resultado} />}
     </>
+  );
+}
+
+/** "12.345,67" ou "12345.67" → centavos; vazio → 0. */
+function centavosDe(texto: string) {
+  const limpo = texto.replace(/[^\d,.]/g, "");
+  if (!limpo) return 0;
+  const n = Number(limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
+  return Number.isFinite(n) ? Math.round(n * 100) : Number.NaN;
+}
+
+const URL_REGISTRATO = "https://www.gov.br/pt-br/servicos/obter-relatorio-do-sistema-de-informacoes-de-credito-scr";
+const URL_AUTENTICIDADE =
+  "https://www.gov.br/pt-br/servicos/emitir-certidao-de-autenticidade-de-relatorio-emitidos-pelo-registrato";
+
+type Dossie = { dossieId: string; numero: string };
+
+function FontesDaPessoa({
+  pessoaId,
+  operacao,
+  consentiu,
+  aoRegistrar,
+}: {
+  pessoaId: string;
+  operacao: Operacao;
+  consentiu: boolean;
+  aoRegistrar: (d: Dossie, consultas: Consulta[]) => void;
+}) {
+  const of = useCarregar(async () => api.credito.openFinance.situacao.query({ pessoaId }), [pessoaId]);
+  const acaoOf = useAcao();
+  const acaoScr = useAcao();
+  const [link, setLink] = useState<{ url: string; expiraEm: string } | null>(null);
+  const [scr, setScr] = useState({
+    dataBase: "",
+    aVencer: "",
+    vencido: "",
+    prejuizo: "",
+    limite: "",
+    instituicoes: "",
+    codigo: "",
+    conferido: false,
+  });
+  const campo = (k: keyof typeof scr) => (e: { target: { value: string } }) =>
+    setScr((x) => ({ ...x, [k]: e.target.value }));
+
+  const gerarLink = () =>
+    acaoOf.executar(async () => {
+      const d = await api.credito.consultaCpf.abrir.mutate({ pessoaId, operacao });
+      const r = await api.credito.openFinance.criarLink.mutate({ pessoaId, dossieId: d.dossieId });
+      setLink({ url: `${window.location.origin}/autorizar/open-finance#c=${r.codigo}`, expiraEm: r.expiraEm });
+    }, "Link gerado. Envie pelo WhatsApp do atendimento; ele vale 72 horas e serve uma vez.");
+
+  const lerOpenFinance = () =>
+    acaoOf.executar(async () => {
+      const d = await api.credito.consultaCpf.abrir.mutate({ pessoaId, operacao });
+      const c = await api.credito.consultaCpf.consultarTodas.mutate({
+        id: d.dossieId,
+        pessoaId,
+        tipos: ["open_finance"],
+      });
+      aoRegistrar(d, c);
+    }, "Open Finance lido e registrado no dossiê.");
+
+  const registrarScr = () =>
+    acaoScr.executar(async () => {
+      const valores = {
+        aVencerCentavos: centavosDe(scr.aVencer),
+        vencidoCentavos: centavosDe(scr.vencido),
+        prejuizoCentavos: centavosDe(scr.prejuizo),
+        limiteCentavos: centavosDe(scr.limite),
+      };
+      if (Object.values(valores).some(Number.isNaN)) throw new Error("Confira os valores em reais.");
+      const d = await api.credito.consultaCpf.abrir.mutate({ pessoaId, operacao });
+      const c = await api.credito.consultaCpf.registrarScr.mutate({
+        id: d.dossieId,
+        pessoaId,
+        dataBase: scr.dataBase,
+        ...valores,
+        instituicoes: Number(scr.instituicoes || 0),
+        ...(scr.codigo.trim() ? { codigoAutenticidade: scr.codigo.trim() } : {}),
+        autenticidadeConferida: scr.conferido,
+      });
+      aoRegistrar(d, [c]);
+    }, "Relatório do SCR registrado no dossiê.");
+
+  return (
+    <div className="grupo-cartao">
+      <h2>3. O que depende da pessoa</h2>
+      <p className="grupo-ajuda">
+        Renda real, dívidas em banco e o SCR do Banco Central não têm consulta aberta para imobiliária: a própria pessoa
+        autoriza ou entrega. Tudo fica no mesmo dossiê.
+      </p>
+
+      <div className="ccpf-bloco">
+        <h3>Open Finance: renda, dívidas e gastos no banco</h3>
+        {!of.dados ? null : !of.dados.ligado ? (
+          <p className="grupo-ajuda">
+            Desligado neste servidor: precisa do contrato com a receptora (Pluggy) e das chaves PLUGGY_CLIENT_ID e
+            PLUGGY_CLIENT_SECRET.
+          </p>
+        ) : (
+          <>
+            <p className="grupo-ajuda">
+              {of.dados.conexoes
+                ? `${of.dados.conexoes} banco(s) conectado(s) pela pessoa.`
+                : "A pessoa ainda não conectou nenhum banco."}{" "}
+              Ela recebe um link, escolhe o banco e autoriza no app dele. Pode revogar quando quiser. Exige o
+              consentimento de Open Finance registrado no Cliente 360.
+            </p>
+            {acaoOf.avisos}
+            <div className="ccpf-acoes">
+              <button
+                type="button"
+                className="plat-botao sec"
+                disabled={acaoOf.ocupado}
+                onClick={() => void gerarLink()}
+              >
+                Gerar link para a pessoa
+              </button>
+              <button
+                type="button"
+                className="plat-botao"
+                disabled={acaoOf.ocupado || !of.dados.conexoes || !consentiu}
+                onClick={() => void lerOpenFinance()}
+              >
+                Ler Open Finance
+              </button>
+            </div>
+            {link && (
+              <div className="ccpf-link">
+                <input readOnly value={link.url} aria-label="Link de autorização" onFocus={(e) => e.target.select()} />
+                <button
+                  type="button"
+                  className="plat-botao sec peq"
+                  onClick={() => void navigator.clipboard?.writeText(link.url)}
+                >
+                  Copiar
+                </button>
+                <span className="grupo-ajuda">Vale até {dataHora(link.expiraEm)}.</span>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <details className="ccpf-bloco">
+        <summary>
+          <h3>SCR do Banco Central pelo Registrato</h3>
+        </summary>
+        <p className="grupo-ajuda">
+          Peça à pessoa o relatório <em>Empréstimos e Financiamentos (SCR)</em>, que ela emite de graça no{" "}
+          <a href={URL_REGISTRATO} target="_blank" rel="noreferrer">
+            Registrato (gov.br prata ou ouro)
+          </a>
+          . Registre os totais da data-base e confira o código no{" "}
+          <a href={URL_AUTENTICIDADE} target="_blank" rel="noreferrer">
+            serviço de autenticidade do Banco Central
+          </a>
+          . Instituições e contratos não são registrados aqui.
+        </p>
+        <form
+          className="grupo-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void registrarScr();
+          }}
+        >
+          <label>
+            Data-base (mês)
+            <input type="month" required value={scr.dataBase} onChange={campo("dataBase")} />
+          </label>
+          <label>
+            Instituições
+            <input inputMode="numeric" value={scr.instituicoes} onChange={campo("instituicoes")} placeholder="0" />
+          </label>
+          <label>
+            A vencer (R$)
+            <input inputMode="decimal" value={scr.aVencer} onChange={campo("aVencer")} placeholder="0,00" />
+          </label>
+          <label>
+            Vencido (R$)
+            <input inputMode="decimal" value={scr.vencido} onChange={campo("vencido")} placeholder="0,00" />
+          </label>
+          <label>
+            Prejuízo (R$)
+            <input inputMode="decimal" value={scr.prejuizo} onChange={campo("prejuizo")} placeholder="0,00" />
+          </label>
+          <label>
+            Limite de crédito (R$)
+            <input inputMode="decimal" value={scr.limite} onChange={campo("limite")} placeholder="0,00" />
+          </label>
+          <label className="inteiro">
+            Código de autenticidade do relatório
+            <input value={scr.codigo} onChange={campo("codigo")} maxLength={80} />
+          </label>
+          <label className="inteiro ccpf-check">
+            <input
+              type="checkbox"
+              checked={scr.conferido}
+              onChange={(e) => setScr((x) => ({ ...x, conferido: e.target.checked }))}
+            />{" "}
+            Conferi o código no Banco Central e o relatório é autêntico.
+          </label>
+          {acaoScr.avisos}
+          <button type="submit" className="plat-botao" disabled={acaoScr.ocupado || !consentiu || !scr.dataBase}>
+            Registrar SCR no dossiê
+          </button>
+        </form>
+      </details>
+    </div>
   );
 }
 
@@ -172,7 +394,7 @@ function Resultado({ dossieId, numero, consultas }: { dossieId: string; numero: 
   };
   return (
     <div className="grupo-cartao" aria-live="polite">
-      <h2>3. Resultado · dossiê {numero}</h2>
+      <h2>4. Resultado · dossiê {numero}</h2>
       {consultas.length === 0 ? (
         <Vazio>Nenhuma fonte consultada.</Vazio>
       ) : (

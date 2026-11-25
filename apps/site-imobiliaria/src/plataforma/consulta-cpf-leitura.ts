@@ -120,13 +120,42 @@ export function lerConsulta(tipo: string, situacao: Situacao, r: Resumo): Leitur
       return r.nomeConfereDatavalid === false || r.nascimentoConfereDatavalid === false
         ? { nivel: "atencao", frase: "Nome ou nascimento não conferem na base oficial." }
         : { nivel: "ok", frase: "Nome e nascimento conferem na base oficial." };
-    case "biro":
-      return n(r.pendenciasFinanceiras) > 0
-        ? {
-            nivel: "atencao",
-            frase: `Score ${r.score ?? "—"}; ${plural(n(r.pendenciasFinanceiras), "pendência", "pendências")} (${reais(n(r.valorPendenciasCentavos))}).`,
-          }
-        : { nivel: "ok", frase: `Score ${r.score ?? "—"}; sem pendência financeira.` };
+    case "biro": {
+      const partes = [`Score ${r.score ?? "—"}${r.faixaScore ? ` (${r.faixaScore})` : ""}`];
+      if (r.probabilidadeInadimplencia !== undefined)
+        partes.push(`inadimplência provável ${n(r.probabilidadeInadimplencia).toLocaleString("pt-BR")}%`);
+      const pend = n(r.pendenciasFinanceiras);
+      const cheques = n(r.chequesSemFundo);
+      if (pend > 0) partes.push(`${plural(pend, "pendência", "pendências")} (${reais(n(r.valorPendenciasCentavos))})`);
+      if (cheques > 0) partes.push(plural(cheques, "cheque sem fundo", "cheques sem fundo"));
+      if (r.rendaPresumidaFaixa) partes.push(`renda presumida ${r.rendaPresumidaFaixa}`);
+      const alerta = pend > 0 || cheques > 0 || n(r.restricoesBiro) > 0;
+      return {
+        nivel: alerta ? "atencao" : "ok",
+        frase: `${partes.join("; ")}${alerta ? "." : "; sem pendência financeira."}`,
+      };
+    }
+    case "scr": {
+      const venc = n(r.vencidoCentavos);
+      const prej = n(r.prejuizoCentavos);
+      const mes =
+        String(r.dataBase ?? "")
+          .split("-")
+          .reverse()
+          .join("/") || "—";
+      const base = `Registrato de ${mes}: ${reais(n(r.endividamentoCentavos))} em ${plural(n(r.instituicoes), "instituição", "instituições")}`;
+      if (prej > 0) return { nivel: "atencao", frase: `${base}; ${reais(prej)} em prejuízo.` };
+      if (venc > 0) return { nivel: "atencao", frase: `${base}; ${reais(venc)} vencido.` };
+      if (r.autenticidadeConferida === false)
+        return { nivel: "atencao", frase: `${base}; autenticidade não conferida no Banco Central.` };
+      return { nivel: "ok", frase: `${base}; nada vencido.` };
+    }
+    case "open_finance": {
+      const frase = `Renda média ${reais(n(r.rendaMediaCentavos))}/mês; parcelas ${reais(n(r.parcelasEmprestimosCentavos))}/mês; dívida em banco ${reais(n(r.dividaEmprestimosCentavos))} (${r.mesesAnalisados ?? 3} meses).`;
+      return r.emprestimoEmAtraso === true
+        ? { nivel: "atencao", frase: `Empréstimo em atraso. ${frase}` }
+        : { nivel: "info", frase };
+    }
     case "historico_locacao":
       if (r.possuiHistorico === false) return { nivel: "info", frase: "Sem locação na carteira da imobiliária." };
       if (n(r.atrasoMais30) > 0 || n(r.emAberto) > 0)

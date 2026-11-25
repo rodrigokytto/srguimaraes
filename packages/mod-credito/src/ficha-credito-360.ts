@@ -154,7 +154,7 @@ export const BLOCOS_FICHA: DefBloco[] = [
     validadeDias: 30,
     baseLegal: "Proteção do crédito (Lei 12.414/2011 e LGPD, art. 7º, X). SCR só por instituição financeira.",
     comoObter:
-      "Contrato com birô (Serasa, Boa Vista ou Quod). SCR: pelo banco parceiro ou Registrato do próprio cliente.",
+      "Birô pela Direct Data (Quod ou Boa Vista). SCR: relatório do Registrato entregue pela pessoa e registrado no dossiê.",
   },
   {
     chave: "financas",

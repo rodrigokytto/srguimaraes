@@ -135,3 +135,40 @@ describe("ferramenta de agente da equipe", () => {
     ).rejects.toThrow("credito.analisar");
   });
 });
+
+describe("SCR pelo Registrato", () => {
+  const entrada = {
+    dataBase: "2026-10",
+    aVencerCentavos: 12_000_000,
+    vencidoCentavos: 0,
+    prejuizoCentavos: 0,
+    limiteCentavos: 1_500_000,
+    instituicoes: 3,
+    codigoAutenticidade: "ABC-123",
+    autenticidadeConferida: true,
+  };
+  it("registra só os totais, com a origem e a trilha", async () => {
+    const api = montar(true, []);
+    const { dossieId } = await api.consultaCpf.abrir({ pessoaId: P, operacao: "locacao_fiador" });
+    const c = await api.consultaCpf.registrarScr({ id: dossieId, pessoaId: P, ...entrada });
+    expect(c).toMatchObject({
+      tipo: "scr",
+      situacao: "realizada",
+      resumo: { origem: "registrato_entregue_pela_pessoa", endividamentoCentavos: 12_000_000, instituicoes: 3 },
+    });
+  });
+  it("sem consentimento, não registra", async () => {
+    const api = montar(false, []);
+    const { dossieId } = await api.consultaCpf.abrir({ pessoaId: P, operacao: "locacao_fiador" });
+    await expect(api.consultaCpf.registrarScr({ id: dossieId, pessoaId: P, ...entrada })).rejects.toThrow(
+      "consentimento",
+    );
+  });
+  it("recusa data-base fora do formato", async () => {
+    const api = montar(true, []);
+    const { dossieId } = await api.consultaCpf.abrir({ pessoaId: P, operacao: "locacao_fiador" });
+    await expect(
+      api.consultaCpf.registrarScr({ id: dossieId, pessoaId: P, ...entrada, dataBase: "10/2026" }),
+    ).rejects.toThrow();
+  });
+});

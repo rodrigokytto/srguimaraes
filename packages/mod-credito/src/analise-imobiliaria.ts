@@ -487,9 +487,18 @@ export function analisarImobiliaria(
     const dv = ultima(consultas, "identidade_datavalid", id)?.resumo;
     if (dv && (dv.nomeConfereDatavalid === false || dv.nascimentoConfereDatavalid === false))
       alertas.push(`${papel}: nome ou nascimento não confere na base oficial (Datavalid). Confira o documento.`);
+    const scr = ultima(consultas, "scr", id)?.resumo;
+    if (scr && Number(scr.prejuizoCentavos) > 0)
+      alertas.push(`${papel}: dívida baixada como prejuízo no SCR (Registrato de ${scr.dataBase}).`);
+    else if (scr && Number(scr.vencidoCentavos) > 0)
+      alertas.push(`${papel}: dívida vencida no sistema financeiro (SCR, Registrato de ${scr.dataBase}).`);
+    if (scr && scr.autenticidadeConferida === false)
+      alertas.push(`${papel}: relatório do Registrato sem autenticidade conferida no Banco Central.`);
     const bi = ultima(consultas, "biro", id)?.resumo;
     if (bi && Number(bi.pendenciasFinanceiras) > 0)
       alertas.push(`${papel}: ${bi.pendenciasFinanceiras} pendência(s) financeira(s) no birô de crédito.`);
+    if (bi && Number(bi.chequesSemFundo) > 0)
+      alertas.push(`${papel}: ${bi.chequesSemFundo} cheque(s) sem fundo no birô de crédito.`);
   }
 
   const capacidade = calcularCapacidade(operacao, v, ind, politica);

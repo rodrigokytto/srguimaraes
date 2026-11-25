@@ -359,6 +359,16 @@ export interface ResultadoBiro {
   faixa: string | null;
   pendencias: number;
   valorPendenciasCentavos: number;
+  /** Campos que só alguns produtos trazem (ex.: Boa Vista Acerta Positivo); null quando o produto não informa. */
+  probabilidadeInadimplencia?: number | null;
+  capacidadePagamento?: string | null;
+  restricoes?: number | null;
+  chequesSemFundo?: number | null;
+  acoesCiveis?: number | null;
+  rendaPresumidaFaixa?: string | null;
+  notaCadastroPositivo?: string | null;
+  /** Credores distintos nas pendências (só a contagem; nomes ficam no fornecedor). */
+  credores?: number | null;
 }
 export interface ClienteBiro {
   readonly fornecedor: string;
@@ -381,6 +391,21 @@ export class FonteBiro extends FonteComCache<ResultadoBiro> {
     const s: Resumo = { pendenciasFinanceiras: r.pendencias, valorPendenciasCentavos: r.valorPendenciasCentavos };
     if (r.score !== null) s.score = r.score;
     if (r.faixa) s.faixaScore = r.faixa;
+    const extras: [keyof ResultadoBiro, string][] = [
+      ["probabilidadeInadimplencia", "probabilidadeInadimplencia"],
+      ["capacidadePagamento", "capacidadePagamento"],
+      ["restricoes", "restricoesBiro"],
+      ["chequesSemFundo", "chequesSemFundo"],
+      ["acoesCiveis", "acoesCiveis"],
+      ["rendaPresumidaFaixa", "rendaPresumidaFaixa"],
+      ["notaCadastroPositivo", "notaCadastroPositivo"],
+      ["credores", "credores"],
+    ];
+    for (const [de, para] of extras) {
+      const v = r[de];
+      if (v !== null && v !== undefined && v !== "") s[para] = v as string | number;
+    }
+    s.fornecedor = this.c.cliente.fornecedor;
     return s;
   }
 }
