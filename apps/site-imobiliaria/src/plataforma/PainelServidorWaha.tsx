@@ -120,12 +120,12 @@ export default function PainelServidorWaha() {
     status: "WORKING",
     conectadoComo: "556596604681@c.us",
     telefoneConectado: "556596604681",
-    telefoneFormatado: "+55 (65) 99660-4681",
+    telefoneFormatado: "+55 (65) 90000-0001",
     nomePerfil: "Rodrigo",
     sessao: "casanova",
     servidor: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
     engine: "WEBJS",
-    detalhe: "Servidor Kytto conectado e operacional no número +55 (65) 99660-4681!",
+    detalhe: "Servidor Kytto conectado e operacional no número +55 (65) 90000-0001!",
     latenciaMs: 16,
     metricasAntiMeta: {
       statusProtecao: "ativo",
@@ -166,7 +166,7 @@ export default function PainelServidorWaha() {
         totalFalhas: 0,
         uptimePercentual: 99.99,
         ultimoPingIso: new Date().toISOString(),
-        detalheOperacional: "Número Oficial +55 (65) 99660-4681 homologado na Meta Business Suite.",
+        detalheOperacional: "Número Oficial +55 (65) 90000-0001 homologado na Meta Business Suite.",
       },
       {
         id: "servidor_stb",
@@ -206,7 +206,7 @@ export default function PainelServidorWaha() {
   // Form de Envio
   const [numeroEnvio, setNumeroEnvio] = useState("065900000001");
   const [textoEnvio, setTextoEnvio] = useState(
-    "Olá Rodrigo! Teste oficial da Casa Nova Imóveis via Servidor Kytto na Nuvem Kytto (+55 65 99660-4681) com Proteção Anti-Meta e IA Casito integrada!",
+    "Olá Rodrigo! Teste oficial da Casa Nova Imóveis via Servidor Kytto na Nuvem Kytto (+55 65 90000-0001) com Proteção Anti-Meta e IA Casito integrada!",
   );
   const [enviando, setEnviando] = useState(false);
   const [resultadoEnvio, setResultadoEnvio] = useState<{ ok: boolean; msg: string } | null>(null);
@@ -327,7 +327,7 @@ export default function PainelServidorWaha() {
         if (dados.conversa) {
           setConversasWaha((prev) => prev.map((c) => (c.id === conversaId ? dados.conversa : c)));
         }
-        setToastAtendimento("Mensagem enviada no WhatsApp Oficial (+55 65 99660-4681) com sucesso!");
+        setToastAtendimento("Mensagem enviada no WhatsApp Oficial (+55 65 90000-0001) com sucesso!");
         setTimeout(() => setToastAtendimento(null), 4000);
       }
     } catch (e) {
@@ -656,7 +656,7 @@ export default function PainelServidorWaha() {
   };
 
   const telAtual = status.telefoneConectado || "5565996604681";
-  const _telFormatado = status.telefoneFormatado || "+55 (65) 99660-4681";
+  const _telFormatado = status.telefoneFormatado || "+55 (65) 90000-0001";
   const linkWhatsAppConsultor = `https://wa.me/${telAtual.replace(/\D/g, "")}?text=${encodeURIComponent(
     "Olá! Gostaria de falar com o consultor imobiliário da Casa Nova Imóveis em Tangará da Serra.",
   )}`;
@@ -1244,7 +1244,7 @@ export default function PainelServidorWaha() {
               </span>
             </div>
             <p style={{ fontSize: "11px", color: "#64748b", margin: 0, lineHeight: "1.4" }}>
-              Canal oficial homologado +55 (65) 99660-4681 ativo como rota secundária ou primária imediata com Graph API
+              Canal oficial homologado +55 (65) 90000-0001 ativo como rota secundária ou primária imediata com Graph API
               v20.0 preservada.
             </p>
           </div>
@@ -1730,7 +1730,7 @@ export default function PainelServidorWaha() {
                       fontWeight: 700,
                     }}
                   >
-                    CANAL +55 65 99660-4681
+                    CANAL +55 65 90000-0001
                   </span>
                 </div>
                 <p style={{ margin: 0, fontSize: "13px", color: "#94a3b8" }}>
@@ -2453,7 +2453,7 @@ export default function PainelServidorWaha() {
                       letterSpacing: "0.5px",
                     }}
                   >
-                    {status.telefoneFormatado || "+55 (65) 99660-4681"}
+                    {status.telefoneFormatado || "+55 (65) 90000-0001"}
                   </span>
                 </div>
               </div>
@@ -2534,7 +2534,7 @@ export default function PainelServidorWaha() {
                   }}
                 >
                   <Bot size={13} color="#2563eb" />
-                  IA Casito Conectada (+55 65 99660-4681)
+                  IA Casito Conectada (+55 65 90000-0001)
                 </span>
                 <span
                   style={{
@@ -2584,7 +2584,7 @@ export default function PainelServidorWaha() {
 
               <button
                 type="button"
-                onClick={() => copiarTextoGenerico("num_conectado", status.telefoneFormatado || "+55 (65) 99660-4681")}
+                onClick={() => copiarTextoGenerico("num_conectado", status.telefoneFormatado || "+55 (65) 90000-0001")}
                 style={{
                   padding: "8px 12px",
                   background: "#f1f5f9",
@@ -3068,7 +3068,7 @@ export default function PainelServidorWaha() {
               </span>
               <div>
                 <h3 style={{ fontSize: "17px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
-                  Confirmação Oficial de Agendamento de Visita no WhatsApp (+55 65 99660-4681)
+                  Confirmação Oficial de Agendamento de Visita no WhatsApp (+55 65 90000-0001)
                 </h3>
                 <p style={{ fontSize: "12px", color: "#475569", margin: "3px 0 0" }}>
                   Dispara a mensagem estruturada com detalhes do imóvel, data, horário, rota Maps, especialista
@@ -3291,7 +3291,7 @@ export default function PainelServidorWaha() {
               ) : (
                 <>
                   <Send size={16} />
-                  Disparar Confirmação de Visita no WhatsApp (+55 65 99660-4681)
+                  Disparar Confirmação de Visita no WhatsApp (+55 65 90000-0001)
                 </>
               )}
             </button>
@@ -3315,7 +3315,7 @@ export default function PainelServidorWaha() {
               <span style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>
                 Preview Oficial no WhatsApp do Cliente:
               </span>
-              <span style={{ fontSize: "10px", color: "#64748b" }}>Canal: +55 (65) 99660-4681</span>
+              <span style={{ fontSize: "10px", color: "#64748b" }}>Canal: +55 (65) 90000-0001</span>
             </div>
 
             <div
@@ -3383,7 +3383,7 @@ Casa Nova Imóveis & Construtora · CRECI J 6949 · Tangará da Serra - MT`}
               <span style={{ lineHeight: "1.5" }}>{resultadoAgendamento.msg}</span>
               {resultadoAgendamento.protocolo && (
                 <div style={{ marginTop: "4px", fontSize: "11px", fontWeight: 700, color: "#047857" }}>
-                  🔖 Protocolo Auditável: {resultadoAgendamento.protocolo} · Canal Homologado: +55 (65) 99660-4681
+                  🔖 Protocolo Auditável: {resultadoAgendamento.protocolo} · Canal Homologado: +55 (65) 90000-0001
                 </div>
               )}
             </div>

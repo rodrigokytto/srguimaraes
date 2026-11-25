@@ -550,7 +550,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
       {
         gestorNome: "Rodrigo Gonçalves",
         gestorCargo: "Diretor Executivo",
-        gestorTelefone: "(65) 99988-7766",
+        gestorTelefone: "(65) 90000-0001",
         tipoBiometria: "Apple Face ID / WebAuthn",
       },
       async (tipo, _tId, dados) => {

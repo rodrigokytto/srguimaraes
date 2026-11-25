@@ -16,7 +16,7 @@ describe("Livro de Registro de Receitas e Alertas de Vencimento - Onda 1 Ótica"
     const reg1 = await ServicoLivroReceitas.registrarReceita(tenantId, empresaId, {
       dataEntrada: "2026-11-16",
       pacienteNome: "Carlos Alberto da Silva",
-      pacienteTelefone: "(65) 99611-2233",
+      pacienteTelefone: "(65) 90000-0001",
       prescritor: {
         nome: "Dr. João Oftalmologista",
         conselho: "CRM-MT 4890",

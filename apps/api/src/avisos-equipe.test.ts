@@ -204,7 +204,7 @@ describe("avisos à equipe configurados na plataforma", () => {
 
   it("remove dados pessoais de qualquer texto de alerta operacional", () => {
     const texto = removerDadosPessoaisTextoAlerta(
-      "Pedido LGPD-001 · Titular: João da Silva · CPF 000.000.001-91 · joao@cliente.com.br · +55 (65) 99988-7766",
+      "Pedido LGPD-001 · Titular: João da Silva · CPF 000.000.001-91 · joao@cliente.com.br · +55 (65) 90000-0001",
     );
     expect(texto).not.toContain("João da Silva");
     expect(texto).not.toContain("000.000.001-91");

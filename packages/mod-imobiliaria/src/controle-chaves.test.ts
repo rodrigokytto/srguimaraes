@@ -45,7 +45,7 @@ describe("Controle de Chaves e Claviculário - Onda 1/2 Imobiliária", () => {
       retiradoPor: {
         nome: "João Corretor",
         tipo: "corretor",
-        telefone: "(65) 99999-1122",
+        telefone: "(65) 90000-0001",
       },
       entreguePorNome: "Recepcionista Imobiliária",
       previsaoDevolucao: "2026-11-16T18:00:00Z",

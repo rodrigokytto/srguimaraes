@@ -130,11 +130,12 @@ jobs:
             --region=us-central1 \
             --project=${{ steps.auth.outputs.project_id }} \
             --platform=managed \
-            --memory=2Gi \
-            --cpu=2 \
-            --update-env-vars="RELEASE_SHA=${{ github.sha }},PORTAIS_WEBHOOK_SEGREDO=casanova-portais-segredo-vrsync-2026" \
-            --quiet
-          gcloud run services update-traffic casanova-teste \
+          --memory=2Gi \
+          --cpu=2 \
+          --update-env-vars="RELEASE_SHA=${{ github.sha }}" \
+          --update-secrets="PORTAIS_WEBHOOK_SEGREDO=PORTAIS_WEBHOOK_SEGREDO:latest" \
+          --quiet
+        gcloud run services update-traffic casanova-teste \
             --to-latest \
             --region=us-central1 \
             --project=${{ steps.auth.outputs.project_id }} \

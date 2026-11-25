@@ -15,9 +15,9 @@ describe("Portal do Cliente: Autenticação WhatsApp OTP & Aprovação Soberana 
       return digitos;
     };
 
-    expect(normalizar("(65) 99611-2233")).toBe("65996112233");
-    expect(normalizar("+55 (65) 99611-2233")).toBe("65996112233");
-    expect(normalizar("65996112233")).toBe("65996112233");
+    expect(normalizar("(65) 90000-0001")).toBe("65900000001");
+    expect(normalizar("+55 (65) 90000-0001")).toBe("65900000001");
+    expect(normalizar("65900000001")).toBe("65900000001");
     expect(normalizar("1234")).toHaveLength(4);
   });
 
@@ -35,7 +35,7 @@ describe("Portal do Cliente: Autenticação WhatsApp OTP & Aprovação Soberana 
       nomeProponente: "Marcos Vinícius de Almeida",
       cpfProponente: "234.567.890-12",
       dataNascimento: "1985-04-12",
-      telefoneWhatsApp: "65996112233",
+      telefoneWhatsApp: "65900000001",
       email: "marcos.almeida@empresa.com.br",
       rendaBrutaMensalCentavos: 1850000,
       codigoImovel: "CA2623",
@@ -70,7 +70,7 @@ describe("Portal do Cliente: Autenticação WhatsApp OTP & Aprovação Soberana 
       nomeProponente: "Juliana Ferreira Lima",
       cpfProponente: "345.678.901-23",
       dataNascimento: "1992-09-20",
-      telefoneWhatsApp: "65999445566",
+      telefoneWhatsApp: "65900000001",
       email: "juliana.lima@saude.mt.gov.br",
       rendaBrutaMensalCentavos: 1200000,
       codigoImovel: "CA2235",

@@ -65,7 +65,7 @@ describe("rotas legadas de financeiro, crédito e pós-venda", () => {
       method: "POST",
       url: "/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp",
       payload: {
-        telefone: "65999814210",
+        telefone: "65900000001",
         mensagemTexto: "Confira a ficha do imóvel CS1042 no Jardim Buritis!",
       },
     });
@@ -129,7 +129,7 @@ describe("rotas legadas de financeiro, crédito e pós-venda", () => {
       url: "/api/pos-venda/os/abrir",
       payload: {
         clienteNome: "Rodrigo Gonçalves",
-        clienteTelefone: "+55 65 99660-4681",
+        clienteTelefone: "+55 65 90000-0001",
         descricaoProblema: "Vazamento na torneira gourmet da pia da cozinha",
       },
     });

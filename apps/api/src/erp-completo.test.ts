@@ -1294,7 +1294,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
       url: "/api/erp/fiscal/whatsapp/enviar-comprovante",
       payload: {
         empresaId: "emp-estralo",
-        telefone: "65998124500",
+        telefone: "65900000001",
         destinatarioNome: "Marcos Paulo Souza",
         tipoDocumento: "NFCE",
         numeroDocumento: "1030",

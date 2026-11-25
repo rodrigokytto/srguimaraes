@@ -549,7 +549,7 @@ export function criarModuloCredito(config: ConfigCredito) {
         .input(z.object({ propostaId: z.string().optional() }))
         .query(({ input }) => {
           const propostas = criarPropostasPadraoTangara();
-          const p = propostas.find((x) => x.id === input.propostaId) || propostas[0];
+          const p = (propostas.find((x) => x.id === input.propostaId) || propostas[0])!;
           return {
             propostaId: p.id,
             clienteNome: p.nomeProponente,
@@ -590,7 +590,7 @@ export function criarModuloCredito(config: ConfigCredito) {
         )
         .mutation(({ input }) => {
           const propostas = criarPropostasPadraoTangara();
-          const p = propostas.find((x) => x.id === input.propostaId) || propostas[0];
+          const p = (propostas.find((x) => x.id === input.propostaId) || propostas[0])!;
           if (!p.aprovacaoCredito) {
             aprovarCreditoCasaNovaCorban({
               proposta: p,
@@ -729,7 +729,7 @@ export function criarModuloCredito(config: ConfigCredito) {
         .input(z.object({ propostaId: z.string().optional() }))
         .mutation(({ input }) => {
           const propostas = criarPropostasPadraoTangara();
-          const p = propostas.find((x) => x.id === input.propostaId) || propostas[0];
+          const p = (propostas.find((x) => x.id === input.propostaId) || propostas[0])!;
           return gerarDossieProbatorioCorban(p);
         }),
     }),

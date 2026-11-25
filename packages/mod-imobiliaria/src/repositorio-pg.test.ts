@@ -41,7 +41,7 @@ describe("repositório Postgres", () => {
       imovelId: null,
       imovelCodigo: null,
       nome: "Cliente Teste Agenda",
-      telefone: "(65) 99999-0000",
+      telefone: "(65) 90000-0001",
       email: null,
       mensagem: null,
       visita: null,
@@ -144,7 +144,7 @@ describe("repositório Postgres", () => {
       const evento = novoEvento(
         "imobiliaria.lead.recebido",
         DEMO_TENANT,
-        { leadId: pedido.id, nome: "Pessoa Fictícia", telefone: "+5565900000000", email: "ficticio@exemplo.invalid" },
+        { leadId: pedido.id, nome: "Pessoa Fictícia", telefone: "+5565900000001", email: "ficticio@exemplo.invalid" },
         { id: `fila-teste-${n}`, aggregateId: pedido.id },
       );
       await repo.criarPedidoComEvento(pedido, evento);
@@ -256,7 +256,7 @@ describe("repositório Postgres", () => {
       imovelId: i.id,
       imovelCodigo: i.codigo,
       nome: "Mariana",
-      telefone: "+5565999991234",
+      telefone: "+5565900000001",
       email: null,
       mensagem: null,
       visita: { data: "2026-10-24", periodo: "manha" },

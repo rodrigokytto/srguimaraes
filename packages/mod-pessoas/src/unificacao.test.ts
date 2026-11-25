@@ -21,8 +21,8 @@ describe("unificação de cadastros entre empresas", () => {
   it("junta por telefone + primeiro nome quando falta documento", () => {
     const r = unificarCadastros(
       [
-        { id: "otica:2", empresaId: "otica", nome: "José Ribeiro", telefones: ["(65) 99999-1234"] },
-        { id: "emp:4", empresaId: "empreiteira", nome: "Jose Ribeiro Neto", telefones: ["+55 65 9999-1234"] },
+        { id: "otica:2", empresaId: "otica", nome: "José Ribeiro", telefones: ["(65) 90000-0001"] },
+        { id: "emp:4", empresaId: "empreiteira", nome: "Jose Ribeiro Neto", telefones: ["+55 65 90000-0001"] },
       ],
       id,
     );
@@ -34,8 +34,8 @@ describe("unificação de cadastros entre empresas", () => {
   it("não junta pessoas diferentes que dividem o telefone da família", () => {
     const r = unificarCadastros(
       [
-        { id: "otica:3", empresaId: "otica", nome: "Ana Lima", telefones: ["65999990000"] },
-        { id: "otica:4", empresaId: "otica", nome: "Pedro Lima", telefones: ["65999990000"] },
+        { id: "otica:3", empresaId: "otica", nome: "Ana Lima", telefones: ["65900000001"] },
+        { id: "otica:4", empresaId: "otica", nome: "Pedro Lima", telefones: ["65900000001"] },
       ],
       id,
     );
@@ -78,13 +78,13 @@ describe("unificação de cadastros entre empresas", () => {
           email: "mari@exemplo.com",
         },
         { id: "imob:9", empresaId: "imobiliaria", nome: "Mariana", email: "mari@exemplo.com" },
-        { id: "emp:3", empresaId: "empreiteira", nome: "Mariana Alves", telefones: ["65 99876-5432"] },
+        { id: "emp:3", empresaId: "empreiteira", nome: "Mariana Alves", telefones: ["65 90000-0003"] },
         {
           id: "imob:10",
           empresaId: "imobiliaria",
           nome: "Mariana Alves",
           email: "mari@exemplo.com",
-          telefones: ["65 99876-5432"],
+          telefones: ["65 90000-0003"],
         },
       ],
       id,

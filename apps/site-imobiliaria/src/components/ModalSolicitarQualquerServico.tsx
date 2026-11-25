@@ -374,7 +374,7 @@ export const ModalSolicitarQualquerServico: React.FC<ModalSolicitarQualquerServi
                 type="tel"
                 value={clienteTelefone}
                 onChange={(e) => setClienteTelefone(e.target.value)}
-                placeholder="(65) 99999-9999"
+                placeholder="(65) 90000-0001"
                 style={{
                   width: "100%",
                   padding: "9px",

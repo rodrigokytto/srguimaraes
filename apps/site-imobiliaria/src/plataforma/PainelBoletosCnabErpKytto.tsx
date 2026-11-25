@@ -57,7 +57,7 @@ const BOLETOS_PADRAO: BoletoHibrido[] = [
     bancoNome: "Sicredi (748)",
     sacadoNome: "Condomínio Edifício Royal Park",
     sacadoCpfCnpj: "08.058.100/0001-92",
-    sacadoTelefone: "(65) 99877-1133",
+    sacadoTelefone: "(65) 90000-0001",
     dataEmissao: "14/11/2026",
     dataVencimento: "24/11/2026",
     valorOriginal: 11750.0,
@@ -79,7 +79,7 @@ const BOLETOS_PADRAO: BoletoHibrido[] = [
     bancoNome: "Sicredi (748)",
     sacadoNome: "Dra. Beatriz Albuquerque",
     sacadoCpfCnpj: "412.***.***-89",
-    sacadoTelefone: "(65) 99981-4422",
+    sacadoTelefone: "(65) 90000-0001",
     dataEmissao: "10/11/2026",
     dataVencimento: "14/11/2026",
     valorOriginal: 680.0,
@@ -104,7 +104,7 @@ const BOLETOS_PADRAO: BoletoHibrido[] = [
     bancoNome: "Sicoob (756)",
     sacadoNome: "Boutique Floratta Moda",
     sacadoCpfCnpj: "19.456.789/0001-30",
-    sacadoTelefone: "(65) 99654-7788",
+    sacadoTelefone: "(65) 90000-0001",
     dataEmissao: "01/11/2026",
     dataVencimento: "10/11/2026",
     valorOriginal: 2850.0,
@@ -129,7 +129,7 @@ const BOLETOS_PADRAO: BoletoHibrido[] = [
     bancoNome: "Banco do Brasil (001)",
     sacadoNome: "Supermercado Boa Esperança",
     sacadoCpfCnpj: "04.881.234/0001-11",
-    sacadoTelefone: "(65) 99812-4455",
+    sacadoTelefone: "(65) 90000-0001",
     dataEmissao: "14/11/2026",
     dataVencimento: "28/11/2026",
     valorOriginal: 2480.0,
@@ -212,7 +212,7 @@ export default function PainelBoletosCnabErpKytto({
       bancoNome: novoBanco,
       sacadoNome: novoSacado,
       sacadoCpfCnpj: novoCpfCnpj || "000.000.000-00",
-      sacadoTelefone: novoTelefone || "(65) 99999-0000",
+      sacadoTelefone: novoTelefone || "(65) 90000-0001",
       dataEmissao: new Date().toLocaleDateString("pt-BR"),
       dataVencimento: novoVencimento.split("-").reverse().join("/"),
       valorOriginal: val,
@@ -789,7 +789,7 @@ export default function PainelBoletosCnabErpKytto({
                   </label>
                   <input
                     type="text"
-                    placeholder="(65) 99999-0000"
+                    placeholder="(65) 90000-0001"
                     value={novoTelefone}
                     onChange={(e) => setNovoTelefone(e.target.value)}
                     style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}

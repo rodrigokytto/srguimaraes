@@ -413,7 +413,7 @@ export function TourQrCode() {
     const msg = encodeURIComponent(
       `Olá! Assisti ao Vídeo Tour do imóvel ${imovel.codigo.toUpperCase()} (${imovel.titulo}, ${imovel.bairro}) com áudio e quero receber a ficha completa e fotos no WhatsApp.\n\nNome: ${nomeLead.trim()}\nTelefone: ${whatsLead.trim()}`,
     );
-    const linkZap = `https://wa.me/5565996604681?text=${msg}`;
+    const linkZap = `https://wa.me/5565900000001?text=${msg}`;
     window.open(linkZap, "_blank");
   };
 
@@ -511,7 +511,7 @@ export function TourQrCode() {
   const msgWhats = encodeURIComponent(
     `Olá! Assisti ao Vídeo Tour com áudio do imóvel ${codFormatado} (${imovel.titulo}, ${imovel.bairro}) pelo QR Code e quero agendar uma visita presencial!`,
   );
-  const linkWhats = `https://wa.me/5565996604681?text=${msgWhats}`;
+  const linkWhats = `https://wa.me/5565900000001?text=${msgWhats}`;
   const precoFormatado = precos(imovel);
 
   const fatos = [
@@ -1421,7 +1421,7 @@ export function TourQrCode() {
               />
               <input
                 type="tel"
-                placeholder="Seu WhatsApp (ex.: 65 99999-9999)"
+                placeholder="Seu WhatsApp (ex.: 65 90000-0001)"
                 value={whatsLead}
                 onChange={(e) => setWhatsLead(e.target.value)}
                 required

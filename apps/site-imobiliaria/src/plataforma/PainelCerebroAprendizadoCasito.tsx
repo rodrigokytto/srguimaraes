@@ -208,7 +208,7 @@ export default function PainelCerebroAprendizadoCasito() {
     resolve_eletrica_padrao_tri: 1,
     resolve_ar_higienizacao_split: 2,
   });
-  const [osClienteTelefone, setOsClienteTelefone] = useState<string>("+5565998811223");
+  const [osClienteTelefone, setOsClienteTelefone] = useState<string>("+5565900000001");
   const [osUrgencia, setOsUrgencia] = useState<"normal" | "urgente" | "imediata">("normal");
   const [osDataAgendamento, setOsDataAgendamento] = useState<string>("2026-11-19");
   const [resultadoOS, setResultadoOS] = useState<any | null>(null);
@@ -421,7 +421,7 @@ export default function PainelCerebroAprendizadoCasito() {
         method: "POST",
         headers,
         body: JSON.stringify({
-          telefoneCliente: clienteAlvo ? clienteAlvo.telefone : "+556599382801",
+          telefoneCliente: clienteAlvo ? clienteAlvo.telefone : "+5565900000001",
           nomeCliente: clienteAlvo ? clienteAlvo.nome : "Cliente Simulado Tangará",
           pergunta: texto,
           imovelContexto: contexto || simContextoImovel,

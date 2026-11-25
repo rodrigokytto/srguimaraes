@@ -101,7 +101,7 @@ describe("Cliente 360 no Postgres (PGlite + migrations + RLS)", () => {
         nome: "Mariana Alves Ribeiro",
         documento: cpf,
         nascimento: "1988-04-12",
-        telefones: ["(65) 99911-2001"],
+        telefones: ["(65) 90000-0001"],
         endereco: { logradouro: "Av. Brasil", numero: "450", cidade: "Tangará da Serra", uf: "MT", cep: "78300-000" },
         vinculos: ["cliente_otica"],
         consentimentos: [{ finalidade: "marketing_proprio", situacao: "concedido", canal: "loja" }],

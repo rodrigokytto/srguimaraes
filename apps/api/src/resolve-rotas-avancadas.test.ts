@@ -43,7 +43,7 @@ describe("Rotas Fastify Avançadas do Módulo Resolve Casa Nova", () => {
       url: "/api/publico/resolve/orcamento-express",
       payload: {
         clienteNome: "Camila Guimarães",
-        clienteTelefone: "(65) 99876-5432",
+        clienteTelefone: "(65) 90000-0001",
         bairro: "Centro",
         itens: [
           {

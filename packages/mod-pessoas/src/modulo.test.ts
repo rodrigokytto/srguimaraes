@@ -59,7 +59,7 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
       idExterno: "1",
       nome: "Marta Rocha",
       documento: cpf,
-      telefones: ["(65) 99900-1111"],
+      telefones: ["(65) 90000-0001"],
     });
     await expect(chamar([]).clientes.perfil({ pessoaId: r.pessoaId })).rejects.toThrow("pessoas.ler");
     const mascarado = await chamar(["pessoas.ler"]).clientes.perfil({ pessoaId: r.pessoaId });
@@ -103,7 +103,7 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
       sistema: "imobiliaria",
       idExterno: "pedido-ficticio",
       nome: "Cliente da referência",
-      telefones: ["(65) 99900-1111"],
+      telefones: ["(65) 90000-0001"],
     });
     expect(await m.servico.pessoaDaFonte(T, EMPRESAS_EXEMPLO.otica.empresaId, "imobiliaria", "pedido-ficticio")).toBe(
       cadastro.pessoaId,
@@ -199,7 +199,7 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
       nome: "Cliente Otica Restrito",
       documento: cpfFicticio("511222333"),
       nascimento: "1985-03-10",
-      telefones: ["(65) 99911-1010"],
+      telefones: ["(65) 90000-0001"],
       emails: ["restrito@exemplo.com.br"],
       endereco: { logradouro: "Av. Brasil", numero: "100", bairro: "Centro", cidade: "Tangará da Serra", uf: "MT" },
       consentimentos: [
@@ -215,7 +215,7 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
       nome: "Cliente Otica Elegivel Ouro",
       documento: cpfFicticio("611222333"),
       nascimento: "1990-07-22",
-      telefones: ["(65) 99922-2020"],
+      telefones: ["(65) 90000-0001"],
       emails: ["elegivel@exemplo.com.br"],
       endereco: {
         logradouro: "Av. Brasil",
@@ -239,7 +239,7 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
       nome: "Cliente Imobiliaria Elegivel Ouro",
       documento: cpfFicticio("711222333"),
       nascimento: "1982-11-05",
-      telefones: ["(65) 99933-3030"],
+      telefones: ["(65) 90000-0001"],
       emails: ["imob@exemplo.com.br"],
       endereco: {
         logradouro: "Rua A",

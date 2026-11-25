@@ -67,10 +67,10 @@ describe("Validadores Estaduais (IE) e DICT Bacen (PIX)", () => {
     });
 
     it("deve classificar e validar Chave Pix Telefone celular", () => {
-      const res = validarChavePixBacen("+551839911145");
+      const res = validarChavePixBacen("+5565900000001");
       expect(res.validoDictBacen).toBe(true);
       expect(res.tipoChavePix).toBe("TELEFONE");
-      expect(res.chaveNormalizada).toBe("+551839911145");
+      expect(res.chaveNormalizada).toBe("+5565900000001");
     });
 
     it("deve rejeitar chave inválida", () => {

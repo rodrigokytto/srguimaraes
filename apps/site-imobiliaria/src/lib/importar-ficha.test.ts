@@ -8,10 +8,10 @@ FOTO _____ CHAVE PORTARIA DATA 03 / 05 / 2026 CODIGO SITE: TESTE-10
 TIPO: Casa   VALOR: R$ 2.000,00
 Nome: Pessoa Fictícia
 ☐CPF: 000.000.014-06 e ☐RG: TESTE-1 ☐Estado Civil: Casado
-Qualificação (profissão): Professora   Contato: (65) 99999-0000
+Qualificação (profissão): Professora   Contato: (65) 90000-0001
 Nome Cônjuge: Pessoa Cônjuge
 ☐CPF: _____ e RG: TESTE-2
-Qualificação (profissão): Analista   Contato: (65) 99999-0001
+Qualificação (profissão): Analista   Contato: (65) 90000-0001
 ☐Comprovante de residência, endereço: Rua Fictícia
 ☐ENERGISA Nº UC: 123456
 ☐SAMAE Nº UC: 987654
@@ -24,11 +24,11 @@ Pix: NÃO IMPORTAR`);
       rg: "TESTE-1",
       estadoCivil: "Casado",
       profissao: "Professora",
-      proprietarioTelefone: "(65) 99999-0000",
+      proprietarioTelefone: "(65) 90000-0001",
       conjugeNome: "Pessoa Cônjuge",
       conjugeRg: "TESTE-2",
       conjugeProfissao: "Analista",
-      conjugeTelefone: "(65) 99999-0001",
+      conjugeTelefone: "(65) 90000-0001",
       conjugeResidencia: "Rua Fictícia",
       energiaUc: "123456",
       samaeUc: "987654",
@@ -151,9 +151,9 @@ CPF: _____ e RG: _____`);
   it("cadastro por documento é sugestão limitada a nome e contatos explícitos", () => {
     expect(
       extrairCadastroDocumento(
-        "Nome: Cliente Fictício\nTelefone: (65) 99999-0000\nE-mail: teste@example.invalid\nConsentimento: sim",
+        "Nome: Cliente Fictício\nTelefone: (65) 90000-0001\nE-mail: teste@example.invalid\nConsentimento: sim",
       ),
-    ).toEqual({ nome: "Cliente Fictício", telefone: "(65) 99999-0000", email: "teste@example.invalid" });
+    ).toEqual({ nome: "Cliente Fictício", telefone: "(65) 90000-0001", email: "teste@example.invalid" });
     expect(extrairCadastroDocumento("Nome: ____\nCPF: DADO FICTICIO")).toEqual({});
   });
   it("digitaliza identificação e cônjuge em campos privados sem considerar CPF validado", () => {

@@ -11,7 +11,7 @@ const siteMock: any = {
   creci: "12345-J/MT",
   contatos: {
     email: "contato@casanova.com.br",
-    whatsappVendas: "65999998888",
+    whatsappVendas: "65900000001",
     telefoneFixo: "6533261000",
   },
   tema: { corPrimaria: "#0f172a", corSecundaria: "#38bdf8" },

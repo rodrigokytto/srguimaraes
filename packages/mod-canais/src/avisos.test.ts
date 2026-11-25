@@ -93,7 +93,7 @@ describe("avisos de serviço para outros módulos", () => {
       enfileirado: false,
       motivo: "Envio do aviso confirmado pelo WhatsApp.",
     });
-    await s.registrarOptOut(T, "+5565999990000", pessoaId, canal.id);
+    await s.registrarOptOut(T, "+5565900000001", pessoaId, canal.id);
     expect(await s.avisar(T, { ...aviso(pessoaId), referencia: "otica:os:2" })).toMatchObject({
       enviado: false,
       motivo: expect.stringContaining("não receber mensagens"),

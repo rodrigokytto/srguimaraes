@@ -119,7 +119,7 @@ export default function PainelChecklistVisita() {
         if (lista.length > 0 && !imovelSelecionado) {
           setImovelSelecionado(lista[0] ?? null);
           setClienteNome("Marcos Vinicius de Souza");
-          setClienteTelefone("(65) 99981-2244");
+          setClienteTelefone("(65) 90000-0001");
         }
       })
       .catch(() => {});
@@ -140,7 +140,7 @@ export default function PainelChecklistVisita() {
             imovelBairro: "Jardim Europa",
             imovelValor: 480000,
             clienteNome: "Carlos Eduardo Mendes",
-            clienteTelefone: "(65) 99912-3344",
+            clienteTelefone: "(65) 90000-0001",
             corretorNome: "Roberto Santos (CRECI 11420)",
             preVisita: {
               chavesRetiradas: true,
@@ -165,7 +165,7 @@ export default function PainelChecklistVisita() {
             imovelBairro: "Centro",
             imovelValor: 395000,
             clienteNome: "Dra. Juliana Prado",
-            clienteTelefone: "(65) 99654-7788",
+            clienteTelefone: "(65) 90000-0001",
             corretorNome: "Ana Paula Silva (CRECI 9821)",
             preVisita: {
               chavesRetiradas: true,
@@ -506,7 +506,7 @@ export default function PainelChecklistVisita() {
               type="text"
               value={clienteTelefone}
               onChange={(e) => setClienteTelefone(e.target.value)}
-              placeholder="(65) 99999-0000"
+              placeholder="(65) 90000-0001"
               style={{
                 width: "100%",
                 padding: "10px 12px",

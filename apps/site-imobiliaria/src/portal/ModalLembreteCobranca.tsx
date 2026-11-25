@@ -15,7 +15,7 @@ interface ModalLembreteCobrancaProps {
 
 export function ModalLembreteCobranca({
   fatura,
-  telefoneCliente = "65999999999",
+  telefoneCliente = "65900000001",
   aoFechar,
 }: ModalLembreteCobrancaProps) {
   const [gatilho, setGatilho] = useState<GatilhoLembrete>("D-0");
@@ -210,7 +210,7 @@ export function ModalLembreteCobranca({
                 type="text"
                 value={telefone}
                 onChange={(e) => setTelefone(e.target.value)}
-                placeholder="65 99999-9999"
+                placeholder="65 90000-0001"
                 style={{
                   width: "100%",
                   padding: "8px 12px",

@@ -381,9 +381,10 @@ export function otimizarRotaTecnico(params: {
   pontoPartidaBase?: { lat: number; lon: number; nome: string };
   paradas: PontoParadaResolve[];
 }): RotaOtimizadaTecnico {
+  const centro = COORDENADAS_TANGARA.centro ?? { lat: -14.62, lon: -57.49 };
   const base = params.pontoPartidaBase ?? {
-    lat: COORDENADAS_TANGARA.centro.lat,
-    lon: COORDENADAS_TANGARA.centro.lon,
+    lat: centro.lat,
+    lon: centro.lon,
     nome: "Sede Casa Nova Tangará Centro",
   };
 
@@ -417,11 +418,13 @@ export function otimizarRotaTecnico(params: {
     let indiceEscolhido = -1;
 
     for (let i = 0; i < naoVisitados.length; i++) {
+      const item = naoVisitados[i];
+      if (!item) continue;
       const dist = calcularDistanciaHaversineKm(
         pontoAtual.lat,
         pontoAtual.lon,
-        naoVisitados[i].lat,
-        naoVisitados[i].lon,
+        item.lat,
+        item.lon,
       );
       if (dist < menorDist) {
         menorDist = dist;
@@ -429,7 +432,8 @@ export function otimizarRotaTecnico(params: {
       }
     }
 
-    const escolhido = naoVisitados.splice(indiceEscolhido, 1)[0];
+    const [escolhido] = naoVisitados.splice(indiceEscolhido, 1);
+    if (!escolhido) break;
     distTotal += menorDist;
 
     // Tempo de deslocamento estimado: velocidade média urbana 30 km/h -> 2 min por km + 3 min de trânsito

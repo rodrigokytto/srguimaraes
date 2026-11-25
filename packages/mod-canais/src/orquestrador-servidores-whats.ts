@@ -76,7 +76,7 @@ export class OrquestradorServidoresWhats {
         totalFalhas: 0,
         uptimePercentual: 99.99,
         ultimoPingIso: new Date().toISOString(),
-        detalheOperacional: "Número Oficial +55 (65) 99660-4681 homologado na Meta Business Suite.",
+        detalheOperacional: "Número Oficial +55 (65) 90000-0001 homologado na Meta Business Suite.",
       },
     ],
     [

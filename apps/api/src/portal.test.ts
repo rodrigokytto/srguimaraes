@@ -1209,7 +1209,7 @@ it("iniciar nova conversa no WhatsApp oficial salva na fila e define modo de ate
       },
       payload: {
         clienteNome: "Rodrigo Gonçalves",
-        telefone: "65999998888",
+        telefone: "65900000001",
         mensagemInicial: "Olá, teste de início de conversa imobiliária.",
         empresa: "casanova",
         modoAtendimento: "ia_casito",

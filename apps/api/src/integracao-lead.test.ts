@@ -32,7 +32,7 @@ it("lead recebido chega a Pessoas e CRM uma única vez, com evento downstream se
     imovelId: null,
     imovelCodigo: null,
     nome: "Cliente fictício do fluxo",
-    telefone: "(65) 99999-0000",
+    telefone: "(65) 90000-0001",
     email: null,
     consentimentoContato: true,
     consentimentoGrupo: false,

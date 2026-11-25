@@ -404,7 +404,7 @@ const _RASTREIOS_EXEMPLO: Record<string, RastreioChamado> = {
     veiculo: "Moto Honda NXR 160 Bros · Placa QBA-4J82 (Oficial Resolve)",
     previsaoChegada: "Chegou às 08:42",
     previsaoTermino: "11:45 (Aproximadamente 40 min restantes)",
-    telefoneTecnico: "(65) 99660-4681",
+    telefoneTecnico: "(65) 90000-0001",
     checkinGps: "Check-in GPS validado: -14.6225, -57.4912 (Av. Brasil)",
   },
   "RES-2026-104": {
@@ -421,7 +421,7 @@ const _RASTREIOS_EXEMPLO: Record<string, RastreioChamado> = {
     veiculo: "Pickup Fiat Strada Endurance · Placa RRT-2E19 (Oficial Resolve)",
     previsaoChegada: "12 minutos (Deslocando pela Av. Tancredo Neves)",
     previsaoTermino: "Previsão de conclusão às 13:30",
-    telefoneTecnico: "(65) 99660-4681",
+    telefoneTecnico: "(65) 90000-0001",
     checkinGps: "GPS Ativo em tempo real no app do técnico",
   },
   "RES-2026-106": {
@@ -438,7 +438,7 @@ const _RASTREIOS_EXEMPLO: Record<string, RastreioChamado> = {
     veiculo: "Moto Honda CG 160 Cargo · Placa NJW-7104 (Oficial Resolve)",
     previsaoChegada: "Atendimento agendado para 14:00",
     previsaoTermino: "15:30",
-    telefoneTecnico: "(65) 99660-4681",
+    telefoneTecnico: "(65) 90000-0001",
     checkinGps: "Aguardando horário de partida da base Av. Brasil",
   },
 };
@@ -1653,7 +1653,7 @@ export default function LojaResolvePublica({
                   rel="noreferrer"
                   style={{ color: "#38bdf8", textDecoration: "none", fontWeight: 700 }}
                 >
-                  💬 Plantão IA Casito: (65) 99660-4681
+                  💬 Plantão IA Casito: (65) 90000-0001
                 </a>
                 <button
                   type="button"
@@ -2235,7 +2235,7 @@ export default function LojaResolvePublica({
                     }}
                   >
                     <MessageCircle size={13} />
-                    <span>Plantão IA: (65) 99660-4681</span>
+                    <span>Plantão IA: (65) 90000-0001</span>
                   </a>
                 </div>
               </div>
@@ -5036,7 +5036,7 @@ export default function LojaResolvePublica({
                 </p>
                 <p style={{ fontSize: "13px", color: "#475569", margin: "0 0 6px" }}>📞 Fone: (65) 3326-0000</p>
                 <p style={{ fontSize: "13px", color: "#475569", margin: "0 0 6px" }}>
-                  💬 WhatsApp Plantão & IA Casito: (65) 99660-4681
+                  💬 WhatsApp Plantão & IA Casito: (65) 90000-0001
                 </p>
                 <p style={{ fontSize: "13px", color: "#475569", margin: 0 }}>
                   ⏰ Segunda a Sábado: 07h às 19h (Emergências 24h)
@@ -6234,7 +6234,7 @@ export default function LojaResolvePublica({
                       required
                       value={telefoneCliente}
                       onChange={(e) => setTelefoneCliente(e.target.value)}
-                      placeholder="(65) 99999-9999"
+                      placeholder="(65) 90000-0001"
                       style={{
                         width: "100%",
                         padding: "10px",
@@ -6979,7 +6979,7 @@ export default function LojaResolvePublica({
                       required
                       value={whatsappAssinante}
                       onChange={(e) => setWhatsappAssinante(e.target.value)}
-                      placeholder="(65) 99999-9999"
+                      placeholder="(65) 90000-0001"
                       style={{
                         width: "100%",
                         padding: "10px",

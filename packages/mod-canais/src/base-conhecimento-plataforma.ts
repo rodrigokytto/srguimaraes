@@ -104,7 +104,7 @@ Basta me enviar o seu CPF para realizarmos a pré-qualificação imediata! 🔒�
     termosEquivalentes: ["troca de titularidade energisa", "trocar conta de luz samae", "transferir energia"],
     scoreBase: 88,
     respostaOficial: (nome) =>
-      `A transferência é simples e rápida, ${nome}! Após a assinatura do contrato e entrega das chaves, o inquilino tem até 5 (cinco) dias úteis para transferir a titularidade: ⚡💧\n\n• *ENERGISA MT (Luz):* Pode ser feito 100% online pelo WhatsApp da Energisa MT (65 99999-7974) ou app Energisa On, informando o número da Unidade Consumidora (UC) e o contrato de locação;
+      `A transferência é simples e rápida, ${nome}! Após a assinatura do contrato e entrega das chaves, o inquilino tem até 5 (cinco) dias úteis para transferir a titularidade: ⚡💧\n\n• *ENERGISA MT (Luz):* Pode ser feito 100% online pelo WhatsApp da Energisa MT (65 90000-0001) ou app Energisa On, informando o número da Unidade Consumidora (UC) e o contrato de locação;
 • *SAMAE Tangará da Serra (Água e Esgoto):* Realizado presencialmente na sede do SAMAE no Centro de Tangará ou pelo portal oficial, anexando a cópia do contrato e documento pessoal com foto.`,
   },
   {
@@ -878,7 +878,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     respostaOficial: (nome) =>
       `Será uma honra receber você para um café fresquinho aqui na nossa sede, ${nome}! ☕🏠\n\n🏢 *Casa Nova Imóveis & Construtora (CRECI J 6949):*
 • *Endereço:* Centro de Tangará da Serra - MT;
-• *WhatsApp Oficial:* +55 (65) 99660-4681;
+• *WhatsApp Oficial:* +55 (65) 90000-0001;
 • *Horário de Atendimento:* Segunda a Sexta das 07h30 às 18h00 (sem fechar para o almoço) e aos Sábados das 08h00 às 12h00;
 • *Plantão de Vendas & Visitas:* Atendimento aos sábados à tarde e domingos mediante agendamento prévio com o corretor Rodrigo Gonçalves (CRECI J 6949).`,
   },

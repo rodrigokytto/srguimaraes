@@ -330,7 +330,7 @@ export class RepositorioPedidosCompra {
         aprovada: true,
         gestorNome: dados.gestorNome,
         gestorCargo: dados.gestorCargo || "Diretor Executivo",
-        gestorTelefone: dados.gestorTelefone || "(65) 99988-7766",
+        gestorTelefone: dados.gestorTelefone || "(65) 90000-0001",
         tipoBiometria: dados.tipoBiometria || "Apple Face ID / WebAuthn",
         dataHoraValidacao: agora,
       },

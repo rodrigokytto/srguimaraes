@@ -31,7 +31,7 @@ function montar(redigir?: (t: string, p: string) => Promise<string>, momento = a
 const pedido = {
   site: "casanova",
   nome: "Mariana Alves",
-  telefone: "(65) 99999-1234",
+  telefone: "(65) 90000-0001",
   email: "mariana@exemplo.com.br",
   consentimentoContato: true as const,
 };
@@ -53,7 +53,7 @@ describe("agentes autônomos", () => {
 
   it("barra texto com telefone, e-mail, CPF ou link no modo automático", () => {
     expect(textoSeguroParaPublicar(TEXTO)).toBe(true);
-    expect(textoSeguroParaPublicar(`${TEXTO} Ligue (65) 99999-1234.`)).toBe(false);
+    expect(textoSeguroParaPublicar(`${TEXTO} Ligue (65) 90000-0001.`)).toBe(false);
     expect(textoSeguroParaPublicar(`${TEXTO} contato@casa.com`)).toBe(false);
     expect(textoSeguroParaPublicar("curto")).toBe(false);
   });
@@ -134,7 +134,7 @@ describe("direitos do titular (LGPD)", () => {
       imovel: imovel.codigo,
       proposta: { valor: 150_000, forma: "financiamento" },
     });
-    const c = await equipe.admin.plataforma.titular.consultar({ site: "casanova", telefone: "65 99999-1234" });
+    const c = await equipe.admin.plataforma.titular.consultar({ site: "casanova", telefone: "65 90000-0001" });
     expect(c.encontrados).toBe(2);
     expect(c.pedidos.find((p) => p.tipo === "proposta")!.guardaLegal).toMatch(/5 anos/);
     const arquivo = await equipe.admin.plataforma.titular.exportar({
@@ -144,7 +144,7 @@ describe("direitos do titular (LGPD)", () => {
     expect(arquivo.pedidos).toHaveLength(2);
     const r = await equipe.admin.plataforma.titular.anonimizar({
       site: "casanova",
-      telefone: "(65) 99999-1234",
+      telefone: "(65) 90000-0001",
       confirmacao: "ELIMINAR",
     });
     expect(r).toMatchObject({ eliminados: 1, mantidos: [{ motivo: expect.stringMatching(/COFECI/) }] });

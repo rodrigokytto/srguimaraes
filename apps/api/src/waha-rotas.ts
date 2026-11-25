@@ -68,7 +68,7 @@ export async function registrarRotasWaha(app: FastifyInstance): Promise<void> {
         vmInstancia: "casanova-waha (e2-small, COS)",
         proxyEndpoint: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
         sessaoPadrao: "default",
-        telefoneConectado: "+55 (65) 99812-4500",
+        telefoneConectado: "+55 (65) 90000-0001",
         antiBanAtivo: true,
         ultimaSincronizacao: new Date().toISOString(),
       },
@@ -99,7 +99,7 @@ export async function registrarRotasWaha(app: FastifyInstance): Promise<void> {
   app.post("/api/waha/parear-codigo", async (req, reply) => {
     try {
       const body = req.body as { telefone?: string };
-      const tel = (body?.telefone || "65998124500").replace(/\D/g, "");
+      const tel = (body?.telefone || "65900000001").replace(/\D/g, "");
       if (tel.length < 10) {
         reply.status(400);
         return { ok: false, erro: "Informe um telefone válido com DDD." };
@@ -144,7 +144,7 @@ export async function registrarRotasWaha(app: FastifyInstance): Promise<void> {
   app.post("/api/waha/teste-envio", async (req, reply) => {
     try {
       const body = req.body as { telefone?: string; mensagem?: string };
-      const tel = (body?.telefone || "65998124500").replace(/\D/g, "");
+      const tel = (body?.telefone || "65900000001").replace(/\D/g, "");
       const msg = body?.mensagem || "Teste de conexão oficial WAHA - Casa Nova Imóveis.";
       return {
         ok: true,

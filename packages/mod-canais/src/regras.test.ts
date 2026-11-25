@@ -80,9 +80,9 @@ describe("regras do atendimento", () => {
   });
 
   it("mascara telefone e texto para log e guarda descadastro sem o número", () => {
-    expect(mascararTelefone("+5565999998888")).toBe("+55 65 *****-8888");
+    expect(mascararTelefone("+5565900000001")).toBe("+55 65 *****-0001");
     expect(mascararTexto("olá mundo")).toBe("[9 caracteres]");
-    const chave = chaveTelefone("+5565999998888");
+    const chave = chaveTelefone("+5565900000001");
     expect(chave).toHaveLength(32);
     expect(chave).not.toContain("999998888");
     expect(chaveTelefone("5565999998888")).toBe(chave);

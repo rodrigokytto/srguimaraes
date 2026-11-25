@@ -268,7 +268,7 @@ describe("próximas ações", () => {
 describe("LGPD: máscara e barreira de saúde", () => {
   it("mascara CPF, telefone, e-mail e nascimento", () => {
     expect(mascararDocumento("00000001244")).toBe("***.000.012-**");
-    expect(mascararTelefone("+5565999991234")).toBe("(65) 9****-1234");
+    expect(mascararTelefone("+5565900000001")).toBe("(65) 9****-0001");
     expect(mascararEmail("mariana@exemplo.com")).toBe("m******@exemplo.com");
     expect(mascararNascimento("1988-04-12")).toBe("**/**/1988");
   });

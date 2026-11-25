@@ -446,7 +446,7 @@ Para aprovar e agendar o deslocamento imediato da viatura, responda com *SIM*!`;
                 </label>
                 <input
                   type="text"
-                  placeholder="(65) 99988-1234"
+                  placeholder="(65) 90000-0001"
                   value={clienteTelefone}
                   onChange={(e) => setClienteTelefone(e.target.value)}
                   style={{
@@ -844,7 +844,7 @@ Para aprovar e agendar o deslocamento imediato da viatura, responda com *SIM*!`;
           aoFechar={() => setModalCheckoutAberto(false)}
           valorTotal={total}
           clienteNome={clienteNome || "Cliente Balcão"}
-          clienteTelefone={clienteTelefone || "(65) 99988-1234"}
+          clienteTelefone={clienteTelefone || "(65) 90000-0001"}
           numeroOs={`ORC-${Date.now().toString().slice(-6)}`}
           descricaoServico={itensOrcamento.map((i) => i.titulo).join(", ")}
           aoConcluirPagamento={({ forma, valorPago, nsu }) => {

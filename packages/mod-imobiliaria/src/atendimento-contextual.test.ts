@@ -13,7 +13,7 @@ const pedido: Lead = {
   tipo: "contato",
   status: "novo",
   nome: "Cliente Teste",
-  telefone: "+5565999990000",
+  telefone: "+5565900000001",
   email: null,
   mensagem: null,
   visita: null,
@@ -80,7 +80,7 @@ describe("preparação contextual do atendimento", () => {
     expect(JSON.stringify(r)).not.toMatch(/SEGREDO|PRIVADO/);
   });
   it("histórico normaliza telefone, isola escopo e não usa email para unir pessoas", () => {
-    const mesmo = { ...pedido, id: "segundo", telefone: "(65) 99999-0000" };
+    const mesmo = { ...pedido, id: "segundo", telefone: "(65) 90000-0001" };
     const outro = { ...mesmo, id: "outro", tenantId: "outro" };
     const empresa = { ...mesmo, id: "empresa", empresaId: "outra" };
     const vazio = { ...mesmo, id: "vazio", telefone: "" };

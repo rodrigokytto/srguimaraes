@@ -1549,26 +1549,7 @@ export class IaKyttoCasanova {
   private sequencialProtocolo = 1001;
   private readonly tenantCanalFixo: string = "casanova";
   private regrasAprendizadoPorTenant = new Map<string, RegraAprendizadoHomologadaIa[]>();
-  private agendamentosResolve: AgendamentoResolveIa[] = [
-    {
-      numeroOs: "OS-2026-914",
-      protocolo: "CN-1811-6490",
-      protocoloSecundario: "RES-382E5C",
-      clienteNome: "Cliente Titular Resolve",
-      clienteTelefone: "211570307129588@lid",
-      dataAgendada: "18/11/2026",
-      slotHorario: "Imediato (em até 1 hora)",
-      urgencia: "ATENDIMENTO EMERGENCIAL ATIVADO (CHEGADA EM ATÉ 1 HORA)",
-      endereco: "Avenida dos Manacás, 1937 · Centro Comercial (Av. Brasil / Av. Tancredo Neves) — Tangará da Serra/MT",
-      bairro: "Centro Comercial (Av. Brasil / Av. Tancredo Neves)",
-      servicos: ["Atendimento Emergencial Resolve Casa Nova"],
-      tecnicoNome: "Lucas Silveira (Frota Oficial)",
-      tecnicoVeiculo: "Fiorino Branca · Placa QBA-4410",
-      valorTotal: 142.5,
-      status: "confirmado",
-      criadoEm: "2026-11-18T16:54:29.000Z",
-    },
-  ];
+  private agendamentosResolve: AgendamentoResolveIa[] = [];
   private documentosPorTenant = new Map<
     string,
     Array<{
@@ -2938,7 +2919,7 @@ Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* 
     if (this.geminiKey) {
       try {
         const catalogo = this.buscarCatalogoReal({});
-        const systemPrompt = `Você é o Casito, consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis & Construtora em Tangará da Serra/MT (CRECI J 6949, WhatsApp Oficial +55 65 99660-4681, sede na Rua Antônio Hortolani, 663-W, Sala 01, Centro).
+        const systemPrompt = `Você é o Casito, consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis & Construtora em Tangará da Serra/MT (CRECI J 6949, WhatsApp Oficial +55 65 90000-0001, sede na Rua Antônio Hortolani, 663-W, Sala 01, Centro).
 Você conversa como um ser humano simpático, acolhedor e direto pelo WhatsApp.
 
 DIRETRIZES ESTRITAS DE CONVERSA (WHATSAPP ANTI-BLOQUEIO META):
@@ -3482,7 +3463,7 @@ ${JSON.stringify(catalogo, null, 2)}`;
       // Abre a Ordem de Serviço real no repositório persistido da Resolve
       const novaOs = abrirNovaOrdemServicoReal({
         clienteNome: primeiroNome,
-        clienteTelefone: telEstado || "+55 (65) 99660-4681",
+        clienteTelefone: telEstado || "+55 (65) 90000-0001",
         descricaoProblema: textoMinusculo,
       });
 
@@ -3756,7 +3737,7 @@ Podemos agendar para você conhecer a casa pronta amanhã às 10h ou às 15h30? 
       textoMinusculo.includes("alugar")
     ) {
       estado.ultimoAssuntoTratado = "locacao_taruma_buritis";
-      const resposta = `Olá, ${primeiroNome}! Que excelente notícia! 🏡✨ Aqui é o Casito, seu consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis (+55 65 99660-4681 · CRECI J 6949).
+      const resposta = `Olá, ${primeiroNome}! Que excelente notícia! 🏡✨ Aqui é o Casito, seu consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis (+55 65 90000-0001 · CRECI J 6949).
 Temos opções extraordinárias de casas para locação com 3 quartos prontas para você e sua família em Tangará da Serra dentro do seu orçamento de até R$ 10.000/mês!
 📍 *Destaques Selecionados para Você:*
 1️⃣ *Casa Térrea de Alto Padrão - Jardim Tarumã (Cód: CS1042)*
@@ -3963,7 +3944,7 @@ Podemos marcar a entrega das chaves e a vistoria de entrada para amanhã às 10h
     }
 
     // Saudação Padrão
-    const resposta = `Que alegria enorme falar com você! 🏡✨ Eu sou o Casito, o assistente oficial de inteligência imobiliária da Casa Nova Imóveis (+55 65 99660-4681 · CRECI J 6949).
+    const resposta = `Que alegria enorme falar com você! 🏡✨ Eu sou o Casito, o assistente oficial de inteligência imobiliária da Casa Nova Imóveis (+55 65 90000-0001 · CRECI J 6949).
 Estou 100% preparado para te ajudar em Tangará da Serra:
 1️⃣ Encontrar Casas e Terrenos (Tarumã, Buritis, Centro, etc.).
 2️⃣ Simular Financiamento Caixa (SAC/PRICE com FGTS).

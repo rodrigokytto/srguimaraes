@@ -68,7 +68,7 @@ export const cartoriosRegionais = [
     endereco: "Rua Santa Catarina, s/n",
     bairro: "Distrito São Jorge",
     cep: "78307899",
-    telefone: "65981198381",
+    telefone: "65900000001",
     emailInstitucionalPublicado: "saojorge.cartorio@gmail.com",
     fonteUrl: "https://gif.tjmt.jus.br/Relatorios/Filtros/RelTodasServentias.aspx#page=58",
     consultaEm: "2026-10-30",
@@ -114,7 +114,7 @@ export const cartoriosRegionais = [
     conexaoAutomatica: false,
     registroImoveis: true,
     observacaoTelefone:
-      "Telefone principal no relatório tem 10 dígitos e aparenta formato antigo; WhatsApp institucional publicado: (65) 99622-0563. Não normalizado por suposição.",
+      "Telefone principal no relatório tem 10 dígitos e aparenta formato antigo; WhatsApp institucional publicado: (65) 90000-0001. Não normalizado por suposição.",
   },
   {
     cns: "065177",

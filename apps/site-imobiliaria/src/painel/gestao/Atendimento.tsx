@@ -1082,7 +1082,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
               <strong>Piloto Automático Casito IA: {pilotoAutomatico ? "ATIVADO" : "PAUSADO"}</strong>
               <span>
                 {pilotoAutomatico
-                  ? "Atendimento 24/7 ativo no WhatsApp Oficial (+55 65 99660-4681) · Cadência de 12 min · Silêncio 21h-08h"
+                  ? "Atendimento 24/7 ativo no WhatsApp Oficial (+55 65 90000-0001) · Cadência de 12 min · Silêncio 21h-08h"
                   : "Operação manual · Casito aguardando comandos do corretor para disparos de qualificação"}
               </span>
             </div>
@@ -1657,7 +1657,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                 </div>
 
                 <p style={{ fontSize: "0.84rem", color: "#3a565e", marginBottom: "14px", lineHeight: 1.4 }}>
-                  Escolha qual ação autônoma o Casito deve executar pelo WhatsApp Oficial (+55 65 99660-4681):
+                  Escolha qual ação autônoma o Casito deve executar pelo WhatsApp Oficial (+55 65 90000-0001):
                 </p>
 
                 <button
@@ -2898,7 +2898,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     const primeiroTel = telefones[0]?.valor ? telefones[0].valor.replace(/\D/g, "") : "";
                     const cidade = dadosP.pessoa.campos.cidade?.valor;
                     const msgProspeccaoCasito = encodeURIComponent(
-                      `Olá, ${dadosP.pessoa.nome.split(" ")[0]}! 🏡✨ Aqui é o Casito da Casa Nova Imóveis em Tangará da Serra (+55 65 99660-4681). Selecionamos excelentes opções de imóveis com condições facilitadas da Caixa. Responda com SIM para receber o tour! 🔑💙`,
+                      `Olá, ${dadosP.pessoa.nome.split(" ")[0]}! 🏡✨ Aqui é o Casito da Casa Nova Imóveis em Tangará da Serra (+55 65 90000-0001). Selecionamos excelentes opções de imóveis com condições facilitadas da Caixa. Responda com SIM para receber o tour! 🔑💙`,
                     );
                     const urlWhatsapp = `https://wa.me/55${primeiroTel}?text=${msgProspeccaoCasito}`;
                     const empresasOrigem = [

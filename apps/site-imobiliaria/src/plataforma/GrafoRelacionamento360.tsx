@@ -1906,7 +1906,7 @@ export function GrafoRelacionamento360({
             type="button"
             onClick={() => {
               const texto = encodeURIComponent(
-                `*KYTTO IMOBILIÁRIA · DOSSIÊ 360°*\n👤 Titular: ${resultado.nomeCompleto}\n📄 CPF: ${resultado.cpf}\n⚖️ Qualificação Forense: Concluída\n🏢 CRECI J 6949 · Tangará da Serra/MT\n📲 Servidor Kytto: +55 65 99660-4681`,
+                `*KYTTO IMOBILIÁRIA · DOSSIÊ 360°*\n👤 Titular: ${resultado.nomeCompleto}\n📄 CPF: ${resultado.cpf}\n⚖️ Qualificação Forense: Concluída\n🏢 CRECI J 6949 · Tangará da Serra/MT\n📲 Servidor Kytto: +55 65 90000-0001`,
               );
               window.open(`https://wa.me/5565996604681?text=${texto}`, "_blank");
             }}
@@ -1923,9 +1923,9 @@ export function GrafoRelacionamento360({
               alignItems: "center",
               gap: 6,
             }}
-            title="Despachar Dossiê Pericial via Servidor Kytto WhatsApp (+55 65 99660-4681)"
+            title="Despachar Dossiê Pericial via Servidor Kytto WhatsApp (+55 65 90000-0001)"
           >
-            <MessageCircle size={14} /> Servidor Kytto (+55 65 99660-4681)
+            <MessageCircle size={14} /> Servidor Kytto (+55 65 90000-0001)
           </button>
 
           {/* ALTERNADOR DE MODO: GRAFO VISUAL VS MATRIZ ANALÍTICA */}

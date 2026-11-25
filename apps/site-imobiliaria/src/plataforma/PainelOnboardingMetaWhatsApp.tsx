@@ -525,7 +525,7 @@ export default function PainelOnboardingMetaWhatsApp() {
                     Nome Verificado: <strong>{resultadoTeste.dados.verified_name || "Casa Nova Imóveis"}</strong>
                   </div>
                   <div>
-                    Número Exibido: <strong>{resultadoTeste.dados.display_phone_number || "+55 65 99999-9999"}</strong>
+                    Número Exibido: <strong>{resultadoTeste.dados.display_phone_number || "+55 65 90000-0001"}</strong>
                   </div>
                   <div>
                     Qualidade da Linha:{" "}

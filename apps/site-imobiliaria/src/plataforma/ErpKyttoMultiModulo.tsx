@@ -249,7 +249,7 @@ export default function ErpKyttoMultiModulo() {
       quadrante: "Quadrante Norte · Tarumã / Buritis",
       bairrosCobertura: ["Jardim Tarumã", "Jardim Buritis", "Parque das Mansões"],
       tecnicoTitular: "Mestre Antônio Carlos (Equipe A)",
-      telefoneTecnico: "(65) 99988-3320",
+      telefoneTecnico: "(65) 90000-0001",
       especialidade: "Reformas Pesadas, Telhados & Alvenaria Estrutural",
       statusGps: "em_atendimento",
       velocidadeKmH: 0,
@@ -265,7 +265,7 @@ export default function ErpKyttoMultiModulo() {
       quadrante: "Quadrante Central · Centro / Jardim Europa",
       bairrosCobertura: ["Centro", "Jardim Europa", "Jardim Acapulco"],
       tecnicoTitular: "Valdir Pereira (Eletricista NR-10)",
-      telefoneTecnico: "(65) 99941-7710",
+      telefoneTecnico: "(65) 90000-0001",
       especialidade: "Elétrica Trifásica, Automação & Climatização Inverter",
       statusGps: "em_deslocamento",
       velocidadeKmH: 42,
@@ -281,7 +281,7 @@ export default function ErpKyttoMultiModulo() {
       quadrante: "Quadrante Sul · Vila Esmeralda / Califórnia",
       bairrosCobertura: ["Vila Esmeralda", "Jardim Califórnia", "Vila Alta"],
       tecnicoTitular: "Carlos Eduardo (Hidráulica & Caça-Vazamentos)",
-      telefoneTecnico: "(65) 99912-4500",
+      telefoneTecnico: "(65) 90000-0001",
       especialidade: "Geofone Digital, Pressurização & Redes Hidrossanitárias",
       statusGps: "em_atendimento",
       velocidadeKmH: 0,
@@ -297,7 +297,7 @@ export default function ErpKyttoMultiModulo() {
       quadrante: "Quadrante Leste · Shangri-lá / Santa Lúcia",
       bairrosCobertura: ["Jardim Shangri-lá", "Santa Lúcia", "Alto da Boa Vista"],
       tecnicoTitular: "Lucas Silveira (Acabamentos & Marcenaria)",
-      telefoneTecnico: "(65) 99965-8821",
+      telefoneTecnico: "(65) 90000-0001",
       especialidade: "Porcelanato Grande Formato, Drywall, Pintura Airless & Fechaduras",
       statusGps: "disponivel_base",
       velocidadeKmH: 0,
@@ -430,7 +430,7 @@ export default function ErpKyttoMultiModulo() {
       id: "os-101",
       numero: "OS-2026-101",
       cliente: "Dra. Beatriz Albuquerque",
-      telefone: "(65) 99981-4422",
+      telefone: "(65) 90000-0001",
       tipoImovel: "Apartamento",
       categoria: "Elétrica & Climatização",
       descricao:
@@ -448,7 +448,7 @@ export default function ErpKyttoMultiModulo() {
       id: "os-102",
       numero: "OS-2026-102",
       cliente: "Condomínio Edifício Royal Park",
-      telefone: "(65) 99877-1133",
+      telefone: "(65) 90000-0001",
       tipoImovel: "Condomínio",
       categoria: "Obras Pesadas & Alvenaria",
       descricao:
@@ -466,7 +466,7 @@ export default function ErpKyttoMultiModulo() {
       id: "os-103",
       numero: "OS-2026-103",
       cliente: "Boutique Floratta Moda",
-      telefone: "(65) 99654-7788",
+      telefone: "(65) 90000-0001",
       tipoImovel: "Loja Comercial",
       categoria: "Pintura & Drywall",
       descricao:
@@ -484,7 +484,7 @@ export default function ErpKyttoMultiModulo() {
       id: "os-104",
       numero: "OS-2026-104",
       cliente: "Ricardo Toledo Mendes",
-      telefone: "(65) 99933-2211",
+      telefone: "(65) 90000-0001",
       tipoImovel: "Casa",
       categoria: "Reparos Rápidos / Marido de Aluguel",
       descricao:
@@ -502,7 +502,7 @@ export default function ErpKyttoMultiModulo() {
       id: "os-105",
       numero: "OS-2026-105",
       cliente: "Restaurante Pantanal Grill",
-      telefone: "(65) 99812-9900",
+      telefone: "(65) 90000-0001",
       tipoImovel: "Loja Comercial",
       categoria: "Hidráulica & Desentupimento",
       descricao:
@@ -520,7 +520,7 @@ export default function ErpKyttoMultiModulo() {
       id: "os-106",
       numero: "OS-2026-106",
       cliente: "Dra. Juliana Prado",
-      telefone: "(65) 99602-5544",
+      telefone: "(65) 90000-0001",
       tipoImovel: "Casa",
       categoria: "Segurança & Fechaduras",
       descricao:
@@ -559,7 +559,7 @@ export default function ErpKyttoMultiModulo() {
       nome: "Lucas Silveira",
       cpf: "024.***.***-80",
       rg: "18.***-4 SSP/MT",
-      telefone: "(65) 99933-2211",
+      telefone: "(65) 90000-0001",
       cargo: "Marido de Aluguel Multitarefa",
       especialidade: "Pequenos Reparos, Fixações, Hidráulica Leve e Elétrica Básica",
       certificacoes: ["NR-10 Básico", "Direção Defensiva"],
@@ -578,12 +578,12 @@ export default function ErpKyttoMultiModulo() {
       nome: "Valdir Pereira",
       cpf: "312.***.***-45",
       rg: "12.***-1 SSP/MT",
-      telefone: "(65) 99981-4422",
+      telefone: "(65) 90000-0001",
       cargo: "Eletricista Instalador Master",
       especialidade: "Quadros de Força DIN, Padrão Energisa, Subestações e Iluminação",
       certificacoes: ["NR-10 SEP", "NR-35 Trabalho em Altura", "CFT Ativo"],
       veiculo: "Fiorino Furgão · Placa QBR-9910",
-      chavePix: "(65) 99981-4422",
+      chavePix: "(65) 90000-0001",
       tipoChave: "Telefone",
       comissao: 40,
       avaliacao: 5.0,
@@ -597,7 +597,7 @@ export default function ErpKyttoMultiModulo() {
       nome: "Mestre Carlos Santana",
       cpf: "189.***.***-10",
       rg: "09.***-8 SSP/MT",
-      telefone: "(65) 99877-1133",
+      telefone: "(65) 90000-0001",
       cargo: "Mestre de Obras & Estrutural",
       especialidade: "Alvenaria, Lajes, Impermeabilização, Concretagem e Porcelanatos",
       certificacoes: ["NR-18 Construção Civil", "NR-35 Altura", "Mestre de Obras SENAI"],
@@ -616,7 +616,7 @@ export default function ErpKyttoMultiModulo() {
       nome: "Fernando Souza",
       cpf: "450.***.***-92",
       rg: "15.***-7 SSP/MT",
-      telefone: "(65) 99812-9900",
+      telefone: "(65) 90000-0001",
       cargo: "Encanador Especialista",
       especialidade: "Caixas de Gordura, Válvulas Hydra, Desentupimento Rotativo e Tubos PPR/PEX",
       certificacoes: ["Encanador Predial SENAI", "Instalador de Gás GLP/GN"],
@@ -635,7 +635,7 @@ export default function ErpKyttoMultiModulo() {
       nome: "Marcos Rogério",
       cpf: "518.***.***-63",
       rg: "16.***-2 SSP/MT",
-      telefone: "(65) 99654-7788",
+      telefone: "(65) 90000-0001",
       cargo: "Pintor & Gesseiro Airless",
       especialidade: "Pintura Mecanizada Airless, Drywall, Cimento Queimado e Texturas",
       certificacoes: ["Pintor Decorativo Suvinil Master", "NR-35 Altura"],
@@ -654,7 +654,7 @@ export default function ErpKyttoMultiModulo() {
       nome: "Marcelo Barreto",
       cpf: "622.***.***-01",
       rg: "19.***-0 SSP/MT",
-      telefone: "(65) 99744-1188",
+      telefone: "(65) 90000-0001",
       cargo: "Técnico de Climatização",
       especialidade: "Instalação Split Inverter, Higienização Química, Carga de Gás e PMOC",
       certificacoes: ["Técnico Refrigeração e Ar-Condicionado", "NR-10", "NR-35"],
@@ -1075,7 +1075,7 @@ export default function ErpKyttoMultiModulo() {
           protocolo: "RES-2026-904",
           numeroOs: "OS-2026-904",
           clienteNome: "Mariana Alencar · Ed. Royal Park",
-          clienteTelefone: "(65) 99944-1102",
+          clienteTelefone: "(65) 90000-0001",
           clienteCpfCnpj: "412.890.331-00",
           tipoImovel: "Apartamento",
           cep: "78300-000",
@@ -1110,7 +1110,7 @@ export default function ErpKyttoMultiModulo() {
             matricula: "TEC-TGA-03",
             nome: "Carlos Eduardo (Hidráulica & Caça-Vazamentos)",
             especialidade: "Redes Hidrossanitárias & Pressurização",
-            telefone: "(65) 99912-4500",
+            telefone: "(65) 90000-0001",
             fotoUrl: "",
             veiculo: "Renault Kangoo E-Tech",
             placa: "KYT9A01",
@@ -1376,7 +1376,7 @@ export default function ErpKyttoMultiModulo() {
       novaPrioridade === "Urgente" ? "urgente" : novaPrioridade === "Imediato 24h" ? "imediato_24h" : "normal";
     const novaStorage = adicionarOrdemManualErp({
       clienteNome: novoCliente,
-      clienteTelefone: novoTelefone || "(65) 99999-0000",
+      clienteTelefone: novoTelefone || "(65) 90000-0001",
       tipoImovel: (novoTipoImovel === "Loja Comercial"
         ? "Comércio"
         : novoTipoImovel) as AgendamentoOsResolve["tipoImovel"],
@@ -3643,7 +3643,7 @@ export default function ErpKyttoMultiModulo() {
                                     protocolo: `RES-2026-${os.id}`,
                                     numeroOs: `OS-2026-${os.id}`,
                                     clienteNome: os.cliente,
-                                    clienteTelefone: "(65) 99988-3320",
+                                    clienteTelefone: "(65) 90000-0001",
                                     clienteCpfCnpj: "123.456.789-00",
                                     tipoImovel: (os.tipoImovel === "Loja Comercial"
                                       ? "Comércio"
@@ -3680,7 +3680,7 @@ export default function ErpKyttoMultiModulo() {
                                       matricula: "TEC-TGA-01",
                                       nome: os.tecnico,
                                       especialidade: "Técnico Oficial Resolve",
-                                      telefone: "(65) 99988-3320",
+                                      telefone: "(65) 90000-0001",
                                       fotoUrl: "",
                                       veiculo: "Viatura Oficial Tangará",
                                       placa: "BRA2E19",
@@ -4898,7 +4898,7 @@ export default function ErpKyttoMultiModulo() {
                     required
                     value={novoFuncTelefone}
                     onChange={(e) => setNovoFuncTelefone(e.target.value)}
-                    placeholder="(65) 99999-0000"
+                    placeholder="(65) 90000-0001"
                     style={{
                       width: "100%",
                       padding: "8px 12px",
@@ -5107,7 +5107,7 @@ export default function ErpKyttoMultiModulo() {
                     required
                     value={novoTelefone}
                     onChange={(e) => setNovoTelefone(e.target.value)}
-                    placeholder="(65) 99999-0000"
+                    placeholder="(65) 90000-0001"
                     style={{
                       width: "100%",
                       padding: "8px 12px",
@@ -5918,7 +5918,7 @@ export default function ErpKyttoMultiModulo() {
                           protocolo: `RES-2026-${osDetalhe.id}`,
                           numeroOs: `OS-2026-${osDetalhe.id}`,
                           clienteNome: osDetalhe.cliente,
-                          clienteTelefone: "(65) 99988-3320",
+                          clienteTelefone: "(65) 90000-0001",
                           clienteCpfCnpj: "123.456.789-00",
                           tipoImovel: (osDetalhe.tipoImovel === "Loja Comercial"
                             ? "Comércio"
@@ -5955,7 +5955,7 @@ export default function ErpKyttoMultiModulo() {
                             matricula: "TEC-TGA-01",
                             nome: osDetalhe.tecnico,
                             especialidade: "Técnico Oficial Resolve",
-                            telefone: "(65) 99988-3320",
+                            telefone: "(65) 90000-0001",
                             fotoUrl: "",
                             veiculo: "Viatura Oficial Tangará",
                             placa: "BRA2E19",

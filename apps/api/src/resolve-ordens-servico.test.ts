@@ -26,7 +26,7 @@ describe("Gestão Integrada de Ordens de Serviço do Módulo Resolve Casa Nova",
 
     const novaOsPayload = {
       clienteNome: "Homologação Teste Resolve",
-      clienteTelefone: "(65) 99888-7766",
+      clienteTelefone: "(65) 90000-0001",
       tipoImovel: "Apartamento",
       cep: "78300-000",
       bairro: "Tarumã",

@@ -164,7 +164,7 @@ describe("Cliente 360: unificação", () => {
 
   it("telefone com e sem 9º dígito e Luiz/Luis unem; e-mail descartável não une", async () => {
     const { servico, cadastro } = montar();
-    const a = await cadastro("construtora", "40", { nome: "Luiz Henrique Batista", telefones: ["(65) 99933-5005"] });
+    const a = await cadastro("construtora", "40", { nome: "Luiz Henrique Batista", telefones: ["(65) 90000-0001"] });
     const b = await cadastro("otica", "41", { nome: "Luis Henrique Batista", telefones: ["65 9933-5005"] });
     expect(b.pessoaId).toBe(a.pessoaId);
     const c = await cadastro("otica", "42", { nome: faker.person.fullName(), emails: ["x@mailinator.com"] });
@@ -199,7 +199,7 @@ describe("Cliente 360: consentimento, LGPD e isolamento", () => {
     const a = await cadastro("otica", "60", {
       nome: "Rosa Maria Campos",
       documento: cpf,
-      telefones: ["(65) 99988-7766"],
+      telefones: ["(65) 90000-0001"],
       emails: ["rosa.campos@exemplo.com"],
       nascimento: "1970-02-03",
     });
@@ -207,7 +207,7 @@ describe("Cliente 360: consentimento, LGPD e isolamento", () => {
     const texto = JSON.stringify(p);
     expect(texto).not.toContain(cpf);
     expect(texto).not.toContain("99988-7766");
-    expect(texto).not.toContain("+5565999887766");
+    expect(texto).not.toContain("+5565900000001");
     expect(texto).not.toContain("rosa.campos@");
     expect(texto).not.toContain("1970-02-03");
     expect(p.identidades.find((i) => i.tipo === "cpf")?.valor).toMatch(/^\*\*\*\.\d{3}\.\d{3}-\*\*$/);
@@ -246,10 +246,10 @@ describe("Cliente 360: consentimento, LGPD e isolamento", () => {
   it("resumo para agente vem mascarado e sem documento", async () => {
     const { servico, cadastro } = montar();
     const cpf = cpfFicticio("333444555");
-    const a = await cadastro("otica", "70", { nome: "Jorge Almeida", documento: cpf, telefones: ["(65) 99977-1122"] });
+    const a = await cadastro("otica", "70", { nome: "Jorge Almeida", documento: cpf, telefones: ["(65) 90000-0001"] });
     const r = await servico.resumoAtendimento(T, a.pessoaId, "agente");
     expect(r.primeiroNome).toBe("Jorge");
-    expect(r.contatos).toEqual([{ tipo: "telefone", valor: "(65) 9****-1122" }]);
+    expect(r.contatos).toEqual([{ tipo: "telefone", valor: "(65) 9****-0001" }]);
     expect(JSON.stringify(r)).not.toContain(cpf);
   });
 

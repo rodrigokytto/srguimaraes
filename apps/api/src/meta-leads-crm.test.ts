@@ -31,7 +31,7 @@ it("lead social da ótica chega ao funil correto uma vez, sem dado pessoal nos e
       negocio: "otica" as const,
       empresaNome: "Ótica fictícia",
       nome: "Cliente fictício",
-      telefone: "65999990000",
+      telefone: "65900000001",
       email: null,
       origem: "instagram" as const,
     };
@@ -40,7 +40,7 @@ it("lead social da ótica chega ao funil correto uma vez, sem dado pessoal nos e
     const funis = (await db.query<{ nome: string }>("select nome from crm.funil")).rows;
     expect(funis).toEqual([{ nome: "Atendimento da ótica" }]);
     expect((await db.query("select * from crm.oportunidade")).rows).toHaveLength(1);
-    expect(JSON.stringify(recebidos)).not.toMatch(/Cliente fictício|65999990000|email|telefone/);
+    expect(JSON.stringify(recebidos)).not.toMatch(/Cliente fictício|65900000001|email|telefone/);
     const perfil = await pessoas.servico.resumo(lead.tenantId);
     expect(perfil.cadastros).toBe(1);
   } finally {

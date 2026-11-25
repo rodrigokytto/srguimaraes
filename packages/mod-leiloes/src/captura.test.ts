@@ -11,7 +11,7 @@ const colado = `Início › Imóveis à venda › Casa
 Casa à venda no bairro Jardim Europa, Tangará da Serra - MT
 Valor de venda: R$ 685.000,00   Condomínio R$ 250,00
 3 quartos (1 suíte) · 2 banheiros · 2 vagas · 180 m² construída · 360 m² terreno
-Fale com Corretor Fictício (65) 99999-0000 · contato@exemplo.com.br · CRECI 12345-F
+Fale com Corretor Fictício (65) 90000-0001 · contato@exemplo.com.br · CRECI 12345-F
 Imóveis semelhantes: Casa 2 quartos R$ 320.000`;
 
 describe("captura assistida", () => {

@@ -103,7 +103,7 @@ const CORRETORES_INICIAIS: CorretorRoleta[] = [
     id: "corretor-01",
     nome: "Carlos Alberto de Lima",
     creci: "CRECI-MT 11.450",
-    telefone: "(65) 99981-1100",
+    telefone: "(65) 90000-0001",
     email: "carlos.lima@casanova.com.br",
     avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=80",
     especialidades: ["alto_padrao", "mcmv"],
@@ -118,7 +118,7 @@ const CORRETORES_INICIAIS: CorretorRoleta[] = [
     id: "corretor-02",
     nome: "Fernanda Silveira Prado",
     creci: "CRECI-MT 14.820",
-    telefone: "(65) 99982-2200",
+    telefone: "(65) 90000-0001",
     email: "fernanda.prado@casanova.com.br",
     avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80",
     especialidades: ["locacao", "alto_padrao"],
@@ -133,7 +133,7 @@ const CORRETORES_INICIAIS: CorretorRoleta[] = [
     id: "corretor-03",
     nome: "Marcos Vinícius Barbosa",
     creci: "CRECI-MT 16.310",
-    telefone: "(65) 99983-3300",
+    telefone: "(65) 90000-0001",
     email: "marcos.barbosa@casanova.com.br",
     avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80",
     especialidades: ["rural", "mcmv"],
@@ -148,7 +148,7 @@ const CORRETORES_INICIAIS: CorretorRoleta[] = [
     id: "corretor-04",
     nome: "Juliana Mendes Cavalcante",
     creci: "CRECI-MT 18.904",
-    telefone: "(65) 99984-4400",
+    telefone: "(65) 90000-0001",
     email: "juliana.mendes@casanova.com.br",
     avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80",
     especialidades: ["alto_padrao", "locacao", "rural"],
@@ -166,7 +166,7 @@ const LEADS_INICIAIS: LeadRoleta[] = [
     id: "lead-2026-901",
     codigo: "LD-901",
     nome: "Dr. Rodrigo Fagundes",
-    telefone: "(65) 99922-3344",
+    telefone: "(65) 90000-0001",
     email: "rodrigo.fagundes@med.ufmt.br",
     origem: "ZAP Imóveis",
     imovelCodigo: "CA-2235",
@@ -196,7 +196,7 @@ const LEADS_INICIAIS: LeadRoleta[] = [
     id: "lead-2026-902",
     codigo: "LD-902",
     nome: "Juliana Peixoto de Abreu",
-    telefone: "(65) 99933-7788",
+    telefone: "(65) 90000-0001",
     email: "juliana.peixoto@agro.com.br",
     origem: "VivaReal",
     imovelCodigo: "AP-104",
@@ -226,7 +226,7 @@ const LEADS_INICIAIS: LeadRoleta[] = [
     id: "lead-2026-903",
     codigo: "LD-903",
     nome: "Eng. Roberto Cavalcanti",
-    telefone: "(65) 99881-1223",
+    telefone: "(65) 90000-0001",
     email: "roberto.cavalcanti@terra.com.br",
     origem: "OLX",
     imovelCodigo: "CH-304",
@@ -400,7 +400,7 @@ export default function RoletaDistribuicaoLeads() {
 
   // Webhook State
   const [webhookNome, setWebhookNome] = useState("Thiago Arantes");
-  const [webhookTelefone, setWebhookTelefone] = useState("(65) 99812-4455");
+  const [webhookTelefone, setWebhookTelefone] = useState("(65) 90000-0001");
   const [webhookEmail, _setWebhookEmail] = useState("thiago.arantes@gmail.com");
   const [webhookOrigem, setWebhookOrigem] = useState<LeadRoleta["origem"]>("ZAP Imóveis");
   const [webhookImovelCodigo, _setWebhookImovelCodigo] = useState("CA-2235");
@@ -2258,7 +2258,7 @@ export default function RoletaDistribuicaoLeads() {
                   <input
                     type="text"
                     required
-                    placeholder="(65) 99999-0000"
+                    placeholder="(65) 90000-0001"
                     value={leadFormTelefone}
                     onChange={(e) => setLeadFormTelefone(e.target.value)}
                     style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
@@ -2975,7 +2975,7 @@ export default function RoletaDistribuicaoLeads() {
                   <input
                     type="text"
                     required
-                    placeholder="(65) 99999-1234"
+                    placeholder="(65) 90000-0001"
                     value={corretorFormTelefone}
                     onChange={(e) => setCorretorFormTelefone(e.target.value)}
                     style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}

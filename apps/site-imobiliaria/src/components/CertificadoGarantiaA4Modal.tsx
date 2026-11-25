@@ -159,7 +159,7 @@ export default function CertificadoGarantiaA4Modal({
                 Av. Brasil, 1420 - Centro · Tangará da Serra - MT · CEP 78300-000
               </p>
               <p style={{ margin: "2px 0", fontSize: "11px", color: "#475569" }}>
-                Plantão & Atendimento: (65) 99988-3320 · casanova.kytto.com.br
+                Plantão & Atendimento: (65) 90000-0001 · casanova.kytto.com.br
               </p>
             </div>
             <div style={{ textAlign: "right" }}>

@@ -146,7 +146,7 @@ export default function PainelVistoriaLocacao() {
   // Partes
   const [locatarioNome, setLocatarioNome] = useState("Juliano Ferreira da Cruz");
   const [locatarioCpf, setLocatarioCpf] = useState("048.229.811-04");
-  const [locatarioTelefone, setLocatarioTelefone] = useState("(65) 99933-5511");
+  const [locatarioTelefone, setLocatarioTelefone] = useState("(65) 90000-0001");
   const [locadorNome, setLocadorNome] = useState("Espólio de Olavo Bilac / Agro Tangará");
   const [vistoriadorNome, _setVistoriadorNome] = useState("Vistoriador Credenciado Casa Nova");
   const [vistoriadorCreci, _setVistoriadorCreci] = useState("CRECI J 6949 MT");
@@ -220,7 +220,7 @@ export default function PainelVistoriaLocacao() {
             imovelEndereco: "Rua das Rosas, 420 - Jardim Europa, Tangará da Serra - MT",
             locatarioNome: "Juliano Ferreira da Cruz",
             locatarioCpf: "048.229.811-04",
-            locatarioTelefone: "(65) 99933-5511",
+            locatarioTelefone: "(65) 90000-0001",
             locadorNome: "Espólio de Olavo Bilac / Agro Tangará",
             vistoriadorNome: "Marcio Rezende",
             vistoriadorCreci: "CRECI 14209 MT",
@@ -244,7 +244,7 @@ export default function PainelVistoriaLocacao() {
             imovelEndereco: "Av. Brasil, 1100 - Centro, Tangará da Serra - MT",
             locatarioNome: "Patrícia de Alencar Siqueira",
             locatarioCpf: "312.445.908-20",
-            locatarioTelefone: "(65) 99611-8822",
+            locatarioTelefone: "(65) 90000-0001",
             locadorNome: "Construtora Kytto Tangará Ltda",
             vistoriadorNome: "Ana Paula Silva",
             vistoriadorCreci: "CRECI 9821 MT",

@@ -75,7 +75,7 @@ describe("apoio à venda no Cliente 360", () => {
       "vota em partido X",
       "tem diabetes e usa óculos de grau",
       "CPF 123.456.789-09",
-      "WhatsApp (65) 99999-1234",
+      "WhatsApp (65) 90000-0001",
       "perfil em https://exemplo.com",
     ])
       expect(() => validarPreferencia({ categoria: "estilo_de_vida", origem: "titular", texto })).toThrow();

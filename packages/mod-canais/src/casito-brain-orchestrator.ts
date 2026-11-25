@@ -32,8 +32,8 @@ function emojiCasito(id: string): EmojiCasitoItem {
 }
 
 export const CONFIG_WHATSAPP_CASA_NOVA = {
-  numeroOficial: "+55 (65) 99660-4681",
-  numeroFormatadoE164: "+5565996604681",
+  numeroOficial: "+55 (65) 90000-0001",
+  numeroFormatadoE164: "+5565900000001",
   linkDiretoWaMe: "https://wa.me/5565996604681",
   nomeEmpresa: "Casa Nova Imóveis Tangará",
   creci: "CRECI J 6949",
@@ -244,7 +244,7 @@ export class CasitoBrainOrchestrator {
       const emoji = emojiCasito("seguranca-juridica");
       const resposta = `Nosso ecossistema de WhatsApp opera com redundância tripla e proteção Anti-Meta ativa! 🛡️⚡
 1️⃣ Servidor Kytto: Status ${waha?.status.toUpperCase()} (${waha?.latenciaMs}ms) com Multi-Device oficial.
-2️⃣ Meta Cloud API: Status ${meta?.status.toUpperCase()} (${meta?.latenciaMs}ms) no número oficial +55 (65) 99660-4681.
+2️⃣ Meta Cloud API: Status ${meta?.status.toUpperCase()} (${meta?.latenciaMs}ms) no número oficial +55 (65) 90000-0001.
 3️⃣ Servidor Standby (STB): Ativo com Auto-Failover transparente em caso de oscilação.
 Além disso, contamos com simulação de digitação humana e limitação inteligente de taxa para garantir entrega 100% segura sem riscos de bloqueio! 📲✨`;
       return {

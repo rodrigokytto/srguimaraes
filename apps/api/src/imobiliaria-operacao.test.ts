@@ -411,7 +411,7 @@ describe("webhook de portais", () => {
       headers: como("gestorA"),
       payload: { id: "ana", participa: true, status: "online" },
     });
-    const corpo = { name: faker.person.fullName(), phone: "65999990001", listingId: "XX1" };
+    const corpo = { name: faker.person.fullName(), phone: "65900000001", listingId: "XX1" };
     expect(
       (await m.app.inject({ method: "POST", url: "/api/webhooks/portais/zap-vivareal?site=a", payload: corpo }))
         .statusCode,

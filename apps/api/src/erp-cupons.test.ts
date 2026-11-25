@@ -179,7 +179,7 @@ describe("ERP Kytto - Módulo Completo de Cupons Promocionais & Integração Wha
 
   it("8. Distribui campanha de cupons via Servidor WhatsApp com proteção Anti-Ban", async () => {
     const resultado = await servicoCuponsErpKytto.distribuirCupomWhatsApp("cup-resolve10", {
-      telefones: ["65996604681", "65999883320"],
+      telefones: ["65900000001", "65900000001"],
       tom: "amigavel",
       nomeCampanha: "Disparo Teste WhatsApp",
     });
@@ -195,7 +195,7 @@ describe("ERP Kytto - Módulo Completo de Cupons Promocionais & Integração Wha
   it("9. IA Casito reconhece ativamente o pedido de cupom no WhatsApp oficial", () => {
     const resposta = casitoBrain.processarMensagem({
       mensagem: "Olá, vocês têm algum cupom de desconto para reforma?",
-      telefoneCliente: "+55 65 99660-4681",
+      telefoneCliente: "+55 65 90000-0001",
       nomeCliente: "Juliana Santos",
     });
 

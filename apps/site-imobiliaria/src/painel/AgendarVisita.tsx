@@ -51,7 +51,7 @@ export function AgendarVisita({ pedido, aoMudar }: { pedido: Pedido; aoMudar: ()
       if (data.ok) {
         setWhatsFeedback({
           ok: true,
-          msg: `Confirmação de agendamento entregue com sucesso no WhatsApp (+55 65 99660-4681) para ${pedido.nome}!`,
+          msg: `Confirmação de agendamento entregue com sucesso no WhatsApp (+55 65 90000-0001) para ${pedido.nome}!`,
         });
       } else {
         setWhatsFeedback({ ok: false, msg: data.erro || "Falha ao enviar mensagem de confirmação." });

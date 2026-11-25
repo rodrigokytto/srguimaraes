@@ -25,7 +25,7 @@ const ld = (o: unknown) => `<script type="application/ld+json">${JSON.stringify(
 const agente = ld({
   "@type": "RealEstateAgent",
   name: "Corretor Fictício",
-  telephone: "(65) 90000-0000",
+  telephone: "(65) 90000-0001",
   email: "x@exemplo.com.br",
 });
 

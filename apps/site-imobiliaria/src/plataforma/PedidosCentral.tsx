@@ -798,7 +798,7 @@ export function PedidosCentral() {
                   </label>
                   <input
                     type="text"
-                    placeholder="(65) 99999-9999"
+                    placeholder="(65) 90000-0001"
                     value={form.telefoneContato}
                     onChange={(e) => setForm({ ...form, telefoneContato: e.target.value })}
                     style={{ width: "100%", padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1" }}

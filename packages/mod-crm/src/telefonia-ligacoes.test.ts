@@ -19,7 +19,7 @@ describe("Telefonia e Registro de Ligações no CRM - Onda 2 CRM", () => {
       oportunidadeId,
       direcao: "outbound",
       telefoneOrigem: "(65) 3311-0000",
-      telefoneDestino: "(65) 99999-8877",
+      telefoneDestino: "(65) 90000-0001",
       status: "atendida",
       duracaoSegundos: 185,
       gravacaoUrl: "https://storage.casanova.com.br/gravacoes/lig-001.mp3",

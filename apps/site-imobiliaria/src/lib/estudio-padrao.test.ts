@@ -51,7 +51,7 @@ describe("padrão Casa Nova dos filmes de referência", () => {
   it("separa compressão de WhatsApp da entrega de Reels e formata contato da marca", () => {
     expect(parametrosEntrega("whatsapp").bitrate).toBeLessThan(parametrosEntrega("reels").bitrate);
     expect(parametrosEntrega("whatsapp").bitrate).toBeLessThan(parametrosEntrega("tiktok").bitrate);
-    expect(formatarContato("+5565999025800")).toBe("(65) 99902-5800");
+    expect(formatarContato("+5565900000001")).toBe("(65) 90000-0001");
     expect(formatarContato("")).toBe("");
   });
   it("distribui a seleção automática sem descartar os originais", () => {

@@ -54,7 +54,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
   it("deve identificar mensagens da equipe e ativar staff takeover", () => {
     const ehEquipe = iaKyttoCasanova.verificarSeMensagemEhDaEquipe(
-      "+5565996604681",
+      "+5565900000001",
       "Pode deixar que eu assumo o cliente aqui",
     );
     expect(ehEquipe).toBe(true);
@@ -66,7 +66,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   it("deve processar mensagem de cliente e gerar resposta contextualizada com segurança", async () => {
     const resultado = await iaKyttoCasanova.processarMensagem({
       mensagem: "Olá! Gostaria de saber mais sobre casas no Tarumã em Tangará da Serra",
-      telefoneCliente: "+5565999998888",
+      telefoneCliente: "+5565900000001",
       nomeCliente: "Carlos Mendes",
     });
 
@@ -77,7 +77,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   }, 15000);
 
   it("deve respeitar pausa de equipe quando ativada", async () => {
-    const telefone = "+5565991112222";
+    const telefone = "+5565900000001";
     iaKyttoCasanova.registrarAtendimentoHumano(telefone, 30); // 30 minutos
 
     const resultado = await iaKyttoCasanova.processarMensagem({
@@ -102,7 +102,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("deve processar 'segue cpf - 00000000272' no contexto de locação e retornar pré-aprovação de Lucas Dias da Silva", async () => {
-    const telefone = "+5565984443333";
+    const telefone = "+5565900000001";
 
     // Turno 1: Cliente pergunta sobre locação de casas de 3 quartos
     const r1 = await iaKyttoCasanova.processarMensagem({
@@ -160,7 +160,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("deve processar CPF e data de nascimento diretamente no casitoBrain", () => {
-    const telefone = "+5565977776666";
+    const telefone = "+5565900000001";
 
     const respCpf = casitoBrain.processarMensagem({
       mensagem: "segue cpf - 00000000272",
@@ -300,7 +300,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     // Pergunta 1: Requisitos de aluguel sem fiador
     const p1 = await iaKyttoCasanova.processarMensagem({
       mensagem: "como funciona para alugar sem fiador na casa nova?",
-      telefoneCliente: "+5565999990001",
+      telefoneCliente: "+5565900000001",
       nomeCliente: "Juliana",
     });
     expect(p1.acaoDeterminada).toBe("resposta_base_conhecimento");
@@ -310,7 +310,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     // Pergunta 2: Bairro Tarumã
     const p2 = await iaKyttoCasanova.processarMensagem({
       mensagem: "como é a infraestrutura e segurança do bairro jardim tarumã?",
-      telefoneCliente: "+5565999990002",
+      telefoneCliente: "+5565900000001",
       nomeCliente: "Marcos",
     });
     expect(p2.acaoDeterminada).toBe("resposta_base_conhecimento");
@@ -320,7 +320,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     // Pergunta 3: Outorga Conjugal Artigo 1.647
     const p3 = await iaKyttoCasanova.processarMensagem({
       mensagem: "como funciona o laudo de vistoria de entrada e saída com fotos?",
-      telefoneCliente: "+5565999990003",
+      telefoneCliente: "+5565900000001",
       nomeCliente: "Patrícia",
     });
     expect(p3.acaoDeterminada).toBe("resposta_base_conhecimento");
@@ -331,7 +331,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     // Pergunta 4: Relacionamento patrimonial 360 e CAR Rural
     const p4 = await iaKyttoCasanova.processarMensagem({
       mensagem: "quais bens e fazendas car eu tenho registrados no 1º ofício de tangará da serra?",
-      telefoneCliente: "+5565999990004",
+      telefoneCliente: "+5565900000001",
       nomeCliente: "Lucas",
     });
     expect(p4.acaoDeterminada).toBe("resposta_base_conhecimento");
@@ -342,7 +342,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     const p5 = await iaKyttoCasanova.processarMensagem({
       mensagem:
         "minhas certidões judiciais cíveis no fórum de tangará e trt23 trabalhista estão negativas e regulares?",
-      telefoneCliente: "+5565999990005",
+      telefoneCliente: "+5565900000001",
       nomeCliente: "Rodrigo",
     });
     expect(p5.acaoDeterminada).toBe("resposta_base_conhecimento");
@@ -352,7 +352,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     // Pergunta 6: Corretor Responsável CRECI J 6949
     const p6 = await iaKyttoCasanova.processarMensagem({
       mensagem: "quem é o corretor responsável e engenheiro da imobiliária casa nova?",
-      telefoneCliente: "+5565999990006",
+      telefoneCliente: "+5565900000001",
       nomeCliente: "Cauã",
     });
     expect(p6.acaoDeterminada).toBe("resposta_base_conhecimento");
@@ -363,7 +363,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   it("deve simular financiamento habitacional na Caixa com renda informada pelo cliente", () => {
     const p = casitoBrain.processarMensagem({
       mensagem: "quero simular financiamento caixa minha renda é 30 mil",
-      telefoneCliente: "+5565999990007",
+      telefoneCliente: "+5565900000001",
       nomeCliente: "Lucas",
     });
     expect(p.acaoDeterminada).toBe("enviar_corban");
@@ -391,7 +391,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     // 1. No iaKyttoCasanova
     const r1 = await iaKyttoCasanova.processarMensagem({
       mensagem: "o que precisa para aprovar credito na caixa habitacional e quais documentos precisa?",
-      telefoneCliente: "+5565988881111",
+      telefoneCliente: "+5565900000001",
       nomeCliente: "Fernando Santos",
     });
 
@@ -409,7 +409,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     // 2. No casitoBrain
     const r2 = casitoBrain.processarMensagem({
       mensagem: "quais os documentos para o financiamento da caixa?",
-      telefoneCliente: "+5565988881111",
+      telefoneCliente: "+5565900000001",
       nomeCliente: "Fernando",
     });
 
@@ -419,7 +419,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("deve conduzir a jornada integral de atendimento: simulação Caixa -> CPF -> 5 documentos OCR -> Homologação 100%", async () => {
-    const telefone = "+5565988882222";
+    const telefone = "+5565900000001";
 
     // 1. Simulação Caixa e envio de CPF
     const rCpf = await iaKyttoCasanova.processarMensagem({
@@ -508,7 +508,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   it("deve atender pós-venda emitindo 2ª via real do boleto/Pix quando cliente possui contrato ou informa CPF", async () => {
     // 1. Cliente cadastrado pelo telefone obtém fatura real diretamente
     const resCadastrado = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565999814422",
+      telefoneCliente: "+5565900000001",
       mensagem: "preciso da segunda via do boleto do aluguel ou código de barras",
       nomeCliente: "Marcos Vinícius",
     });
@@ -539,7 +539,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     // 3. Cliente com fatura quitada recebe confirmação de quitação
     const resQuitado = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565999012244",
+      telefoneCliente: "+5565900000001",
       mensagem: "quero o boleto deste mês",
       nomeCliente: "Fernando Santos",
     });
@@ -549,7 +549,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
   it("deve atender pós-venda abrindo Ordem de Serviço real na Resolve Casa Nova com protocolo e técnico escalado", async () => {
     const res = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565996604681",
+      telefoneCliente: "+5565900000001",
       mensagem: "estou com vazamento urgente no registro do banheiro e preciso de manutenção",
       nomeCliente: "Rodrigo Gonçalves",
     });
@@ -566,7 +566,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   it("deve atender pós-venda de obra apresentando medição oficial da Construtora Casa Nova com disciplinas e laudos", async () => {
     // 1. Consulta detalhada de obra real com percentual e disciplinas
     const resObraBuritis = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565998813377",
+      telefoneCliente: "+5565900000001",
       mensagem: "como está o andamento da obra no Residencial Buritis?",
       nomeCliente: "Camila Becker",
     });
@@ -618,7 +618,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
   it("deve qualificar lead com metodologia SDR BANT em tempo real", async () => {
     const res = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565992223344",
+      telefoneCliente: "+5565900000001",
       mensagem: "quero alugar uma casa térrea no Jardim Tarumã de 3 quartos, segue meu cpf 00000000272",
       nomeCliente: "Lucas Dias da Silva",
     });
@@ -644,7 +644,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     // prop-001: Pets e áreas comuns no Condomínio Buritis
     const resProp1 = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000101",
+      telefoneCliente: "+5565900000001",
       mensagem: "Como funciona a regra sobre pets e animais de estimação nas áreas comuns do Condomínio Buritis?",
       nomeCliente: "Cliente Buritis",
     });
@@ -655,7 +655,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     // prop-002: Renda mista CLT + pró-labore na Caixa MCMV Faixa 3
     const resProp2 = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000102",
+      telefoneCliente: "+5565900000001",
       mensagem: "Tenho renda mista CLT e pró-labore, como comprovar na Caixa para o MCMV Faixa 3?",
       nomeCliente: "Cliente Credito",
     });
@@ -665,7 +665,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     // prop-003: Garantia de impermeabilização e pintura externa Resolve pós-chuvas
     const resProp3 = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000103",
+      telefoneCliente: "+5565900000001",
       mensagem: "Qual a garantia da Resolve para impermeabilização e retoque de pintura externa pós-chuvas?",
       nomeCliente: "Cliente Resolve",
     });
@@ -675,7 +675,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     // prop-004: Rastreamento telemétrico e deslocamento de viaturas Resolve (Art. 5º)
     const resProp4 = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000104",
+      telefoneCliente: "+5565900000001",
       mensagem: "Onde está o técnico da viatura e qual o link de rastreamento do deslocamento?",
       nomeCliente: "Cliente Rastreio",
     });
@@ -685,7 +685,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     // prop-005: Comprovação de renda Produtor Rural SEFAZ-MT e MEI DASN-SIMEI
     const resProp5 = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000105",
+      telefoneCliente: "+5565900000001",
       mensagem: "Sou produtor rural e MEI em Tangará da Serra sem carteira assinada, como comprovar renda na Caixa?",
       nomeCliente: "Produtor Tangara",
     });
@@ -696,7 +696,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     // prop-006: Evolução da obra Construtora Casa Nova, concreto NBR e cronograma
     const resProp6 = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000106",
+      telefoneCliente: "+5565900000001",
       mensagem: "Como posso acompanhar as fotos e evolução da obra da construção com laudo de concreto nbr?",
       nomeCliente: "Comprador Planta",
     });

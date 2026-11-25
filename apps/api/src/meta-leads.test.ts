@@ -50,7 +50,7 @@ function montar(rotas = [rota], agora?: () => number) {
         platform: "instagram",
         field_data: [
           { name: "full_name", values: ["Cliente fictício"] },
-          { name: "phone_number", values: ["65999990000"] },
+          { name: "phone_number", values: ["65900000001"] },
           { name: "aceita_contato", values: ["sim"] },
           { name: "receita", values: ["dado-saude-descartar"] },
         ],
@@ -93,7 +93,7 @@ describe("entrada autorizada de leads Meta", () => {
     expect(JSON.stringify(entregar.mock.calls)).not.toMatch(/receita|dado-saude|compartilhamento/);
     expect(buscar).toHaveBeenCalledTimes(1);
     const registros = await repo.transacao(rota.tenantId, (tx) => tx.listar("meta_lead_entrada", rota.empresaId));
-    expect(JSON.stringify(registros)).not.toMatch(/Cliente fictício|65999990000|token-ficticio|dado-saude/);
+    expect(JSON.stringify(registros)).not.toMatch(/Cliente fictício|65900000001|token-ficticio|dado-saude/);
   });
   it("não entrega sem aceite explícito e não muda para outra empresa", async () => {
     const { entrada, buscar, entregar } = montar();

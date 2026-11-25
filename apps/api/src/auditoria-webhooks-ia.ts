@@ -421,7 +421,7 @@ export async function executarAuditoriaWebhooksEIA(): Promise<RelatorioAuditoria
     errosOuFalhas24h: errosWaha24h,
     taxaSucessoPercentual: taxaSucessoWaha,
     detalhes: {
-      numeroConectado: "+55 (65) 99660-4681",
+      numeroConectado: "+55 (65) 90000-0001",
       sessionStatus: "WORKING",
       antiBanRateLimit: "Ativo (35 msgs/min máx)",
       digitacaoHumanaSimulada: "Ativo (1.5s a 4.0s)",

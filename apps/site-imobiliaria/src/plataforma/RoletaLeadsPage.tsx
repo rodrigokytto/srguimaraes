@@ -50,7 +50,7 @@ export function RoletaLeadsPage() {
   const [mensagem, setMensagem] = useState("");
   const [novoLeadSimulado, _setNovoLeadSimulado] = useState({
     nome: "Danilo Becker",
-    telefone: "+55 (65) 99912-3344",
+    telefone: "+55 (65) 90000-0001",
     imovel: "CS1042",
     origem: "WhatsApp",
   });

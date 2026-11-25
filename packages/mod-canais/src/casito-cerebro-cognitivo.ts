@@ -24,7 +24,6 @@ import {
   type FatoAprendidoCliente,
   type ItemCatalogoResolveServicos,
   PROJETOS_CONSTRUTORA_CASA_NOVA,
-  PRONTUARIOS_REAIS_INICIAIS,
   type ProjetoConstrutoraCasaNova,
   type ProntuarioCognitivoCliente,
 } from "./casito-dados-reais.ts";
@@ -292,8 +291,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+5565998811223",
-            nomeCliente: "Eng. Roberto Cavalcanti",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Teste Resolve 1",
             pergunta:
               "Preciso trocar o disjuntor geral e revisar a fiação do padrão Energisa no Tarumã, vocês atendem hoje?",
             respostaDada:
@@ -320,8 +319,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+5565997722334",
-            nomeCliente: "Patrícia Nogueira",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Teste Reformas 2",
             pergunta:
               "Vou entregar uma casa alugada e preciso pintar e limpar tudo até sexta-feira para passar na vistoria. Quanto fica?",
             respostaDada:
@@ -349,8 +348,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+5565999014422",
-            nomeCliente: "Marcos Vinicius Alencar",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Teste Construtora 3",
             pergunta: "Tenho um lote no Buritis II e quero construir 180m², quanto fica a obra e a Caixa financia?",
             respostaDada:
               "Olá Marcos! Elaboramos o projeto completo e memorial descritivo Caixa SBPE com desembolso por medição...",
@@ -376,8 +375,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+5565996655443",
-            nomeCliente: "Dra. Camila Toledo",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Teste Projetos 4",
             pergunta: "Como acompanho a obra se moro fora de Tangará? Vocês fornecem garantia da estrutura?",
             respostaDada:
               "Perfeitamente, Dra. Camila! Nosso portal do cliente exibe fotos semanais em 360 graus e garantia de 5 anos...",
@@ -403,8 +402,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+556599382801",
-            nomeCliente: "Rodrigo Ribeiro Gonçalves",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Teste Locação 5",
             pergunta: "Vocês trabalham com seguro fiança para aluguel? Como funciona a caução de 3 meses?",
             respostaDada: "Excelente escolha, Rodrigo! O Seguro Fiança Locatícia é a forma mais prática...",
             dataHora: agora,
@@ -429,8 +428,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+5565992233445",
-            nomeCliente: "Juliana Mendes",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Teste Rescisão 6",
             pergunta: "Como faço para solicitar a rescisão do meu contrato de aluguel e agendar a vistoria de saída?",
             respostaDada: "Olá Juliana! Basta formalizar o aviso prévio de 30 dias pelo portal ou WhatsApp...",
             dataHora: agora,
@@ -455,8 +454,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+556599382801",
-            nomeCliente: "Rodrigo Ribeiro Gonçalves",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Teste Locação 5",
             pergunta: "Gostaria de consultar as opções de casas de 3 quartos no Jardim Tarumã.",
             respostaDada: "Notícia fantástica! Aqui na Casa Nova Imóveis temos correspondente bancário oficial...",
             dataHora: agora,
@@ -481,8 +480,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+5565999014422",
-            nomeCliente: "Marcos Vinicius Alencar",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Teste Construtora 3",
             pergunta: "Quais quadras do Buritis II estão liberadas para construir agora?",
             respostaDada: "Temos lotes de 250m² nas Quadras 12 e 14 prontos para construir...",
             dataHora: agora,
@@ -507,8 +506,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+5565998123456",
-            nomeCliente: "Mariana Souza Silveira",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Teste Financiamento 7",
             pergunta: "Quais documentos preciso enviar para fazer a análise de crédito da casa?",
             respostaDada: "Olá Mariana! Para pré-aprovar seu crédito em 15 minutos, precisamos apenas de...",
             dataHora: agora,
@@ -533,8 +532,8 @@ export class CasitoCerebroCognitivo {
         ],
         perguntasExemplo: [
           {
-            telefoneCliente: "+5565991122334",
-            nomeCliente: "Fernando Prado",
+            telefoneCliente: "+5565900000001",
+            nomeCliente: "Cliente Teste 2a Via 8",
             pergunta: "Meu boleto venceu ontem, pode me mandar a segunda via atualizada com a chave PIX?",
             respostaDada: "Com certeza, Fernando! Segue seu boleto atualizado com código de barras e chave PIX...",
             dataHora: agora,
@@ -549,273 +548,7 @@ export class CasitoCerebroCognitivo {
       this.clusters.set(c.clusterId, c);
     }
 
-    // 3. Prontuários Cognitivos Iniciais Integrados
-    const prontuarioRodrigo: ProntuarioCognitivoCliente = {
-      telefone: "+556599382801",
-      nome: "Rodrigo Ribeiro Gonçalves",
-      cpf: "847.192.301-44",
-      scoreMaturidade: 85,
-      temperatura: "super_quente",
-      perfil: {
-        tipoInteresse: "locacao",
-        imoveisCitados: ["CS9010", "Tarumã 3 Quartos"],
-        bairrosDesejados: ["Jardim Tarumã", "Centro"],
-        tipologiaDesejada: "Casa de 3 Quartos (1 Suíte)",
-        dormitoriosMinimos: 3,
-        faixaOrcamento: { aluguelMax: 4500, rendaDeclaradaOuEstimada: 14500 },
-        garantiaLocaticia: "seguro_fianca",
-        documentosRecebidos: ["rg_cnh", "comprovante_renda"],
-        documentosPendentes: ["comprovante_residencia"],
-        statusAnaliseCredito: "pre_aprovado",
-      },
-      fatosAprendidos: [
-        {
-          id: "fato_rg_1",
-          dataHora: agora,
-          categoria: "garantia_locaticia",
-          chave: "garantia_preferida",
-          fato: "Cliente tem preferência ativa por Seguro Fiança Locatícia Too/Porto Seguro parcelado sem descapitalização.",
-          evidenciaPergunta: "Vocês trabalham com seguro fiança para aluguel? Como funciona a caução de 3 meses?",
-          grauCerteza: 0.98,
-        },
-        {
-          id: "fato_rg_2",
-          dataHora: agora,
-          categoria: "preferencia_imovel",
-          chave: "bairro_interesse",
-          fato: "Busca imóvel familiar no Jardim Tarumã ou Centro com 3 quartos.",
-          evidenciaPergunta: "Gostaria de consultar as opções de casas de 3 quartos no Jardim Tarumã.",
-          grauCerteza: 0.95,
-        },
-        {
-          id: "fato_rg_3",
-          dataHora: agora,
-          categoria: "orcamento_renda",
-          chave: "renda_comprovada",
-          fato: "Renda comprovada informada de R$ 14.500/mês, margem aprovada para locação de até R$ 4.500.",
-          evidenciaPergunta: "Renda de 14.500",
-          grauCerteza: 0.92,
-        },
-      ],
-      linhaDoTempo: [
-        {
-          id: "evt_rg_1",
-          dataHora: agora,
-          origem: "whatsapp",
-          perguntaCliente: "Vocês trabalham com seguro fiança para aluguel? Como funciona a caução de 3 meses?",
-          respostaCasito: "Excelente escolha, Rodrigo! O Seguro Fiança Locatícia é a forma mais prática...",
-          intencaoDetectada: "locacao",
-          fatosExtraidos: ["Seguro Fiança", "Caução 3 meses"],
-          impactoScore: 25,
-        },
-      ],
-      proximaMelhorAcao: {
-        acao: "Emissão de Proposta de Seguro Fiança e Coleta de Documentos",
-        descricao:
-          "Enviar simulação formal do Seguro Fiança Too Seguros e agendar visita presencial para sábado às 09:30.",
-        motivo: "Cliente super-quente com documentos em mãos e crédito pré-aprovado.",
-        prioridade: "alta",
-        canalSugerido: "whatsapp",
-      },
-      criadoEm: agora,
-      atualizadoEm: agora,
-    };
-    this.prontuarios.set(prontuarioRodrigo.telefone, prontuarioRodrigo);
-
-    const prontuarioRoberto: ProntuarioCognitivoCliente = {
-      telefone: "+5565998811223",
-      nome: "Eng. Roberto Cavalcanti",
-      cpf: "512.873.109-12",
-      scoreMaturidade: 88,
-      temperatura: "super_quente",
-      perfil: {
-        tipoInteresse: "resolve_servicos",
-        imoveisCitados: ["Sobrado Jardim Tarumã"],
-        bairrosDesejados: ["Jardim Tarumã"],
-        faixaOrcamento: { orcamentoServicoOuObra: 3800 },
-        garantiaLocaticia: "indefinido",
-        documentosRecebidos: ["rg_cnh"],
-        documentosPendentes: [],
-        statusAnaliseCredito: "nao_iniciada",
-      },
-      fatosAprendidos: [
-        {
-          id: "fato_rc_1",
-          dataHora: agora,
-          categoria: "resolve_servicos",
-          chave: "demanda_eletrica",
-          fato: "Solicitou troca urgente de disjuntor geral trifásico e revisão de fiação padrão Energisa.",
-          evidenciaPergunta:
-            "Preciso trocar o disjuntor geral e revisar a fiação do padrão Energisa no Tarumã, vocês atendem hoje?",
-          grauCerteza: 0.99,
-        },
-        {
-          id: "fato_rc_2",
-          dataHora: agora,
-          categoria: "resolve_servicos",
-          chave: "garantia_exigida",
-          fato: "Exige garantia formal de 90 dias com emissão de nota e termo de responsabilidade técnica.",
-          evidenciaPergunta: "preciso com garantia formal",
-          grauCerteza: 0.95,
-        },
-      ],
-      linhaDoTempo: [
-        {
-          id: "evt_rc_1",
-          dataHora: agora,
-          origem: "whatsapp",
-          perguntaCliente:
-            "Preciso trocar o disjuntor geral e revisar a fiação do padrão Energisa no Tarumã, vocês atendem hoje?",
-          respostaCasito: "Sim, Roberto! A equipe Resolve Serviços tem eletricistas credenciados de prontidão...",
-          intencaoDetectada: "resolve_servicos",
-          fatosExtraidos: ["Resolve Serviços", "Elétrica Padrão Energisa", "Garantia 90 dias"],
-          impactoScore: 30,
-        },
-      ],
-      proximaMelhorAcao: {
-        acao: "Agendamento de Visita Técnica Resolve Serviços em Tangará",
-        descricao:
-          "Confirmar visita do eletricista credenciado no Jardim Tarumã às 14:00 com orçamento sem compromisso e garantia de 90 dias.",
-        motivo: "Demanda prioritária de manutenção elétrica e climatização com fechamento imediato.",
-        prioridade: "alta",
-        canalSugerido: "whatsapp",
-      },
-      criadoEm: agora,
-      atualizadoEm: agora,
-    };
-    this.prontuarios.set(prontuarioRoberto.telefone, prontuarioRoberto);
-
-    const prontuarioMarcos: ProntuarioCognitivoCliente = {
-      telefone: "+5565999014422",
-      nome: "Marcos Vinicius Alencar",
-      cpf: "455.992.118-09",
-      scoreMaturidade: 92,
-      temperatura: "super_quente",
-      perfil: {
-        tipoInteresse: "construcao",
-        imoveisCitados: ["Lote Buritis II 250m²", "Projeto Sobrado 180m²"],
-        bairrosDesejados: ["Jardim Buritis II"],
-        tipologiaDesejada: "Construção Financiada Caixa SBPE",
-        faixaOrcamento: { compraMax: 150000, orcamentoServicoOuObra: 480000 },
-        garantiaLocaticia: "indefinido",
-        documentosRecebidos: ["rg_cnh", "comprovante_residencia", "comprovante_renda"],
-        documentosPendentes: [],
-        statusAnaliseCredito: "aprovado",
-      },
-      fatosAprendidos: [
-        {
-          id: "fato_mva_1",
-          dataHora: agora,
-          categoria: "construcao_obras",
-          chave: "lote_e_construcao",
-          fato: "Cliente proprietário de lote no Buritis II contratando projeto e execução de obra de 180m² pela Construtora Casa Nova.",
-          evidenciaPergunta:
-            "Tenho um lote no Buritis II e quero construir 180m², quanto fica a obra e a Caixa financia?",
-          grauCerteza: 0.99,
-        },
-        {
-          id: "fato_mva_2",
-          dataHora: agora,
-          categoria: "orcamento_renda",
-          chave: "financiamento_caixa",
-          fato: "Financiamento Caixa aprovado para desembolso mensal por medição de engenharia com garantia estrutural de 5 anos.",
-          evidenciaPergunta: "Financiamento Caixa liberado por medição",
-          grauCerteza: 0.96,
-        },
-      ],
-      linhaDoTempo: [
-        {
-          id: "evt_mva_1",
-          dataHora: agora,
-          origem: "portal",
-          perguntaCliente:
-            "Tenho um lote no Buritis II e quero construir 180m², quanto fica a obra e a Caixa financia?",
-          respostaCasito:
-            "Olá Marcos! Elaboramos o projeto completo e memorial descritivo Caixa SBPE com desembolso por medição...",
-          intencaoDetectada: "construcao",
-          fatosExtraidos: ["Jardim Buritis II", "Construção 180m²", "Financiamento Caixa"],
-          impactoScore: 35,
-        },
-      ],
-      proximaMelhorAcao: {
-        acao: "Apresentação de Projeto Arquitetônico 3D & Memorial Caixa",
-        descricao:
-          "Apresentar maquete 3D e memorial descritivo da Construtora Casa Nova com cronograma físico-financeiro.",
-        motivo: "Crédito 100% aprovado e documentação de engenharia pronta.",
-        prioridade: "alta",
-        canalSugerido: "visita_presencial",
-      },
-      criadoEm: agora,
-      atualizadoEm: agora,
-    };
-    this.prontuarios.set(prontuarioMarcos.telefone, prontuarioMarcos);
-
-    const prontuarioMariana: ProntuarioCognitivoCliente = {
-      telefone: "+5565998123456",
-      nome: "Mariana Souza Silveira",
-      cpf: "612.443.891-20",
-      scoreMaturidade: 78,
-      temperatura: "quente",
-      perfil: {
-        tipoInteresse: "locacao",
-        imoveisCitados: ["Casa Tarumã 132m²"],
-        bairrosDesejados: ["Jardim Tarumã"],
-        tipologiaDesejada: "Casa de 3 Quartos",
-        dormitoriosMinimos: 3,
-        faixaOrcamento: { aluguelMax: 3500, rendaDeclaradaOuEstimada: 12000 },
-        garantiaLocaticia: "seguro_fianca",
-        documentosRecebidos: ["rg_cnh"],
-        documentosPendentes: ["comprovante_renda", "comprovante_residencia"],
-        statusAnaliseCredito: "em_analise",
-      },
-      fatosAprendidos: [
-        {
-          id: "fato_ms_1",
-          dataHora: agora,
-          categoria: "garantia_locaticia",
-          chave: "garantia_preferida",
-          fato: "Cliente optou por Seguro Fiança Porto Seguro para não imobilizar caução de 3 meses à vista.",
-          evidenciaPergunta: "prefiro pagar o Seguro Fiança Porto Seguro",
-          grauCerteza: 0.96,
-        },
-        {
-          id: "fato_ms_2",
-          dataHora: agora,
-          categoria: "preferencia_imovel",
-          chave: "bairro_interesse",
-          fato: "Prioridade absoluta para o Jardim Tarumã devido à proximidade com escolas.",
-          evidenciaPergunta: "Procuro uma casa no Jardim Tarumã",
-          grauCerteza: 0.9,
-        },
-      ],
-      linhaDoTempo: [
-        {
-          id: "evt_ms_1",
-          dataHora: agora,
-          origem: "whatsapp",
-          perguntaCliente: "Olá Casito! Procuro uma casa no Jardim Tarumã com 3 quartos para alugar até R$ 3.500.",
-          respostaCasito: "Olá, Mariana! Que ótima notícia...",
-          intencaoDetectada: "locacao",
-          fatosExtraidos: ["Jardim Tarumã", "R$ 3.500", "Seguro Fiança"],
-          impactoScore: 20,
-        },
-      ],
-      proximaMelhorAcao: {
-        acao: "Coleta de Comprovante de Renda e Emissão de Apólice",
-        descricao: "Solicitar envio do comprovante de renda de R$ 12.000 para emissão da apólice Too/Porto.",
-        motivo: "Lead qualificado necessitando apenas de esteira documental.",
-        prioridade: "alta",
-        canalSugerido: "whatsapp",
-      },
-      criadoEm: agora,
-      atualizadoEm: agora,
-    };
-    this.prontuarios.set(prontuarioMariana.telefone, prontuarioMariana);
-
-    // 4. Integração Oficial dos 48 Prontuários Reais de Tangará da Serra
-    for (const pReal of PRONTUARIOS_REAIS_INICIAIS) {
-      this.prontuarios.set(pReal.telefone, pReal);
-    }
+    // 3. O Casito inicia com mapa de prontuarios vazio e aprende via interacoes reais e persistidas
   }
 
   /**

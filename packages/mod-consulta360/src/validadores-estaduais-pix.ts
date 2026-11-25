@@ -205,7 +205,7 @@ export function validarChavePixBacen(chaveBruta: string): {
   // 3. Apenas dígitos (pode ser CPF, CNPJ ou Telefone)
   const digitos = chave.replace(/\D/g, "");
 
-  // Se tiver 11 dígitos, pode ser CPF ou Telefone com DDD (ex: 65999887766)
+  // Se tiver 11 dígitos, pode ser CPF ou Telefone com DDD (ex: 65900000001)
   if (digitos.length === 11) {
     // Checa se é CPF válido pelo Módulo 11
     const checkCpf = validarCpfModulo11(digitos);

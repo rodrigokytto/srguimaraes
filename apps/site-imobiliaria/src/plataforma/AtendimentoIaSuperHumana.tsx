@@ -149,7 +149,7 @@ export function AtendimentoIaSuperHumana() {
     sessao: "casanova-atendimento-ia",
     chaveGuardada: true,
     status: "WORKING" as "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED",
-    conectadoComo: "+55 65 99660-4681",
+    conectadoComo: "+55 65 90000-0001",
     iaAutonomaAtiva: true,
     travaAntiAlucinacao: true,
     agendamentoAutomatico: true,
@@ -194,7 +194,7 @@ export function AtendimentoIaSuperHumana() {
     {
       hora: "14:49:02",
       tipo: "SESSION_HEALTH",
-      detalhe: "Ping/Pong de keep-alive Servidor Kytto bem-sucedido. Aparelho conectado: +55 65 99660-4681",
+      detalhe: "Ping/Pong de keep-alive Servidor Kytto bem-sucedido. Aparelho conectado: +55 65 90000-0001",
       status: "WORKING",
     },
   ]);
@@ -882,7 +882,7 @@ export function AtendimentoIaSuperHumana() {
                   letterSpacing: "0.5px",
                 }}
               >
-                WHATSAPP OFICIAL (+55 65 99660-4681) · IA SOBERANA CASITO
+                WHATSAPP OFICIAL (+55 65 90000-0001) · IA SOBERANA CASITO
               </span>
               <span style={{ fontSize: "12px", color: "#e0f2fe" }}>CRECI J 6949 · Tangará da Serra/MT</span>
             </div>
@@ -890,7 +890,7 @@ export function AtendimentoIaSuperHumana() {
               Casito · Inteligência Imobiliária Super-Humana &amp; WhatsApp Oficial
             </h1>
             <p style={{ margin: "4px 0 0", color: "#e0f2fe", fontSize: "14px", maxWidth: "650px" }}>
-              Número homologado <strong>+55 65 99660-4681</strong> com Meta Cloud API Oficial. Integra e supera os motor
+              Número homologado <strong>+55 65 90000-0001</strong> com Meta Cloud API Oficial. Integra e supera os motor
               soberano de inteligência imobiliária com transcrição de áudio, visão computacional de fotos, travas
               anti-alucinação, agendamento imediato de visitas e esteira bancária Corban integrada.
             </p>
@@ -1241,7 +1241,7 @@ export function AtendimentoIaSuperHumana() {
                   boxShadow: "0 2px 6px rgba(37, 211, 102, 0.3)",
                 }}
               >
-                <Phone size={14} /> Abrir WhatsApp Web (+55 65 99660-4681)
+                <Phone size={14} /> Abrir WhatsApp Web (+55 65 90000-0001)
               </a>
               <button
                 type="button"
@@ -3526,7 +3526,7 @@ export function AtendimentoIaSuperHumana() {
                   required
                   value={formNovoWhats.telefone}
                   onChange={(e) => setFormNovoWhats({ ...formNovoWhats, telefone: e.target.value })}
-                  placeholder="Ex: +55 65 99811-7788"
+                  placeholder="Ex: +55 65 90000-0001"
                   style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #d1d5db" }}
                 />
               </label>

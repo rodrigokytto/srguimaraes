@@ -838,7 +838,7 @@ export default function PainelFiscalErpKytto({
 
   const [modalWhatsApp, setModalWhatsApp] = useState(false);
   const [notaParaWhatsApp, setNotaParaWhatsApp] = useState<NotaFiscalItem | null>(null);
-  const [telefoneWhatsApp, setTelefoneWhatsApp] = useState("65998124500");
+  const [telefoneWhatsApp, setTelefoneWhatsApp] = useState("65900000001");
   const [enviandoWhatsApp, setEnviandoWhatsApp] = useState(false);
 
   // Filtros
@@ -851,7 +851,7 @@ export default function PainelFiscalErpKytto({
   const [nfseCliente, setNfseCliente] = useState("Dra. Beatriz Albuquerque");
   const [nfseDoc, setNfseDoc] = useState("031.442.891-45");
   const [nfseEmail, setNfseEmail] = useState("beatriz.albuquerque@clinica.med.br");
-  const [nfseTelefone, setNfseTelefone] = useState("65999881122");
+  const [nfseTelefone, setNfseTelefone] = useState("65900000001");
   const [nfseEndereco, setNfseEndereco] = useState("Av. Brasil, 1250 - Centro, Tangará da Serra - MT");
   const [nfseCodigoServico, setNfseCodigoServico] = useState("14.01");
   const [nfseDiscriminacao, setNfseDiscriminacao] = useState(
@@ -3986,7 +3986,7 @@ export default function PainelFiscalErpKytto({
                           type="text"
                           value={nfseTelefone}
                           onChange={(e) => setNfseTelefone(e.target.value)}
-                          placeholder="65999881122"
+                          placeholder="65900000001"
                           style={{
                             width: "100%",
                             padding: "9px 12px",
@@ -5771,7 +5771,7 @@ export default function PainelFiscalErpKytto({
                         {notaSelecionada.imEmitente || "33102"} · IE: {notaSelecionada.ieEmitente || "13.456.789-0"}
                       </div>
                       <div style={{ fontSize: 11, color: "#475569" }}>
-                        Tangará da Serra - MT · Telefone: (65) 99812-4500
+                        Tangará da Serra - MT · Telefone: (65) 90000-0001
                       </div>
                       <div style={{ marginTop: 8, fontWeight: 800, fontSize: 13, color: "#1d4ed8" }}>
                         {notaSelecionada.tipo.includes("NFS")
@@ -6449,7 +6449,7 @@ export default function PainelFiscalErpKytto({
                     type="text"
                     value={telefoneWhatsApp}
                     onChange={(e) => setTelefoneWhatsApp(e.target.value)}
-                    placeholder="65998124500"
+                    placeholder="65900000001"
                     style={{
                       width: "100%",
                       padding: "9px 12px",

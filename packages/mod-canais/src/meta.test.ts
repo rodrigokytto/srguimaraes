@@ -29,7 +29,7 @@ describe("consulta de número na Graph API da Meta", () => {
         new Response(
           JSON.stringify({
             id: "105928374619283",
-            display_phone_number: "+55 65 99999-9999",
+            display_phone_number: "+55 65 90000-0001",
             verified_name: "Casa Nova Empreendimentos Imobiliários",
             quality_rating: "GREEN",
             code_verification_status: "VERIFIED",

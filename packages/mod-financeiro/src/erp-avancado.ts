@@ -276,10 +276,10 @@ export function conciliarExtratoOfx(
     );
 
     if (idx !== -1) {
-      const match = titulosDisponiveis.splice(idx, 1)[0];
+      const [match] = titulosDisponiveis.splice(idx, 1);
       conciliados.push({
         extratoId: item.idTransacao,
-        tituloId: match.id,
+        tituloId: match?.id || "",
         valorCentavos: item.valorCentavos,
         partidasDobradas:
           item.tipo === "credito"
@@ -740,7 +740,7 @@ Declaro a exatidão das partidas dobradas e saldos contábeis supra apurados.`;
     `|0000|018|0|${params.mesAnoCompetencia.replace("-", "")}01|${params.mesAnoCompetencia.replace("-", "")}30|${params.empresaRazaoSocial}|${params.empresaCnpj.replace(/\D/g, "")}|MT|5107958|||A|1|`,
     `|0001|0|`,
     `|0005|CASA NOVA|78300000|RUA ANTONIO HORTOLANI|450||CENTRO|6533261100||contabil@casanova.kytto.com.br|`,
-    `|0100|CRC-MT 009841/O|CONTADOR RESPONSAVEL|00000000000|65999887766|contabil@casanova.kytto.com.br|5107958|`,
+    `|0100|CRC-MT 009841/O|CONTADOR RESPONSAVEL|00000000000|65900000001|contabil@casanova.kytto.com.br|5107958|`,
     `|0990|5|`,
     `|9001|0|`,
     `|9990|3|`,

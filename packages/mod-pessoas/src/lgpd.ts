@@ -11,7 +11,7 @@ export function mascararDocumento(documento: string | null): string | null {
   return `***.${documento.slice(3, 6)}.${documento.slice(6, 9)}-**`;
 }
 
-/** "+5565999991234" → "(65) 9****-1234". */
+/** "+5565900000001" → "(65) 9****-0001". */
 export function mascararTelefone(e164: string): string {
   const d = e164.replace(/\D/g, "").replace(/^55/, "");
   const ddd = d.slice(0, 2);

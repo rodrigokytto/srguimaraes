@@ -471,7 +471,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       payload: {
         portalOrigem: "ZAP Imóveis",
         clienteNome: "Eduardo Siqueira",
-        clienteTelefone: "+55 (65) 99944-1122",
+        clienteTelefone: "+55 (65) 90000-0001",
         imovelCodigo: "CN-TGA-101",
       },
     });
@@ -875,7 +875,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       url: "/api/atendimento/casito/conversar",
       payload: {
         nomeCliente: "Lucas Dias da Silva",
-        telefoneCliente: "+5565999887766",
+        telefoneCliente: "+5565900000001",
         mensagem: "Olá Casito! Tenho interesse no sobrado no Buritis",
       },
     });

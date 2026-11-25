@@ -85,7 +85,7 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
   it("3. deve gerar orçamento express com composição SINAPI-MT e link público de aceite", () => {
     const orc = gerarOrcamentoExpress({
       clienteNome: "Mariana Souza",
-      clienteTelefone: "(65) 99911-2233",
+      clienteTelefone: "(65) 90000-0001",
       bairro: "Jardim Tarumã",
       itens: [
         {
@@ -115,8 +115,8 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
         clienteNome: "Cliente Morumbi",
         endereco: "Rua 26, Jardim Morumbi",
         bairro: "Jardim Morumbi",
-        lat: COORDENADAS_TANGARA["jardim morumbi"].lat,
-        lon: COORDENADAS_TANGARA["jardim morumbi"].lon,
+        lat: COORDENADAS_TANGARA["jardim morumbi"]!.lat,
+        lon: COORDENADAS_TANGARA["jardim morumbi"]!.lon,
         turno: "manha",
         tempoEstimadoMinutos: 45,
       },
@@ -125,8 +125,8 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
         clienteNome: "Cliente Tarumã",
         endereco: "Av. Brasil, Jardim Tarumã",
         bairro: "Jardim Tarumã",
-        lat: COORDENADAS_TANGARA["jardim taruma"].lat,
-        lon: COORDENADAS_TANGARA["jardim taruma"].lon,
+        lat: COORDENADAS_TANGARA["jardim taruma"]!.lat,
+        lon: COORDENADAS_TANGARA["jardim taruma"]!.lon,
         turno: "manha",
         tempoEstimadoMinutos: 30,
       },
@@ -135,8 +135,8 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
         clienteNome: "Cliente Shangri-lá",
         endereco: "Rua 19, Jardim Shangri-lá",
         bairro: "Jardim Shangri-lá",
-        lat: COORDENADAS_TANGARA["jardim shangri-la"].lat,
-        lon: COORDENADAS_TANGARA["jardim shangri-la"].lon,
+        lat: COORDENADAS_TANGARA["jardim shangri-la"]!.lat,
+        lon: COORDENADAS_TANGARA["jardim shangri-la"]!.lon,
         turno: "manha",
         tempoEstimadoMinutos: 40,
       },
@@ -152,8 +152,8 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
     expect(rota.totalParadas).toBe(3);
     expect(rota.ordemParadas).toHaveLength(3);
     expect(rota.distanciaTotalKmEstimada).toBeGreaterThan(0);
-    expect(rota.ordemParadas[0].horarioPrevistoChegada).toMatch(/^[0-9]{2}:[0-9]{2}$/);
-    expect(rota.ordemParadas[0].sequencia).toBe(1);
+    expect(rota.ordemParadas[0]!.horarioPrevistoChegada).toMatch(/^[0-9]{2}:[0-9]{2}$/);
+    expect(rota.ordemParadas[0]!.sequencia).toBe(1);
   });
 
   it("5. deve gerar diagnóstico preventivo preditivo baseado no clima de MT e idade do imóvel", () => {
@@ -278,7 +278,7 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
       contratoLocacaoId: "LOC-2026-9912",
       imovelCodigo: "AP-402",
       locatarioNome: "Ana Carolina Meireles",
-      locatarioTelefone: "(65) 99655-4433",
+      locatarioTelefone: "(65) 90000-0001",
       endereco: "Rua 7, Edifício Alvorada, Apto 402",
       bairro: "Centro",
       itensAvariados: [

@@ -409,7 +409,7 @@ Quer agendar uma visita ao canteiro de obras e ao lote neste fim de semana?`;
                 </span>
                 <input
                   type="text"
-                  placeholder="(65) 99999-0000"
+                  placeholder="(65) 90000-0001"
                   value={telefoneCliente}
                   onChange={(e) => setTelefoneCliente(e.target.value)}
                   style={{

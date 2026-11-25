@@ -391,7 +391,7 @@ export async function registrarRotasPendenciasImobiliaria(
       {
         id: "conv-captacao-01",
         clienteNome: "Dr. Roberto Silveira (Proprietário)",
-        telefone: "(65) 99981-4210",
+        telefone: "(65) 90000-0001",
         dataHora: "Hoje, 11:42",
         tipoMensagem: "Texto com descrição completa",
         texto:
@@ -400,7 +400,7 @@ export async function registrarRotasPendenciasImobiliaria(
       {
         id: "conv-captacao-02",
         clienteNome: "Dra. Luciana Ferreira (Proprietária)",
-        telefone: "(65) 99654-8822",
+        telefone: "(65) 90000-0001",
         dataHora: "Hoje, 10:15",
         tipoMensagem: "Texto de WhatsApp",
         texto:
@@ -409,7 +409,7 @@ export async function registrarRotasPendenciasImobiliaria(
       {
         id: "conv-captacao-03",
         clienteNome: "Carlos Eduardo (Corretor Parceiro)",
-        telefone: "(65) 99812-7744",
+        telefone: "(65) 90000-0001",
         dataHora: "Ontem, 16:30",
         tipoMensagem: "Captação Co-corretagem",
         texto:
@@ -418,7 +418,7 @@ export async function registrarRotasPendenciasImobiliaria(
       {
         id: "conv-captacao-04",
         clienteNome: "Mariana Alencar (Proprietária)",
-        telefone: "(65) 99233-1190",
+        telefone: "(65) 90000-0001",
         dataHora: "Ontem, 14:05",
         tipoMensagem: "Matrícula e Descrição",
         texto:
@@ -430,7 +430,7 @@ export async function registrarRotasPendenciasImobiliaria(
 
   app.post("/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp", async (req, reply) => {
     const body = (req.body || {}) as { telefone?: string; mensagemTexto?: string };
-    const tel = (body.telefone || "65996604681").replace(/\D/g, "");
+    const tel = (body.telefone || "65900000001").replace(/\D/g, "");
     const msg = body.mensagemTexto || "Ficha do Imóvel Casa Nova";
     const linkWaMe = `https://wa.me/55${tel.replace(/^55/, "")}?text=${encodeURIComponent(msg)}`;
     return reply.send({

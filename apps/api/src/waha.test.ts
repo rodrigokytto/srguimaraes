@@ -49,14 +49,14 @@ describe("Rotas do Servidor WAHA e Sentinela de Mercado", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/waha/parear-codigo",
-      payload: { telefone: "65998124500" },
+      payload: { telefone: "65900000001" },
     });
 
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
     expect(body.ok).toBe(true);
     expect(body.codigoPareamento).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
-    expect(body.telefone).toBe("65998124500");
+    expect(body.telefone).toBe("65900000001");
   });
 
   it("deve enviar mensagem de teste pelo WAHA com proteção anti-ban", async () => {
@@ -68,7 +68,7 @@ describe("Rotas do Servidor WAHA e Sentinela de Mercado", () => {
       method: "POST",
       url: "/api/waha/teste-envio",
       payload: {
-        telefone: "65998124500",
+        telefone: "65900000001",
         mensagem: "Teste de conexão oficial WAHA - Casa Nova Imóveis.",
       },
     });

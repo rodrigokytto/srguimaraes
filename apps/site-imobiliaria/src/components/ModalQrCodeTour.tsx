@@ -265,7 +265,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
           <span class="som-tag">🔊 Reprodução com Áudio e Locução Automática</span>
         </div>
         <div class="rodape">
-          <p class="contato-destaque">Central de Vendas: (65) 3325-1310 · Locação: (65) 99987-1239 · Plantão: (65) 99902-5800</p>
+          <p class="contato-destaque">Central de Vendas: (65) 3325-1310 · Locação: (65) 90000-0001 · Plantão: (65) 90000-0001</p>
           <p>casanova.kytto.com.br · Das primeiras ideias à entrega das chaves</p>
         </div>
         <script>

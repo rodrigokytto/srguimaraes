@@ -207,7 +207,7 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({ resultado, c
         status: "ONLINE",
         corLed: "#22c55e",
         latenciaMs: 14,
-        orgaoResponsavel: "Kytto Tecnologia & Casito IA (+55 65 99660-4681)",
+        orgaoResponsavel: "Kytto Tecnologia & Casito IA (+55 65 90000-0001)",
         circuitoEndpoint: "WSS://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
         protocoloCifra: "WebSocket Seguro · Engine WEBJS Sessão casanova",
         baseLegal: "Marco Civil da Internet (Lei 12.965/14) & LGPD",
@@ -604,13 +604,13 @@ export const PainelStatusMled: React.FC<PainelStatusMledProps> = ({ resultado, c
     }
   };
 
-  // Envio rápido de Dossiê 360 no WhatsApp via Servidor Kytto (+55 65 99660-4681)
+  // Envio rápido de Dossiê 360 no WhatsApp via Servidor Kytto (+55 65 90000-0001)
   const handleEnviarWhatsapp = async () => {
     if (!resultado) return;
     setEnviandoWhatsapp(true);
     setWhatsappEnviadoSucesso(false);
     try {
-      const msg = `*DOSSIÊ CADASTRAL 360° · CASA NOVA IMÓVEIS*\n👤 *Titular:* ${resultado.nomeCompleto}\n📄 *CPF:* ${resultado.cpfFormatado} (${resultado.situacaoCadastral})\n🎂 *Data Nasc / Idade:* ${resultado.dataNascimento} (${resultado.idade} anos)\n🏆 *Score de Crédito:* ${resultado.scoreCredito}/1.000 (${resultado.classificacaoRisco})\n💰 *Renda Presumida Mensal:* R$ ${resultado.rendaPresumidaMensal.toLocaleString("pt-BR")}\n🏡 *Poder de Compra:* R$ ${resultado.poderCompraImobiliario.toLocaleString("pt-BR")}\n📍 *Circunscrição Notarial:* 1º Ofício de Tangará da Serra/MT\n🔒 *Autenticação M-LED:* 24 Circuitos Auditados em Tempo Real\n📲 *Servidor Kytto Oficial:* +55 65 99660-4681`;
+      const msg = `*DOSSIÊ CADASTRAL 360° · CASA NOVA IMÓVEIS*\n👤 *Titular:* ${resultado.nomeCompleto}\n📄 *CPF:* ${resultado.cpfFormatado} (${resultado.situacaoCadastral})\n🎂 *Data Nasc / Idade:* ${resultado.dataNascimento} (${resultado.idade} anos)\n🏆 *Score de Crédito:* ${resultado.scoreCredito}/1.000 (${resultado.classificacaoRisco})\n💰 *Renda Presumida Mensal:* R$ ${resultado.rendaPresumidaMensal.toLocaleString("pt-BR")}\n🏡 *Poder de Compra:* R$ ${resultado.poderCompraImobiliario.toLocaleString("pt-BR")}\n📍 *Circunscrição Notarial:* 1º Ofício de Tangará da Serra/MT\n🔒 *Autenticação M-LED:* 24 Circuitos Auditados em Tempo Real\n📲 *Servidor Kytto Oficial:* +55 65 90000-0001`;
 
       if (onDispararWhatsApp) {
         await onDispararWhatsApp(msg);

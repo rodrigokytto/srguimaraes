@@ -8,7 +8,7 @@ function pedido(dados: Partial<Pedido> = {}): Pedido {
   return {
     id: "pedido-1",
     nome: "João da Silva",
-    telefone: "+5565999991234",
+    telefone: "+5565900000001",
     email: null,
     protocolo: "CN-0001",
     imovelCodigo: "CA123",
@@ -23,7 +23,7 @@ describe("Operação da imobiliária", () => {
     expect(buscarPedidos([pedido()], " JOAO ")).toHaveLength(1);
   });
   it("encontra telefone mesmo com formatação", () => {
-    expect(buscarPedidos([pedido()], "(65) 99999-1234")).toHaveLength(1);
+    expect(buscarPedidos([pedido()], "(65) 90000-0001")).toHaveLength(1);
   });
   it("permite buscar protocolo ou código do imóvel e conserva a lista vazia", () => {
     expect(buscarPedidos([pedido()], "cn-0001")).toHaveLength(1);
@@ -33,7 +33,7 @@ describe("Operação da imobiliária", () => {
   });
   it("agrupa por telefone normalizado e conserva o histórico mais recente primeiro", () => {
     const resultado = agruparClientes([
-      pedido({ id: "antigo", telefone: "+55 (65) 99999-1234", criadoEm: "2026-10-20T14:00:00Z" }),
+      pedido({ id: "antigo", telefone: "+55 (65) 90000-0001", criadoEm: "2026-10-20T14:00:00Z" }),
       pedido({ id: "novo", nome: "João atualizado" }),
     ]);
     expect(resultado).toHaveLength(1);
@@ -41,7 +41,7 @@ describe("Operação da imobiliária", () => {
     expect(resultado[0]?.pedidos.map((p) => p.id)).toEqual(["novo", "antigo"]);
   });
   it("não funde pessoas diferentes apenas pelo nome", () => {
-    expect(agruparClientes([pedido(), pedido({ id: "pedido-2", telefone: "+5565988881234" })])).toHaveLength(2);
+    expect(agruparClientes([pedido(), pedido({ id: "pedido-2", telefone: "+5565900000001" })])).toHaveLength(2);
   });
   it("não altera a ordenação dos dados de origem", () => {
     const pedidos = [pedido({ id: "antigo", criadoEm: "2026-10-20T14:00:00Z" }), pedido({ id: "novo" })];

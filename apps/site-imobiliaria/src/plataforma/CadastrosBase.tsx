@@ -91,7 +91,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     salarioBase: 3500,
     comissaoPct: 45,
     chavePix: "carlos.mendes@casanova.kytto.com.br",
-    telefone: "(65) 99654-2110",
+    telefone: "(65) 90000-0001",
     email: "carlos.mendes@casanova.kytto.com.br",
     status: "ativo",
     dataAdmissao: "2024-03-15",
@@ -109,7 +109,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     salarioBase: 3200,
     comissaoPct: 45,
     chavePix: "mariana.lemos@casanova.kytto.com.br",
-    telefone: "(65) 99812-4099",
+    telefone: "(65) 90000-0001",
     email: "mariana.lemos@casanova.kytto.com.br",
     status: "ativo",
     dataAdmissao: "2024-06-01",
@@ -127,7 +127,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     salarioBase: 12500,
     comissaoPct: 5,
     chavePix: "ricardo.silveira@casanova.kytto.com.br",
-    telefone: "(65) 99933-8712",
+    telefone: "(65) 90000-0001",
     email: "ricardo.silveira@casanova.kytto.com.br",
     status: "ativo",
     dataAdmissao: "2023-01-10",
@@ -145,7 +145,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     salarioBase: 9800,
     comissaoPct: 0,
     chavePix: "carlos.maia@casanova.kytto.com.br",
-    telefone: "(65) 99677-3341",
+    telefone: "(65) 90000-0001",
     email: "carlos.maia@casanova.kytto.com.br",
     status: "ativo",
     dataAdmissao: "2023-08-20",
@@ -162,8 +162,8 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     regime: "CLT",
     salarioBase: 6500,
     comissaoPct: 2,
-    chavePix: "65996024411",
-    telefone: "(65) 99602-4411",
+    chavePix: "65900000001",
+    telefone: "(65) 90000-0001",
     email: "arnaldo.fontes@casanova.kytto.com.br",
     status: "ativo",
     dataAdmissao: "2022-11-05",
@@ -181,7 +181,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     salarioBase: 7800,
     comissaoPct: 8,
     chavePix: "amanda.peixoto@casanova.kytto.com.br",
-    telefone: "(65) 99988-1205",
+    telefone: "(65) 90000-0001",
     email: "amanda.peixoto@casanova.kytto.com.br",
     status: "ativo",
     dataAdmissao: "2024-01-15",
@@ -199,7 +199,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     salarioBase: 2500,
     comissaoPct: 50,
     chavePix: "bruno.kytto@casanova.kytto.com.br",
-    telefone: "(65) 99611-7788",
+    telefone: "(65) 90000-0001",
     email: "bruno.kytto@casanova.kytto.com.br",
     status: "ativo",
     dataAdmissao: "2023-05-12",
@@ -217,7 +217,7 @@ const _FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
     salarioBase: 6200,
     comissaoPct: 0,
     chavePix: "juliana.rocha@casanova.kytto.com.br",
-    telefone: "(65) 99899-6632",
+    telefone: "(65) 90000-0001",
     email: "juliana.rocha@casanova.kytto.com.br",
     status: "ativo",
     dataAdmissao: "2023-09-01",
@@ -1720,7 +1720,7 @@ export default function CadastrosBase() {
                   </label>
                   <input
                     type="text"
-                    placeholder="(65) 99999-9999"
+                    placeholder="(65) 90000-0001"
                     value={formFunc.telefone}
                     onChange={(e) => setFormFunc({ ...formFunc, telefone: e.target.value })}
                     style={{ width: "100%", padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1" }}

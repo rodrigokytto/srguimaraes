@@ -515,7 +515,7 @@ function inicializarDadosCorbanEBoletos() {
         cidade: "Tangará da Serra",
         uf: "MT",
         cep: "78300-000",
-        telefoneWhatsApp: "65999887766",
+        telefoneWhatsApp: "65900000001",
       },
       instrucoes: [
         "PAGÁVEL PREFERENCIALMENTE NA CAIXA OU VIA PIX BOLECODE.",
@@ -548,7 +548,7 @@ function inicializarDadosCorbanEBoletos() {
         cidade: "Tangará da Serra",
         uf: "MT",
         cep: "78300-000",
-        telefoneWhatsApp: "65999223344",
+        telefoneWhatsApp: "65900000001",
       },
     });
 
@@ -575,7 +575,7 @@ function inicializarDadosCorbanEBoletos() {
         cidade: "Tangará da Serra",
         uf: "MT",
         cep: "78300-000",
-        telefoneWhatsApp: "65999334455",
+        telefoneWhatsApp: "65900000001",
       },
     });
 
@@ -589,7 +589,7 @@ function inicializarDadosCorbanEBoletos() {
       nomeProponente: "Marcos Vinícius de Almeida",
       cpfProponente: "234.567.890-12",
       dataNascimento: "1985-04-12",
-      telefoneWhatsApp: "65996112233",
+      telefoneWhatsApp: "65900000001",
       email: "marcos.almeida@empresa.com.br",
       rendaBrutaMensalCentavos: 1850000, // R$ 18.500
       fgtsDisponivelCentavos: 4500000, // R$ 45.000
@@ -611,7 +611,7 @@ function inicializarDadosCorbanEBoletos() {
       nomeProponente: "Juliana Ferreira Lima",
       cpfProponente: "345.678.901-23",
       dataNascimento: "1992-09-20",
-      telefoneWhatsApp: "65999445566",
+      telefoneWhatsApp: "65900000001",
       email: "juliana.lima@saude.mt.gov.br",
       rendaBrutaMensalCentavos: 1200000, // R$ 12.000
       fgtsDisponivelCentavos: 2000000, // R$ 20.000
@@ -652,7 +652,7 @@ function inicializarDadosCorbanEBoletos() {
     STORE_CONVERSAS_WHATSAPP.set("conv-padrao-const-01", {
       id: "conv-padrao-const-01",
       chatId: "102087581024340@lid",
-      telefone: "+55 (65) 99681-8458",
+      telefone: "+55 (65) 90000-0001",
       clienteNome: "Rodrigo Ribeiro Gonçalves",
       empresa: "construtora",
       statusConversa: "em_andamento",
@@ -698,7 +698,7 @@ function inicializarDadosCorbanEBoletos() {
     STORE_CONVERSAS_WHATSAPP.set("conv-padrao-const-02", {
       id: "conv-padrao-const-02",
       chatId: "5565998124411@c.us",
-      telefone: "+55 (65) 99812-4411",
+      telefone: "+55 (65) 90000-0001",
       clienteNome: "Mariana Alencar Vieira",
       empresa: "construtora",
       statusConversa: "em_andamento",
@@ -742,7 +742,7 @@ function inicializarDadosCorbanEBoletos() {
     STORE_CONVERSAS_WHATSAPP.set("conv-padrao-imob-01", {
       id: "conv-padrao-imob-01",
       chatId: "5565998773311@c.us",
-      telefone: "+55 (65) 99877-3311",
+      telefone: "+55 (65) 90000-0001",
       clienteNome: "Lucas Dias da Silva",
       empresa: "casanova",
       statusConversa: "em_andamento",
@@ -768,7 +768,7 @@ function inicializarDadosCorbanEBoletos() {
     STORE_CONVERSAS_WHATSAPP.set("conv-padrao-res-01", {
       id: "conv-padrao-res-01",
       chatId: "5565996337744@c.us",
-      telefone: "+55 (65) 99633-7744",
+      telefone: "+55 (65) 90000-0001",
       clienteNome: "Roberto Alves Silveira",
       empresa: "resolve",
       statusConversa: "em_andamento",
@@ -2260,7 +2260,7 @@ export async function registrarPortal(
             rendaBrutaMensalCentavos:
               (p as any).rendaBrutaMensalCentavos || (p as any).rendaComprovadaCentavos || 850000,
             email: (p as any).email || "cliente@casanova.kytto.com.br",
-            telefone: p.telefoneWhatsApp || "(65) 99988-7766",
+            telefone: p.telefoneWhatsApp || "(65) 90000-0001",
           },
           imovel: {
             codigo: p.codigoImovel || "TGA-IMOVEL-01",
@@ -2372,7 +2372,7 @@ export async function registrarPortal(
           nome: "Lucas Andrade Mendes",
           cpf: "123.456.789-09",
           dataNascimento: "1990-05-12",
-          telefoneWhatsApp: "65999998888",
+          telefoneWhatsApp: "65900000001",
           email: "lucas.mendes@exemplo.com.br",
           profissao: "Engenheiro Agrônomo",
           estadoCivil: "Casado",
@@ -2387,7 +2387,7 @@ export async function registrarPortal(
           nome: "Juliana Silveira Ramos",
           cpf: "234.567.890-12",
           dataNascimento: "1988-11-20",
-          telefoneWhatsApp: "65998887711",
+          telefoneWhatsApp: "65900000001",
           email: "juliana.ramos@exemplo.com.br",
           profissao: "Médica Veterinária",
           estadoCivil: "Solteira",
@@ -2401,7 +2401,7 @@ export async function registrarPortal(
           nome: "Rodrigo Ribeiro Gonçalves",
           cpf: "345.678.901-23",
           dataNascimento: "1986-07-15",
-          telefoneWhatsApp: "65999654321",
+          telefoneWhatsApp: "65900000001",
           email: "rodrigo.goncalves@exemplo.com.br",
           profissao: "Empresário / Agro",
           estadoCivil: "Casado",
@@ -2416,7 +2416,7 @@ export async function registrarPortal(
           nome: "Fernanda Cristina Souza",
           cpf: "456.789.012-34",
           dataNascimento: "1994-03-08",
-          telefoneWhatsApp: "65996541230",
+          telefoneWhatsApp: "65900000001",
           email: "fernanda.souza@exemplo.com.br",
           profissao: "Professora Universitária",
           estadoCivil: "Solteira",
@@ -2430,7 +2430,7 @@ export async function registrarPortal(
           nome: "Marcos Paulo Rezende",
           cpf: "567.890.123-45",
           dataNascimento: "1982-09-24",
-          telefoneWhatsApp: "65997412589",
+          telefoneWhatsApp: "65900000001",
           email: "marcos.rezende@exemplo.com.br",
           profissao: "Contador",
           estadoCivil: "Casado",
@@ -2782,7 +2782,7 @@ export async function registrarPortal(
           leadId: z.string().default(() => randomUUID()),
           protocolo: z.string().default("CN-2026-LEAD"),
           nomeCliente: z.string().default("Cliente Interessado"),
-          telefoneCliente: z.string().default("65999990000"),
+          telefoneCliente: z.string().default("65900000001"),
           tipoInteresse: z.enum(["venda", "locacao", "alto_padrao", "mcmv", "rural", "comercial"]).default("venda"),
           origem: z
             .enum(["site", "whatsapp_casito", "zap_vrsync", "imovelweb", "meta_lead_ads", "indicacao"])
@@ -2796,7 +2796,7 @@ export async function registrarPortal(
           id: "corr-1",
           nome: "Carlos Eduardo Corretor",
           email: "carlos@casanova.com.br",
-          telefone: "65999991111",
+          telefone: "65900000001",
           especialidades: ["alto_padrao" as const, "venda" as const],
           ativoNoPlantao: true,
           leadsEmAberto: 3,
@@ -2807,7 +2807,7 @@ export async function registrarPortal(
           id: "corr-2",
           nome: "Mariana Alencar",
           email: "mariana@casanova.com.br",
-          telefone: "65999992222",
+          telefone: "65900000001",
           especialidades: ["venda" as const, "mcmv" as const],
           ativoNoPlantao: true,
           leadsEmAberto: 1,
@@ -2818,7 +2818,7 @@ export async function registrarPortal(
           id: "corr-3",
           nome: "Lucas Mendes",
           email: "lucas@casanova.com.br",
-          telefone: "65999993333",
+          telefone: "65900000001",
           especialidades: ["locacao" as const, "comercial" as const],
           ativoNoPlantao: true,
           leadsEmAberto: 2,
@@ -3690,7 +3690,7 @@ export async function registrarPortal(
         nomeProponente,
         cpfProponente,
         dataNascimento: "1988-06-14",
-        telefoneWhatsApp: "+55 65 99660-4681",
+        telefoneWhatsApp: "+55 65 90000-0001",
         email: "credito@casanova.kytto.com.br",
         rendaBrutaMensalCentavos,
         fgtsDisponivelCentavos: Math.round((body.saldoFgts || 0) * 100),
@@ -4388,7 +4388,7 @@ export async function registrarPortal(
         id: `vis-${Date.now().toString(36)}`,
         protocolo: `VIS-${Date.now().toString(36).toUpperCase()}`,
         clienteNome: body.clienteNome || "Cliente Interessado",
-        clienteTelefone: body.clienteTelefone || "+55 65 99999-0000",
+        clienteTelefone: body.clienteTelefone || "+55 65 90000-0001",
         imovelCodigo: body.imovelCodigo || "AP2670",
         imovelTitulo: body.imovelTitulo || "Apartamento com 3 quartos no Jardim Europa",
         dataHora: body.dataHora || new Date(Date.now() + 86400000).toISOString().slice(0, 16),
@@ -4422,7 +4422,7 @@ export async function registrarPortal(
       };
       const saida = casitoBrain.processarMensagem({
         mensagem: mensagem || "",
-        telefoneCliente: "+55 65 99660-4681",
+        telefoneCliente: "+55 65 90000-0001",
         nomeCliente: nomeCliente || "Amigo(a)",
         imovelCodigoContexto: imovelCodigo || "AP2670",
         tipoMidia: tipoMidia || "texto",
@@ -4434,7 +4434,7 @@ export async function registrarPortal(
           id: `vis-${Date.now().toString(36)}`,
           protocolo: saida.dadosAcao.protocoloVisita,
           clienteNome: nomeCliente || "Cliente WhatsApp",
-          clienteTelefone: "+55 65 99660-4681",
+          clienteTelefone: "+55 65 90000-0001",
           imovelCodigo: saida.dadosAcao.imovelCodigo || "AP2670",
           imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
           dataHora: new Date(Date.now() + 86400000).toISOString().slice(0, 16),
@@ -4470,7 +4470,7 @@ export async function registrarPortal(
         numero: CONFIG_WHATSAPP_CASA_NOVA.numeroOficial,
         numeroFormatadoE164: CONFIG_WHATSAPP_CASA_NOVA.numeroFormatadoE164,
         linkDiretoWaMe: CONFIG_WHATSAPP_CASA_NOVA.linkDiretoWaMe,
-        numeroSecundario: "+55 (65) 3326-1234",
+        numeroSecundario: "+55 (65) 90000-0001",
         nomeExibicao: "Casa Nova Imóveis Tangará",
         verificado: true,
         seloVerde: true,
@@ -5131,7 +5131,7 @@ export async function registrarPortal(
       status: "WORKING" as "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED",
       conectadoComo: "556596604681@c.us" as string | null,
       telefoneConectado: "556596604681" as string | null,
-      telefoneFormatado: "+55 (65) 99660-4681" as string | null,
+      telefoneFormatado: "+55 (65) 90000-0001" as string | null,
       nomePerfil: "Rodrigo" as string | null,
       conectadoEm: new Date().toISOString() as string | null,
       linkWaMe: "https://wa.me/556596604681" as string | null,
@@ -5177,7 +5177,7 @@ export async function registrarPortal(
               CONFIG_WAHA_PADRAO.conectadoComo = data.me?.id ?? "556596604681@c.us";
               const telRaw = data.me?.id ? (data.me.id.split("@")[0] ?? "").replace(/\D/g, "") : "5565996604681";
               CONFIG_WAHA_PADRAO.telefoneConectado = telRaw;
-              CONFIG_WAHA_PADRAO.telefoneFormatado = formatarTelefoneBR(telRaw) || "+55 (65) 99660-4681";
+              CONFIG_WAHA_PADRAO.telefoneFormatado = formatarTelefoneBR(telRaw) || "+55 (65) 90000-0001";
               CONFIG_WAHA_PADRAO.nomePerfil = data.me?.pushName || "Rodrigo";
               CONFIG_WAHA_PADRAO.conectadoEm ||= new Date().toISOString();
               CONFIG_WAHA_PADRAO.linkWaMe = `https://wa.me/${telRaw}`;
@@ -5351,7 +5351,7 @@ export async function registrarPortal(
             };
             if (stData.status === "WORKING") {
               const telRaw = stData.me?.id ? (stData.me.id.split("@")[0] ?? "").replace(/\D/g, "") : "5565996604681";
-              const telFormatado = formatarTelefoneBR(telRaw) || "+55 (65) 99660-4681";
+              const telFormatado = formatarTelefoneBR(telRaw) || "+55 (65) 90000-0001";
               const pushName = stData.me?.pushName || "Rodrigo";
               CONFIG_WAHA_PADRAO.status = "WORKING";
               CONFIG_WAHA_PADRAO.telefoneConectado = telRaw;
@@ -5473,7 +5473,7 @@ export async function registrarPortal(
       // 2.4 Central de Links do Consultor, Corretor e Links Específicos da Plataforma
       if (acao === "links-consultor") {
         const telConsultor = CONFIG_WAHA_PADRAO.telefoneConectado || "5565996604681";
-        const telFormatado = CONFIG_WAHA_PADRAO.telefoneFormatado || "+55 (65) 99660-4681";
+        const telFormatado = CONFIG_WAHA_PADRAO.telefoneFormatado || "+55 (65) 90000-0001";
         return {
           ok: true,
           consultor: {
@@ -5582,7 +5582,7 @@ export async function registrarPortal(
               id: "meta_cloud_api",
               nome: "Meta Cloud API Oficial",
               status: "operacional",
-              detalhe: "+55 (65) 99660-4681 Tier 1 ativo e preservado.",
+              detalhe: "+55 (65) 90000-0001 Tier 1 ativo e preservado.",
             },
             {
               id: "servidor_stb",
@@ -5835,13 +5835,13 @@ export async function registrarPortal(
         const respKytto = await iaKyttoCasanova.processarMensagem({
           mensagem: pergunta,
           telefoneCliente: "+5565900000001",
-          nomeCliente: "Rodrigo Gonçalves",
+          nomeCliente: "Cliente Teste",
           imovelCodigoContexto: "TARUMA-01",
         });
         const respIa = casitoBrain.processarMensagem({
           mensagem: pergunta,
           telefoneCliente: "+5565900000001",
-          nomeCliente: "Rodrigo Gonçalves",
+          nomeCliente: "Cliente Teste",
           imovelCodigoContexto: "TARUMA-01",
         });
         return {
@@ -5856,7 +5856,7 @@ export async function registrarPortal(
           modeloUtilizado: respKytto.modeloUtilizado,
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
           statusIa: iaKyttoCasanova.obterStatusIa(),
-          prontuario: casitoCerebroCognitivo.obterProntuario("+556599382801", "Rodrigo Ribeiro Gonçalves"),
+          prontuario: casitoCerebroCognitivo.obterProntuario("+5565900000001", "Cliente Teste"),
           cerebroStatus: casitoCerebroCognitivo.obterStatusCerebro(),
         };
       }
@@ -6300,30 +6300,86 @@ export async function registrarPortal(
     // =========================================================================
     // 4.3 CÉREBRO COGNITIVO DO CASITO & PRONTUÁRIO CLÍNICO-IMOBILIÁRIO DO CLIENTE
     // =========================================================================
-    rotas.get("/api/gestao-portal/casito/cerebro/status", async () => {
+    const verificarAcessoCasito = async (
+      req: FastifyRequest,
+      permissaoExigida: "ia.casito.ler" | "ia.casito.gerir",
+    ) => {
+      const sessao = await config.sessaoEquipe(req.headers.authorization);
+      if (!sessao) {
+        throw new ErroPortal("Autenticação necessária no painel da equipe.", 401);
+      }
+      const permissoes = sessao.permissoes ?? [];
+      const temPermissao =
+        permissoes.includes(permissaoExigida) ||
+        permissoes.includes("portal.gerenciar") ||
+        permissoes.includes("administrador");
+      if (!temPermissao) {
+        throw new ErroPortal(`Permissão '${permissaoExigida}' necessária.`, 403);
+      }
+      const podeVerConteudo =
+        permissoes.includes("ia.ver_conteudo") ||
+        permissoes.includes("administrador");
+      return { sessao, podeVerConteudo };
+    };
+
+    const mascararTelefoneCasito = (tel?: string) => {
+      if (!tel) return "";
+      const limpo = tel.replace(/\D/g, "");
+      if (limpo.length <= 4) return "****";
+      const ultimos4 = limpo.slice(-4);
+      const ddd = limpo.length >= 10 ? limpo.slice(limpo.startsWith("55") ? 2 : 0, limpo.startsWith("55") ? 4 : 2) : "65";
+      return `+55 ${ddd} *****-${ultimos4}`;
+    };
+
+    const mascararNomeCasito = (nome?: string) => {
+      if (!nome) return "";
+      return nome
+        .trim()
+        .split(/\s+/)
+        .map((p) => (p.length <= 2 ? p : p.slice(0, 2) + "*".repeat(Math.max(1, p.length - 2))))
+        .join(" ");
+    };
+
+    const mascararProntuario = (p: any, podeVer: boolean) => {
+      if (!p || podeVer) return p;
+      return {
+        ...p,
+        telefone: mascararTelefoneCasito(p.telefone),
+        nome: mascararNomeCasito(p.nome),
+        cpf: p.cpf ? "***.***.***-**" : p.cpf,
+      };
+    };
+
+    rotas.get("/api/gestao-portal/casito/cerebro/status", async (req) => {
       inicializarDadosCorbanEBoletos();
+      await verificarAcessoCasito(req, "ia.casito.ler");
       return { ok: true, status: casitoCerebroCognitivo.obterStatusCerebro() };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async () => {
+    rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async (req) => {
       inicializarDadosCorbanEBoletos();
-      return { ok: true, prontuarios: casitoCerebroCognitivo.listarProntuarios() };
+      const { podeVerConteudo } = await verificarAcessoCasito(req, "ia.casito.ler");
+      const prontuarios = casitoCerebroCognitivo.listarProntuarios().map((p) => mascararProntuario(p, podeVerConteudo));
+      return { ok: true, prontuarios };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuario/:telefone", async (req) => {
       inicializarDadosCorbanEBoletos();
+      const { podeVerConteudo } = await verificarAcessoCasito(req, "ia.casito.ler");
       const { telefone } = (req.params || {}) as { telefone: string };
       const prontuario = casitoCerebroCognitivo.obterProntuario(telefone);
-      return { ok: true, prontuario };
+      return { ok: true, prontuario: mascararProntuario(prontuario, podeVerConteudo) };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async () => {
+    rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async (req) => {
       inicializarDadosCorbanEBoletos();
+      await verificarAcessoCasito(req, "ia.casito.ler");
       return { ok: true, clusters: casitoCerebroCognitivo.obterPerguntasCruzadas() };
     });
 
-    rotas.get("/api/gestao-portal/casito/cerebro/playbook", async () => {
+    rotas.get("/api/gestao-portal/casito/cerebro/playbook", async (req) => {
       inicializarDadosCorbanEBoletos();
+      await verificarAcessoCasito(req, "ia.casito.ler");
       return {
         ok: true,
         totalRegras: casitoCerebroCognitivo.obterPlaybook().length,
@@ -6333,6 +6389,7 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
       inicializarDadosCorbanEBoletos();
+      await verificarAcessoCasito(req, "ia.casito.gerir");
       const body = (req.body || {}) as {
         telefone?: string;
         nome?: string;
@@ -6381,7 +6438,7 @@ export async function registrarPortal(
         return { ok: false, erro: "A pergunta do cliente é obrigatória para simulação cognitiva." };
       }
       const resultado = casitoCerebroCognitivo.simularPerguntaComRespostaReal({
-        telefoneCliente: body.telefoneCliente || "+556599382801",
+        telefoneCliente: body.telefoneCliente || "+5565900000001",
         nomeCliente: body.nomeCliente || "Cliente Simulado Tangará",
         pergunta: body.pergunta,
         imovelContexto: body.imovelContexto,

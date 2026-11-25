@@ -317,7 +317,7 @@ export class ConectorFontesConfiaveisKytto {
         titularidade: "Rodrigo Gonçalves (DPO / Kytto Tecnologia)",
       },
       {
-        chave: "+551839911145",
+        chave: "+5565900000001",
         tipo: "TELEFONE",
         statusDictBacen: "ATIVA_E_VALIDADA",
         titularidade: CONFIG_OFICIAL_KYTTO.empresa.razaoSocial,

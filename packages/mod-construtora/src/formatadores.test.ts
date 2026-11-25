@@ -68,8 +68,8 @@ describe("Módulo Central de Formatação, Máscaras e Validadores (America/Cuia
 
     expect(validarCep("78300-000")).toBe(true);
     expect(mascararCep("78300000")).toBe("78300-000");
-    expect(validarTelefone("65999056008")).toBe(true);
-    expect(mascararTelefone("65999056008")).toBe("(65) 99905-6008");
+    expect(validarTelefone("65900000001")).toBe(true);
+    expect(mascararTelefone("65900000001")).toBe("(65) 90000-0001");
     expect(validarPlacaMercosul("ABC1D23")).toBe(true);
     expect(mascararPlacaMercosul("ABC1234")).toBe("ABC-1234");
   });

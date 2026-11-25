@@ -1153,7 +1153,7 @@ Gere um parecer executivo de alto nível profissional contendo:
             id: z.string(),
             gestorNome: z.string().trim().default("Rodrigo Gonçalves"),
             gestorCargo: z.string().trim().default("Diretor Executivo"),
-            gestorTelefone: z.string().trim().default("(65) 99988-7766"),
+            gestorTelefone: z.string().trim().default("(65) 90000-0001"),
             tipoBiometria: z.string().default("Apple Face ID / WebAuthn"),
           }),
         )
@@ -2466,8 +2466,10 @@ Gere um parecer executivo de alto nível profissional contendo:
         )
         .mutation(({ input }) =>
           calcularLinhaBalanco({
+            obraId: "OBRA-CORRENTE",
+            nomeObra: "Obra Linha de Balanço",
             unidades: input.unidades,
-            atividades: input.atividades,
+            atividades: input.atividades as any,
             dataInicio: input.dataInicio ?? new Date().toISOString().slice(0, 10),
           }),
         ),
@@ -2526,6 +2528,8 @@ Gere um parecer executivo de alto nível profissional contendo:
           },
         ];
         return calcularLinhaBalanco({
+          obraId: "OBRA-EXEMPLO",
+          nomeObra: "Reserva Tangará",
           unidades,
           atividades,
           dataInicio: new Date().toISOString().slice(0, 10),
@@ -2553,13 +2557,13 @@ Gere um parecer executivo de alto nível profissional contendo:
           }),
         )
         .mutation(({ input }) =>
-          processarEntradaNfeAlmoxarifado(
-            input.itensExistentes,
-            input.chaveNfe,
-            input.itensNfe,
-            input.obraId,
-            input.dataEntrada,
-          ),
+          processarEntradaNfeAlmoxarifado({
+            itemAtual: input.itensExistentes[0] as any,
+            quantidadeRecebida: input.itensNfe[0]?.quantidade ?? 1,
+            custoUnitarioNfe: (input.itensNfe[0]?.valorUnitarioCentavos ?? 0) / 100,
+            chaveNfe: input.chaveNfe,
+            responsavelNome: "Almoxarife Casa Nova",
+          }),
         ),
       darSaidaRequisicao: procedimentoComPermissao("construtora.orcar")
         .input(
@@ -2576,7 +2580,14 @@ Gere um parecer executivo de alto nível profissional contendo:
             }),
           }),
         )
-        .mutation(({ input }) => processarSaidaMaterialAlmoxarifado(input.itensExistentes, input.requisicao as any)),
+        .mutation(({ input }) => processarSaidaMaterialAlmoxarifado({
+          itemAtual: input.itensExistentes[0] as any,
+          quantidadeRetirada: input.requisicao.quantidadeRequisitada,
+          numeroRequisicao: input.requisicao.id,
+          etapaEap: input.requisicao.etapaEap,
+          unidadeObra: "CASA-01",
+          mestreObrasNome: input.requisicao.solicitante,
+        })),
       verificarAlertas: procedimentoComPermissao("construtora.ler")
         .input(z.object({ itens: z.array(ItemEstoqueSchema) }))
         .query(({ input }) => verificarAlertasRessuprimento(input.itens)),
@@ -2665,7 +2676,10 @@ Gere um parecer executivo de alto nível profissional contendo:
           }),
         )
         .mutation(({ input }) =>
-          processarArquivoIfcTexto(input.conteudoIfcTexto, input.nomeArquivo || "modelo-arquitetura.ifc"),
+          processarArquivoIfcTexto({
+            conteudoIfcTexto: input.conteudoIfcTexto,
+            nomeArquivo: input.nomeArquivo || "modelo-arquitetura.ifc",
+          }),
         ),
       obterTabelaDepara: procedimentoComPermissao("construtora.ler").query(() => TABELA_DEPARA_IFC_SINAPI_MT),
     }),

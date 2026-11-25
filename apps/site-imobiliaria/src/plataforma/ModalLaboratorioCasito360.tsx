@@ -147,7 +147,7 @@ export const ModalLaboratorioCasito360: React.FC<Props> = ({ aberto, aoFechar, c
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           nomeCliente,
-          telefoneCliente: "+5565999887766",
+          telefoneCliente: "+5565900000001",
           mensagem: textoParaEnviar,
         }),
       });

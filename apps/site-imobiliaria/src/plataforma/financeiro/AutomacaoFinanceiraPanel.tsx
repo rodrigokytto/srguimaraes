@@ -53,7 +53,7 @@ const REGRAS_PADRAO: RegraAutomacaoFinanceira[] = [
       "Envia mensagem amigável via Casito AI no WhatsApp 3 dias antes do vencimento com chave Pix Copia-e-Cola e código de barras para locatários e clientes de planos.",
     ativo: true,
     criterio: "Títulos a Receber com vencimento em exatamente 3 dias",
-    acao: "Disparo WhatsApp Casito (+55 65 99660-4681) + Link Pix Bacen",
+    acao: "Disparo WhatsApp Casito (+55 65 90000-0001) + Link Pix Bacen",
     titulosAfetadosHoje: 8,
   },
   {
@@ -372,7 +372,7 @@ export default function AutomacaoFinanceiraPanel({ toast, onAtualizar }: Props) 
           </div>
           <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", marginTop: 6 }}>13 Mensagens</div>
           <div style={{ fontSize: 12, color: "#0284c7", marginTop: 4, fontWeight: 600 }}>
-            Casito AI WhatsApp (+55 65 99660-4681)
+            Casito AI WhatsApp (+55 65 90000-0001)
           </div>
         </div>
 

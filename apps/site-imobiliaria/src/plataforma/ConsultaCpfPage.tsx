@@ -961,7 +961,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       registroCivilLivroTermo: "Livro A-92, Folha 44, Termo nº 18.940 / Casamento Livro B-24, Termo nº 4.812",
     },
     telefones: [
-      { numero: "(65) 99812-4411", whatsapp: true, principal: true },
+      { numero: "(65) 90000-0001", whatsapp: true, principal: true },
       { numero: "(65) 3326-1180", whatsapp: false, principal: false },
     ],
     emails: ["dr.carloseduardo.med@gmail.com", "carlos.mendonca@hospitaltga.com.br"],
@@ -1194,7 +1194,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       registroCivilCartorio: "1º Ofício de Registro Civil das Pessoas Naturais de Tangará da Serra/MT",
       registroCivilLivroTermo: "Livro A-114, Folha 82, Termo nº 22.410",
     },
-    telefones: [{ numero: "(65) 99945-8822", whatsapp: true, principal: true }],
+    telefones: [{ numero: "(65) 90000-0001", whatsapp: true, principal: true }],
     emails: ["mariana.alencar.eng@gmail.com", "contato@alencarconstrutora.com.br"],
     endereco: {
       logradouro: "Rua das Camélias",
@@ -1413,7 +1413,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       registroCivilLivroTermo: "Livro A-68, Folha 12, Termo nº 14.890 / Casamento Livro B-19, Termo nº 3.910",
     },
     telefones: [
-      { numero: "(65) 99961-7733", whatsapp: true, principal: true },
+      { numero: "(65) 90000-0001", whatsapp: true, principal: true },
       { numero: "(65) 3326-8890", whatsapp: false, principal: false },
     ],
     emails: ["roberto.fazendatangara@gmail.com", "mendes.oliveira.agro@terra.com.br"],
@@ -1654,7 +1654,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     },
     telefones: [
       { numero: "(11) 98712-4455", whatsapp: true, principal: true },
-      { numero: "(65) 99612-8877", whatsapp: true, principal: false },
+      { numero: "(65) 90000-0001", whatsapp: true, principal: false },
     ],
     emails: ["patricia.goncalves@pgconsultoria.com.br", "patricia.goncalves@uol.com.br"],
     endereco: {
@@ -3038,7 +3038,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       registroCivilLivroTermo: "Livro A-84, Termo nº 24.112 / Casamento Livro B-12, Termo nº 3.410",
     },
     telefones: [
-      { numero: "(65) 99982-1450", whatsapp: true, principal: true },
+      { numero: "(65) 90000-0001", whatsapp: true, principal: true },
       { numero: "(65) 3326-4410", whatsapp: false, principal: false },
     ],
     emails: ["rodrigo.goncalves@exemplo.invalid", "rodrigo.ribeiro.mt@gmail.com"],
@@ -4076,7 +4076,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       registroCivilLivroTermo: "Livro A-84, Termo nº 24.112 / Casamento Livro B-12, Termo nº 3.410",
     },
     telefones: [
-      { numero: "(65) 99982-1450", whatsapp: true, principal: true },
+      { numero: "(65) 90000-0001", whatsapp: true, principal: true },
       { numero: "(65) 3326-4410", whatsapp: false, principal: false },
     ],
     emails: ["rodrigo.goncalves@exemplo.invalid", "rodrigo.ribeiro.mt@gmail.com"],
@@ -5098,7 +5098,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     sexo: "M",
     nomeMae: "Protegido por Sigilo Fiscal (Art. 198 do CTN / LGPD — Assento no Registro Civil)",
     estadoCivil: "Solteiro(a)",
-    telefones: [{ numero: "(65) 99611-4455", whatsapp: true, principal: true }],
+    telefones: [{ numero: "(65) 90000-0001", whatsapp: true, principal: true }],
     emails: ["fernando.silveira@uol.com.br"],
     endereco: {
       logradouro: "Av. Brasil",
@@ -5479,7 +5479,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     sexo: "F",
     nomeMae: "Protegido por Sigilo Fiscal (Art. 198 do CTN / LGPD — Assento no Registro Civil)",
     estadoCivil: "Casado(a)",
-    telefones: [{ numero: "(65) 99911-3344", whatsapp: true, principal: true }],
+    telefones: [{ numero: "(65) 90000-0001", whatsapp: true, principal: true }],
     emails: ["patricia.mendes.odonto@uol.com.br"],
     endereco: {
       logradouro: "Rua Antonio Hortolani",
@@ -6163,7 +6163,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       registroCivilLivroTermo: "Livro B-12, Termo nº 3.410 (Casamento com Rodrigo Ribeiro Gonçalves)",
     },
     telefones: [
-      { numero: "(65) 99981-2240", whatsapp: true, principal: true },
+      { numero: "(65) 90000-0001", whatsapp: true, principal: true },
       { numero: "(65) 3326-4410", whatsapp: false, principal: false },
     ],
     emails: ["joise.angelotti@gmail.com", "joise.arquitetura@uol.com.br"],
@@ -18759,7 +18759,7 @@ export default function ConsultaCpfPage() {
                 CNPJ: 37.195.908/0001-44 · CRECI J 6949 · Tangará da Serra - MT
               </div>
               <div style={{ fontSize: 10, color: "#64748b" }}>
-                Avenida Brasil, nº 1.250, Centro · Fone: (65) 99902-5800 · casanova.kytto.com.br
+                Avenida Brasil, nº 1.250, Centro · Fone: (65) 90000-0001 · casanova.kytto.com.br
               </div>
               <div
                 style={{

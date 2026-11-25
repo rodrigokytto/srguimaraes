@@ -152,7 +152,7 @@ export function FormularioPedido({
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="(65) 99999-0000"
+            placeholder="(65) 90000-0001"
             value={tel}
             onChange={(e) => setTel(e.target.value)}
           />

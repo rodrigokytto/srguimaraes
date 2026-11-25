@@ -43,7 +43,7 @@ function montar() {
 const pedidoBase = {
   site: "casanova",
   nome: "Mariana Alves",
-  telefone: "(65) 99999-1234",
+  telefone: "(65) 90000-0001",
   consentimentoContato: true as const,
 };
 
@@ -90,7 +90,7 @@ describe("site público", () => {
     });
     expect(r.protocolo).toMatch(/^CN-2110-\d{4}$/);
     const lead = [...repo.leads.values()][0]!;
-    expect(lead.telefone).toBe("+5565999991234");
+    expect(lead.telefone).toBe("+5565900000001");
     expect(lead.imovelCodigo).toBe("CA2615");
     const evento = recebidos.find((e) => e.tipo === EVENTOS_IMOBILIARIA.leadRecebido)!;
     expect(evento.dados).toMatchObject({ tipo: "visita", imovelCodigo: "CA2615", consentimentoGrupo: false });
@@ -361,7 +361,7 @@ describe("rotas HTTP e ferramentas de agente", () => {
       site: "casanova",
       imovel: "AP2690",
       nome: "Carlos",
-      telefone: "65 99988-7766",
+      telefone: "65 90000-0001",
       data: "2026-10-25",
       periodo: "tarde",
     });

@@ -46,7 +46,7 @@ describe("Módulo Soberano de Correspondente Bancário - Conectores & Aprovaçã
           dataNascimento: "1990-05-12",
           rendaBrutaMensalCentavos: 1200000,
           email: "lucas@exemplo.com.br",
-          telefone: "65999998888",
+          telefone: "65900000001",
         },
         imovel: {
           codigo: "CASA-MANANCIAL",
@@ -208,7 +208,7 @@ describe("Módulo Soberano de Correspondente Bancário - Conectores & Aprovaçã
       nomeProponente: "Marcos Vinicius Rezende",
       cpfProponente: "98765432100",
       dataNascimento: "1985-04-10",
-      telefoneWhatsApp: "65999887766",
+      telefoneWhatsApp: "65900000001",
       email: "marcos@exemplo.com.br",
       rendaBrutaMensalCentavos: 1500000,
       fgtsDisponivelCentavos: 3000000,

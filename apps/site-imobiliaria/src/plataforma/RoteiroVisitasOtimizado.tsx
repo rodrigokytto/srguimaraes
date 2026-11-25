@@ -134,7 +134,7 @@ const CLIENTES_CRM = [
   {
     id: "cli-lucas",
     nome: "Lucas Dias da Silva",
-    telefone: "+55 (65) 99877-3311",
+    telefone: "+55 (65) 90000-0001",
     perfil: "Família • Busca Casa Térrea com 3 Quartos e Área Gourmet (Financiamento Caixa)",
     imoveisPadrao: ["CA2235", "AP2670", "CA2668", "CA2660"],
     dicaIa:
@@ -143,7 +143,7 @@ const CLIENTES_CRM = [
   {
     id: "cli-rodrigo",
     nome: "Rodrigo Ribeiro Gonçalves",
-    telefone: "+55 (65) 99982-2430",
+    telefone: "+55 (65) 90000-0001",
     perfil: "Investidor / Médico • Busca Imóveis de Alto Padrão no Centro, Acácia e Reserva do Parque",
     imoveisPadrao: ["CA2555", "CA2665", "CA2663", "AP2670"],
     dicaIa:
@@ -152,7 +152,7 @@ const CLIENTES_CRM = [
   {
     id: "cli-mariana",
     nome: "Mariana Alencar Vieira",
-    telefone: "+55 (65) 99812-4411",
+    telefone: "+55 (65) 90000-0001",
     perfil: "Engenheira / Construtora • Busca Casas Novas e Terrenos em Buritis e Tarumã",
     imoveisPadrao: ["TE2669", "CA2664", "CA2662", "CA2659"],
     dicaIa:
@@ -161,7 +161,7 @@ const CLIENTES_CRM = [
   {
     id: "cli-carlos",
     nome: "Carlos Roberto Mendes",
-    telefone: "+55 (65) 99901-2244",
+    telefone: "+55 (65) 90000-0001",
     perfil: "Empresário Agrícola • Imóveis Amplos com 4+ Vagas de Garagem e Chácaras em TGA",
     imoveisPadrao: ["CH2657", "CA2658", "CA2655", "CA2653"],
     dicaIa:

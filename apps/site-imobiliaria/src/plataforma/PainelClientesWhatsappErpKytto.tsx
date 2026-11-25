@@ -70,7 +70,7 @@ const CONVERSAS_PADRAO: ConversaAtendimento[] = [
   {
     id: "conv-101",
     clienteNome: "Dra. Beatriz Albuquerque",
-    clienteTelefone: "+55 (65) 99981-2244",
+    clienteTelefone: "+55 (65) 90000-0001",
     departamento: "resolve_reformas",
     departamentoNome: "Resolve Casa Nova (Reformas)",
     ultimaMensagem:
@@ -84,7 +84,7 @@ const CONVERSAS_PADRAO: ConversaAtendimento[] = [
   {
     id: "conv-102",
     clienteNome: "Rodrigo Mendes Fagundes",
-    clienteTelefone: "+55 (65) 99654-1188",
+    clienteTelefone: "+55 (65) 90000-0001",
     departamento: "imobiliaria_vendas",
     departamentoNome: "CasaNossa Vendas & Imóveis",
     ultimaMensagem: "Gostei da casa no Jardim Europa de R$ 680 mil. Consigo agendar uma visita amanhã às 15h?",
@@ -97,7 +97,7 @@ const CONVERSAS_PADRAO: ConversaAtendimento[] = [
   {
     id: "conv-103",
     clienteNome: "Condomínio Edifício Royal Park",
-    clienteTelefone: "+55 (65) 98112-9900",
+    clienteTelefone: "+55 (65) 90000-0001",
     departamento: "resolve_reformas",
     departamentoNome: "Resolve Casa Nova (Reformas)",
     ultimaMensagem: "Precisamos de uma cotação para impermeabilização da laje da piscina.",
@@ -110,7 +110,7 @@ const CONVERSAS_PADRAO: ConversaAtendimento[] = [
   {
     id: "conv-104",
     clienteNome: "Lucas Silveira Campos",
-    clienteTelefone: "+55 (65) 99233-4411",
+    clienteTelefone: "+55 (65) 90000-0001",
     departamento: "locacao",
     departamentoNome: "Locação & Contratos",
     ultimaMensagem: "Já enviei o comprovante de rendimentos para a análise de crédito.",
@@ -189,7 +189,7 @@ const NPS_AVALIACOES_PADRAO: AvaliacaoNps[] = [
   {
     id: "nps-01",
     clienteNome: "Dra. Beatriz Albuquerque",
-    telefone: "+55 (65) 99981-2244",
+    telefone: "+55 (65) 90000-0001",
     nota: 10,
     categoria: "promotor",
     comentario: "Atendimento impecável! O técnico chegou com uniforme da Resolve, pontual e muito educado.",
@@ -200,7 +200,7 @@ const NPS_AVALIACOES_PADRAO: AvaliacaoNps[] = [
   {
     id: "nps-02",
     clienteNome: "Carlos Eduardo Silveira",
-    telefone: "+55 (65) 99872-3311",
+    telefone: "+55 (65) 90000-0001",
     nota: 10,
     categoria: "promotor",
     comentario: "O Casito no WhatsApp me atendeu em segundos no domingo e já mandou o técnico na segunda cedo.",
@@ -211,7 +211,7 @@ const NPS_AVALIACOES_PADRAO: AvaliacaoNps[] = [
   {
     id: "nps-03",
     clienteNome: "Patrícia Viana Antunes",
-    telefone: "+55 (65) 99611-4477",
+    telefone: "+55 (65) 90000-0001",
     nota: 9,
     categoria: "promotor",
     comentario: "Serviço excelente. Fizeram a pintura sem sujar nada do chão.",
@@ -222,7 +222,7 @@ const NPS_AVALIACOES_PADRAO: AvaliacaoNps[] = [
   {
     id: "nps-04",
     clienteNome: "João Marcos Pires",
-    telefone: "+55 (65) 99902-1133",
+    telefone: "+55 (65) 90000-0001",
     nota: 8,
     categoria: "neutro",
     comentario: "O serviço ficou perfeito, só o fornecedor atrasou 30 minutos a entrega da peça.",
@@ -233,7 +233,7 @@ const NPS_AVALIACOES_PADRAO: AvaliacaoNps[] = [
   {
     id: "nps-05",
     clienteNome: "Marcos Vinicius Cordeiro",
-    telefone: "+55 (65) 99788-5522",
+    telefone: "+55 (65) 90000-0001",
     nota: 10,
     categoria: "promotor",
     comentario: "Melhor experiência de reforma de Tangará. Super recomendo o plano Resolve Club.",
@@ -261,10 +261,10 @@ export default function PainelClientesWhatsappErpKytto({
   const [wahaQrDataUri, setWahaQrDataUri] = useState<string | null>(null);
   const [wahaQrCarregando, setWahaQrCarregando] = useState(false);
   const [wahaPairingCode, setWahaPairingCode] = useState<string | null>(null);
-  const [wahaTelPareamento, setWahaTelPareamento] = useState("65998124500");
+  const [wahaTelPareamento, setWahaTelPareamento] = useState("65900000001");
   const [wahaGerandoCodigo, setWahaGerandoCodigo] = useState(false);
   const [wahaReiniciando, setWahaReiniciando] = useState(false);
-  const [wahaTelTeste, setWahaTelTeste] = useState("+55 (65) 99812-4500");
+  const [wahaTelTeste, setWahaTelTeste] = useState("+55 (65) 90000-0001");
   const [wahaMsgTeste, setWahaMsgTeste] = useState("Olá! Teste de comunicação oficial do Servidor Kytto Casa Nova.");
   const [wahaEnviandoTeste, setWahaEnviandoTeste] = useState(false);
   const [wahaResultadoEnvio, setWahaResultadoEnvio] = useState<string | null>(null);
@@ -454,7 +454,7 @@ export default function PainelClientesWhatsappErpKytto({
                 <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}>Número Autorizado</span>
                 <Phone size={18} color="#0284c7" />
               </div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a" }}>+55 (65) 99812-4500</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a" }}>+55 (65) 90000-0001</div>
               <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>✓ Selo de Empresa Verificada</span>
             </div>
 
@@ -1148,7 +1148,7 @@ export default function PainelClientesWhatsappErpKytto({
                 <span style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase" }}>Sessão Ativa</span>
               </div>
               <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a" }}>WORKING</div>
-              <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>+55 (65) 99812-4500 (Casa Nova)</div>
+              <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>+55 (65) 90000-0001 (Casa Nova)</div>
             </div>
 
             <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 18 }}>
@@ -1255,7 +1255,7 @@ export default function PainelClientesWhatsappErpKytto({
                     fontSize: 12,
                   }}
                 >
-                  Sessão atualmente conectada (+55 65 99812-4500). Clique em "Gerar QR Code ao Vivo" caso precise parear
+                  Sessão atualmente conectada (+55 65 90000-0001). Clique em "Gerar QR Code ao Vivo" caso precise parear
                   outro número.
                 </div>
               )}
@@ -1295,7 +1295,7 @@ export default function PainelClientesWhatsappErpKytto({
                   type="text"
                   value={wahaTelPareamento}
                   onChange={(e) => setWahaTelPareamento(e.target.value)}
-                  placeholder="DDD + Número (ex: 65998124500)"
+                  placeholder="DDD + Número (ex: 65900000001)"
                   style={{
                     flex: 1,
                     padding: "9px 12px",

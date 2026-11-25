@@ -58,7 +58,7 @@ describe("notificador da equipe", () => {
   it("lê a configuração e descarta endereço ou número inválido", () => {
     const c = lerConfigNotificador({
       EQUIPE_EMAILS: "a@empresa.com.br, invalido, b@empresa.com.br",
-      EQUIPE_WHATSAPP: "+55 (65) 99999-0000; 123",
+      EQUIPE_WHATSAPP: "+55 (65) 90000-0001; 123",
       SMTP_HOST: "smtp.gmail.com",
       SMTP_USUARIO: "radar@empresa.com.br",
       SMTP_SENHA: "x",

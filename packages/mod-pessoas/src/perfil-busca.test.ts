@@ -47,7 +47,7 @@ describe("perfil de busca: regras", () => {
     expect(() => validarCriterios({ ...criterios, observacao: "Está grávida e precisa de mais espaço" })).toThrow(
       /Dado sensível/,
     );
-    expect(() => validarCriterios({ ...criterios, observacao: "Ligar no (65) 99999-1234" })).toThrow(/telefone/);
+    expect(() => validarCriterios({ ...criterios, observacao: "Ligar no (65) 90000-0001" })).toThrow(/telefone/);
     expect(() => validarCriterios({ ...criterios, precoMin: 500_000, precoMax: 400_000 })).toThrow(/mínimo/);
   });
 

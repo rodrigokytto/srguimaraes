@@ -469,7 +469,7 @@ export default function GestaoBoletosCobrancas() {
                   <span className="form-label-txt">WhatsApp do Pagador (para envio automático)</span>
                   <input
                     type="text"
-                    placeholder="65999887766"
+                    placeholder="65900000001"
                     value={novoBoleto.pagador.telefoneWhatsApp || ""}
                     onChange={(e) =>
                       setNovoBoleto({

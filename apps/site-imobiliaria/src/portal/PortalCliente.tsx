@@ -307,7 +307,7 @@ export default function PortalCliente() {
       nomeProponente: "Carlos Eduardo Silveira",
       cpfProponente: "456.789.012-34",
       dataNascimento: "1988-06-15",
-      telefoneWhatsApp: "65999887766",
+      telefoneWhatsApp: "65900000001",
       email: "carlos.silveira@exemplo.com",
       rendaBrutaMensalCentavos: 1450000,
       fgtsDisponivelCentavos: 3500000,

@@ -49,7 +49,7 @@ export default function ModalCheckoutPagamentos({
   ordemServicoId,
   numeroOs = "OS-2026-NOVA",
   clienteNome = "Cliente Resolve Casa Nova",
-  clienteTelefone = "(65) 99988-1234",
+  clienteTelefone = "(65) 90000-0001",
   clienteCpfCnpj = "",
   descricaoServico = "Reparos e Serviços Gerais",
   aoConcluirPagamento,

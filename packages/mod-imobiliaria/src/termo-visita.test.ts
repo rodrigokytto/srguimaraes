@@ -24,7 +24,7 @@ describe("Termo de Visita Digital com Assinatura e Não-Burla - Onda 1/2 Imobili
       },
       cliente: {
         nome: "Comprador Interessado",
-        telefone: "(65) 99888-7766",
+        telefone: "(65) 90000-0001",
         email: "comprador@exemplo.com",
         cpfMascarado: "***.789.123-**",
       },
@@ -65,7 +65,7 @@ describe("Termo de Visita Digital com Assinatura e Não-Burla - Onda 1/2 Imobili
       },
       cliente: {
         nome: "Comprador Interessado",
-        telefone: "(65) 99888-7766",
+        telefone: "(65) 90000-0001",
       },
       imoveisVisitados: [
         {

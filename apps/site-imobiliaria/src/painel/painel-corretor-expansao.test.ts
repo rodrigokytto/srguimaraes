@@ -67,7 +67,7 @@ describe("Expansão do Painel do Corretor (casanova.kytto.com.br/painel)", () =>
   it("deve formatar corretamente a mensagem de agradecimento da visita para WhatsApp", () => {
     const visita = {
       clienteNome: "Carlos Eduardo",
-      clienteTelefone: "(65) 99912-3344",
+      clienteTelefone: "(65) 90000-0001",
       imovelCodigo: "CA0145",
       imovelTitulo: "Casa 3 Quartos com Varanda",
       imovelBairro: "Jardim Europa",

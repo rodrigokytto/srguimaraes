@@ -61,7 +61,7 @@ export class RoletaPreditivaLeads {
       const fallback = corretores[0] ?? {
         id: "plantao-geral",
         nome: "Plantão Geral Casa Nova",
-        telefone: "65999998888",
+        telefone: "65900000001",
       };
       const limiteSla = new Date(agora.getTime() + 15 * 60_000).toISOString();
       return {

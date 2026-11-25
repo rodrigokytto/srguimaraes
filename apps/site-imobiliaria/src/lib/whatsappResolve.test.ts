@@ -17,7 +17,7 @@ describe("Módulo de WhatsApp da Loja Resolve Casa Nova", () => {
     criadoEm: "2026-11-20T10:00:00.000Z",
     atualizadoEm: "2026-11-20T10:00:00.000Z",
     clienteNome: "Roberta Albuquerque",
-    clienteTelefone: "(65) 99660-4681",
+    clienteTelefone: "(65) 90000-0001",
     tipoImovel: "Casa",
     cep: "78300-060",
     bairro: "Centro",
@@ -43,7 +43,7 @@ describe("Módulo de WhatsApp da Loja Resolve Casa Nova", () => {
       id: "tec-1",
       nome: "Lucas Silveira",
       especialidade: "Eletricista e Hidráulica",
-      telefone: "(65) 99988-3321",
+      telefone: "(65) 90000-0001",
       matricula: "MAT-2026-001",
       veiculo: "Fiat Strada Endurance (Placa RBO-4E21)",
       placa: "RBO-4E21",
@@ -64,15 +64,15 @@ describe("Módulo de WhatsApp da Loja Resolve Casa Nova", () => {
   };
 
   it("deve normalizar telefones brasileiros para o padrão E.164 (55 + DDD + número)", () => {
-    expect(normalizarTelefoneWhats("(65) 99660-4681")).toBe("5565996604681");
-    expect(normalizarTelefoneWhats("65996604681")).toBe("5565996604681");
-    expect(normalizarTelefoneWhats("5565996604681")).toBe("5565996604681");
+    expect(normalizarTelefoneWhats("(65) 90000-0001")).toBe("5565900000001");
+    expect(normalizarTelefoneWhats("65900000001")).toBe("5565900000001");
+    expect(normalizarTelefoneWhats("5565900000001")).toBe("5565900000001");
     expect(normalizarTelefoneWhats("")).toBe("");
   });
 
   it("deve gerar link oficial do WhatsApp com texto e telefone codificados", () => {
-    const link = gerarLinkWhatsApp("(65) 99660-4681", "Olá! Agendamento confirmado.");
-    expect(link).toContain("https://api.whatsapp.com/send?phone=5565996604681");
+    const link = gerarLinkWhatsApp("(65) 90000-0001", "Olá! Agendamento confirmado.");
+    expect(link).toContain("https://api.whatsapp.com/send?phone=5565900000001");
     expect(link).toContain("text=Ol%C3%A1!%20Agendamento%20confirmado.");
   });
 

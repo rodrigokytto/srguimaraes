@@ -582,27 +582,18 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
     return veiculo || { erro: "Veículo não localizado na base Senatran para esta placa", placa };
   });
 
-  // 7. Inteligência OSINT & Mídias Sociais (LinkedIn, Instagram, TikTok, X, YouTube)
-  app.get("/api/v1/osint/midias-sociais", async (request) => {
-    const q = (request.query || {}) as Record<string, string>;
-    const nome = q.nomeCompleto || q.nome || "RODRIGO GONCALVES DOS SANTOS";
-    const doc = q.documento || "00000000191";
-    const cidade = q.cidade || "Tangará da Serra";
-    return conectorOsint.consultarMidiasSociais(nome, doc, cidade);
+  // 7. Inteligência OSINT & Mídias Sociais (Descontinuada - LGPD 17/11)
+  app.get("/api/v1/osint/:documento", async (_request, reply) => {
+    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
   });
-  app.post("/api/v1/osint/midias-sociais", async (request, reply) => {
-    try {
-      const schema = z.object({
-        nomeCompleto: z.string(),
-        documento: z.string().optional(),
-        cidade: z.string().optional(),
-      });
-      const body = schema.parse(request.body);
-      return conectorOsint.consultarMidiasSociais(body.nomeCompleto, body.documento, body.cidade);
-    } catch (err: any) {
-      reply.status(400);
-      return { erro: "Parâmetros inválidos para consulta OSINT", detalhes: err?.message || err };
-    }
+  app.get("/api/v1/osint/midias-sociais", async (_request, reply) => {
+    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
+  });
+  app.post("/api/v1/osint/midias-sociais", async (_request, reply) => {
+    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
+  });
+  app.get("/api/v1/hobbies/:documento", async (_request, reply) => {
+    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)", motivo: "LGPD Art. 11 e Art. 20" });
   });
 
   // 8. Grafo de Rede de Lançamento Imobiliário (Ultra, Casanova, Lotes, Caixa e MGM)
@@ -669,56 +660,21 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
     ];
   });
 
-  // 10. Hobbies, Esportes Federados, Clubes, Lattes CNPq e Conselhos de Classe
-  app.get("/api/v1/perfil/hobbies-interesses", async (request) => {
-    const q = (request.query || {}) as Record<string, string>;
-    const nome = q.nome || "RODRIGO GONCALVES DOS SANTOS";
-    const documento = q.documento || q.cpf || "00000000191";
-    const cidade = q.cidade || "Tangará da Serra";
-    const uf = q.uf || "MT";
-    return conectorHobbies.consultarHobbiesInteresses(nome, documento, cidade, uf);
+  // 10. Hobbies, Esportes Federados, Clubes, Lattes CNPq e Conselhos de Classe (Descontinuada - LGPD 17/11)
+  app.get("/api/v1/perfil/hobbies-interesses", async (_request, reply) => {
+    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)" });
   });
 
-  app.post("/api/v1/perfil/hobbies-interesses", async (request, reply) => {
-    try {
-      const schema = z.object({
-        nome: z.string(),
-        documento: z.string(),
-        cidade: z.string().optional(),
-        uf: z.string().optional(),
-        filtros: z.record(z.string(), z.any()).optional(),
-      });
-      const body = schema.parse(request.body);
-      return conectorHobbies.consultarHobbiesInteresses(body.nome, body.documento, body.cidade, body.uf, body.filtros);
-    } catch (err: any) {
-      reply.status(400);
-      return { erro: "Parâmetros inválidos para consulta de hobbies e interesses", detalhes: err?.message || err };
-    }
+  app.post("/api/v1/perfil/hobbies-interesses", async (_request, reply) => {
+    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)" });
   });
 
-  app.get("/api/v1/perfil/conselhos-profissionais/:documento", async (request) => {
-    const params = request.params as { documento: string };
-    const q = (request.query || {}) as Record<string, string>;
-    const nome = q.nome || "RODRIGO GONCALVES DOS SANTOS";
-    const res = await conectorHobbies.consultarHobbiesInteresses(nome, params.documento, q.cidade, q.uf);
-    return {
-      documento: params.documento,
-      nome,
-      conselhos: res.conselhosDeClasse,
-      total: res.conselhosDeClasse.length,
-    };
+  app.get("/api/v1/perfil/conselhos-profissionais/:documento", async (_request, reply) => {
+    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)" });
   });
 
-  app.get("/api/v1/perfil/academico-lattes/:documento", async (request) => {
-    const params = request.params as { documento: string };
-    const q = (request.query || {}) as Record<string, string>;
-    const nome = q.nome || "RODRIGO GONCALVES DOS SANTOS";
-    const res = await conectorHobbies.consultarHobbiesInteresses(nome, params.documento, q.cidade, q.uf);
-    return {
-      documento: params.documento,
-      nome,
-      lattes: res.producaoAcademicaELattes,
-    };
+  app.get("/api/v1/perfil/academico-lattes/:documento", async (_request, reply) => {
+    return reply.status(410).send({ ok: false, erro: "Função descontinuada (decisão LGPD 17/11)" });
   });
 
   // ==========================================

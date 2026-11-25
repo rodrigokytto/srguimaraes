@@ -563,7 +563,7 @@ export function AbaProprietariosDocumentos({
                 id="prop-whatsapp"
                 value={proprietario.whatsapp ?? ""}
                 onChange={(e) => setProprietario({ ...proprietario, whatsapp: e.target.value })}
-                placeholder="(65) 99999-0000"
+                placeholder="(65) 90000-0001"
               />
             </div>
             <div className="campo">

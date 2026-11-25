@@ -74,7 +74,7 @@ export default function PainelCobrancaAtivaAcordos({ toast }: Props) {
     {
       id: "disp-01",
       cliente: "Juliana Mendes Silva",
-      telefone: "(65) 99654-2211",
+      telefone: "(65) 90000-0001",
       regua: "D-0 (Vencimento Hoje)",
       contrato: "CON-2025-LOC-0144",
       valor: 2450.0,
@@ -85,7 +85,7 @@ export default function PainelCobrancaAtivaAcordos({ toast }: Props) {
     {
       id: "disp-02",
       cliente: "Marcos Vinicius Andrade",
-      telefone: "(65) 99821-4477",
+      telefone: "(65) 90000-0001",
       regua: "D+3 (Atraso 42 dias)",
       contrato: "CON-2025-LOC-0891",
       valor: 2992.5,
@@ -96,7 +96,7 @@ export default function PainelCobrancaAtivaAcordos({ toast }: Props) {
     {
       id: "disp-03",
       cliente: "Roberto Carlos Santana",
-      telefone: "(65) 99988-3322",
+      telefone: "(65) 90000-0001",
       regua: "D+30 (Atraso 68 dias)",
       contrato: "CTR-LOTE-ALVORADA-088",
       valor: 13625.0,

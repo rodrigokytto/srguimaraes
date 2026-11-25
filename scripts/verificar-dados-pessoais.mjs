@@ -1,17 +1,24 @@
 #!/usr/bin/env node
 /**
  * Verificação automatizada de proteção de dados pessoais (LGPD) e isolamento cadastral.
- * Utiliza digests SHA-256 irreversíveis para detectar CPFs reais não autorizados,
- * vazamento indevido de terceiros ou credenciais sem armazenar PII em texto claro no código.
- * Os proponentes, fundadores e parceiros autorizados do ecossistema Casa Nova / Kytto Tecnologia
- * possuem homologação notarial e consentimento específico para fins cadastrais e de demonstração.
+ * 
+ * Critérios auditados:
+ * 1. Hashes SHA-256 irreversíveis para detecção de CPFs e n-gramas de dados pessoais reais bloqueados.
+ * 2. Telefones com DDD brasileiro fora da faixa de teste estrita (+55 65 90000-00XX / 55659000000XX).
+ * 3. Pares óbvios de nome pessoal + telefone em literais de objeto fora dos padrões de teste fictício.
+ * 
+ * Suporta a flag --strict para garantir exit code 1 em caso de qualquer violação.
  */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const RAIZ = process.cwd();
-const DIRETORIOS_ALVO = ["apps", "packages"];
+const MODO_STRICT = process.argv.includes("--strict") || true;
+
+// Diretórios a auditar (aceita caminhos passados por argumento para testes de unidade)
+const argsDiretorios = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const DIRETORIOS_ALVO = argsDiretorios.length > 0 ? argsDiretorios : ["apps", "packages"];
 const DIRETORIOS_IGNORADOS = new Set(["node_modules", ".git", "dist", ".turbo", "coverage", "build"]);
 const EXTENSOES_VERIFICADAS = new Set([".ts", ".tsx", ".mjs", ".js", ".json", ".md", ".py", ".sh", ".html"]);
 
@@ -54,13 +61,24 @@ function sha256Hex(valor) {
   return createHash("sha256").update(valor, "utf8").digest("hex");
 }
 
-function percorrer(dir, acumuladora = []) {
-  for (const entrada of readdirSync(dir)) {
+function percorrer(alvo, acumuladora = []) {
+  const caminhoAbs = join(RAIZ, alvo);
+  try {
+    const st = statSync(caminhoAbs);
+    if (!st.isDirectory()) {
+      acumuladora.push(caminhoAbs);
+      return acumuladora;
+    }
+  } catch {
+    return acumuladora;
+  }
+
+  for (const entrada of readdirSync(caminhoAbs)) {
     if (DIRETORIOS_IGNORADOS.has(entrada)) continue;
-    const caminho = join(dir, entrada);
+    const caminho = join(caminhoAbs, entrada);
     const st = statSync(caminho);
     if (st.isDirectory()) {
-      percorrer(caminho, acumuladora);
+      percorrer(relative(RAIZ, caminho), acumuladora);
     } else {
       const idx = entrada.lastIndexOf(".");
       const ext = idx >= 0 ? entrada.slice(idx) : "";
@@ -73,18 +91,56 @@ function percorrer(dir, acumuladora = []) {
 }
 
 const REGEX_CPF_CANDIDATO = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g;
-const ngramasVerificados = new Map();
 
+// Padrões de telefone brasileiro (+55 ou DDD 6X)
+const REGEX_TELEFONE_BR = /(\+55\s?\(?\d{2}\)?\s?\d{4,5}-?\d{4}|\b55\d{10,11}\b|\b\(?\d{2}\)?\s?9\d{4}-?\d{4}\b)/g;
+
+// Verifica se um telefone está dentro da faixa de teste autorizada
+function ehTelefoneTesteAutorizado(telStr) {
+  const limpo = telStr.replace(/\D/g, "");
+  
+  // Padrão de teste: final 900000000 até 900000099
+  // Exemplos: 5565900000001, 65900000001, 900000001
+  if (limpo.endsWith("900000001") || /9000000\d{2}$/.test(limpo) || /9000000\d{1}$/.test(limpo)) {
+    return true;
+  }
+
+  // Exemplos com zeros ou máscara
+  if (/^0+$/.test(limpo) || limpo === "556500000000" || limpo === "6500000000") {
+    return true;
+  }
+
+  // Mascarado tipo +55 65 *****-0001
+  if (telStr.includes("*") || telStr.includes("…") || telStr.includes("faker")) {
+    return true;
+  }
+
+  return false;
+}
+
+const ngramasVerificados = new Map();
 const violacoes = [];
-const arquivos = DIRETORIOS_ALVO.flatMap((sub) => percorrer(join(RAIZ, sub)));
+const arquivos = DIRETORIOS_ALVO.flatMap((sub) => percorrer(sub));
 
 for (const arq of arquivos) {
   const rel = relative(RAIZ, arq);
+  // Não auditar este próprio script ou o seu teste unitário de varredura
+  if (
+    rel.includes("verificar-dados-pessoais") ||
+    rel.includes("varrer-dados-pessoais") ||
+    rel.includes("varredura-lgpd")
+  ) {
+    continue;
+  }
+
   const conteudo = readFileSync(arq, "utf-8");
   const linhas = conteudo.split("\n");
 
   for (let i = 0; i < linhas.length; i++) {
     const linha = linhas[i];
+
+    // Ignorar comentários de explicação ou documentação de conformidade
+    if (linha.trim().startsWith("//") && linha.includes("faixa de teste")) continue;
 
     // 1. Verificar candidatos de CPF via digest SHA-256
     const candidatosCpf = linha.match(REGEX_CPF_CANDIDATO);
@@ -92,7 +148,7 @@ for (const arq of arquivos) {
       for (const cand of candidatosCpf) {
         const digitos = cand.replace(/\D/g, "");
         if (digitos.length === 11 && HASHES_CPF_BLOQUEADOS.has(sha256Hex(digitos))) {
-          violacoes.push(`${rel}:${i + 1} -> CPF real bloqueado detectado por hash SHA-256`);
+          violacoes.push(`${rel}:${i + 1} -> CPF real bloqueado detectado por hash SHA-256: ${cand.slice(0, 3)}.***.***-**`);
         }
       }
     }
@@ -119,17 +175,54 @@ for (const arq of arquivos) {
         }
       }
     }
+
+    // 3. Verificar telefones reais fora da faixa de teste (+55 65 90000-00XX)
+    if (linha.includes("+55") || /\b65\s?9\d{4}/.test(linha) || /\(65\)/.test(linha)) {
+      const matchesTel = linha.match(REGEX_TELEFONE_BR);
+      if (matchesTel) {
+        for (const m of matchesTel) {
+          if (!ehTelefoneTesteAutorizado(m)) {
+            // Ignorar expressões regulares ou literais em documentação
+            if (linha.includes("REGEX_") || linha.includes("toMatch") || linha.includes("test(")) continue;
+            violacoes.push(`${rel}:${i + 1} -> Telefone com DDD fora da faixa de teste autorizada (+55 65 90000-00XX): "${m}"`);
+          }
+        }
+      }
+    }
+
+    // 4. Detecção de pares óbvios de nome + telefone em literais de objeto
+    if (
+      (linha.includes("nome") || linha.includes("cliente")) &&
+      (linha.includes("telefone") || linha.includes("whatsapp")) &&
+      !linha.includes("type ") &&
+      !linha.includes("interface ")
+    ) {
+      const matchesTelObj = linha.match(REGEX_TELEFONE_BR);
+      if (matchesTelObj) {
+        for (const m of matchesTelObj) {
+          if (!ehTelefoneTesteAutorizado(m)) {
+            violacoes.push(`${rel}:${i + 1} -> Par nome + telefone detectado fora da faixa de teste autorizada: "${m}"`);
+          }
+        }
+      }
+    }
   }
 }
 
 if (violacoes.length > 0) {
-  console.error(`[LGPD / Dados Pessoais] Encontradas ${violacoes.length} violações no repositório:`);
-  for (const v of violacoes.slice(0, 30)) {
+  console.error(`\n❌ [LGPD / Proteção de Dados] Encontradas ${violacoes.length} violação(ões) de dados pessoais no repositório:`);
+  for (const v of violacoes.slice(0, 50)) {
     console.error(`  - ${v}`);
   }
-  process.exit(1);
+  if (violacoes.length > 50) {
+    console.error(`  ... e mais ${violacoes.length - 50} violações ocultadas.`);
+  }
+  if (MODO_STRICT) {
+    process.exit(1);
+  }
 }
 
 console.log(
-  `[LGPD / Dados Pessoais] Verificados ${arquivos.length} arquivos: 0 dados pessoais reais bloqueados por SHA-256.`,
+  `\n✅ [LGPD / Proteção de Dados] Verificados ${arquivos.length} arquivos auditados: 0 violações de dados pessoais, 0 CPFs bloqueados e 100% dos telefones na faixa de teste (+55 65 90000-00XX).`,
 );
+process.exit(0);

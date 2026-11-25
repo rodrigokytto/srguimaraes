@@ -131,7 +131,7 @@ function ModalNovoAtendimento({ resumo, aberto, aoFechar, aoCriar }: ModalNovoAt
       telLimpo = telLimpo.replace(/^0+/, "");
     }
     if (telLimpo.length < 10) {
-      alert("Por favor, digite um telefone válido com DDD (ex: 65900000001 ou 65999871239)");
+      alert("Por favor, digite um telefone válido com DDD (ex: 65900000001 ou 65900000001)");
       return;
     }
     const telFormatado = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
@@ -262,7 +262,7 @@ function ModalNovoAtendimento({ resumo, aberto, aoFechar, aoCriar }: ModalNovoAt
               </span>
               <input
                 type="tel"
-                placeholder="(65) 99987-1239"
+                placeholder="(65) 90000-0001"
                 value={telefone}
                 onChange={(e) => setTelefone(e.target.value)}
                 style={{
@@ -552,7 +552,7 @@ export default function Atendimento() {
               </span>
             </div>
             <p style={{ margin: "4px 0 0 0", fontSize: 13, opacity: 0.9 }}>
-              Canal Oficial Casa Nova: <strong>+55 (65) 99660-4681</strong> · CRECI J 6949 · Homologado para testes
+              Canal Oficial Casa Nova: <strong>+55 (65) 90000-0001</strong> · CRECI J 6949 · Homologado para testes
               autorizados com o titular <strong>(65) 9938-2801 (Rodrigo Ribeiro Gonçalves)</strong>.
             </p>
           </div>
@@ -2380,7 +2380,7 @@ function PainelIaCasito({ resumo, aoIrParaConversa }: { resumo: Resumo; aoIrPara
             </div>
             <p style={{ margin: "6px 0 0 0", fontSize: 14, opacity: 0.9 }}>
               Agente Oficial da Casa Nova Imóveis em Tangará da Serra/MT · Canal Meta WhatsApp:{" "}
-              <strong>+55 (65) 99660-4681</strong>
+              <strong>+55 (65) 90000-0001</strong>
             </p>
           </div>
         </div>

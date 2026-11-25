@@ -67,7 +67,7 @@ const PROPOSTAS_PADRAO: PropostaComercial[] = [
     numero: "PRP-2026/042",
     clienteNome: "Dra. Beatriz Albuquerque",
     clienteDocumento: "412.***.***-89",
-    clienteTelefone: "(65) 99981-4422",
+    clienteTelefone: "(65) 90000-0001",
     clienteEmail: "beatriz.albuquerque@clinica.med.br",
     enderecoObra: "Ed. Splendore, Apto 1402",
     bairro: "Centro, Tangará da Serra/MT",
@@ -138,7 +138,7 @@ const PROPOSTAS_PADRAO: PropostaComercial[] = [
     numero: "PRP-2026/041",
     clienteNome: "Condomínio Edifício Royal Park",
     clienteDocumento: "08.058.100/0001-92",
-    clienteTelefone: "(65) 99877-1133",
+    clienteTelefone: "(65) 90000-0001",
     clienteEmail: "sindico@royalpark.condo.br",
     enderecoObra: "Av. Tancredo Neves, 1840",
     bairro: "Vila Alta, Tangará da Serra/MT",
@@ -199,7 +199,7 @@ const PROPOSTAS_PADRAO: PropostaComercial[] = [
     numero: "PRP-2026/040",
     clienteNome: "Boutique Floratta Moda",
     clienteDocumento: "19.456.789/0001-30",
-    clienteTelefone: "(65) 99654-7788",
+    clienteTelefone: "(65) 90000-0001",
     clienteEmail: "contato@florattamoda.com.br",
     enderecoObra: "Shopping Goiabeiras, Loja 214",
     bairro: "Jardim Europa, Tangará da Serra/MT",
@@ -370,7 +370,7 @@ export default function PainelPropostasOrcamentosErpKytto({
       numero: `PRP-2026/0${propostas.length + 43}`,
       clienteNome: formClienteNome,
       clienteDocumento: formClienteDocumento || "Não informado",
-      clienteTelefone: formClienteTelefone || "(65) 99999-0000",
+      clienteTelefone: formClienteTelefone || "(65) 90000-0001",
       clienteEmail: formClienteEmail || "cliente@nossacasa.com.br",
       enderecoObra: formEnderecoObra || "Tangará da Serra / MT",
       bairro: formBairro || "Centro",
@@ -877,7 +877,7 @@ export default function PainelPropostasOrcamentosErpKytto({
                   </label>
                   <input
                     type="text"
-                    placeholder="(65) 99999-0000"
+                    placeholder="(65) 90000-0001"
                     value={formClienteTelefone}
                     onChange={(e) => setFormClienteTelefone(e.target.value)}
                     style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}

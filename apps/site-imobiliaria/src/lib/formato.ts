@@ -68,7 +68,7 @@ export function area(i: { areaConstruida?: number | null; areaTerreno?: number |
   return null;
 }
 
-/** +5565999025800 → (65) 99902-5800 */
+/** +5565900000001 → (65) 90000-0001 */
 export function telefone(e164: string | null | undefined): string {
   if (!e164) return "";
   const d = e164.replace(/\D/g, "").replace(/^55/, "");

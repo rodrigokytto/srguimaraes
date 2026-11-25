@@ -50,7 +50,7 @@ describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Compe
     // (1200 - 200) / 5 = 200 cada parcela
     expect(prop.valorParcelaCentavos).toBe(20000);
     expect(prop.parcelasCarnet).toHaveLength(5);
-    expect(prop.parcelasCarnet[0].qrCodePixPayload).toContain("br.gov.bcb.pix");
+    expect(prop.parcelasCarnet[0]!.qrCodePixPayload).toContain("br.gov.bcb.pix");
   });
 
   it("3. deve registrar acesso a dado sensível de saúde (LGPD art. 11) com hash SHA-256 de auditoria", () => {
@@ -96,7 +96,7 @@ DNP: 31mm
     const alerta = verificarReceitaVencida({
       clienteCpf: "111.222.333-44",
       clienteNome: "Cláudio Bastos",
-      clienteTelefone: "(65) 99988-1122",
+      clienteTelefone: "(65) 90000-0001",
       dataExameOriginal: dataAntiga,
       lojaNome: "Ótica Tangará Matriz",
     });

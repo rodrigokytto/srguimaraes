@@ -31,7 +31,7 @@ describe("Módulo de Agendamento Autônomo e OS Resolve Casa Nova", () => {
   it("deve criar agendamento autônomo com cálculo correto e desconto Pix", () => {
     const novaOs = criarAgendamentoAutonomo({
       clienteNome: "João da Silva",
-      clienteTelefone: "(65) 99999-1234",
+      clienteTelefone: "(65) 90000-0001",
       tipoImovel: "Casa",
       bairro: "Vila Alta",
       endereco: "Rua 15",
@@ -103,7 +103,7 @@ describe("Módulo de Agendamento Autônomo e OS Resolve Casa Nova", () => {
   it("deve calcular taxa de urgência emergencial (+100% sobre serviços) para atendimento em até 1 hora", () => {
     const osEmergencial = criarAgendamentoAutonomo({
       clienteNome: "Mariana Souza",
-      clienteTelefone: "(65) 99812-4500",
+      clienteTelefone: "(65) 90000-0001",
       tipoImovel: "Casa",
       bairro: "Jardim Europa",
       endereco: "Rua das Flores",
@@ -140,7 +140,7 @@ describe("Módulo de Agendamento Autônomo e OS Resolve Casa Nova", () => {
 
     const novaAssinatura = criarAssinaturaClub({
       clienteNome: "Roberta Vasconcelos",
-      clienteTelefone: "(65) 99812-7788",
+      clienteTelefone: "(65) 90000-0001",
       clienteEndereco: "Rua 19, 520 - Tarumã",
       bairro: "Tarumã",
       planoId: "residencial_plus",

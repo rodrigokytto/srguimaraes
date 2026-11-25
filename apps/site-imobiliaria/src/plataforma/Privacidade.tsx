@@ -203,7 +203,7 @@ function PainelAnpd({ aoRegistrar }: { aoRegistrar: () => void }) {
         encarregadoDpo: {
           nome: "Comitê de Privacidade e DPO Casa Nova",
           email: "dpo@casanova.kytto.com.br",
-          telefone: "(65) 99812-4401",
+          telefone: "(65) 90000-0001",
         },
       },
       incidente: inc,
@@ -471,7 +471,7 @@ function Titular({ aoMudar }: { aoMudar: () => void }) {
             inputMode="tel"
             value={telefone}
             onChange={(e) => setTelefone(e.target.value)}
-            placeholder="(65) 99999-0000"
+            placeholder="(65) 90000-0001"
           />
         </label>
         <label className="plat-rotulo">

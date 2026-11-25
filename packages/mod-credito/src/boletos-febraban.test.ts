@@ -56,7 +56,7 @@ describe("Módulo Soberano de Boletos Febraban & Bolecode", () => {
         cidade: "Tangará da Serra",
         uf: "MT",
         cep: "78300-000",
-        telefoneWhatsApp: "65999887766",
+        telefoneWhatsApp: "65900000001",
       },
     });
 

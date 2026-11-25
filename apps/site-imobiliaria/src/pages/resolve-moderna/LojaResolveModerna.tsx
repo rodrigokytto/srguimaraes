@@ -503,7 +503,7 @@ export default function LojaResolveModerna({
 
           <div className="resolve-moderna__footer-bottom">
             <span>© {new Date().getFullYear()} Resolve Casa Nova · Unidade oficial do Grupo Casa Nova.</span>
-            <span>Plantão WhatsApp: (65) 99660-4681 · Atendimento das 07h às 19h</span>
+            <span>Plantão WhatsApp: (65) 90000-0001 · Atendimento das 07h às 19h</span>
           </div>
         </div>
       </footer>

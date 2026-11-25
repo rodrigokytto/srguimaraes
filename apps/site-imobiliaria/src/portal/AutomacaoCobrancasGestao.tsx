@@ -388,7 +388,7 @@ export function AutomacaoCobrancasGestao({ resumo: _resumo, atualizar: _atualiza
       {faturaLembrete && (
         <ModalLembreteCobranca
           fatura={faturaLembrete}
-          telefoneCliente="65999887766"
+          telefoneCliente="65900000001"
           aoFechar={() => setFaturaLembrete(null)}
         />
       )}

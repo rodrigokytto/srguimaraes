@@ -3243,7 +3243,7 @@ export default function CorbanEsteira() {
                     <input
                       type="text"
                       required
-                      placeholder="65 99999-9999"
+                      placeholder="65 90000-0001"
                       value={novaProp.telefoneWhatsApp}
                       onChange={(e) => setNovaProp((prev) => ({ ...prev, telefoneWhatsApp: e.target.value }))}
                       className="form-input"

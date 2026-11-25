@@ -47,7 +47,7 @@ describe("Módulo de Pós-Venda Real do Casito (Boleto, Obras Construtora e OS R
     });
 
     it("deve consultar cobrança por telefone do cliente", () => {
-      const res = consultarCobrancaCliente("+55 (65) 99881-3377");
+      const res = consultarCobrancaCliente("+55 (65) 90000-0001");
       expect(res.encontrado).toBe(true);
       expect(res.cobranca?.contratoCodigo).toBe("VND-2026-BUR-08");
       expect(res.cobranca?.tipo).toBe("venda_parcelada");
@@ -55,7 +55,7 @@ describe("Módulo de Pós-Venda Real do Casito (Boleto, Obras Construtora e OS R
     });
 
     it("deve consultar status de obra por telefone ou por loteamento", () => {
-      const resTel = consultarObraCliente("", "+55 65 99881-3377");
+      const resTel = consultarObraCliente("", "+55 65 90000-0001");
       expect(resTel.encontrado).toBe(true);
       expect(resTel.obra?.obraId).toBe("OBRA-BURITIS-01");
 
@@ -68,7 +68,7 @@ describe("Módulo de Pós-Venda Real do Casito (Boleto, Obras Construtora e OS R
     it("deve abrir nova Ordem de Serviço real com garantia de 90 dias", () => {
       const novaOs = abrirNovaOrdemServicoReal({
         clienteNome: "Camila Becker",
-        clienteTelefone: "+55 65 99881-3377",
+        clienteTelefone: "+55 65 90000-0001",
         descricaoProblema: "Chuveiro do banheiro da suíte parou de esquentar e vazamento no sifão",
       });
 
@@ -87,7 +87,7 @@ describe("Módulo de Pós-Venda Real do Casito (Boleto, Obras Construtora e OS R
   describe("Atendimento Conversacional do Casito via IA", () => {
     it("deve emitir boleto em aberto do contrato LOC-2026-CS1042 via telefone", async () => {
       const res = await iaKyttoCasanova.processarMensagem({
-        telefoneCliente: "+5565999814422",
+        telefoneCliente: "+5565900000001",
         mensagem: "Olá Casito! Pode me passar a 2ª via do boleto do aluguel e a chave Pix?",
         nomeCliente: "Marcos Vinícius",
       });
@@ -102,7 +102,7 @@ describe("Módulo de Pós-Venda Real do Casito (Boleto, Obras Construtora e OS R
 
     it("deve emitir boleto em atraso com cálculo de multa moratória de 2%", async () => {
       const res = await iaKyttoCasanova.processarMensagem({
-        telefoneCliente: "+5565998773311",
+        telefoneCliente: "+5565900000001",
         mensagem: "Casito, preciso do código de barras para pagar meu aluguel atrasado",
         nomeCliente: "Lucas Dias",
       });
@@ -116,7 +116,7 @@ describe("Módulo de Pós-Venda Real do Casito (Boleto, Obras Construtora e OS R
 
     it("deve confirmar quitação quando o aluguel já está pago", async () => {
       const res = await iaKyttoCasanova.processarMensagem({
-        telefoneCliente: "+5565999012244",
+        telefoneCliente: "+5565900000001",
         mensagem: "Boa tarde, qual o valor do meu boleto deste mês?",
         nomeCliente: "Fernando",
       });
@@ -128,7 +128,7 @@ describe("Módulo de Pós-Venda Real do Casito (Boleto, Obras Construtora e OS R
 
     it("deve abrir chamado de manutenção e emitir protocolo formal de OS", async () => {
       const res = await iaKyttoCasanova.processarMensagem({
-        telefoneCliente: "+5565999814422",
+        telefoneCliente: "+5565900000001",
         mensagem: "O registro da cozinha começou a vazar muita água e preciso de encanador urgente!",
         nomeCliente: "Marcos",
       });
@@ -143,7 +143,7 @@ describe("Módulo de Pós-Venda Real do Casito (Boleto, Obras Construtora e OS R
 
     it("deve apresentar relatório técnico de obra do Residencial Buritis", async () => {
       const res = await iaKyttoCasanova.processarMensagem({
-        telefoneCliente: "+5565998813377",
+        telefoneCliente: "+5565900000001",
         mensagem: "Como está o andamento da construção da minha casa no Buritis?",
         nomeCliente: "Camila Becker",
       });

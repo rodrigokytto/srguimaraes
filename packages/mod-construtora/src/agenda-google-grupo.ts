@@ -96,7 +96,7 @@ export class AgendaGoogleGrupoService {
         },
         clienteOuFornecedor: {
           nome: "Dr. Marcelo Castilho",
-          telefone: "(65) 99988-1234",
+          telefone: "(65) 90000-0001",
           tipo: "cliente",
         },
         local: "Residencial Tarumã - Casa 12, Tangará da Serra - MT",
@@ -146,7 +146,7 @@ export class AgendaGoogleGrupoService {
         },
         clienteOuFornecedor: {
           nome: "Sra. Helena Meireles",
-          telefone: "(65) 99877-3321",
+          telefone: "(65) 90000-0001",
           tipo: "paciente",
         },
         local: "Ótica Casa Nova - Matriz Tangará (Av. Brasil, 820)",
@@ -195,7 +195,7 @@ export class AgendaGoogleGrupoService {
         },
         clienteOuFornecedor: {
           nome: "Empreiteira Silva & Filhos",
-          telefone: "(65) 99234-5566",
+          telefone: "(65) 90000-0001",
           tipo: "empreiteiro",
         },
         local: "Jardim São Paulo - Lote 08",
@@ -220,7 +220,7 @@ export class AgendaGoogleGrupoService {
         },
         clienteOuFornecedor: {
           nome: "Eng. Fernando Albuquerque",
-          telefone: "(65) 99912-7890",
+          telefone: "(65) 90000-0001",
           tipo: "cliente",
         },
         local: "Sala de Negócios Casanova Imóveis, Centro Tangará",
@@ -245,7 +245,7 @@ export class AgendaGoogleGrupoService {
         },
         clienteOuFornecedor: {
           nome: "Sr. Gabriel Antunes",
-          telefone: "(65) 99881-4433",
+          telefone: "(65) 90000-0001",
           tipo: "paciente",
         },
         local: "Ótica Casa Nova",

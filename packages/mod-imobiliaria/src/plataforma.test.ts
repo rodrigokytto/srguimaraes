@@ -55,7 +55,7 @@ function montar(
 const pedido = {
   site: "casanova",
   nome: "Mariana Alves",
-  telefone: "(65) 99999-1234",
+  telefone: "(65) 90000-0001",
   consentimentoContato: true as const,
 };
 
@@ -136,7 +136,7 @@ describe("inteligência do acervo", () => {
       imovelId: null,
       imovelCodigo: null,
       nome: "A",
-      telefone: "+5565999999999",
+      telefone: "+5565900000001",
       email: null,
       mensagem: null,
       visita: null,

@@ -84,7 +84,7 @@ export function formatarMensagemConfirmacaoWhats(os: AgendamentoOsResolve): stri
       : `☀️ *Aviso Matinal:* No dia do atendimento, pela manhã, enviaremos um WhatsApp confirmando a rota e saída da viatura!\n\n`) +
     `🔍 *Acompanhe em tempo real pelo link:*\n` +
     `https://casanova.kytto.com.br/loja-resolve?rastreio=${os.protocolo}\n\n` +
-    `🤖 *Atendimento IA Casito ativo neste WhatsApp (+55 65 99660-4681):*\n` +
+    `🤖 *Atendimento IA Casito ativo neste WhatsApp (+55 65 90000-0001):*\n` +
     `Responda diretamente aqui:\n` +
     `• *1* — Confirmar quem irá receber o técnico no local\n` +
     `• *2* — Acompanhar o deslocamento do técnico em tempo real\n` +
@@ -251,7 +251,7 @@ export async function dispararWhatsappMultiplosDestinatarios(
   const msgCliente = formatarMensagemConfirmacaoWhats(os);
   const linkCliente = gerarLinkWhatsApp(telCliente, msgCliente);
 
-  const telPrestador = normalizarTelefoneWhats(os.tecnicoAlocado?.telefone || "65999883321");
+  const telPrestador = normalizarTelefoneWhats(os.tecnicoAlocado?.telefone || "65900000001");
   const msgPrestador = formatarMensagemPrestadorWhats(os);
   const linkPrestador = gerarLinkWhatsApp(telPrestador, msgPrestador);
 
@@ -275,7 +275,7 @@ export async function dispararWhatsappMultiplosDestinatarios(
     {
       destinatario: "prestador",
       nome: os.tecnicoAlocado?.nome || "Lucas Silveira",
-      telefone: os.tecnicoAlocado?.telefone || "(65) 99988-3321",
+      telefone: os.tecnicoAlocado?.telefone || "(65) 90000-0001",
       status: "SIMULADO_FALLBACK",
       mensagem: msgPrestador,
       urlWhatsAppWeb: linkPrestador,
@@ -283,7 +283,7 @@ export async function dispararWhatsappMultiplosDestinatarios(
     {
       destinatario: "central",
       nome: "Central & Plantão Tangará",
-      telefone: "(65) 99660-4681",
+      telefone: "(65) 90000-0001",
       status: "SIMULADO_FALLBACK",
       mensagem: msgCentral,
       urlWhatsAppWeb: linkCentral,

@@ -774,7 +774,7 @@ export default function ModalPortalParceiroPrestador({
                     <input
                       type="text"
                       required
-                      placeholder="Ex: 65999881122 ou admin"
+                      placeholder="Ex: 65900000001 ou admin"
                       value={loginCelular}
                       onChange={(e) => setLoginCelular(e.target.value)}
                       style={{
@@ -884,7 +884,7 @@ export default function ModalPortalParceiroPrestador({
 
                   <button
                     type="button"
-                    onClick={() => handleEntrarAtalho("65999881122", "Marcos Vinicius")}
+                    onClick={() => handleEntrarAtalho("65900000001", "Marcos Vinicius")}
                     style={{
                       background: "#f0f9ff",
                       border: "1px solid #bae6fd",

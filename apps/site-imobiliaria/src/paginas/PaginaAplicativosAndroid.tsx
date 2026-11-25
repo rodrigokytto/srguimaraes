@@ -1858,7 +1858,7 @@ export default function PaginaAplicativosAndroid() {
                               </span>
                             </div>
                             <p style={{ fontSize: "12px", color: "#94a3b8", lineHeight: 1.6, margin: "8px 0 14px 0" }}>
-                              Telefone: (65) 99901-2244 · Interesse: Residencial Tarumã / Locação Comercial
+                              Telefone: (65) 90000-0001 · Interesse: Residencial Tarumã / Locação Comercial
                               <br />
                               Renda Familiar Declarada: R$ 22.000,00 · Status:{" "}
                               <strong style={{ color: "#34d399" }}>{leadStatus.toUpperCase()}</strong>

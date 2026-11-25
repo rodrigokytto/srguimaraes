@@ -110,8 +110,8 @@ describe("Módulo Avançado ERP Casa Nova / Kytto - Homologação Pericial e Com
     const conc = conciliarExtratoOfx(extrato, titulos);
     expect(conc.taxaConciliacaoPct).toBe(100);
     expect(conc.conciliados).toHaveLength(1);
-    expect(conc.conciliados[0].partidasDobradas).toContain("D - Banco Conta Movimento");
-    expect(conc.conciliados[0].partidasDobradas).toContain("C - Clientes a Receber");
+    expect(conc.conciliados[0]!.partidasDobradas).toContain("D - Banco Conta Movimento");
+    expect(conc.conciliados[0]!.partidasDobradas).toContain("C - Clientes a Receber");
   });
 
   it("4. deve emitir boleto híbrido com código de barras Febraban e Pix copia e cola", () => {
@@ -153,8 +153,8 @@ describe("Módulo Avançado ERP Casa Nova / Kytto - Homologação Pericial e Com
     const abc = calcularCurvaAbcEstoque(itens);
     expect(abc.valorTotalEstoqueCentavos).toBe(1350000); // 13.500
     expect(abc.totalItensClasseA).toBeGreaterThanOrEqual(1);
-    expect(abc.itensClassificados[0].classeAbc).toBe("A");
-    expect(abc.itensClassificados[2].classeAbc).toBe("C");
+    expect(abc.itensClassificados[0]!.classeAbc).toBe("A");
+    expect(abc.itensClassificados[2]!.classeAbc).toBe("C");
   });
 
   it("7. deve calcular folha de pagamento com tabela progressiva INSS 2026, IRPF e provisões", () => {

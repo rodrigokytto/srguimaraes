@@ -51,7 +51,7 @@ describe("conversão do acervo Widesys", () => {
           "Vagas(s)": "2 Vagas",
         },
         descricao:
-          "Imóvel possui:\n3 dormitórios, sendo 1 suíte\nÁREA GOURMET COM CHURRASQUEIRA\n*Estuda terreno como forma de pagamento\nFale com a gente e agende sua visita: (65)99902-5800\nCRECI J-6949\n*Casa Nova Imóveis*",
+          "Imóvel possui:\n3 dormitórios, sendo 1 suíte\nÁREA GOURMET COM CHURRASQUEIRA\n*Estuda terreno como forma de pagamento\nFale com a gente e agende sua visita: (65) 90000-0001\nCRECI J-6949\n*Casa Nova Imóveis*",
         fotos: ["images/a.jpg", "images/b.jpg"],
       },
       url,

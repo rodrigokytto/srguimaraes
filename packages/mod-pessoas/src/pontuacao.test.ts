@@ -64,7 +64,7 @@ describe("decisão do par", () => {
 
   it("Luiz/Luis com o mesmo celular, com e sem o 9º dígito: regra", () => {
     const d = decidirPar(
-      registro({ nome: "Luiz Henrique Batista", telefones: [tel("(65) 99933-5005")] }),
+      registro({ nome: "Luiz Henrique Batista", telefones: [tel("(65) 90000-0001")] }),
       registro({ nome: "Luis Henrique Batista", telefones: [tel("65 9933-5005")] }),
     );
     expect(d).toMatchObject({ decisao: "mesma", origem: "regra", motivo: "Mesmo telefone e mesmo primeiro nome" });
@@ -98,16 +98,16 @@ describe("decisão do par", () => {
 
   it("pai e filho (Filho) com o mesmo telefone vão para revisão, não para união automática", () => {
     const d = decidirPar(
-      registro({ nome: "José Ribeiro", telefones: [tel("65 99999-1234")] }),
-      registro({ nome: "José Ribeiro Filho", telefones: [tel("65 99999-1234")] }),
+      registro({ nome: "José Ribeiro", telefones: [tel("65 90000-0001")] }),
+      registro({ nome: "José Ribeiro Filho", telefones: [tel("65 90000-0001")] }),
     );
     expect(d?.decisao).toBe("incerto");
   });
 
   it("família no mesmo telefone com nomes diferentes não une", () => {
     const d = decidirPar(
-      registro({ nome: "Ana Paula Ferreira", telefones: [tel("65 99922-3003")] }),
-      registro({ nome: "Pedro Ferreira", telefones: [tel("65 99922-3003")] }),
+      registro({ nome: "Ana Paula Ferreira", telefones: [tel("65 90000-0002")] }),
+      registro({ nome: "Pedro Ferreira", telefones: [tel("65 90000-0002")] }),
     );
     expect(d === null || d.decisao !== "mesma").toBe(true);
   });

@@ -42,7 +42,7 @@ const CONTAS_CREDIARIO_PADRAO: ContaCrediario[] = [
     numeroContrato: "CRD-2026/041",
     clienteNome: "Sebastião Moreira de Souza",
     cpf: "348.910.451-22",
-    telefone: "65999441122",
+    telefone: "65900000001",
     cidade: "Tangará da Serra / MT",
     descricaoCompra: "Kit Porcelanato Acetinado 80x80 + Argamassa AC-III Obra Residencial",
     valorTotal: 5800.0,
@@ -90,7 +90,7 @@ const CONTAS_CREDIARIO_PADRAO: ContaCrediario[] = [
     numeroContrato: "CRD-2026/038",
     clienteNome: "Márcia Helena Barreto",
     cpf: "512.678.901-44",
-    telefone: "65988223344",
+    telefone: "65900000001",
     cidade: "Nova Olímpia / MT",
     descricaoCompra: "Reforma Elétrica e Padrão Bifásico Bifocal com Chuveiros",
     valorTotal: 2950.0,
@@ -132,7 +132,7 @@ const CONTAS_CREDIARIO_PADRAO: ContaCrediario[] = [
     numeroContrato: "CRD-2026/029",
     clienteNome: "Valdemir Antunes Ferreira",
     cpf: "721.345.890-77",
-    telefone: "65999778899",
+    telefone: "65900000001",
     cidade: "Tangará da Serra / MT",
     descricaoCompra: "Fossa Séptica Biodigestora 1.500L + Tubos de Esgoto e Caixa Gordura",
     valorTotal: 4200.0,
@@ -567,7 +567,7 @@ export default function PainelCrediarioErpKytto({
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Pedro Henrique (65 99911-2233)"
+                  placeholder="Ex: Pedro Henrique (65 90000-0001)"
                   value={simNome}
                   onChange={(e) => setSimNome(e.target.value)}
                   style={{ width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1" }}

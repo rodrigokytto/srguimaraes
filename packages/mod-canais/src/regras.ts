@@ -91,7 +91,7 @@ export function pareceReceita(texto: string): boolean {
   return medidas || graus || receita;
 }
 
-/** Telefone para log e tela de quem não precisa do número inteiro: +55 65 *****-1234. */
+/** Telefone para log e tela de quem não precisa do número inteiro: +55 65 *****-0001. */
 export function mascararTelefone(telefone: string): string {
   const d = telefone.replace(/\D/g, "");
   if (d.length < 8) return "***";

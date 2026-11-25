@@ -220,4 +220,20 @@ describe("Servidor Fastify - Endpoints de Carteira Digital, HTML e Novas Integra
     expect(body.fonteOficial).toBe("PGFN_REGULARIZE_DAU");
     expect(body.situacaoFiscalFederal).toBe("REGULAR_SEM_DEBITOS");
   });
+
+  // 10. Descontinuação LGPD (Art. 11 e Art. 20): Rotas OSINT e Hobbies devem responder 410 Gone
+  it("GET /api/v1/osint/:cpf deve responder HTTP 410 Gone por determinação LGPD", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/v1/osint/00000000191" });
+    expect(res.statusCode).toBe(410);
+    const body = JSON.parse(res.body);
+    expect(body.erro).toContain("Função descontinuada");
+    expect(body.motivo).toContain("LGPD");
+  });
+
+  it("GET /api/v1/hobbies/:cpf deve responder HTTP 410 Gone por determinação LGPD", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/v1/hobbies/00000000191" });
+    expect(res.statusCode).toBe(410);
+    const body = JSON.parse(res.body);
+    expect(body.erro).toContain("Função descontinuada");
+  });
 });

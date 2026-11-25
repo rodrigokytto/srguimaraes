@@ -234,7 +234,7 @@ describe("portal do proprietário", () => {
       tipo: "visita",
       imovel: imovel.codigo,
       nome: "Bruno Lima",
-      telefone: "(65) 98888-7777",
+      telefone: "(65) 90000-0001",
       visita: { data: "2026-10-25", periodo: "manha" },
       consentimentoContato: true,
     });

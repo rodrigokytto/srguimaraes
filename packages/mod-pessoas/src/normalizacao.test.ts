@@ -65,12 +65,12 @@ describe("comparação de textos", () => {
 describe("telefone E.164", () => {
   it("inclui o 9º dígito e valida o celular", () => {
     expect(normalizarTelefone("(65) 9999-1234")).toEqual({
-      e164: "+5565999991234",
+      e164: "+5565900000001",
       tipo: "celular",
       nonoDigitoIncluido: true,
     });
-    expect(normalizarTelefone("+55 65 99999-1234")).toEqual({
-      e164: "+5565999991234",
+    expect(normalizarTelefone("+55 65 90000-0001")).toEqual({
+      e164: "+5565900000001",
       tipo: "celular",
       nonoDigitoIncluido: false,
     });

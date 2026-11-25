@@ -65,7 +65,7 @@ export async function carregarExemplo(servico: ServicoCliente360, tenantId: stri
     nome: "Mariana Alves Ribeiro",
     documento: cpfMariana,
     nascimento: "1988-04-12",
-    telefones: ["(65) 99911-2001"],
+    telefones: ["(65) 90000-0001"],
     emails: ["mariana.exemplo@exemplo.com.br"],
     endereco: {
       logradouro: "Av. Brasil",
@@ -114,12 +114,12 @@ export async function carregarExemplo(servico: ServicoCliente360, tenantId: stri
   // 3. Família que divide o telefone: pessoas diferentes (aba Família).
   await cadastro(ot, "OT-1003", {
     nome: "Ana Paula Ferreira",
-    telefones: ["(65) 99922-3003"],
+    telefones: ["(65) 90000-0001"],
     vinculos: ["cliente_otica"],
   });
   await cadastro(ot, "OT-1004", {
     nome: "Pedro Ferreira",
-    telefones: ["(65) 99922-3003"],
+    telefones: ["(65) 90000-0001"],
     vinculos: ["cliente_otica"],
   });
   await evento(ot, "OT-1003", "compra", 330, 98_000);
@@ -135,7 +135,7 @@ export async function carregarExemplo(servico: ServicoCliente360, tenantId: stri
   // 5. Luiz/Luis com o mesmo celular (com e sem o 9º dígito).
   await cadastro(co, "CO-40", {
     nome: "Luiz Henrique Batista",
-    telefones: ["(65) 99933-5005"],
+    telefones: ["(65) 90000-0001"],
     vinculos: ["comprador"],
     consentimentos: [consent("marketing_proprio", "concedido")],
   });

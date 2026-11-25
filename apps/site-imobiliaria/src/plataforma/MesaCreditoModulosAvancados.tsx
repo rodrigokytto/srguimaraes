@@ -111,11 +111,11 @@ export function PainelCincoCsCredito() {
               }}
             >
               <span style={{ fontWeight: "bold", fontSize: "0.85rem" }}>{d.nome}</span>
-              <span style={{ fontSize: "0.8rem", fontWeight: "bold", color: d.aprovado ? "#16a34a" : "#dc2626" }}>
-                {d.pontosObtidos} / {d.pontosMaximos} pts
+              <span style={{ fontSize: "0.8rem", fontWeight: "bold", color: d.status !== "critico" ? "#16a34a" : "#dc2626" }}>
+                {d.pontos} / {d.peso} pts
               </span>
             </div>
-            <p style={{ margin: 0, fontSize: "0.75rem", color: "#64748b" }}>{d.justificativa}</p>
+            <p style={{ margin: 0, fontSize: "0.75rem", color: "#64748b" }}>{d.motivo}</p>
           </div>
         ))}
       </div>
@@ -125,7 +125,7 @@ export function PainelCincoCsCredito() {
 
 export function PainelSegundoVotoColegiado() {
   const [propostas] = useState(criarPropostasPadraoTangara());
-  const p = propostas[0];
+  const p = propostas[0]!;
   const [votante, setVotante] = useState("Fabio Henrique de Oliveira");
   const [cargo, _setCargo] = useState("Gerente Executivo de Risco & Crédito");
   const [decisao, setDecisao] = useState<"favoravel" | "desfavoravel" | "ressalvas">("favoravel");
@@ -398,8 +398,8 @@ export function PainelSimuladorMcmvCaixa() {
 
 export function PainelDossieCorbanCaixa() {
   const [propostas] = useState(criarPropostasPadraoTangara());
-  const p = propostas[0];
-  const dossie = gerarDossieProbatorioCorban(p);
+  const p = propostas[0]!;
+  const dossie = p ? gerarDossieProbatorioCorban(p) : ({} as any);
 
   return (
     <div style={{ padding: "1rem" }}>

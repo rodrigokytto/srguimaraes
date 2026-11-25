@@ -1,7 +1,7 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it } from "vitest";
-import { criarModuloCredito } from "./index";
+import { criarModuloCredito } from "./index.ts";
 
 describe("Novas Rotas Competitivas da Mesa de Crédito e Corban Casa Nova", () => {
   const eventos = new BarramentoMemoria();

@@ -67,7 +67,7 @@ export const CIRCUITOS_OFICIAIS_24: CircuitoTelemetria[] = [
     id: "kytto_waha",
     nome: "Servidor Kytto WhatsApp",
     sigla: "KYTTO-WA",
-    orgaoResponsavel: "Kytto Tecnologia & Casito IA (+55 65 99660-4681)",
+    orgaoResponsavel: "Kytto Tecnologia & Casito IA (+55 65 90000-0001)",
     circuitoEndpoint: "WSS://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
     protocoloCifra: "WebSocket Seguro · Engine WEBJS Sessão casanova",
     baseLegal: "Marco Civil da Internet (Lei 12.965/14) & LGPD",

@@ -137,7 +137,7 @@ export default function AgendaGoogleGrupo({
           },
           clienteOuFornecedor: {
             nome: "Dr. Marcelo Castilho",
-            telefone: "(65) 99988-1234",
+            telefone: "(65) 90000-0001",
             tipo: "cliente",
           },
           local: "Residencial Tarumã - Casa 12, Tangará da Serra - MT",
@@ -187,7 +187,7 @@ export default function AgendaGoogleGrupo({
           },
           clienteOuFornecedor: {
             nome: "Sra. Helena Meireles",
-            telefone: "(65) 99877-3321",
+            telefone: "(65) 90000-0001",
             tipo: "paciente",
           },
           local: "Ótica Casa Nova - Matriz Tangará (Av. Brasil, 820)",

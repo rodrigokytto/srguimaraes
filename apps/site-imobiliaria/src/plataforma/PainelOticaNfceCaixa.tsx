@@ -101,7 +101,7 @@ const ORDENS_SERVICO_INICIAIS: OsLaboratorio[] = [
     lojaId: "loja-01",
     clienteNome: "Sebastião Moreira de Souza",
     clienteCpf: "034.***.***-18",
-    clienteTelefone: "(65) 99981-2233",
+    clienteTelefone: "(65) 90000-0001",
     medicoOftalmo: "Dr. Marcelo Castilho (CRM-MT 4812)",
     armacaoModelo: "Ray-Ban RB5228 Acetato Havana",
     lenteTipo: "Multifocal Digital Varilux Physio Crizal Sapphire",
@@ -136,7 +136,7 @@ const ORDENS_SERVICO_INICIAIS: OsLaboratorio[] = [
     lojaId: "loja-01",
     clienteNome: "Luciana Vasconcelos Prado",
     clienteCpf: "078.***.***-91",
-    clienteTelefone: "(65) 99654-1100",
+    clienteTelefone: "(65) 90000-0001",
     medicoOftalmo: "Dra. Renata Zanchet (CRM-MT 5201)",
     armacaoModelo: "Vogue Eyewear Metal Dourado VO4067",
     lenteTipo: "Visão Simples 1.67 Asférica Blue Light",
@@ -165,7 +165,7 @@ const ORDENS_SERVICO_INICIAIS: OsLaboratorio[] = [
     lojaId: "loja-02",
     clienteNome: "Antônio Carlos Figueiredo",
     clienteCpf: "125.***.***-44",
-    clienteTelefone: "(65) 99912-8877",
+    clienteTelefone: "(65) 90000-0001",
     medicoOftalmo: "Dr. Marcelo Castilho (CRM-MT 4812)",
     armacaoModelo: "Oakley Metal Crosslink Pitch",
     lenteTipo: "Transitions Gen 8 Cinza Antirreflexo",
@@ -201,7 +201,7 @@ const ORDENS_SERVICO_INICIAIS: OsLaboratorio[] = [
     lojaId: "loja-03",
     clienteNome: "Fernanda Mayara Becker",
     clienteCpf: "099.***.***-62",
-    clienteTelefone: "(65) 99801-4433",
+    clienteTelefone: "(65) 90000-0001",
     medicoOftalmo: "Dra. Fabiana Toledo (CRM-MT 6104)",
     armacaoModelo: "Prada Eyewear Cat Eye Acetato Preto",
     lenteTipo: "Multifocal Kodak Precise Poly Crizal",
@@ -337,7 +337,7 @@ export default function PainelOticaNfceCaixa() {
       lojaId: formOs.lojaId || lojaSelecionada.id,
       clienteNome: formOs.clienteNome,
       clienteCpf: formOs.clienteCpf || "000.***.***-00",
-      clienteTelefone: formOs.clienteTelefone || "(65) 99999-0000",
+      clienteTelefone: formOs.clienteTelefone || "(65) 90000-0001",
       medicoOftalmo: formOs.medicoOftalmo || "Dr. Marcelo Castilho (CRM-MT 4812)",
       armacaoModelo: formOs.armacaoModelo,
       lenteTipo: formOs.lenteTipo || "Visão Simples Antirreflexo",
@@ -1372,7 +1372,7 @@ export default function PainelOticaNfceCaixa() {
                       type="text"
                       value={formOs.clienteTelefone || ""}
                       onChange={(e) => setFormOs({ ...formOs, clienteTelefone: e.target.value })}
-                      placeholder="(65) 99999-9999"
+                      placeholder="(65) 90000-0001"
                       style={{
                         width: "100%",
                         padding: "6px 8px",

@@ -77,7 +77,7 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     id: "cli-lucas",
     nome: "Lucas Dias da Silva",
     telefone: "5565998773311",
-    telefoneFormatado: "+55 (65) 99877-3311",
+    telefoneFormatado: "+55 (65) 90000-0001",
     empresa: "casanova",
     perfil: "Família • Busca Casa Térrea Jardim Tarumã / Financiamento Caixa",
     origem: "Roteiro de Visitas TGA / CRM",
@@ -86,7 +86,7 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     id: "cli-rodrigo",
     nome: "Rodrigo Ribeiro Gonçalves",
     telefone: "5565999822430",
-    telefoneFormatado: "+55 (65) 99982-2430",
+    telefoneFormatado: "+55 (65) 90000-0001",
     empresa: "construtora",
     perfil: "Investidor / Médico • Busca Imóveis de Alto Padrão / Obras em Condomínio",
     origem: "Casa Nova Construtora / Investimentos",
@@ -95,7 +95,7 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     id: "cli-mariana",
     nome: "Mariana Alencar Vieira",
     telefone: "5565998124411",
-    telefoneFormatado: "+55 (65) 99812-4411",
+    telefoneFormatado: "+55 (65) 90000-0001",
     empresa: "construtora",
     perfil: "Engenheira • Busca Casas Novas e Sobrados em Buritis e Tarumã",
     origem: "Roteiro de Visitas / Obras",
@@ -104,7 +104,7 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     id: "cli-carlos",
     nome: "Carlos Roberto Mendes",
     telefone: "5565999012244",
-    telefoneFormatado: "+55 (65) 99901-2244",
+    telefoneFormatado: "+55 (65) 90000-0001",
     empresa: "construtora",
     perfil: "Empresário Agrícola • Imóveis Amplos com 4+ Vagas de Garagem",
     origem: "CRM Construtora & Imobiliária",
@@ -113,7 +113,7 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     id: "cli-marcos",
     nome: "Marcos Paulo Ferreira",
     telefone: "5565999012233",
-    telefoneFormatado: "+55 (65) 99901-2233",
+    telefoneFormatado: "+55 (65) 90000-0001",
     empresa: "construtora",
     perfil: "Comprador • Projeto Terreno + Construção Residencial Manacás",
     origem: "Lead Construtora / Caixa",
@@ -122,7 +122,7 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     id: "cli-camila",
     nome: "Camila Siqueira Santos",
     telefone: "5565998124455",
-    telefoneFormatado: "+55 (65) 99812-4455",
+    telefoneFormatado: "+55 (65) 90000-0001",
     empresa: "resolve",
     perfil: "Proprietária • Manutenção e Assistência Técnica Pós-Obra",
     origem: "Resolve Já / Assistência",
@@ -131,7 +131,7 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     id: "cli-gabriel",
     nome: "Gabriel Antunes de Oliveira",
     telefone: "5565996507788",
-    telefoneFormatado: "+55 (65) 99650-7788",
+    telefoneFormatado: "+55 (65) 90000-0001",
     empresa: "casanova",
     perfil: "Interessado • Apartamento Centro (Ed. Solar do Bosque)",
     origem: "Portal Casa Nova / Plantão",
@@ -166,7 +166,7 @@ const CONVERSAS_INICIAIS_PADRAO: ItemFilaTrex[] = [
     id: "conv-padrao-const-01",
     nome: "Rodrigo Ribeiro Gonçalves",
     telefone: "556596818458",
-    telefoneExibicao: "+55 (65) 99681-8458",
+    telefoneExibicao: "+55 (65) 90000-0001",
     status: "humano",
     assigned: true,
     isMine: true,
@@ -210,7 +210,7 @@ const CONVERSAS_INICIAIS_PADRAO: ItemFilaTrex[] = [
     id: "conv-padrao-const-02",
     nome: "Mariana Alencar Vieira",
     telefone: "5565998124411",
-    telefoneExibicao: "+55 (65) 99812-4411",
+    telefoneExibicao: "+55 (65) 90000-0001",
     status: "ia",
     assigned: false,
     isMine: false,
@@ -246,7 +246,7 @@ const CONVERSAS_INICIAIS_PADRAO: ItemFilaTrex[] = [
     id: "conv-padrao-imob-01",
     nome: "Lucas Dias da Silva",
     telefone: "5565998773311",
-    telefoneExibicao: "+55 (65) 99877-3311",
+    telefoneExibicao: "+55 (65) 90000-0001",
     status: "humano",
     assigned: true,
     isMine: true,
@@ -277,7 +277,7 @@ const CONVERSAS_INICIAIS_PADRAO: ItemFilaTrex[] = [
     id: "conv-padrao-resolve-01",
     nome: "Roberto Alves Silveira",
     telefone: "5565996337744",
-    telefoneExibicao: "+55 (65) 99633-7744",
+    telefoneExibicao: "+55 (65) 90000-0001",
     status: "humano",
     assigned: true,
     isMine: false,
@@ -398,7 +398,7 @@ export function WhatsappFilaTrex() {
         id: sessaoId,
         nome: nomeFinal,
         telefone: telLimpo,
-        telefoneExibicao: telLimpo ? `+55 (${telLimpo.slice(2, 4)}) ${telLimpo.slice(4)}` : "+55 (65) 99877-3311",
+        telefoneExibicao: telLimpo ? `+55 (${telLimpo.slice(2, 4)}) ${telLimpo.slice(4)}` : "+55 (65) 90000-0001",
         status: "humano",
         assigned: true,
         isMine: true,
@@ -928,7 +928,7 @@ export function WhatsappFilaTrex() {
                   : "Atendimento Oficial WhatsApp · Resolve Casa Nova"}
             </h2>
             <p className="wa-human-queue__intro">
-              Todas as conversas em andamento com o Casito no WhatsApp Oficial (+55 65 99660-4681). Em vermelho, as que
+              Todas as conversas em andamento com o Casito no WhatsApp Oficial (+55 65 90000-0001). Em vermelho, as que
               ele não conseguiu resolver: o corretor/atendente deve assumir; a conversa abre com todo o histórico e ele
               responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza
               sozinha a cada 30 segundos.
@@ -1066,7 +1066,7 @@ export function WhatsappFilaTrex() {
           <div className="wa-human-queue__scope" style={{ margin: 0 }}>
             Escopo:{" "}
             {empresaSelecionada === "casanova"
-              ? "CASA NOVA IMÓVEIS · Casa Nova Imóveis - Oficial (+55 65 99660-4681) · até 100 conversas por leitura."
+              ? "CASA NOVA IMÓVEIS · Casa Nova Imóveis - Oficial (+55 65 90000-0001) · até 100 conversas por leitura."
               : `${rotuloEmpresa} · ${rotuloEmpresa} - Principal · até 100 conversas por leitura.`}
           </div>
           <div
@@ -1360,7 +1360,7 @@ export function WhatsappFilaTrex() {
                     gap: "6px",
                     borderRadius: "6px",
                   }}
-                  title="Canal direto conectado via WAHA oficial (+55 65 99660-4681)"
+                  title="Canal direto conectado via WAHA oficial (+55 65 90000-0001)"
                 >
                   <span
                     style={{

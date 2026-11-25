@@ -27,9 +27,9 @@ describe("documentos", () => {
   });
 
   it("normaliza telefone para E.164 e inclui o nono dígito", () => {
-    expect(normalizarTelefoneBR("(65) 99999-1234")).toBe("+5565999991234");
-    expect(normalizarTelefoneBR("+55 65 9999-1234")).toBe("+5565999991234");
-    expect(normalizarTelefoneBR("065 3322-1100")).toBe("+556533221100");
+    expect(normalizarTelefoneBR("(65) 90000-0001")).toBe("+5565900000001");
+    expect(normalizarTelefoneBR("+55 65 90000-0001")).toBe("+5565900000001");
+    expect(normalizarTelefoneBR("065 3322-1100")).toBe("+5565900000001");
     expect(normalizarTelefoneBR("12")).toBeNull();
   });
 

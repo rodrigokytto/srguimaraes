@@ -27,7 +27,7 @@ async function montar() {
 const pedido = {
   site: "casanova",
   nome: "Cliente Teste",
-  telefone: "(65) 90000-1234",
+  telefone: "(65) 90000-0001",
   endereco: "Rua A, 10",
   bairro: "Centro",
   servicos: [
@@ -95,7 +95,7 @@ describe("Resolve no servidor", () => {
         method: "PUT",
         url: "/api/resolve/equipe/tecnicos",
         headers: equipe,
-        payload: { nome: "Técnico Um", telefone: "65900002222", categorias: ["Elétrica"] },
+        payload: { nome: "Técnico Um", telefone: "65900000001", categorias: ["Elétrica"] },
       })
     ).json().tecnico;
     const ag = await app.inject({
@@ -171,7 +171,7 @@ describe("Resolve no servidor", () => {
         site: "casanova",
         nome: "Parceiro",
         documento: "12.345.678/0001-95",
-        whatsapp: "65900003333",
+        whatsapp: "65900000001",
         cidade: "Tangará da Serra",
         categorias: ["Hidráulica"],
         consentimento: true,

@@ -173,7 +173,7 @@ function extrairImovelLocalmente(
     confiancaExtracao: 98.6,
     publicadoSite: false,
     proprietarioNome: proprietario?.nome || "Dr. Roberto Silveira (Proprietário)",
-    proprietarioTelefone: proprietario?.telefone || "(65) 99981-4210",
+    proprietarioTelefone: proprietario?.telefone || "(65) 90000-0001",
     fotos: [
       "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80",
@@ -440,10 +440,10 @@ export function CadastroImovelIa() {
         setImovel(imovelComProprietario);
         setFotosLista(data.imovel.fotos || []);
         setFotoCapa(data.imovel.fotoCapa || data.imovel.fotos?.[0] || "");
-        const telFinal = imovelComProprietario.proprietarioTelefone || "65999814210";
+        const telFinal = imovelComProprietario.proprietarioTelefone || "65900000001";
         setTelefoneDisparo(telFinal);
         setMensagemDisparo(
-          `Olá ${imovelComProprietario.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${data.imovel.titulo}*\n📍 Localização: ${data.imovel.endereco}\n📐 Área: ${data.imovel.areaConstruidaM2}m² construída | ${data.imovel.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${data.imovel.quartos} qts (${data.imovel.suites} suíte)\n🚗 Vagas: ${data.imovel.vagas}\n💰 Valor: R$ ${(data.imovel.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
+          `Olá ${imovelComProprietario.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${data.imovel.titulo}*\n📍 Localização: ${data.imovel.endereco}\n📐 Área: ${data.imovel.areaConstruidaM2}m² construída | ${data.imovel.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${data.imovel.quartos} qts (${data.imovel.suites} suíte)\n🚗 Vagas: ${data.imovel.vagas}\n💰 Valor: R$ ${(data.imovel.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 90000-0001`,
         );
         setMensagemSucesso("Ficha extraída com sucesso pelo Motor Cognitivo de IA!");
       } else {
@@ -451,9 +451,9 @@ export function CadastroImovelIa() {
         setImovel(extraidoLocal);
         setFotosLista(extraidoLocal.fotos || []);
         setFotoCapa(extraidoLocal.fotoCapa || "");
-        setTelefoneDisparo(extraidoLocal.proprietarioTelefone || "65999814210");
+        setTelefoneDisparo(extraidoLocal.proprietarioTelefone || "65900000001");
         setMensagemDisparo(
-          `Olá ${extraidoLocal.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${extraidoLocal.titulo}*\n📍 Localização: ${extraidoLocal.endereco}\n📐 Área: ${extraidoLocal.areaConstruidaM2}m² construída | ${extraidoLocal.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${extraidoLocal.quartos} qts (${extraidoLocal.suites} suíte)\n🚗 Vagas: ${extraidoLocal.vagas}\n💰 Valor: R$ ${(extraidoLocal.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
+          `Olá ${extraidoLocal.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${extraidoLocal.titulo}*\n📍 Localização: ${extraidoLocal.endereco}\n📐 Área: ${extraidoLocal.areaConstruidaM2}m² construída | ${extraidoLocal.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${extraidoLocal.quartos} qts (${extraidoLocal.suites} suíte)\n🚗 Vagas: ${extraidoLocal.vagas}\n💰 Valor: R$ ${(extraidoLocal.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 90000-0001`,
         );
         setMensagemSucesso("Ficha extraída com sucesso pelo Motor Cognitivo de IA!");
       }
@@ -463,9 +463,9 @@ export function CadastroImovelIa() {
       setImovel(extraidoLocal);
       setFotosLista(extraidoLocal.fotos || []);
       setFotoCapa(extraidoLocal.fotoCapa || "");
-      setTelefoneDisparo(extraidoLocal.proprietarioTelefone || "65999814210");
+      setTelefoneDisparo(extraidoLocal.proprietarioTelefone || "65900000001");
       setMensagemDisparo(
-        `Olá ${extraidoLocal.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${extraidoLocal.titulo}*\n📍 Localização: ${extraidoLocal.endereco}\n📐 Área: ${extraidoLocal.areaConstruidaM2}m² construída | ${extraidoLocal.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${extraidoLocal.quartos} qts (${extraidoLocal.suites} suíte)\n🚗 Vagas: ${extraidoLocal.vagas}\n💰 Valor: R$ ${(extraidoLocal.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
+        `Olá ${extraidoLocal.proprietarioNome || ""}! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${extraidoLocal.titulo}*\n📍 Localização: ${extraidoLocal.endereco}\n📐 Área: ${extraidoLocal.areaConstruidaM2}m² construída | ${extraidoLocal.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${extraidoLocal.quartos} qts (${extraidoLocal.suites} suíte)\n🚗 Vagas: ${extraidoLocal.vagas}\n💰 Valor: R$ ${(extraidoLocal.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 90000-0001`,
       );
       setMensagemSucesso("Ficha extraída com sucesso pelo Motor Cognitivo de IA!");
     } finally {
@@ -605,9 +605,9 @@ export function CadastroImovelIa() {
     setImovel(item);
     setFotosLista(item.fotos || []);
     setFotoCapa(item.fotoCapa || item.fotos?.[0] || "");
-    setTelefoneDisparo(item.proprietarioTelefone || "65999814210");
+    setTelefoneDisparo(item.proprietarioTelefone || "65900000001");
     setMensagemDisparo(
-      `Olá! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${item.titulo}*\n📍 Localização: ${item.endereco}\n📐 Área: ${item.areaConstruidaM2}m² construída | ${item.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${item.quartos} qts (${item.suites} suíte)\n🚗 Vagas: ${item.vagas}\n💰 Valor: R$ ${(item.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
+      `Olá! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${item.titulo}*\n📍 Localização: ${item.endereco}\n📐 Área: ${item.areaConstruidaM2}m² construída | ${item.areaTotalM2}m² terreno\n🛏️ Dormitórios: ${item.quartos} qts (${item.suites} suíte)\n🚗 Vagas: ${item.vagas}\n💰 Valor: R$ ${(item.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 90000-0001`,
     );
     setAbaVisualizacao("cadastro");
     setMensagemSucesso(`Imóvel ${item.codigo} carregado para visualização e ajustes!`);
@@ -758,7 +758,7 @@ export function CadastroImovelIa() {
                       animation: "pulse 2s infinite",
                     }}
                   />
-                  WhatsApp Oficial Conectado (+55 65 99660-4681)
+                  WhatsApp Oficial Conectado (+55 65 90000-0001)
                   <ExternalLink size={10} />
                 </a>
               </div>
@@ -1201,7 +1201,7 @@ export function CadastroImovelIa() {
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                     <MessageSquare size={16} color="#16a34a" />
                     <span style={{ fontSize: "12px", color: "#166534", fontWeight: "600" }}>
-                      Modo Captação WhatsApp: Mensagens recebidas no WhatsApp oficial (+55 65 99660-4681)
+                      Modo Captação WhatsApp: Mensagens recebidas no WhatsApp oficial (+55 65 90000-0001)
                     </span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
@@ -2371,9 +2371,9 @@ export function CadastroImovelIa() {
                           type="button"
                           onClick={() => {
                             setImovel(item);
-                            setTelefoneDisparo(item.proprietarioTelefone || "65999814210");
+                            setTelefoneDisparo(item.proprietarioTelefone || "65900000001");
                             setMensagemDisparo(
-                              `Olá! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${item.titulo}*\n📍 Localização: ${item.endereco}\n📐 Área: ${item.areaConstruidaM2}m² construída | ${item.areaTotalM2}m² terreno\n💰 Valor: R$ ${(item.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 99660-4681`,
+                              `Olá! Segue a ficha do imóvel cadastrado na Casa Nova Imóveis:\n\n*${item.titulo}*\n📍 Localização: ${item.endereco}\n📐 Área: ${item.areaConstruidaM2}m² construída | ${item.areaTotalM2}m² terreno\n💰 Valor: R$ ${(item.valorVenda || 0).toLocaleString("pt-BR")},00\n\nEquipe Casa Nova Imóveis Tangará da Serra 🏡\nWhatsApp: (65) 90000-0001`,
                             );
                             setModalDisparoWpp(true);
                           }}
@@ -2423,7 +2423,7 @@ export function CadastroImovelIa() {
           </div>
         )}
 
-        {/* MODAL 1: CONVERSAS DO WHATSAPP DA PLATAFORMA (+55 65 99660-4681) */}
+        {/* MODAL 1: CONVERSAS DO WHATSAPP DA PLATAFORMA (+55 65 90000-0001) */}
         {modalWhatsappAberto && (
           <div
             style={{
@@ -2476,7 +2476,7 @@ export function CadastroImovelIa() {
                     }}
                   >
                     <MessageSquare size={18} color="#22c55e" />
-                    Captações Recentes do WhatsApp (+55 65 99660-4681)
+                    Captações Recentes do WhatsApp (+55 65 90000-0001)
                   </h3>
                   <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0 0" }}>
                     Mensagens recebidas pelo bot e corretores para importação instantânea na IA
@@ -2713,7 +2713,7 @@ export function CadastroImovelIa() {
                     Disparar Ficha no WhatsApp Oficial
                   </h3>
                   <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0 0" }}>
-                    Envia pelo número oficial Casa Nova (+55 65 99660-4681) via WAHA
+                    Envia pelo número oficial Casa Nova (+55 65 90000-0001) via WAHA
                   </p>
                 </div>
                 <button
@@ -2745,7 +2745,7 @@ export function CadastroImovelIa() {
                     type="text"
                     value={telefoneDisparo}
                     onChange={(e) => setTelefoneDisparo(e.target.value)}
-                    placeholder="Ex: 65999814210"
+                    placeholder="Ex: 65900000001"
                     style={{
                       width: "100%",
                       padding: "10px",
@@ -2805,7 +2805,7 @@ export function CadastroImovelIa() {
                       gap: "6px",
                     }}
                   >
-                    <MessageSquare size={16} /> WhatsApp da Plataforma Casa Nova (+55 65 99660-4681)
+                    <MessageSquare size={16} /> WhatsApp da Plataforma Casa Nova (+55 65 90000-0001)
                   </div>
                   <p style={{ margin: "0 0 10px 0", color: "#14532d", fontSize: "12px", lineHeight: "1.4" }}>
                     O envio oficial e o histórico de mensagens são integrados diretamente ao sistema via WAHA. Acompanhe
