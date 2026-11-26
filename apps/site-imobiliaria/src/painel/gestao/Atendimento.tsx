@@ -165,7 +165,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const [bancoSplitPp, _setBancoSplitPp] = useState<string>("001 - Banco do Brasil S.A.");
   const [operacaoSplitPp, _setOperacaoSplitPp] = useState<string>("CONTRATO-TGA-2026/089");
   const [resultadoDossieCnd, setResultadoDossieCnd] = useState<any>(null);
-  const [documentoCndConsulta, setDocumentoCndConsulta] = useState<string>("00.000.000/0001-91");
+  const [documentoCndConsulta, setDocumentoCndConsulta] = useState<string>("11.222.333/0001-81");
   const [finalidadeCnd, setFinalidadeCnd] = useState<string>("Escrituração e Financiamento Caixa Econômica Federal");
   const [resultadoQuadroBacen, setResultadoQuadroBacen] = useState<any>(null);
   const [resultadoReajusteBacen, setResultadoReajusteBacen] = useState<any>(null);
@@ -808,7 +808,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
         const danfse = await api.fiscal.calculadoraRtc.gerarEspelhoDanfse.mutate({
           numeroNfse: 228,
           prestador: {
-            cnpj: "00.000.000/0001-91",
+            cnpj: "11.222.333/0001-81",
             razaoSocial: "CASA NOVA GESTAO IMOBILIARIA LTDA",
             inscricaoMunicipal: "123456",
             endereco: "Avenida Brasil, 500, Centro",
@@ -858,7 +858,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
               conta: "25890-1",
             },
             corretorImobiliario: {
-              documento: "00.000.000/0001-91",
+              documento: "11.222.333/0001-81",
               nome: "CASA NOVA GESTAO IMOBILIARIA LTDA",
               creci: "CRECI-MT 12345-J",
               percentualComissao: Number(percComissaoSimulacao) || 6,
@@ -870,7 +870,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
         setResultadoSplitPp(split);
       } else if (abaCalculadoraRfb === "certidoes_cnd") {
         const cnd = await api.fiscal.certidoes.emitirDossie.mutate({
-          documento: documentoCndConsulta || "00.000.000/0001-91",
+          documento: documentoCndConsulta || "11.222.333/0001-81",
           nomeOuRazaoSocial: clienteFocoCadencia?.nome || "CASA NOVA GESTAO IMOBILIARIA LTDA",
           finalidade: "financiamento_caixa",
         });
@@ -3054,7 +3054,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             onClick={() => {
                               const docCliente =
                                 dadosP.identidades.find((i) => i.tipo === "cpf" || i.tipo === "cnpj")?.valor ||
-                                "00.000.000/0001-91";
+                                "11.222.333/0001-81";
                               setDocumentoCndConsulta(docCliente);
                               setAbaCalculadoraRfb("certidoes_cnd");
                               setModalCalculadoraRfb(true);
@@ -4348,7 +4348,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     type="text"
                     value={documentoCndConsulta}
                     onChange={(e) => setDocumentoCndConsulta(e.target.value)}
-                    placeholder="00.000.000/0001-91 ou CPF"
+                    placeholder="11.222.333/0001-81 ou CPF"
                     style={{
                       width: "100%",
                       padding: "8px 10px",

@@ -25,7 +25,7 @@ describe("Novos Módulos e Fontes Oficiais da Receita Federal e Governo (RTC / S
             conta: "56789-0",
           },
           corretorImobiliario: {
-            documento: "00.000.000/0001-91",
+            documento: "11.222.333/0001-81",
             nome: "Casa Nova Imobiliária",
             creci: "CRECI 12345/MT",
             percentualComissao: 6.0, // R$ 30.000,00
@@ -54,7 +54,7 @@ describe("Novos Módulos e Fontes Oficiais da Receita Federal e Governo (RTC / S
         throw new Error("sem rede no teste");
       }) as typeof fetch;
       try {
-        await expect(ServicoConsultaCnpjReceitaFederal.consultarCnpj("00.000.000/0001-91")).rejects.toThrow(
+        await expect(ServicoConsultaCnpjReceitaFederal.consultarCnpj("11.222.333/0001-81")).rejects.toThrow(
           /indisponível/,
         );
       } finally {

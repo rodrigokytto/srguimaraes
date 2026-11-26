@@ -1800,7 +1800,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               fontWeight: 700,
             }}
           >
-            Mesh Ativo
+            Simulação
           </span>
         </button>
 
@@ -2811,7 +2811,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <Activity size={18} color={auditoriaResilienciaAtiva ? "#dc2626" : "#0e6b57"} />
                   <h4 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
-                    Resiliência de Rede & Barramento de Eventos Internos (EDA) · 100% Ativo em Produção
+                    Resiliência de Rede & Barramento de Eventos Internos (EDA) · simulação em memória (não é a
+                    integração real)
                   </h4>
                   <span
                     style={{
@@ -2824,7 +2825,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                       border: "1px solid #a7f3d0",
                     }}
                   >
-                    MODO OPERACIONAL REAL · 100% ONLINE
+                    MODO SIMULAÇÃO
                   </span>
                 </div>
                 <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "#64748b" }}>

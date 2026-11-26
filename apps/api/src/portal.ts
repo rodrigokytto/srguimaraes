@@ -502,7 +502,7 @@ function inicializarDadosCorbanEBoletos() {
       tipoCobranca: "sinal_reserva",
       beneficiario: {
         nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "00.000.000/0001-91",
+        cnpj: "11.222.333/0001-81",
         endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
         agencia: "1234",
         conta: "0012345",
@@ -535,7 +535,7 @@ function inicializarDadosCorbanEBoletos() {
       tipoCobranca: "corretagem_intermediacao",
       beneficiario: {
         nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "00.000.000/0001-91",
+        cnpj: "11.222.333/0001-81",
         endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
         agencia: "0845",
         conta: "0098765",
@@ -563,7 +563,7 @@ function inicializarDadosCorbanEBoletos() {
       tipoCobranca: "parcela_construtora",
       beneficiario: {
         nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "00.000.000/0001-91",
+        cnpj: "11.222.333/0001-81",
         endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
         agencia: "0810",
         conta: "0043210",
