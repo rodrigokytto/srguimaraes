@@ -5532,9 +5532,13 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             <strong style={{ color: "#0f172a" }}>{cnd.nomeOficial}</strong>
                             <div style={{ fontSize: "10px", color: "#64748b" }}>
                               Órgão: {cnd.orgaoEmissor} ·{" "}
-                              <a href={cnd.linkVerificacaoOficial} target="_blank" rel="noreferrer">
-                                emitir no site oficial
-                              </a>
+                              {/^https:\/\//.test(String(cnd.linkVerificacaoOficial)) ? (
+                                <a href={cnd.linkVerificacaoOficial} target="_blank" rel="noreferrer">
+                                  emitir no site oficial
+                                </a>
+                              ) : (
+                                "emitir no site oficial do órgão"
+                              )}
                             </div>
                           </div>
                           <div style={{ textAlign: "right" }}>
