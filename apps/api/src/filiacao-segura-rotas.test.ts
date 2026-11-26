@@ -24,7 +24,7 @@ describe("Busca e Validação Segura de Filiação (Fontes Seguras & Registro No
   it("deve validar e homologar a filiação com hash SHA-256 e proveniência documental", () => {
     const reg = salvarValidacaoFiliacaoSegura({
       cpf: "00000000191",
-      nomeTitular: "RODRIGO RIBEIRO GONÇALVES",
+      nomeTitular: "PESSOA FICTÍCIA DE TESTE",
       nomeMae: "NOME REAL DA MAE AUDITADA",
       nomePai: "NOME REAL DO PAI AUDITADO",
       fonteSegura: "CERTIDAO_NASCIMENTO_LIVRO_A",

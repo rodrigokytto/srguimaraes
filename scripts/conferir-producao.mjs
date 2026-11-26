@@ -89,7 +89,16 @@ for (const caminho of [
   );
 }
 
-// 5. Telas e JavaScript publicado
+// 5. Documentos internos fora do site público (até 26/11/2026 ficavam em /documentos)
+for (const caminho of [
+  "/documentos/Contrato_Compliance_Sigilo_Kytto_CasaNova.pdf",
+  "/documentos/MANUAL_PROCESSO_COMPLETO_E_OPERACAO_KYTTO_PRD.pdf",
+]) {
+  const r = await obter(caminho);
+  anotar(`${caminho} não é público`, !r.texto.startsWith("%PDF"), `HTTP ${r.status}`);
+}
+
+// 6. Telas e JavaScript publicado
 {
   const pagina = await obter("/plataforma/consulta-cpf");
   anotar("tela /plataforma/consulta-cpf abre", pagina.status === 200, `HTTP ${pagina.status}`);

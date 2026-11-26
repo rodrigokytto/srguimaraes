@@ -232,7 +232,7 @@ describe("Motor Fiscal Oficial da Receita Federal (RTC / Lei Complementar 2026)"
       const espelho = CalculadoraRtcOficialRFB.gerarEspelhoDanfseNacional({
         numeroNfse: 105,
         prestador: {
-          cnpj: "00.000.000/0001-91",
+          cnpj: "11.222.333/0001-81",
           razaoSocial: "CASA NOVA GESTAO IMOBILIARIA LTDA",
           inscricaoMunicipal: "123456",
           endereco: "Avenida Brasil, 500, Centro",

@@ -905,7 +905,7 @@ export function emitirNfseResolve(params: {
       <CodigoMunicipio>5107958</CodigoMunicipio>
     </Servico>
     <Prestador>
-      <CpfCnpj><Cnpj>00000000000191</Cnpj></CpfCnpj>
+      <CpfCnpj><Cnpj>11222333000181</Cnpj></CpfCnpj>
       <InscricaoMunicipal>13999001</InscricaoMunicipal>
     </Prestador>
     <Tomador>
@@ -931,7 +931,7 @@ export function emitirNfseResolve(params: {
     codigoVerificacaoAutenticidade: hashVerificacao,
     dataEmissao: new Date().toISOString(),
     prestador: {
-      cnpj: "00.000.000/0001-91",
+      cnpj: "11.222.333/0001-81",
       inscricaoMunicipal: "13999001",
       razaoSocial: "RESOLVE CASA NOVA SERVICOS RESIDENCIAIS LTDA",
       municipioIbge: "5107958",
