@@ -6,6 +6,7 @@ import {
   calcularRateio,
   calcularReajuste,
   cnpjValido,
+  compararImagensVistoriasAvancado,
   compararVistorias,
   cpfValido,
   type DeclaranteDimob,
@@ -16,6 +17,7 @@ import {
   estagioRegua,
   estimarTrecho,
   gerarArquivoDimob,
+  gerarLaudoVistoriaIa,
   type LocacaoDimob,
   mesesDoReajuste,
   ordenarParadas,
@@ -253,6 +255,89 @@ describe("vistoria", () => {
   });
   it("monta protocolo sequencial", () => {
     expect(protocoloSequencial("VIST", 2026, 42)).toBe("VIST-2026-000042");
+  });
+
+  it("gera laudo de vistoria automático por IA com escore pericial e detecção de avarias", () => {
+    const laudo = gerarLaudoVistoriaIa({
+      comodos: [
+        {
+          nome: "Sala",
+          estadoGeral: "Bom",
+          fotos: [{ id: "f1", hashSha256: "hash1", legenda: "Paredes com pintura nova sem detalhes" }],
+        },
+        {
+          nome: "Quarto Casal",
+          estadoGeral: "Reparos Necessários",
+          observacoes: "Mancha de infiltração próxima ao rodapé",
+          fotos: [
+            { id: "f2", hashSha256: "hash2", avariaDetectada: true, tipoAvaria: "Furo com bucha não vedada" },
+            { id: "f3", hashSha256: "hash3", legenda: "Rachadura fina na quina da janela" },
+          ],
+        },
+      ],
+    });
+
+    expect(laudo.escoreGeral).toBeGreaterThanOrEqual(1.0);
+    expect(laudo.escoreGeral).toBeLessThanOrEqual(10.0);
+    expect(laudo.totalAvarias).toBeGreaterThanOrEqual(2);
+    expect(laudo.ambientes).toHaveLength(2);
+    expect(laudo.ambientes[0]?.avarias).toHaveLength(0);
+    expect(laudo.ambientes[1]?.avarias.length ?? 0).toBeGreaterThan(0);
+    expect(laudo.parecerGeral).toContain("escore global");
+  });
+
+  it("compara imagens e estado entre vistoria de entrada e saída distinguindo desgaste de avaria", () => {
+    const entrada = {
+      protocolo: "VIST-2024-000010",
+      comodos: [
+        {
+          nome: "Sala",
+          estadoGeral: "Novo" as const,
+          fotos: [{ id: "fe1", hashSha256: "h1", legenda: "Pintura nova fosca acetinada" }],
+        },
+        {
+          nome: "Cozinha",
+          estadoGeral: "Bom" as const,
+          fotos: [{ id: "fe2", hashSha256: "h2", legenda: "Pia de granito íntegra" }],
+        },
+      ],
+    };
+
+    const saida = {
+      protocolo: "VIST-2026-000085",
+      comodos: [
+        {
+          nome: "Sala",
+          estadoGeral: "Bom" as const,
+          fotos: [{ id: "fs1", hashSha256: "h3", legenda: "Pintura com leve desgaste de uso" }],
+        },
+        {
+          nome: "Cozinha",
+          estadoGeral: "Danificado" as const,
+          fotos: [
+            {
+              id: "fs2",
+              hashSha256: "h4",
+              avariaDetectada: true,
+              tipoAvaria: "Cuba trincada e vazamento sob a bancada",
+            },
+          ],
+        },
+      ],
+    };
+
+    const resultado = compararImagensVistoriasAvancado(entrada, saida);
+    expect(resultado.totalComodosAnalisados).toBe(2);
+    expect(resultado.comodosComAvariasNovas).toBe(1);
+
+    const sala = resultado.itens.find((x) => x.comodo === "Sala");
+    expect(sala?.statusComparacao).toBe("DESGASTE_NATURAL");
+    expect(sala?.responsabilidade).toBe("locador_desgaste_natural");
+
+    const cozinha = resultado.itens.find((x) => x.comodo === "Cozinha");
+    expect(cozinha?.statusComparacao).toBe("AVARIA_DETECTADA");
+    expect(cozinha?.responsabilidade).toBe("locatario");
+    expect(cozinha?.avariasNovas.length).toBeGreaterThan(0);
   });
 });
 

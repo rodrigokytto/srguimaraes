@@ -47,6 +47,7 @@ import {
 } from "./servico.ts";
 import { DEFINICAO_TIPO, LIMITE_BYTES, MIMES, PROCESSOS, TIPOS_DOCUMENTO } from "./tipos.ts";
 
+export { PDFDocument, type PDFFont, rgb, StandardFonts } from "pdf-lib";
 export * from "./adaptadores.ts";
 export * from "./assinatura.ts";
 export * from "./assinatura-pdf.ts";

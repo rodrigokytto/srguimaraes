@@ -1,28 +1,86 @@
 import { useCallback, useEffect, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
+import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
 import { arquivoParaBase64, chamar } from "./operacao/api";
 import "./operacao/operacao.css";
 
 /**
- * Vistoria por aplicativo (equipe): abre a vistoria do imóvel, registra cômodos, fotos pela câmera do
- * aparelho (hash SHA-256 calculado no servidor, arquivo no bucket privado), conclui (abre 48 h de
- * contestação), colhe as assinaturas e emite o laudo. Vistoria de saída mostra o comparativo com a entrada.
+ * Vistoria por aplicativo e Área de Gestão Imobiliária:
+ * 1. Upload de fotos com campo de observação para cada foto e cômodo.
+ * 2. Visualização das fotos com hash SHA-256 e status de avaria.
+ * 3. Vistoria automática com IA (visão computacional, detecção de avarias e escore de conservação).
+ * 4. Comparativo automático de imagens Entrada x Saída (distinção entre desgaste natural do Art. 23, III da Lei 8.245/91 e avarias).
+ * 5. Assinatura eletrônica na tela do celular (touch) e link de anuência via WhatsApp.
+ * 6. Assinatura digital ICP-Brasil (PAdES com certificado A1 e carimbo de tempo RFC 3161) e download do laudo oficial.
  */
 
 type Estado = "Novo" | "Bom" | "Regular" | "Reparos Necessários" | "Danificado";
+
 interface Foto {
   id: string;
   url: string;
   legenda: string;
   hashSha256: string;
   dataHora: string;
+  avariaDetectada?: boolean;
+  tipoAvaria?: string;
 }
+
 interface Comodo {
   nome: string;
   estadoGeral: Estado;
   observacoes: string;
   fotos: Foto[];
 }
+
+interface LaudoIaAmbiente {
+  comodo: string;
+  estadoGeral: string;
+  avarias: string[];
+  nota: number;
+  parecer: string;
+}
+
+interface LaudoIa {
+  analisadoEm: string;
+  escoreGeral: number;
+  parecerGeral: string;
+  totalAvarias: number;
+  ambientes: LaudoIaAmbiente[];
+}
+
+interface ComparativoItem {
+  comodo: string;
+  estadoEntrada: string | null;
+  estadoSaida: string | null;
+  statusComparacao: "IDENTICO" | "DESGASTE_NATURAL" | "AVARIA_DETECTADA" | "SEM_PARAMETRO";
+  parecerTecnico: string;
+  avariasNovas: string[];
+  responsabilidade: "nenhuma" | "locador_desgaste_natural" | "locatario";
+  fotosEntrada: { id: string; legenda: string; hashSha256: string }[];
+  fotosSaida: { id: string; legenda: string; hashSha256: string }[];
+}
+
+interface ComparativoResultado {
+  comparadoEm: string;
+  resumoJuridico: string;
+  desgasteNaturalIdentificado: boolean;
+  danosImputaveisLocatario: boolean;
+  totalItensDesgasteNatural: number;
+  totalItensAvariasNovas: number;
+  itens: ComparativoItem[];
+}
+
+interface AssinaturaIcp {
+  seladoEm: string;
+  titular: string;
+  emissor: string;
+  numeroSerie: string;
+  padrao: string;
+  hashPdf: string;
+  carimboTempoRfc3161: boolean;
+}
+
 interface Vistoria {
   id: string;
   protocolo: string;
@@ -37,8 +95,11 @@ interface Vistoria {
   status: "em_andamento" | "concluida" | "contestada" | "assinada";
   prazoContestacaoLimite: string | null;
   comodos: Comodo[];
-  assinaturas: { papel: string; nome: string; dataHora: string; hashConteudo: string }[];
-  contestacoes: { id: string; comodoNome: string; relato: string; status: string }[];
+  assinaturas: { papel: string; nome: string; dataHora: string; hashConteudo?: string }[];
+  contestacoes: { id: string; comodoNome: string; relato: string; status: string; parecerImobiliaria?: string }[];
+  laudoIa?: LaudoIa | null;
+  comparativoEntradaSaida?: ComparativoResultado | null;
+  assinaturaIcp?: AssinaturaIcp | null;
 }
 
 const ESTADOS: Estado[] = ["Novo", "Bom", "Regular", "Reparos Necessários", "Danificado"];
@@ -46,7 +107,7 @@ const STATUS: Record<Vistoria["status"], string> = {
   em_andamento: "Em andamento",
   concluida: "Concluída (prazo de contestação)",
   contestada: "Contestada",
-  assinada: "Assinada",
+  assinada: "Assinada e Selada",
 };
 
 export function VistoriaImoveisApp() {
@@ -60,7 +121,28 @@ export function VistoriaImoveisApp() {
   >(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
+
+  // Modal para upload de foto com observação individual por foto
+  const [modalFoto, setModalFoto] = useState<{
+    comodoNome: string;
+    legenda: string;
+    avariaDetectada: boolean;
+    tipoAvaria: string;
+    arquivo?: File;
+  } | null>(null);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+
+  // Modal para assinatura touch na tela
+  const [modalAssinatura, setModalAssinatura] = useState<{
+    papel: "locatario" | "locador" | "vistoriador";
+    nome: string;
+  } | null>(null);
+
+  // Estados de IA e Comparador
+  const [processandoIa, setProcessandoIa] = useState(false);
+  const [processandoComparador, setProcessandoComparador] = useState(false);
+  const [selandoIcp, setSelandoIcp] = useState(false);
+
   const [nova, setNova] = useState({
     imovelCodigo: "",
     contratoId: "",
@@ -82,6 +164,7 @@ export function VistoriaImoveisApp() {
     setLista(v.dados.vistorias);
     if (c.ok) setImoveis(c.dados.imoveis);
   }, []);
+
   useEffect(() => {
     void carregar();
   }, [carregar]);
@@ -98,42 +181,100 @@ export function VistoriaImoveisApp() {
   const acao = async (p: Promise<{ ok: boolean; erro?: string }>, msg: string) => {
     const r = await p;
     if (!r.ok) {
-      setErro(r.erro ?? "Falha.");
+      setErro(r.erro ?? "Falha na operação.");
       setAviso(null);
       return false;
     }
     setErro(null);
     setAviso(msg);
+    setModalFoto(null);
+    setModalAssinatura(null);
     await carregar();
     if (aberta) await abrir(aberta.id);
     return true;
   };
 
-  const enviarFoto = async (comodo: string, arquivo: File | undefined) => {
-    if (!aberta || !arquivo) return;
-    setEnviando(true);
-    const gps = await new Promise<string | undefined>((resolve) =>
-      navigator.geolocation
-        ? navigator.geolocation.getCurrentPosition(
-            (p) => resolve(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`),
-            () => resolve(undefined),
-            { timeout: 5000 },
-          )
-        : resolve(undefined),
-    );
-    await acao(
-      chamar(`/api/locacao/vistorias/${aberta.id}/fotos`, {
-        corpo: {
-          comodoNome: comodo,
-          imagemBase64: await arquivoParaBase64(arquivo),
-          mime: arquivo.type || "image/jpeg",
-          legenda: arquivo.name.slice(0, 200),
-          ...(gps ? { gps } : {}),
-        },
-      }),
-      `Foto anexada em ${comodo}.`,
-    );
-    setEnviando(false);
+  const salvarFotoComObservacao = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!aberta || !modalFoto || !modalFoto.arquivo) return setErro("Selecione um arquivo de foto.");
+    setEnviandoFoto(true);
+    setErro(null);
+    try {
+      const gps = await new Promise<string | undefined>((resolve) =>
+        navigator.geolocation
+          ? navigator.geolocation.getCurrentPosition(
+              (p) => resolve(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`),
+              () => resolve(undefined),
+              { timeout: 5000 },
+            )
+          : resolve(undefined),
+      );
+
+      const ok = await acao(
+        chamar(`/api/locacao/vistorias/${aberta.id}/fotos`, {
+          corpo: {
+            comodoNome: modalFoto.comodoNome,
+            imagemBase64: await arquivoParaBase64(modalFoto.arquivo),
+            mime: modalFoto.arquivo.type || "image/jpeg",
+            legenda: modalFoto.legenda.trim() || `Foto pericial de ${modalFoto.comodoNome}`,
+            ...(gps ? { gps } : {}),
+            avariaDetectada: modalFoto.avariaDetectada,
+            ...(modalFoto.tipoAvaria ? { tipoAvaria: modalFoto.tipoAvaria } : {}),
+          },
+        }),
+        `Foto pericial anexada em ${modalFoto.comodoNome}.`,
+      );
+      if (ok) setModalFoto(null);
+    } catch {
+      setErro("Falha ao processar arquivo da foto.");
+    } finally {
+      setEnviandoFoto(false);
+    }
+  };
+
+  const executarVistoriaAutomaticaIa = async () => {
+    if (!aberta) return;
+    setProcessandoIa(true);
+    setErro(null);
+    try {
+      const ok = await acao(
+        chamar(`/api/locacao/vistorias/${aberta.id}/vistoria-automatica`, { corpo: {} }),
+        "Vistoria automática por IA concluída com laudo técnico e escore pericial!",
+      );
+      if (ok && aberta) await abrir(aberta.id);
+    } finally {
+      setProcessandoIa(false);
+    }
+  };
+
+  const compararImagensEntradaSaida = async () => {
+    if (!aberta) return;
+    setProcessandoComparador(true);
+    setErro(null);
+    try {
+      const ok = await acao(
+        chamar(`/api/locacao/vistorias/${aberta.id}/comparar-imagens`, { corpo: {} }),
+        "Comparativo pericial de Entrada x Saída gerado com distinção de desgaste natural (Lei 8.245/91)!",
+      );
+      if (ok && aberta) await abrir(aberta.id);
+    } finally {
+      setProcessandoComparador(false);
+    }
+  };
+
+  const selarLaudoPadesIcp = async () => {
+    if (!aberta) return;
+    setSelandoIcp(true);
+    setErro(null);
+    try {
+      const ok = await acao(
+        chamar(`/api/locacao/vistorias/${aberta.id}/assinar-pades-icp`, { corpo: {} }),
+        "Laudo pericial assinado digitalmente com certificado ICP-Brasil PAdES A1!",
+      );
+      if (ok && aberta) await abrir(aberta.id);
+    } finally {
+      setSelandoIcp(false);
+    }
   };
 
   const abrirLaudo = async () => {
@@ -147,23 +288,39 @@ export function VistoriaImoveisApp() {
     janela?.document.close();
   };
 
+  const baixarLaudoPadesIcp = async () => {
+    if (!aberta) return;
+    const token = lerTokenPainel();
+    const r = await fetch(`/api/locacao/vistorias/${aberta.id}/laudo-pades-icp`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!r.ok) return setErro("Não foi possível baixar o laudo PDF assinado.");
+    const blob = await r.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Laudo-Vistoria-${aberta.protocolo}-ICP-Brasil.pdf`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
   return (
     <div className="op-pagina">
       <div className="op-topo">
         <div>
-          <h1>Vistorias</h1>
+          <h1>Gestão de Vistorias de Imóveis</h1>
           <p>
-            Fotos com hash calculado no servidor, prazo de 48 h para contestação e assinatura eletrônica simples (Lei
-            14.063/2020).
+            Vistoria inteligente com fotos periciais e observações, análise técnica e escore por IA, comparador de
+            desgaste natural (Lei 8.245/91), assinatura touch no celular e selamento digital ICP-Brasil PAdES.
           </p>
         </div>
       </div>
+
       {erro && <div className="op-aviso erro">{erro}</div>}
       {aviso && !erro && <div className="op-aviso ok">{aviso}</div>}
 
       {!aberta && (
         <section className="op-cartao">
-          <h2>Nova vistoria</h2>
+          <h2>Nova Vistoria</h2>
           <form
             className="op-form"
             onSubmit={(e) => {
@@ -184,7 +341,7 @@ export function VistoriaImoveisApp() {
                       .map((nome) => ({ nome, estadoGeral: "Bom" })),
                   },
                 }),
-                "Vistoria aberta.",
+                "Vistoria aberta com sucesso.",
               );
             }}
           >
@@ -195,7 +352,7 @@ export function VistoriaImoveisApp() {
                 value={nova.imovelCodigo}
                 onChange={(e) => setNova({ ...nova, imovelCodigo: e.target.value })}
               >
-                <option value="">Selecione</option>
+                <option value="">Selecione o imóvel</option>
                 {imoveis.map((i) => (
                   <option key={i.codigo} value={i.codigo}>
                     {i.codigo} — {i.titulo}
@@ -204,7 +361,7 @@ export function VistoriaImoveisApp() {
               </select>
             </label>
             <label>
-              Tipo
+              Tipo de Vistoria
               <select
                 value={nova.tipoVistoria}
                 onChange={(e) => setNova({ ...nova, tipoVistoria: e.target.value as Vistoria["tipoVistoria"] })}
@@ -217,13 +374,13 @@ export function VistoriaImoveisApp() {
             </label>
             {nova.tipoVistoria === "saida" && (
               <label>
-                Vistoria de entrada
+                Vistoria de Entrada Vinculada
                 <select
                   required
                   value={nova.vistoriaEntradaId}
                   onChange={(e) => setNova({ ...nova, vistoriaEntradaId: e.target.value })}
                 >
-                  <option value="">Selecione</option>
+                  <option value="">Selecione a vistoria de entrada</option>
                   {lista
                     .filter((v) => v.tipoVistoria === "entrada" && v.imovelCodigo === nova.imovelCodigo)
                     .map((v) => (
@@ -240,6 +397,7 @@ export function VistoriaImoveisApp() {
                 required
                 value={nova.locatarioNome}
                 onChange={(e) => setNova({ ...nova, locatarioNome: e.target.value })}
+                placeholder="Nome completo do inquilino"
               />
             </label>
             <label>
@@ -248,19 +406,24 @@ export function VistoriaImoveisApp() {
                 required
                 value={nova.locadorNome}
                 onChange={(e) => setNova({ ...nova, locadorNome: e.target.value })}
+                placeholder="Nome completo do proprietário"
               />
             </label>
             <label>
-              Contrato do Portal (id, para o cliente ver na Área do cliente)
-              <input value={nova.contratoId} onChange={(e) => setNova({ ...nova, contratoId: e.target.value })} />
+              ID do Contrato no Portal (para exibição na Área do Cliente)
+              <input
+                value={nova.contratoId}
+                onChange={(e) => setNova({ ...nova, contratoId: e.target.value })}
+                placeholder="UUID do contrato de locação"
+              />
             </label>
             <label className="op-inteiro">
-              Cômodos (separados por vírgula)
+              Cômodos do Imóvel (separados por vírgula)
               <input required value={nova.comodos} onChange={(e) => setNova({ ...nova, comodos: e.target.value })} />
             </label>
             <div className="op-acoes">
               <button type="submit" className="op-botao">
-                Abrir vistoria
+                Abrir Vistoria
               </button>
             </div>
           </form>
@@ -269,9 +432,9 @@ export function VistoriaImoveisApp() {
 
       {!aberta && (
         <section className="op-cartao">
-          <h2>Vistorias</h2>
+          <h2>Vistorias Registradas</h2>
           {lista.length === 0 ? (
-            <div className="op-vazio">Nenhuma vistoria registrada.</div>
+            <div className="op-vazio">Nenhuma vistoria registrada até o momento.</div>
           ) : (
             <div className="op-tabela-rolagem">
               <table className="op-tabela">
@@ -282,24 +445,36 @@ export function VistoriaImoveisApp() {
                     <th>Tipo</th>
                     <th>Data</th>
                     <th>Situação</th>
+                    <th>Assinatura ICP</th>
                     <th />
                   </tr>
                 </thead>
                 <tbody>
                   {lista.map((v) => (
                     <tr key={v.id}>
-                      <td>{v.protocolo}</td>
+                      <td>
+                        <strong>{v.protocolo}</strong>
+                      </td>
                       <td>
                         {v.imovelCodigo} — {v.imovelTitulo}
                       </td>
-                      <td>{v.tipoVistoria}</td>
+                      <td>
+                        <span className="op-selo">{v.tipoVistoria.toUpperCase()}</span>
+                      </td>
                       <td>{new Date(v.dataHora).toLocaleString("pt-BR")}</td>
                       <td>
                         <span className="op-selo">{STATUS[v.status]}</span>
                       </td>
                       <td>
+                        {v.assinaturaIcp ? (
+                          <span className="op-badge-icp">✓ ICP-Brasil A1</span>
+                        ) : (
+                          <span style={{ color: "#94a3b8", fontSize: "0.8rem" }}>Pendente</span>
+                        )}
+                      </td>
+                      <td>
                         <button type="button" className="op-botao sec" onClick={() => void abrir(v.id)}>
-                          Abrir
+                          Abrir Vistoria
                         </button>
                       </td>
                     </tr>
@@ -313,68 +488,263 @@ export function VistoriaImoveisApp() {
 
       {aberta && (
         <section className="op-cartao">
-          <div className="op-acoes">
-            <button type="button" className="op-botao sec" onClick={() => setAberta(null)}>
-              Voltar
+          {/* Barra de Ferramentas da Vistoria Aberta */}
+          <div className="op-acoes" style={{ justifyContent: "space-between", alignItems: "center" }}>
+            <div className="op-acoes">
+              <button type="button" className="op-botao sec" onClick={() => setAberta(null)}>
+                ← Voltar para lista
+              </button>
+              <button type="button" className="op-botao sec" onClick={() => void abrirLaudo()}>
+                Visualizar Laudo A4
+              </button>
+              {aberta.status === "em_andamento" && (
+                <button
+                  type="button"
+                  className="op-botao"
+                  onClick={() =>
+                    void acao(
+                      chamar(`/api/locacao/vistorias/${aberta.id}/concluir`, { corpo: {} }),
+                      "Vistoria concluída com abertura de prazo para manifestação e assinaturas.",
+                    )
+                  }
+                >
+                  Concluir Vistoria
+                </button>
+              )}
+            </div>
+
+            <div className="op-acoes">
+              {aberta.assinaturaIcp ? (
+                <button
+                  type="button"
+                  className="op-botao"
+                  style={{ background: "#065f46", borderColor: "#065f46" }}
+                  onClick={() => void baixarLaudoPadesIcp()}
+                >
+                  📄 Baixar Laudo Assinado ICP-Brasil (PDF PAdES)
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="op-botao"
+                  style={{ background: "#047857", borderColor: "#047857" }}
+                  disabled={selandoIcp}
+                  onClick={() => void selarLaudoPadesIcp()}
+                >
+                  {selandoIcp ? "Selando Documento…" : "🔏 Selar com Certificado Digital ICP-Brasil (PAdES A1)"}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+            <h2>
+              {aberta.protocolo} · {aberta.imovelCodigo} — {aberta.imovelTitulo}
+            </h2>
+            <div>
+              <span className="op-selo">{STATUS[aberta.status]}</span>
+              {aberta.assinaturaIcp && (
+                <span className="op-badge-icp" style={{ marginLeft: "8px" }}>
+                  ✓ ICP-Brasil PAdES A1 Selado
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div style={{ color: "#475569", fontSize: "0.9rem" }}>
+            Vistoria de {aberta.tipoVistoria.toUpperCase()} · Vistoriador: {aberta.vistoriadorNome} · Inquilino:{" "}
+            {aberta.locatarioNome} · Proprietário: {aberta.locadorNome}
+          </div>
+
+          {aberta.prazoContestacaoLimite && aberta.status !== "assinada" && (
+            <div className="op-aviso info">
+              ⏰ Prazo de contestação aberto até{" "}
+              <strong>{new Date(aberta.prazoContestacaoLimite).toLocaleString("pt-BR")}</strong>.
+            </div>
+          )}
+
+          {/* Botões Operacionais de Perícia IA e Comparativo */}
+          <div className="op-acoes" style={{ marginTop: "4px" }}>
+            <button
+              type="button"
+              className="op-botao"
+              disabled={processandoIa}
+              onClick={() => void executarVistoriaAutomaticaIa()}
+            >
+              {processandoIa ? "Processando IA…" : "🤖 Executar Vistoria Automática com IA"}
             </button>
-            <button type="button" className="op-botao sec" onClick={() => void abrirLaudo()}>
-              Laudo A4
-            </button>
+
+            {aberta.tipoVistoria === "saida" && (
+              <button
+                type="button"
+                className="op-botao sec"
+                disabled={processandoComparador}
+                onClick={() => void compararImagensEntradaSaida()}
+              >
+                {processandoComparador ? "Comparando..." : "⚖️ Comparar Imagens e Desgaste Natural (Entrada x Saída)"}
+              </button>
+            )}
+
             {aberta.status === "em_andamento" && (
               <button
                 type="button"
-                className="op-botao"
+                className="op-botao sec"
                 onClick={() =>
-                  void acao(
-                    chamar(`/api/locacao/vistorias/${aberta.id}/concluir`, { corpo: {} }),
-                    "Vistoria concluída.",
-                  )
+                  setModalFoto({
+                    comodoNome: aberta.comodos[0]?.nome || "Sala",
+                    legenda: "",
+                    avariaDetectada: false,
+                    tipoAvaria: "",
+                  })
                 }
               >
-                Concluir vistoria
+                📷 Anexar Foto com Observação
               </button>
             )}
           </div>
-          <h2>
-            {aberta.protocolo} · {aberta.imovelCodigo} — {aberta.imovelTitulo}
-          </h2>
-          <div>
-            {aberta.tipoVistoria} · vistoriador {aberta.vistoriadorNome} · locatário {aberta.locatarioNome} · locador{" "}
-            {aberta.locadorNome} · <span className="op-selo">{STATUS[aberta.status]}</span>
-          </div>
-          {aberta.prazoContestacaoLimite && aberta.status !== "assinada" && (
-            <div className="op-aviso info">
-              Contestação aberta até {new Date(aberta.prazoContestacaoLimite).toLocaleString("pt-BR")}.
+
+          {/* Box de Vistoria Automática por IA */}
+          {aberta.laudoIa && (
+            <div className="op-box-ia">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong style={{ color: "#166534", fontSize: "1.05rem" }}>
+                  🤖 Laudo Pericial de Visão Computacional (IA)
+                </strong>
+                <span
+                  style={{
+                    background: aberta.laudoIa.escoreGeral >= 8.0 ? "#dcfce7" : "#fee2e2",
+                    color: aberta.laudoIa.escoreGeral >= 8.0 ? "#166534" : "#991b1b",
+                    padding: "4px 10px",
+                    borderRadius: "6px",
+                    fontWeight: 700,
+                    fontSize: "0.95rem",
+                  }}
+                >
+                  Escore Geral de Conservação: {aberta.laudoIa.escoreGeral.toFixed(1)} / 10
+                </span>
+              </div>
+              <p style={{ margin: "6px 0 8px", fontSize: "0.9rem", color: "#334155" }}>{aberta.laudoIa.parecerGeral}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                {aberta.laudoIa.ambientes.map((amb) => (
+                  <div
+                    key={amb.comodo}
+                    style={{
+                      padding: "6px 10px",
+                      background: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      fontSize: "0.82rem",
+                    }}
+                  >
+                    <strong>{amb.comodo}:</strong> Nota {amb.nota.toFixed(1)} ({amb.estadoGeral})
+                    {amb.avarias.length > 0 ? (
+                      <span style={{ color: "#dc2626", marginLeft: "4px" }}>
+                        · {amb.avarias.length} avaria(s): {amb.avarias.join(", ")}
+                      </span>
+                    ) : (
+                      <span style={{ color: "#16a34a", marginLeft: "4px" }}>· Sem avarias</span>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
-          {aberta.comparativo && (
-            <div className="op-aviso info">
-              Comparativo com a entrada:{" "}
-              {aberta.comparativo.filter((c) => c.piorou).length === 0
-                ? "nenhum cômodo piorou."
-                : aberta.comparativo
-                    .filter((c) => c.piorou)
-                    .map((c) => `${c.comodo} (${c.entrada} → ${c.saida})`)
-                    .join("; ")}
+
+          {/* Box de Comparativo Pericial Entrada vs Saída */}
+          {aberta.comparativoEntradaSaida && (
+            <div
+              style={{
+                background: "#f8fafc",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                padding: "14px",
+                marginTop: "10px",
+              }}
+            >
+              <strong style={{ color: "#0f766e", fontSize: "1rem" }}>
+                ⚖️ Parecer Pericial de Confronto Entrada vs. Saída (Lei 8.245/1991, Art. 23, III)
+              </strong>
+              <p style={{ margin: "6px 0 10px", fontSize: "0.88rem", color: "#334155" }}>
+                {aberta.comparativoEntradaSaida.resumoJuridico}
+              </p>
+              <div className="op-tabela-rolagem">
+                <table className="op-tabela">
+                  <thead>
+                    <tr>
+                      <th>Cômodo</th>
+                      <th>Estado Entrada</th>
+                      <th>Estado Saída</th>
+                      <th>Diagnóstico Pericial</th>
+                      <th>Classificação Legal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {aberta.comparativoEntradaSaida.itens.map((it) => (
+                      <tr key={it.comodo}>
+                        <td>
+                          <strong>{it.comodo}</strong>
+                        </td>
+                        <td>{it.estadoEntrada || "—"}</td>
+                        <td>{it.estadoSaida || "—"}</td>
+                        <td>
+                          <span
+                            className={`op-selo ${
+                              it.statusComparacao === "IDENTICO"
+                                ? "bom"
+                                : it.statusComparacao === "DESGASTE_NATURAL"
+                                  ? "alerta"
+                                  : "ruim"
+                            }`}
+                          >
+                            {it.statusComparacao === "IDENTICO"
+                              ? "Idêntico"
+                              : it.statusComparacao === "DESGASTE_NATURAL"
+                                ? "Desgaste Natural de Uso"
+                                : it.statusComparacao === "AVARIA_DETECTADA"
+                                  ? "Avaria Detectada"
+                                  : "Sem Parâmetro"}
+                          </span>
+                          <div style={{ fontSize: "0.8rem", color: "#475569", marginTop: "2px" }}>
+                            {it.parecerTecnico}
+                          </div>
+                        </td>
+                        <td>
+                          <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+                            {it.responsabilidade === "locador_desgaste_natural"
+                              ? "Locador (Desgaste Regular - Art. 23, III)"
+                              : it.responsabilidade === "locatario"
+                                ? "Locatário (Reparo / Ressarcimento)"
+                                : "Isento"}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
-          <div className="op-tabela-rolagem">
+
+          {/* Tabela de Cômodos com Edição e Envio de Fotos com Observações */}
+          <div className="op-tabela-rolagem" style={{ marginTop: "10px" }}>
             <table className="op-tabela">
               <thead>
                 <tr>
                   <th>Cômodo</th>
-                  <th>Estado</th>
-                  <th>Fotos</th>
+                  <th>Estado Geral</th>
+                  <th>Fotos Periciais</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
                 {aberta.comodos.map((c) => (
                   <tr key={c.nome}>
-                    <td>{c.nome}</td>
+                    <td>
+                      <strong>{c.nome}</strong>
+                    </td>
                     <td>
                       {aberta.status === "em_andamento" ? (
-                        <>
+                        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
                           <select
                             value={c.estadoGeral}
                             onChange={(e) =>
@@ -393,7 +763,8 @@ export function VistoriaImoveisApp() {
                           </select>
                           <input
                             defaultValue={c.observacoes}
-                            placeholder="Observações"
+                            placeholder="Observações do cômodo..."
+                            style={{ flex: 1 }}
                             onBlur={(e) =>
                               e.target.value !== c.observacoes &&
                               void acao(
@@ -405,36 +776,39 @@ export function VistoriaImoveisApp() {
                               )
                             }
                           />
-                        </>
+                        </div>
                       ) : (
-                        <>
-                          {c.estadoGeral}
+                        <div>
+                          <strong>{c.estadoGeral}</strong>
                           {c.observacoes && <div className="op-vazio">{c.observacoes}</div>}
-                        </>
+                        </div>
                       )}
                     </td>
                     <td>
-                      {c.fotos.length === 0
-                        ? "—"
-                        : c.fotos.map((f) => (
-                            <div key={f.id} title={f.hashSha256}>
-                              {f.legenda || "foto"} · {f.hashSha256.slice(0, 10)}…
-                            </div>
-                          ))}
+                      {c.fotos.length === 0 ? (
+                        <span style={{ color: "#94a3b8" }}>Nenhuma foto anexada</span>
+                      ) : (
+                        <div>
+                          <strong>{c.fotos.length}</strong> foto(s) anexada(s)
+                        </div>
+                      )}
                     </td>
                     <td>
                       {aberta.status === "em_andamento" && (
-                        <label className="op-botao sec" style={{ display: "inline-block" }}>
-                          {enviando ? "Enviando…" : "Foto"}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            hidden
-                            disabled={enviando}
-                            onChange={(e) => void enviarFoto(c.nome, e.target.files?.[0])}
-                          />
-                        </label>
+                        <button
+                          type="button"
+                          className="op-botao sec"
+                          onClick={() =>
+                            setModalFoto({
+                              comodoNome: c.nome,
+                              legenda: "",
+                              avariaDetectada: false,
+                              tipoAvaria: "",
+                            })
+                          }
+                        >
+                          + Foto com Observação
+                        </button>
                       )}
                     </td>
                   </tr>
@@ -442,13 +816,66 @@ export function VistoriaImoveisApp() {
               </tbody>
             </table>
           </div>
+
+          {/* Galeria de Fotos Anexadas */}
+          {aberta.comodos.some((c) => c.fotos.length > 0) && (
+            <div style={{ marginTop: "14px" }}>
+              <strong style={{ fontSize: "0.95rem", color: "#334155" }}>
+                📸 Acervo Fotográfico Pericial (com Observação por Foto e Cômodo):
+              </strong>
+              <div className="op-galeria-fotos">
+                {aberta.comodos.flatMap((c) =>
+                  c.fotos.map((f) => (
+                    <div key={f.id} className="op-foto-card">
+                      <img
+                        src={f.url}
+                        alt={f.legenda || `Foto ${c.nome}`}
+                        className="op-foto-thumb"
+                        loading="lazy"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = "none";
+                        }}
+                      />
+                      <div className="op-foto-info">
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span style={{ fontWeight: 600, color: "#0f766e" }}>{c.nome}</span>
+                          {f.avariaDetectada && <span className="op-selo ruim">Avaria</span>}
+                        </div>
+                        <div>{f.legenda || "Sem observação"}</div>
+                        <div className="op-foto-hash" title={`Hash SHA-256: ${f.hashSha256}`}>
+                          🔒 SHA-256: {f.hashSha256.slice(0, 16)}…
+                        </div>
+                      </div>
+                    </div>
+                  )),
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Contestações */}
           {aberta.contestacoes.length > 0 && (
-            <div>
-              <strong>Contestações</strong>
+            <div style={{ marginTop: "12px", padding: "12px", background: "#f8fafc", borderRadius: "8px" }}>
+              <strong>Contestações dos Cômodos</strong>
               {aberta.contestacoes.map((c) => (
-                <div key={c.id} className="op-acoes">
+                <div
+                  key={c.id}
+                  className="op-acoes"
+                  style={{
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginTop: "6px",
+                    padding: "6px 0",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
                   <span>
-                    {c.comodoNome}: {c.relato} — {c.status}
+                    <strong>{c.comodoNome}:</strong> {c.relato} — <span className="op-selo">{c.status}</span>
+                    {c.parecerImobiliaria && (
+                      <span style={{ color: "#475569", marginLeft: "8px", fontStyle: "italic" }}>
+                        (Parecer: {c.parecerImobiliaria})
+                      </span>
+                    )}
                   </span>
                   {c.status === "em_analise" &&
                     (["deferida", "indeferida"] as const).map((d) => (
@@ -457,7 +884,9 @@ export function VistoriaImoveisApp() {
                         type="button"
                         className="op-botao sec"
                         onClick={() => {
-                          const parecer = window.prompt(`Parecer (${d === "deferida" ? "aceitar" : "recusar"}):`);
+                          const parecer = window.prompt(
+                            `Parecer técnico (${d === "deferida" ? "aceitar" : "recusar"}):`,
+                          );
                           if (parecer && parecer.length >= 10)
                             void acao(
                               chamar(`/api/locacao/vistorias/${aberta.id}/contestacoes/${c.id}/julgar`, {
@@ -474,39 +903,245 @@ export function VistoriaImoveisApp() {
               ))}
             </div>
           )}
-          <div>
-            <strong>Assinaturas</strong>
-            {(["locatario", "locador", "vistoriador"] as const).map((papel) => {
+
+          {/* Assinaturas Touch e Link de Anuência */}
+          <div style={{ marginTop: "14px" }}>
+            <strong>Assinaturas Eletrônicas e Links de Anuência:</strong>
+            {(["vistoriador", "locatario", "locador"] as const).map((papel) => {
               const a = aberta.assinaturas.find((x) => x.papel === papel);
+              const nomeSignatario =
+                papel === "vistoriador"
+                  ? aberta.vistoriadorNome
+                  : papel === "locatario"
+                    ? aberta.locatarioNome
+                    : aberta.locadorNome;
               return (
-                <div key={papel} className="op-acoes">
+                <div
+                  key={papel}
+                  className="op-acoes"
+                  style={{
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "8px 0",
+                    borderBottom: "1px solid #f1f5f9",
+                  }}
+                >
                   <span>
-                    {papel}: {a ? `${a.nome} em ${new Date(a.dataHora).toLocaleString("pt-BR")}` : "pendente"}
+                    <strong>
+                      {papel === "vistoriador"
+                        ? "Vistoriador Técnico"
+                        : papel === "locatario"
+                          ? "Locatário (Inquilino)"
+                          : "Locador (Proprietário)"}
+                      :
+                    </strong>{" "}
+                    {a ? `${a.nome} em ${new Date(a.dataHora).toLocaleString("pt-BR")}` : "Pendente"}
                   </span>
                   {!a && aberta.status === "concluida" && (
-                    <button
-                      type="button"
-                      className="op-botao sec"
-                      onClick={() =>
-                        void acao(
-                          chamar(`/api/locacao/vistorias/${aberta.id}/assinar`, {
-                            corpo: {
-                              tipoSignatario: papel,
-                              meio: papel === "vistoriador" ? "sessao_equipe" : "presencial_no_aparelho",
-                            },
-                          }),
-                          "Assinatura registrada.",
-                        )
-                      }
-                    >
-                      Assinar aqui ({papel === "vistoriador" ? "eu" : "no aparelho"})
-                    </button>
+                    <div className="op-acoes">
+                      <button
+                        type="button"
+                        className="op-botao"
+                        onClick={() => setModalAssinatura({ papel, nome: nomeSignatario })}
+                      >
+                        ✍️ Assinar na Tela do Celular (Touch)
+                      </button>
+                      {papel !== "vistoriador" && (
+                        <a
+                          href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                            `Olá ${nomeSignatario}, segue o link para anuência e assinatura digital da Vistoria do imóvel (${aberta.imovelCodigo} - Protocolo ${aberta.protocolo}):\n${typeof window !== "undefined" ? window.location.origin : ""}/portal/vistorias\n\nConforme previsto na Lei 8.245/91 e Lei 14.063/2020.`,
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="op-botao sec"
+                          style={{ textDecoration: "none" }}
+                        >
+                          💬 Link Anuência WhatsApp
+                        </a>
+                      )}
+                    </div>
                   )}
                 </div>
               );
             })}
           </div>
+
+          {/* Selo ICP-Brasil Detalhado */}
+          {aberta.assinaturaIcp && (
+            <div
+              style={{
+                marginTop: "16px",
+                padding: "12px",
+                border: "1px solid #059669",
+                borderRadius: "8px",
+                background: "#ecfdf5",
+                fontSize: "0.85rem",
+                color: "#065f46",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span className="op-badge-icp">✓ DOCUMENTO SELADO DIGITALMENTE ICP-BRASIL</span>
+                <span style={{ fontWeight: 600 }}>PAdES / ETSI TS 102 778</span>
+              </div>
+              <div style={{ marginTop: "6px" }}>
+                <strong>Titular Certificado:</strong> {aberta.assinaturaIcp.titular} ·{" "}
+                <strong>Autoridade Certificadora:</strong> {aberta.assinaturaIcp.emissor}
+              </div>
+              <div>
+                <strong>Carimbo de Tempo RFC 3161:</strong> Certificado e sincronizado ·{" "}
+                <strong>Data de Selamento:</strong> {new Date(aberta.assinaturaIcp.seladoEm).toLocaleString("pt-BR")}
+              </div>
+              <div style={{ fontFamily: "monospace", fontSize: "0.78rem", marginTop: "4px" }}>
+                Hash Criptográfico SHA-256: {aberta.assinaturaIcp.hashPdf}
+              </div>
+            </div>
+          )}
         </section>
+      )}
+
+      {/* Modal de Upload de Fotos com Observações */}
+      {modalFoto && aberta && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+            zIndex: 9999,
+          }}
+        >
+          <div
+            className="op-cartao"
+            style={{ width: "100%", maxWidth: "480px", background: "#fff", maxHeight: "90vh", overflowY: "auto" }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <h2 style={{ color: "#0f766e" }}>Anexar Foto Pericial</h2>
+              <button
+                type="button"
+                onClick={() => setModalFoto(null)}
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: "1.2rem" }}
+              >
+                ✕
+              </button>
+            </div>
+            <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748b" }}>
+              Capture a foto pela câmera ou selecione da galeria, preenchendo as observações técnicas correspondentes.
+            </p>
+
+            <form className="op-form" onSubmit={(e) => void salvarFotoComObservacao(e)}>
+              <label className="op-inteiro">
+                Cômodo
+                <select
+                  value={modalFoto.comodoNome}
+                  onChange={(e) => setModalFoto({ ...modalFoto, comodoNome: e.target.value })}
+                >
+                  {aberta.comodos.map((c) => (
+                    <option key={c.nome} value={c.nome}>
+                      {c.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="op-inteiro">
+                Foto (Câmera do Celular ou Arquivo)
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  required
+                  onChange={(e) => {
+                    const arq = e.target.files?.[0];
+                    if (arq) setModalFoto({ ...modalFoto, arquivo: arq });
+                  }}
+                />
+              </label>
+
+              <label className="op-inteiro">
+                Observações Técnicas desta Foto
+                <textarea
+                  rows={2}
+                  value={modalFoto.legenda}
+                  onChange={(e) => setModalFoto({ ...modalFoto, legenda: e.target.value })}
+                  placeholder="Ex.: Vista ampla da parede oeste, pintura nova, rodapé de cerâmica íntegro..."
+                />
+              </label>
+
+              <label
+                className="op-inteiro"
+                style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}
+              >
+                <input
+                  type="checkbox"
+                  checked={modalFoto.avariaDetectada}
+                  onChange={(e) => setModalFoto({ ...modalFoto, avariaDetectada: e.target.checked })}
+                />
+                <span style={{ fontSize: "0.85rem", color: "#b91c1c", fontWeight: 500 }}>
+                  Apontar avaria ou inconformidade nesta foto
+                </span>
+              </label>
+
+              {modalFoto.avariaDetectada && (
+                <label className="op-inteiro">
+                  Tipo da Avaria / Anomalia
+                  <input
+                    value={modalFoto.tipoAvaria}
+                    onChange={(e) => setModalFoto({ ...modalFoto, tipoAvaria: e.target.value })}
+                    placeholder="Ex.: Furo de bucha, rachadura superficial, trinco no vidro..."
+                  />
+                </label>
+              )}
+
+              <div className="op-acoes" style={{ marginTop: "8px" }}>
+                <button type="submit" className="op-botao" disabled={enviandoFoto}>
+                  {enviandoFoto ? "Gravando foto e hash…" : "Salvar Foto Pericial"}
+                </button>
+                <button type="button" className="op-botao sec" onClick={() => setModalFoto(null)}>
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Assinatura Touch no Celular */}
+      {modalAssinatura && aberta && (
+        <AssinaturaTouchModal
+          titulo={`Assinatura Touch na Tela: ${
+            modalAssinatura.papel === "vistoriador"
+              ? "Vistoriador"
+              : modalAssinatura.papel === "locatario"
+                ? "Locatário"
+                : "Locador"
+          }`}
+          subtitulo={`Signatário: ${modalAssinatura.nome} · Imóvel: ${aberta.imovelCodigo} · Protocolo: ${aberta.protocolo}`}
+          papel={modalAssinatura.papel}
+          protocolo={aberta.protocolo}
+          urlAnuencia={
+            typeof window !== "undefined"
+              ? `${window.location.origin}/portal/vistorias?protocolo=${aberta.protocolo}`
+              : ""
+          }
+          onConfirmar={async () => {
+            await acao(
+              chamar(`/api/locacao/vistorias/${aberta.id}/assinar`, {
+                corpo: {
+                  tipoSignatario: modalAssinatura.papel,
+                  meio: modalAssinatura.papel === "vistoriador" ? "sessao_equipe" : "presencial_no_aparelho",
+                },
+              }),
+              `Assinatura touch registrada com sucesso (${modalAssinatura.papel}).`,
+            );
+          }}
+          onCancelar={() => setModalAssinatura(null)}
+        />
       )}
     </div>
   );

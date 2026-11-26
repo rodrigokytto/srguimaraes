@@ -162,3 +162,80 @@
   color: #64748b;
   font-size: 0.82rem;
 }
+
+/* Vistoria pericial, fotos com legenda, comparador e assinatura touch */
+.op-canvas-container {
+  border: 2px dashed #0f766e;
+  border-radius: 8px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  touch-action: none;
+  gap: 8px;
+}
+.op-canvas-assinatura {
+  touch-action: none;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: crosshair;
+  width: 100%;
+  max-width: 480px;
+  height: 180px;
+}
+.op-galeria-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.op-foto-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+.op-foto-thumb {
+  width: 100%;
+  height: 135px;
+  object-fit: cover;
+  background: #f1f5f9;
+}
+.op-foto-info {
+  padding: 8px;
+  font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.op-foto-hash {
+  font-family: monospace;
+  font-size: 0.72rem;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.op-box-ia {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 8px;
+}
+.op-badge-icp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #065f46;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.8rem;
+}

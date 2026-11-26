@@ -1211,6 +1211,140 @@ describe("vistorias", () => {
     ).json();
     expect(det.comparativoEntrada.find((c: { comodo: string }) => c.comodo === "Sala").piorou).toBe(true);
   });
+
+  it("permite upload de fotos pelo cliente, vistoria automática por IA, comparador e selamento PAdES ICP-Brasil", async () => {
+    const m = await montar();
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "LOC-PERICIA"));
+    const contratoId = randomUUID();
+    await m.portal.transacao(TENANT_A, async (tx) => {
+      await tx.salvar("contrato", contratoId, EMPRESA_A, { id: contratoId, clienteId: "c1" });
+    });
+    m.carteira.push({
+      contratoId,
+      referencia: "LOC-PERICIA",
+      inicio: "2026-01-01",
+      imovelId: null,
+      imovelCodigo: "LOC-PERICIA",
+      locatarioNome: "Cliente Pericial",
+      cobrancas: [],
+      repasses: [],
+      taxaAdministracaoPorMes: {},
+    });
+
+    // 1. Criar vistoria de entrada
+    const vistoriaEntrada = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/locacao/vistorias",
+        headers: como("anaA"),
+        payload: corpoVistoria("LOC-PERICIA", {
+          contratoId,
+          tipoVistoria: "entrada",
+          comodos: [
+            { nome: "Sala", estadoGeral: "Novo", observacoes: "Pintura nova sem detalhes." },
+            { nome: "Cozinha", estadoGeral: "Bom", observacoes: "Armários instalados." },
+          ],
+        }),
+      })
+    ).json().vistoria;
+
+    // 2. Cliente anexa foto na própria vistoria
+    const samplePng = Buffer.alloc(150, 0x41).toString("base64");
+    const uploadFoto = await m.app.inject({
+      method: "POST",
+      url: `/api/cliente/vistorias/${vistoriaEntrada.id}/fotos`,
+      headers: { "x-cliente": "c1" },
+      payload: {
+        comodoNome: "Sala",
+        legenda: "Parede leste com pintura fresca",
+        imagemBase64: samplePng,
+        mime: "image/png",
+      },
+    });
+    expect(uploadFoto.statusCode).toBe(200);
+    const fotoResp = uploadFoto.json();
+    expect(fotoResp.foto.hashSha256).toBeDefined();
+    expect(fotoResp.foto.legenda).toBe("Parede leste com pintura fresca");
+
+    // 3. Cliente visualiza foto anexada
+    const getFoto = await m.app.inject({
+      method: "GET",
+      url: `/api/cliente/vistorias/${vistoriaEntrada.id}/fotos/${fotoResp.foto.id}`,
+      headers: { "x-cliente": "c1" },
+    });
+    expect(getFoto.statusCode).toBe(200);
+    expect(getFoto.headers["content-type"]).toBe("image/png");
+
+    // 4. Executa vistoria automática por IA na vistoria
+    const iaRes = await m.app.inject({
+      method: "POST",
+      url: `/api/locacao/vistorias/${vistoriaEntrada.id}/vistoria-automatica`,
+      headers: como("anaA"),
+    });
+    expect(iaRes.statusCode).toBe(200);
+    const iaData = iaRes.json();
+    expect(iaData.laudoIa).toBeDefined();
+    expect(iaData.laudoIa.escoreGeral).toBeGreaterThan(0);
+    expect(iaData.laudoIa.parecerGeral).toBeDefined();
+
+    // 5. Cria vistoria de saída com avaria para comparar imagens e desgaste natural
+    const vistoriaSaida = (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/locacao/vistorias",
+        headers: como("anaA"),
+        payload: corpoVistoria("LOC-PERICIA", {
+          contratoId,
+          tipoVistoria: "saida",
+          vistoriaEntradaId: vistoriaEntrada.id,
+          comodos: [
+            {
+              nome: "Sala",
+              estadoGeral: "Danificado",
+              observacoes: "Parede furada com buchas expostas e infiltração.",
+            },
+            { nome: "Cozinha", estadoGeral: "Regular", observacoes: "Desgaste de uso natural na bancada." },
+          ],
+        }),
+      })
+    ).json().vistoria;
+
+    // 6. Comparador pericial Entrada vs Saída
+    const compRes = await m.app.inject({
+      method: "POST",
+      url: `/api/locacao/vistorias/${vistoriaSaida.id}/comparar-imagens`,
+      headers: como("anaA"),
+    });
+    expect(compRes.statusCode).toBe(200);
+    const compData = compRes.json();
+    expect(compData.comparativo).toBeDefined();
+    expect(compData.comparativo.itens.length).toBeGreaterThan(0);
+    const salaComp = compData.comparativo.itens.find((i: { comodo: string }) => i.comodo === "Sala");
+    expect(salaComp.statusComparacao).toBe("AVARIA_DETECTADA");
+    expect(salaComp.responsabilidade).toBe("locatario");
+
+    // 7. Selamento PAdES ICP-Brasil (Gera laudo oficial com assinatura digital A1)
+    const padesRes = await m.app.inject({
+      method: "POST",
+      url: `/api/locacao/vistorias/${vistoriaSaida.id}/assinar-pades-icp`,
+      headers: como("gestorA"),
+    });
+    expect(padesRes.statusCode).toBe(200);
+    const padesData = padesRes.json();
+    expect(padesData.ok).toBe(true);
+    expect(padesData.assinaturaIcp).toBeDefined();
+    expect(padesData.assinaturaIcp.padrao).toContain("ICP-Brasil");
+    expect(padesData.assinaturaIcp.titular).toContain("CASA NOVA IMOVEIS");
+
+    // 8. Download do PDF PAdES
+    const pdfRes = await m.app.inject({
+      method: "GET",
+      url: `/api/locacao/vistorias/${vistoriaSaida.id}/laudo-pades-icp`,
+      headers: como("anaA"),
+    });
+    expect(pdfRes.statusCode).toBe(200);
+    expect(pdfRes.headers["content-type"]).toBe("application/pdf");
+  });
 });
 
 describe("régua e DIMOB a partir do portal", () => {

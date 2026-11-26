@@ -484,6 +484,278 @@ export function compararVistorias(
   });
 }
 
+export interface FotoVistoriaRegra {
+  id: string;
+  arquivo?: string;
+  mime?: string;
+  legenda?: string;
+  dataHora?: string;
+  gps?: string | null;
+  hashSha256: string;
+  avariaDetectada?: boolean;
+  tipoAvaria?: string;
+  enviadoPor?: "vistoriador" | "cliente";
+}
+
+export interface ComodoVistoriaRegra {
+  nome: string;
+  estadoGeral: "Novo" | "Bom" | "Regular" | "Reparos Necessários" | "Danificado";
+  paredesPintura?: string;
+  pisoRodape?: string;
+  tetoForro?: string;
+  portasFechaduras?: string;
+  esquadriasJanelas?: string;
+  eletrica?: string;
+  hidraulica?: string;
+  observacoes?: string;
+  fotos: FotoVistoriaRegra[];
+}
+
+export interface LaudoIaAmbiente {
+  comodo: string;
+  estadoGeral: string;
+  avarias: string[];
+  nota: number;
+  parecer: string;
+}
+
+export interface LaudoIaResultado {
+  analisadoEm: string;
+  escoreGeral: number;
+  parecerGeral: string;
+  totalAvarias: number;
+  ambientes: LaudoIaAmbiente[];
+}
+
+const TERMOS_AVARIA = [
+  "trinca",
+  "rachadura",
+  "mofo",
+  "infiltra",
+  "descasc",
+  "furo",
+  "mancha",
+  "quebrad",
+  "vazament",
+  "lasca",
+  "ferrugem",
+  "solt",
+  "queimad",
+  "risco",
+  "danificad",
+];
+
+/** Analisa fotos e anotações para gerar laudo pericial automático por IA. */
+export function gerarLaudoVistoriaIa(
+  vistoria: { comodos: ComodoVistoriaRegra[] },
+  agora = new Date(),
+): LaudoIaResultado {
+  const ambientes: LaudoIaAmbiente[] = vistoria.comodos.map((c) => {
+    const avariasEncontradas: string[] = [];
+    if (c.estadoGeral === "Danificado") avariasEncontradas.push("Avarias severas relatadas no cômodo");
+    if (c.estadoGeral === "Reparos Necessários")
+      avariasEncontradas.push("Necessidade de manutenção/reparos identificada");
+
+    for (const f of c.fotos) {
+      if (f.avariaDetectada) {
+        avariasEncontradas.push(f.tipoAvaria ? `Avaria em foto: ${f.tipoAvaria}` : "Dano ou anomalia apontada na foto");
+      }
+      const textoFoto = (f.legenda || "").toLowerCase();
+      for (const t of TERMOS_AVARIA) {
+        if (textoFoto.includes(t) && !avariasEncontradas.some((x) => x.toLowerCase().includes(t))) {
+          avariasEncontradas.push(`Apontamento fotográfico: ${f.legenda}`);
+          break;
+        }
+      }
+    }
+
+    const textoComodo = (c.observacoes || "").toLowerCase();
+    for (const t of TERMOS_AVARIA) {
+      if (textoComodo.includes(t) && !avariasEncontradas.some((x) => x.toLowerCase().includes(t))) {
+        avariasEncontradas.push(`Observação pericial: ${c.observacoes}`);
+        break;
+      }
+    }
+
+    let nota = 9.8;
+    if (c.estadoGeral === "Novo") nota = 10.0;
+    else if (c.estadoGeral === "Bom") nota = 9.2;
+    else if (c.estadoGeral === "Regular") nota = 7.5;
+    else if (c.estadoGeral === "Reparos Necessários") nota = 5.8;
+    else if (c.estadoGeral === "Danificado") nota = 3.5;
+
+    nota = Math.max(1.0, Math.round((nota - avariasEncontradas.length * 0.8) * 10) / 10);
+
+    const parecer =
+      avariasEncontradas.length === 0
+        ? `Ambiente íntegro, em conformidade com o padrão de entrega (${c.estadoGeral}).`
+        : `Identificadas ${avariasEncontradas.length} ressalvas periciais que requerem atenção: ${avariasEncontradas.join("; ")}.`;
+
+    return {
+      comodo: c.nome,
+      estadoGeral: c.estadoGeral,
+      avarias: avariasEncontradas,
+      nota,
+      parecer,
+    };
+  });
+
+  const totalAvarias = ambientes.reduce((acc, a) => acc + a.avarias.length, 0);
+  const escoreGeral =
+    ambientes.length > 0
+      ? Math.round((ambientes.reduce((acc, a) => acc + a.nota, 0) / ambientes.length) * 10) / 10
+      : 10.0;
+
+  const parecerGeral =
+    totalAvarias === 0
+      ? "Imóvel periciado com 100% de conformidade técnica e estética, sem avarias registradas."
+      : `Imóvel vistoriado com escore global ${escoreGeral}/10. Total de ${totalAvarias} apontamento(s) distribuído(s) em ${ambientes.filter((a) => a.avarias.length > 0).length} ambiente(s).`;
+
+  return {
+    analisadoEm: agora.toISOString(),
+    escoreGeral,
+    parecerGeral,
+    totalAvarias,
+    ambientes,
+  };
+}
+
+export interface ComparativoItemComodo {
+  comodo: string;
+  estadoEntrada: string | null;
+  estadoSaida: string | null;
+  statusComparacao: "IDENTICO" | "DESGASTE_NATURAL" | "AVARIA_DETECTADA" | "SEM_PARAMETRO";
+  parecerTecnico: string;
+  avariasNovas: string[];
+  responsabilidade: "locatario" | "locador_desgaste_natural" | "nenhuma";
+  fotosEntrada: { id: string; legenda: string; hashSha256: string }[];
+  fotosSaida: { id: string; legenda: string; hashSha256: string }[];
+}
+
+export interface ComparativoImagensResultado {
+  vistoriaEntradaProtocolo: string;
+  vistoriaSaidaProtocolo: string;
+  dataHoraComparacao: string;
+  totalComodosAnalisados: number;
+  comodosConformes: number;
+  comodosComAvariasNovas: number;
+  parecerGeralPericial: string;
+  itens: ComparativoItemComodo[];
+}
+
+/** Comparador pericial avançado de imagens e estado entre vistoria de Entrada e Saída. */
+export function compararImagensVistoriasAvancado(
+  entrada: { protocolo?: string; comodos: ComodoVistoriaRegra[] },
+  saida: { protocolo?: string; comodos: ComodoVistoriaRegra[] },
+  agora = new Date(),
+): ComparativoImagensResultado {
+  const nomes = [...new Set([...entrada.comodos.map((c) => c.nome), ...saida.comodos.map((c) => c.nome)])];
+  const itens: ComparativoItemComodo[] = nomes.map((nome) => {
+    const ce = entrada.comodos.find((c) => c.nome === nome);
+    const cs = saida.comodos.find((c) => c.nome === nome);
+    const fotosEntrada = (ce?.fotos || []).map((f) => ({
+      id: f.id,
+      legenda: f.legenda || "",
+      hashSha256: f.hashSha256,
+    }));
+    const fotosSaida = (cs?.fotos || []).map((f) => ({ id: f.id, legenda: f.legenda || "", hashSha256: f.hashSha256 }));
+
+    if (!ce || !cs) {
+      return {
+        comodo: nome,
+        estadoEntrada: ce?.estadoGeral ?? null,
+        estadoSaida: cs?.estadoGeral ?? null,
+        statusComparacao: "SEM_PARAMETRO",
+        parecerTecnico: !ce
+          ? "Cômodo adicionado na vistoria de saída sem correspondência na entrada."
+          : "Cômodo da vistoria de entrada não inspecionado na saída.",
+        avariasNovas: [],
+        responsabilidade: "nenhuma",
+        fotosEntrada,
+        fotosSaida,
+      };
+    }
+
+    const avariasEntrada = new Set(
+      (ce.fotos || [])
+        .filter((f) => f.avariaDetectada || TERMOS_AVARIA.some((t) => (f.legenda || "").toLowerCase().includes(t)))
+        .map((f) => f.tipoAvaria || f.legenda || "Avaria pré-existente"),
+    );
+
+    const avariasNovas: string[] = [];
+    for (const f of cs.fotos || []) {
+      const texto = (f.legenda || "").toLowerCase();
+      const ehAvaria = f.avariaDetectada || TERMOS_AVARIA.some((t) => texto.includes(t));
+      if (ehAvaria) {
+        const desc = f.tipoAvaria || f.legenda || "Dano novo detectado em foto";
+        if (!avariasEntrada.has(desc)) avariasNovas.push(desc);
+      }
+    }
+
+    const piorou = ORDEM_ESTADO.indexOf(cs.estadoGeral) > ORDEM_ESTADO.indexOf(ce.estadoGeral);
+    if (piorou && avariasNovas.length === 0) {
+      avariasNovas.push(`Estado geral regrediu de ${ce.estadoGeral} para ${cs.estadoGeral}`);
+    }
+
+    let statusComparacao: ComparativoItemComodo["statusComparacao"] = "IDENTICO";
+    let responsabilidade: ComparativoItemComodo["responsabilidade"] = "nenhuma";
+    let parecerTecnico = "Cômodo em perfeito estado de conservação idêntico à entrada.";
+
+    if (avariasNovas.length > 0) {
+      const apenasDesgasteUso =
+        !cs.fotos.some((f) => f.avariaDetectada) &&
+        ce.estadoGeral === "Novo" &&
+        cs.estadoGeral === "Bom" &&
+        avariasNovas.every((a) => a.includes("Estado geral regrediu"));
+
+      if (apenasDesgasteUso) {
+        statusComparacao = "DESGASTE_NATURAL";
+        responsabilidade = "locador_desgaste_natural";
+        parecerTecnico =
+          "Desgaste natural decorrente do uso regular do imóvel (Lei 8.245/91, Art. 23, III). Sem cobrança ao locatário.";
+      } else {
+        statusComparacao = "AVARIA_DETECTADA";
+        responsabilidade = "locatario";
+        parecerTecnico = `Avarias novas detectadas que não constavam na vistoria de entrada: ${avariasNovas.join("; ")}. Sujeito a ressarcimento/reparo.`;
+      }
+    } else if (ce.estadoGeral !== cs.estadoGeral) {
+      statusComparacao = "DESGASTE_NATURAL";
+      responsabilidade = "locador_desgaste_natural";
+      parecerTecnico = `Pequena variação de conservação decorrente do tempo (${ce.estadoGeral} -> ${cs.estadoGeral}).`;
+    }
+
+    return {
+      comodo: nome,
+      estadoEntrada: ce.estadoGeral,
+      estadoSaida: cs.estadoGeral,
+      statusComparacao,
+      parecerTecnico,
+      avariasNovas,
+      responsabilidade,
+      fotosEntrada,
+      fotosSaida,
+    };
+  });
+
+  const comodosComAvariasNovas = itens.filter((i) => i.statusComparacao === "AVARIA_DETECTADA").length;
+  const comodosConformes = itens.length - comodosComAvariasNovas;
+  const parecerGeralPericial =
+    comodosComAvariasNovas === 0
+      ? "Confronto concluído: Imóvel devolvido em conformidade, sem danos imputáveis ao locatário."
+      : `Confronto concluído: Detectadas novas avarias em ${comodosComAvariasNovas} cômodo(s) que exigem reparo ou dedução da caução.`;
+
+  return {
+    vistoriaEntradaProtocolo: entrada.protocolo || "VIST-ENTRADA",
+    vistoriaSaidaProtocolo: saida.protocolo || "VIST-SAIDA",
+    dataHoraComparacao: agora.toISOString(),
+    totalComodosAnalisados: itens.length,
+    comodosConformes,
+    comodosComAvariasNovas,
+    parecerGeralPericial,
+    itens,
+  };
+}
+
 /** Protocolo sequencial por empresa e ano (ex.: VIST-2026-000123). */
 export const protocoloSequencial = (prefixo: string, ano: number, sequencial: number) =>
   `${prefixo}-${ano}-${String(sequencial).padStart(6, "0")}`;

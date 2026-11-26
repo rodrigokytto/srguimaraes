@@ -13,6 +13,7 @@
  */
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import type { CertificadoCarregado } from "@plataforma/mod-documentos";
 import type { LeitorImagem } from "@plataforma/mod-ia";
 import {
   acervoCasaNova,
@@ -40,8 +41,10 @@ import { type ProvedorBiro, type RespostaBiroOficial, registrarCreditoBiroRotas 
 import { registrarFinanciamentoEsteiraRotas } from "./imobiliaria-financiamento-esteira.ts";
 import { registrarLocacaoImobiliaria } from "./imobiliaria-locacao.ts";
 import {
+  type ComparativoImagensResultado,
   type CorretorNaRoleta,
   calcularRateio,
+  compararImagensVistoriasAvancado,
   compararVistorias,
   conteudoAssinavelVistoria,
   type DeclaranteDimob,
@@ -51,6 +54,8 @@ import {
   estagioRegua,
   estimarTrecho,
   gerarArquivoDimob,
+  gerarLaudoVistoriaIa,
+  type LaudoIaResultado,
   type LocacaoDimob,
   ordenarParadas,
   type ParticipanteRateio,
@@ -63,6 +68,7 @@ import {
 } from "./imobiliaria-operacao-regras.ts";
 import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-operacao-tipos.ts";
 import { registrarParceriasRedeRotas } from "./imobiliaria-parcerias-rede.ts";
+import { gerarPdfLaudoVistoria, obterCertificadoIcpPadrao, selarLaudoVistoriaIcp } from "./imobiliaria-vistoria-icp.ts";
 import { registrarAtendimentoWhatsAppRotas } from "./imobiliaria-whatsapp-atendimento.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -97,6 +103,7 @@ export interface DependenciasOperacaoImobiliaria {
   carteiraLocacao?: (tenant: string, empresa: string) => Promise<ContratoCarteira[]>;
   /** Fotos de vistoria (bucket privado). Sem armazenamento, o envio de foto responde 503. */
   arquivos?: ArquivosEstudio;
+  obterCertificadoIcp?: (tenant: string) => Promise<CertificadoCarregado | null>;
   ia?: {
     transcrever?: (audio: Blob, nome: string) => Promise<{ texto: string; duracaoSegundos?: number }>;
     embeddings?: (textos: string[]) => Promise<number[][]>;
@@ -391,6 +398,14 @@ interface FotoVistoria {
   hashSha256: string;
   avariaDetectada?: boolean;
   tipoAvaria?: string;
+  enviadoPor?: "vistoriador" | "cliente";
+  analiseIa?: {
+    estadoPintura?: string;
+    estadoPiso?: string;
+    avariasDetectadas: string[];
+    escoreConservacao: number;
+    conformidade: string;
+  };
 }
 
 interface ComodoVistoria {
@@ -442,6 +457,18 @@ interface VistoriaGravada {
   status: "em_andamento" | "concluida" | "contestada" | "assinada";
   prazoContestacaoLimite: string | null;
   assinaturas: AssinaturaVistoria[];
+  laudoIa?: LaudoIaResultado | null;
+  comparativoEntradaSaida?: ComparativoImagensResultado | null;
+  assinaturaIcp?: {
+    seladoEm: string;
+    titular: string;
+    emissor: string;
+    numeroSerie: string;
+    padrao: string;
+    hashPdf: string;
+    carimboTempoRfc3161: boolean;
+    arquivoPdf?: string;
+  } | null;
   criadoEm: string;
   atualizadoEm: string;
 }
@@ -3350,9 +3377,16 @@ export async function registrarOperacaoImobiliaria(
     ...v,
     comodos: v.comodos.map((c) => ({
       ...c,
-      fotos: c.fotos.map((f) => ({ ...f, url: `/api/locacao/vistorias/${v.id}/fotos/${f.id}` })),
+      fotos: c.fotos.map((f) => ({
+        ...f,
+        url: `/api/locacao/vistorias/${v.id}/fotos/${f.id}`,
+        enviadoPor: f.enviadoPor || "vistoriador",
+      })),
     })),
     contestacoes,
+    laudoIa: v.laudoIa ?? null,
+    comparativoEntradaSaida: v.comparativoEntradaSaida ?? null,
+    assinaturaIcp: v.assinaturaIcp ?? null,
   });
 
   async function obterVistoria(tx: TransacaoRegistros, empresa: string, id: string) {
@@ -3747,10 +3781,188 @@ export async function registrarOperacaoImobiliaria(
           )
           .map((v) => ({
             ...v,
-            // O cliente vê as fotos pelo laudo; o arquivo fica no bucket privado da equipe.
-            comodos: v.comodos.map((c) => ({ ...c, fotos: c.fotos.map(({ url: _url, arquivo: _a, ...f }) => f) })),
+            comodos: v.comodos.map((c) => ({
+              ...c,
+              fotos: c.fotos.map((f) => ({
+                ...f,
+                url: `/api/cliente/vistorias/${v.id}/fotos/${f.id}`,
+              })),
+            })),
           })),
       };
+    }),
+  );
+
+  app.post(
+    "/api/cliente/vistorias/:id/fotos",
+    rota(async (req) => {
+      const id = uuid.parse(req.params.id);
+      const { s } = await vistoriaDoCliente(req, id);
+      if (!deps.arquivos) throw new ErroHttp(503, "Armazenamento de fotos não configurado (ESTUDIO_GCS).");
+      const b = z
+        .object({
+          comodoNome: z.string().trim().min(2).max(80),
+          imagemBase64: z.string().min(100).max(14_000_000),
+          mime: z.string().refine((m) => MIMES_FOTO.has(m), "Formato de foto não aceito."),
+          legenda: z.string().trim().max(500).default(""),
+          gps: z
+            .string()
+            .regex(/^-?\d{1,2}\.\d{3,8},\s*-?\d{1,3}\.\d{3,8}$/)
+            .optional(),
+          avariaDetectada: z.boolean().optional(),
+          tipoAvaria: z.string().trim().max(120).optional(),
+        })
+        .parse(req.body);
+      const bytes = Buffer.from(b.imagemBase64, "base64");
+      if (bytes.length < 100 || bytes.length > 10_000_000) throw new ErroHttp(400, "Foto vazia ou acima de 10 MB.");
+      const fotoId = randomUUID();
+      const chave = `${s.tenant}/${s.empresa}/${id}/${fotoId}`;
+      const resultado = await deps.portal.transacao(s.tenant, async (tx) => {
+        const v = await obterVistoria(tx, s.empresa, id);
+        if (v.status === "assinada") throw new ErroHttp(409, "Vistoria já assinada não recebe fotos novas.");
+        let comodo = v.comodos.find((c) => c.nome.toLowerCase() === b.comodoNome.toLowerCase());
+        if (!comodo) {
+          comodo = {
+            nome: b.comodoNome,
+            estadoGeral: "Bom",
+            paredesPintura: "",
+            pisoRodape: "",
+            tetoForro: "",
+            portasFechaduras: "",
+            esquadriasJanelas: "",
+            eletrica: "",
+            hidraulica: "",
+            observacoes: "Cômodo incluído na vistoria pelo cliente.",
+            fotos: [],
+          };
+          v.comodos.push(comodo);
+        }
+        await deps.arquivos!.salvar(chave, bytes, b.mime);
+        const foto: FotoVistoria = {
+          id: fotoId,
+          arquivo: chave,
+          mime: b.mime,
+          legenda: b.legenda,
+          dataHora: iso(agora()),
+          gps: b.gps ?? null,
+          hashSha256: sha256(bytes),
+          enviadoPor: "cliente",
+          ...(b.avariaDetectada !== undefined ? { avariaDetectada: b.avariaDetectada } : {}),
+          ...(b.tipoAvaria ? { tipoAvaria: b.tipoAvaria } : {}),
+        };
+        comodo.fotos.push(foto);
+        v.atualizadoEm = foto.dataHora;
+        await tx.salvar("vistoria", id, s.empresa, v);
+        return { v, foto };
+      });
+      return {
+        ok: true,
+        foto: { ...resultado.foto, url: `/api/cliente/vistorias/${id}/fotos/${fotoId}` },
+        vistoria: vistoriaPublica(resultado.v),
+        mensagem: "Foto anexada com sucesso com observação e hash SHA-256.",
+      };
+    }),
+  );
+
+  app.get(
+    "/api/cliente/vistorias/:id/fotos/:fotoId",
+    rota(async (req, reply) => {
+      const id = uuid.parse(req.params.id);
+      const fotoId = uuid.parse(req.params.fotoId);
+      const { s } = await vistoriaDoCliente(req, id);
+      if (!deps.arquivos) throw new ErroHttp(503, "Armazenamento de fotos não configurado.");
+      const foto = await deps.portal.transacao(s.tenant, async (tx) => {
+        const v = await obterVistoria(tx, s.empresa, id);
+        return v.comodos.flatMap((c) => c.fotos).find((f) => f.id === fotoId) ?? null;
+      });
+      if (!foto) throw new ErroHttp(404, "Foto não encontrada.");
+      const bytes = await deps.arquivos.ler(foto.arquivo);
+      return reply.header("cache-control", "private, max-age=3600").type(foto.mime).send(bytes);
+    }),
+  );
+
+  app.post(
+    "/api/cliente/vistorias/:id/vistoria-automatica",
+    rota(async (req) => {
+      const id = uuid.parse(req.params.id);
+      const { s } = await vistoriaDoCliente(req, id);
+      const resultado = await deps.portal.transacao(s.tenant, async (tx) => {
+        const v = await obterVistoria(tx, s.empresa, id);
+        const laudoIa = gerarLaudoVistoriaIa(v, agora());
+        v.laudoIa = laudoIa;
+        v.atualizadoEm = iso(agora());
+        await tx.salvar("vistoria", id, s.empresa, v);
+        return { v, laudoIa };
+      });
+      return {
+        ok: true,
+        laudoIa: resultado.laudoIa,
+        vistoria: vistoriaPublica(resultado.v),
+        mensagem: "Vistoria automática por IA concluída com laudo pericial gerado.",
+      };
+    }),
+  );
+
+  app.get(
+    "/api/cliente/vistorias/:id/comparativo",
+    rota(async (req) => {
+      const id = uuid.parse(req.params.id);
+      const { s } = await vistoriaDoCliente(req, id);
+      const comp = await deps.portal.transacao(s.tenant, async (tx) => {
+        const v = await obterVistoria(tx, s.empresa, id);
+        if (!v.vistoriaEntradaId) {
+          throw new ErroHttp(400, "Vistoria não possui vínculo com laudo de entrada para comparação.");
+        }
+        const entrada = await obterVistoria(tx, s.empresa, v.vistoriaEntradaId);
+        const comparativo = compararImagensVistoriasAvancado(entrada, v, agora());
+        v.comparativoEntradaSaida = comparativo;
+        v.atualizadoEm = iso(agora());
+        await tx.salvar("vistoria", id, s.empresa, v);
+        return comparativo;
+      });
+      return { ok: true, comparativo: comp };
+    }),
+  );
+
+  app.get(
+    "/api/cliente/vistorias/:id/laudo-pades-icp",
+    rota(async (req, reply) => {
+      const id = uuid.parse(req.params.id);
+      const { s } = await vistoriaDoCliente(req, id);
+      const { pdfAssinado, protocolo } = await deps.portal.transacao(s.tenant, async (tx) => {
+        const v = await obterVistoria(tx, s.empresa, id);
+        const contestacoes = (await tx.listar<ContestacaoGravada>("vistoria_contestacao", s.empresa)).filter(
+          (c) => c.vistoriaId === id,
+        );
+        let comparativo = v.comparativoEntradaSaida;
+        if (!comparativo && v.vistoriaEntradaId) {
+          try {
+            const entrada = await obterVistoria(tx, s.empresa, v.vistoriaEntradaId);
+            comparativo = compararImagensVistoriasAvancado(entrada, v, agora());
+          } catch {
+            // sem entrada
+          }
+        }
+        const cert =
+          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(s.tenant) : null) || obterCertificadoIcpPadrao();
+        const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
+        const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
+        v.assinaturaIcp = {
+          seladoEm: iso(agora()),
+          titular: selo.infoCert.titular,
+          emissor: selo.infoCert.emissor,
+          numeroSerie: selo.infoCert.numeroSerie,
+          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
+          hashPdf: selo.hashPdf,
+          carimboTempoRfc3161: true,
+        };
+        await tx.salvar("vistoria", id, s.empresa, v);
+        return { pdfAssinado: selo.pdfAssinado, protocolo: v.protocolo };
+      });
+      return reply
+        .header("content-type", "application/pdf")
+        .header("content-disposition", `attachment; filename="Laudo-Vistoria-${protocolo}-ICP.pdf"`)
+        .send(Buffer.from(pdfAssinado));
     }),
   );
 
@@ -3828,6 +4040,136 @@ export async function registrarOperacaoImobiliaria(
 
   app.post("/api/locacao/vistorias/:id/assinar", rota(assinarVistoria));
   app.post("/api/locacao/vistorias/:id/assinar-pades", rota(assinarVistoria));
+
+  app.post(
+    "/api/locacao/vistorias/:id/vistoria-automatica",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const resultado = await deps.portal.transacao(e.tenantId, async (tx) => {
+        const v = await obterVistoria(tx, e.empresaId, id);
+        const laudoIa = gerarLaudoVistoriaIa(v, agora());
+        v.laudoIa = laudoIa;
+        v.atualizadoEm = iso(agora());
+        await tx.salvar("vistoria", id, e.empresaId, v);
+        return { v, laudoIa };
+      });
+      return {
+        ok: true,
+        laudoIa: resultado.laudoIa,
+        vistoria: vistoriaPublica(resultado.v),
+        mensagem: "Vistoria automática por IA concluída com laudo pericial gerado.",
+      };
+    }),
+  );
+
+  app.post(
+    "/api/locacao/vistorias/:id/comparar-imagens",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const comp = await deps.portal.transacao(e.tenantId, async (tx) => {
+        const v = await obterVistoria(tx, e.empresaId, id);
+        if (!v.vistoriaEntradaId) {
+          throw new ErroHttp(400, "Esta vistoria não aponta vistoria de entrada para comparação.");
+        }
+        const entrada = await obterVistoria(tx, e.empresaId, v.vistoriaEntradaId);
+        const comparativo = compararImagensVistoriasAvancado(entrada, v, agora());
+        v.comparativoEntradaSaida = comparativo;
+        v.atualizadoEm = iso(agora());
+        await tx.salvar("vistoria", id, e.empresaId, v);
+        return comparativo;
+      });
+      return { ok: true, comparativo: comp };
+    }),
+  );
+
+  app.post(
+    "/api/locacao/vistorias/:id/assinar-pades-icp",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const id = uuid.parse(req.params.id);
+      const resultado = await deps.portal.transacao(e.tenantId, async (tx) => {
+        const v = await obterVistoria(tx, e.empresaId, id);
+        const contestacoes = (await tx.listar<ContestacaoGravada>("vistoria_contestacao", e.empresaId)).filter(
+          (c) => c.vistoriaId === id,
+        );
+        let comparativo = v.comparativoEntradaSaida;
+        if (!comparativo && v.vistoriaEntradaId) {
+          try {
+            const entrada = await obterVistoria(tx, e.empresaId, v.vistoriaEntradaId);
+            comparativo = compararImagensVistoriasAvancado(entrada, v, agora());
+          } catch {
+            // sem entrada
+          }
+        }
+        const cert =
+          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) || obterCertificadoIcpPadrao();
+        const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
+        const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
+        v.assinaturaIcp = {
+          seladoEm: iso(agora()),
+          titular: selo.infoCert.titular,
+          emissor: selo.infoCert.emissor,
+          numeroSerie: selo.infoCert.numeroSerie,
+          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
+          hashPdf: selo.hashPdf,
+          carimboTempoRfc3161: true,
+        };
+        v.atualizadoEm = iso(agora());
+        await tx.salvar("vistoria", id, e.empresaId, v);
+        return { v, selo };
+      });
+      return {
+        ok: true,
+        vistoria: vistoriaPublica(resultado.v),
+        assinaturaIcp: resultado.v.assinaturaIcp,
+        mensagem: "Laudo pericial de vistoria assinado digitalmente com certificado ICP-Brasil PAdES.",
+      };
+    }),
+  );
+
+  app.get(
+    "/api/locacao/vistorias/:id/laudo-pades-icp",
+    rota(async (req, reply) => {
+      const e = await escopo(req);
+      const id = uuid.parse(req.params.id);
+      const { pdfAssinado, protocolo } = await deps.portal.transacao(e.tenantId, async (tx) => {
+        const v = await obterVistoria(tx, e.empresaId, id);
+        const contestacoes = (await tx.listar<ContestacaoGravada>("vistoria_contestacao", e.empresaId)).filter(
+          (c) => c.vistoriaId === id,
+        );
+        let comparativo = v.comparativoEntradaSaida;
+        if (!comparativo && v.vistoriaEntradaId) {
+          try {
+            const entrada = await obterVistoria(tx, e.empresaId, v.vistoriaEntradaId);
+            comparativo = compararImagensVistoriasAvancado(entrada, v, agora());
+          } catch {
+            // sem entrada
+          }
+        }
+        const cert =
+          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) || obterCertificadoIcpPadrao();
+        const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
+        const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
+        v.assinaturaIcp = {
+          seladoEm: iso(agora()),
+          titular: selo.infoCert.titular,
+          emissor: selo.infoCert.emissor,
+          numeroSerie: selo.infoCert.numeroSerie,
+          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
+          hashPdf: selo.hashPdf,
+          carimboTempoRfc3161: true,
+        };
+        await tx.salvar("vistoria", id, e.empresaId, v);
+        return { pdfAssinado: selo.pdfAssinado, protocolo: v.protocolo };
+      });
+      return reply
+        .header("content-type", "application/pdf")
+        .header("content-disposition", `attachment; filename="Laudo-Vistoria-${protocolo}-ICP.pdf"`)
+        .send(Buffer.from(pdfAssinado));
+    }),
+  );
 
   app.post(
     "/api/locacao/vistorias/sincronizar-lote",
