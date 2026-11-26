@@ -55,7 +55,7 @@ export function ModalFichaOficialAutorizacao({
   const propCivil = proprietarioPrincipal?.estadoCivil || "Solteiro(a)";
 
   // Endereço do imóvel
-  const enderecoImovel = `${dadosImovel.endereco || "Rua ____________________________________"}, nº ${dadosImovel.numero || "____"}, ${dadosImovel.bairro || "Bairro ____________________"}`;
+  const enderecoImovel = `${dadosImovel.logradouro || "Rua ____________________________________"}, nº ${dadosImovel.numero || "____"}, ${dadosImovel.bairro || "Bairro ____________________"}`;
   const cidadeEstado = `${dadosImovel.cidade || "Tangará da Serra"} - MT`;
 
   const hoje = new Date();
@@ -74,7 +74,7 @@ export function ModalFichaOficialAutorizacao({
     "novembro",
     "dezembro",
   ];
-  const mesExtenso = meses[hoje.getMonth()];
+  const mesExtenso = meses[hoje.getMonth()] ?? "";
   const ano = hoje.getFullYear();
 
   const handlePrint = () => {
@@ -432,8 +432,11 @@ export function ModalFichaOficialAutorizacao({
                         <strong>[ x ] SAMAE Tangará:</strong> Nº UC: ___________________
                       </div>
                       <div>
-                        <strong>[ x ] Condomínio:</strong> Valor: R$ {dadosImovel.condominio || "0,00"} · Cobrado: Junto
-                        com aluguel / Boleto
+                        <strong>[ x ] Condomínio:</strong> Valor: R${" "}
+                        {dadosImovel.valorCondominio != null
+                          ? dadosImovel.valorCondominio.toLocaleString("pt-BR", { minimumFractionDigits: 2 })
+                          : "0,00"}{" "}
+                        · Cobrado: Junto com aluguel / Boleto
                       </div>
                       <div>
                         <strong>[ x ] IPTU do Inquilino?</strong> [ x ] SIM &nbsp; [ &nbsp; ] NÃO · Parcelado anual
@@ -475,7 +478,7 @@ export function ModalFichaOficialAutorizacao({
                   <div style={{ fontSize: "12px", display: "flex", flexDirection: "column", gap: "6px" }}>
                     <div>
                       <strong>[ x ] Matrícula Registral:</strong>{" "}
-                      {dadosImovel.numeroMatricula || "1º Ofício de Registro de Imóveis de Tangará da Serra/MT"}
+                      {"1º Ofício de Registro de Imóveis de Tangará da Serra/MT"}
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                       <div>
