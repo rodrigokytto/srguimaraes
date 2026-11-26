@@ -19,6 +19,18 @@ type Abertura = {
   concluido: boolean;
   pdfPronto: boolean;
   finalizacaoPendente: boolean;
+  dadosDocumento?: {
+    tipoOperacao?: string;
+    nomeProp?: string;
+    cpfProp?: string;
+    rgProp?: string;
+    enderecoImovel?: string;
+    valorFormatado?: string;
+    matriculaImovel?: string;
+    codigoSite?: string;
+    descricaoImovel?: string;
+    [key: string]: unknown;
+  };
 };
 type Verificacao = {
   codigo: string;
@@ -210,10 +222,77 @@ export function AssinarDocumento() {
       )}
       {!d.finalizacaoPendente && !["cancelado", "recusado", "expirado"].includes(d.estado) && (
         <div className="assinatura-documento">
-          <a className="botao botao-contorno" href={`${base}/pdf`} target="_blank" rel="noopener">
-            <FileText aria-hidden="true" /> Abrir o documento {d.concluido ? "assinado" : "para leitura"}
-          </a>
-          <iframe title="Documento para assinatura" src={`${base}/pdf`} />
+          {d.dadosDocumento ? (
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                padding: "32px",
+                marginBottom: "20px",
+                fontFamily: "Arial, sans-serif",
+                textAlign: "justify",
+                lineHeight: 1.6,
+                color: "#0f172a",
+                fontSize: "13px",
+                boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
+              }}
+            >
+              <div
+                style={{
+                  textAlign: "center",
+                  borderBottom: "2px solid #0f172a",
+                  paddingBottom: "12px",
+                  marginBottom: "20px",
+                }}
+              >
+                <h2 style={{ margin: "0 0 4px 0", fontSize: "16px", fontWeight: 800, textTransform: "uppercase" }}>
+                  {d.dadosDocumento.tipoOperacao === "venda"
+                    ? "AUTORIZAÇÃO PARA VENDA DE IMÓVEL"
+                    : "AUTORIZAÇÃO PARA ALUGUEL E ADMINISTRAÇÃO DE IMÓVEL"}
+                </h2>
+                <span style={{ fontSize: "11px", color: "#475569", fontWeight: 700 }}>
+                  RAYANNA RODRIGUES CASAGRANDE E CIA LTDA · CASA NOVA IMÓVEIS · CRECI/MT J 6949
+                </span>
+              </div>
+              <p>
+                Eu, <strong>{d.dadosDocumento.nomeProp || d.voce.nome}</strong>, portador(a) do RG nº{" "}
+                <strong>{d.dadosDocumento.rgProp || "SSP/MT"}</strong> e CPF nº{" "}
+                <strong>{d.dadosDocumento.cpfProp || "000.000.000-00"}</strong>, autorizo a empresa{" "}
+                <strong>RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (CASA NOVA IMÓVEIS)</strong>, pessoa jurídica de direito
+                privado inscrita no CNPJ sob o nº 07.804.150/0001-05 e CRECI/MT J 6949, a{" "}
+                {d.dadosDocumento.tipoOperacao === "venda" ? "vender" : "locar e administrar"} o imóvel de minha
+                propriedade situado em <strong>{d.dadosDocumento.enderecoImovel || "Tangará da Serra - MT"}</strong>{" "}
+                pelo valor de{" "}
+                <strong style={{ color: "#047857" }}>{d.dadosDocumento.valorFormatado || "R$ 450.000,00"}</strong>.
+              </p>
+              <p>
+                {d.dadosDocumento.tipoOperacao === "venda"
+                  ? "Remuneração de 5% (cinco por cento) sobre o valor total da venda, assegurada mesmo após o prazo caso o comprador tenha sido apresentado pela imobiliária."
+                  : "Remuneração de 50% (cinquenta por cento) do primeiro aluguel e 10% (dez por cento) mensais como taxa de administração."}
+              </p>
+              <p
+                style={{
+                  fontSize: "11px",
+                  color: "#475569",
+                  background: "#f8fafc",
+                  padding: "10px",
+                  borderRadius: "6px",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <strong>Consentimento LGPD (Lei nº 13.709/2018):</strong> O titular consente com o tratamento e custódia
+                dos dados pelo prazo regulamentar de 180 dias. Foro eleito da Comarca de Tangará da Serra/MT.
+              </p>
+            </div>
+          ) : (
+            <>
+              <a className="botao botao-contorno" href={`${base}/pdf`} target="_blank" rel="noopener">
+                <FileText aria-hidden="true" /> Abrir o documento {d.concluido ? "assinado" : "para leitura"}
+              </a>
+              <iframe title="Documento para assinatura" src={`${base}/pdf`} />
+            </>
+          )}
         </div>
       )}
       {erro && (
