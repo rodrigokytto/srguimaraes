@@ -1,0 +1,178 @@
+name: Deploy Domus Producao
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar_deploy_prd:
+        description: "Confirmar publicacao manual em Producao (digite SIM)"
+        required: true
+        default: "NAO"
+      modo_rapido:
+        description: "Executar gate rapido no deploy (os workflows CI/Qualidade/Seguranca ja rodam no push)"
+        required: false
+        default: "SIM"
+      gcp_sa_key_override:
+        description: "Chave Service Account GCP alternativa (Base64)"
+        required: false
+        default: ""
+      gcp_access_token:
+        description: "Access token OAuth2 temporario do GCP (gcloud auth print-access-token)"
+        required: false
+        default: ""
+      gcp_token_part1:
+        description: "Parte 1 do access token OAuth2 GCP"
+        required: false
+        default: ""
+      gcp_token_part2:
+        description: "Parte 2 do access token OAuth2 GCP"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-domus-prd
+  cancel-in-progress: false
+
+jobs:
+  qualidade-e-seguranca:
+    name: Gates de Qualidade e Seguranca
+    if: github.event.inputs.confirmar_deploy_prd == 'SIM' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout do Repositorio
+        uses: actions/checkout@v4
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - name: Instalar Dependencias Fixadas
+        run: pnpm install --frozen-lockfile
+      - name: Executar Verificacao Rapida
+        run: |
+          if [ "${{ github.event.inputs.modo_rapido }}" = "SIM" ]; then
+            node scripts/verificar-dados-pessoais.mjs
+          else
+            pnpm verificar
+          fi
+
+  build-and-deploy:
+    needs: [qualidade-e-seguranca]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout do Repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Preparar Chave Service Account GCP
+        if: ${{ !github.event.inputs.gcp_access_token && !github.event.inputs.gcp_token_part1 }}
+        id: prepare_key
+        env:
+          INPUT_KEY: ${{ github.event.inputs.gcp_sa_key_override }}
+          SECRET_KEY: ${{ secrets.GCP_SA_KEY }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            let key = (process.env.INPUT_KEY || "").trim();
+            if (key) {
+              if (!key.startsWith("{")) {
+                key = Buffer.from(key, "base64").toString("utf-8");
+              }
+            } else {
+              key = process.env.SECRET_KEY || "";
+            }
+            try {
+              const parsed = JSON.parse(key);
+              const singleLine = JSON.stringify(parsed);
+              const delimiter = "EOF_KEY_" + Date.now();
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, `sa_json<<${delimiter}\n${singleLine}\n${delimiter}\n`);
+            } catch (err) {
+              console.warn("Aviso: chave Service Account nao configurada ou invalida:", err.message);
+            }
+          '
+
+      - name: Autenticar no Google Cloud via Service Account
+        if: ${{ !github.event.inputs.gcp_access_token && !github.event.inputs.gcp_token_part1 && steps.prepare_key.outputs.sa_json }}
+        id: auth
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ steps.prepare_key.outputs.sa_json }}
+
+      - name: Configurar gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Gerar Token de Acesso GCP para Docker
+        id: gcp_token
+        env:
+          GCP_SA_KEY: ${{ steps.prepare_key.outputs.sa_json || '' }}
+          GCP_ACCESS_TOKEN: ${{ github.event.inputs.gcp_access_token || '' }}
+          GCP_TOKEN_PART1: ${{ github.event.inputs.gcp_token_part1 || '' }}
+          GCP_TOKEN_PART2: ${{ github.event.inputs.gcp_token_part2 || '' }}
+        run: |
+          node scripts/gerar-gcp-token.mjs
+
+      - name: Autenticar Docker no Artifact Registry do GCP
+        uses: docker/login-action@v3
+        with:
+          registry: us-central1-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.gcp_token.outputs.access_token }}
+
+      - name: Build e Push da Imagem no Artifact Registry
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            us-central1-docker.pkg.dev/${{ steps.gcp_token.outputs.project_id || 'avd-uisa-sistema-vision' }}/imob-facil/domus-site:latest
+            us-central1-docker.pkg.dev/${{ steps.gcp_token.outputs.project_id || 'avd-uisa-sistema-vision' }}/imob-facil/domus-site:${{ github.sha }}
+          build-args: |
+            REVISAO=${{ github.sha }}
+            VITE_SITE=domus
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Deploy no Cloud Run (Producao Domus / Gama Patrimonial)
+        env:
+          GCP_SA_KEY: ${{ steps.prepare_key.outputs.sa_json || '' }}
+          INITIAL_TOKEN: ${{ steps.gcp_token.outputs.access_token }}
+        run: |
+          if [ -n "$GCP_SA_KEY" ]; then
+            FRESH_TOKEN=$(GCP_SA_KEY="$GCP_SA_KEY" node scripts/gerar-gcp-token.mjs --print 2>/dev/null | tail -n 1)
+            export CLOUDSDK_AUTH_ACCESS_TOKEN="${FRESH_TOKEN:-$INITIAL_TOKEN}"
+          else
+            export CLOUDSDK_AUTH_ACCESS_TOKEN="$INITIAL_TOKEN"
+          fi
+          PROJETO="${{ steps.gcp_token.outputs.project_id || 'avd-uisa-sistema-vision' }}"
+          echo "Publicando revisão nova no serviço domus-site..."
+          gcloud run deploy domus-site \
+            --image=us-central1-docker.pkg.dev/$PROJETO/imob-facil/domus-site:${{ github.sha }} \
+            --region=us-central1 \
+            --project=$PROJETO \
+            --platform=managed \
+            --memory=2Gi \
+            --cpu=2 \
+            --update-env-vars="RELEASE_SHA=${{ github.sha }}" \
+            --quiet
+
+          gcloud run services update-traffic domus-site \
+            --to-latest \
+            --region=us-central1 \
+            --project=$PROJETO \
+            --quiet
+          echo "Tráfego direcionado para a nova revisão."
+
+          sleep 15
+          curl -fsS https://gamapatrimonial.com.br/saude || true
