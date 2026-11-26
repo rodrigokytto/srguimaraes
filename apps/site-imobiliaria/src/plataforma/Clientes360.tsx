@@ -26,6 +26,7 @@ const PainelCliente360 = lazy(() => import("./PainelCliente360"));
 const Complementacao360 = lazy(() => import("./Complementacao360"));
 const ListaClientes360 = lazy(() => import("./ListaClientes360"));
 const PerfilBusca360 = lazy(() => import("./PerfilBusca360"));
+const FichaOnpageCliente = lazy(() => import("./FichaOnpageCliente"));
 type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
 const PAPEL: Record<string, string> = {
@@ -235,6 +236,7 @@ export default function Clientes360({ tela }: { tela: Tela }) {
 
 // ---------------------------------------------------------------- perfil
 type Aba =
+  | "onpage"
   | "ficha"
   | "geral"
   | "busca"
@@ -287,6 +289,7 @@ function PerfilCliente({
   const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
   const abas = (
     [
+      ["onpage", "📄 Ficha Onpage (1 Pág)"],
       ["geral", "Visão geral"],
       ["busca", "Perfil de busca"],
       ["ficha", "Ficha e oportunidades"],
@@ -346,6 +349,26 @@ function PerfilCliente({
               ))}
             </div>
           )}
+          <button
+            type="button"
+            onClick={() => setAba("onpage")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              background: "#eff6ff",
+              color: "#1d4ed8",
+              border: "1px solid #bfdbfe",
+              borderRadius: 6,
+              padding: "6px 12px",
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: "pointer",
+              marginTop: 8,
+            }}
+          >
+            📄 Abrir Ficha Onpage Executiva (1 Página A4)
+          </button>
         </div>
         <div className="c360-cabecalho-qualidade">
           <span className="grupo-eyebrow">Qualidade do cadastro</span>
@@ -382,6 +405,11 @@ function PerfilCliente({
         ))}
       </div>
       <section role="tabpanel" id={`painel-c360-${aba}`} aria-labelledby={`aba-c360-${aba}`} className="c360-painel">
+        {aba === "onpage" && (
+          <Suspense fallback={<Carregando texto="Gerando Ficha Onpage do Cliente…" />}>
+            <FichaOnpageCliente perfil={p} resumo={resumo} />
+          </Suspense>
+        )}
         {aba === "ficha" && (
           <Suspense fallback={<Carregando texto="Abrindo ficha comercial…" />}>
             <FichaCliente360

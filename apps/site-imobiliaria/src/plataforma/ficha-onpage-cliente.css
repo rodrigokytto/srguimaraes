@@ -1,0 +1,294 @@
+/* Ficha Onpage do Cliente - Casa Nova Imóveis & Kytto ERP (A4 One-Page) */
+
+.onpage-container {
+  max-width: 960px;
+  margin: 0 auto 30px;
+  font-family: inherit;
+  color: #1e293b;
+}
+
+.onpage-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 18px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.onpage-toolbar-info h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.onpage-toolbar-info p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.onpage-toolbar-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.onpage-btn-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.onpage-btn-print:hover {
+  background: #1d4ed8;
+}
+
+.onpage-btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #059669;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.onpage-btn-whatsapp:hover {
+  background: #047857;
+}
+
+/* Folha A4 One-Page */
+.onpage-folha {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 24px 28px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  min-height: 297mm;
+  box-sizing: border-box;
+}
+
+.onpage-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #2563eb;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.onpage-marca-info h2 {
+  margin: 0;
+  font-size: 17px;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.onpage-marca-info p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.onpage-doc-tipo {
+  text-align: right;
+}
+
+.onpage-doc-badge {
+  display: inline-block;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid #bfdbfe;
+  text-transform: uppercase;
+}
+
+.onpage-doc-data {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* Grade de Indicadores Rápidos */
+.onpage-metricas-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.onpage-metrica-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.onpage-metrica-card span {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.onpage-metrica-card strong {
+  display: block;
+  font-size: 14px;
+  color: #0f172a;
+  margin-top: 2px;
+}
+
+/* Seções estruturadas da folha */
+.onpage-secao {
+  margin-bottom: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.onpage-secao-titulo {
+  background: #f1f5f9;
+  padding: 7px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1e293b;
+  border-bottom: 1px solid #e2e8f0;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.onpage-secao-corpo {
+  padding: 10px 12px;
+}
+
+/* Tabelas e dados compactos */
+.onpage-dados-dupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  font-size: 11.5px;
+}
+
+.onpage-dado-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.onpage-dado-item span {
+  font-size: 10px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.onpage-dado-item strong {
+  font-size: 12px;
+  color: #0f172a;
+}
+
+/* Tabela de Imóveis Compatíveis */
+.onpage-tabela-imoveis {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  margin-top: 4px;
+}
+
+.onpage-tabela-imoveis th {
+  background: #f8fafc;
+  text-align: left;
+  padding: 6px 8px;
+  font-size: 10.5px;
+  color: #475569;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.onpage-tabela-imoveis td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+}
+
+/* Caixa de Próxima Ação e Alerta */
+.onpage-acao-destaque {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-left: 4px solid #059669;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 11.5px;
+  color: #065f46;
+}
+
+.onpage-rodape {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 10px;
+  margin-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9.5px;
+  color: #94a3b8;
+}
+
+/* Regras de Impressão Direta A4 (@media print) */
+@media print {
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Oculta tudo exceto a folha onpage */
+  header,
+  nav,
+  .plat-topo,
+  .c360-subnav,
+  .c360-voltar,
+  .c360-abas-perfil,
+  .onpage-toolbar {
+    display: none !important;
+  }
+
+  .onpage-container {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .onpage-folha {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    min-height: auto !important;
+    font-size: 10pt !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
+}
