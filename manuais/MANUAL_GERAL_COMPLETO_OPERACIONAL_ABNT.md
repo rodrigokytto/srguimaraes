@@ -29,9 +29,9 @@
 # FOLHA DE ROSTO
 
 **CASA NOVA IMÓVEIS & EMPREENDIMENTOS**  
-*Rayanna Rodrigues Casagrande e Cia Ltda · CRECI/MT J 6949*  
+*Rayanna Rodrigues Casagrande e Cia Ltda · CRECI/MT J 6949 · CNPJ 07.804.150/0001-05*  
 *Sede Operacional: Rua Antônio Hortolani, nº 581 – W, Centro, Tangará da Serra – MT, CEP 78.300-000*  
-*Ambiente de Produção: [https://casanova.kytto.com.br](https://casanova.kytto.com.br)*
+*Portal Corporativo: [https://casanova.kytto.com.br](https://casanova.kytto.com.br)*
 
 <br />
 
@@ -43,13 +43,13 @@
 
 <div align="justify">
 
-**Natureza do Documento:** Manual Técnico Operacional elaborado em conformidade com as normas da Associação Brasileira de Normas Técnicas (ABNT), destinado à padronização dos processos de captação de imóveis, conferência documental, emissão de termos de autorização com exclusividade, elaboração automatizada de minutas contratuais por Inteligência Artificial, avaliação de risco e análise de crédito locatício, formalização de instrumentos por assinatura eletrônica avançada (Lei nº 14.063/2020) e arquivamento seguro em ambiente de computação em nuvem (*Google Cloud Platform* / GCP Cloud Run).
+**Natureza do Documento:** Manual Técnico Operacional elaborado em conformidade rigorosa com as normas da Associação Brasileira de Normas Técnicas (ABNT), destinado à padronização exaustiva e orientação à prova de erros para corretores, captadores, analistas de locação, analistas de crédito e gestores da **Casa Nova Imóveis**. O presente instrumento estabelece os procedimentos digitais para cadastro de acervo imobiliário, conferência registral de matrículas perante o 1º Ofício de Tangará da Serra/MT, registro de contas de concessionárias locais (ENERGISA e SAMAE), emissão de fichas oficiais A4 sem linhas pontilhadas de papel, redação automatizada de minutas contratuais por Inteligência Artificial jurídica, avaliação de capacidade orçamentária e risco de crédito locatício, coleta de assinaturas eletrônicas avançadas (Lei Federal nº 14.063/2020) com auditoria criptográfica Hash SHA-256 e custódia segura em nuvem (*Google Cloud Platform* / GCP Cloud Run).
 
 **Comitê Gestor e Responsáveis Técnicos:**  
-* Diretoria de Operações e Captação: Casa Nova Imóveis (Tangará da Serra - MT);  
-* Responsável Técnico CRECI: Rayanna Rodrigues Casagrande (CRECI/MT J 6949);  
-* Engenharia de Software e Soluções em IA: Kytto Tecnologia e Plataformas Digitais;  
-* Homologação Jurídica e *Compliance*: Assessoria Jurídica e Imobiliária.
+* **Diretoria Geral e Operações:** Rayanna Rodrigues Casagrande (CRECI/MT J 6949);  
+* **Coordenação Imobiliária e Captação:** Casa Nova Imóveis (Tangará da Serra - MT);  
+* **Engenharia de Plataforma e Inteligência Artificial:** Kytto Tecnologia e Sistemas;  
+* **Assessoria Jurídica e Conformidade Imobiliária:** Homologação Legal e *Compliance*.
 
 </div>
 
@@ -61,6 +61,28 @@
 **NOVEMBRO DE 2026**
 
 </div>
+
+---
+
+# GUIA RÁPIDO DE LINKS DIRETOS DA PLATAFORMA EM PRODUÇÃO (PRD)
+
+Para acesso imediato às ferramentas operacionais mencionadas ao longo deste manual, utilize os links diretos abaixo:
+
+| Módulo / Funcionalidade Operacional | Endereço Eletrônico Oficial (URL de Produção) | Descrição do Acesso |
+| :--- | :--- | :--- |
+| **Portal Institucional Público** | [https://casanova.kytto.com.br](https://casanova.kytto.com.br) | Vitrine oficial de imóveis e consulta pública. |
+| **Acesso Restrito / Login da Plataforma** | [https://casanova.kytto.com.br/plataforma/login](https://casanova.kytto.com.br/plataforma/login) | Autenticação de corretores, captadores e gestores. |
+| **Painel Geral Administrativo** | [https://casanova.kytto.com.br/plataforma](https://casanova.kytto.com.br/plataforma) | Visão panorâmica dos negócios e tarefas diárias. |
+| **Gestão do Acervo de Imóveis** | [https://casanova.kytto.com.br/plataforma/imoveis](https://casanova.kytto.com.br/plataforma/imoveis) | Listagem, filtros e busca rápida de imóveis. |
+| **Cadastro de Novo Imóvel & Fichas** | [https://casanova.kytto.com.br/plataforma/imoveis/novo](https://casanova.kytto.com.br/plataforma/imoveis/novo) | Formulário de captação e emissão de fichas A4. |
+| **Central de Contratos & Minutas com IA** | [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas) | Geração de minutas jurídicas com guardrails. |
+| **Esteira de Análise de Crédito & Locação** | [https://casanova.kytto.com.br/plataforma/analise-credito](https://casanova.kytto.com.br/plataforma/analise-credito) | Consulta de CPF, score, negativações e renda 3x. |
+| **Central de Atendimento (Servidor Kytto)** | [https://casanova.kytto.com.br/plataforma/atendimento](https://casanova.kytto.com.br/plataforma/atendimento) | Mensageria multicanal integrada ao WhatsApp. |
+| **CRM Cliente 360** | [https://casanova.kytto.com.br/plataforma/clientes](https://casanova.kytto.com.br/plataforma/clientes) | Cadastro unificado de proprietários e compradores. |
+| **Ambiente de Assinatura Eletrônica** | [https://casanova.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m](https://casanova.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m) | Tela pública de assinatura para o cliente. |
+| **Verificador Público de Autenticidade** | [https://casanova.kytto.com.br/verificar-assinatura](https://casanova.kytto.com.br/verificar-assinatura) | Validação jurídica com código ou arquivo PDF. |
+| **Painel Operacional ERP Resolve** | [https://casanova.kytto.com.br/plataforma/erp](https://casanova.kytto.com.br/plataforma/erp) | Ordens de serviço, manutenção e despachos. |
+| **Telemetria, Segurança e Diagnóstico** | [https://casanova.kytto.com.br/plataforma/telemetria](https://casanova.kytto.com.br/plataforma/telemetria) | Monitoramento de latência, SLAs e auditoria. |
 
 ---
 
@@ -85,8 +107,9 @@
   * [4.1. O Formulário Interativo de Digitação Direta (Fim do Papel)](#41-o-formulário-interativo-de-digitação-direta-fim-do-papel)
   * [4.2. Geração da Ficha Oficial A4 sem Linhas Vazias](#42-geração-da-ficha-oficial-a4-sem-linhas-vazias)
   * [4.3. Particularidades Críticas da Ficha de Venda](#43-particularidades-críticas-da-ficha-de-venda)
-  * [4.4. Particularidades Críticas da Ficha de Locação (ENERGISA, SAMAE e Repasse)](#44-particularidades-críticas-da-ficha-de-locação-energisa-samae-e-repasse)
-  * [4.5. Termos Oficiais de Autorização de Venda e Locação (CRECI/MT J 6949)](#45-termos-oficiais-de-autorização-de-venda-e-locação-crecimt-j-6949)
+  * [4.4. Termo Oficial de Autorização de Venda com Exclusividade (5% CRECI)](#44-termo-oficial-de-autorização-de-venda-com-exclusividade-5-creci)
+  * [4.5. Particularidades Críticas da Ficha de Locação (ENERGISA, SAMAE e Repasse)](#45-particularidades-críticas-da-ficha-de-locação-energisa-samae-e-repasse)
+  * [4.6. Termo Oficial de Autorização para Locação e Administração (50% e 10%)](#46-termo-oficial-de-autorização-para-locação-e-administração-50-e-10)
 * [5. MÓDULO 3: CENTRAL DE CONTRATOS E MINUTAS AUTOMÁTICAS COM IA](#5-módulo-3-central-de-contratos-e-minutas-automáticas-com-ia)
   * [5.1. Funcionamento da Central de Contratos em 1 Minuto](#51-funcionamento-da-central-de-contratos-em-1-minuto)
   * [5.2. Guardrails Jurídicos Automáticos e Cláusulas Protetivas](#52-guardrails-jurídicos-automáticos-e-cláusulas-protetivas)
@@ -123,19 +146,20 @@
 * **Figura 2** – Painel Unificado de Proprietários, Documentos e Botões Oficiais
 * **Figura 3** – Formulário Interativo de Digitação Direta dos Dados da Captação
 * **Figura 4** – Visualização da Ficha Oficial A4 Preenchida sem Linhas Vazias
-* **Figura 5** – Checklist Oficial de Venda com Campos Técnicos
+* **Figura 5** – Checklist Oficial de Venda com Campos Técnicos e Dados Registrais
 * **Figura 6** – Termo Oficial de Autorização de Venda com Exclusividade (5% CRECI)
 * **Figura 7** – Checklist Oficial de Locação com Contas de Consumo (ENERGISA / SAMAE)
 * **Figura 8** – Termo Oficial de Autorização para Locação e Administração (50% e 10%)
-* **Figura 9** – Painel de Geração de Envelope Eletrônico com QR Code e Link de Assinatura
-* **Figura 10** – Disparo Automatizado do Link de Assinatura via Servidor Kytto (WhatsApp)
-* **Figura 11** – Tela Pública de Assinatura Eletrônica pelo Cliente com Documento Timbrado
-* **Figura 12** – Comprovante de Conclusão da Assinatura com Trilha de Auditoria Jurídica
-* **Figura 13** – Página Pública de Validação e Conferência de Autenticidade
-* **Figura 14** – Central de Contratos e Minutas Automatizadas com IA Jurídica
-* **Figura 15** – Formulário de Elaboração de Minuta Fictícia de Compra e Venda
-* **Figura 16** – Fila de Dossiês e Painel do Módulo de Análise de Crédito
-* **Figura 17** – Detalhamento da Análise de Risco com Capacidade Financeira e Score
+* **Figura 9** – Central de Contratos e Minutas Automatizadas com IA Jurídica
+* **Figura 10** – Formulário de Elaboração de Minuta Fictícia de Compra e Venda
+* **Figura 11** – Painel de Dossiês e Fila do Módulo de Análise de Crédito
+* **Figura 12** – Abertura e Consulta de Novo Dossiê de Crédito com CPF
+* **Figura 13** – Painel de Geração de Envelope Eletrônico com QR Code e Link de Assinatura
+* **Figura 14** – Disparo Automatizado do Link de Assinatura via Servidor Kytto (WhatsApp)
+* **Figura 15** – Tela Pública de Assinatura Eletrônica pelo Cliente com Documento Timbrado
+* **Figura 16** – Comprovante de Conclusão da Assinatura com Trilha de Auditoria Jurídica
+* **Figura 17** – Página Pública de Validação e Conferência de Autenticidade
+* **Figura 18** – CRM Cliente 360 e Gestão Integrada de Contatos
 
 ---
 
@@ -179,10 +203,10 @@
 
 A **Casa Nova Imóveis & Empreendimentos**, operada sob a razão social **Rayanna Rodrigues Casagrande e Cia Ltda** (CRECI/MT J 6949, CNPJ 07.804.150/0001-05), consolidou-se como referência no setor imobiliário e habitacional no município de Tangará da Serra e em todo o Estado de Mato Grosso. 
 
-Com o crescimento das operações de compra, venda, lançamentos urbanos e administração de carteiras de locação residencial e comercial, o método tradicional baseado em documentos físicos de papel revelou-se um limitador operacional crítico. O fluxo legado caracterizava-se por:
-1. Formulários impressos com linhas sublinhadas preenchidas à mão, frequentemente sujeitas a caligrafias ilegíveis;
-2. Extravio recorrente de números de Unidades Consumidoras de energia (ENERGISA) e de água (SAMAE), inviabilizando a cobrança assertiva e a transferência de titularidade;
-3. Insegurança quanto à outorga uxória do cônjuge, gerando riscos de anulação de promessas de compra e venda;
+Com o crescimento contínuo das operações de compra, venda, lançamentos urbanos e administração de carteiras de locação residencial e comercial, o método tradicional baseado em documentos físicos de papel revelou-se um limitador operacional crítico. O fluxo legado caracterizava-se por:
+1. Formulários impressos com linhas sublinhadas preenchidas à mão, frequentemente sujeitas a caligrafias ilegíveis ou preenchimentos incompletos;
+2. Extravio recorrente de números de Unidades Consumidoras de energia elétrica (ENERGISA) e de água (SAMAE), inviabilizando a cobrança assertiva e a transferência tempestiva de titularidade;
+3. Insegurança quanto à outorga uxória do cônjuge, gerando riscos de nulidade absoluta em compromissos de compra e venda;
 4. Morosidade excessiva na colheita presencial de assinaturas físicas, com dependência de deslocamentos para cartórios e reconhecimento de firmas;
 5. Fragmentação das informações cadastrais entre pastas suspensas e repositórios desestruturados no Google Drive.
 
@@ -200,13 +224,30 @@ A substituição definitiva da papelada por uma plataforma web integrada de alta
 └─────────────────┴─────────────────┴─────────────────┴─────────────────┴────────────────┘
 ```
 
+<div align="center">
+<strong>Tabela 4 – Comparativo Técnico entre a Operação Física Tradicional e a Operação Digital Kytto</strong>
+</div>
+
+| Parâmetro Operacional | Operação Física Tradicional (Papel) | Nova Operação Digital Kytto (GCP Cloud Run) |
+| :--- | :--- | :--- |
+| **Tempo Médio de Captação** | 3 a 5 dias úteis (visita, formulário, digitação posterior) | **15 minutos** (digitação direta no local da captação) |
+| **Integridade de Faturas (UCs)** | Alto índice de erro na anotação manual | **Registro auditado com foto do visor do medidor** |
+| **Validação de Cônjuge** | Frequente omissão de outorga uxória | **Bloqueio preventivo pelo regime de bens civil** |
+| **Geração de Minutas** | Elaboração manual no Word, suscetível a erros | **Minutas automáticas geradas em menos de 60 segundos** |
+| **Coleta de Assinaturas** | Deslocamento físico, cartórios e reconhecimento de firma | **Assinatura eletrônica avançada via WhatsApp em minutos** |
+| **Auditabilidade Cartorária** | Pastas físicas sujeitas a extravio e deterioração | **Trilha de auditoria criptográfica e verificação pública** |
+
+<div align="center">
+<em>Fonte: Diretoria Executiva da Casa Nova Imóveis (2026).</em>
+</div>
+
 ## 1.2. Papel da Plataforma Tecnológica Kytto
 
 A infraestrutura tecnológica da Casa Nova Imóveis é provida pela **Kytto**, englobando:
 * Hospedagem escalável e resiliente no **Google Cloud Platform (GCP Cloud Run)** com certificados SSL/TLS de 256 bits;
 * Servidor de Mensageria Corporativa **Kytto (Servidor Kytto)**, responsável pelo disparo de links de assinatura, notificações de vencimento e atendimento conversacional via WhatsApp;
 * Motor de **Inteligência Artificial Jurídica**, que audita cláusulas, calcula retenções da Lei do Distrato e confere poderes de administração;
-* Barramento de integração com serviços cartorários, birôs de crédito e validação biométrica de assinantes.
+* Barramento de integração com serviços cartorários, birôs de crédito e validação de autenticidade dos signatários.
 
 ## 1.3. Marco Legal e Segurança Jurídica da Operação Digital
 
@@ -226,7 +267,7 @@ Toda a arquitetura digital do sistema está respaldada na legislação brasileir
 
 O acesso à plataforma corporativa é restrito aos colaboradores e parceiros autorizados mediante autenticação individual com controle de sessões ativas:
 
-* **URL Oficial de Produção:** [https://casanova.kytto.com.br/plataforma/login](https://casanova.kytto.com.br/plataforma/login)
+* **URL Oficial de Acesso / Login:** [https://casanova.kytto.com.br/plataforma/login](https://casanova.kytto.com.br/plataforma/login)
 * **Ambiente Administrativo de Suporte:** [https://casanova.kytto.com.br/plataforma](https://casanova.kytto.com.br/plataforma)
 
 <div align="center">
@@ -247,12 +288,12 @@ O acesso à plataforma corporativa é restrito aos colaboradores e parceiros aut
 ## 2.2. Visão Panorâmica dos Módulos do Sistema
 
 A plataforma organiza as operações imobiliárias em eixos funcionais acessíveis pelo menu lateral ou pela barra de comandos rápidos:
-1. **Acervo de Imóveis:** Gestão de propriedades para venda e locação;
-2. **Cliente 360 (CRM):** Base unificada de compradores, proprietários, fiadores e inquilinos;
-3. **Central de Contratos e Minutas:** Redação assistida por IA e homologação jurídica;
-4. **Análise de Crédito:** Esteira de pontuação, verificação de renda e birôs de crédito;
-5. **Central de Atendimento:** Mensageria multicanal integrada ao servidor Kytto (WhatsApp);
-6. **Telemetria e Auditoria:** Monitoramento de integridade, SLA operacional e segurança.
+1. **Acervo de Imóveis:** [https://casanova.kytto.com.br/plataforma/imoveis](https://casanova.kytto.com.br/plataforma/imoveis) – Gestão de propriedades para venda e locação;
+2. **Cliente 360 (CRM):** [https://casanova.kytto.com.br/plataforma/clientes](https://casanova.kytto.com.br/plataforma/clientes) – Base unificada de compradores, proprietários, fiadores e inquilinos;
+3. **Central de Contratos e Minutas:** [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas) – Redação assistida por IA e homologação jurídica;
+4. **Análise de Crédito:** [https://casanova.kytto.com.br/plataforma/analise-credito](https://casanova.kytto.com.br/plataforma/analise-credito) – Esteira de pontuação, verificação de renda e birôs de crédito;
+5. **Central de Atendimento:** [https://casanova.kytto.com.br/plataforma/atendimento](https://casanova.kytto.com.br/plataforma/atendimento) – Mensageria multicanal integrada ao servidor Kytto (WhatsApp);
+6. **Telemetria e Auditoria:** [https://casanova.kytto.com.br/plataforma/telemetria](https://casanova.kytto.com.br/plataforma/telemetria) – Monitoramento de integridade, SLA operacional e segurança.
 
 ---
 
@@ -262,8 +303,8 @@ A plataforma organiza as operações imobiliárias em eixos funcionais acessíve
 
 O processo de captação digital tem início no momento em que o corretor estabelece o contato com o proprietário ou visita o imóvel para avaliação técnica. O cadastro deve ser realizado diretamente no celular, tablet ou computador corporativo:
 
-**Passo 1:** Acesse a tela de cadastro de novos imóveis:  
-[https://casanova.kytto.com.br/plataforma/imoveis/novo](https://casanova.kytto.com.br/plataforma/imoveis/novo)
+**Passo 1:** Acesse a tela de cadastro de novos imóveis pelo endereço:  
+**URL:** [https://casanova.kytto.com.br/plataforma/imoveis/novo](https://casanova.kytto.com.br/plataforma/imoveis/novo)
 
 <div align="center">
 <strong>Figura 1 – Tela Inicial de Cadastro de Imóvel e Dados Gerais do Acervo</strong>
@@ -368,7 +409,7 @@ Todos os campos digitados são aplicados em blocos estruturados e destacados, **
 ## 4.3. Particularidades Críticas da Ficha de Venda
 
 <div align="center">
-<strong>Figura 5 – Checklist Oficial de Venda com Campos Técnicos</strong>
+<strong>Figura 5 – Checklist Oficial de Venda com Campos Técnicos e Dados Registrais</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/03_modal_checklist_venda_oficial.png" width="90%" alt="Checklist Oficial de Venda" />
 <br />
@@ -380,7 +421,23 @@ Na captação para **Venda**, atente-se rigorosamente para:
 * **Área Territorial vs Área Construída:** Registrar a metragem de terreno e de benfeitorias averbadas em $m^2$;
 * **Condições de Pagamento Aceitas:** Selecionar se aceita financiamento bancário (Caixa, Banco do Brasil, Itaú, Bradesco, Santander), recursos próprios ou permuta em veículos, gado ou sacas de soja (comum na região do agronegócio de Tangará da Serra).
 
-## 4.4. Particularidades Críticas da Ficha de Locação (ENERGISA, SAMAE e Repasse)
+## 4.4. Termo Oficial de Autorização de Venda com Exclusividade (5% CRECI)
+
+Ao alternar para a aba **"Termo de Autorização"**, o instrumento com exclusividade é redigido automaticamente com os parâmetros pactuados:
+
+<div align="center">
+<strong>Figura 6 – Termo Oficial de Autorização de Venda com Exclusividade (5% CRECI)</strong>
+<br /><br />
+<img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/04_modal_autorizacao_venda_oficial.png" width="90%" alt="Termo de Autorização de Venda" />
+<br />
+<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+</div>
+
+* **Honorários de Venda:** Fixados no patamar de **5% (cinco por cento)** calculados sobre o valor global da alienação, com garantia de remuneração mesmo após o vencimento do prazo se o adquirente tiver sido apresentado pela imobiliária;
+* **Autorização de Divulgação:** Instalação de placas com QR Code, portais e redes sociais;
+* **Consentimento LGPD:** Prazo regulamentar de **180 dias** de retenção para execução de diligências preliminares.
+
+## 4.5. Particularidades Críticas da Ficha de Locação (ENERGISA, SAMAE e Repasse)
 
 <div align="center">
 <strong>Figura 7 – Checklist Oficial de Locação com Contas de Consumo (ENERGISA / SAMAE)</strong>
@@ -396,21 +453,18 @@ O módulo de locação inclui três campos de conferência obrigatória e inegoc
 3. **Cláusula de Devolução Repintado:** O campo `[ x ] Cobrar pintura na saída / entrega repintado` garante que o inquilino entregue as paredes com tinta da mesma qualidade ou arque com a taxa compensatória orçada;
 4. **Conta Bancária e PIX de Repasse:** Dados bancários de mesma titularidade do locador para transferência automática do aluguel mensal.
 
-## 4.5. Termos Oficiais de Autorização de Venda e Locação (CRECI/MT J 6949)
-
-Ao alternar para a aba **"Termo de Autorização"**, o instrumento com exclusividade é redigido automaticamente com os parâmetros pactuados:
+## 4.6. Termo Oficial de Autorização para Locação e Administração (50% e 10%)
 
 <div align="center">
-<strong>Figura 6 – Termo Oficial de Autorização de Venda com Exclusividade (5% CRECI)</strong>
+<strong>Figura 8 – Termo Oficial de Autorização para Locação e Administração (50% e 10%)</strong>
 <br /><br />
-<img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/04_modal_autorizacao_venda_oficial.png" width="90%" alt="Termo de Autorização de Venda" />
+<img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/06_modal_autorizacao_locacao_oficial.png" width="90%" alt="Termo de Autorização de Locação" />
 <br />
 <em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
 </div>
 
-* **Honorários de Venda:** Fixados no patamar de **5% (cinco por cento)** calculados sobre o valor global da alienação, com garantia de remuneração mesmo após o vencimento do prazo se o adquirente tiver sido apresentado pela imobiliária;
 * **Honorários de Locação:** **50% (cinquenta por cento)** sobre o valor do primeiro mês de aluguel (taxa de intermediação) e **10% (dez por cento)** sobre os aluguéis subsequentes (taxa de administração);
-* **Consentimento LGPD:** Prazo regulamentar de **180 dias** de retenção para execução de diligências preliminares.
+* **Poderes Outorgados:** Autorização para emitir boletos bancários, promover cobranças administrativas, emitir notificações e realizar vistorias técnicas periódicas.
 
 ---
 
@@ -419,10 +473,10 @@ Ao alternar para a aba **"Termo de Autorização"**, o instrumento com exclusivi
 ## 5.1. Funcionamento da Central de Contratos em 1 Minuto
 
 A elaboração de minutas contratuais ocorre de forma autônoma na Central de Contratos da plataforma:  
-**URL:** [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas)
+**URL Direta:** [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas)
 
 <div align="center">
-<strong>Figura 14 – Central de Contratos e Minutas Automatizadas com IA Jurídica</strong>
+<strong>Figura 9 – Central de Contratos e Minutas Automatizadas com IA Jurídica</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/08_central_contratos_imobiliaria.png" width="90%" alt="Central de Contratos e Minutas" />
 <br />
@@ -454,7 +508,7 @@ A plataforma aplica filtros automáticos de conformidade que impedem a confecç�
 
 Para demonstrar a geração automatizada para treinamento da equipe, a plataforma disponibiliza ambiente de simulação com dados fictícios homologados:
 
-**Passo 1:** Acesse a Central de Contratos e selecione o modo **"🏢 Imobiliária (Casanova Imóveis · CRECI-MT J 6949)"**;  
+**Passo 1:** Acesse a Central de Contratos no link [https://casanova.kytto.com.br/plataforma/contratos-minutas](https://casanova.kytto.com.br/plataforma/contratos-minutas) e selecione o modo **"🏢 Imobiliária (Casanova Imóveis · CRECI-MT J 6949)"**;  
 **Passo 2:** No campo **"Modelo de Minuta Jurídica Homologado"**, escolha `Promessa de Compra e Venda de Imóvel Urbano`;  
 **Passo 3:** Preencha os campos com os dados fictícios estruturados:
 * **Descrição / Matrícula:** `Lote 08, Quadra 15, Bairro Centro, Tangará da Serra/MT - Matrícula 45.892 (1º Ofício)`;
@@ -462,11 +516,12 @@ Para demonstrar a geração automatizada para treinamento da equipe, a plataform
 * **CPF:** `028.914.851-40` | **RG:** `1849203-1 SSP/MT`;
 * **Profissão / Estado Civil:** `Engenheiro Agrônomo · Casado(a)`;
 * **Endereço Completo:** `Rua Antônio Hortolani, nº 663-W, Centro, Tangará da Serra/MT`;
+* **E-mail do Contratante:** `carlos.eduardo@exemplo.com.br` (opcional);
 * **Valor Total:** `R$ 380.000,00` | **Sinal/Entrada:** `R$ 60.000,00` | **Saldo Financiado:** `R$ 320.000,00`;
 * **Condição de Pagamento:** `Entrada no ato e saldo via financiamento habitacional com garantia fiduciária`.
 
 <div align="center">
-<strong>Figura 15 – Formulário de Elaboração de Minuta Fictícia de Compra e Venda</strong>
+<strong>Figura 10 – Formulário de Elaboração de Minuta Fictícia de Compra e Venda</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_abnt/figura_07_central_contratos_formulario_preenchido.png" width="90%" alt="Formulário Preenchido na Central de Contratos" />
 <br />
@@ -501,7 +556,7 @@ A esteira de crédito está acessível em:
 **URL:** [https://casanova.kytto.com.br/plataforma/analise-credito](https://casanova.kytto.com.br/plataforma/analise-credito)
 
 <div align="center">
-<strong>Figura 16 – Fila de Dossiês e Painel do Módulo de Análise de Crédito</strong>
+<strong>Figura 11 – Painel de Dossiês e Fila do Módulo de Análise de Crédito</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/11_analise_credito_locacao.png" width="90%" alt="Painel de Análise de Crédito" />
 <br />
@@ -521,7 +576,16 @@ Para abertura do dossiê de análise de crédito, o candidato à locação deve 
 
 ## 6.3. Passo a Passo: Consulta e Análise de Risco na Plataforma
 
-**Passo 1:** Acesse o módulo de Análise de Crédito e clique em **"Novo dossiê"**;  
+**Passo 1:** Acesse o módulo de Análise de Crédito e clique na aba **"Novo dossiê"**:
+
+<div align="center">
+<strong>Figura 12 – Abertura e Consulta de Novo Dossiê de Crédito com CPF</strong>
+<br /><br />
+<img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_abnt/figura_12_analise_credito_novo_dossie.png" width="90%" alt="Abertura de Novo Dossiê de Crédito" />
+<br />
+<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+</div>
+
 **Passo 2:** Busque a pessoa no CRM ou digite o CPF para consulta automatizada;  
 **Passo 3:** O sistema consulta as bases integradas e emite os relatórios de:
 * Restrições e negativações em âmbito nacional (Serasa, SPC e Boa Vista);
@@ -569,7 +633,7 @@ A plataforma executa a rotina criptográfica:
 3. Renderiza o QR Code dinâmico na tela do painel:
 
 <div align="center">
-<strong>Figura 9 – Painel de Geração de Envelope Eletrônico com QR Code e Link de Assinatura</strong>
+<strong>Figura 13 – Painel de Geração de Envelope Eletrônico com QR Code e Link de Assinatura</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_digital/03_modal_link_assinatura_gerado.png" width="90%" alt="Link de Assinatura Gerado" />
 <br />
@@ -578,10 +642,11 @@ A plataforma executa a rotina criptográfica:
 
 ## 7.2. Disparo do Link via WhatsApp Integrado (Servidor Kytto / Waha)
 
-O corretor não necessita copiar o link manualmente nem utilizar aplicativos externos desprotegidos. Clicando no atalho do WhatsApp, o sistema aciona a Central de Atendimento:
+O corretor não necessita copiar o link manualmente nem utilizar aplicativos externos desprotegidos. Clicando no atalho do WhatsApp, o sistema aciona a Central de Atendimento no endereço:  
+**URL:** [https://casanova.kytto.com.br/plataforma/atendimento](https://casanova.kytto.com.br/plataforma/atendimento)
 
 <div align="center">
-<strong>Figura 10 – Disparo Automatizado do Link de Assinatura via Servidor Kytto (WhatsApp)</strong>
+<strong>Figura 14 – Disparo Automatizado do Link de Assinatura via Servidor Kytto (WhatsApp)</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/12_atendimento_whatsapp_envio_links.png" width="90%" alt="Envio de Links pelo WhatsApp" />
 <br />
@@ -592,10 +657,10 @@ O cliente recebe a mensagem oficial timbrada contendo o link exclusivo de assina
 
 ## 7.3. Experiência de Assinatura do Cliente pelo Celular
 
-Ao abrir o link no smartphone, o cliente visualiza o documento oficial completo:
+Ao abrir o link no smartphone pelo endereço público (ex: [https://casanova.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m](https://casanova.kytto.com.br/assinar/nc-cap-venda-mwy5yx4bjx3m)), o cliente visualiza o documento oficial completo:
 
 <div align="center">
-<strong>Figura 11 – Tela Pública de Assinatura Eletrônica pelo Cliente com Documento Timbrado</strong>
+<strong>Figura 15 – Tela Pública de Assinatura Eletrônica pelo Cliente com Documento Timbrado</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_digital/04_tela_assinatura_publica_cliente.png" width="90%" alt="Tela Pública de Assinatura" />
 <br />
@@ -612,7 +677,7 @@ Ao abrir o link no smartphone, o cliente visualiza o documento oficial completo:
 Imediatamente após o clique, a plataforma fecha o envelope criptográfico e registra a confirmação de sucesso:
 
 <div align="center">
-<strong>Figura 12 – Comprovante de Conclusão da Assinatura com Trilha de Auditoria Jurídica</strong>
+<strong>Figura 16 – Comprovante de Conclusão da Assinatura com Trilha de Auditoria Jurídica</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual_digital/05_documento_assinado_digitalmente_sucesso.png" width="90%" alt="Confirmação de Documento Assinado" />
 <br />
@@ -632,7 +697,7 @@ Para atestar a validade perante bancos, cartórios ou órgãos públicos, qualqu
 **URL Pública:** [https://casanova.kytto.com.br/verificar-assinatura](https://casanova.kytto.com.br/verificar-assinatura)
 
 <div align="center">
-<strong>Figura 13 – Página Pública de Validação e Conferência de Autenticidade</strong>
+<strong>Figura 17 – Página Pública de Validação e Conferência de Autenticidade</strong>
 <br /><br />
 <img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/09_tela_verificar_assinatura_publica.png" width="90%" alt="Verificação de Assinatura" />
 <br />
@@ -691,6 +756,14 @@ Para atestar a validade perante bancos, cartórios ou órgãos públicos, qualqu
 * [ ] Laudo de vistoria inicial assinado com memorial fotográfico de todos os cômodos;
 * [ ] Comprovante de solicitação de transferência de titularidade da conta da ENERGISA para o nome do novo inquilino;
 * [ ] Termo de entrega de chaves assinado eletronicamente com menção ao número de chaves entregues.
+
+<div align="center">
+<strong>Figura 18 – CRM Cliente 360 e Gestão Integrada de Contatos</strong>
+<br /><br />
+<img src="/home/ubuntu/workspace/Imob_facil/evidencias_prd/manual/10_cliente_360_lista_e_busca.png" width="90%" alt="CRM Cliente 360" />
+<br />
+<em>Fonte: Casa Nova Imóveis / Plataforma Kytto (2026).</em>
+</div>
 
 ---
 
