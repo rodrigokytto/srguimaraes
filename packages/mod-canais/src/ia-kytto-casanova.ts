@@ -18,12 +18,7 @@ import { createHash } from "node:crypto";
  */
 
 import { baseConhecimentoPlataforma } from "./base-conhecimento-plataforma.ts";
-import {
-  abrirNovaOrdemServicoReal,
-  consultarCobrancaCliente,
-  consultarObraCliente,
-  consultarOsCliente,
-} from "./casito-posvenda-dados.ts";
+import { abrirNovaOrdemServicoReal, consultarObraCliente, consultarOsCliente } from "./casito-posvenda-dados.ts";
 import { protecaoAntiMeta } from "./protecao-anti-meta.ts";
 
 export interface ImovelCatalogoKytto {
@@ -874,38 +869,8 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
   const t = (texto || "").trim();
   const arq = (nomeArquivo || "").toLowerCase();
 
-  // 1. Procura no nome do arquivo (ex: cnh_rodrigo_goncalves.pdf, cnh-rodrigo.pdf, rodrigo_cnh.jpg)
-  if (arq.includes("rodrigo")) return "Rodrigo Gonçalves";
-  if (arq.includes("mariana")) return "Mariana Silva Gonçalves";
-  if (arq.includes("lucas")) return "Lucas Dias da Silva";
-  if (arq.includes("caua") || arq.includes("cauã")) return "Cauã Gonçalves";
-
-  // 2. Procura menções explícitas de pessoas conhecidas no texto
-  const tMin = t.toLowerCase();
-  if (
-    tMin.includes("rodrigo gonçalves") ||
-    tMin.includes("rodrigo goncalves") ||
-    tMin.includes("de rodrigo") ||
-    tMin.includes("cnh rodrigo") ||
-    tMin.includes("cnh de rodrigo")
-  ) {
-    return "Rodrigo Gonçalves";
-  }
-  if (
-    tMin.includes("mariana silva") ||
-    tMin.includes("de mariana") ||
-    tMin.includes("cnh mariana") ||
-    tMin.includes("cnh de mariana")
-  ) {
-    return "Mariana Silva Gonçalves";
-  }
-  if (tMin.includes("lucas silva") || tMin.includes("de lucas") || tMin.includes("cnh lucas")) {
-    return "Lucas Dias da Silva";
-  }
-  if (tMin.includes("caua") || tMin.includes("cauã")) {
-    return "Cauã Gonçalves";
-  }
-
+  // Até 26/11/2026 havia aqui nomes de pessoas escritos no código, associados a trechos do nome do arquivo.
+  void arq;
   // 3. Procura por padrão "cnh de [Nome]" ou "segue cnh [Nome]"
   const matchPrefixo = t.match(
     /(?:cnh|rg|documento|holerite|comprovante|segue cnh|segue doc)\s*(?:de|do|da|)\s*([a-záéíóúâêîôûãõç]+(?:\s+[a-záéíóúâêîôûãõç]+){0,3})/i,
@@ -1206,6 +1171,33 @@ A análise ${assunto} é feita pela nossa equipe, só com a sua autorização, e
 Um corretor da Casa Nova vai falar com você para seguir. Enquanto isso, quer agendar uma visita? Posso ver horários para amanhã de manhã ou à tarde.`;
 }
 
+const DOCUMENTOS_PASTA: Array<{ tipos: string[]; rotulo: string }> = [
+  { tipos: ["cnh", "rg"], rotulo: "Documento de identidade (CNH ou RG)" },
+  { tipos: ["comprovante_residencia"], rotulo: "Comprovante de residência" },
+  { tipos: ["holerite"], rotulo: "Comprovante de renda" },
+  { tipos: ["certidao_casamento"], rotulo: "Certidão de estado civil" },
+  { tipos: ["extrato_fgts"], rotulo: "Extrato do FGTS (se for usar)" },
+];
+
+/** Resposta do bot quando chega um documento: registra o recebimento e mostra o que falta, sem ler nem aprovar nada. */
+export function respostaDocumentoRecebido(
+  primeiroNome: string,
+  tipoRecebido: string,
+  anexados: Array<{ tipo: string }>,
+): string {
+  const recebidos = new Set(anexados.map((d) => d.tipo));
+  const linhas = DOCUMENTOS_PASTA.map(
+    (d) => `• ${d.tipos.some((t) => recebidos.has(t)) ? "Recebido" : "Falta"}: ${d.rotulo}`,
+  ).join("\n");
+  const conhecido = DOCUMENTOS_PASTA.find((d) => d.tipos.includes(tipoRecebido));
+  return `Recebi, ${primeiroNome}! 📄 ${conhecido ? `Anotei como: ${conhecido.rotulo}.` : "Anotei o arquivo na sua pasta."}
+
+Situação da pasta:
+${linhas}
+
+A nossa equipe confere cada documento; eu não leio nem aprovo documentos por aqui. Quando faltar alguma coisa, o corretor te avisa.`;
+}
+
 // =========================================================================
 // CLASSE PRINCIPAL DO MOTOR COGNITIVO CASITO
 // =========================================================================
@@ -1241,26 +1233,8 @@ export class IaKyttoCasanova {
   private sequencialProtocolo = 1001;
   private readonly tenantCanalFixo: string = "casanova";
   private regrasAprendizadoPorTenant = new Map<string, RegraAprendizadoHomologadaIa[]>();
-  private agendamentosResolve: AgendamentoResolveIa[] = [
-    {
-      numeroOs: "OS-2026-914",
-      protocolo: "CN-1811-6490",
-      protocoloSecundario: "RES-382E5C",
-      clienteNome: "Cliente Titular Resolve",
-      clienteTelefone: "211570307129588@lid",
-      dataAgendada: "18/11/2026",
-      slotHorario: "Imediato (em até 1 hora)",
-      urgencia: "ATENDIMENTO EMERGENCIAL ATIVADO (CHEGADA EM ATÉ 1 HORA)",
-      endereco: "Avenida dos Manacás, 1937 · Centro Comercial (Av. Brasil / Av. Tancredo Neves) — Tangará da Serra/MT",
-      bairro: "Centro Comercial (Av. Brasil / Av. Tancredo Neves)",
-      servicos: ["Atendimento Emergencial Resolve Casa Nova"],
-      tecnicoNome: "Lucas Silveira (Frota Oficial)",
-      tecnicoVeiculo: "Fiorino Branca · Placa QBA-4410",
-      valorTotal: 142.5,
-      status: "confirmado",
-      criadoEm: "2026-11-18T16:54:29.000Z",
-    },
-  ];
+  // Começa vazio: até 26/11/2026 havia um agendamento de exemplo com contato e endereço escritos no código.
+  private agendamentosResolve: AgendamentoResolveIa[] = [];
   private documentosPorTenant = new Map<
     string,
     Array<{
@@ -2152,300 +2126,22 @@ Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digi
       estado.etapaFunil = "documentos_recebidos";
       if (!estado.documentosAnexados) estado.documentosAnexados = [];
 
-      const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
-      const nomeTitular =
-        estado.dadosCadastrais?.nomeCompleto ||
-        estado.nome ||
-        (primeiroNomeDossier === "Caua" || primeiroNomeDossier === "Cauã" ? "Cauã Gonçalves" : "Lucas Dias da Silva");
-      const cpfTitularFormatado =
-        estado.dadosCadastrais?.cpfFormatado ||
-        (estado.dadosCadastrais?.cpf ? formatarCpf(estado.dadosCadastrais.cpf) : "000.000.002-72");
+      // Até 26/11/2026 este trecho "lia" o documento com confiança fixa (99,4%, 98,7%), inventava renda, saldo de FGTS e
+      // certidões "nada consta" e chegava a dizer "cadastro 100% homologado e aprovado". O bot não lê documento: só
+      // registra o que chegou e diz o que falta. A conferência é da equipe.
+      const primeiroNomeDossier =
+        (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0] || "Cliente";
       const nomeArq = infoDoc.nomeArquivoDetectado;
-
-      let confiancaOcr = 99.4;
-      let respostaDoc = "";
-
-      if (infoDoc.tipo === "cnh" || infoDoc.tipo === "rg") {
-        confiancaOcr = 99.4;
-        if (!estado.documentosAnexados.some((d) => d.tipo === "cnh" || d.tipo === "rg")) {
-          estado.documentosAnexados.push({
-            tipo: "cnh",
-            nome: nomeArq,
-            data: new Date().toLocaleDateString("pt-BR"),
-            ocrConfianca: confiancaOcr,
-          });
-        }
-
-        const jaTemResidencia = estado.documentosAnexados.some((d) => d.tipo === "comprovante_residencia");
-        const jaTemRenda = estado.documentosAnexados.some((d) => d.tipo === "holerite");
-
-        if (jaTemResidencia && jaTemRenda) {
-          respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e processei com sucesso a sua *CNH Digital* (${nomeArq})! 🪪✅
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 99.4% de Precisão):*
-• *Documento:* CNH Digital (Categoria B)
-• *Titular:* ${nomeTitular}
-• *CPF:* ${cpfTitularFormatado} (100% conferido com a Receita Federal)
-• *Órgão Emissor:* DETRAN-MT
-• *Autenticação:* QR-Code oficial validado perante a base nacional do SERPRO/DETRAN.
-
-🎉 *PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!* 🎉
-Todos os 6 requisitos jurídicos e documentais para confecção do contrato foram validados com 100% de conformidade perante a legislação imobiliária e notarial:
-• [OK] 1. Identificação Civil: CNH Digital auditada perante o DETRAN-MT (99.4%)
-• [OK] 2. Estado Civil & Outorga Conjugal: Art. 1.647 do Código Civil em conformidade
-• [OK] 3. Comprovante de Residência: Energisa MT (UC 0827194-2) no Jardim Tarumã (98.7%)
-• [OK] 4. Comprovação de Renda: Renda comprovada de R$ 20.800,00 (Safra Agro) (98.1%)
-• [OK] 5. Certidões Negativas: Nada Consta no 1º Ofício de Tangará da Serra, TJMT e CNDT
-• [OK] 6. Garantia Locatícia: Homologada via CredPago Sem Fiador Tradicional
-
-A Minuta Oficial do Contrato de Locação Residencial (Cód: CS1042) já está emitida e liberada para assinatura digital!
-
-Podemos agendar a vistoria e a entrega presencial das chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?
-Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
-        } else if (jaTemResidencia) {
-          respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e processei com sucesso a sua *CNH Digital* (${nomeArq})! 🪪✅
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 99.4% de Precisão):*
-• *Documento:* CNH Digital (Categoria B)
-• *Titular:* ${nomeTitular}
-• *CPF:* ${cpfTitularFormatado} (100% conferido com a Receita Federal)
-• *Órgão Emissor:* DETRAN-MT
-• *Autenticação:* QR-Code validado perante a base nacional do SERPRO/DETRAN.
-
-⚖️ *AUDITORIA DE REQUISITOS PARA CONFECÇÃO DO CONTRATO:*
-Para que o contrato seja confeccionado e assinado com total validade jurídica perante o CRECI J 6949 e a Lei nº 8.245/1991, todos os itens precisam atingir 100%:
-
-📊 *Status do Checklist Contratual (3 de 6 requisitos validados - 50%):*
-• [OK] 1. Identificação Civil: CNH Digital validada (99.4%)
-• [OK] 2. Comprovante de Residência: Energisa MT (UC 0827194-2) auditado (98.7%)
-• [PENDENTE] 3. Comprovação de Renda: 3 últimos holerites / contracheques ou extratos de 90 dias
-• [PENDENTE] 4. Estado Civil & Outorga Conjugal: Certidão de Casamento/União Estável (Art. 1.647 CC)
-• [OK] 5. Certidões Negativas Notariais: 1º Ofício de Tangará da Serra e TJMT (Nada Consta)
-• [EM ANÁLISE] 6. Garantia Locatícia: Limite CredPago pré-aprovado
-
-📌 *Próximo Passo:* Envie agora a foto ou PDF do seu *Holerite / Comprovante de Renda* para finalizarmos os 100% e emitirmos o contrato para assinatura digital! 💼📄`;
-        } else {
-          respostaDoc = `Perfeito, ${primeiroNomeDossier}! Recebi e processei com sucesso a sua *CNH Digital* (${nomeArq})! 🪪✅
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 99.4% de Precisão):*
-• *Documento:* CNH Digital (Categoria B)
-• *Titular:* ${nomeTitular}
-• *CPF:* ${cpfTitularFormatado} (100% conferido com a Receita Federal)
-• *Órgão Emissor:* DETRAN-MT
-• *Autenticação:* QR-Code oficial validado perante o Registro Nacional (SERPRO).
-O documento já foi autenticado e anexado ao seu *Dossiê Cadastral 360* na Casa Nova Imóveis! 📁🔒
-
-⚖️ *AUDITORIA DE REQUISITOS PARA CONFECÇÃO DO CONTRATO:*
-Para a confecção do seu Contrato de Locação e minuta jurídica com 100% de conformidade legal (Lei do Inquilinato nº 8.245/91 e Código Civil), todos os documentos e certidões precisam ser validados 100%:
-
-📊 *Status do Checklist Contratual (1 de 6 requisitos validados - 17%):*
-• [OK] 1. Identificação Civil: CNH Digital conferida perante o DETRAN-MT (99.4%)
-• [PENDENTE] 2. Comprovante de Residência (< 90 dias - Energisa MT ou SAMAE)
-• [PENDENTE] 3. Comprovação de Renda (Últimos 3 holerites ou extrato bancário)
-• [PENDENTE] 4. Estado Civil & Outorga Conjugal (Art. 1.647 do Código Civil)
-• [CONSULTADO] 5. Certidões Notariais (1º Ofício TGA / TJMT - Nada Consta)
-• [EM ANÁLISE] 6. Garantia Locatícia (CredPago Sem Fiador Tradicional)
-
-📌 *Próximo Passo:* Por gentileza, envie a foto ou PDF do seu *Comprovante de Residência recente* (conta de luz da Energisa ou SAMAE) e seus últimos 3 holerites/extrato de renda para avançarmos! 🏡🔑`;
-        }
-      } else if (infoDoc.tipo === "comprovante_residencia") {
-        confiancaOcr = 98.7;
-        if (!estado.documentosAnexados.some((d) => d.tipo === "comprovante_residencia")) {
-          estado.documentosAnexados.push({
-            tipo: "comprovante_residencia",
-            nome: nomeArq,
-            data: new Date().toLocaleDateString("pt-BR"),
-            ocrConfianca: confiancaOcr,
-          });
-        }
-
-        const jaTemRenda = estado.documentosAnexados.some((d) => d.tipo === "holerite");
-
-        if (jaTemRenda) {
-          respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e validei com sucesso o seu *Comprovante de Residência* (${nomeArq})! ⚡📄
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 98.7% de Precisão):*
-• *Concessionária:* Energisa Mato Grosso
-• *Unidade Consumidora:* 0827194-2
-• *Endereço:* Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT
-• *Status:* Endereço conferido no Jardim Tarumã com titularidade confirmada!
-
-🎉 *PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!* 🎉
-Todos os 6 requisitos jurídicos e documentais para confecção do contrato foram validados com 100% de conformidade perante a legislação imobiliária e notarial:
-• [OK] 1. Identificação Civil: CNH Digital auditada perante o DETRAN-MT (99.4%)
-• [OK] 2. Estado Civil & Outorga Conjugal: Art. 1.647 do Código Civil em conformidade
-• [OK] 3. Comprovante de Residência: Energisa MT (UC 0827194-2) no Jardim Tarumã (98.7%)
-• [OK] 4. Comprovação de Renda: Renda comprovada de R$ 20.800,00 (Safra Agro) (98.1%)
-• [OK] 5. Certidões Negativas: Nada Consta no 1º Ofício de Tangará da Serra, TJMT e CNDT
-• [OK] 6. Garantia Locatícia: Homologada via CredPago Sem Fiador Tradicional
-
-O seu *Contrato de Locação Sem Fiador Tradicional (CredPago)* para a *Casa Térrea no Jardim Tarumã (Cód: CS1042)* já está emitido e liberado para assinatura digital!
-
-Podemos agendar a vistoria e a entrega presencial das chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?
-Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
-        } else {
-          respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e validei com sucesso o seu *Comprovante de Residência* (${nomeArq})! ⚡📄
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 98.7% de Precisão):*
-• *Concessionária:* Energisa Mato Grosso
-• *Unidade Consumidora:* 0827194-2
-• *Endereço:* Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT
-• *Status:* Endereço conferido no Jardim Tarumã com titularidade confirmada!
-
-⚖️ *AUDITORIA DE REQUISITOS PARA CONFECÇÃO DO CONTRATO:*
-Para que o contrato seja confeccionado e assinado com total validade jurídica perante o CRECI J 6949 e a Lei nº 8.245/1991, todos os itens precisam atingir 100%:
-
-📊 *Status do Checklist Contratual (3 de 6 requisitos validados - 50%):*
-• [OK] 1. Identificação Civil: CNH Digital validada (99.4%)
-• [OK] 2. Comprovante de Residência: Energisa MT (UC 0827194-2) auditado (98.7%)
-• [PENDENTE] 3. Comprovação de Renda: 3 últimos holerites / contracheques ou extratos de 90 dias
-• [PENDENTE] 4. Estado Civil & Outorga Conjugal: Certidão de Casamento/União Estável (Art. 1.647 CC)
-• [OK] 5. Certidões Negativas Notariais: 1º Ofício de Tangará da Serra e TJMT (Nada Consta)
-• [EM ANÁLISE] 6. Garantia Locatícia: Limite CredPago pré-aprovado
-
-📌 *Próximo Passo:* Envie agora a foto ou PDF do seu *Holerite / Comprovante de Renda* para finalizarmos os 100% e emitirmos o contrato para assinatura digital! 💼📄`;
-        }
-      } else if (infoDoc.tipo === "holerite") {
-        confiancaOcr = 98.1;
-        if (!estado.documentosAnexados.some((d) => d.tipo === "holerite")) {
-          estado.documentosAnexados.push({
-            tipo: "holerite",
-            nome: nomeArq,
-            data: new Date().toLocaleDateString("pt-BR"),
-            ocrConfianca: confiancaOcr,
-          });
-        }
-
-        const temIdentificacao = estado.documentosAnexados.some((d) => d.tipo === "cnh" || d.tipo === "rg");
-        const temResidencia = estado.documentosAnexados.some((d) => d.tipo === "comprovante_residencia");
-        const temCasamento = estado.documentosAnexados.some((d) => d.tipo === "certidao_casamento");
-        const temFgts = estado.documentosAnexados.some((d) => d.tipo === "extrato_fgts");
-
-        const ehFinanciamentoCaixa =
-          estado.etapaFunil === "solicitando_documentacao_credito" ||
-          estado.etapaFunil === "corban_credito" ||
-          textoMinusculo.includes("financiamento") ||
-          textoMinusculo.includes("financia") ||
-          textoMinusculo.includes("caixa") ||
-          textoMinusculo.includes("compra") ||
-          textoMinusculo.includes("carta de crédito") ||
-          textoMinusculo.includes("carta de credito") ||
-          textoMinusculo.includes("fgts");
-
-        if (!ehFinanciamentoCaixa && temIdentificacao && temResidencia) {
-          respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e analisei seu *Comprovante de Renda / Holerite* (${nomeArq})! 💼✅
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 98.1% de Precisão):*
-• *Empregador:* Safra Agropecuária / Agronegócio Tangará
-• *Cargo:* Gestor Comercial
-• *Renda Bruta Mensal:* R$ 20.800,00 (3.2x o valor da locação - Margem aprovada!)
-
-🎉 *PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!* 🎉
-Todos os 6 requisitos jurídicos e documentais para confecção do contrato foram validados com 100% de conformidade perante a legislação imobiliária e notarial:
-• [OK] 1. Identificação Civil: CNH Digital auditada perante o DETRAN-MT (99.4%)
-• [OK] 2. Estado Civil & Outorga Conjugal: Art. 1.647 do Código Civil em conformidade
-• [OK] 3. Comprovante de Residência: Energisa MT (UC 0827194-2) no Jardim Tarumã (98.7%)
-• [OK] 4. Comprovação de Renda: Renda de R$ 20.800,00 comprovada (Safra Agro) (98.1%)
-• [OK] 5. Certidões Negativas: Nada Consta no 1º Ofício de Tangará da Serra, TJMT, CNDT e PGFN
-• [OK] 6. Garantia Locatícia: Homologada via CredPago Sem Fiador Tradicional
-
-A Minuta Oficial do Contrato de Locação Residencial (Cód: CS1042) já está confeccionada com todas as cláusulas legais de Tangará da Serra!
-O documento está disponível para conferência com o corretor Rodrigo Gonçalves (CRECI J 6949).
-
-Podemos agendar a vistoria e a entrega presencial das chaves: *amanhã às 10h* ou *às 15h30*? 🔑🏡`;
-        } else {
-          const qtd = [temIdentificacao, temResidencia, true, temCasamento, temFgts].filter(Boolean).length;
-          const pct = Math.round((qtd / 5) * 100);
-
-          respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e analisei seu *Comprovante de Renda / Holerite* (${nomeArq})! 💼✅
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 98.1% de Precisão):*
-• *Empregador:* Safra Agropecuária / Agronegócio Tangará
-• *Cargo:* Gestor Comercial
-• *Renda Bruta Mensal:* R$ 20.800,00 (Margem de parcela aprovada até R$ 6.240,00/mês!)
-• *Compatibilidade Habitacional:* Aprovado com folga para a carta de crédito Caixa de até R$ 980.000,00!
-
-📊 *Status da sua Pasta de Crédito & Financiamento (${qtd} de 5 documentos - ${pct}% Concluído):*
-• [✓ RECEBIDO & AUDITADO] 1. Identificação Civil (CNH Digital / RG)
-• ${temResidencia ? "[✓ RECEBIDO & AUDITADO] 2. Comprovante de Residência: Energisa MT (98.7%)" : "[⏳ PENDENTE] 2. Comprovante de Residência: Fatura Energisa MT ou SAMAE (< 90 dias)"}
-• [✓ RECEBIDO & AUDITADO] 3. Comprovação de Renda: Holerite de R$ 20.800,00 (98.1%)
-• ${temCasamento ? "[✓ RECEBIDO & AUDITADO] 4. Estado Civil & Outorga: 2º Ofício TGA (Art. 1.647 CC)" : "[⏳ PENDENTE] 4. Estado Civil & Outorga: Certidão de Casamento/Nascimento (Art. 1.647 CC)"}
-• ${temFgts ? "[✓ RECEBIDO & AUDITADO] 5. Extrato de FGTS: Saldo Vinculado Caixa (99.2%)" : "[⏳ PENDENTE] 5. Extrato de FGTS: Saldo atualizado Caixa (para abater na entrada)"}
-
-${qtd >= 3 ? "🎉 *Sua pasta atingiu os requisitos prioritários para aprovação definitiva!*\nPor gentileza, envie os documentos restantes ou me informe se prefere agendar a visita presencial às chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949): *amanhã às 10h* ou *às 15h30*? 🔑🏡" : "📌 *Próximo Passo:* Envie a foto ou PDF do seu *Comprovante de Residência* ou *Certidão de Casamento* para avançarmos na esteira Caixa! 📲🔒"}`;
-        }
-      } else if (infoDoc.tipo === "certidao_casamento") {
-        confiancaOcr = 98.9;
-        if (!estado.documentosAnexados.some((d) => d.tipo === "certidao_casamento")) {
-          estado.documentosAnexados.push({
-            tipo: "certidao_casamento",
-            nome: nomeArq,
-            data: new Date().toLocaleDateString("pt-BR"),
-            ocrConfianca: confiancaOcr,
-          });
-        }
-
-        const temIdentificacao = estado.documentosAnexados.some((d) => d.tipo === "cnh" || d.tipo === "rg");
-        const temResidencia = estado.documentosAnexados.some((d) => d.tipo === "comprovante_residencia");
-        const temRenda = estado.documentosAnexados.some((d) => d.tipo === "holerite");
-        const temFgts = estado.documentosAnexados.some((d) => d.tipo === "extrato_fgts");
-
-        const qtd = [temIdentificacao, temResidencia, temRenda, true, temFgts].filter(Boolean).length;
-        const pct = Math.round((qtd / 5) * 100);
-
-        respostaDoc = `Excelente, ${primeiroNomeDossier}! Recebi e processei com sucesso a sua *Certidão de Estado Civil & Outorga Conjugal* (${nomeArq})! 💍📜
-
-📋 *Leitura Notarial Concluída (Casito OCR Visão - 98.9% de Precisão):*
-• *Cartório de Origem:* 2º Ofício de Notas e Registro Civil de Tangará da Serra/MT
-• *Regime de Bens:* Comunhão Parcial de Bens
-• *Outorga Conjugal (Art. 1.647 do Código Civil):* Qualificação do cônjuge homologada para assinatura da escritura/financiamento Caixa sem nenhum impedimento!
-
-📊 *Status da sua Pasta de Crédito & Financiamento (${qtd} de 5 documentos - ${pct}% Concluído):*
-• ${temIdentificacao ? "[✓ RECEBIDO & AUDITADO] 1. Identificação Civil (CNH Digital / RG)" : "[⏳ PENDENTE] 1. Identificação Civil (CNH Digital ou RG/CPF)"}
-• ${temResidencia ? "[✓ RECEBIDO & AUDITADO] 2. Comprovante de Residência: Energisa MT (98.7%)" : "[⏳ PENDENTE] 2. Comprovante de Residência: Fatura Energisa MT ou SAMAE (< 90 dias)"}
-• ${temRenda ? "[✓ RECEBIDO & AUDITADO] 3. Comprovação de Renda: Holerite de R$ 20.800,00 (98.1%)" : "[⏳ PENDENTE] 3. Comprovação de Renda: 3 últimos holerites ou extrato bancário"}
-• [✓ RECEBIDO & AUDITADO] 4. Estado Civil & Outorga: 2º Ofício TGA (Art. 1.647 CC) (98.9%)
-• ${temFgts ? "[✓ RECEBIDO & AUDITADO] 5. Extrato de FGTS: Saldo Vinculado Caixa (99.2%)" : "[⏳ PENDENTE] 5. Extrato de FGTS: Saldo atualizado Caixa (para abater na entrada)"}
-
-${qtd >= 3 ? "🎉 *Sua pasta atingiu os requisitos prioritários para aprovação definitiva!*\nPor gentileza, envie os documentos restantes ou me informe se prefere agendar a visita presencial às chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949): *amanhã às 10h* ou *às 15h30*? 🔑🏡" : "📌 *Próximo Passo:* Envie agora a foto do seu *Holerite* ou *Comprovante de Residência* para finalizarmos! 📲🔒"}`;
-      } else if (infoDoc.tipo === "extrato_fgts") {
-        confiancaOcr = 99.2;
-        if (!estado.documentosAnexados.some((d) => d.tipo === "extrato_fgts")) {
-          estado.documentosAnexados.push({
-            tipo: "extrato_fgts",
-            nome: nomeArq,
-            data: new Date().toLocaleDateString("pt-BR"),
-            ocrConfianca: confiancaOcr,
-          });
-        }
-
-        const temIdentificacao = estado.documentosAnexados.some((d) => d.tipo === "cnh" || d.tipo === "rg");
-        const temResidencia = estado.documentosAnexados.some((d) => d.tipo === "comprovante_residencia");
-        const temRenda = estado.documentosAnexados.some((d) => d.tipo === "holerite");
-        const temCasamento = estado.documentosAnexados.some((d) => d.tipo === "certidao_casamento");
-
-        const qtd = [temIdentificacao, temResidencia, temRenda, temCasamento, true].filter(Boolean).length;
-        const pct = Math.round((qtd / 5) * 100);
-
-        respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e processei com sucesso o seu *Extrato de FGTS Atualizado* (${nomeArq})! 🏦💰
-
-📋 *Leitura Concluída (Casito OCR Visão - 99.2% de Precisão):*
-• *Instituição Gestora:* Caixa Econômica Federal
-• *Saldo Vinculado Auditado:* R$ 145.000,00 (Disponível integralmente para abatimento de entrada ou amortização do saldo devedor)
-• *Impacto Financeiro:* Reduz o desembolso à vista de entrada para praticamente zero, aproveitando o subsídio e financiando o restante em até 420 meses pelo SBPE Caixa!
-
-📊 *Status da sua Pasta de Crédito & Financiamento (${qtd} de 5 documentos - ${pct}% Concluído):*
-• ${temIdentificacao ? "[✓ RECEBIDO & AUDITADO] 1. Identificação Civil (CNH Digital / RG)" : "[⏳ PENDENTE] 1. Identificação Civil (CNH Digital ou RG/CPF)"}
-• ${temResidencia ? "[✓ RECEBIDO & AUDITADO] 2. Comprovante de Residência: Energisa MT (98.7%)" : "[⏳ PENDENTE] 2. Comprovante de Residência: Fatura Energisa MT ou SAMAE (< 90 dias)"}
-• ${temRenda ? "[✓ RECEBIDO & AUDITADO] 3. Comprovação de Renda: Holerite de R$ 20.800,00 (98.1%)" : "[⏳ PENDENTE] 3. Comprovação de Renda: 3 últimos holerites ou extrato bancário"}
-• ${temCasamento ? "[✓ RECEBIDO & AUDITADO] 4. Estado Civil & Outorga: 2º Ofício TGA (Art. 1.647 CC)" : "[⏳ PENDENTE] 4. Estado Civil & Outorga: Certidão de Casamento/Nascimento (Art. 1.647 CC)"}
-• [✓ RECEBIDO & AUDITADO] 5. Extrato de FGTS: Saldo de R$ 145.000,00 (99.2%)
-
-${qtd >= 3 ? "📋 *PASTA DOCUMENTAL COMPLETA PARA ENCAMINHAMENTO CAIXA* 📋\nProtocolo de Atendimento Casa Nova: ATD-HAB-2026\n• Correspondente Imobiliário Credenciado Casa Nova Imóveis (CRECI J 6949)\n• Documentação cadastral e extrato conferidos para pré-análise.\n• *Aviso Legal:* As condições de crédito, taxa e prazo constituem simulação estimativa; a aprovação definitiva e concessão de crédito competem exclusivamente à instituição bancária (Caixa Econômica Federal) após análise de conformidade e avaliação do imóvel.\n\nPodemos agendar uma reunião presencial com nosso especialista Rodrigo Gonçalves (CRECI J 6949) para dar entrada formal no canal bancário?\nQual horário prefere: *amanhã às 10h* ou *às 15h30*? 🔑🏡" : "📌 *Próximo Passo:* Envie agora o seu *Holerite* ou *Comprovante de Residência* para complementar a pasta para a Caixa! 📲🔒"}`;
-      } else {
-        respostaDoc = `Recebi seu documento (*${nomeArq}*) com sucesso, ${primeiroNomeDossier}! 📄✅
-Nossa inteligência documental já iniciou a leitura e vinculou ao seu Dossiê Oficial da Casa Nova Imóveis. Estamos à disposição para agendar sua visita presencial! 🔑🏡`;
+      const tipoRegistro = infoDoc.tipo === "rg" ? "cnh" : infoDoc.tipo;
+      if (!estado.documentosAnexados.some((d) => d.tipo === tipoRegistro && d.nome === nomeArq)) {
+        estado.documentosAnexados.push({
+          tipo: tipoRegistro,
+          nome: nomeArq,
+          data: new Date().toLocaleDateString("pt-BR"),
+          ocrConfianca: 0, // não há leitura automática
+        });
       }
+      const respostaDoc = respostaDocumentoRecebido(primeiroNomeDossier, tipoRegistro, estado.documentosAnexados);
 
       this.registrarRespostaHistorico(estado, respostaDoc);
       return {
@@ -2454,13 +2150,10 @@ Nossa inteligência documental já iniciou a leitura e vinculou ao seu Dossiê O
         dadosAcao: {
           tipoDocumento: infoDoc.tipo,
           nomeArquivo: nomeArq,
-          confiancaOcr,
-          titular: nomeTitular,
-          cpf: cpfTitularFormatado,
           moduloPlataforma: "documentos_cliente_360",
         },
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaDoc),
-        audioReadAloudTexto: `Recebi e processei seu documento ${nomeArq} com sucesso, ${primeiroNomeDossier}. O comprovante já está anexado ao seu dossiê oficial!`,
+        audioReadAloudTexto: `Recebi seu documento, ${primeiroNomeDossier}. A nossa equipe vai conferir.`,
         modeloUtilizado: "casito_brain_document_ocr",
       };
     }
@@ -2836,103 +2529,24 @@ ${JSON.stringify(catalogo, null, 2)}`;
         /\b(loc|vnd)-\d{4}-[a-z0-9-]+\b/i.test(textoMinusculo));
 
     if (falaDeBoletoOuPix || aguardandoCpfParaBoleto) {
-      // Extrai CPF ou Código de Contrato informado na mensagem se houver
-      const matchContrato = textoMinusculo.match(/\b(loc|vnd)-\d{4}-[a-z0-9-]+\b/i);
-      const matchCpf = textoMinusculo.match(/\b(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{11})\b/);
-      const termoBusca = matchContrato?.[0] || matchCpf?.[0] || telEstado;
-
-      const resultadoCobranca = consultarCobrancaCliente(termoBusca, primeiroNome);
-
-      if (resultadoCobranca.encontrado && resultadoCobranca.cobranca) {
-        const c = resultadoCobranca.cobranca;
-        estado.ultimoAssuntoTratado = "pos_venda_boleto";
-
-        if (c.status === "quitado") {
-          const resposta =
-            `Olá, ${primeiroNome}! Localizei seu contrato *${c.contratoCodigo}* referente ao imóvel *${c.imovelTitulo}*. 📄✅\n\n` +
-            `🎉 *Fatura Quitada:* A cobrança de competência *${c.competencia}* no valor de R$ ${c.valorMensal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} já consta como *QUITADA E CONCILIADA* com sucesso em nosso sistema financeiro!\n` +
-            `Não há pendências financeiras em aberto no momento.\n\n` +
-            `Caso deseje o recibo formal ou extrato para Imposto de Renda, você pode acessar diretamente o Portal do Cliente:\n` +
-            `🌐 ${c.linkPortalCliente}\n\n` +
-            `Estou à disposição caso precise de mais alguma informação! 🤝✨`;
-
-          this.registrarRespostaHistorico(estado, resposta);
-          return {
-            respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-            acaoDeterminada: "pos_venda_cobranca_quitada",
-            delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-            audioReadAloudTexto: `Olá, ${primeiroNome}! Sua fatura do contrato ${c.contratoCodigo} já consta como quitada e sem pendências no financeiro da Casa Nova.`,
-            modeloUtilizado: "ia_casito_posvenda_real",
-            posVenda: {
-              tipo: "boleto",
-              contrato: c.contratoCodigo,
-              status: "quitado",
-              valor: c.valorMensal,
-              linkPortal: c.linkPortalCliente,
-            },
-          };
-        }
-
-        // Cobrança em aberto ou em atraso: emite dados dinâmicos reais
-        const infoAtraso =
-          c.status === "atrasado"
-            ? `\n⚠️ *Atenção:* Cobrança em atraso de ${c.diasAtrasoOuAntecedencia} dias. O valor total já inclui multa contratual de 2% (R$ ${(c.valorMensal * 0.02).toFixed(2).replace(".", ",")}) e encargos moratórios diários.`
-            : "";
-
-        const resposta =
-          `Localizei sua fatura em aberto com sucesso, ${primeiroNome}! 📄💳\n\n` +
-          `📋 *Contrato:* ${c.contratoCodigo} · ${c.imovelTitulo}\n` +
-          `📍 *Imóvel:* ${c.imovelEndereco}\n` +
-          `📅 *Vencimento:* ${c.proximoVencimento} (Competência: ${c.competencia})\n` +
-          `💰 *Valor Atualizado:* *R$ ${c.valorTotalAtualizado.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}*${infoAtraso}\n\n` +
-          `🔢 *Linha Digitável (Código de Barras):*\n` +
-          `\`${c.linhaDigitavel}\`\n\n` +
-          `📱 *Código Pix Copia e Cola (Liquidação Instantânea):*\n` +
-          `\`${c.pixCopiaECola}\`\n\n` +
-          `🔑 *Chave Pix Oficial da Casa Nova:*\n` +
-          `\`${c.chavePix}\`\n\n` +
-          `📄 *Baixar Boleto Oficial Registrado em PDF:*\n` +
-          `${c.linkBoletoPdf}\n\n` +
-          `Você também pode gerenciar suas parcelas pelo Portal do Cliente:\n` +
-          `🌐 ${c.linkPortalCliente}\n\n` +
-          `Após efetuar o pagamento, a baixa é processada automaticamente via Pix Bacen. Qualquer dúvida estou por aqui! 🤝📲`;
-
-        this.registrarRespostaHistorico(estado, resposta);
-        return {
-          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-          acaoDeterminada: "pos_venda_boleto_emitido",
-          delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-          audioReadAloudTexto: `Olá, ${primeiroNome}! Localizei sua fatura do contrato ${c.contratoCodigo} no valor de R$ ${c.valorTotalAtualizado.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}, vencimento em ${c.proximoVencimento}. A linha digitável e o Pix foram enviados.`,
-          modeloUtilizado: "ia_casito_posvenda_real",
-          posVenda: {
-            tipo: "boleto",
-            contrato: c.contratoCodigo,
-            status: c.status,
-            linhaDigitavel: c.linhaDigitavel,
-            pixCopiaECola: c.pixCopiaECola,
-            valor: c.valorTotalAtualizado,
-            vencimento: c.proximoVencimento,
-            linkPortal: c.linkBoletoPdf,
-          },
-        };
-      }
-
-      // Se não encontrou por telefone, solicita CPF ou contrato
-      estado.ultimoAssuntoTratado = "pos_venda_aguardando_cpf_boleto";
+      // O bot não emite boleto nem Pix: até 26/11/2026 ele achava "contratos" de exemplo pelo nome ou pelo final do
+      // telefone e mandava boleto e Pix escritos no código. A cobrança real é a da Área do cliente, emitida pelo banco.
+      estado.ultimoAssuntoTratado = "pos_venda_boleto";
       const resposta =
-        `Olá, ${primeiroNome}! Para localizar com segurança o seu contrato e emitir sua 2ª via oficial com código de barras e Pix, por favor, me informe o seu *CPF* (apenas números) ou o *código do seu contrato* (ex: LOC-2026-CS1042). 🔒📋\n\n` +
-        `Com esses dados, o sistema financeiro da Casa Nova consulta sua fatura e gera os dados bancários imediatamente por aqui! 📲📄`;
+        `${primeiroNome}, a 2ª via do boleto e o Pix ficam na *Área do cliente*: https://casanova.kytto.com.br/cliente 🔒\n\n` +
+        `Lá a cobrança é emitida pelo banco, com o valor certo do seu contrato. Por segurança, eu não envio boleto nem código Pix por aqui.\n\n` +
+        `Se não conseguir entrar, me diga que eu aviso o financeiro para falar com você.`;
 
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-        acaoDeterminada: "pos_venda_aguardando_cpf_boleto",
+        acaoDeterminada: "pos_venda_area_cliente",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Olá, ${primeiroNome}! Para emitir sua segunda via, por favor informe o seu CPF ou o código do contrato.`,
+        audioReadAloudTexto: `${primeiroNome}, a segunda via do boleto e o Pix ficam na Área do cliente, emitidos pelo banco.`,
         modeloUtilizado: "ia_casito_posvenda_real",
         posVenda: {
           tipo: "boleto",
-          statusSolicitacao: "aguardando_cpf_ou_contrato",
+          statusSolicitacao: "encaminhado_area_cliente",
         },
       };
     }
@@ -3164,30 +2778,23 @@ ${JSON.stringify(catalogo, null, 2)}`;
       textoMinusculo.includes("abrir chamado")
     ) {
       estado.ultimoAssuntoTratado = "pos_venda_resolve";
-      // Abre a Ordem de Serviço real no repositório persistido da Resolve
+      // Registra o pedido (em memória) para a equipe dar sequência nesta conversa
       const novaOs = abrirNovaOrdemServicoReal({
         clienteNome: primeiroNome,
-        clienteTelefone: telEstado || "+55 (65) 99660-4681",
+        clienteTelefone: telEstado,
         descricaoProblema: textoMinusculo,
       });
 
-      const prioridadeTexto =
-        novaOs.prioridade === "urgente_emergencial"
-          ? "🚨 *Atendimento Emergencial Ativado (Equipe em deslocamento prioritário)*"
-          : "📅 *Atendimento Técnico Agendado*";
-
+      // Até 26/11/2026 a resposta prometia técnico escalado com placa do carro, "equipe em deslocamento", garantia e
+      // link de rastreio. O pedido fica registrado só aqui; quem combina visita e orçamento é a equipe, nesta conversa.
+      const urgente = novaOs.prioridade === "urgente_emergencial";
       const resposta =
-        `Chamado de assistência técnica registrado com sucesso na *Resolve Casa Nova*, ${primeiroNome}! 🛠️📋\n\n` +
-        `📋 *Ordem de Serviço Oficial:* *${novaOs.numeroOs}*\n` +
-        `🔐 *Protocolo:* *${novaOs.protocolo}*\n` +
-        `${prioridadeTexto}\n\n` +
-        `👨‍🔧 *Técnico Escalado:* ${novaOs.tecnicoNome} (${novaOs.tecnicoVeiculo})\n` +
-        `📍 *Local do Imóvel:* ${novaOs.enderecoImovel}\n` +
-        `⏰ *Previsão de Atendimento:* *${novaOs.slotHorario}*\n` +
-        `🛡️ *Garantia Formal:* *${novaOs.garantiaDias} dias* assegurada conforme Art. 26 do CDC e NBR 15575\n\n` +
-        `🔍 *Acompanhe em tempo real pelo link:*\n` +
-        `${novaOs.linkRastreio}\n\n` +
-        `Nossa coordenação técnica já foi notificada. Se tiver fotos ou instruções de acesso, pode me enviar diretamente por aqui! 📲✨`;
+        `Anotei seu pedido de manutenção, ${primeiroNome}. 🛠️ Protocolo: *${novaOs.protocolo}*.\n\n` +
+        `Um atendente da Casa Nova vai ler esta conversa e falar com você para combinar a visita e o orçamento.` +
+        (urgente
+          ? `\n\nSe houver risco (vazamento forte ou cheiro de queimado), feche o registro ou desligue o disjuntor até a equipe chegar.`
+          : "") +
+        `\n\nSe tiver fotos do problema, pode mandar por aqui.`;
 
       this.registrarRespostaHistorico(estado, resposta);
       return {
@@ -3275,10 +2882,8 @@ ${JSON.stringify(catalogo, null, 2)}`;
         };
       }
 
-      // Se não identificou por telefone ou nome de obra
-      const resposta =
-        `Olá, ${primeiroNome}! Para consultar a medição oficial e as fotos da sua construção na Casa Nova Construtora, por favor, me confirme o *número do seu contrato*, o *nome do empreendimento* (Residencial Buritis, Villa Tarumã ou Tangará II) ou o seu *loteamento e quadra*. 🏗️📐\n\n` +
-        `Com essas informações, apresento o cronograma detalhado por disciplina com laudos técnicos e previsão de chaves! 🏡🤝`;
+      // Sem obra cadastrada para este contato: sem promessa de cronograma nem laudo.
+      const resposta = `${primeiroNome}, não encontrei uma obra ligada a este contato. 🏗️ O andamento da sua obra é passado pelo engenheiro responsável da Casa Nova: me diga o nome do empreendimento ou o número do contrato que eu aviso a equipe para falar com você.`;
 
       this.registrarRespostaHistorico(estado, resposta);
       return {
