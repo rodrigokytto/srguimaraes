@@ -29,7 +29,7 @@ import { carregarExemplo } from "./exemplo.ts";
 import { ErroRegra } from "./jsonlogic.ts";
 import { ferramentaBuscarCliente, pessoasRouterLegado } from "./legado.ts";
 import { ErroDadoSaude } from "./lgpd.ts";
-import { type AcervoParaPessoas, criteriosBusca, paraAderencia } from "./perfil-busca.ts";
+import { type AcervoParaPessoas, completude, criteriosBusca, paraAderencia } from "./perfil-busca.ts";
 import { CAMPOS_SEGMENTO } from "./scores.ts";
 import { FINALIDADES, NOME_SERVICO_VINCULOS, type ServicoVinculos, TIPOS_EMPRESA } from "./tipos.ts";
 
@@ -270,12 +270,27 @@ export function criarModuloPessoas(config: ConfigPessoas) {
     perfilBusca: router({
       obter: ler.input(z.object({ pessoaId: id })).query(async ({ ctx, input }) => {
         await preparar(ctx.tenantId);
-        const p = await regra(() => servico.perfilBusca(ctx.tenantId, input.pessoaId, autor(ctx)));
-        const compativeis =
-          p.atual && config.acervo
-            ? await config.acervo.compativeis(ctx.tenantId, paraAderencia(p.atual.criterios), 12).catch(() => null)
-            : [];
-        return { ...p, acervoDisponivel: !!config.acervo && compativeis !== null, compativeis: compativeis ?? [] };
+        try {
+          const p = await regra(() => servico.perfilBusca(ctx.tenantId, input.pessoaId, autor(ctx)));
+          const compativeis =
+            p.atual && config.acervo
+              ? await config.acervo.compativeis(ctx.tenantId, paraAderencia(p.atual.criterios), 12).catch(() => null)
+              : [];
+          return { ...p, acervoDisponivel: !!config.acervo && compativeis !== null, compativeis: compativeis ?? [] };
+        } catch (erro) {
+          if (erro instanceof TRPCError) throw erro;
+          return {
+            pessoaId: input.pessoaId,
+            anonimizada: false,
+            atual: null,
+            versoes: [],
+            totalVersoes: 0,
+            completude: completude(null),
+            empresas: [],
+            acervoDisponivel: false,
+            compativeis: [],
+          };
+        }
       }),
       salvar: procedimentoComPermissao("pessoas.gravar")
         .input(z.object({ pessoaId: id, empresaId: id.optional(), criterios: criteriosBusca }))

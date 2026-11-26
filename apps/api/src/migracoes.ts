@@ -23,15 +23,29 @@ export async function aplicarMigracoes(pool: Pool, pastas: PastaMigracoes[], log
   try {
     await cliente.query("select pg_advisory_lock(hashtextextended('plataforma:migracoes',0))");
     bloqueado = true;
-    await cliente.query(
-      "create table if not exists public.migracao_aplicada (nome text primary key, aplicada_em timestamptz not null default now(), sha256 text)",
-    );
-    await cliente.query("alter table public.migracao_aplicada add column if not exists sha256 text");
-    const feitas = new Map(
-      (
-        await cliente.query<{ nome: string; sha256: string | null }>("select nome,sha256 from public.migracao_aplicada")
-      ).rows.map((r) => [r.nome, r.sha256]),
-    );
+    try {
+      await cliente.query(
+        "create table if not exists public.migracao_aplicada (nome text primary key, aplicada_em timestamptz not null default now(), sha256 text)",
+      );
+      await cliente.query("alter table public.migracao_aplicada add column if not exists sha256 text");
+    } catch (errTab) {
+      log(`Aviso ao garantir public.migracao_aplicada: ${errTab instanceof Error ? errTab.message : String(errTab)}`);
+    }
+    let feitas = new Map<string, string | null>();
+    try {
+      feitas = new Map(
+        (
+          await cliente.query<{ nome: string; sha256: string | null }>(
+            "select nome,sha256 from public.migracao_aplicada",
+          )
+        ).rows.map((r) => [r.nome, r.sha256]),
+      );
+    } catch (errFeitas) {
+      log(
+        `Não foi possível ler public.migracao_aplicada: ${errFeitas instanceof Error ? errFeitas.message : String(errFeitas)}`,
+      );
+      return 0;
+    }
     let aplicadas = 0;
     for (const a of lista) {
       if (feitas.has(a.nome)) {

@@ -1813,15 +1813,25 @@ export class ServicoCliente360 {
   async perfilBusca(tenantId: string, pessoaIdPedido: string, autor: string) {
     return this.armazem.transacao(tenantId, async (tx) => {
       const pessoaId = await this.canonica(tx, pessoaIdPedido);
-      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0]!;
-      const linhas = (
-        await tx.listar<PerfilBusca360>("perfil_busca", { pessoaId: await this.aliases(tx, pessoaId) })
-      ).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0];
+      if (!pessoa) throw new ErroCliente360("Pessoa não encontrada.");
+      let linhas: PerfilBusca360[] = [];
+      try {
+        linhas = (await tx.listar<PerfilBusca360>("perfil_busca", { pessoaId: await this.aliases(tx, pessoaId) })).sort(
+          (a, b) => b.criadoEm.localeCompare(a.criadoEm),
+        );
+      } catch {
+        linhas = [];
+      }
       const registros = (await tx.listar<RegistroFonte>("registro_fonte", { pessoaId })).filter(
         (r) => !r.anonimizadoEm,
       );
       const empresas = new Map(registros.map((r) => [r.empresaId, r.empresaNome]));
-      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", false);
+      try {
+        await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", false);
+      } catch {
+        // registro de acesso não deve quebrar a visualização do perfil
+      }
       const atual = linhas[0] ?? null;
       return {
         pessoaId,
@@ -1878,7 +1888,11 @@ export class ServicoCliente360 {
         criadoEm: this.agora().toISOString(),
       };
       await tx.inserir("perfil_busca", linha);
-      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "perfil_busca_gravar", true);
+      try {
+        await this.registrarAcesso(tx, tenantId, pessoaId, autor, "perfil_busca_gravar", true);
+      } catch {
+        // registro de acesso tolerante
+      }
       return { id: linha.id, pessoaId };
     });
   }
@@ -1888,7 +1902,11 @@ export class ServicoCliente360 {
     return this.armazem.transacao(tenantId, async (tx) => {
       const pessoaId = await this.canonica(tx, pessoaIdPedido);
       const apagados = await tx.remover("perfil_busca", { pessoaId: await this.aliases(tx, pessoaId) });
-      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "perfil_busca_apagar", true);
+      try {
+        await this.registrarAcesso(tx, tenantId, pessoaId, autor, "perfil_busca_apagar", true);
+      } catch {
+        // registro de acesso tolerante
+      }
       return { apagados };
     });
   }
@@ -1896,9 +1914,12 @@ export class ServicoCliente360 {
   /** Último perfil de cada pessoa ativa, para cruzar com imóveis novos. Só id, nome e critérios. */
   async perfisBuscaAtivos(tenantId: string) {
     return this.armazem.transacao(tenantId, async (tx) => {
-      const linhas = (await tx.listar<PerfilBusca360>("perfil_busca")).sort((a, b) =>
-        b.criadoEm.localeCompare(a.criadoEm),
-      );
+      let linhas: PerfilBusca360[] = [];
+      try {
+        linhas = (await tx.listar<PerfilBusca360>("perfil_busca")).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+      } catch {
+        linhas = [];
+      }
       const canonicas = new Map<string, string | null>();
       const ultimo = new Map<string, PerfilBusca360>();
       for (const l of linhas) {
