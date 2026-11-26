@@ -46,7 +46,64 @@ export const MARCA_CASA_NOVA_PADRAO: SitePublico = {
   urlPublica: "https://casanova.kytto.com.br",
 };
 
-const Contexto = createContext<SitePublico>(MARCA_CASA_NOVA_PADRAO);
+export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
+  chave: "domus",
+  marca: {
+    nome: "Gama Patrimonial",
+    nomeCurto: "Gama",
+    creci: "",
+    slogan: "Decisões que viram patrimônio",
+    logoUrl: "/marcas/gama/logo.svg",
+    logoClaroUrl: "/marcas/gama/logo-branco.svg",
+    cores: {
+      primaria: "#121212",
+      primariaEscura: "#000000",
+      grafite: "#2B2B2B",
+      fundo: "#F7F3EA",
+      destaque: "#C6A15B",
+    },
+  },
+  contatos: {
+    telefoneFixo: "+556533251310",
+    whatsappVendas: "+5565999025800",
+    whatsappLocacao: "+5565999871239",
+    whatsappPlantao: "+5565999025800",
+    email: "contato@gamapatrimonial.com.br",
+    endereco: "",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    mapaUrl: null,
+    instagram: null,
+    facebook: null,
+    horario: null,
+  },
+  financiamento: { taxaReferenciaAnual: 11.5, prazoMaximoMeses: 420, entradaMinimaPct: 20 },
+  institucional: {
+    quemSomos:
+      "A Gama Patrimonial cuida da compra e venda de imóveis como quem cuida de patrimônio: avaliação criteriosa, anúncio bem apresentado, visitas acompanhadas, documentação conferida e financiamento orientado do início ao fim.",
+    diferenciais: [
+      "Atendimento exclusivo e transparente",
+      "Consultoria patrimonial personalizada",
+      "Avaliação criteriosa e documentação conferida",
+      "Experiência digital do primeiro contato à entrega das chaves",
+    ],
+  },
+  urlPublica: "https://gamapatrimonial.com.br",
+};
+
+export function obterMarcaPadrao(): SitePublico {
+  if (
+    SITE.includes("gama") ||
+    SITE.includes("domus") ||
+    (typeof window !== "undefined" &&
+      (window.location.hostname.includes("gama") || window.location.hostname.includes("domus")))
+  ) {
+    return MARCA_GAMA_PATRIMONIAL;
+  }
+  return MARCA_CASA_NOVA_PADRAO;
+}
+
+const Contexto = createContext<SitePublico>(obterMarcaPadrao());
 
 function aplicarVariaveisCores(s: SitePublico) {
   if (typeof document === "undefined") return;
@@ -61,11 +118,12 @@ function aplicarVariaveisCores(s: SitePublico) {
 
 /** Carrega a marca do site (cores, logo, contatos) e aplica as cores como variáveis CSS com fallback resiliente. */
 export function ProvedorMarca({ children }: { children: ReactNode }) {
-  const [site, setSite] = useState<SitePublico>(MARCA_CASA_NOVA_PADRAO);
+  const marcaInicial = obterMarcaPadrao();
+  const [site, setSite] = useState<SitePublico>(marcaInicial);
 
   useEffect(() => {
     // Aplica imediatamente as cores padrão para renderização instantânea sem flash
-    aplicarVariaveisCores(MARCA_CASA_NOVA_PADRAO);
+    aplicarVariaveisCores(marcaInicial);
 
     let ativo = true;
     api.imobiliaria.publico.site
@@ -84,14 +142,14 @@ export function ProvedorMarca({ children }: { children: ReactNode }) {
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [marcaInicial]);
 
   return <Contexto.Provider value={site}>{children}</Contexto.Provider>;
 }
 
 export function useSite(): SitePublico {
   const s = useContext(Contexto);
-  return s || MARCA_CASA_NOVA_PADRAO;
+  return s || obterMarcaPadrao();
 }
 
 /** Carrega dados da API com estado de carregamento e erro. */

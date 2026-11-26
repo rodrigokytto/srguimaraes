@@ -1,8 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { AlertTriangle, CheckCircle2, Clock, Plus, QrCode, Video } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, FileText, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
+import { ModalPaperPdfImovel } from "../components/ModalPaperPdfImovel";
 import { type DadosImovelQrTour, ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { ModalRelatorioProprietario } from "../components/ModalRelatorioProprietario";
 import { api, type ImovelAdmin, SITE } from "../lib/api";
@@ -78,6 +79,7 @@ export function Imoveis() {
   const [texto, setTexto] = useState(busca);
   const [imovelQr, setImovelQr] = useState<DadosImovelQrTour | null>(null);
   const [imovelRelatorio, setImovelRelatorio] = useState<ImovelAdmin | null>(null);
+  const [imovelPaper, setImovelPaper] = useState<ImovelAdmin | null>(null);
 
   const r = useCarregar(
     () =>
@@ -391,13 +393,16 @@ export function Imoveis() {
           <div className="imoveis-desktop">
             <TabelaGestao
               dados={dadosFiltrados}
-              colunas={obterColunasImoveis(setImovelQr, setImovelRelatorio, raiz)}
+              colunas={obterColunasImoveis(setImovelRelatorio, setImovelPaper, raiz)}
               nome="Acervo de imóveis"
             />
           </div>
-          <ListaMovel dados={dadosFiltrados} onAbrirQr={setImovelQr} onAbrirRelatorio={setImovelRelatorio} />
+          <ListaMovel dados={dadosFiltrados} onAbrirRelatorio={setImovelRelatorio} onAbrirPaper={setImovelPaper} />
         </>
       )}
+
+      {/* Modal de Paper Executivo em PDF para WhatsApp */}
+      {imovelPaper && <ModalPaperPdfImovel imovel={imovelPaper} aoFechar={() => setImovelPaper(null)} />}
 
       {/* Modal de QR Code do Tour pelo Celular (Áudio 04) */}
       {imovelQr && <ModalQrCodeTour imovel={imovelQr} aoFechar={() => setImovelQr(null)} />}
@@ -413,8 +418,8 @@ export function Imoveis() {
 }
 
 function obterColunasImoveis(
-  onAbrirQr: (imovel: DadosImovelQrTour) => void,
   onAbrirRelatorio: (imovel: ImovelAdmin) => void,
+  onAbrirPaper: (imovel: ImovelAdmin) => void,
   _raiz: string,
 ): ColumnDef<ImovelAdmin>[] {
   return [
@@ -512,7 +517,7 @@ function obterColunasImoveis(
     /* Coluna de Ações Rápidas: QR Code do Tour (Áudio 04), Vídeo IA (Áudio 05) e Nova Análise (Áudio 02) */
     {
       id: "acoesRapidas",
-      header: "Tours & IA",
+      header: "Paper PDF",
       enableSorting: false,
       cell: ({ row: { original: i } }) => {
         const dias = calcularDiasCarteira(i);
@@ -544,87 +549,26 @@ function obterColunasImoveis(
             )}
             <button
               type="button"
-              title="Gerar QR Code do Tour para celular"
-              onClick={() =>
-                onAbrirQr({
-                  codigo: i.codigo,
-                  titulo: i.titulo,
-                  slug: i.slug,
-                  bairro: i.bairro,
-                  cidade: i.cidade,
-                  precoVenda: i.precoVenda,
-                  precoAluguel: i.precoAluguel,
-                  tourUrl: i.tourUrl,
-                  fotoCapa: i.fotos[0]?.url,
-                })
-              }
+              title="Gerar Paper em PDF do imóvel para envio via WhatsApp"
+              onClick={() => onAbrirPaper(i)}
               style={{
-                padding: "5px 8px",
-                background: "#ecfdf5",
-                color: "#059669",
-                border: "1px solid #a7f3d0",
+                padding: "5px 9px",
+                background: "#f0fdf4",
+                color: "#047857",
+                border: "1px solid #86efac",
                 borderRadius: "6px",
                 cursor: "pointer",
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "4px",
+                gap: "5px",
                 fontSize: "11px",
                 fontWeight: 700,
+                boxShadow: "0 1px 2px rgba(4, 120, 87, 0.08)",
+                whiteSpace: "nowrap",
               }}
             >
-              <QrCode size={14} /> QR Tour
+              <FileText size={14} /> Gerar PDF
             </button>
-            {(() => {
-              const info = verificarVideoImovel(i);
-              const linkDestino = info.projetoId
-                ? `/plataforma/estudio-videos?projeto=${info.projetoId}`
-                : `/plataforma/estudio-videos?imovel=${i.id}`;
-              if (info.temVideo) {
-                return (
-                  <Link
-                    to={linkDestino}
-                    title="Vídeo IA Aprovado e Publicado no Anúncio e no QR Code (Clique para abrir no Estúdio)"
-                    style={{
-                      padding: "5px 8px",
-                      background: "#ecfdf5",
-                      color: "#059669",
-                      border: "1px solid #10b981",
-                      borderRadius: "6px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "4px",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      textDecoration: "none",
-                      boxShadow: "0 1px 2px rgba(16, 185, 129, 0.2)",
-                    }}
-                  >
-                    <CheckCircle2 size={14} /> Vídeo IA
-                  </Link>
-                );
-              }
-              return (
-                <Link
-                  to={linkDestino}
-                  title="Gerar Vídeo de Tour IA a partir das Fotos"
-                  style={{
-                    padding: "5px 8px",
-                    background: "#eff6ff",
-                    color: "#2563eb",
-                    border: "1px solid #bfdbfe",
-                    borderRadius: "6px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    textDecoration: "none",
-                  }}
-                >
-                  <Video size={14} /> Vídeo IA
-                </Link>
-              );
-            })()}
           </div>
         );
       },
@@ -648,12 +592,12 @@ function CelulaImovel({ imovel: i }: { imovel: ImovelAdmin }) {
 
 function ListaMovel({
   dados,
-  onAbrirQr,
   onAbrirRelatorio,
+  onAbrirPaper,
 }: {
   dados: ImovelAdmin[];
-  onAbrirQr: (i: DadosImovelQrTour) => void;
   onAbrirRelatorio: (i: ImovelAdmin) => void;
+  onAbrirPaper: (i: ImovelAdmin) => void;
 }) {
   const raiz = useRaizGestao();
   const [limite, setLimite] = useState(12);
@@ -723,21 +667,13 @@ function ListaMovel({
                 )}
                 <button
                   type="button"
-                  onClick={() =>
-                    onAbrirQr({
-                      codigo: i.codigo,
-                      titulo: i.titulo,
-                      slug: i.slug,
-                      bairro: i.bairro,
-                      cidade: i.cidade,
-                      fotoCapa: i.fotos[0]?.url,
-                    })
-                  }
+                  title="Gerar Paper em PDF do imóvel para envio via WhatsApp"
+                  onClick={() => onAbrirPaper(i)}
                   style={{
-                    padding: "4px 8px",
-                    background: "#ecfdf5",
-                    color: "#059669",
-                    border: "1px solid #a7f3d0",
+                    padding: "5px 10px",
+                    background: "#f0fdf4",
+                    color: "#047857",
+                    border: "1px solid #86efac",
                     borderRadius: "6px",
                     fontSize: "11px",
                     fontWeight: 700,
@@ -745,60 +681,11 @@ function ListaMovel({
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "4px",
+                    boxShadow: "0 1px 2px rgba(4, 120, 87, 0.08)",
                   }}
                 >
-                  <QrCode size={13} /> QR Tour
+                  <FileText size={13} /> Gerar PDF
                 </button>
-                {(() => {
-                  const info = verificarVideoImovel(i);
-                  const linkDestino = info.projetoId
-                    ? `/plataforma/estudio-videos?projeto=${info.projetoId}`
-                    : `/plataforma/estudio-videos?imovel=${i.id}`;
-                  if (info.temVideo) {
-                    return (
-                      <Link
-                        to={linkDestino}
-                        title="Vídeo IA Aprovado e Publicado no Anúncio e no QR Code"
-                        style={{
-                          padding: "4px 8px",
-                          background: "#ecfdf5",
-                          color: "#059669",
-                          border: "1px solid #10b981",
-                          borderRadius: "6px",
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          textDecoration: "none",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "4px",
-                          boxShadow: "0 1px 2px rgba(16, 185, 129, 0.2)",
-                        }}
-                      >
-                        <CheckCircle2 size={13} /> Vídeo IA
-                      </Link>
-                    );
-                  }
-                  return (
-                    <Link
-                      to={linkDestino}
-                      style={{
-                        padding: "4px 8px",
-                        background: "#eff6ff",
-                        color: "#2563eb",
-                        border: "1px solid #bfdbfe",
-                        borderRadius: "6px",
-                        fontSize: "11px",
-                        fontWeight: 700,
-                        textDecoration: "none",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                      }}
-                    >
-                      <Video size={13} /> Vídeo IA
-                    </Link>
-                  );
-                })()}
               </div>
             </div>
           </article>
