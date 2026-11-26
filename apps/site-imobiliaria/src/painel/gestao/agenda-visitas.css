@@ -1,0 +1,647 @@
+/* ==========================================================================
+   AGENDA DE VISITAS MULTI-TEMPLATE & MULTI-VISÃO
+   Temas: Google Calendar, Microsoft Office 365, Casa Nova Padrão Kytto
+   Visões: Diária (Dia), Semanal (Semana), Mensal (Mês) e Lista/Agenda
+   ========================================================================== */
+
+.agenda-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 80vh;
+  width: 100%;
+  font-family: inherit;
+  transition: all 0.2s ease-in-out;
+}
+
+/* --------------------------------------------------------------------------
+   BARRA SUPERIOR DE COMANDOS & SELETORES
+   -------------------------------------------------------------------------- */
+.agenda-barra-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.agenda-controles-principais {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.agenda-navegacao-data {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.agenda-btn-hoje {
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: 1px solid transparent;
+}
+
+.agenda-btn-seta {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  background: transparent;
+}
+
+.agenda-data-display {
+  font-size: 18px;
+  font-weight: 800;
+  margin-left: 8px;
+  min-width: 200px;
+}
+
+/* SELETOR DE TEMPLATES (Google, Office, Padrão) */
+.agenda-grupo-botoes {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+}
+
+.agenda-btn-opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  background: transparent;
+}
+
+.agenda-btn-opcao.ativo {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+/* BARRA DE FILTROS E RESUMO */
+.agenda-barra-filtros {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.agenda-filtros-inputs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.agenda-select-filtro {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   TEMA 1: GOOGLE CALENDAR
+   -------------------------------------------------------------------------- */
+.agenda-tema-google {
+  background: #ffffff;
+  color: #3c4043;
+}
+
+.agenda-tema-google .agenda-barra-topo {
+  background: #ffffff;
+  border: 1px solid #dadce0;
+}
+
+.agenda-tema-google .agenda-btn-hoje {
+  background: #ffffff;
+  border-color: #dadce0;
+  color: #3c4043;
+}
+.agenda-tema-google .agenda-btn-hoje:hover {
+  background: #f1f3f4;
+}
+
+.agenda-tema-google .agenda-btn-seta:hover {
+  background: #f1f3f4;
+}
+
+.agenda-tema-google .agenda-data-display {
+  color: #3c4043;
+  font-family: "Roboto", "Google Sans", sans-serif;
+}
+
+.agenda-tema-google .agenda-grupo-botoes {
+  background: #f1f3f4;
+}
+
+.agenda-tema-google .agenda-btn-opcao {
+  color: #5f6368;
+}
+
+.agenda-tema-google .agenda-btn-opcao.ativo {
+  background: #ffffff;
+  color: #1a73e8;
+}
+
+.agenda-tema-google .agenda-btn-novo {
+  background: #ffffff;
+  color: #3c4043;
+  border: 1px solid #dadce0;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
+  border-radius: 24px;
+  padding: 8px 18px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.agenda-tema-google .agenda-btn-novo:hover {
+  background: #f8fafd;
+  box-shadow: 0 2px 6px rgba(60, 64, 67, 0.25);
+}
+
+.agenda-tema-google .agenda-card-evento {
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: #e8f0fe;
+  border-left: 4px solid #1a73e8;
+  color: #1967d2;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.15);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+.agenda-tema-google .agenda-card-evento:hover {
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   TEMA 2: MICROSOFT OFFICE 365 (OUTLOOK)
+   -------------------------------------------------------------------------- */
+.agenda-tema-office {
+  background: #fdfdfd;
+  color: #201f1e;
+}
+
+.agenda-tema-office .agenda-barra-topo {
+  background: #0078d4;
+  color: #ffffff;
+  border-radius: 8px 8px 0 0;
+}
+
+.agenda-tema-office .agenda-btn-hoje {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+.agenda-tema-office .agenda-btn-hoje:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.agenda-tema-office .agenda-btn-seta {
+  color: #ffffff;
+}
+.agenda-tema-office .agenda-btn-seta:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.agenda-tema-office .agenda-data-display {
+  color: #ffffff;
+  font-family: "Segoe UI", -apple-system, sans-serif;
+}
+
+.agenda-tema-office .agenda-grupo-botoes {
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.agenda-tema-office .agenda-btn-opcao {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.agenda-tema-office .agenda-btn-opcao.ativo {
+  background: #ffffff;
+  color: #0078d4;
+}
+
+.agenda-tema-office .agenda-btn-novo {
+  background: #ffffff;
+  color: #0078d4;
+  border: none;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.agenda-tema-office .agenda-btn-novo:hover {
+  background: #f3f2f1;
+}
+
+.agenda-tema-office .agenda-card-evento {
+  border-radius: 4px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #edebe9;
+  border-left: 5px solid #0078d4;
+  box-shadow:
+    0 1.6px 3.6px 0 rgba(0, 0, 0, 0.13),
+    0 0.3px 0.9px 0 rgba(0, 0, 0, 0.11);
+  cursor: pointer;
+}
+.agenda-tema-office .agenda-card-evento:hover {
+  background: #f8f8f8;
+}
+
+/* --------------------------------------------------------------------------
+   TEMA 3: PADRÃO CASA NOVA & KYTTO ERP
+   -------------------------------------------------------------------------- */
+.agenda-tema-padrao {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.agenda-tema-padrao .agenda-barra-topo {
+  background: #0f172a;
+  color: #ffffff;
+  border: 1px solid #1e293b;
+  border-radius: 14px;
+}
+
+.agenda-tema-padrao .agenda-btn-hoje {
+  background: #1e293b;
+  color: #38bdf8;
+  border: 1px solid #334155;
+}
+.agenda-tema-padrao .agenda-btn-hoje:hover {
+  background: #334155;
+}
+
+.agenda-tema-padrao .agenda-btn-seta {
+  color: #94a3b8;
+}
+.agenda-tema-padrao .agenda-btn-seta:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.agenda-tema-padrao .agenda-data-display {
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.agenda-tema-padrao .agenda-grupo-botoes {
+  background: #1e293b;
+}
+
+.agenda-tema-padrao .agenda-btn-opcao {
+  color: #94a3b8;
+}
+
+.agenda-tema-padrao .agenda-btn-opcao.ativo {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.agenda-tema-padrao .agenda-btn-novo {
+  background: #059669;
+  color: #ffffff;
+  border: none;
+  font-weight: 800;
+  border-radius: 10px;
+  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.3);
+}
+.agenda-tema-padrao .agenda-btn-novo:hover {
+  background: #047857;
+}
+
+.agenda-tema-padrao .agenda-card-evento {
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 5px solid #0284c7;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.agenda-tema-padrao .agenda-card-evento:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.09);
+  border-color: #cbd5e1;
+}
+
+/* --------------------------------------------------------------------------
+   VISÃO 1: DIÁRIA (GRID HORÁRIO COMPLETO)
+   -------------------------------------------------------------------------- */
+.agenda-grid-dia {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+
+.agenda-linha-hora {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  min-height: 64px;
+  border-bottom: 1px solid #f1f5f9;
+  position: relative;
+}
+
+.agenda-hora-label {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  text-align: right;
+  border-right: 1px solid #f1f5f9;
+  background: #fafafa;
+}
+
+.agenda-hora-conteudo {
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+
+/* --------------------------------------------------------------------------
+   VISÃO 2: SEMANAL (7 COLUNAS HORÁRIAS)
+   -------------------------------------------------------------------------- */
+.agenda-grid-semana {
+  display: grid;
+  grid-template-columns: 60px repeat(7, 1fr);
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow-x: auto;
+}
+
+.agenda-semana-cabecalho {
+  padding: 10px 6px;
+  text-align: center;
+  border-bottom: 2px solid #e2e8f0;
+  border-right: 1px solid #f1f5f9;
+  background: #f8fafc;
+}
+
+.agenda-semana-cabecalho.hoje {
+  background: #eff6ff;
+  border-bottom-color: #3b82f6;
+}
+
+.agenda-semana-coluna {
+  border-right: 1px solid #f1f5f9;
+  min-height: 500px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #ffffff;
+}
+
+.agenda-semana-coluna.hoje {
+  background: #fbfdff;
+}
+
+/* --------------------------------------------------------------------------
+   VISÃO 3: MENSAL (CALENDÁRIO 35 A 42 CÉLULAS)
+   -------------------------------------------------------------------------- */
+.agenda-grid-mes {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+
+.agenda-mes-dia-cabecalho {
+  padding: 10px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 12px;
+  color: #475569;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.agenda-mes-celula {
+  min-height: 105px;
+  border-right: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+.agenda-mes-celula:hover {
+  background: #f8fafc;
+}
+
+.agenda-mes-celula.outro-mes {
+  background: #fbfcfd;
+  color: #cbd5e1;
+}
+
+.agenda-mes-celula.hoje {
+  background: #eff6ff;
+}
+
+.agenda-mes-dia-num {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 2px;
+}
+
+.agenda-mes-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   VISÃO 4: LISTA / CRONOGRAMA EXECUTIVO
+   -------------------------------------------------------------------------- */
+.agenda-lista-agrupada {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.agenda-lista-grupo {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+
+.agenda-lista-grupo-topo {
+  padding: 12px 18px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.agenda-lista-itens {
+  display: flex;
+  flex-direction: column;
+}
+
+.agenda-lista-item {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.15s ease;
+}
+.agenda-lista-item:hover {
+  background: #f8fafc;
+}
+
+/* --------------------------------------------------------------------------
+   MODAL DE DETALHES E NOVA VISITA
+   -------------------------------------------------------------------------- */
+.agenda-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+
+.agenda-modal-corpo {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+}
+
+.agenda-modal-topo {
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.agenda-modal-conteudo {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.agenda-modal-rodape {
+  padding: 16px 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 0 0 16px 16px;
+}
+
+/* BOTÕES DE AÇÃO RÁPIDA (WhatsApp, Checklist, GPS) */
+.agenda-btn-acao-rapida {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.agenda-btn-whats {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+.agenda-btn-whats:hover {
+  background: #bbf7d0;
+}
+
+.agenda-btn-check {
+  background: #eff6ff;
+  color: #1e40af;
+  border-color: #bfdbfe;
+}
+.agenda-btn-check:hover {
+  background: #dbeafe;
+}
+
+.agenda-btn-maps {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fde68a;
+}
+.agenda-btn-maps:hover {
+  background: #fde68a;
+}

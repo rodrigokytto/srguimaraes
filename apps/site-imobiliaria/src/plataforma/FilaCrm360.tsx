@@ -60,9 +60,30 @@ function Fila({ empresaId }: { empresaId: string }) {
         <ul>
           {itens.map((i) => (
             <li key={i.id}>
-              <Link to={`/plataforma/cliente-360/${i.pessoaId}`}>
-                {i.objetivo} · {i.etapa} · ficha {i.id.slice(0, 8)}
-              </Link>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
+                <Link to={`/plataforma/cliente-360/${i.pessoaId}`} style={{ fontWeight: 600 }}>
+                  {i.objetivo} · {i.etapa} · ficha {i.id.slice(0, 8)}
+                </Link>
+                <Link
+                  to={`/plataforma/cliente-360/${i.pessoaId}?aba=onpage`}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    background: "#eff6ff",
+                    color: "#1d4ed8",
+                    border: "1px solid #bfdbfe",
+                    borderRadius: 4,
+                    padding: "2px 8px",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    textDecoration: "none",
+                  }}
+                  title="Abrir Ficha Onpage Executiva (1 Página A4)"
+                >
+                  📄 Ficha Onpage A4
+                </Link>
+              </div>
               <p>
                 {i.proximaAcao} · {new Date(i.prazo).toLocaleString("pt-BR")} {i.vencida && <strong>· Vencida</strong>}
               </p>
