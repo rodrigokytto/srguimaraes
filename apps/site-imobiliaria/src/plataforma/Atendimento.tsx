@@ -491,10 +491,7 @@ export default function Atendimento() {
         <div>
           <span className="grupo-eyebrow">WhatsApp Oficial & Inteligência Artificial Imobiliária</span>
           <h1>Atendimento Integrado & IA Casito</h1>
-          <p>
-            Gestão unificada de conversas, fila de atendimento e inteligência artificial super-humana para qualificação
-            e vendas.
-          </p>
+          <p>Gestão unificada de conversas, fila de atendimento e assistente de IA para qualificação e vendas.</p>
         </div>
       </header>
 
@@ -532,47 +529,12 @@ export default function Atendimento() {
           </div>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <strong style={{ fontSize: 16 }}>WhatsApp Oficial & IA Casito Conectados</strong>
-              <span
-                style={{
-                  background: "#10b981",
-                  color: "#ffffff",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  padding: "2px 8px",
-                  borderRadius: 12,
-                }}
-              >
-                ● CONEXÃO OPERACIONAL
-              </span>
-              <span
-                style={{
-                  background: "#0ea5e9",
-                  color: "#ffffff",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  padding: "2px 8px",
-                  borderRadius: 12,
-                }}
-              >
-                TIER 1 (100.000 msgs/dia)
-              </span>
-              <span
-                style={{
-                  background: "#8b5cf6",
-                  color: "#ffffff",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  padding: "2px 8px",
-                  borderRadius: 12,
-                }}
-              >
-                IA SUPER-HUMANA 94.8%
-              </span>
+              {/* Até 26/11/2026: selos fixos "Conexão operacional", "Tier 1" e "IA super-humana 94,8%", que não vinham
+                  de medição nenhuma. A situação real dos números aparece logo abaixo e na aba do servidor. */}
+              <strong style={{ fontSize: 16 }}>WhatsApp e IA Casito</strong>
             </div>
             <p style={{ margin: "4px 0 0 0", fontSize: 13, opacity: 0.9 }}>
-              Canal Oficial Casa Nova: <strong>+55 (65) 99660-4681</strong> · CRECI J 6949 · Homologado para testes
-              autorizados com o titular <strong>(65) 9938-2801 (Rodrigo Ribeiro Gonçalves)</strong>.
+              Canal oficial Casa Nova: <strong>+55 (65) 99660-4681</strong> · CRECI J 6949.
             </p>
           </div>
         </div>
@@ -993,8 +955,8 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
             </div>
             <h4 style={{ margin: "0 0 6px", fontSize: 14, color: "#1e293b" }}>Nenhum atendimento na fila</h4>
             <p style={{ margin: "0 0 14px", color: "#64748b", fontSize: 12, lineHeight: 1.4 }}>
-              Dispare um atendimento agora com o número autorizado{" "}
-              <strong>(65) 9938-2801 (Rodrigo Ribeiro Gonçalves)</strong> para testar a IA Casito ao vivo.
+              Dispare um atendimento agora com o número autorizado <strong>(65) 9938-2801</strong> (número autorizado
+              pelo responsável) para testar a IA Casito ao vivo.
             </p>
             <button
               type="button"
