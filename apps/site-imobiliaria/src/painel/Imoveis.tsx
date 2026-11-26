@@ -1,8 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { AlertTriangle, CheckCircle2, Clock, FileText, Plus } from "lucide-react";
+import { AlertTriangle, Calculator, CheckCircle2, Clock, FileText, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
+import { ModalConsorcioImovel } from "../components/ModalConsorcioImovel";
 import { ModalPaperPdfImovel } from "../components/ModalPaperPdfImovel";
 import { type DadosImovelQrTour, ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { ModalRelatorioProprietario } from "../components/ModalRelatorioProprietario";
@@ -80,6 +81,7 @@ export function Imoveis() {
   const [imovelQr, setImovelQr] = useState<DadosImovelQrTour | null>(null);
   const [imovelRelatorio, setImovelRelatorio] = useState<ImovelAdmin | null>(null);
   const [imovelPaper, setImovelPaper] = useState<ImovelAdmin | null>(null);
+  const [imovelConsorcio, setImovelConsorcio] = useState<ImovelAdmin | null>(null);
 
   const r = useCarregar(
     () =>
@@ -393,16 +395,24 @@ export function Imoveis() {
           <div className="imoveis-desktop">
             <TabelaGestao
               dados={dadosFiltrados}
-              colunas={obterColunasImoveis(setImovelRelatorio, setImovelPaper, raiz)}
+              colunas={obterColunasImoveis(setImovelRelatorio, setImovelPaper, setImovelConsorcio, raiz)}
               nome="Acervo de imóveis"
             />
           </div>
-          <ListaMovel dados={dadosFiltrados} onAbrirRelatorio={setImovelRelatorio} onAbrirPaper={setImovelPaper} />
+          <ListaMovel
+            dados={dadosFiltrados}
+            onAbrirRelatorio={setImovelRelatorio}
+            onAbrirPaper={setImovelPaper}
+            onAbrirConsorcio={setImovelConsorcio}
+          />
         </>
       )}
 
       {/* Modal de Paper Executivo em PDF para WhatsApp */}
       {imovelPaper && <ModalPaperPdfImovel imovel={imovelPaper} aoFechar={() => setImovelPaper(null)} />}
+
+      {/* Modal de Simulação de Consórcio e Carta Contemplada */}
+      {imovelConsorcio && <ModalConsorcioImovel imovel={imovelConsorcio} aoFechar={() => setImovelConsorcio(null)} />}
 
       {/* Modal de QR Code do Tour pelo Celular (Áudio 04) */}
       {imovelQr && <ModalQrCodeTour imovel={imovelQr} aoFechar={() => setImovelQr(null)} />}
@@ -420,6 +430,7 @@ export function Imoveis() {
 function obterColunasImoveis(
   onAbrirRelatorio: (imovel: ImovelAdmin) => void,
   onAbrirPaper: (imovel: ImovelAdmin) => void,
+  onAbrirConsorcio: (imovel: ImovelAdmin) => void,
   _raiz: string,
 ): ColumnDef<ImovelAdmin>[] {
   return [
@@ -549,6 +560,28 @@ function obterColunasImoveis(
             )}
             <button
               type="button"
+              title="Simular Consórcio Imobiliário & Cartas Contempladas"
+              onClick={() => onAbrirConsorcio(i)}
+              style={{
+                padding: "5px 9px",
+                background: "#ecfdf5",
+                color: "#065f46",
+                border: "1px solid #a7f3d0",
+                borderRadius: "6px",
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                fontSize: "11px",
+                fontWeight: 700,
+                boxShadow: "0 1px 2px rgba(6, 95, 70, 0.08)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              <Calculator size={14} /> Consórcio
+            </button>
+            <button
+              type="button"
               title="Gerar Paper em PDF do imóvel para envio via WhatsApp"
               onClick={() => onAbrirPaper(i)}
               style={{
@@ -594,10 +627,12 @@ function ListaMovel({
   dados,
   onAbrirRelatorio,
   onAbrirPaper,
+  onAbrirConsorcio,
 }: {
   dados: ImovelAdmin[];
   onAbrirRelatorio: (i: ImovelAdmin) => void;
   onAbrirPaper: (i: ImovelAdmin) => void;
+  onAbrirConsorcio: (i: ImovelAdmin) => void;
 }) {
   const raiz = useRaizGestao();
   const [limite, setLimite] = useState(12);
@@ -665,6 +700,27 @@ function ListaMovel({
                     <AlertTriangle size={13} /> Nova análise
                   </button>
                 )}
+                <button
+                  type="button"
+                  title="Simular Consórcio Imobiliário & Cartas Contempladas"
+                  onClick={() => onAbrirConsorcio(i)}
+                  style={{
+                    padding: "5px 10px",
+                    background: "#ecfdf5",
+                    color: "#065f46",
+                    border: "1px solid #a7f3d0",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    boxShadow: "0 1px 2px rgba(6, 95, 70, 0.08)",
+                  }}
+                >
+                  <Calculator size={13} /> Consórcio
+                </button>
                 <button
                   type="button"
                   title="Gerar Paper em PDF do imóvel para envio via WhatsApp"

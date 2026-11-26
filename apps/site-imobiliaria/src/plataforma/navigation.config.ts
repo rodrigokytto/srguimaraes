@@ -265,6 +265,13 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/dimob", "/regua-cobranca"],
   },
   { label: "Análise de crédito", icon: FileSearch, path: "/analise-credito", permissao: "credito.ler" },
+  {
+    label: "Consórcios & Contempladas",
+    icon: Calculator,
+    path: "/consorcios",
+    permissao: "credito.ler",
+    outrosCaminhos: ["/plataforma/consorcios", "/cartas-contempladas", "/simulador-consorcio"],
+  },
   // =========================================================================
   // ERP KYTTO MULTI-MÓDULO & RESOLVE CASA NOVA (Árvore Completa Agro-Open / Kytto)
   // =========================================================================
@@ -1049,6 +1056,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Boletos & Cobranças Febraban",
       "Análise de crédito",
       "Consulta CPF",
+      "Consórcios & Contempladas",
       "Open Finance, SERPRO & Bancos",
     ],
   },

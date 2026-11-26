@@ -13,6 +13,7 @@ import { Logo } from "./Logo";
 const LINKS: { para: string; texto: string; soMenuCelular?: boolean }[] = [
   { para: "/imoveis?finalidade=venda", texto: "Comprar" },
   { para: "/imoveis?finalidade=aluguel", texto: "Alugar" },
+  { para: "/consorcios", texto: "Consórcios" },
   { para: "/descobrir", texto: "Minha seleção" },
   { para: "/financiamento", texto: "Financiamento" },
   { para: "/quanto-vale", texto: "Quanto vale?" },

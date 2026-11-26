@@ -151,6 +151,8 @@ const PortaisLeadPushCorretorPage = lazy(() => import("./plataforma/PortaisLeadP
 const OpenFinanceConciliacaoCreditoPage = lazy(() => import("./plataforma/OpenFinanceConciliacaoCreditoPage"));
 const McpPerguntarDadosIaPage = lazy(() => import("./plataforma/McpPerguntarDadosIaPage"));
 const PainelIaImobiliaria = lazy(() => import("./plataforma/PainelIaImobiliaria"));
+const Consorcios = lazy(() => import("./pages/Consorcios"));
+const PainelConsorciosSite = lazy(() => import("./plataforma/PainelConsorciosSite"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -285,6 +287,9 @@ export function App() {
       <Route path="/roteiro-visitas" element={<Navigate to="/plataforma/roteiro-visitas" replace />} />
       <Route path="/cadastro-imovel-ia" element={<Navigate to="/plataforma/cadastro-imovel-ia" replace />} />
       <Route path="/rateio-comissoes" element={<Navigate to="/plataforma/rateio-comissoes" replace />} />
+      <Route path="/cartas-contempladas" element={<Navigate to="/consorcios" replace />} />
+      <Route path="/simulador-consorcio" element={<Navigate to="/consorcios" replace />} />
+      <Route path="/admin/consorcios" element={<Navigate to="/plataforma/consorcios" replace />} />
       <Route
         path="/loja-resolve"
         element={
@@ -505,6 +510,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <CorbanEsteira />
+            </Suspense>
+          }
+        />
+        <Route
+          path="consorcios"
+          element={
+            <Suspense fallback={espera}>
+              <PainelConsorciosSite />
             </Suspense>
           }
         />
@@ -1430,6 +1443,14 @@ export function App() {
           }
         />
         <Route path="financiamento" element={<Financiamento />} />
+        <Route
+          path="consorcios"
+          element={
+            <Suspense fallback={espera}>
+              <Consorcios />
+            </Suspense>
+          }
+        />
         <Route path="anunciar" element={<Anunciar />} />
         <Route path="encomendar" element={<Encomendar />} />
         <Route path="quanto-vale" element={<QuantoVale />} />
