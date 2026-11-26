@@ -1851,7 +1851,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
           }}
         >
           <ShieldCheck size={15} />
-          Histórico de SLA & Uptime 99.98%
+          Histórico de disponibilidade
         </button>
       </div>
 
@@ -3443,7 +3443,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         </div>
       )}
 
-      {/* ABA 4: HISTÓRICO DE SLA & UPTIME 99.98% */}
+      {/* ABA 4: HISTÓRICO DE DISPONIBILIDADE (sem histórico gravado) */}
       {abaAtiva === "sla_uptime" && (
         <div
           style={{

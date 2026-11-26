@@ -498,7 +498,7 @@ export default function CorbanEsteira() {
           certificado: res.certificado,
         });
         setMensagemSucesso(
-          `Aprovação Autônoma processada! Rating: ${res.indicadores.rating} (Score ${res.indicadores.scoreGeral}/1000).`,
+          `Pré-análise interna registrada: rating ${res.indicadores.rating} (score ${res.indicadores.scoreGeral}/1000). A aprovação é do banco.`,
         );
         setTimeout(() => setMensagemSucesso(""), 4500);
       }
@@ -1504,8 +1504,7 @@ export default function CorbanEsteira() {
                     disabled={carregandoAprovacaoAutonoma}
                     title="Executar motor autônomo de scoring 360°, DTI, LTV e emitir Certificado de Aprovação com QR Code"
                   >
-                    <Sparkles size={15} />{" "}
-                    {carregandoAprovacaoAutonoma ? "Processando IA..." : "🤖 Aprovação Autônoma 360°"}
+                    <Sparkles size={15} /> {carregandoAprovacaoAutonoma ? "Calculando..." : "Pré-análise interna"}
                   </button>
 
                   <button
@@ -4046,9 +4045,9 @@ export default function CorbanEsteira() {
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Sparkles size={22} color="#059669" />
                 <div>
-                  <h3 style={{ margin: 0, color: "#065f46" }}>Certificado de Aprovação Autônoma de Crédito</h3>
+                  <h3 style={{ margin: 0, color: "#065f46" }}>Pré-análise interna da proposta</h3>
                   <span style={{ fontSize: 12, color: "#047857" }}>
-                    Motor de Decisão Preditivo 360° · Correspondente Multibancos Casa Nova
+                    Calculada com os dados da proposta. Não é aprovação do banco.
                   </span>
                 </div>
               </div>
@@ -4165,25 +4164,11 @@ export default function CorbanEsteira() {
                   </div>
                 ))}
               </div>
-
-              <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#64748b" }}>
-                  Chave Criptográfica SHA-256 & QR Code de Verificação:
-                </div>
-                <code
-                  style={{ fontSize: 10, display: "block", wordBreak: "break-all", color: "#0f172a", margin: "3px 0" }}
-                >
-                  {modalAprovacaoAutonoma.certificado.hashCriptograficoSha256}
-                </code>
-                <span style={{ fontSize: 11, color: "#0284c7" }}>
-                  🔗 {modalAprovacaoAutonoma.certificado.qrCodeValidacaoUrl}
-                </span>
-              </div>
             </div>
 
             <footer className="modal-form-rodape" style={{ display: "flex", justifyContent: "space-between" }}>
               <button type="button" className="btn-corban-secundario" onClick={() => window.print()}>
-                <Printer size={15} /> Imprimir Certificado Oficial
+                <Printer size={15} /> Imprimir pré-análise
               </button>
               <button type="button" className="btn-corban-primario" onClick={() => setModalAprovacaoAutonoma(null)}>
                 Concluir e Salvar no CRM
@@ -4667,7 +4652,7 @@ export default function CorbanEsteira() {
                 }}
               >
                 <div style={{ fontSize: "1rem", fontWeight: 800, color: "#0369a1", marginBottom: "4px" }}>
-                  CERTIDÃO NEGATIVA (NADA CONSTA)
+                  Situação: {modalTjmt.situacao ?? "não informada"}
                 </div>
                 <span style={{ fontSize: "0.78rem", color: "#0284c7" }}>
                   Comarca de Tangará da Serra/MT · Foro Judicial e Execuções Fiscais
@@ -4860,7 +4845,7 @@ export default function CorbanEsteira() {
                 }}
               >
                 <div style={{ fontSize: "1rem", fontWeight: 800, color: "#1d4ed8", marginBottom: "4px" }}>
-                  CERTIDÃO NEGATIVA DE DÉBITOS ESTADUAIS (CND)
+                  Certidão de débitos estaduais (CND)
                 </div>
                 <span style={{ fontSize: "0.78rem", color: "#2563eb" }}>
                   Secretaria de Estado de Fazenda e Procuradoria-Geral do Estado de Mato Grosso
@@ -4938,10 +4923,7 @@ export default function CorbanEsteira() {
                   Validade: <strong>{modalTrf1.validade}</strong>
                 </div>
                 <div>
-                  Processos em Tramitação: <strong>NADA CONSTA</strong>
-                </div>
-                <div style={{ color: "#166534", fontWeight: 700 }}>
-                  Atestado: Proponente sem qualquer litígio, execução fiscal ou ação penal na esfera federal.
+                  Processos em tramitação: <strong>{modalTrf1.situacao ?? "não informado"}</strong>
                 </div>
               </div>
             </div>
@@ -5502,7 +5484,7 @@ export default function CorbanEsteira() {
                 }}
               >
                 <div style={{ fontSize: "1rem", fontWeight: 800, color: "#166534", marginBottom: "4px" }}>
-                  CERTIDÃO CONJUNTA NEGATIVA DE DÉBITOS
+                  Certidão conjunta de débitos (Receita e PGFN)
                 </div>
                 <span style={{ fontSize: "0.78rem", color: "#15803d" }}>{modalCndFederal.portariaRegulamentadora}</span>
               </div>

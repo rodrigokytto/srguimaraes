@@ -512,7 +512,10 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resCred.statusCode).toBe(200);
     const dataCred = JSON.parse(resCred.payload);
     expect(dataCred.analise.scoreCalculado).toBeGreaterThan(850);
-    expect(dataCred.analise.simulacaoCaixa.statusDeliberacao).toContain("PRÉ-APROVADO");
+    expect(dataCred.analise.simulacaoCaixa.statusDeliberacao).toContain("a aprovação é do banco");
+    expect(dataCred.analise).not.toHaveProperty("validacaoSerproDatavalid");
+    expect(dataCred.analise).not.toHaveProperty("scrBacenEndividamento");
+    expect(JSON.stringify(dataCred)).not.toMatch(/Biometria|Média 12 meses/);
   });
 
   it("deve expor catálogo MCP e responder perguntas sobre dados com IA e SQL Read-Only", async () => {

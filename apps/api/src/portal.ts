@@ -11,7 +11,6 @@ import {
   calcularSimulacaoCaixa,
   casitoBrain,
   casitoCerebroCognitivo,
-  consultarBureauTangara,
   DICIONARIO_EMOJIS_CASITO,
   emitirOrdemServicoResolve,
   extrairCpf,
@@ -2043,69 +2042,21 @@ export async function registrarPortal(
       };
     });
 
-    /** Transmissão direta por API Oficial (Caixa SIOPI / Bancos Parceiros) */
-    rotas.post("/api/gestao-portal/corban/transmitir-api-oficial", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(
-        z.object({
-          propostaId: z.string().min(2),
-          banco: z.enum(["caixa", "bb", "itau", "santander", "bradesco", "sicredi", "sicoob"]).default("caixa"),
-        }),
-        req,
-      );
-      const p = await corbanObter(e, d.propostaId);
-      const respostaTransmissao = await ServicoConectoresCorban.transmitirParaBancoOficial(
-        {
-          propostaId: p.id,
-          protocoloCorban: p.protocoloCorban,
-          proponente: {
-            nome: p.nomeProponente || "Proponente",
-            cpf: p.cpfProponente || "000.000.000-00",
-            dataNascimento: (p as any).dataNascimento || "1988-05-14",
-            rendaBrutaMensalCentavos:
-              (p as any).rendaBrutaMensalCentavos || (p as any).rendaComprovadaCentavos || 850000,
-            email: (p as any).email || "cliente@casanova.kytto.com.br",
-            telefone: p.telefoneWhatsApp || "(65) 99988-7766",
-          },
-          imovel: {
-            codigo: p.codigoImovel || "TGA-IMOVEL-01",
-            titulo: p.tituloImovel || "Imóvel Residencial Tangará da Serra",
-            bairro: p.bairroImovel || "Centro",
-            municipio: "Tangará da Serra",
-            uf: "MT",
-            valorAvaliacaoCentavos: p.valorImovelCentavos || 50000000,
-          },
-          financiamento: {
-            valorFinanciadoCentavos: p.valorFinanciadoCentavos || 40000000,
-            valorEntradaCentavos: p.valorEntradaCentavos || 10000000,
-            prazoMeses: p.prazoMeses || 360,
-            sistemaAmortizacao: ((p as any).sistemaAmortizacao as any) || "SAC",
-            enquadramento: ((p as any).enquadramento as any) || "SBPE",
-            usoFgtsCentavos: (p as any).fgtsDisponivelCentavos || 0,
-          },
-        },
-        d.banco,
-      );
-
-      p.protocoloBancoOficial = respostaTransmissao.protocoloOficialBanco;
-      p.statusBanco = "transmitido_banco";
-      p.envioBanco = {
-        canal: respostaTransmissao.canal,
-        protocoloBanco: respostaTransmissao.protocoloOficialBanco,
-        registradoPor: `API Direta (${e.ator})`,
-        em: respostaTransmissao.dataHoraTransmissaoUtc,
-      };
-      p.historicoEtapas.push({
-        etapa: p.etapaAtual,
-        dataHoraUtc: respostaTransmissao.dataHoraTransmissaoUtc,
-        responsavel: `API Gateway Corban (${e.ator})`,
-        observacao: `Transmissão por API direta para ${respostaTransmissao.banco}. Recibo: ${(respostaTransmissao.reciboCriptograficoSha256 || "").substring(0, 20)}...`,
+    // Até 26/11/2026 as consultas do correspondente (SCR, birô, certidões, Open Finance), a "transmissão" ao banco e o
+    // "OCR" devolviam resultado escrito no código, atribuído ao proponente. Consulta de pessoa: dossiê de crédito.
+    const corbanNaoLigado = (reply: FastifyReply, nome: string) =>
+      reply.code(501).send({
+        ok: false,
+        erro: `${nome}: não está ligado no correspondente. Consulte a pessoa pelo dossiê em Plataforma › Consulta CPF.`,
       });
-      await corbanSalvar(e, p);
-      return { ok: true, proposta: p, transmissao: respostaTransmissao };
+
+    /** Transmissão ao banco: não integrada (a proposta vai pelo canal do banco) */
+    rotas.post("/api/gestao-portal/corban/transmitir-api-oficial", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Transmissão ao banco");
     });
 
-    /** Análise e Aprovação Autônoma de Crédito Imobiliário (Scoring 360°, DTI, LTV e Certificado) */
+    /** Pré-análise interna da proposta (score, DTI e LTV); a aprovação de crédito é do banco */
     rotas.post("/api/gestao-portal/corban/analisar-aprovacao-autonoma", async (req) => {
       const e = await escopoCredito(req);
       const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
@@ -2117,52 +2068,34 @@ export async function registrarPortal(
         BANCOS_CORBAN[p.bancoEscolhido]?.nome || "Caixa Econômica",
       );
 
-      if (indicadores.decisao === "APROVADO_DIRETO" || indicadores.decisao === "APROVADO_COM_CONDICOES") {
-        p.statusBanco = "aprovado_banco";
-        p.dataAprovacaoBanco = certificado.dataEmissaoUtc;
-        p.parecerAprovacaoBanco = certificado.parecerColegiadoMesa;
-        p.historicoEtapas.push({
-          etapa: p.etapaAtual,
-          dataHoraUtc: certificado.dataEmissaoUtc,
-          responsavel: "Motor Autônomo Corban Casa Nova",
-          observacao: `Crédito Pré-Aprovado com Rating ${indicadores.rating} (Score ${indicadores.scoreGeral}/1000). Certificado: ${certificado.numeroCertificado}`,
-        });
-        await corbanSalvar(e, p);
-      }
+      // Pré-análise interna: fica no histórico e não muda a situação no banco (antes marcava "aprovado_banco").
+      p.historicoEtapas.push({
+        etapa: p.etapaAtual,
+        dataHoraUtc: certificado.dataEmissaoUtc,
+        responsavel: e.ator,
+        observacao: `Pré-análise interna: rating ${indicadores.rating}, score ${indicadores.scoreGeral}/1000. Não é aprovação do banco.`,
+      });
+      await corbanSalvar(e, p);
 
       return { ok: true, proposta: p, indicadores, certificado };
     });
 
     /** Consulta de dados Open Finance para comprovação de renda e DTI */
-    rotas.post("/api/gestao-portal/corban/consultar-open-finance", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const dadosOf = ServicoConectoresCorban.consultarOpenFinance(p.cpfProponente, p.nomeProponente);
-      return { ok: true, dados: dadosOf };
+    rotas.post("/api/gestao-portal/corban/consultar-open-finance", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Open Finance");
     });
 
     /** Consulta ao SCR Bacen para análise de risco de crédito regulatório */
-    rotas.post("/api/gestao-portal/corban/consultar-scr-bacen", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const dadosScr = ServicoConectoresCorban.consultarScrBacen(p.cpfProponente);
-      return { ok: true, dados: dadosScr };
+    rotas.post("/api/gestao-portal/corban/consultar-scr-bacen", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "SCR (Banco Central)");
     });
 
     /** Consulta de Matrícula Eletrônica via ONR / SERP */
-    rotas.post("/api/gestao-portal/corban/consultar-matricula-onr", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2), matricula: z.string().optional() }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const cert = ServicoConectoresCorban.consultarMatriculaOnr({
-        matricula: d.matricula || "42.890",
-        municipio: "Tangará da Serra",
-        uf: "MT",
-        cartorio: "1º Ofício de Registro de Imóveis de Tangará da Serra",
-      });
-      return { ok: true, certidao: cert, imovel: p.tituloImovel };
+    rotas.post("/api/gestao-portal/corban/consultar-matricula-onr", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Matrícula no ONR");
     });
 
     /** Busca inteligente de clientes no CRM/C360 para esteira de crédito */
@@ -2306,101 +2239,63 @@ export async function registrarPortal(
     });
 
     /** Consulta ao Bureau Quod / Cadastro Positivo */
-    rotas.post("/api/gestao-portal/corban/consultar-quod-bureau", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarQuodBureau(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-quod-bureau", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Birô Quod");
     });
 
     /** Consulta CENSEC / e-Notariado */
-    rotas.post("/api/gestao-portal/corban/consultar-censec", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarCensec(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-censec", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "CENSEC");
     });
 
     /** Consulta CNDT Trabalhista do TST */
-    rotas.post("/api/gestao-portal/corban/consultar-cndt-trabalhista", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarCndtTrabalhista(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-cndt-trabalhista", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "CNDT (TST)");
     });
 
     /** Consulta Certidão Judicial TJMT */
-    rotas.post("/api/gestao-portal/corban/consultar-tjmt-certidoes", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2), comarca: z.string().optional() }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarTjmtJudicial(
-        p.cpfProponente,
-        p.nomeProponente,
-        d.comarca || "Tangará da Serra",
-      );
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-tjmt-certidoes", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Certidões do TJMT");
     });
 
     /** Consulta Tributos Municipais Tangará da Serra (CND IPTU e ITBI) */
-    rotas.post("/api/gestao-portal/corban/consultar-tributos-tangara", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2), inscricaoImobiliaria: z.string().optional() }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarTributosTangara(
-        d.inscricaoImobiliaria || "01.04.120.0340.001",
-        p.valorImovelCentavos,
-        p.bairroImovel,
-      );
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-tributos-tangara", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Tributos de Tangará da Serra");
     });
 
     /** Consulta CND Federal e PGFN */
-    rotas.post("/api/gestao-portal/corban/consultar-cnd-federal-pgfn", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarCndFederalPgfn(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-cnd-federal-pgfn", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "CND federal (PGFN)");
     });
 
     /** Consulta CNIB - Central Nacional de Indisponibilidade de Bens */
-    rotas.post("/api/gestao-portal/corban/consultar-cnib", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarCnibIndisponibilidade(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-cnib", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "CNIB");
     });
 
     /** Consulta SEFAZ-MT - CND Estadual */
-    rotas.post("/api/gestao-portal/corban/consultar-sefaz-mt", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarSefazMtCndEstadual(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-sefaz-mt", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "CND da SEFAZ-MT");
     });
 
     /** Consulta TRF-1 - Justiça Federal de Mato Grosso */
-    rotas.post("/api/gestao-portal/corban/consultar-trf1", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarTrf1Certidoes(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-trf1", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Certidões do TRF-1");
     });
 
     /** Consulta CENPROT - Central Nacional de Protestos */
-    rotas.post("/api/gestao-portal/corban/consultar-cenprot-protestos", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarCenprotProtestos(p.cpfProponente, p.nomeProponente, "MT");
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-cenprot-protestos", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Protestos (CENPROT)");
     });
 
     /** Simulador Multi-Bancos Habitacional (SAC vs PRICE) */
@@ -2445,33 +2340,9 @@ export async function registrarPortal(
     });
 
     /** Leitor OCR e Validador Inteligente de Documento */
-    rotas.post("/api/gestao-portal/corban/executar-ocr-documento", async (req) => {
+    rotas.post("/api/gestao-portal/corban/executar-ocr-documento", async (req, reply) => {
       await escopoCredito(req);
-      const d = corpo(
-        z.object({
-          propostaId: z.string().optional(),
-          documentoId: z.string().optional(),
-          codigoDocumento: z.string().optional(),
-          nomeArquivo: z.string().optional(),
-          conteudoOpcional: z.string().optional(),
-        }),
-        req,
-      );
-      const cod = d.codigoDocumento || "RG_CNH_PROPROPONENTE";
-      const arq = d.nomeArquivo || `${cod}.pdf`;
-      const ocr = ServicoConectoresCorban.executarOcrDocumento(cod, arq, d.conteudoOpcional);
-      return {
-        ok: true,
-        ocr,
-        dadosExtraidos: ocr,
-        documentoAtualizado: {
-          id: d.documentoId,
-          codigo: cod,
-          status: "aprovado",
-          scoreOcrConfianca: ocr.scoreConfiancaOcrPct,
-          dadosOcrExtraidos: ocr,
-        },
-      };
+      return corbanNaoLigado(reply, "Leitura automática de documento (OCR)");
     });
 
     let cacheAcervoTga: any[] | null = null;
@@ -2534,7 +2405,7 @@ export async function registrarPortal(
           tiposPreferidos: z.array(z.string()).default([]),
           bairrosDesejados: z.array(z.string()).default([]),
           quartosMinimos: z.number().optional(),
-          scoreSerasaOuQuod: z.number().optional().default(820),
+          scoreSerasaOuQuod: z.number().optional(), // sem valor padrão: score só de birô contratado
         }),
         req,
       );
@@ -2778,16 +2649,9 @@ export async function registrarPortal(
         cliente,
         grafoRelacionamento: MotorProspeccaoClientesIa.gerarGrafoCliente(d.clienteId, acervoFormatado),
         eventoInternoSincronizado: MotorProspeccaoClientesIa.sincronizarPorEventoInterno(d.clienteId, acervoFormatado),
-        validacoesOficiais: {
-          receitaFederalCpf: { status: "REGULAR", certidaoValidaAte: "2026-12-31" },
-          certidaoNegativaTributosMT: { status: "POSITIVA_COM_EFEITO_NEGATIVA", emitente: "SEFAZ/PGFN MT" },
-          fgtsDisponivel: {
-            elegivel: cliente.segmento === "primeiro_imovel_mcmv" || cliente.rendaEstimadaMensal <= 12000,
-            valorEstimado: cliente.rendaEstimadaMensal * 4,
-          },
-          bacenScrScore: { pontualidade: "98.7%", restricoesBacen: false, score: cliente.scoreSerasaEstimado },
-          elegibilidadeMcmv: cliente.rendaEstimadaMensal <= 8000,
-        },
+        // Até 26/11/2026: "Receita regular", certidão da SEFAZ, SCR com 98,7% de pontualidade e score, tudo escrito no
+        // código. O radar não consulta fonte nenhuma; a análise de pessoa é pelo dossiê de crédito.
+        validacoesOficiais: null,
         timestamp: new Date().toISOString(),
       };
     });
@@ -5880,19 +5744,12 @@ export async function registrarPortal(
       // 3. Processamento de Cadastro se cliente enviar CPF
       const cpfDetectado = extrairCpf(texto);
       if (cpfDetectado && validarCpf(cpfDetectado)) {
-        const dossier = consultarBureauTangara(cpfDetectado, convEncontrada.clienteNome);
-        if (dossier.nomeCompleto && dossier.nomeCompleto !== "Cliente Qualificado Casa Nova") {
-          convEncontrada.clienteNome = dossier.nomeCompleto;
-        }
+        // Só o que o cliente informou. Até 26/11/2026 aqui entravam renda, capacidade de compra, score e situação na
+        // Receita escritos no código, como se viessem de um birô.
         STORE_DOSSIES_CLIENTES.set(cpfDetectado, {
           cpf: cpfDetectado,
           nome: convEncontrada.clienteNome,
           telefone: convEncontrada.telefone,
-          rendaPresumida: "R$ 35.000,00",
-          capacidadeCompra: dossier.poderCompraCaixa || "R$ 1.170.690,00",
-          scoreEstimado: dossier.score || 815,
-          situacaoCadastral: dossier.situacaoCadastral || "REGULAR",
-          dataNascimento: dossier.dataNascimento || "1985-11-28",
           criadoEm: new Date().toISOString(),
           atualizadoEm: new Date().toISOString(),
         } as any);

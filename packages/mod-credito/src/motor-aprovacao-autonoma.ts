@@ -147,7 +147,7 @@ export class MotorAprovacaoAutonomaCorban {
   }
 
   /**
-   * Emite o Certificado Oficial de Aprovação Autônoma de Crédito Imobiliário
+   * Emite o resumo da pré-análise interna (não é aprovação do banco)
    */
   public static emitirCertificado(
     p: PropostaFinanciamentoCorban,
@@ -162,9 +162,12 @@ export class MotorAprovacaoAutonomaCorban {
     const hashCertificado = sha256Hex(dadosCripto);
     const numeroCert = `CERT-CORBAN-${ano}-${hashCertificado.substring(0, 8).toUpperCase()}`;
 
+    // Até 26/11/2026 o texto dizia "Crédito homologado pela Mesa Soberana" e a rota marcava a proposta como aprovada
+    // pelo banco. É uma pré-análise interna com os dados da proposta; a decisão de crédito é do banco.
     const parecer =
-      `Crédito Imobiliário homologado pela Mesa Soberana Casa Nova e Correspondente Multibancos. Proponente classificado no Rating ${indicadores.rating} com Score 360° de ${indicadores.scoreGeral}/1000. ` +
-      `Enquadramento validado com DTI de ${indicadores.dtiPercentual}% e LTV de ${indicadores.ltvPercentual}%. Garantia imobiliária pré-qualificada com esteira de transmissão oficial para ${bancoNome}.`;
+      `Pré-análise interna da Casa Nova, feita com os dados da proposta; não é aprovação do banco. Rating ${indicadores.rating}, ` +
+      `score ${indicadores.scoreGeral}/1000, DTI de ${indicadores.dtiPercentual}% e LTV de ${indicadores.ltvPercentual}%. ` +
+      `A decisão de crédito é do ${bancoNome}.`;
 
     return {
       numeroCertificado: numeroCert,
@@ -194,7 +197,7 @@ export class MotorAprovacaoAutonomaCorban {
       },
       indicadores,
       parecerColegiadoMesa: parecer,
-      qrCodeValidacaoUrl: `https://casanova.kytto.com.br/validar/credito?cert=${numeroCert}&hash=${hashCertificado.substring(0, 16)}`,
+      qrCodeValidacaoUrl: "", // não existe página de validação: o endereço antigo levava a lugar nenhum
       hashCriptograficoSha256: `sha256_${hashCertificado}`,
     };
   }
