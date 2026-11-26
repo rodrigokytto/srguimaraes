@@ -409,9 +409,91 @@ O administrador pode alternar entre três atmosferas de iluminação com um úni
 // -------------------------------------------------------------
 // CAPÍTULO 7: EXPORTAÇÃO E DISTRIBUIÇÃO MULTICANAL
 // -------------------------------------------------------------
-= 7. FORMATOS DE EXPORTAÇÃO E DISTRIBUIÇÃO MULTICANAL
+= 7. GUIA OPERACIONAL PASSO A PASSO: ONDE E COMO GERAR OS VÍDEOS PARA WHATSAPP, INSTAGRAM, TIKTOK E YOUTUBE/TV
 
-O mesmo projeto audiovisual produzido no estúdio pode ser exportado instantaneamente nos formatos otimizados para todos os canais de comunicação da imobiliária:
+O Estúdio de Vídeos da Casa Nova & Kytto ERP foi projetado para que o corretor ou administrador gere, a partir de um único clique, versões sob medida para cada canal de distribuição da imobiliária, sem necessidade de softwares externos de edição como Premiere ou CapCut.
+
+#figure(
+  image("assets/multicanal_04_botoes_completos.png", width: 95%),
+  caption: [Barra de Controle Multicanal: Seletores de Formato (16:9, 9:16 e 1:1), Compartilhamento no WhatsApp e Pacote ZIP.],
+)
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
+#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+
+== 7.1. Onde Acessar os Módulos de Geração no Sistema
+
+A plataforma oferece dois pontos centrais para geração dos vídeos:
+1. *Estúdio Geral de Produção Audiovisual com IA:* Acesse `https://casanova.kytto.com.br/plataforma/estudio-videos`. Este é o módulo completo onde se realiza a curadoria de fotos, plantas em PDF, narração neural e montagem dos vídeos comerciais para imóveis prontos ou em estudo;
+2. *Estúdio de Vídeo 3D SketchUp & Canteiro:* Acesse `https://casanova.kytto.com.br/plataforma/sketchup-video-obras`. Este é o módulo especializado em engenharia, acompanhamento de obras e modelos nativos `.skp` do SketchUp.
+
+== 7.2. Passo a Passo: Como Gerar para WhatsApp (Conversas, Grupos e Status)
+
+O WhatsApp é o canal de maior conversão imediata para os corretores de Tangará da Serra. O vídeo deve ser leve, abrir instantaneamente e possuir forte apelo nos primeiros segundos.
+
+*Onde Clicar no Estúdio:*
+1. No painel de controle de formatos, clique no botão:
+   #rect(fill: rgb("#0284c7"), radius: 3pt, inset: (x: 8pt, y: 4pt))[#text(fill: white, weight: "bold", size: 9pt)[💬 1:1 WhatsApp / Feed]] ou no botão #rect(fill: rgb("#0e7490"), radius: 3pt, inset: (x: 8pt, y: 4pt))[#text(fill: white, weight: "bold", size: 9pt)[📱 Modulação 9:16 (Status / Stories)]];
+2. *Duração Estratégica:* O sistema aplica automaticamente o perfil de *23 segundos* (ou *Teaser 15 segundos*), ideal para consumo ágil sem cansar o cliente;
+3. *Envio Direto ao Cliente sem Download Prévio:*
+   - Clique no botão branco com borda azul: *📲 Compartilhar no WhatsApp*;
+   - O sistema abrirá uma janela com a mensagem comercial padronizada e o link direto de streaming público (ex.: `https://casanova.kytto.com.br/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4`), permitindo ao cliente assistir imediatamente sem precisar efetuar login ou senha;
+4. *Download do Arquivo Leve para Envio Manual:*
+   - Clique no botão *📥 Baixar 57s* (ou *Baixar MP4*);
+   - O arquivo baixado possui bitrate controlado de 2.2 Mbps e tamanho inferior a 15 MB, permitindo o anexo direto na conversa do WhatsApp Web ou celular sem estourar o limite de mídia do aplicativo.
+
+== 7.3. Passo a Passo: Como Gerar para Instagram Reels e TikTok (Vertical 9:16)
+
+Para as redes de vídeos curtos verticais (Reels, TikTok e YouTube Shorts), o algoritmo das plataformas prioriza vídeos com áudio dinâmico, legendas na tela e retenção máxima nos 3 primeiros segundos.
+
+*Onde Clicar no Estúdio:*
+1. No painel de formatos, clique no botão azul:
+   #rect(fill: rgb("#0284c7"), radius: 3pt, inset: (x: 8pt, y: 4pt))[#text(fill: white, weight: "bold", size: 9pt)[📱 9:16 Instagram Reels / TikTok]] ou #rect(fill: rgb("#0369a1"), radius: 3pt, inset: (x: 8pt, y: 4pt))[#text(fill: white, weight: "bold", size: 9pt)[📱 Reels Encantar 9:16 (Status / Stories)]];
+2. *Ativação de Legendas Estilo Karaoke:*
+   - Role até a seção *Qualidade & Entrega*;
+   - Certifique-se de que a opção *Legendas: Karaoke Dinâmico* está ativa. A IA transcreverá a locução neural palavra por palavra com realce de cores, garantindo que o usuário entenda 100% da mensagem mesmo com o áudio do celular silenciado;
+3. *Efeito Visual de Abertura (Hook de Retenção):*
+   - Na seção *Efeitos Especiais*, selecione *⚡ 1. Modulação & Laser Scan Azul*. O feixe laser inicial chama a atenção do espectador imediatamente, impedindo que ele arraste o feed para cima;
+4. *Download e Publicação:*
+   - Clique em *Baixar MP4*. O vídeo é exportado na resolução nativa vertical *1080 × 1920 pixels* a 30 FPS, pronto para postagem direta no aplicativo do Instagram ou agendamento via Meta Business Suite.
+
+== 7.4. Passo a Passo: Como Gerar para Feed do Instagram e LinkedIn (Quadrado 1:1)
+
+Para postagens no feed tradicional ou carrosséis comerciais onde o vídeo convive com imagens estáticas:
+1. Clique no botão: #rect(fill: rgb("#0284c7"), radius: 3pt, inset: (x: 8pt, y: 4pt))[#text(fill: white, weight: "bold", size: 9pt)[💬 1:1 WhatsApp / Feed]];
+2. A inteligência artificial ajusta o enquadramento de todas as cenas para a proporção central quadrada (*1080 × 1080 pixels*), aplicando corte inteligente que não corta fachadas nem cabeças de pessoas;
+3. A duração é ajustada automaticamente para 30 segundos, ideal para rolagem do feed;
+4. Clique no botão de download para salvar a versão 1:1.
+
+== 7.5. Passo a Passo: Como Gerar para YouTube, TV Corporativa e Apresentações (16:9)
+
+Para exibição em monitores 4K na recepção da Casa Nova Imóveis, telões em eventos corporativos do agronegócio ou no canal oficial do YouTube:
+1. Clique no botão: #rect(fill: rgb("#0284c7"), radius: 3pt, inset: (x: 8pt, y: 4pt))[#text(fill: white, weight: "bold", size: 9pt)[🖥️ 16:9 TV / YouTube]] ou #rect(fill: rgb("#0369a1"), radius: 3pt, inset: (x: 8pt, y: 4pt))[#text(fill: white, weight: "bold", size: 9pt)[⭐ Master Completo (92s) · Narração & Logo Detalhado]];
+2. O vídeo é gerado em formato *Widescreen 1920 × 1080 Full HD* (ou 4K com bitrate de 9.5 Mbps), com todas as 6 cenas completas e transições suaves de cinema;
+3. Ative a opção *🔊 Som Ativo · Locução Neural* para conferir a sincronização entre a voz do narrador e a trilha orquestral antes da exportação;
+4. Clique em *Baixar MP4*.
+
+== 7.6. Como Baixar o Pacote Completo de Marketing (ZIP · 47 MB)
+
+Em lançamentos de empreendimentos ou captações de grande porte, o time de marketing frequentemente necessita de todas as peças publicitárias de uma só vez para distribuir à equipe comercial.
+
+*Procedimento:*
+1. No topo do Estúdio de Vídeos, clique no botão verde com ícone de pacote:
+   #align(center)[#rect(fill: rgb("#059669"), radius: 4pt, inset: (x: 12pt, y: 6pt))[#text(fill: white, weight: "bold", size: 10pt)[📦 Baixar Pacote Completo (ZIP · 47 MB)]]]
+2. O sistema compila e faz o download de um arquivo compactado contendo:
+   - O vídeo final nos 3 formatos (*Vertical 9:16*, *Quadrado 1:1* e *Widescreen 16:9*);
+   - Todas as 5 a 8 perspectivas 3D em resolução ultra-alta 4K avulsas para panfletos e outdoors;
+   - O modelo tridimensional interativo em formato `.glb` para realidade aumentada;
+   - A faixa de áudio em alta definição com a locução neural pt-BR isolada;
+   - O arquivo do QR Code em PNG vetorizado de alta densidade para placas de rua.
+
+#figure(
+  image("assets/multicanal_05_seletor_modelo_canal.png", width: 95%),
+  caption: [Visão Geral da Esteira de Produção: 4 Etapas de Validação (Referências, Cenas, Locução e Entrega).],
+)
+#align(center)[#text(size: 8.5pt, fill: rgb("#64748B"))[Fonte: Estúdio de Vídeos Casa Nova (2026).]]
+#link_acesso("https://casanova.kytto.com.br/plataforma/estudio-videos")
+
+== 7.7. Tabela Comparativa de Parâmetros Técnicos por Canal
 
 #table(
   columns: (70pt, 65pt, 85pt, 1fr),
@@ -428,7 +510,7 @@ O mesmo projeto audiovisual produzido no estúdio pode ser exportado instantanea
   [*YouTube & TV Corporativa*], [16:9 Horizontal], [1920x1080 Full HD\ ou 4K (9.5 Mbps)], [Filme completo de 60s a 120s para exibição em monitores 4K da recepção da Casa Nova, reuniões de fechamento e canal oficial do YouTube.],
 )
 
-== 7.1. Integração com Placas Físicas e QR Code Tour
+== 7.8. Integração com Placas Físicas e QR Code Tour
 
 Todo vídeo gerado no estúdio recebe uma URL pública permanente de streaming e um QR Code de alta resolução. Ao escanear a placa física afixada na frente da obra ou o panfleto entregue em plantões:
 1. O cliente aponta a câmera do celular para o QR Code;
