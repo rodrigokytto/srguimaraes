@@ -44,6 +44,7 @@ import {
 import { dataCurta, haQuanto, reais, telefone } from "../../lib/formato";
 import { useCarregar } from "../../lib/marca";
 import { useBuscaPrivada } from "../../lib/useBuscaPrivada";
+import { gerarRotaConversaMonitorada } from "../../lib/whatsapp-monitorado";
 import { AgendarVisita } from "../AgendarVisita";
 import { NovoPedido } from "../NovoPedido";
 import { ErroPainel } from "../Resumo";
@@ -565,7 +566,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
         `Abordagem ativa (${nomeEmpresaAlvo}) registrada na linha do tempo de ${nome}. Quarentena de ${politicaGrupo.intervaloMinimoHoras}h ativada em todo o grupo.`,
       );
       if (opcoesAbordagem?.urlWhatsapp) {
-        window.open(opcoesAbordagem.urlWhatsapp, "_blank", "noopener,noreferrer");
+        window.location.href = opcoesAbordagem.urlWhatsapp;
       }
       diagnosticoClientes.recarregar();
       perfilPessoa.recarregar();
@@ -1521,15 +1522,19 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             </button>
 
                             {telNumeros && (
-                              <a
-                                href={`https://wa.me/55${telNumeros}?text=${msgWhats}`}
-                                target="_blank"
-                                rel="noreferrer"
+                              <Link
+                                to={gerarRotaConversaMonitorada({
+                                  telefone: telNumeros,
+                                  nome: p.nome,
+                                  pedidoId: p.id,
+                                  mensagem: msgWhats,
+                                  origem: "funil_card",
+                                })}
                                 className="gestao-btn-whatsapp"
-                                title="Conversar no WhatsApp com 1 clique"
+                                title="Abrir e iniciar conversa monitorada no WhatsApp Oficial (Casito IA)"
                               >
                                 <MessageCircle size={13} /> WhatsApp
-                              </a>
+                              </Link>
                             )}
 
                             {/* NAVEGAÇÃO DE ETAPAS EM 1 CLIQUE */}
@@ -1777,14 +1782,18 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "2px" }}>
                       <strong>{telefone(drawerPedido.telefone)}</strong>
                       {drawerPedido.telefone && (
-                        <a
-                          href={`https://wa.me/55${drawerPedido.telefone.replace(/\D/g, "")}`}
-                          target="_blank"
-                          rel="noreferrer"
+                        <Link
+                          to={gerarRotaConversaMonitorada({
+                            telefone: drawerPedido.telefone,
+                            nome: drawerPedido.nome,
+                            pedidoId: drawerPedido.id,
+                            origem: "funil_drawer",
+                          })}
                           className="gestao-btn-whatsapp"
+                          title="Abrir tela de conversa monitorada no WhatsApp Oficial"
                         >
                           <MessageCircle size={13} /> Chamar no WhatsApp
-                        </a>
+                        </Link>
                       )}
                     </div>
                   </div>
@@ -2897,10 +2906,13 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     const emails = dadosP.identidades.filter((i) => i.tipo === "email");
                     const primeiroTel = telefones[0]?.valor ? telefones[0].valor.replace(/\D/g, "") : "";
                     const cidade = dadosP.pessoa.campos.cidade?.valor;
-                    const msgProspeccaoCasito = encodeURIComponent(
-                      `Olá, ${dadosP.pessoa.nome.split(" ")[0]}! 🏡✨ Aqui é o Casito da Casa Nova Imóveis em Tangará da Serra (+55 65 99660-4681). Selecionamos excelentes opções de imóveis com condições facilitadas da Caixa. Responda com SIM para receber o tour! 🔑💙`,
-                    );
-                    const urlWhatsapp = `https://wa.me/55${primeiroTel}?text=${msgProspeccaoCasito}`;
+                    const textoProspeccao = `Olá, ${dadosP.pessoa.nome.split(" ")[0]}! 🏡✨ Aqui é o Casito da Casa Nova Imóveis em Tangará da Serra (+55 65 99660-4681). Selecionamos excelentes opções de imóveis com condições facilitadas da Caixa. Responda com SIM para receber o tour! 🔑💙`;
+                    const urlWhatsapp = gerarRotaConversaMonitorada({
+                      telefone: primeiroTel,
+                      nome: dadosP.pessoa.nome,
+                      mensagem: textoProspeccao,
+                      origem: "prospeccao_cliente360",
+                    });
                     const empresasOrigem = [
                       ...new Set(dadosP.cadastros.map((cad) => `${cad.empresaNome} (${cad.empresaTipo})`)),
                     ];

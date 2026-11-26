@@ -51,6 +51,7 @@ import {
   finalizarOsComLaudo,
   sincronizarOrdensServicoComBackend,
 } from "../lib/resolveStorage";
+import { gerarRotaConversaMonitorada } from "../lib/whatsapp-monitorado";
 import AppTecnicoResolve from "../pages/AppTecnicoResolve";
 import FinanceiroRazao from "./financeiro/FinanceiroRazao";
 import PainelSincronizacaoEventosFinanceiro from "./financeiro/PainelSincronizacaoEventosFinanceiro";
@@ -5519,10 +5520,14 @@ export default function ErpKyttoMultiModulo() {
                   <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
                     Imóvel: <strong>{osDetalhe.tipoImovel}</strong> · Tel: <strong>{osDetalhe.telefone}</strong>
                   </div>
-                  <a
-                    href={`https://wa.me/55${osDetalhe.telefone.replace(/\D/g, "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    to={gerarRotaConversaMonitorada({
+                      telefone: osDetalhe.telefone,
+                      nome: osDetalhe.cliente,
+                      pedidoId: osDetalhe.id,
+                      origem: "erp_os_detalhe",
+                    })}
+                    title="Iniciar conversa monitorada no WhatsApp Oficial"
                     style={{
                       display: "inline-flex",
                       alignItems: "center",
@@ -5537,8 +5542,8 @@ export default function ErpKyttoMultiModulo() {
                       textDecoration: "none",
                     }}
                   >
-                    <ExternalLink size={12} /> Chamar no WhatsApp
-                  </a>
+                    <ExternalLink size={12} /> Chamar no WhatsApp (Monitorado)
+                  </Link>
                 </div>
 
                 {/* Card 2: Técnico e Operação */}

@@ -34,6 +34,7 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { gerarRotaConversaMonitorada } from "../lib/whatsapp-monitorado";
 import { requisicao } from "../portal/api";
 
 export default function CorbanEsteira() {
@@ -1312,16 +1313,19 @@ export default function CorbanEsteira() {
                   </button>
 
                   {propostaSelecionada.telefoneWhatsApp && (
-                    <a
-                      href={`https://wa.me/55${propostaSelecionada.telefoneWhatsApp.replace(/\D/g, "")}?text=${encodeURIComponent(
-                        `Olá, ${propostaSelecionada.nomeProponente}! Sua proposta de financiamento na Casa Nova Corban (Protocolo: ${propostaSelecionada.protocoloCorban}) no banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} está na etapa: ${NOMES_ETAPAS_CORBAN[propostaSelecionada.etapaAtual]?.titulo}. Em caso de dúvidas, estamos à disposição!`,
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      to={gerarRotaConversaMonitorada({
+                        telefone: propostaSelecionada.telefoneWhatsApp,
+                        nome: propostaSelecionada.nomeProponente,
+                        pedidoId: propostaSelecionada.id,
+                        mensagem: `Olá, ${propostaSelecionada.nomeProponente}! Sua proposta de financiamento na Casa Nova Corban (Protocolo: ${propostaSelecionada.protocoloCorban}) no banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} está na etapa: ${NOMES_ETAPAS_CORBAN[propostaSelecionada.etapaAtual]?.titulo}. Em caso de dúvidas, estamos à disposição!`,
+                        origem: "corban_esteira",
+                      })}
                       className="btn-acao-whatsapp"
+                      title="Abrir conversa monitorada no WhatsApp Oficial"
                     >
-                      <Share2 size={15} /> WhatsApp
-                    </a>
+                      <Share2 size={15} /> WhatsApp (Monitorado)
+                    </Link>
                   )}
                 </div>
 
@@ -3007,16 +3011,19 @@ export default function CorbanEsteira() {
               <button type="button" className="btn-corban-secundario" onClick={() => window.print()}>
                 <Printer size={15} /> Imprimir resumo
               </button>
-              <a
-                href={`https://wa.me/55${propostaSelecionada.telefoneWhatsApp.replace(/\D/g, "")}?text=${encodeURIComponent(
-                  `Parabéns, ${propostaSelecionada.nomeProponente}! Seu crédito imobiliário na Casa Nova Corban foi APROVADO pelo banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} no valor de ${((propostaSelecionada.valorFinanciadoCentavos || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}! Protocolo Oficial: ${propostaSelecionada.protocoloBancoOficial || propostaSelecionada.protocoloCorban}.`,
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                to={gerarRotaConversaMonitorada({
+                  telefone: propostaSelecionada.telefoneWhatsApp,
+                  nome: propostaSelecionada.nomeProponente,
+                  pedidoId: propostaSelecionada.id,
+                  mensagem: `Parabéns, ${propostaSelecionada.nomeProponente}! Seu crédito imobiliário na Casa Nova Corban foi APROVADO pelo banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} no valor de ${((propostaSelecionada.valorFinanciadoCentavos || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}! Protocolo Oficial: ${propostaSelecionada.protocoloBancoOficial || propostaSelecionada.protocoloCorban}.`,
+                  origem: "corban_carta_aprovacao",
+                })}
                 className="btn-corban-primario"
+                title="Abrir e enviar na conversa monitorada no WhatsApp Oficial"
               >
-                <Share2 size={15} /> Enviar Carta no WhatsApp
-              </a>
+                <Share2 size={15} /> Enviar Carta no WhatsApp (Monitorado)
+              </Link>
             </footer>
           </div>
         </div>

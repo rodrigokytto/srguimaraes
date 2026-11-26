@@ -15,7 +15,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -107,17 +107,36 @@ interface ModalNovoAtendimentoProps {
   aberto: boolean;
   aoFechar: () => void;
   aoCriar: (conversaId: string) => void;
+  telefoneInicial?: string;
+  nomeInicial?: string;
+  mensagemInicial?: string;
 }
 
-function ModalNovoAtendimento({ resumo, aberto, aoFechar, aoCriar }: ModalNovoAtendimentoProps) {
+function ModalNovoAtendimento({
+  resumo,
+  aberto,
+  aoFechar,
+  aoCriar,
+  telefoneInicial,
+  nomeInicial,
+  mensagemInicial,
+}: ModalNovoAtendimentoProps) {
   const [canalId, setCanalId] = useState(resumo.canais[0]?.id ?? "");
-  const [telefone, setTelefone] = useState("");
-  const [nome, setNome] = useState("");
+  const [telefone, setTelefone] = useState(telefoneInicial ?? "");
+  const [nome, setNome] = useState(nomeInicial ?? "");
   const [tipo, setTipo] = useState<"texto" | "template">("texto");
-  const [texto, setTexto] = useState("");
+  const [texto, setTexto] = useState(mensagemInicial ?? "");
   const [templateId, setTemplateId] = useState("");
   const [variaveis, _setVariaveis] = useState<string[]>([]);
   const acao = useAcao();
+
+  useEffect(() => {
+    if (aberto) {
+      if (telefoneInicial) setTelefone(telefoneInicial);
+      if (nomeInicial) setNome(nomeInicial);
+      if (mensagemInicial) setTexto(mensagemInicial);
+    }
+  }, [aberto, telefoneInicial, nomeInicial, mensagemInicial]);
 
   if (!aberto) return null;
 
@@ -648,6 +667,16 @@ const nomeAtendente = (resumo: Resumo, id: string | null) =>
 
 function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: Aba) => void }) {
   const [parametros] = useSearchParams();
+  const telParam = parametros.get("telefone") || "";
+  const nomeParam = parametros.get("nome") || "";
+  const msgParam = parametros.get("mensagem") || "";
+  const novoParam = parametros.get("novo") === "true";
+  const _origemParam = parametros.get("origem") || "";
+
+  const [telefoneInicial, setTelefoneInicial] = useState(telParam);
+  const [nomeInicial, setNomeInicial] = useState(nomeParam);
+  const [mensagemInicial, setMensagemInicial] = useState(msgParam);
+
   const [empresaId, setEmpresa] = useState("");
   const [estado, setEstado] = useState<Estado | "abertas" | "">("abertas");
   const [responsavel, setResponsavel] = useState("");
@@ -658,6 +687,7 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
     const id = parametros.get("conversa");
     return id && /^[a-f0-9-]{36}$/i.test(id) ? id : null;
   });
+  const processouParamRef = useRef(false);
   const lista = useCarregar(
     async () =>
       api.canais.conversas.listar.query({
@@ -670,6 +700,30 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
   );
   const empresas = empresasDe(resumo);
   const empresaNome = (id: string) => empresas.find((e) => e.id === id)?.nome ?? "—";
+
+  // Efeito para acolher leads vindos do Funil ou outros módulos da Casa Nova
+  useEffect(() => {
+    if (!lista.dados || processouParamRef.current) return;
+    if (telParam) {
+      processouParamRef.current = true;
+      const telDigitos = telParam.replace(/\D/g, "");
+      const existente = lista.dados.find((c) => {
+        const cTel = c.telefone.replace(/\D/g, "");
+        return cTel.endsWith(telDigitos.slice(-8)) || telDigitos.endsWith(cTel.slice(-8));
+      });
+      if (existente) {
+        setAberta(existente.id);
+      } else {
+        setTelefoneInicial(telParam);
+        setNomeInicial(nomeParam);
+        setMensagemInicial(msgParam);
+        setModalNovoAberto(true);
+      }
+    } else if (novoParam) {
+      processouParamRef.current = true;
+      setModalNovoAberto(true);
+    }
+  }, [lista.dados, telParam, nomeParam, msgParam, novoParam]);
 
   const [ocupadoAutorizado, setOcupadoAutorizado] = useState(false);
   const dispararTeste14 = async () => {
@@ -764,6 +818,9 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
           setAberta(idCriada);
           void lista.recarregar();
         }}
+        telefoneInicial={telefoneInicial}
+        nomeInicial={nomeInicial}
+        mensagemInicial={mensagemInicial}
       />
       <div className="grupo-cartao atd-lista">
         <div style={{ display: "flex", gap: "8px", marginBottom: "14px", flexWrap: "wrap" }}>

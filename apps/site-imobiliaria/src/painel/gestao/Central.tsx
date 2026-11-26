@@ -21,6 +21,7 @@ import { Link } from "react-router-dom";
 import { ModalRelatorioProprietario } from "../../components/ModalRelatorioProprietario";
 import { api, type ImovelAdmin, SITE } from "../../lib/api";
 import { useCarregar, useSite } from "../../lib/marca";
+import { gerarRotaConversaMonitorada } from "../../lib/whatsapp-monitorado";
 import { ErroPainel } from "../Resumo";
 import { hojeLocal, visitaAtiva } from "./operacao";
 
@@ -912,22 +913,31 @@ export default function Central() {
                       {pf.telefone} · Cód. {pf.codigo}
                     </span>
                   </div>
-                  <a
-                    href={`https://wa.me/55${pf.telefone.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá ${pf.nome}! Recebemos seu pedido de fotos do imóvel ${pf.codigo} (${pf.bairro}). Aqui estão!`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    to={gerarRotaConversaMonitorada({
+                      telefone: pf.telefone,
+                      nome: pf.nome,
+                      imovelCodigo: pf.codigo,
+                      mensagem: `Olá ${pf.nome}! Recebemos seu pedido de fotos do imóvel ${pf.codigo} (${pf.bairro}). Aqui estão!`,
+                      origem: "central_fotos",
+                    })}
+                    title="Iniciar conversa monitorada no WhatsApp Oficial"
                     style={{
                       padding: "5px 10px",
-                      background: "#25d366",
+                      background: "#059669",
                       color: "#fff",
                       borderRadius: "6px",
                       fontSize: "11px",
                       fontWeight: 700,
                       textDecoration: "none",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
                     }}
                   >
-                    Enviar fotos
-                  </a>
+                    <MessageCircle size={12} />
+                    Enviar fotos (Monitorado)
+                  </Link>
                 </div>
               ))}
             </div>
