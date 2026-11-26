@@ -5498,7 +5498,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       </div>
                       <span
                         style={{
-                          background: "#15803d",
+                          background:
+                            resultadoDossieCnd.parecerConformidade === "NAO_CONSULTADO" ? "#92400e" : "#15803d",
                           color: "#ffffff",
                           padding: "4px 10px",
                           borderRadius: "4px",
@@ -5506,7 +5507,9 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           fontWeight: 800,
                         }}
                       >
-                        {resultadoDossieCnd.parecerConformidade}
+                        {resultadoDossieCnd.parecerConformidade === "NAO_CONSULTADO"
+                          ? "NÃO CONSULTADO: EMITIR NOS SITES OFICIAIS"
+                          : resultadoDossieCnd.parecerConformidade}
                       </span>
                     </div>
 
@@ -5528,8 +5531,10 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           <div>
                             <strong style={{ color: "#0f172a" }}>{cnd.nomeOficial}</strong>
                             <div style={{ fontSize: "10px", color: "#64748b" }}>
-                              Órgão: {cnd.orgaoEmissor} · Controle:{" "}
-                              <span style={{ fontFamily: "monospace" }}>{cnd.numeroControleCertidao}</span>
+                              Órgão: {cnd.orgaoEmissor} ·{" "}
+                              <a href={cnd.linkVerificacaoOficial} target="_blank" rel="noreferrer">
+                                emitir no site oficial
+                              </a>
                             </div>
                           </div>
                           <div style={{ textAlign: "right" }}>

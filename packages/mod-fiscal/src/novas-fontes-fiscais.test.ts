@@ -48,29 +48,52 @@ describe("Novos Módulos e Fontes Oficiais da Receita Federal e Governo (RTC / S
   });
 
   describe("Serviço de Consulta Cadastral de CNPJ da Receita Federal (Dados Abertos RFB)", () => {
-    it("deve consultar dados cadastrais de empresa de Tangará da Serra com QSA e Simples Nacional", async () => {
-      const dados = await ServicoConsultaCnpjReceitaFederal.consultarCnpj("00.000.000/0001-91");
+    it("sem resposta da Minha Receita dá erro claro, sem empresa inventada", async () => {
+      const original = globalThis.fetch;
+      globalThis.fetch = (async () => {
+        throw new Error("sem rede no teste");
+      }) as typeof fetch;
+      try {
+        await expect(ServicoConsultaCnpjReceitaFederal.consultarCnpj("00.000.000/0001-91")).rejects.toThrow(
+          /indisponível/,
+        );
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
 
-      expect(dados.cnpj).toBe("00000000000191");
-      expect(dados.razaoSocial).toContain("CASA NOVA");
-      expect(dados.situacaoCadastral).toBe("ATIVA");
-      expect(dados.optanteSimplesNacional).toBe(true);
-      expect(dados.endereco.municipio).toBe("TANGARA DA SERRA");
-      expect(dados.endereco.uf).toBe("MT");
-      expect(dados.cnaeFiscalPrincipal.codigo).toBe("6821-8/01");
-      expect(dados.quadroSociosAdministradores.length).toBeGreaterThan(0);
+    it("usa os dados da Minha Receita quando ela responde", async () => {
+      const original = globalThis.fetch;
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            cnpj: "11222333000181",
+            razao_social: "EMPRESA FICTÍCIA LTDA",
+            descricao_situacao_cadastral: "ATIVA",
+          }),
+          { status: 200 },
+        )) as typeof fetch;
+      try {
+        const dados = await ServicoConsultaCnpjReceitaFederal.consultarCnpj("11.222.333/0001-81");
+        expect(dados.razaoSocial).toBe("EMPRESA FICTÍCIA LTDA");
+        expect(dados.situacaoCadastral).toBe("ATIVA");
+      } finally {
+        globalThis.fetch = original;
+      }
     });
   });
 
   describe("Motor de Certidões Negativas e Regularidade Fiscal Imobiliária", () => {
-    it("deve emitir dossiê unificado com 5 certidões essenciais (Federal PGFN, TST, Caixa, SEFAZ-MT, Tangará)", () => {
+    it("lista as 5 certidões com o site de emissão, sem inventar resultado", () => {
       const dossie = MotorCertidoesRegularidadeFiscal.emitirDossie({
         documento: "123.456.789-00",
         nomeOuRazaoSocial: "Cliente Due Diligence Exemplo",
         finalidade: "compra_venda_imovel",
       });
 
-      expect(dossie.parecerConformidade).toBe("APTO_PARA_TRANSACAO");
+      expect(dossie.parecerConformidade).toBe("NAO_CONSULTADO");
+      expect(dossie.certidoes.every((c) => c.situacao === "NAO_CONSULTADA" && c.codigoAutenticidade === "")).toBe(true);
+      expect(dossie.certidoes.every((c) => c.linkVerificacaoOficial.startsWith("https://"))).toBe(true);
       expect(dossie.certidoes).toHaveLength(5);
       expect(dossie.certidoes.some((c) => c.tipoCertidao === "cnd_federal_pgfn")).toBe(true);
       expect(dossie.certidoes.some((c) => c.tipoCertidao === "cndt_trabalhista_tst")).toBe(true);
