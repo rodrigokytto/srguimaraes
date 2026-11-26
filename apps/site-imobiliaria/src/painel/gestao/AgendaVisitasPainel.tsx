@@ -259,16 +259,16 @@ export function AgendaVisitasPainel() {
                 ? "14:00"
                 : "18:00";
           const [h, m] = horaInicio.split(":").map(Number);
-          const horaFim = `${String(Math.min(h + 1, 20)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+          const horaFim = `${String(Math.min((h ?? 9) + 1, 20)).padStart(2, "0")}:${String(m ?? 0).padStart(2, "0")}`;
 
           lista.push({
             id: p.id,
             imovelCodigo: p.imovelCodigo || "IMOB-01",
             imovelTitulo: imovel?.titulo || "Visita Agendada via Site",
-            imovelEndereco: imovel?.endereco?.logradouro
-              ? `${imovel.endereco.logradouro}, ${imovel.endereco.numero || "S/N"} - ${imovel.endereco.bairro || "Tangará da Serra"}`
+            imovelEndereco: (imovel as any)?.endereco?.logradouro
+              ? `${(imovel as any).endereco.logradouro}, ${(imovel as any).endereco.numero || "S/N"} - ${(imovel as any).endereco.bairro || "Tangará da Serra"}`
               : "Endereço a confirmar em Tangará da Serra",
-            bairro: imovel?.endereco?.bairro || "Centro",
+            bairro: (imovel as any)?.endereco?.bairro || "Centro",
             clienteNome: p.nome,
             clienteTelefone: p.telefone,
             corretorNome: "Mariana Lemos",
@@ -367,7 +367,7 @@ export function AgendaVisitasPainel() {
       dias.push({
         data: d,
         dataStr: str,
-        nome: DIAS_SEMANA_SIGLA[d.getDay()],
+        nome: DIAS_SEMANA_SIGLA[d.getDay()] || "",
         num: d.getDate(),
         hoje: str === hojeStr,
       });
@@ -692,8 +692,8 @@ export function AgendaVisitasPainel() {
           {HORARIOS_DIA.map((hora) => {
             const visitasDestaHora = visitasFiltradas.filter((v) => {
               if (v.data !== diaAtivoStr) return false;
-              const hNum = Number.parseInt(hora.split(":")[0], 10);
-              const vInicio = Number.parseInt(v.horaInicio.split(":")[0], 10);
+              const hNum = Number.parseInt((hora || "0").split(":")[0] || "0", 10);
+              const vInicio = Number.parseInt((v.horaInicio || "0").split(":")[0] || "0", 10);
               return vInicio === hNum;
             });
 
@@ -1180,10 +1180,12 @@ export function AgendaVisitasPainel() {
                 `Olá ${detalheVisita.clienteNome}! Confirmamos sua visita ao imóvel ${detalheVisita.imovelCodigo} às ${detalheVisita.horaInicio}?`,
               ) && (
                 <a
-                  href={linkWhatsApp(
-                    detalheVisita.clienteTelefone,
-                    `Olá ${detalheVisita.clienteNome}! Confirmamos sua visita ao imóvel ${detalheVisita.imovelCodigo} às ${detalheVisita.horaInicio}?`,
-                  )}
+                  href={
+                    linkWhatsApp(
+                      detalheVisita.clienteTelefone,
+                      `Olá ${detalheVisita.clienteNome}! Confirmamos sua visita ao imóvel ${detalheVisita.imovelCodigo} às ${detalheVisita.horaInicio}?`,
+                    ) || undefined
+                  }
                   target="_blank"
                   rel="noreferrer"
                   className="agenda-btn-acao-rapida agenda-btn-whats"
