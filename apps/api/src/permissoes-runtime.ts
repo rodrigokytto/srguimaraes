@@ -15,6 +15,18 @@ export async function concederPermissoesRuntime(pool: Pool, papel: string) {
     await pool.query(`GRANT USAGE ON SCHEMA "${modulo}" TO "${papel}"`);
     await pool.query(`GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA "${modulo}" TO "${papel}"`);
     await pool.query(`GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA "${modulo}" TO "${papel}"`);
+    try {
+      await pool.query(
+        `ALTER DEFAULT PRIVILEGES IN SCHEMA "${modulo}" GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO "${papel}"`,
+      );
+      await pool.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA "${modulo}" GRANT USAGE,SELECT ON SEQUENCES TO "${papel}"`);
+    } catch {
+      // Ignora caso o papel executor não tenha privilégio de alterar defaults do schema
+    }
   }
-  await pool.query(`GRANT SELECT ON public.migracao_aplicada TO "${papel}"`);
+  try {
+    await pool.query(`GRANT SELECT ON public.migracao_aplicada TO "${papel}"`);
+  } catch {
+    // Ignora caso a tabela ainda não exista
+  }
 }

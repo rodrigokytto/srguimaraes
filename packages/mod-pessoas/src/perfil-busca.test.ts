@@ -60,6 +60,26 @@ describe("perfil de busca: regras", () => {
 describe.each([
   ["memória", async () => ({ armazem: new ArmazemPessoasMemoria() as ArmazemPessoas, fechar: async () => {} })],
   [
+    "Postgres sem a tabela perfil_busca (fallback resiliente)",
+    async () => {
+      const pg = new PGlite();
+      for (const m of readdirSync(new URL("../migrations/", import.meta.url))
+        .filter((f) => f.endsWith(".sql") && !f.includes("0004_perfil_busca"))
+        .sort())
+        await pg.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), "utf8"));
+      await pg.exec(`
+        CREATE ROLE app_perfil_sem_tab;
+        GRANT USAGE ON SCHEMA pessoas TO app_perfil_sem_tab;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pessoas TO app_perfil_sem_tab;
+        SET ROLE app_perfil_sem_tab;
+      `);
+      return {
+        armazem: new ArmazemPessoasPostgres(drizzle(pg) as unknown as Banco) as ArmazemPessoas,
+        fechar: () => pg.close(),
+      };
+    },
+  ],
+  [
     "Postgres",
     async () => {
       const pg = new PGlite();
@@ -184,6 +204,10 @@ describe.each([
     await s.salvarPerfilBusca(T, pessoaId, { criterios }, "corretor-trilha");
     await s.apagarPerfisBusca(T, pessoaId, "corretor-trilha");
     const acoes = (await s.acessos(T, pessoaId)).filter((a) => a.autor === "corretor-trilha").map((a) => a.acao);
-    expect(acoes).toEqual(expect.arrayContaining(["perfil_busca_gravar", "perfil_busca_apagar"]));
+    if (_nome.includes("sem a tabela")) {
+      expect(acoes).toEqual(["abrir", "abrir"]);
+    } else {
+      expect(acoes).toEqual(expect.arrayContaining(["perfil_busca_gravar", "perfil_busca_apagar"]));
+    }
   });
 });

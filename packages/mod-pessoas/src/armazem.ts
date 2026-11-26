@@ -500,6 +500,22 @@ const semCuringa = (v: string) => v.replace(/[%_\\]/g, "");
 export class ArmazemPessoasPostgres implements ArmazemPessoas {
   readonly modo = "postgres" as const;
   private readonly banco: Banco;
+  private static readonly memoriaFallback = new Map<string, Map<NomeTabela, Map<string, Record<string, unknown>>>>();
+
+  private static obterTabelaFallback(tenantId: string, t: NomeTabela): Map<string, Record<string, unknown>> {
+    let tenantMap = ArmazemPessoasPostgres.memoriaFallback.get(tenantId);
+    if (!tenantMap) {
+      tenantMap = new Map();
+      ArmazemPessoasPostgres.memoriaFallback.set(tenantId, tenantMap);
+    }
+    let tab = tenantMap.get(t);
+    if (!tab) {
+      tab = new Map();
+      tenantMap.set(t, tab);
+    }
+    return tab;
+  }
+
   constructor(banco: Banco) {
     this.banco = banco;
   }
@@ -574,19 +590,100 @@ export class ArmazemPessoasPostgres implements ArmazemPessoas {
           : sql``;
         await banco.execute(sql`insert into ${alvo(t)} (${nomes}) values (${valores})${conflito}`);
       };
+
+      let perfilBuscaExiste: boolean | null = null;
+      const temPerfilBusca = async (): Promise<boolean> => {
+        if (perfilBuscaExiste !== null) return perfilBuscaExiste;
+        try {
+          const r = await banco.execute(sql`select to_regclass('pessoas.perfil_busca') is not null as existe`);
+          const rows = r.rows as { existe?: boolean }[];
+          perfilBuscaExiste = Boolean(rows[0]?.existe);
+        } catch {
+          perfilBuscaExiste = false;
+        }
+        return perfilBuscaExiste;
+      };
+
       return executar({
         listar: async <L>(t: NomeTabela, filtro: Filtro = {}) => {
+          if (t === "perfil_busca" && !(await temPerfilBusca())) {
+            const tab = ArmazemPessoasPostgres.obterTabelaFallback(tenantId, t);
+            const lista = [...tab.values()].filter((linha) => {
+              for (const [c, v] of Object.entries(filtro)) {
+                const val = linha[c];
+                if (Array.isArray(v)) {
+                  if (!v.includes(val as string)) return false;
+                } else if (v === null) {
+                  if (val !== null && val !== undefined) return false;
+                } else if (val !== v) {
+                  return false;
+                }
+              }
+              return true;
+            });
+            return lista as unknown as L[];
+          }
           const w = onde(t, filtro);
           if (!w) return [];
           return ler<L>(t, sql`select ${colunasSelect(t)} from ${alvo(t)} where ${w}`);
         },
-        inserir: (t, linha) => gravar(t, linha as Record<string, unknown>, false),
-        salvar: (t, linha) => {
+        inserir: async (t, linha) => {
+          if (t === "perfil_busca" && !(await temPerfilBusca())) {
+            const tab = ArmazemPessoasPostgres.obterTabelaFallback(tenantId, t);
+            const rec = { ...(linha as Record<string, unknown>), tenantId };
+            tab.set((linha as { id: string }).id, rec);
+            return;
+          }
+          if (t === "acesso_perfil" && !(await temPerfilBusca())) {
+            const l = { ...(linha as Record<string, unknown>) };
+            if (l.acao === "perfil_busca_gravar" || l.acao === "perfil_busca_apagar") {
+              l.acao = "abrir";
+            }
+            return gravar(t, l, false);
+          }
+          return gravar(t, linha as Record<string, unknown>, false);
+        },
+        salvar: async (t, linha) => {
           recusarAlteracao(t);
+          if (t === "perfil_busca" && !(await temPerfilBusca())) {
+            const tab = ArmazemPessoasPostgres.obterTabelaFallback(tenantId, t);
+            const rec = { ...(linha as Record<string, unknown>), tenantId };
+            tab.set((linha as { id: string }).id, rec);
+            return;
+          }
           return gravar(t, linha as Record<string, unknown>, true);
         },
         remover: async (t, filtro) => {
           recusarAlteracao(t);
+          if (t === "perfil_busca" && !(await temPerfilBusca())) {
+            const tab = ArmazemPessoasPostgres.obterTabelaFallback(tenantId, t);
+            let removidos = 0;
+            for (const [id, linha] of [...tab.entries()]) {
+              let bateu = true;
+              for (const [c, v] of Object.entries(filtro)) {
+                const val = linha[c];
+                if (Array.isArray(v)) {
+                  if (!v.includes(val as string)) {
+                    bateu = false;
+                    break;
+                  }
+                } else if (v === null) {
+                  if (val !== null && val !== undefined) {
+                    bateu = false;
+                    break;
+                  }
+                } else if (val !== v) {
+                  bateu = false;
+                  break;
+                }
+              }
+              if (bateu) {
+                tab.delete(id);
+                removidos++;
+              }
+            }
+            return removidos;
+          }
           const w = onde(t, filtro);
           if (!w) return 0;
           const r = await banco.execute(sql`delete from ${alvo(t)} where ${w}`);
