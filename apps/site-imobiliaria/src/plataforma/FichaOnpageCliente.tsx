@@ -26,7 +26,8 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
   const email = campos.email?.valor || p.cadastros?.[0]?.emails?.[0] || "Não informado";
   const cidade = campos.cidade?.valor || "Tangará da Serra";
   const uf = campos.uf?.valor || "MT";
-  const documento = campos.documento?.valor || p.pessoa.documento || "Não informado";
+  const documento =
+    campos.documento?.valor || (p.pessoa as unknown as { documento?: string }).documento || "Não informado";
   const renda = campos.renda?.valor ? Number(campos.renda.valor) : 12000;
   const capacidadeFinanciamento = renda * 35; // Balizador médio Caixa/Bancos 30% a 35% de parcela
 
