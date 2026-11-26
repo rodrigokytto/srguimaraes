@@ -104,6 +104,11 @@ export function CartaoImovel({
                 <strong>{p.valor}</strong>
               </p>
             ))}
+            {imovel.precoVenda ? (
+              <p style={{ margin: "2px 0 0 0", fontSize: "11px", color: "#059669", fontWeight: 600 }}>
+                ✨ Consórcio disponível sem juros
+              </p>
+            ) : null}
           </div>
           {parcela !== null && (
             <p className={`cartao-parcela ${cabe === true ? "cabe" : cabe === false ? "nao-cabe" : ""}`}>

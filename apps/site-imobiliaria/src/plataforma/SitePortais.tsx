@@ -37,6 +37,7 @@ function cabecalhosAutenticados(json = false): Record<string, string> {
 }
 
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
+import { PainelConsorciosSite } from "./PainelConsorciosSite";
 
 interface ConcorrenteResumo {
   nome: string;
@@ -133,7 +134,7 @@ interface InteligenciaCompleta {
 
 export function SitePortais() {
   const [tabAtiva, setTabAtiva] = useState<
-    "concorrentes" | "fontes" | "brechas" | "performance" | "geral" | "sentinela" | "portais" | "procura"
+    "concorrentes" | "fontes" | "brechas" | "performance" | "geral" | "sentinela" | "portais" | "procura" | "consorcios"
   >("concorrentes");
   const [inteligencia, setInteligencia] = useState<InteligenciaCompleta | null>(null);
   const [_carregando, setCarregando] = useState(true);
@@ -512,6 +513,7 @@ export function SitePortais() {
           { id: "sentinela", label: "Sentinela Tangará da Serra", icon: Globe, destaque: false },
           { id: "portais", label: "Portais & Sincronização XML", icon: RefreshCw, destaque: false },
           { id: "procura", label: "Procura & Gaps de Mercado", icon: BarChart2, destaque: false },
+          { id: "consorcios", label: "Consórcios & Soluções Financeiras", icon: Sparkles, destaque: true },
         ].map((tab) => {
           const Icon = tab.icon;
           const ativa = tabAtiva === tab.id;
@@ -1282,6 +1284,8 @@ export function SitePortais() {
           </div>
         </div>
       )}
+
+      {tabAtiva === "consorcios" && <PainelConsorciosSite />}
     </div>
   );
 }

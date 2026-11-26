@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
+import { Link } from "react-router-dom";
 import { FormularioPedido } from "../components/FormularioPedido";
 import { Simulador } from "../components/Simulador";
+import { SimuladorConsorcio } from "../components/SimuladorConsorcio";
 import type { Entradas, Saidas } from "../lib/api";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
@@ -20,6 +22,7 @@ export function Financiamento() {
     descricao: "Simule a parcela do financiamento imobiliário pelo SAC ou Price e veja a renda necessária.",
   });
   const [qualificacao, setQualificacao] = useState<Entradas["publico"]["simularFinanciamento"] | null>(null);
+  const [modoCredito, setModoCredito] = useState<"financiamento" | "consorcio">("financiamento");
   const receberSimulacao = useCallback(
     (
       r: Saidas["publico"]["simularFinanciamento"] | null,
@@ -49,35 +52,96 @@ export function Financiamento() {
         </div>
         <h1>Simulador Multi-Bancos & Financiamento Imobiliário</h1>
         <p>
-          A {site.marca.nomeCurto} é correspondente bancária digital integrada aos 6 principais bancos do Brasil (Caixa,
-          Itaú, Bradesco, Santander, Banco do Brasil e Inter). Compare taxas balcão, CET anual e parcelas no SAC ou
-          PRICE e solicite aprovação imediata via esteira digital.
+          A {site.marca.nomeCurto} oferece duas modalidades completas para conquista do seu patrimônio: Financiamento
+          Bancário Tradicional multi-bancos e Consórcio Patrimonial com zero juros bancários e 10 administradoras
+          autorizadas pelo BACEN.
         </p>
+
+        {/* SELETOR DUAL: FINANCIAMENTO VS CONSÓRCIO */}
+        <div style={{ display: "flex", gap: "12px", marginTop: "20px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => setModoCredito("financiamento")}
+            style={{
+              padding: "12px 20px",
+              borderRadius: "10px",
+              fontWeight: 700,
+              fontSize: "14px",
+              border: modoCredito === "financiamento" ? "2px solid #0284c7" : "1px solid #cbd5e1",
+              background: modoCredito === "financiamento" ? "#e0f2fe" : "#ffffff",
+              color: modoCredito === "financiamento" ? "#0369a1" : "#475569",
+              cursor: "pointer",
+            }}
+          >
+            🏦 Financiamento Bancário Tradicional (SAC/PRICE)
+          </button>
+          <button
+            type="button"
+            onClick={() => setModoCredito("consorcio")}
+            style={{
+              padding: "12px 20px",
+              borderRadius: "10px",
+              fontWeight: 700,
+              fontSize: "14px",
+              border: modoCredito === "consorcio" ? "2px solid #059669" : "1px solid #cbd5e1",
+              background: modoCredito === "consorcio" ? "#d1fae5" : "#ffffff",
+              color: modoCredito === "consorcio" ? "#065f46" : "#475569",
+              cursor: "pointer",
+            }}
+          >
+            ✨ Consórcio Patrimonial (Zero Juros · Até 30% Lance Embutido)
+          </button>
+        </div>
       </div>
-      <div className="financiamento-grade">
-        <Simulador aoSimular={receberSimulacao} />
-        <aside className="financiamento-lado">
-          <h2>Quer ajuda com o banco?</h2>
-          <FormularioPedido
-            tipo="simulacao"
-            pedirMensagem={false}
-            extra={() =>
-              qualificacao
-                ? {
-                    qualificacao,
-                    mensagem: "Solicito atendimento sobre o cenário simulado e a faixa de compra informada.",
-                  }
-                : "Aguarde um cenário válido antes de enviar."
-            }
-          />
-          <h3>Documentos que o banco pede</h3>
-          <ul className="lista-check">
-            {DOCUMENTOS.map((d) => (
-              <li key={d}>{d}</li>
-            ))}
-          </ul>
-        </aside>
-      </div>
+      {modoCredito === "consorcio" ? (
+        <div style={{ marginTop: "12px" }}>
+          <SimuladorConsorcio />
+          <div style={{ marginTop: "24px", textAlign: "center" }}>
+            <Link
+              to="/consorcios"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "12px 24px",
+                borderRadius: "8px",
+                background: "#065f46",
+                color: "#ffffff",
+                fontWeight: 700,
+                textDecoration: "none",
+                fontSize: "14px",
+              }}
+            >
+              Ver Portal Completo de Consórcios & Cartas Contempladas →
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="financiamento-grade">
+          <Simulador aoSimular={receberSimulacao} />
+          <aside className="financiamento-lado">
+            <h2>Quer ajuda com o banco?</h2>
+            <FormularioPedido
+              tipo="simulacao"
+              pedirMensagem={false}
+              extra={() =>
+                qualificacao
+                  ? {
+                      qualificacao,
+                      mensagem: "Solicito atendimento sobre o cenário simulado e a faixa de compra informada.",
+                    }
+                  : "Aguarde um cenário válido antes de enviar."
+              }
+            />
+            <h3>Documentos que o banco pede</h3>
+            <ul className="lista-check">
+              {DOCUMENTOS.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
