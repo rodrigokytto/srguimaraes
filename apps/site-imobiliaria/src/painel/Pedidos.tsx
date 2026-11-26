@@ -25,6 +25,7 @@ import { dataCurta, haQuanto, linkWhatsApp, reais, telefone } from "../lib/forma
 import { useCarregar, useSite } from "../lib/marca";
 import { ehPedidoResolve } from "../lib/resolveStorage";
 import { useBuscaPrivada } from "../lib/useBuscaPrivada";
+import { gerarRotaConversaMonitorada } from "../lib/whatsapp-monitorado";
 import { AgendarVisita } from "./AgendarVisita";
 import { ModalFechamentoNegocio, ModalHistoricoMovimentacoes, ModalMotivoPerda } from "./gestao/ModaisCrm";
 import { filtrarOperacao } from "./gestao/operacao";

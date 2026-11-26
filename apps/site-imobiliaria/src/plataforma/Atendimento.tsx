@@ -708,7 +708,7 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
       processouParamRef.current = true;
       const telDigitos = telParam.replace(/\D/g, "");
       const existente = lista.dados.find((c) => {
-        const cTel = c.telefone.replace(/\D/g, "");
+        const cTel = (c.telefoneFinal || "").replace(/\D/g, "");
         return cTel.endsWith(telDigitos.slice(-8)) || telDigitos.endsWith(cTel.slice(-8));
       });
       if (existente) {

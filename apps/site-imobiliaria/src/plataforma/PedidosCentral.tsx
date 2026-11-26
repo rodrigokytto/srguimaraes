@@ -563,7 +563,7 @@ export function PedidosCentral() {
                           <Link
                             to={gerarRotaConversaMonitorada({
                               telefone: p.telefoneContato,
-                              nome: p.nomeContato,
+                              nome: p.clienteOuFornecedor,
                               pedidoId: p.id,
                               origem: "central_pedidos",
                             })}
