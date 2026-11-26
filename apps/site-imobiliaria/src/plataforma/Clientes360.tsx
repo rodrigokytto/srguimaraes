@@ -26,6 +26,7 @@ const PainelCliente360 = lazy(() => import("./PainelCliente360"));
 const Complementacao360 = lazy(() => import("./Complementacao360"));
 const ListaClientes360 = lazy(() => import("./ListaClientes360"));
 const PerfilBusca360 = lazy(() => import("./PerfilBusca360"));
+const FichaOnpageCliente = lazy(() => import("./FichaOnpageCliente"));
 type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
 const PAPEL: Record<string, string> = {
@@ -158,6 +159,29 @@ export default function Clientes360({ tela }: { tela: Tela }) {
           tela mostra pessoas fictícias, guardadas só até o servidor reiniciar.
         </p>
       )}
+      <div
+        style={{
+          background: "#f0fdf4",
+          border: "1px solid #bbf7d0",
+          borderRadius: 8,
+          padding: "10px 14px",
+          marginBottom: 12,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#166534" }}>
+          <span style={{ fontSize: 16 }}>📄</span>
+          <span>
+            <strong>Ficha Onpage Executiva (1 Página A4):</strong> Acesse a ficha de decisão rápida e envio via WhatsApp
+            clicando no botão azul <strong>📄 Ficha Onpage A4</strong> em qualquer cliente na esteira ou na tabela
+            abaixo.
+          </span>
+        </div>
+      </div>
       {!r.dadosCompletos && (
         <p className="c360-nota" role="note">
           <ShieldCheck size={16} aria-hidden="true" /> CPF, telefone, e-mail, nascimento e endereço aparecem mascarados
@@ -235,6 +259,7 @@ export default function Clientes360({ tela }: { tela: Tela }) {
 
 // ---------------------------------------------------------------- perfil
 type Aba =
+  | "onpage"
   | "ficha"
   | "geral"
   | "busca"
@@ -287,6 +312,7 @@ function PerfilCliente({
   const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
   const abas = (
     [
+      ["onpage", "📄 Ficha Onpage (1 Pág)"],
       ["geral", "Visão geral"],
       ["busca", "Perfil de busca"],
       ["ficha", "Ficha e oportunidades"],
@@ -346,6 +372,26 @@ function PerfilCliente({
               ))}
             </div>
           )}
+          <button
+            type="button"
+            onClick={() => setAba("onpage")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              background: "#eff6ff",
+              color: "#1d4ed8",
+              border: "1px solid #bfdbfe",
+              borderRadius: 6,
+              padding: "6px 12px",
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: "pointer",
+              marginTop: 8,
+            }}
+          >
+            📄 Abrir Ficha Onpage Executiva (1 Página A4)
+          </button>
         </div>
         <div className="c360-cabecalho-qualidade">
           <span className="grupo-eyebrow">Qualidade do cadastro</span>
@@ -382,6 +428,11 @@ function PerfilCliente({
         ))}
       </div>
       <section role="tabpanel" id={`painel-c360-${aba}`} aria-labelledby={`aba-c360-${aba}`} className="c360-painel">
+        {aba === "onpage" && (
+          <Suspense fallback={<Carregando texto="Gerando Ficha Onpage do Cliente…" />}>
+            <FichaOnpageCliente perfil={p} resumo={resumo} />
+          </Suspense>
+        )}
         {aba === "ficha" && (
           <Suspense fallback={<Carregando texto="Abrindo ficha comercial…" />}>
             <FichaCliente360

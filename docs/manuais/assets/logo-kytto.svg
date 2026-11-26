@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="320" height="80">
+  <title>Logo Kytto Gestão ERP</title>
+  <defs>
+    <linearGradient id="bgGradErp" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="esmeraldaErp" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="azulErp" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+  </defs>
+  <!-- Emblema do ERP -->
+  <g transform="translate(10, 10)">
+    <!-- Escudo corporativo -->
+    <rect x="0" y="0" width="60" height="60" rx="12" fill="url(#bgGradErp)" stroke="#334155" stroke-width="1.5" />
+    <!-- Cubo / Matriz de Dados Integrada -->
+    <path d="M 30 14 L 48 24 L 30 34 L 12 24 Z" fill="url(#azulErp)" />
+    <path d="M 12 24 L 30 34 L 30 50 L 12 40 Z" fill="url(#esmeraldaErp)" opacity="0.9" />
+    <path d="M 30 34 L 48 24 L 48 40 L 30 50 Z" fill="#047857" opacity="0.8" />
+    <!-- Linhas de conexão e fluxo contábil -->
+    <line x1="30" y1="14" x2="30" y2="34" stroke="#ffffff" stroke-width="1.2" opacity="0.7" />
+    <line x1="12" y1="24" x2="48" y2="24" stroke="#ffffff" stroke-width="1.2" opacity="0.7" />
+    <!-- Ponto de status online -->
+    <circle cx="48" cy="48" r="3.5" fill="#10b981" />
+  </g>
+  <!-- Tipografia Oficial -->
+  <text x="82" y="32" font-family="system-ui, -apple-system, sans-serif" font-size="19" font-weight="900" fill="#0f172a" letter-spacing="-0.5">
+    KYTTO ERP
+  </text>
+  <text x="82" y="49" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#059669" letter-spacing="1.5">
+    GESTÃO INTEGRADA
+  </text>
+  <text x="82" y="63" font-family="system-ui, -apple-system, sans-serif" font-size="9" font-weight="600" fill="#64748b" letter-spacing="0.5">
+    SPED · FISCAL · FINANCEIRO MULTIEMPRESA
+  </text>
+</svg>

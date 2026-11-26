@@ -376,6 +376,7 @@ export default function ListaClientes360({ podeExportar }: { podeExportar: boole
                   <th scope="col">Cadastros</th>
                   <th scope="col">Qualidade do cadastro</th>
                   <th scope="col">Cidade</th>
+                  <th scope="col">Ficha Rápida</th>
                 </tr>
               </thead>
               <tbody>
@@ -402,6 +403,28 @@ export default function ListaClientes360({ podeExportar }: { podeExportar: boole
                       <Qualidade valor={p.qualidade} />
                     </td>
                     <td>{p.cidade ?? "—"}</td>
+                    <td>
+                      <Link
+                        to={`${BASE}/${p.id}?aba=onpage`}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          background: "#eff6ff",
+                          color: "#1d4ed8",
+                          border: "1px solid #bfdbfe",
+                          borderRadius: 4,
+                          padding: "3px 8px",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          textDecoration: "none",
+                          whiteSpace: "nowrap",
+                        }}
+                        title="Abrir Ficha Onpage Executiva (1 Página A4)"
+                      >
+                        📄 Ficha Onpage A4
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>
