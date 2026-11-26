@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import AgendaOperacional from "./AgendaOperacional";
 
-const Atendimento = lazy(() => import("../painel/gestao/Atendimento"));
+const AgendaVisitasPainel = lazy(() => import("../painel/gestao/AgendaVisitasPainel"));
 export default function AgendaUnificada() {
   const [aba, setAba] = useState<"equipe" | "visitas">("equipe");
   return (
@@ -18,7 +18,7 @@ export default function AgendaUnificada() {
         <AgendaOperacional />
       ) : (
         <Suspense fallback={<p role="status">Carregando visitas…</p>}>
-          <Atendimento modo="agenda" />
+          <AgendaVisitasPainel />
         </Suspense>
       )}
     </div>

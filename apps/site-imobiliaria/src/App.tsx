@@ -58,6 +58,7 @@ const Central = lazy(() => import("./painel/gestao/Central"));
 const PainelAplicativo = lazy(() => import("./painel/PainelAplicativo"));
 const PainelChecklistVisita = lazy(() => import("./painel/PainelChecklistVisita"));
 const PainelVistoriaLocacao = lazy(() => import("./painel/PainelVistoriaLocacao"));
+const AgendaVisitasPainel = lazy(() => import("./painel/gestao/AgendaVisitasPainel"));
 
 import { BarraNavegacaoMobile } from "./components/BarraNavegacaoMobile";
 
@@ -1308,7 +1309,14 @@ export function App() {
         />
         <Route path="funil" element={<TelaGestao modo="funil" />} />
         <Route path="clientes" element={<TelaGestao modo="clientes" />} />
-        <Route path="agenda" element={<TelaGestao modo="agenda" />} />
+        <Route
+          path="agenda"
+          element={
+            <Suspense fallback={<p role="status">Carregando agenda de visitas…</p>}>
+              <AgendaVisitasPainel />
+            </Suspense>
+          }
+        />
         <Route
           path="imoveis"
           element={
