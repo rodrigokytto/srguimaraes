@@ -328,7 +328,6 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
           tiposPreferidos: tiposDesejados.split(",").map((s) => s.trim().toLowerCase()),
           bairrosDesejados: bairrosDesejados.split(",").map((s) => s.trim()),
           quartosMinimos: Number(quartosMinimos),
-          scoreSerasaOuQuod: 840,
         }),
       });
       const dados = await resp.json();

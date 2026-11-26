@@ -529,7 +529,8 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     ],
     scoreBase: 96,
     respostaOficial: (nome) =>
-      `Seu Dossiê Patrimonial 360 está plenamente integrado aos órgãos públicos e cartórios da Comarca de Tangará da Serra/MT, ${nome}! 🌐🏢\n\n• *Matrículas Imobiliárias (1º Ofício de Tangará da Serra):* Consulta automática de escrituras públicas, áreas em m², certidões de inteiro teor e situação de ônus/gravames (Art. 1.245 do Código Civil);\n• *Veículos & Frotas (DETRAN-MT / RENAVAM):* Registro de automóveis, utilitários e caminhões com situação de IPVA, licenciamento e alienação fiduciária auditados;\n• *Imóveis Rurais & Fazendas (SIMCAR / SEMA-MT & SIGEF/INCRA):* Mapeamento georreferenciado de propriedades rurais na bacia do Rio Sepotuba, Reserva Legal e APP ambientalmente certificadas;\n• *Contas & Chaves Pix (BACEN DICT & Registrato):* Mapeamento de relacionamentos bancários e chaves transacionais com salvaguarda estrita de sigilo bancário (LC 105/2001 e LGPD).`,
+      // Até 26/11/2026 esta resposta dizia que a Casa Nova mapeava matrículas, veículos, fazendas e chaves Pix do cliente.
+      `${nome}, a Casa Nova não consulta bens, veículos, fazendas nem contas bancárias de clientes. 🏡 Se você quer vender ou alugar um imóvel seu, me mande a matrícula (do 1º Ofício de Tangará da Serra, por exemplo) e o corretor confere com você o que for preciso para o negócio.`,
   },
   {
     id: "certidoes_judiciais_tjmt_trt23_cndt",
@@ -561,7 +562,8 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     ],
     scoreBase: 95,
     respostaOficial: (nome) =>
-      `A auditoria de conformidade jurídica da Casa Nova é rigorosamente executada em todas as esferas judiciais, ${nome}! ⚖️🛡️\n\n• *TJMT (Comarca de Tangará da Serra):* Certidão Negativa Cível, Família, Falência e Execuções Fiscais emitida pelo Distribuidor da Comarca (Zero ações impeditivas atestadas);\n• *TRT-23 / TST (Justiça do Trabalho de Mato Grosso):* Certidão Negativa de Débitos Trabalhistas (CNDT) nos termos da Lei nº 12.440/2011, indispensável para alienação de imóveis e contratos seguros;\n• *PGFN & Receita Federal:* Certidão Conjunta Negativa de Débitos Relativos a Tributos Federais e à Dívida Ativa da União (Portaria Conjunta RFB/PGFN nº 1.751/2014);\n• *IEPTB / CENPROT Nacional:* Nada consta em todos os Tabelionatos de Protesto do Estado de Mato Grosso.`,
+      // Até 26/11/2026 esta resposta afirmava que já havia certidões negativas emitidas (TJMT, TRT-23, cartórios).
+      `Boa pergunta, ${nome}! ⚖️ Antes de fechar negócio, a Casa Nova pede as certidões do vendedor e do imóvel (como a de distribuição cível do TJMT e a CNDT trabalhista), conforme o caso. Elas são emitidas para cada negociação: não tenho uma certidão pronta para te passar por aqui. O corretor que te atende explica quais entram no seu caso e acompanha a emissão.`,
   },
   {
     id: "relacionamento_locacao_comercial_inquilinos",
@@ -863,7 +865,8 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     ],
     scoreBase: 98,
     respostaOficial: (nome) =>
-      `A inteligência artificial da Casa Nova Imóveis (Casito) é fundamentada em uma arquitetura cognitiva de múltiplas camadas forenses, ${nome}! 🧠🔒\n\n• *1. Motor Cognitivo Multimodal (Gemini 2.5 Flash + Fallback Especializado):* Processa texto, áudio, fotos e documentos PDF/CNH com compreensão semântica profunda de Tangará da Serra/MT e catálogo de 2.275 imóveis;\n• *2. Validação Matemática Rigorosa (RFB Módulo 11):* Confere os dígitos verificadores do CPF em milissegundos com checagem cruzada de data de nascimento e certidões notariais;\n• *3. Algoritmo Forense de Desambiguação de Homônimos (Provimento CNJ nº 88/2019):* Segrega com 99.8% de assertividade homônimos em outras comarcas, cruzando filiação materna, domicílio, matrículas do 1º Ofício RI e vínculos societários de CNPJ (ex: uisa e R. R. Gonçalves Participações);\n• *4. Simulador Corban Caixa Oficial:* Calcula em tempo real o poder de compra Caixa, enquadramento SBPE/MCMV, amortização pela Tabela SAC/PRICE e outorga conjugal (Art. 1.647 do Código Civil);\n• *5. Telemetria M-LED (24 Circuitos em Tempo Real):* Monitoramento ativo de SERPRO, BACEN SGS/SCR, DETRAN-MT, Energisa MT, SAMAE, CENPROT, TJMT, SEMA-MT, BNDT/TST e SEFAZ-MT.`,
+      // Até 26/11/2026 esta resposta citava "desambiguação forense de homônimos", certidões e telemetria que não existem.
+      `Eu sou o Casito, o assistente virtual da Casa Nova Imóveis, ${nome}! 🤖 Respondo sobre imóveis, visitas, locação e simulação de financiamento com as tabelas SAC e PRICE. Confiro se o CPF tem dígitos válidos, mas não consulto score, certidões nem bases de terceiros: a análise de crédito é da nossa equipe, com a sua autorização.`,
   },
   {
     id: "institucional_endereco_horario_oficial",

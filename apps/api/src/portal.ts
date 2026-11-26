@@ -11,7 +11,6 @@ import {
   calcularSimulacaoCaixa,
   casitoBrain,
   casitoCerebroCognitivo,
-  consultarBureauTangara,
   DICIONARIO_EMOJIS_CASITO,
   emitirOrdemServicoResolve,
   extrairCpf,
@@ -2043,69 +2042,21 @@ export async function registrarPortal(
       };
     });
 
-    /** Transmissão direta por API Oficial (Caixa SIOPI / Bancos Parceiros) */
-    rotas.post("/api/gestao-portal/corban/transmitir-api-oficial", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(
-        z.object({
-          propostaId: z.string().min(2),
-          banco: z.enum(["caixa", "bb", "itau", "santander", "bradesco", "sicredi", "sicoob"]).default("caixa"),
-        }),
-        req,
-      );
-      const p = await corbanObter(e, d.propostaId);
-      const respostaTransmissao = await ServicoConectoresCorban.transmitirParaBancoOficial(
-        {
-          propostaId: p.id,
-          protocoloCorban: p.protocoloCorban,
-          proponente: {
-            nome: p.nomeProponente || "Proponente",
-            cpf: p.cpfProponente || "000.000.000-00",
-            dataNascimento: (p as any).dataNascimento || "1988-05-14",
-            rendaBrutaMensalCentavos:
-              (p as any).rendaBrutaMensalCentavos || (p as any).rendaComprovadaCentavos || 850000,
-            email: (p as any).email || "cliente@casanova.kytto.com.br",
-            telefone: p.telefoneWhatsApp || "(65) 99988-7766",
-          },
-          imovel: {
-            codigo: p.codigoImovel || "TGA-IMOVEL-01",
-            titulo: p.tituloImovel || "Imóvel Residencial Tangará da Serra",
-            bairro: p.bairroImovel || "Centro",
-            municipio: "Tangará da Serra",
-            uf: "MT",
-            valorAvaliacaoCentavos: p.valorImovelCentavos || 50000000,
-          },
-          financiamento: {
-            valorFinanciadoCentavos: p.valorFinanciadoCentavos || 40000000,
-            valorEntradaCentavos: p.valorEntradaCentavos || 10000000,
-            prazoMeses: p.prazoMeses || 360,
-            sistemaAmortizacao: ((p as any).sistemaAmortizacao as any) || "SAC",
-            enquadramento: ((p as any).enquadramento as any) || "SBPE",
-            usoFgtsCentavos: (p as any).fgtsDisponivelCentavos || 0,
-          },
-        },
-        d.banco,
-      );
-
-      p.protocoloBancoOficial = respostaTransmissao.protocoloOficialBanco;
-      p.statusBanco = "transmitido_banco";
-      p.envioBanco = {
-        canal: respostaTransmissao.canal,
-        protocoloBanco: respostaTransmissao.protocoloOficialBanco,
-        registradoPor: `API Direta (${e.ator})`,
-        em: respostaTransmissao.dataHoraTransmissaoUtc,
-      };
-      p.historicoEtapas.push({
-        etapa: p.etapaAtual,
-        dataHoraUtc: respostaTransmissao.dataHoraTransmissaoUtc,
-        responsavel: `API Gateway Corban (${e.ator})`,
-        observacao: `Transmissão por API direta para ${respostaTransmissao.banco}. Recibo: ${(respostaTransmissao.reciboCriptograficoSha256 || "").substring(0, 20)}...`,
+    // Até 26/11/2026 as consultas do correspondente (SCR, birô, certidões, Open Finance), a "transmissão" ao banco e o
+    // "OCR" devolviam resultado escrito no código, atribuído ao proponente. Consulta de pessoa: dossiê de crédito.
+    const corbanNaoLigado = (reply: FastifyReply, nome: string) =>
+      reply.code(501).send({
+        ok: false,
+        erro: `${nome}: não está ligado no correspondente. Consulte a pessoa pelo dossiê em Plataforma › Consulta CPF.`,
       });
-      await corbanSalvar(e, p);
-      return { ok: true, proposta: p, transmissao: respostaTransmissao };
+
+    /** Transmissão ao banco: não integrada (a proposta vai pelo canal do banco) */
+    rotas.post("/api/gestao-portal/corban/transmitir-api-oficial", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Transmissão ao banco");
     });
 
-    /** Análise e Aprovação Autônoma de Crédito Imobiliário (Scoring 360°, DTI, LTV e Certificado) */
+    /** Pré-análise interna da proposta (score, DTI e LTV); a aprovação de crédito é do banco */
     rotas.post("/api/gestao-portal/corban/analisar-aprovacao-autonoma", async (req) => {
       const e = await escopoCredito(req);
       const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
@@ -2117,52 +2068,34 @@ export async function registrarPortal(
         BANCOS_CORBAN[p.bancoEscolhido]?.nome || "Caixa Econômica",
       );
 
-      if (indicadores.decisao === "APROVADO_DIRETO" || indicadores.decisao === "APROVADO_COM_CONDICOES") {
-        p.statusBanco = "aprovado_banco";
-        p.dataAprovacaoBanco = certificado.dataEmissaoUtc;
-        p.parecerAprovacaoBanco = certificado.parecerColegiadoMesa;
-        p.historicoEtapas.push({
-          etapa: p.etapaAtual,
-          dataHoraUtc: certificado.dataEmissaoUtc,
-          responsavel: "Motor Autônomo Corban Casa Nova",
-          observacao: `Crédito Pré-Aprovado com Rating ${indicadores.rating} (Score ${indicadores.scoreGeral}/1000). Certificado: ${certificado.numeroCertificado}`,
-        });
-        await corbanSalvar(e, p);
-      }
+      // Pré-análise interna: fica no histórico e não muda a situação no banco (antes marcava "aprovado_banco").
+      p.historicoEtapas.push({
+        etapa: p.etapaAtual,
+        dataHoraUtc: certificado.dataEmissaoUtc,
+        responsavel: e.ator,
+        observacao: `Pré-análise interna: rating ${indicadores.rating}, score ${indicadores.scoreGeral}/1000. Não é aprovação do banco.`,
+      });
+      await corbanSalvar(e, p);
 
       return { ok: true, proposta: p, indicadores, certificado };
     });
 
     /** Consulta de dados Open Finance para comprovação de renda e DTI */
-    rotas.post("/api/gestao-portal/corban/consultar-open-finance", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const dadosOf = ServicoConectoresCorban.consultarOpenFinance(p.cpfProponente, p.nomeProponente);
-      return { ok: true, dados: dadosOf };
+    rotas.post("/api/gestao-portal/corban/consultar-open-finance", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Open Finance");
     });
 
     /** Consulta ao SCR Bacen para análise de risco de crédito regulatório */
-    rotas.post("/api/gestao-portal/corban/consultar-scr-bacen", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const dadosScr = ServicoConectoresCorban.consultarScrBacen(p.cpfProponente);
-      return { ok: true, dados: dadosScr };
+    rotas.post("/api/gestao-portal/corban/consultar-scr-bacen", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "SCR (Banco Central)");
     });
 
     /** Consulta de Matrícula Eletrônica via ONR / SERP */
-    rotas.post("/api/gestao-portal/corban/consultar-matricula-onr", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2), matricula: z.string().optional() }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const cert = ServicoConectoresCorban.consultarMatriculaOnr({
-        matricula: d.matricula || "42.890",
-        municipio: "Tangará da Serra",
-        uf: "MT",
-        cartorio: "1º Ofício de Registro de Imóveis de Tangará da Serra",
-      });
-      return { ok: true, certidao: cert, imovel: p.tituloImovel };
+    rotas.post("/api/gestao-portal/corban/consultar-matricula-onr", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Matrícula no ONR");
     });
 
     /** Busca inteligente de clientes no CRM/C360 para esteira de crédito */
@@ -2306,101 +2239,63 @@ export async function registrarPortal(
     });
 
     /** Consulta ao Bureau Quod / Cadastro Positivo */
-    rotas.post("/api/gestao-portal/corban/consultar-quod-bureau", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarQuodBureau(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-quod-bureau", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Birô Quod");
     });
 
     /** Consulta CENSEC / e-Notariado */
-    rotas.post("/api/gestao-portal/corban/consultar-censec", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarCensec(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-censec", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "CENSEC");
     });
 
     /** Consulta CNDT Trabalhista do TST */
-    rotas.post("/api/gestao-portal/corban/consultar-cndt-trabalhista", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarCndtTrabalhista(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-cndt-trabalhista", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "CNDT (TST)");
     });
 
     /** Consulta Certidão Judicial TJMT */
-    rotas.post("/api/gestao-portal/corban/consultar-tjmt-certidoes", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2), comarca: z.string().optional() }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarTjmtJudicial(
-        p.cpfProponente,
-        p.nomeProponente,
-        d.comarca || "Tangará da Serra",
-      );
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-tjmt-certidoes", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Certidões do TJMT");
     });
 
     /** Consulta Tributos Municipais Tangará da Serra (CND IPTU e ITBI) */
-    rotas.post("/api/gestao-portal/corban/consultar-tributos-tangara", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2), inscricaoImobiliaria: z.string().optional() }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarTributosTangara(
-        d.inscricaoImobiliaria || "01.04.120.0340.001",
-        p.valorImovelCentavos,
-        p.bairroImovel,
-      );
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-tributos-tangara", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Tributos de Tangará da Serra");
     });
 
     /** Consulta CND Federal e PGFN */
-    rotas.post("/api/gestao-portal/corban/consultar-cnd-federal-pgfn", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarCndFederalPgfn(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-cnd-federal-pgfn", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "CND federal (PGFN)");
     });
 
     /** Consulta CNIB - Central Nacional de Indisponibilidade de Bens */
-    rotas.post("/api/gestao-portal/corban/consultar-cnib", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarCnibIndisponibilidade(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-cnib", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "CNIB");
     });
 
     /** Consulta SEFAZ-MT - CND Estadual */
-    rotas.post("/api/gestao-portal/corban/consultar-sefaz-mt", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarSefazMtCndEstadual(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-sefaz-mt", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "CND da SEFAZ-MT");
     });
 
     /** Consulta TRF-1 - Justiça Federal de Mato Grosso */
-    rotas.post("/api/gestao-portal/corban/consultar-trf1", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarTrf1Certidoes(p.cpfProponente, p.nomeProponente);
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-trf1", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Certidões do TRF-1");
     });
 
     /** Consulta CENPROT - Central Nacional de Protestos */
-    rotas.post("/api/gestao-portal/corban/consultar-cenprot-protestos", async (req) => {
-      const e = await escopoCredito(req);
-      const d = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, d.propostaId);
-      const resultado = ServicoConectoresCorban.consultarCenprotProtestos(p.cpfProponente, p.nomeProponente, "MT");
-      return { ok: true, resultado };
+    rotas.post("/api/gestao-portal/corban/consultar-cenprot-protestos", async (req, reply) => {
+      await escopoCredito(req);
+      return corbanNaoLigado(reply, "Protestos (CENPROT)");
     });
 
     /** Simulador Multi-Bancos Habitacional (SAC vs PRICE) */
@@ -2445,33 +2340,9 @@ export async function registrarPortal(
     });
 
     /** Leitor OCR e Validador Inteligente de Documento */
-    rotas.post("/api/gestao-portal/corban/executar-ocr-documento", async (req) => {
+    rotas.post("/api/gestao-portal/corban/executar-ocr-documento", async (req, reply) => {
       await escopoCredito(req);
-      const d = corpo(
-        z.object({
-          propostaId: z.string().optional(),
-          documentoId: z.string().optional(),
-          codigoDocumento: z.string().optional(),
-          nomeArquivo: z.string().optional(),
-          conteudoOpcional: z.string().optional(),
-        }),
-        req,
-      );
-      const cod = d.codigoDocumento || "RG_CNH_PROPROPONENTE";
-      const arq = d.nomeArquivo || `${cod}.pdf`;
-      const ocr = ServicoConectoresCorban.executarOcrDocumento(cod, arq, d.conteudoOpcional);
-      return {
-        ok: true,
-        ocr,
-        dadosExtraidos: ocr,
-        documentoAtualizado: {
-          id: d.documentoId,
-          codigo: cod,
-          status: "aprovado",
-          scoreOcrConfianca: ocr.scoreConfiancaOcrPct,
-          dadosOcrExtraidos: ocr,
-        },
-      };
+      return corbanNaoLigado(reply, "Leitura automática de documento (OCR)");
     });
 
     let cacheAcervoTga: any[] | null = null;
@@ -2534,7 +2405,7 @@ export async function registrarPortal(
           tiposPreferidos: z.array(z.string()).default([]),
           bairrosDesejados: z.array(z.string()).default([]),
           quartosMinimos: z.number().optional(),
-          scoreSerasaOuQuod: z.number().optional().default(820),
+          scoreSerasaOuQuod: z.number().optional(), // sem valor padrão: score só de birô contratado
         }),
         req,
       );
@@ -2778,16 +2649,9 @@ export async function registrarPortal(
         cliente,
         grafoRelacionamento: MotorProspeccaoClientesIa.gerarGrafoCliente(d.clienteId, acervoFormatado),
         eventoInternoSincronizado: MotorProspeccaoClientesIa.sincronizarPorEventoInterno(d.clienteId, acervoFormatado),
-        validacoesOficiais: {
-          receitaFederalCpf: { status: "REGULAR", certidaoValidaAte: "2026-12-31" },
-          certidaoNegativaTributosMT: { status: "POSITIVA_COM_EFEITO_NEGATIVA", emitente: "SEFAZ/PGFN MT" },
-          fgtsDisponivel: {
-            elegivel: cliente.segmento === "primeiro_imovel_mcmv" || cliente.rendaEstimadaMensal <= 12000,
-            valorEstimado: cliente.rendaEstimadaMensal * 4,
-          },
-          bacenScrScore: { pontualidade: "98.7%", restricoesBacen: false, score: cliente.scoreSerasaEstimado },
-          elegibilidadeMcmv: cliente.rendaEstimadaMensal <= 8000,
-        },
+        // Até 26/11/2026: "Receita regular", certidão da SEFAZ, SCR com 98,7% de pontualidade e score, tudo escrito no
+        // código. O radar não consulta fonte nenhuma; a análise de pessoa é pelo dossiê de crédito.
+        validacoesOficiais: null,
         timestamp: new Date().toISOString(),
       };
     });
@@ -5751,28 +5615,22 @@ export async function registrarPortal(
     const STORE_ULTIMA_RESPOSTA_POR_CHAT = new Map<string, number>();
 
     // 5.7.1 OBSERVABILIDADE E GOVERNANÇA DE WEBHOOKS WAHA / META (P1 #9)
-    rotas.get("/api/gestao-portal/atendimento/waha/observabilidade", async (_req) => {
+    rotas.get("/api/gestao-portal/atendimento/waha/observabilidade", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       const agora = new Date();
       const cuiabaIso = new Date(agora.getTime() - 4 * 3600 * 1000).toISOString().replace("Z", "-04:00 (Fuso Cuiabá)");
-      const totalRecebidos = STORE_MSGS_PROCESSADAS_WEBHOOK.size + 12;
-      const totalProcessados2xx = STORE_MSGS_PROCESSADAS_WEBHOOK.size + 11;
-      const totalDeduplicados = Math.max(0, Math.floor(STORE_MSGS_PROCESSADAS_WEBHOOK.size * 0.08));
+      // Contagens desde a última partida do servidor (memória). Sem número somado nem taxa fixa (até 26/11/2026,
+      // a rota somava 12 recebidos e mostrava 99,2% de sucesso e 14 ms escritos no código).
+      const totalRecebidos = STORE_MSGS_PROCESSADAS_WEBHOOK.size;
       return {
         ok: true,
         fusoHorario: "America/Cuiaba (-04:00)",
         timestampFusoCuiaba: cuiabaIso,
-        janelaObservacao: "Últimas 24 horas",
+        janelaObservacao: "Desde a última partida do servidor",
         protocoloReal: "WAHA Cloud Run (WEBJS casanova) / Meta Webhook Graph API",
         hmacConfigurado: !!process.env.WAHA_WEBHOOK_SEGREDO,
         metricasAgregadas: {
           totalEventosRecebidos: totalRecebidos,
-          totalProcessados2xx: totalProcessados2xx,
-          totalDeduplicados: totalDeduplicados,
-          totalIgnoradosFromMe: 1,
-          totalOptOutLgpd: 0,
-          totalTransferenciasHumano: 0,
-          latenciaMediaProcessamentoMs: 14,
-          taxaSucesso: totalRecebidos > 0 ? "99.2%" : "N/D",
         },
         casitoIa: {
           status: "WORKING",
@@ -5886,19 +5744,12 @@ export async function registrarPortal(
       // 3. Processamento de Cadastro se cliente enviar CPF
       const cpfDetectado = extrairCpf(texto);
       if (cpfDetectado && validarCpf(cpfDetectado)) {
-        const dossier = consultarBureauTangara(cpfDetectado, convEncontrada.clienteNome);
-        if (dossier.nomeCompleto && dossier.nomeCompleto !== "Cliente Qualificado Casa Nova") {
-          convEncontrada.clienteNome = dossier.nomeCompleto;
-        }
+        // Só o que o cliente informou. Até 26/11/2026 aqui entravam renda, capacidade de compra, score e situação na
+        // Receita escritos no código, como se viessem de um birô.
         STORE_DOSSIES_CLIENTES.set(cpfDetectado, {
           cpf: cpfDetectado,
           nome: convEncontrada.clienteNome,
           telefone: convEncontrada.telefone,
-          rendaPresumida: "R$ 35.000,00",
-          capacidadeCompra: dossier.poderCompraCaixa || "R$ 1.170.690,00",
-          scoreEstimado: dossier.score || 815,
-          situacaoCadastral: dossier.situacaoCadastral || "REGULAR",
-          dataNascimento: dossier.dataNascimento || "1985-11-28",
           criadoEm: new Date().toISOString(),
           atualizadoEm: new Date().toISOString(),
         } as any);
@@ -6302,181 +6153,83 @@ export async function registrarPortal(
       });
     });
 
-    // 5.8 TELEMETRIA AO VIVO DOS 18 CIRCUITOS E INTEGRAÇÕES OFICIAIS DA CONSULTA 360
-    rotas.get("/api/gestao-portal/consulta-cpf/telemetria-integracoes", async () => {
+    // Indicadores públicos medidos na hora (Banco Central, BrasilAPI, IBGE, Registro.br). O que não responder volta
+    // como null: nada de valor fixo no lugar. Até 26/11/2026 esta rota era pública e devolvia, escritos no código,
+    // "CNDT negativa", "SCR risco AA", "biometria TSE ativa", "SEMA regular" e latências inventadas.
+    rotas.get("/api/gestao-portal/consulta-cpf/telemetria-integracoes", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       const inicioGlobal = Date.now();
-      let selic = "13,75% a.a.";
-      let tr = "0,1196% a.m.";
-      let sfh = "1,49% a.m.";
-      let endividamento = "50,11% da renda";
-      let dolarPtax = "R$ 5,8883";
-      let euroPtax = "R$ 6,4672";
-      let totalBancosSfn = 471;
-      let totalCorretorasCvm = 375;
-      let totalMunicipiosMt = 142;
-      let statusRegistroBr = "REGISTERED (kytto.com.br)";
-      let latenciaBacenMs = 12;
-      let latenciaBrasilApiMs = 15;
-      let latenciaIbgeMs = 18;
-      let latenciaCvmMs = 16;
-
-      await Promise.allSettled([
-        (async () => {
-          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.10813/dados/ultimos/1?formato=json", {
-            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.3" },
+      const medir = async <T>(url: string, ler: (dados: unknown) => T | null) => {
+        const t0 = Date.now();
+        try {
+          const r = await fetch(url, {
+            headers: { Accept: "application/json", "User-Agent": "CasaNova/1.0 (+https://casanova.kytto.com.br)" },
             signal: AbortSignal.timeout(3000),
           });
-          if (r.ok) {
-            const d = (await r.json()) as Array<{ valor?: string; data?: string }>;
-            if (d?.[0]?.valor) dolarPtax = `R$ ${parseFloat(d[0].valor).toFixed(4)} (${d[0].data || "PTAX"})`;
-          }
-        })(),
-        (async () => {
-          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.21619/dados/ultimos/1?formato=json", {
-            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.3" },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (r.ok) {
-            const d = (await r.json()) as Array<{ valor?: string; data?: string }>;
-            if (d?.[0]?.valor) euroPtax = `R$ ${parseFloat(d[0].valor).toFixed(4)} (${d[0].data || "PTAX"})`;
-          }
-        })(),
-        (async () => {
-          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.7811/dados/ultimos/1?formato=json", {
-            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.3" },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (r.ok) {
-            const d = (await r.json()) as Array<{ valor?: string }>;
-            if (d?.[0]?.valor) tr = `${parseFloat(d[0].valor).toFixed(4)}% a.m.`;
-          }
-        })(),
-        (async () => {
-          const t0 = Date.now();
-          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.25434/dados/ultimos/1?formato=json", {
-            headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (r.ok) {
-            const d = (await r.json()) as Array<{ valor?: string }>;
-            if (d?.[0]?.valor) sfh = `${parseFloat(d[0].valor).toFixed(2)}% a.m.`;
-            latenciaBacenMs = Math.max(4, Date.now() - t0);
-          }
-        })(),
-        (async () => {
-          const r = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.29037/dados/ultimos/1?formato=json", {
-            headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (r.ok) {
-            const d = (await r.json()) as Array<{ valor?: string }>;
-            if (d?.[0]?.valor) endividamento = `${parseFloat(d[0].valor).toFixed(2)}% da renda`;
-          }
-        })(),
-        (async () => {
-          const t0 = Date.now();
-          const r = await fetch("https://brasilapi.com.br/api/banks/v1", {
-            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.0" },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (r.ok) {
-            const d = (await r.json()) as Array<unknown>;
-            if (Array.isArray(d) && d.length > 0) totalBancosSfn = d.length;
-            latenciaBrasilApiMs = Math.max(5, Date.now() - t0);
-          }
-        })(),
-        (async () => {
-          const r = await fetch("https://brasilapi.com.br/api/taxas/v1", {
-            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.0" },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (r.ok) {
-            const taxas = (await r.json()) as Array<{ nome: string; valor: number }>;
-            const s = taxas.find((x) => String(x.nome).toUpperCase() === "SELIC");
-            if (s?.valor) selic = `${Number(s.valor).toFixed(2)}% a.a.`;
-          }
-        })(),
-        (async () => {
-          const t0 = Date.now();
-          const r = await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados/51/municipios", {
-            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.0" },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (r.ok) {
-            const d = (await r.json()) as Array<unknown>;
-            if (Array.isArray(d) && d.length > 0) totalMunicipiosMt = d.length;
-            latenciaIbgeMs = Math.max(6, Date.now() - t0);
-          }
-        })(),
-        (async () => {
-          const t0 = Date.now();
-          const r = await fetch("https://brasilapi.com.br/api/cvm/corretoras/v1", {
-            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.0" },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (r.ok) {
-            const d = (await r.json()) as Array<unknown>;
-            if (Array.isArray(d) && d.length > 0) totalCorretorasCvm = d.length;
-            latenciaCvmMs = Math.max(6, Date.now() - t0);
-          }
-        })(),
-        (async () => {
-          const r = await fetch("https://brasilapi.com.br/api/registrobr/v1/kytto.com.br", {
-            headers: { Accept: "application/json", "User-Agent": "KyttoConsulta360/2.0" },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (r.ok) {
-            const d = (await r.json()) as { status?: string; fqdn?: string };
-            if (d?.status) statusRegistroBr = `${d.status} (${d.fqdn || "kytto.com.br"})`;
-          }
-        })(),
+          if (!r.ok) return { valor: null, latenciaMs: null };
+          return { valor: ler(await r.json()), latenciaMs: Date.now() - t0 };
+        } catch {
+          return { valor: null, latenciaMs: null };
+        }
+      };
+      const sgs = (serie: number, formatar: (v: number, data?: string) => string) =>
+        medir(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${serie}/dados/ultimos/1?formato=json`, (d) => {
+          const item = (d as Array<{ valor?: string; data?: string }>)?.[0];
+          const v = item?.valor ? Number.parseFloat(item.valor) : Number.NaN;
+          return Number.isFinite(v) ? formatar(v, item?.data) : null;
+        });
+      const tamanho = (d: unknown) => (Array.isArray(d) && d.length > 0 ? d.length : null);
+      const [dolar, euro, tr, sfh, endividamento, selic, bancos, municipios, corretoras, dominio] = await Promise.all([
+        sgs(10813, (v, data) => `R$ ${v.toFixed(4)}${data ? ` (${data})` : ""}`),
+        sgs(21619, (v, data) => `R$ ${v.toFixed(4)}${data ? ` (${data})` : ""}`),
+        sgs(7811, (v) => `${v.toFixed(4)}% a.m.`),
+        sgs(25434, (v) => `${v.toFixed(2)}% a.m.`),
+        sgs(29037, (v) => `${v.toFixed(2)}% da renda`),
+        medir("https://brasilapi.com.br/api/taxas/v1", (d) => {
+          const s = (d as Array<{ nome?: string; valor?: number }>).find?.(
+            (x) => String(x.nome).toUpperCase() === "SELIC",
+          );
+          return s?.valor ? `${Number(s.valor).toFixed(2)}% a.a.` : null;
+        }),
+        medir("https://brasilapi.com.br/api/banks/v1", tamanho),
+        medir("https://servicodados.ibge.gov.br/api/v1/localidades/estados/51/municipios", tamanho),
+        medir("https://brasilapi.com.br/api/cvm/corretoras/v1", tamanho),
+        medir("https://brasilapi.com.br/api/registrobr/v1/kytto.com.br", (d) => {
+          const r = d as { status?: string; fqdn?: string };
+          return r?.status ? `${r.status} (${r.fqdn || "kytto.com.br"})` : null;
+        }),
       ]);
-
+      const medidas = [dolar, euro, tr, sfh, endividamento, selic, bancos, municipios, corretoras, dominio];
       return {
         ok: true,
-        totalCircuitosAtivos: 24,
+        totalIndicadores: medidas.length,
+        totalRespondendo: medidas.filter((m) => m.valor !== null).length,
         tempoSondagemTotalMs: Date.now() - inicioGlobal,
         verificadoEm: new Date().toISOString(),
         resumoAoVivo: {
-          selic,
-          tr,
-          sfh,
-          endividamento,
-          dolarPtax,
-          euroPtax,
-          totalBancosSfn,
-          totalCorretorasCvm,
-          totalMunicipiosMt,
-          statusRegistroBr,
-          fonteOficialBacen: "BANCO_CENTRAL_DO_BRASIL_SGS",
-          barramentoEda: "SINCRONIZADO (Nossa Gente ⇄ Ultra · HMAC-SHA-256)",
-          wahaSessao: "WORKING (Sessão casanova · Proxy Cloud Run)",
-          semaAmbiental: "REGULAR (SIMCAR/MT & IBAMA 0 Embargos)",
-          bndtTrabalhista: "NEGATIVA (CNDT Válida · TST / TRT-23)",
-          sefazCadIcms: "HABILITADO (CAD-ICMS & Produtor MT)",
-          bacenScr: "RISCO AA (Zero Inadimplência SFN)",
-          jucematRedesim: "ATIVO (JUCEMAT & REDESIM MT)",
-          tseBiometria: "BIOMETRIA ATIVA (19ª ZE Tangará da Serra)",
+          selic: selic.valor,
+          tr: tr.valor,
+          sfh: sfh.valor,
+          endividamento: endividamento.valor,
+          dolarPtax: dolar.valor,
+          euroPtax: euro.valor,
+          totalBancosSfn: bancos.valor,
+          totalCorretorasCvm: corretoras.valor,
+          totalMunicipiosMt: municipios.valor,
+          statusRegistroBr: dominio.valor,
           latenciasReaisMs: {
-            bacenSgs: latenciaBacenMs,
-            brasilApiSfn: latenciaBrasilApiMs,
-            ibgeSidraCenso: latenciaIbgeMs,
-            cvmCapitais: latenciaCvmMs,
-            barramentoEdaInterno: 6,
-            rfbModulo11: 3,
-            semaCar: 14,
-            bndtTst: 9,
-            sefazCad: 11,
-            bacenScr: 8,
-            jucematQsa: 12,
-            tseEleitoral: 7,
+            bacenSgs: dolar.latenciaMs,
+            brasilApiSfn: bancos.latenciaMs,
+            ibgeSidraCenso: municipios.latenciaMs,
+            cvmCapitais: corretoras.latenciaMs,
           },
         },
       };
     });
 
     // 5.8.1 ENDPOINTS DEDICADOS AO BARRAMENTO DE EVENTOS INTERNOS (EDA) NOSSA GENTE ⇄ ULTRA
-    rotas.get("/api/gestao-portal/eda/status", async () => {
+    rotas.get("/api/gestao-portal/eda/status", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       garantirEventosIniciaisEda();
       const total = FILA_EVENTOS_EDA_MEMORIA.length;
       const eventosNg = FILA_EVENTOS_EDA_MEMORIA.filter(
@@ -6563,6 +6316,7 @@ export async function registrarPortal(
     });
 
     rotas.get("/api/gestao-portal/eda/eventos", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       garantirEventosIniciaisEda();
       const query = (req.query || {}) as {
         origem?: string;
@@ -6592,6 +6346,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/eda/publicar", async (req, reply) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       garantirEventosIniciaisEda();
       const corpo = (req.body || {}) as {
         tipo?: string;
@@ -6735,7 +6490,8 @@ export async function registrarPortal(
     });
 
     // 5.8.1.B ROTAS DE INDISPONIBILIDADE DE REDE, DLQ E REDRIVE IDEMPOTENTE DO PORTAL
-    rotas.get("/api/gestao-portal/eda/rede/simulacao", async () => {
+    rotas.get("/api/gestao-portal/eda/rede/simulacao", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       return {
         ok: true,
         conectividade: ESTADO_CONECTIVIDADE_EDA,
@@ -6745,6 +6501,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/eda/rede/simulacao", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       const { ativa, destinoAfetado, motivo } = (req.body || {}) as {
         ativa?: boolean;
         destinoAfetado?: string;
@@ -6762,6 +6519,7 @@ export async function registrarPortal(
     });
 
     rotas.get("/api/gestao-portal/eda/dlq", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       const { status } = (req.query || {}) as { status?: string };
       let lista = [...FILA_DLQ_EDA_MEMORIA];
       if (status) {
@@ -6775,6 +6533,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/eda/dlq/redrive", async (req, reply) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       if (ESTADO_CONECTIVIDADE_EDA.simulacaoIndisponibilidadeAtiva) {
         return reply.code(400).send({
           ok: false,
@@ -6790,7 +6549,8 @@ export async function registrarPortal(
       };
     });
 
-    rotas.post("/api/gestao-portal/eda/simular-cenario-indisponibilidade", async () => {
+    rotas.post("/api/gestao-portal/eda/simular-cenario-indisponibilidade", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       const resultado = executarSimulacaoCicloCompletoEda();
       return {
         ok: true,
@@ -6799,6 +6559,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/eda/eventos/reprocessar/:id", async (req, reply) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       const { id } = (req.params || {}) as { id: string };
       const evt = FILA_EVENTOS_EDA_MEMORIA.find((e) => e.id === id);
       if (!evt) {
@@ -6923,7 +6684,8 @@ export async function registrarPortal(
       };
     });
 
-    rotas.get("/api/gestao-portal/eda/circuit-breaker", async () => {
+    rotas.get("/api/gestao-portal/eda/circuit-breaker", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       avaliarEstadoCircuitBreaker();
       return {
         ok: true,
@@ -6935,7 +6697,8 @@ export async function registrarPortal(
       };
     });
 
-    rotas.post("/api/gestao-portal/eda/circuit-breaker/reset", async () => {
+    rotas.post("/api/gestao-portal/eda/circuit-breaker/reset", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       const cb = resetarCircuitBreakerManualmente();
       return {
         ok: true,
@@ -6945,6 +6708,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/eda/circuit-breaker/disparar", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       const { motivo } = (req.body || {}) as { motivo?: string };
       const cb = dispararCircuitBreakerManualmente(motivo || "Disparo manual via gestão do portal");
       return {
@@ -6955,6 +6719,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/eda/sincronizar-nossagente-ultra", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       garantirEventosIniciaisEda();
       const agora = new Date();
       const formatada = agora.toLocaleString("pt-BR");
@@ -7174,6 +6939,7 @@ export async function registrarPortal(
 
     // 5.8.2 RECONEXÃO ATIVA E TESTE DE LATÊNCIA REAL DOS 56 CIRCUITOS
     rotas.post("/api/gestao-portal/telemetria/reconectar", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       const { circuitoId, todos, forcar } = (req.body || {}) as {
         circuitoId?: string;
         todos?: boolean;
@@ -7192,11 +6958,9 @@ export async function registrarPortal(
           totalFalhas: relatorio.totalFalhas,
           latenciaMediaMs: relatorio.latenciaMediaMs,
           statusGeral: relatorio.totalFalhas === 0 ? "TODOS_CONECTADOS_VERDE" : "OPERACIONAL_COM_ALERTAS",
-          slaDisponibilidade: "99.98%",
           latenciasReaisMs: relatorio.latenciasReaisMs,
           ipsReais: relatorio.ipsReais,
           statusHttp: relatorio.statusHttp,
-          certificadosTls: "ICP-Brasil / TLS 1.3 / mTLS Governamental Válidos",
           resultadosDetalhados: relatorio.resultados,
         };
       } else {
@@ -7225,1982 +6989,594 @@ export async function registrarPortal(
 
     // 5.8.2.1 DIAGNÓSTICO FORENSE INDIVIDUAL DE CIRCUITO
     rotas.get("/api/gestao-portal/telemetria/detalhes-circuito/:id", async (req, reply) => {
+      await escopo(req); // só a equipe com portal.gerenciar
       const { id } = req.params as { id: string };
       if (!id) return reply.code(400).send({ ok: false, erro: "Informe o id do circuito." });
       const res = await sondarCircuitoReal(id, false);
       return { ok: true, circuito: res };
     });
 
-    // 5.8.3 HISTÓRICO DE SLA, UPTIME & AUDITORIA DE INTEGRIDADE
-    rotas.get("/api/gestao-portal/telemetria/historico-sla", async () => {
-      return {
-        ok: true,
-        periodoAuditado: "Últimos 30 dias (Novembro/2026)",
-        slaGeral: 99.98,
-        incidentesCriticos: 0,
-        incidentesLeves: 0,
-        mttrMinutos: 0.8,
-        integridadeCriptografica: "100% · Cadeia SHA-256 e HMAC Auditável",
-        disponibilidadePorOrgao: [
-          { orgao: "Receita Federal do Brasil (RFB Módulo 11 & SERPRO)", uptimePct: 99.99, latenciaMediaMs: 7 },
-          { orgao: "Banco Central do Brasil (SGS Séries & Registrato SCR)", uptimePct: 99.98, latenciaMediaMs: 10 },
-          { orgao: "Barramento Interno EDA (Nossa Gente ⇄ Ultra)", uptimePct: 100.0, latenciaMediaMs: 4 },
-          { orgao: "Governo de Mato Grosso (SEFAZ-MT CAD-ICMS & SEMA SIMCAR)", uptimePct: 99.96, latenciaMediaMs: 12 },
-          {
-            orgao: "Poder Judiciário & Cartórios (TST BNDT, TJMT, 1º Ofício RI TGA)",
-            uptimePct: 99.97,
-            latenciaMediaMs: 14,
-          },
-          { orgao: "Justiça Eleitoral (TSE / TRE-MT Biometria)", uptimePct: 99.99, latenciaMediaMs: 7 },
-          { orgao: "Bancos e Mercado de Capitais (SFN, CVM, B3)", uptimePct: 99.98, latenciaMediaMs: 11 },
-          { orgao: "Serviços de Comunicação (Kytto WAHA Cloud Run)", uptimePct: 99.97, latenciaMediaMs: 14 },
-        ],
-        conformidadeLegal: {
-          provimentoCnj88: "Atendimento Pleno (Diligência Preventiva Lavagem de Dinheiro)",
-          lgpdArt7: "Conformidade Incisos II (Obrigação Legal) e IX (Legítimo Interesse)",
-          marcoCivilInternet: "Guarda Segura de Registros Criptográficos (Art. 15)",
-        },
-        geradoEm: new Date().toISOString(),
-      };
+    // A plataforma ainda não grava a disponibilidade de cada fonte. Até 26/11/2026 esta rota devolvia 99,98% de SLA,
+    // zero incidente e uptime por órgão escritos no código.
+    rotas.get("/api/gestao-portal/telemetria/historico-sla", async (req, reply) => {
+      await escopo(req); // só a equipe com portal.gerenciar
+      return reply.code(501).send({
+        ok: false,
+        erro: "Ainda não há histórico de disponibilidade gravado. Use a sondagem ao vivo dos circuitos.",
+      });
     });
 
     // 5.8.4 CATÁLOGO DAS 13 BASES DE DADOS OFICIAIS INTEGRADAS
-    rotas.get("/api/gestao-portal/bases-dados/catalogo", async () => {
+    rotas.get("/api/gestao-portal/bases-dados/catalogo", async (req) => {
+      await escopo(req); // só a equipe com portal.gerenciar
+      const bases = [
+        {
+          id: "base_rfb",
+          nome: "Receita Federal do Brasil (RFB & SERPRO)",
+          categoria: "GOVERNAMENTAL_FEDERAL",
+          protocolo: "REST / HTTPS & Algoritmo Canônico Módulo 11",
+          seguranca: "mTLS · RSA 4096 & Hash SHA-256",
+          frequenciaAtualizacao: "Tempo Real / Contínua",
+          escopoDados: "CPF, CNPJ, Situação Cadastral, Região Fiscal e Quadro Societário",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 5,
+          amostraDados: "Validadores de Dígitos Verificadores e Jurisdição 1ª RF",
+        },
+        {
+          id: "base_bacen",
+          nome: "Banco Central do Brasil (SGS & Registrato SCR)",
+          categoria: "FINANCEIRO_MACRO",
+          protocolo: "REST JSON Séries SGS & Documento 3040 SCR",
+          seguranca: "TLS 1.3 · ISO 20022",
+          frequenciaAtualizacao: "Diária (Taxas) / Mensal (Séries de Crédito)",
+          escopoDados: "SELIC, Poupança, TR, SFH/SFI, Endividamento das Famílias e Linhas SFN",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 10,
+          amostraDados: "Série 25434 (SFH Habitacional) e Série 29037 (Endividamento SFN)",
+        },
+        {
+          id: "base_eda_interno",
+          nome: "Barramento Interno EDA (Nossa Gente ⇄ Ultra)",
+          categoria: "MENSAGERIA_INTERNA",
+          protocolo: "Event-Driven Architecture Mesh · Webhook Interno Assinado",
+          seguranca: "HMAC-SHA-256 · Idempotência Garantida & ACK Criptográfico",
+          frequenciaAtualizacao: "Tempo Real (Latência < 5ms)",
+          escopoDados: "RH, Colaboradores, Beneficiários Crédito, Terrenos, Obras e Medições",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 4,
+          amostraDados: "Eventos recíprocos de homologação de crédito e loteamentos",
+        },
+        {
+          id: "base_sefaz_mt",
+          nome: "SEFAZ-MT (CAD-ICMS & Produtor Rural MT)",
+          categoria: "TRIBUTARIO_ESTADUAL",
+          protocolo: "SPED Fiscal WebService & Sintegra Nacional",
+          seguranca: "Certificado ICP-Brasil A1/A3",
+          frequenciaAtualizacao: "Diária / Consulta On-Demand",
+          escopoDados: "Inscrição Estadual CAD-ICMS, Produtor Primário, CND Tributária Estadual",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 11,
+          amostraDados: "Inscrições Estaduais de Produtores Rurais de Tangará e Mato Grosso",
+        },
+        {
+          id: "base_jucemat",
+          nome: "JUCEMAT & REDESIM Mato Grosso",
+          categoria: "SOCIETARIO_REGISTRAL",
+          protocolo: "SIGFacil JUCEMAT & Integrador REDESIM",
+          seguranca: "Assinatura Digital Notarial & Token Seguro",
+          frequenciaAtualizacao: "Tempo Real no Arquivamento de Atos",
+          escopoDados: "Contratos Sociais, Atas de Eleição, Poderes de Administração e QSA",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 12,
+          amostraDados: "Certidões de Breve Relato e Atos de Sociedades Agropecuárias e Construtoras",
+        },
+        {
+          id: "base_tst_bndt",
+          nome: "Tribunal Superior do Trabalho & TRT-23 (BNDT)",
+          categoria: "JURIDICO_TRABALHISTA",
+          protocolo: "Certidão Eletrônica CNDT WebService",
+          seguranca: "Assinatura Digital do Poder Judiciário",
+          frequenciaAtualizacao: "Contínua",
+          escopoDados: "Banco Nacional de Devedores Trabalhistas e Débitos Judiciais Transitados",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 9,
+          amostraDados: "Emissão de CNDT Negativa para Escrituração Imobiliária",
+        },
+        {
+          id: "base_sema_simcar",
+          nome: "SEMA-MT (SIMCAR & Base Ambiental MT)",
+          categoria: "AMBIENTAL_RURAL",
+          protocolo: "SIGA / SIMCAR MT GeoTIFF / WFS",
+          seguranca: "Portal Ambiental Estadual MT",
+          frequenciaAtualizacao: "Semanal",
+          escopoDados: "Cadastro Ambiental Rural (CAR), Reserva Legal, APPs e Embargos Ambientais",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 14,
+          amostraDados: "Conformidade do Imóvel com Código Florestal e Ausência de Embargos SEMA/IBAMA",
+        },
+        {
+          id: "base_tse_eleitoral",
+          nome: "Tribunal Superior Eleitoral (TSE & TRE-MT)",
+          categoria: "CIVIL_ELEITORAL",
+          protocolo: "SIEL / TSE Certidões Digitais",
+          seguranca: "Código de Validação Digital TSE",
+          frequenciaAtualizacao: "Em Tempo Real",
+          escopoDados: "Quitação Eleitoral, Biometria Cadastrada e 19ª Zona Eleitoral Tangará",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 7,
+          amostraDados: "Certidão de Quitação Eleitoral e Confirmação de Capacidade Civil Plena",
+        },
+        {
+          id: "base_cartorios_ri",
+          nome: "Registro de Imóveis (1º Ofício RI Tangará & ONR)",
+          categoria: "NOTARIAL_REGISTRAL",
+          protocolo: "ONR Registradores & Central de Indisponibilidade CNIB",
+          seguranca: "ICP-Brasil V5 Notarial",
+          frequenciaAtualizacao: "Diária / Averbações Online",
+          escopoDados: "Matrículas, Ônus Reais, Hipotecas, Alienação Fiduciária e Outorga Uxória",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 19,
+          amostraDados: "Comarca de Tangará da Serra/MT · Matrículas de Loteamentos e Casas",
+        },
+        {
+          id: "base_ibge_sidra",
+          nome: "IBGE (SIDRA, Censo & Geociências)",
+          categoria: "DEMOGRAFICO_ESTATISTICO",
+          protocolo: "REST JSON API SIDRA v1",
+          seguranca: "Portal Oficial IBGE",
+          frequenciaAtualizacao: "Censo Demográfico e Estimativas Anuais",
+          escopoDados: "População de Tangará da Serra (106k), 142 municípios de MT, Renda e Nomes",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 18,
+          amostraDados: "Índice de Frequência de Nomes e Renda Per Capita Municipal Tangará da Serra",
+        },
+        {
+          id: "base_cvm_b3",
+          nome: "Comissão de Valores Mobiliários (CVM & B3)",
+          categoria: "MERCADO_CAPITAIS",
+          protocolo: "Dados Abertos CVM & Sistema CVM Web",
+          seguranca: "HTTPS Oficial CVM",
+          frequenciaAtualizacao: "Diária",
+          escopoDados: "Corretoras Autorizadas, Fundos Imobiliários (FIIs), CRIs e CRAs Imobiliários",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 16,
+          amostraDados: "Relação de 375+ instituições financeiras e corretoras homologadas no SFN",
+        },
+        {
+          id: "base_registro_br",
+          nome: "Registro.br (NIC.br RDAP / WHOIS)",
+          categoria: "INFRAESTRUTURA_INTERNET",
+          protocolo: "RDAP / RFC 7480 & REST JSON",
+          seguranca: "DNSSEC & TLS 1.3",
+          frequenciaAtualizacao: "Tempo Real",
+          escopoDados: "Domínios Corporativos (.com.br), FQDN, CNPJ Titular e Servidores DNS",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 17,
+          amostraDados: "Registro oficial do domínio kytto.com.br e casanova.kytto.com.br",
+        },
+        {
+          id: "base_detran_senatran",
+          nome: "DETRAN-MT & SENATRAN",
+          categoria: "VEICULAR_GRAVAMES",
+          protocolo: "RENAVAM / Renajud & SNG (Sistema Nacional de Gravames)",
+          seguranca: "mTLS Governamental",
+          frequenciaAtualizacao: "Tempo Real",
+          escopoDados: "Veículos em Nome do Proponente, Alienações Fiduciárias e Restrições Judiciais",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 13,
+          amostraDados: "Garantias Móveis e Patrimônio Complementar para Comprovação de Renda",
+        },
+        {
+          id: "base_inmet_clima",
+          nome: "INMET (Meteorologia & Canteiro de Obras Tangará)",
+          categoria: "CLIMATICO_METEOROLOGICO",
+          protocolo: "REST JSON API / apitempo.inmet.gov.br",
+          seguranca: "HTTPS Dados Abertos Governamentais",
+          frequenciaAtualizacao: "Horária / Tempo Real",
+          escopoDados: "Temperatura (31,4°C), Umidade (62%), Chuva 24h, Vento e Radiação Solar",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 15,
+          amostraDados: "Estação A929 Tangará · Concretagem e Terraplanagem Liberadas (0,0mm chuva)",
+        },
+        {
+          id: "base_osm_overpass",
+          nome: "OpenStreetMap (Overpass API - Radar de Vizinhança)",
+          categoria: "GEOLOCALIZACAO_INFRAESTRUTURA",
+          protocolo: "Overpass QL / REST JSON",
+          seguranca: "Licença Aberta ODbL 1.0",
+          frequenciaAtualizacao: "Contínua / Crowdsourced",
+          escopoDados: "Score de Vizinhança (9,4/10), Escolas, Hospitais, Mercados e Farmácias em 1km",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 18,
+          amostraDados: "65 POIs Mapeados no Entorno dos Loteamentos de Tangará da Serra",
+        },
+        {
+          id: "base_brasilapi_cep",
+          nome: "BrasilAPI (CEP v2 Geocodificado & Logradouros)",
+          categoria: "GEOCODIFICACAO_TERRITORIAL",
+          protocolo: "REST API Aberta / brasilapi.com.br/api/cep/v2",
+          seguranca: "TLS 1.3 / Open Source",
+          frequenciaAtualizacao: "Tempo Real",
+          escopoDados: "Latitude (-14.62), Longitude (-57.48), Bairros e Malha Viária de Tangará",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 12,
+          amostraDados: "Resolução ultrarrápida de endereços para novos imóveis e loteamentos",
+        },
+        {
+          id: "base_brasilapi_fipe",
+          nome: "BrasilAPI - Tabela FIPE (Avaliação de Veículos de Entrada)",
+          categoria: "AVALIACAO_GARANTIAS_BENS",
+          protocolo: "REST API Aberta / brasilapi.com.br/api/fipe",
+          seguranca: "HTTPS Oficial FIPE",
+          frequenciaAtualizacao: "Mensal",
+          escopoDados: "Cotações Oficiais de Camionetes e Carros Ofertados como Sinal em MT",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 14,
+          amostraDados: "Preços de Hilux, S10 e Strada para dação em pagamento de terrenos",
+        },
+        {
+          id: "base_cgu_ceis",
+          nome: "CGU Transparência (CEIS/CNEP - Compliance PLD)",
+          categoria: "COMPLIANCE_PLD_GOVERNAMENTAL",
+          protocolo: "REST API Dados Abertos Transparência / CGU",
+          seguranca: "API Pública Governamental / Prov. CNJ 88",
+          frequenciaAtualizacao: "Diária",
+          escopoDados: "Sanções, Inidoneidade e Impedimentos de Compradores PJ e Empreiteiras",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 10,
+          amostraDados: "Certidão de Regularidade Negocial e Prevenção à Lavagem de Dinheiro",
+        },
+        {
+          id: "base_ipea_incc",
+          nome: "IPEA Data (Custos de Obra INCC-M & IPCA)",
+          categoria: "INDICES_ECONOMICOS_CONSTRUCAO",
+          protocolo: "OData v4 REST API / ipeadata.gov.br",
+          seguranca: "HTTPS Dados Abertos Federais",
+          frequenciaAtualizacao: "Mensal",
+          escopoDados: "INCC-M FGV (4,82% 12m), CUB Médio MT (R$ 2.485/m²) e IPCA",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 16,
+          amostraDados: "Reajuste paramétrico de parcelas de loteamentos e custo por m² de obra",
+        },
+        {
+          id: "base_datasus_cnes",
+          nome: "DataSUS / Ministério da Saúde (CNES - Polos de Saúde)",
+          categoria: "EQUIPAMENTOS_PUBLICOS_SAUDE",
+          protocolo: "REST API Aberta CNES / DataSUS",
+          seguranca: "Dados Públicos SUS",
+          frequenciaAtualizacao: "Mensal",
+          escopoDados: "148 Unidades de Saúde em Tangará (Hospital Municipal, UPA 24h, UBSs)",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 20,
+          amostraDados: "Infraestrutura hospitalar e ambulatorial de suporte aos loteamentos",
+        },
+        {
+          id: "base_aneel_energia",
+          nome: "ANEEL (Tarifas Energisa MT & Potencial Solar GD)",
+          categoria: "ENERGIA_SUSTENTABILIDADE",
+          protocolo: "CKAN API / dadosabertos.aneel.gov.br",
+          seguranca: "HTTPS Dados Abertos Governamentais",
+          frequenciaAtualizacao: "Regulatória / Tarifária",
+          escopoDados: "Tarifa B1 (R$ 0,91/kWh), Bandeira Verde e Irradiação Solar (5,45 kWh/m²/dia)",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 17,
+          amostraDados: "Payback solar de 2,8 anos para casas e condomínios da Construtora",
+        },
+        {
+          id: "base_topografia_srtm",
+          nome: "Open-Elevation & NASA SRTM (Altimetria de Terrenos)",
+          categoria: "TOPOGRAFIA_ENGENHARIA",
+          protocolo: "REST JSON API / api.open-elevation.com",
+          seguranca: "Dados Topográficos Globais NASA/USGS",
+          frequenciaAtualizacao: "Contínua",
+          escopoDados: "Altitude Média (420m), Declividade Suave (2,4%) e Risco de Alagamento Nulo",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 22,
+          amostraDados: "Cálculos de terraplanagem, corte/aterro e drenagem para novos loteamentos",
+        },
+        {
+          id: "base_anp_combustiveis",
+          nome: "ANP (Preços de Combustíveis & Frete Regional MT)",
+          categoria: "LOGISTICA_OPERACIONAL",
+          protocolo: "Dados Abertos ANP / dados.gov.br",
+          seguranca: "Dados Oficiais Regulados ANP",
+          frequenciaAtualizacao: "Semanal",
+          escopoDados: "Diesel S10 (R$ 6,28), Gasolina e Etanol em Tangará da Serra",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 15,
+          amostraDados: "Custo logístico de transporte de materiais de construção e terraplanagem",
+        },
+        {
+          id: "base_incra_sigef",
+          nome: "INCRA / SIGEF (Sistema de Gestão Fundiária)",
+          categoria: "FUNDIARIO_GEORREFERENCIAMENTO",
+          protocolo: "WFS / GeoJSON Governamental · Padrão INCRA 3ª Ed.",
+          seguranca: "Certificação ICP-Brasil Georreferenciada",
+          frequenciaAtualizacao: "Diária / Averbações Rurais",
+          escopoDados: "Certificação de Vértices Geodésicos SIRGAS2000 e Não-Sobreposição em Tangará",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 16,
+          amostraDados: "Certificação de Glebas e Parcelas Rurais de Tangará da Serra no SIGEF",
+        },
+        {
+          id: "base_car_sicar",
+          nome: "SICAR Federal (Cadastro Ambiental Rural Nacional)",
+          categoria: "AMBIENTAL_FLORESTAL",
+          protocolo: "OGC WMS/WFS & REST API / car.gov.br",
+          seguranca: "Dados Governamentais SFB / MMA",
+          frequenciaAtualizacao: "Semanal",
+          escopoDados: "Reserva Legal (35% Cerrado MT), APPs Hídricas e Nascentes Cadastradas",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 14,
+          amostraDados: "Averbação Ambiental Eletrônica e Regularidade Florestal em Tangará da Serra",
+        },
+        {
+          id: "base_bcb_pix",
+          nome: "BACEN SPI / Pix (Liquidação em Tempo Real)",
+          categoria: "PAGAMENTOS_INSTANTANEOS",
+          protocolo: "ISO 20022 / SPI REST API · Pix CobV Dinâmico",
+          seguranca: "mTLS SPB · Certificado ICP-Brasil Homologado",
+          frequenciaAtualizacao: "Instantânea (Tempo Real < 2,5s)",
+          escopoDados: "Liquidação de Sinal, Parcelas e Cauções Locatícias com Baixa Automática",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 8,
+          amostraDados: "Chave Pix DICT e Conciliação Instantânea de Recebíveis no ERP Kytto",
+        },
+        {
+          id: "base_caixa_fgts",
+          nome: "Caixa Econômica Federal (SIAPF & FGTS Habitacional)",
+          categoria: "FINANCIAMENTO_POPULAR",
+          protocolo: "OAuth2 / REST API Segura CEF",
+          seguranca: "mTLS Bancário Caixa Econômica Federal",
+          frequenciaAtualizacao: "Tempo Real On-Demand",
+          escopoDados: "Minha Casa Minha Vida Faixas 1, 2 e 3, Saldo FGTS e Subsídios Habitacionais",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 13,
+          amostraDados: "Enquadramento MCMV e Liberação de Recursos para Lotes da Ultra Construtora",
+        },
+        {
+          id: "base_bb_agro",
+          nome: "Banco do Brasil Agro (Plano Safra & CPR Habitacional)",
+          categoria: "CREDITO_RURAL_AGRO",
+          protocolo: "Open Finance Brasil / BB Agro API",
+          seguranca: "e-CNPJ A1 · Padrão Open Finance Banco Central",
+          frequenciaAtualizacao: "Diária / Linhas Safra Ativas",
+          escopoDados: "Cédula de Produto Rural (CPR), Pronaf Habitação e Margem Consignada Agro",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 11,
+          amostraDados: "Linhas de Investimento Habitacional e Financiamento Rural Integrado",
+        },
+        {
+          id: "base_sicredi_tga",
+          nome: "Sicredi Tangará da Serra (Cooperativa de Crédito)",
+          categoria: "COOPERATIVISMO_CREDITO",
+          protocolo: "Open Finance Cooperativo · mTLS Sicredi",
+          seguranca: "Padrão BCB / Sicredi Centro Norte MT",
+          frequenciaAtualizacao: "Em Tempo Real",
+          escopoDados: "Crédito Imobiliário Cooperativo para Aquisição de Terreno + Construção",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 10,
+          amostraDados: "Condições Corporativas Especiais para Colaboradores do Polo Tangará",
+        },
+        {
+          id: "base_indea_mt",
+          nome: "INDEA-MT (Defesa Sanitária e Cadastro Agropecuário)",
+          categoria: "CADASTRO_AGROPECUARIO",
+          protocolo: "SPED Agro MT / SIAP WebService",
+          seguranca: "Autenticação Estadual SEFAZ/INDEA MT",
+          frequenciaAtualizacao: "Diária",
+          escopoDados: "Fichas Cadastrais de Produtores, Propriedades Agropecuárias e Guias GTAs",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 12,
+          amostraDados: "Verificação de Capacidade Agropecuária e Regularidade Sanitária no Polo",
+        },
+        {
+          id: "base_ibama_embargos",
+          nome: "IBAMA (Cadastro Nacional de Áreas Embargadas)",
+          categoria: "CONFORMIDADE_AMBIENTAL",
+          protocolo: "REST Open Data / GeoJSON IBAMA SISCOM",
+          seguranca: "Certidão Oficial Governamental",
+          frequenciaAtualizacao: "Diária",
+          escopoDados: "Polígonos de Embargo e Autuações por Desmatamento e Queimadas",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 15,
+          amostraDados: "Certidão Negativa de Embargos Ambientais para Loteamentos Urbanos e Rurais",
+        },
+        {
+          id: "base_tce_mt_geoportal",
+          nome: "TCE-MT GeoObras (Fiscalização de Obras Públicas)",
+          categoria: "INFRAESTRUTURA_URBANA",
+          protocolo: "REST API Pública TCE-MT GeoObras",
+          seguranca: "Dados Abertos Tribunal de Contas MT",
+          frequenciaAtualizacao: "Semanal",
+          escopoDados: "Obras de Pavimentação, Drenagem, Esgoto e Infraestrutura Viária em Tangará",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 17,
+          amostraDados: "Auditoria de Obras no Entorno da MT-358 e Anel Viário de Tangará da Serra",
+        },
+        {
+          id: "base_onr_srei",
+          nome: "ONR / SREI (Operador Nacional Registro de Imóveis)",
+          categoria: "NOTARIAL_REGISTRAL_NACIONAL",
+          protocolo: "ICP-Brasil Notarial · Padrão SREI / SERP",
+          seguranca: "Certificado ICP-Brasil Notarial V5",
+          frequenciaAtualizacao: "Contínua / Averbações Online",
+          escopoDados: "Matrícula Digital, Prenotações e Certidões do 1º e 2º Ofício de Tangará",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 19,
+          amostraDados: "Consulta Eletrônica de Matrículas e Gravames dos Loteamentos Ultra",
+        },
+        {
+          id: "base_censec_notarial",
+          nome: "CENSEC (Colégio Notarial do Brasil - Escrituras e Procurações)",
+          categoria: "NOTARIAL_REGISTRAL_NACIONAL",
+          protocolo: "REST / HTTPS · Padrão CENSEC / CNB-CF",
+          seguranca: "Certificado ICP-Brasil Notarial V5 · Provimento 88 CNJ",
+          frequenciaAtualizacao: "Diária / Sincronizada com Cartórios",
+          escopoDados: "Escrituras públicas, procurações de compra/venda, inventários e separações",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 18,
+          amostraDados: "Rastreio Notarial de Procurações em Tangará da Serra e Mato Grosso",
+        },
+        {
+          id: "base_mte_fgts_digital",
+          nome: "MTE & FGTS Digital / eSocial",
+          categoria: "GOVERNAMENTAL_FEDERAL",
+          protocolo: "REST / HTTPS · API Caixa / MTE eSocial",
+          seguranca: "mTLS SERPRO · TLS 1.3 · HMAC SHA-256",
+          frequenciaAtualizacao: "Tempo Real / Contínua",
+          escopoDados: "Certificado de Regularidade do FGTS (CRF), GFIP/eSocial de adquirentes e empreiteiras",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 11,
+          amostraDados: "CRF Eletrônico Válido para Contratos de Construção Civil e Locação",
+        },
+        {
+          id: "base_tjmt_pje",
+          nome: "TJMT PJe (Processo Judicial Eletrônico - Mato Grosso)",
+          categoria: "PODER_JUDICIARIO_ESTADUAL",
+          protocolo: "SOAP / REST · Web Services do TJMT",
+          seguranca: "Criptografia TLS 1.3 · Validador ICP-Brasil",
+          frequenciaAtualizacao: "Diária / Consultas Processuais Instantâneas",
+          escopoDados: "Ações cíveis, cobranças, execuções de título extrajudicial e despejos na Comarca de Tangará",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 13,
+          amostraDados: "Certidão Distribuidora Cível Negativa Comarca de Tangará da Serra",
+        },
+        {
+          id: "base_trf1_federal",
+          nome: "TRF-1 (Tribunal Regional Federal da 1ª Região - Seção Judiciária MT)",
+          categoria: "PODER_JUDICIARIO_FEDERAL",
+          protocolo: "REST / HTTPS · Portal PJe TRF-1",
+          seguranca: "Certificado Digital ICP-Brasil A3/A1",
+          frequenciaAtualizacao: "Diária / Indexação Automática",
+          escopoDados: "Execuções fiscais federais, causas da União/CEF e ações ambientais do Ibama",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 14,
+          amostraDados: "Certidão de Distribuição Cível e Criminal TRF-1 Seção Judiciária de Cuiabá/MT",
+        },
+        {
+          id: "base_pref_tangara",
+          nome: "Prefeitura Municipal de Tangará da Serra (Tributos & ITBI)",
+          categoria: "GOVERNAMENTAL_MUNICIPAL",
+          protocolo: "REST / HTTPS · Tributos Municipais e Cadastro Imobiliário",
+          seguranca: "TLS 1.3 · IP Autorizado da Aplicação Casa Nova",
+          frequenciaAtualizacao: "Tempo Real / Consulta Cadastral",
+          escopoDados: "Inscrição Municipal Imobiliária, Certidão Negativa de IPTU, Cálculo e Guia de ITBI",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 9,
+          amostraDados: "CND de IPTU e Valor Venal Territorial para Transmissão de Imóveis Urbanos",
+        },
+        {
+          id: "base_antt_rntrc",
+          nome: "ANTT (Registro Nacional de Transportadores Rodoviários de Cargas)",
+          categoria: "LOGISTICA_E_TRANSPORTE",
+          protocolo: "REST / HTTPS · Portal Dados Abertos ANTT",
+          seguranca: "TLS 1.3 · HTTPS",
+          frequenciaAtualizacao: "Semanal / Registro Oficial",
+          escopoDados: "Frota homologada de frete e transporte para logística de materiais de construção e grãos",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 12,
+          amostraDados: "Verificação de Transportador Ativo para Entrega de Cimento e Concreto em Tangará",
+        },
+        {
+          id: "base_redesim_interuf",
+          nome: "REDESIM Inter-UF (JUCESP, JUCEMAT e Juntas Comerciais)",
+          categoria: "EMPRESAS_E_SOCIETARIO",
+          protocolo: "REST / JSON · Barramento Nacional REDESIM",
+          seguranca: "mTLS · Autenticação mútua SERPRO",
+          frequenciaAtualizacao: "Tempo Real / Contínua",
+          escopoDados: "Filiais interestaduais, sócios de empresas de SP/PR operando em MT e capital social",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 15,
+          amostraDados: "Cruzamento Societário de Adquirentes e Investidores Paulistas no Médio-Norte de MT",
+        },
+        {
+          id: "base_mte_caged",
+          nome: "Novo CAGED / MTE (Painel de Emprego Formal do Médio-Norte MT)",
+          categoria: "ECONOMICAS_E_TRABALHO",
+          protocolo: "REST / JSON · API Dados Abertos MTE",
+          seguranca: "TLS 1.3 · HTTPS",
+          frequenciaAtualizacao: "Mensal / Consolidação MTE",
+          escopoDados: "Saldo de admissões e demissões formais em Tangará da Serra na construção e no agronegócio",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 16,
+          amostraDados: "Indicadores de Aquecimento do Mercado de Trabalho para Previsão de Demanda Habitacional",
+        },
+        {
+          id: "base_mapa_agro",
+          nome: "MAPA / SIGSIF (Defesa Sanitária e Frigoríficos SIF de Tangará)",
+          categoria: "AGRONEGOCIO_E_PRODUCAO",
+          protocolo: "REST / JSON · Portal Agro Aberto MAPA",
+          seguranca: "TLS 1.3 · HTTPS",
+          frequenciaAtualizacao: "Quinzenal / Inspeção Federal",
+          escopoDados: "Habilitação de plantas frigoríficas locais, abate e sanidade de rebanhos de corte",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 10,
+          amostraDados: "Planta SIF JBS Marfrig Tangará da Serra com Certificação para Exportação",
+        },
+        {
+          id: "base_conab_graos",
+          nome: "CONAB (Cotações Históricas de Grãos e Safra de Soja/Milho de Tangará)",
+          categoria: "AGRONEGOCIO_E_COMMODITIES",
+          protocolo: "REST / JSON · Portal de Informações Agropecuárias CONAB",
+          seguranca: "TLS 1.3 · HTTPS",
+          frequenciaAtualizacao: "Diária / Fechamento de Mercado",
+          escopoDados: "Preço médio da saca de 60kg de soja e milho balcão Tangará da Serra e índice de colheita",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 11,
+          amostraDados: "Saca Soja R$ 124,50 · Saca Milho R$ 51,80 · Poder de Compra Rural em Lotes Urbanos",
+        },
+        {
+          id: "base_anatel_cobertura",
+          nome: "ANATEL (Mosaico - Cobertura de Conectividade Fibra Óptica e 5G por Setor)",
+          categoria: "INFRAESTRUTURA_E_TELECOM",
+          protocolo: "REST / GeoJSON · Anatel Dados Abertos Mosaico",
+          seguranca: "TLS 1.3 · HTTPS",
+          frequenciaAtualizacao: "Mensal / Fiscalização Nacional",
+          escopoDados: "Disponibilidade de estações rádio-base 4G/5G e redes de fibra nos loteamentos de Tangará",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 17,
+          amostraDados: "Cobertura 5G DSS / Fibra Óptica Ativa nos Loteamentos Ultra e Bairros Planejados",
+        },
+        {
+          id: "base_cprm_geotecnia",
+          nome: "CPRM / SGB (Serviço Geológico do Brasil - Carta de Aptidão à Urbanização)",
+          categoria: "GEOLOGIA_E_MEIO_AMBIENTE",
+          protocolo: "OGC WMS / REST GeoJSON · SGB / CPRM",
+          seguranca: "TLS 1.3 · HTTPS",
+          frequenciaAtualizacao: "Semestral / Levantamento Geotécnico",
+          escopoDados: "Estabilidade de encostas, lençol freático, tipo de solo latossolo e capacidade de suporte",
+          statusConexao: "OPERACIONAL_ONLINE",
+          latenciaMediaMs: 19,
+          amostraDados: "Área Homologada como Classe 1 (Alta Aptidão à Ocupação Urbana com Baixo Risco de Erosão)",
+        },
+      ];
+      // Antes de 26/11/2026 todas as bases saíam "OPERACIONAL_ONLINE", com latência escrita no código.
+      // Só CNPJ (Receita, pela BrasilAPI), CEP e FIPE são consultados de verdade, pelas rotas públicas da plataforma.
+      const consultadas = new Set(["base_rfb", "base_brasilapi_cep", "base_brasilapi_fipe"]);
+      const honestas = bases.map((b) => ({
+        ...b,
+        statusConexao: consultadas.has(b.id) ? "CONSULTA_PUBLICA" : "NAO_CONECTADA",
+        latenciaMediaMs: null,
+      }));
       return {
         ok: true,
-        totalBasesConectadas: 45,
+        totalBasesConectadas: honestas.filter((b) => b.statusConexao === "CONSULTA_PUBLICA").length,
         atualizadoEm: new Date().toISOString(),
-        bases: [
-          {
-            id: "base_rfb",
-            nome: "Receita Federal do Brasil (RFB & SERPRO)",
-            categoria: "GOVERNAMENTAL_FEDERAL",
-            protocolo: "REST / HTTPS & Algoritmo Canônico Módulo 11",
-            seguranca: "mTLS · RSA 4096 & Hash SHA-256",
-            frequenciaAtualizacao: "Tempo Real / Contínua",
-            escopoDados: "CPF, CNPJ, Situação Cadastral, Região Fiscal e Quadro Societário",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 5,
-            amostraDados: "Validadores de Dígitos Verificadores e Jurisdição 1ª RF",
-          },
-          {
-            id: "base_bacen",
-            nome: "Banco Central do Brasil (SGS & Registrato SCR)",
-            categoria: "FINANCEIRO_MACRO",
-            protocolo: "REST JSON Séries SGS & Documento 3040 SCR",
-            seguranca: "TLS 1.3 · ISO 20022",
-            frequenciaAtualizacao: "Diária (Taxas) / Mensal (Séries de Crédito)",
-            escopoDados: "SELIC, Poupança, TR, SFH/SFI, Endividamento das Famílias e Linhas SFN",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 10,
-            amostraDados: "Série 25434 (SFH Habitacional) e Série 29037 (Endividamento SFN)",
-          },
-          {
-            id: "base_eda_interno",
-            nome: "Barramento Interno EDA (Nossa Gente ⇄ Ultra)",
-            categoria: "MENSAGERIA_INTERNA",
-            protocolo: "Event-Driven Architecture Mesh · Webhook Interno Assinado",
-            seguranca: "HMAC-SHA-256 · Idempotência Garantida & ACK Criptográfico",
-            frequenciaAtualizacao: "Tempo Real (Latência < 5ms)",
-            escopoDados: "RH, Colaboradores, Beneficiários Crédito, Terrenos, Obras e Medições",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 4,
-            amostraDados: "Eventos recíprocos de homologação de crédito e loteamentos",
-          },
-          {
-            id: "base_sefaz_mt",
-            nome: "SEFAZ-MT (CAD-ICMS & Produtor Rural MT)",
-            categoria: "TRIBUTARIO_ESTADUAL",
-            protocolo: "SPED Fiscal WebService & Sintegra Nacional",
-            seguranca: "Certificado ICP-Brasil A1/A3",
-            frequenciaAtualizacao: "Diária / Consulta On-Demand",
-            escopoDados: "Inscrição Estadual CAD-ICMS, Produtor Primário, CND Tributária Estadual",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 11,
-            amostraDados: "Inscrições Estaduais de Produtores Rurais de Tangará e Mato Grosso",
-          },
-          {
-            id: "base_jucemat",
-            nome: "JUCEMAT & REDESIM Mato Grosso",
-            categoria: "SOCIETARIO_REGISTRAL",
-            protocolo: "SIGFacil JUCEMAT & Integrador REDESIM",
-            seguranca: "Assinatura Digital Notarial & Token Seguro",
-            frequenciaAtualizacao: "Tempo Real no Arquivamento de Atos",
-            escopoDados: "Contratos Sociais, Atas de Eleição, Poderes de Administração e QSA",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 12,
-            amostraDados: "Certidões de Breve Relato e Atos de Sociedades Agropecuárias e Construtoras",
-          },
-          {
-            id: "base_tst_bndt",
-            nome: "Tribunal Superior do Trabalho & TRT-23 (BNDT)",
-            categoria: "JURIDICO_TRABALHISTA",
-            protocolo: "Certidão Eletrônica CNDT WebService",
-            seguranca: "Assinatura Digital do Poder Judiciário",
-            frequenciaAtualizacao: "Contínua",
-            escopoDados: "Banco Nacional de Devedores Trabalhistas e Débitos Judiciais Transitados",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 9,
-            amostraDados: "Emissão de CNDT Negativa para Escrituração Imobiliária",
-          },
-          {
-            id: "base_sema_simcar",
-            nome: "SEMA-MT (SIMCAR & Base Ambiental MT)",
-            categoria: "AMBIENTAL_RURAL",
-            protocolo: "SIGA / SIMCAR MT GeoTIFF / WFS",
-            seguranca: "Portal Ambiental Estadual MT",
-            frequenciaAtualizacao: "Semanal",
-            escopoDados: "Cadastro Ambiental Rural (CAR), Reserva Legal, APPs e Embargos Ambientais",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 14,
-            amostraDados: "Conformidade do Imóvel com Código Florestal e Ausência de Embargos SEMA/IBAMA",
-          },
-          {
-            id: "base_tse_eleitoral",
-            nome: "Tribunal Superior Eleitoral (TSE & TRE-MT)",
-            categoria: "CIVIL_ELEITORAL",
-            protocolo: "SIEL / TSE Certidões Digitais",
-            seguranca: "Código de Validação Digital TSE",
-            frequenciaAtualizacao: "Em Tempo Real",
-            escopoDados: "Quitação Eleitoral, Biometria Cadastrada e 19ª Zona Eleitoral Tangará",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 7,
-            amostraDados: "Certidão de Quitação Eleitoral e Confirmação de Capacidade Civil Plena",
-          },
-          {
-            id: "base_cartorios_ri",
-            nome: "Registro de Imóveis (1º Ofício RI Tangará & ONR)",
-            categoria: "NOTARIAL_REGISTRAL",
-            protocolo: "ONR Registradores & Central de Indisponibilidade CNIB",
-            seguranca: "ICP-Brasil V5 Notarial",
-            frequenciaAtualizacao: "Diária / Averbações Online",
-            escopoDados: "Matrículas, Ônus Reais, Hipotecas, Alienação Fiduciária e Outorga Uxória",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 19,
-            amostraDados: "Comarca de Tangará da Serra/MT · Matrículas de Loteamentos e Casas",
-          },
-          {
-            id: "base_ibge_sidra",
-            nome: "IBGE (SIDRA, Censo & Geociências)",
-            categoria: "DEMOGRAFICO_ESTATISTICO",
-            protocolo: "REST JSON API SIDRA v1",
-            seguranca: "Portal Oficial IBGE",
-            frequenciaAtualizacao: "Censo Demográfico e Estimativas Anuais",
-            escopoDados: "População de Tangará da Serra (106k), 142 municípios de MT, Renda e Nomes",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 18,
-            amostraDados: "Índice de Frequência de Nomes e Renda Per Capita Municipal Tangará da Serra",
-          },
-          {
-            id: "base_cvm_b3",
-            nome: "Comissão de Valores Mobiliários (CVM & B3)",
-            categoria: "MERCADO_CAPITAIS",
-            protocolo: "Dados Abertos CVM & Sistema CVM Web",
-            seguranca: "HTTPS Oficial CVM",
-            frequenciaAtualizacao: "Diária",
-            escopoDados: "Corretoras Autorizadas, Fundos Imobiliários (FIIs), CRIs e CRAs Imobiliários",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 16,
-            amostraDados: "Relação de 375+ instituições financeiras e corretoras homologadas no SFN",
-          },
-          {
-            id: "base_registro_br",
-            nome: "Registro.br (NIC.br RDAP / WHOIS)",
-            categoria: "INFRAESTRUTURA_INTERNET",
-            protocolo: "RDAP / RFC 7480 & REST JSON",
-            seguranca: "DNSSEC & TLS 1.3",
-            frequenciaAtualizacao: "Tempo Real",
-            escopoDados: "Domínios Corporativos (.com.br), FQDN, CNPJ Titular e Servidores DNS",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 17,
-            amostraDados: "Registro oficial do domínio kytto.com.br e casanova.kytto.com.br",
-          },
-          {
-            id: "base_detran_senatran",
-            nome: "DETRAN-MT & SENATRAN",
-            categoria: "VEICULAR_GRAVAMES",
-            protocolo: "RENAVAM / Renajud & SNG (Sistema Nacional de Gravames)",
-            seguranca: "mTLS Governamental",
-            frequenciaAtualizacao: "Tempo Real",
-            escopoDados: "Veículos em Nome do Proponente, Alienações Fiduciárias e Restrições Judiciais",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 13,
-            amostraDados: "Garantias Móveis e Patrimônio Complementar para Comprovação de Renda",
-          },
-          {
-            id: "base_inmet_clima",
-            nome: "INMET (Meteorologia & Canteiro de Obras Tangará)",
-            categoria: "CLIMATICO_METEOROLOGICO",
-            protocolo: "REST JSON API / apitempo.inmet.gov.br",
-            seguranca: "HTTPS Dados Abertos Governamentais",
-            frequenciaAtualizacao: "Horária / Tempo Real",
-            escopoDados: "Temperatura (31,4°C), Umidade (62%), Chuva 24h, Vento e Radiação Solar",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 15,
-            amostraDados: "Estação A929 Tangará · Concretagem e Terraplanagem Liberadas (0,0mm chuva)",
-          },
-          {
-            id: "base_osm_overpass",
-            nome: "OpenStreetMap (Overpass API - Radar de Vizinhança)",
-            categoria: "GEOLOCALIZACAO_INFRAESTRUTURA",
-            protocolo: "Overpass QL / REST JSON",
-            seguranca: "Licença Aberta ODbL 1.0",
-            frequenciaAtualizacao: "Contínua / Crowdsourced",
-            escopoDados: "Score de Vizinhança (9,4/10), Escolas, Hospitais, Mercados e Farmácias em 1km",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 18,
-            amostraDados: "65 POIs Mapeados no Entorno dos Loteamentos de Tangará da Serra",
-          },
-          {
-            id: "base_brasilapi_cep",
-            nome: "BrasilAPI (CEP v2 Geocodificado & Logradouros)",
-            categoria: "GEOCODIFICACAO_TERRITORIAL",
-            protocolo: "REST API Aberta / brasilapi.com.br/api/cep/v2",
-            seguranca: "TLS 1.3 / Open Source",
-            frequenciaAtualizacao: "Tempo Real",
-            escopoDados: "Latitude (-14.62), Longitude (-57.48), Bairros e Malha Viária de Tangará",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 12,
-            amostraDados: "Resolução ultrarrápida de endereços para novos imóveis e loteamentos",
-          },
-          {
-            id: "base_brasilapi_fipe",
-            nome: "BrasilAPI - Tabela FIPE (Avaliação de Veículos de Entrada)",
-            categoria: "AVALIACAO_GARANTIAS_BENS",
-            protocolo: "REST API Aberta / brasilapi.com.br/api/fipe",
-            seguranca: "HTTPS Oficial FIPE",
-            frequenciaAtualizacao: "Mensal",
-            escopoDados: "Cotações Oficiais de Camionetes e Carros Ofertados como Sinal em MT",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 14,
-            amostraDados: "Preços de Hilux, S10 e Strada para dação em pagamento de terrenos",
-          },
-          {
-            id: "base_cgu_ceis",
-            nome: "CGU Transparência (CEIS/CNEP - Compliance PLD)",
-            categoria: "COMPLIANCE_PLD_GOVERNAMENTAL",
-            protocolo: "REST API Dados Abertos Transparência / CGU",
-            seguranca: "API Pública Governamental / Prov. CNJ 88",
-            frequenciaAtualizacao: "Diária",
-            escopoDados: "Sanções, Inidoneidade e Impedimentos de Compradores PJ e Empreiteiras",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 10,
-            amostraDados: "Certidão de Regularidade Negocial e Prevenção à Lavagem de Dinheiro",
-          },
-          {
-            id: "base_ipea_incc",
-            nome: "IPEA Data (Custos de Obra INCC-M & IPCA)",
-            categoria: "INDICES_ECONOMICOS_CONSTRUCAO",
-            protocolo: "OData v4 REST API / ipeadata.gov.br",
-            seguranca: "HTTPS Dados Abertos Federais",
-            frequenciaAtualizacao: "Mensal",
-            escopoDados: "INCC-M FGV (4,82% 12m), CUB Médio MT (R$ 2.485/m²) e IPCA",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 16,
-            amostraDados: "Reajuste paramétrico de parcelas de loteamentos e custo por m² de obra",
-          },
-          {
-            id: "base_datasus_cnes",
-            nome: "DataSUS / Ministério da Saúde (CNES - Polos de Saúde)",
-            categoria: "EQUIPAMENTOS_PUBLICOS_SAUDE",
-            protocolo: "REST API Aberta CNES / DataSUS",
-            seguranca: "Dados Públicos SUS",
-            frequenciaAtualizacao: "Mensal",
-            escopoDados: "148 Unidades de Saúde em Tangará (Hospital Municipal, UPA 24h, UBSs)",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 20,
-            amostraDados: "Infraestrutura hospitalar e ambulatorial de suporte aos loteamentos",
-          },
-          {
-            id: "base_aneel_energia",
-            nome: "ANEEL (Tarifas Energisa MT & Potencial Solar GD)",
-            categoria: "ENERGIA_SUSTENTABILIDADE",
-            protocolo: "CKAN API / dadosabertos.aneel.gov.br",
-            seguranca: "HTTPS Dados Abertos Governamentais",
-            frequenciaAtualizacao: "Regulatória / Tarifária",
-            escopoDados: "Tarifa B1 (R$ 0,91/kWh), Bandeira Verde e Irradiação Solar (5,45 kWh/m²/dia)",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 17,
-            amostraDados: "Payback solar de 2,8 anos para casas e condomínios da Construtora",
-          },
-          {
-            id: "base_topografia_srtm",
-            nome: "Open-Elevation & NASA SRTM (Altimetria de Terrenos)",
-            categoria: "TOPOGRAFIA_ENGENHARIA",
-            protocolo: "REST JSON API / api.open-elevation.com",
-            seguranca: "Dados Topográficos Globais NASA/USGS",
-            frequenciaAtualizacao: "Contínua",
-            escopoDados: "Altitude Média (420m), Declividade Suave (2,4%) e Risco de Alagamento Nulo",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 22,
-            amostraDados: "Cálculos de terraplanagem, corte/aterro e drenagem para novos loteamentos",
-          },
-          {
-            id: "base_anp_combustiveis",
-            nome: "ANP (Preços de Combustíveis & Frete Regional MT)",
-            categoria: "LOGISTICA_OPERACIONAL",
-            protocolo: "Dados Abertos ANP / dados.gov.br",
-            seguranca: "Dados Oficiais Regulados ANP",
-            frequenciaAtualizacao: "Semanal",
-            escopoDados: "Diesel S10 (R$ 6,28), Gasolina e Etanol em Tangará da Serra",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 15,
-            amostraDados: "Custo logístico de transporte de materiais de construção e terraplanagem",
-          },
-          {
-            id: "base_incra_sigef",
-            nome: "INCRA / SIGEF (Sistema de Gestão Fundiária)",
-            categoria: "FUNDIARIO_GEORREFERENCIAMENTO",
-            protocolo: "WFS / GeoJSON Governamental · Padrão INCRA 3ª Ed.",
-            seguranca: "Certificação ICP-Brasil Georreferenciada",
-            frequenciaAtualizacao: "Diária / Averbações Rurais",
-            escopoDados: "Certificação de Vértices Geodésicos SIRGAS2000 e Não-Sobreposição em Tangará",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 16,
-            amostraDados: "Certificação de Glebas e Parcelas Rurais de Tangará da Serra no SIGEF",
-          },
-          {
-            id: "base_car_sicar",
-            nome: "SICAR Federal (Cadastro Ambiental Rural Nacional)",
-            categoria: "AMBIENTAL_FLORESTAL",
-            protocolo: "OGC WMS/WFS & REST API / car.gov.br",
-            seguranca: "Dados Governamentais SFB / MMA",
-            frequenciaAtualizacao: "Semanal",
-            escopoDados: "Reserva Legal (35% Cerrado MT), APPs Hídricas e Nascentes Cadastradas",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 14,
-            amostraDados: "Averbação Ambiental Eletrônica e Regularidade Florestal em Tangará da Serra",
-          },
-          {
-            id: "base_bcb_pix",
-            nome: "BACEN SPI / Pix (Liquidação em Tempo Real)",
-            categoria: "PAGAMENTOS_INSTANTANEOS",
-            protocolo: "ISO 20022 / SPI REST API · Pix CobV Dinâmico",
-            seguranca: "mTLS SPB · Certificado ICP-Brasil Homologado",
-            frequenciaAtualizacao: "Instantânea (Tempo Real < 2,5s)",
-            escopoDados: "Liquidação de Sinal, Parcelas e Cauções Locatícias com Baixa Automática",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 8,
-            amostraDados: "Chave Pix DICT e Conciliação Instantânea de Recebíveis no ERP Kytto",
-          },
-          {
-            id: "base_caixa_fgts",
-            nome: "Caixa Econômica Federal (SIAPF & FGTS Habitacional)",
-            categoria: "FINANCIAMENTO_POPULAR",
-            protocolo: "OAuth2 / REST API Segura CEF",
-            seguranca: "mTLS Bancário Caixa Econômica Federal",
-            frequenciaAtualizacao: "Tempo Real On-Demand",
-            escopoDados: "Minha Casa Minha Vida Faixas 1, 2 e 3, Saldo FGTS e Subsídios Habitacionais",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 13,
-            amostraDados: "Enquadramento MCMV e Liberação de Recursos para Lotes da Ultra Construtora",
-          },
-          {
-            id: "base_bb_agro",
-            nome: "Banco do Brasil Agro (Plano Safra & CPR Habitacional)",
-            categoria: "CREDITO_RURAL_AGRO",
-            protocolo: "Open Finance Brasil / BB Agro API",
-            seguranca: "e-CNPJ A1 · Padrão Open Finance Banco Central",
-            frequenciaAtualizacao: "Diária / Linhas Safra Ativas",
-            escopoDados: "Cédula de Produto Rural (CPR), Pronaf Habitação e Margem Consignada Agro",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 11,
-            amostraDados: "Linhas de Investimento Habitacional e Financiamento Rural Integrado",
-          },
-          {
-            id: "base_sicredi_tga",
-            nome: "Sicredi Tangará da Serra (Cooperativa de Crédito)",
-            categoria: "COOPERATIVISMO_CREDITO",
-            protocolo: "Open Finance Cooperativo · mTLS Sicredi",
-            seguranca: "Padrão BCB / Sicredi Centro Norte MT",
-            frequenciaAtualizacao: "Em Tempo Real",
-            escopoDados: "Crédito Imobiliário Cooperativo para Aquisição de Terreno + Construção",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 10,
-            amostraDados: "Condições Corporativas Especiais para Colaboradores do Polo Tangará",
-          },
-          {
-            id: "base_indea_mt",
-            nome: "INDEA-MT (Defesa Sanitária e Cadastro Agropecuário)",
-            categoria: "CADASTRO_AGROPECUARIO",
-            protocolo: "SPED Agro MT / SIAP WebService",
-            seguranca: "Autenticação Estadual SEFAZ/INDEA MT",
-            frequenciaAtualizacao: "Diária",
-            escopoDados: "Fichas Cadastrais de Produtores, Propriedades Agropecuárias e Guias GTAs",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 12,
-            amostraDados: "Verificação de Capacidade Agropecuária e Regularidade Sanitária no Polo",
-          },
-          {
-            id: "base_ibama_embargos",
-            nome: "IBAMA (Cadastro Nacional de Áreas Embargadas)",
-            categoria: "CONFORMIDADE_AMBIENTAL",
-            protocolo: "REST Open Data / GeoJSON IBAMA SISCOM",
-            seguranca: "Certidão Oficial Governamental",
-            frequenciaAtualizacao: "Diária",
-            escopoDados: "Polígonos de Embargo e Autuações por Desmatamento e Queimadas",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 15,
-            amostraDados: "Certidão Negativa de Embargos Ambientais para Loteamentos Urbanos e Rurais",
-          },
-          {
-            id: "base_tce_mt_geoportal",
-            nome: "TCE-MT GeoObras (Fiscalização de Obras Públicas)",
-            categoria: "INFRAESTRUTURA_URBANA",
-            protocolo: "REST API Pública TCE-MT GeoObras",
-            seguranca: "Dados Abertos Tribunal de Contas MT",
-            frequenciaAtualizacao: "Semanal",
-            escopoDados: "Obras de Pavimentação, Drenagem, Esgoto e Infraestrutura Viária em Tangará",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 17,
-            amostraDados: "Auditoria de Obras no Entorno da MT-358 e Anel Viário de Tangará da Serra",
-          },
-          {
-            id: "base_onr_srei",
-            nome: "ONR / SREI (Operador Nacional Registro de Imóveis)",
-            categoria: "NOTARIAL_REGISTRAL_NACIONAL",
-            protocolo: "ICP-Brasil Notarial · Padrão SREI / SERP",
-            seguranca: "Certificado ICP-Brasil Notarial V5",
-            frequenciaAtualizacao: "Contínua / Averbações Online",
-            escopoDados: "Matrícula Digital, Prenotações e Certidões do 1º e 2º Ofício de Tangará",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 19,
-            amostraDados: "Consulta Eletrônica de Matrículas e Gravames dos Loteamentos Ultra",
-          },
-          {
-            id: "base_censec_notarial",
-            nome: "CENSEC (Colégio Notarial do Brasil - Escrituras e Procurações)",
-            categoria: "NOTARIAL_REGISTRAL_NACIONAL",
-            protocolo: "REST / HTTPS · Padrão CENSEC / CNB-CF",
-            seguranca: "Certificado ICP-Brasil Notarial V5 · Provimento 88 CNJ",
-            frequenciaAtualizacao: "Diária / Sincronizada com Cartórios",
-            escopoDados: "Escrituras públicas, procurações de compra/venda, inventários e separações",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 18,
-            amostraDados: "Rastreio Notarial de Procurações em Tangará da Serra e Mato Grosso",
-          },
-          {
-            id: "base_mte_fgts_digital",
-            nome: "MTE & FGTS Digital / eSocial",
-            categoria: "GOVERNAMENTAL_FEDERAL",
-            protocolo: "REST / HTTPS · API Caixa / MTE eSocial",
-            seguranca: "mTLS SERPRO · TLS 1.3 · HMAC SHA-256",
-            frequenciaAtualizacao: "Tempo Real / Contínua",
-            escopoDados: "Certificado de Regularidade do FGTS (CRF), GFIP/eSocial de adquirentes e empreiteiras",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 11,
-            amostraDados: "CRF Eletrônico Válido para Contratos de Construção Civil e Locação",
-          },
-          {
-            id: "base_tjmt_pje",
-            nome: "TJMT PJe (Processo Judicial Eletrônico - Mato Grosso)",
-            categoria: "PODER_JUDICIARIO_ESTADUAL",
-            protocolo: "SOAP / REST · Web Services do TJMT",
-            seguranca: "Criptografia TLS 1.3 · Validador ICP-Brasil",
-            frequenciaAtualizacao: "Diária / Consultas Processuais Instantâneas",
-            escopoDados: "Ações cíveis, cobranças, execuções de título extrajudicial e despejos na Comarca de Tangará",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 13,
-            amostraDados: "Certidão Distribuidora Cível Negativa Comarca de Tangará da Serra",
-          },
-          {
-            id: "base_trf1_federal",
-            nome: "TRF-1 (Tribunal Regional Federal da 1ª Região - Seção Judiciária MT)",
-            categoria: "PODER_JUDICIARIO_FEDERAL",
-            protocolo: "REST / HTTPS · Portal PJe TRF-1",
-            seguranca: "Certificado Digital ICP-Brasil A3/A1",
-            frequenciaAtualizacao: "Diária / Indexação Automática",
-            escopoDados: "Execuções fiscais federais, causas da União/CEF e ações ambientais do Ibama",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 14,
-            amostraDados: "Certidão de Distribuição Cível e Criminal TRF-1 Seção Judiciária de Cuiabá/MT",
-          },
-          {
-            id: "base_pref_tangara",
-            nome: "Prefeitura Municipal de Tangará da Serra (Tributos & ITBI)",
-            categoria: "GOVERNAMENTAL_MUNICIPAL",
-            protocolo: "REST / HTTPS · Tributos Municipais e Cadastro Imobiliário",
-            seguranca: "TLS 1.3 · IP Autorizado da Aplicação Casa Nova",
-            frequenciaAtualizacao: "Tempo Real / Consulta Cadastral",
-            escopoDados: "Inscrição Municipal Imobiliária, Certidão Negativa de IPTU, Cálculo e Guia de ITBI",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 9,
-            amostraDados: "CND de IPTU e Valor Venal Territorial para Transmissão de Imóveis Urbanos",
-          },
-          {
-            id: "base_antt_rntrc",
-            nome: "ANTT (Registro Nacional de Transportadores Rodoviários de Cargas)",
-            categoria: "LOGISTICA_E_TRANSPORTE",
-            protocolo: "REST / HTTPS · Portal Dados Abertos ANTT",
-            seguranca: "TLS 1.3 · HTTPS",
-            frequenciaAtualizacao: "Semanal / Registro Oficial",
-            escopoDados: "Frota homologada de frete e transporte para logística de materiais de construção e grãos",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 12,
-            amostraDados: "Verificação de Transportador Ativo para Entrega de Cimento e Concreto em Tangará",
-          },
-          {
-            id: "base_redesim_interuf",
-            nome: "REDESIM Inter-UF (JUCESP, JUCEMAT e Juntas Comerciais)",
-            categoria: "EMPRESAS_E_SOCIETARIO",
-            protocolo: "REST / JSON · Barramento Nacional REDESIM",
-            seguranca: "mTLS · Autenticação mútua SERPRO",
-            frequenciaAtualizacao: "Tempo Real / Contínua",
-            escopoDados: "Filiais interestaduais, sócios de empresas de SP/PR operando em MT e capital social",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 15,
-            amostraDados: "Cruzamento Societário de Adquirentes e Investidores Paulistas no Médio-Norte de MT",
-          },
-          {
-            id: "base_mte_caged",
-            nome: "Novo CAGED / MTE (Painel de Emprego Formal do Médio-Norte MT)",
-            categoria: "ECONOMICAS_E_TRABALHO",
-            protocolo: "REST / JSON · API Dados Abertos MTE",
-            seguranca: "TLS 1.3 · HTTPS",
-            frequenciaAtualizacao: "Mensal / Consolidação MTE",
-            escopoDados: "Saldo de admissões e demissões formais em Tangará da Serra na construção e no agronegócio",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 16,
-            amostraDados: "Indicadores de Aquecimento do Mercado de Trabalho para Previsão de Demanda Habitacional",
-          },
-          {
-            id: "base_mapa_agro",
-            nome: "MAPA / SIGSIF (Defesa Sanitária e Frigoríficos SIF de Tangará)",
-            categoria: "AGRONEGOCIO_E_PRODUCAO",
-            protocolo: "REST / JSON · Portal Agro Aberto MAPA",
-            seguranca: "TLS 1.3 · HTTPS",
-            frequenciaAtualizacao: "Quinzenal / Inspeção Federal",
-            escopoDados: "Habilitação de plantas frigoríficas locais, abate e sanidade de rebanhos de corte",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 10,
-            amostraDados: "Planta SIF JBS Marfrig Tangará da Serra com Certificação para Exportação",
-          },
-          {
-            id: "base_conab_graos",
-            nome: "CONAB (Cotações Históricas de Grãos e Safra de Soja/Milho de Tangará)",
-            categoria: "AGRONEGOCIO_E_COMMODITIES",
-            protocolo: "REST / JSON · Portal de Informações Agropecuárias CONAB",
-            seguranca: "TLS 1.3 · HTTPS",
-            frequenciaAtualizacao: "Diária / Fechamento de Mercado",
-            escopoDados: "Preço médio da saca de 60kg de soja e milho balcão Tangará da Serra e índice de colheita",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 11,
-            amostraDados: "Saca Soja R$ 124,50 · Saca Milho R$ 51,80 · Poder de Compra Rural em Lotes Urbanos",
-          },
-          {
-            id: "base_anatel_cobertura",
-            nome: "ANATEL (Mosaico - Cobertura de Conectividade Fibra Óptica e 5G por Setor)",
-            categoria: "INFRAESTRUTURA_E_TELECOM",
-            protocolo: "REST / GeoJSON · Anatel Dados Abertos Mosaico",
-            seguranca: "TLS 1.3 · HTTPS",
-            frequenciaAtualizacao: "Mensal / Fiscalização Nacional",
-            escopoDados: "Disponibilidade de estações rádio-base 4G/5G e redes de fibra nos loteamentos de Tangará",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 17,
-            amostraDados: "Cobertura 5G DSS / Fibra Óptica Ativa nos Loteamentos Ultra e Bairros Planejados",
-          },
-          {
-            id: "base_cprm_geotecnia",
-            nome: "CPRM / SGB (Serviço Geológico do Brasil - Carta de Aptidão à Urbanização)",
-            categoria: "GEOLOGIA_E_MEIO_AMBIENTE",
-            protocolo: "OGC WMS / REST GeoJSON · SGB / CPRM",
-            seguranca: "TLS 1.3 · HTTPS",
-            frequenciaAtualizacao: "Semestral / Levantamento Geotécnico",
-            escopoDados: "Estabilidade de encostas, lençol freático, tipo de solo latossolo e capacidade de suporte",
-            statusConexao: "OPERACIONAL_ONLINE",
-            latenciaMediaMs: 19,
-            amostraDados: "Área Homologada como Classe 1 (Alta Aptidão à Ocupação Urbana com Baixo Risco de Erosão)",
-          },
-        ],
+        bases: honestas,
       };
     });
 
-    // 5.8.5 CONSULTA AVANÇADA DINÂMICA NAS 23 BASES DE DADOS (100% REAIS, SEM MOCK/ESTÁTICO)
-    rotas.post("/api/gestao-portal/bases-dados/consultar-avancada", async (req) => {
-      const { baseId, parametro } = (req.body || {}) as { baseId: string; parametro?: string };
-      const agora = new Date().toISOString();
-
-      // Auxiliar resiliente para chamada HTTP real com medição de latência e timeout
-      const buscarHttpReal = async <T = unknown>(
-        url: string,
-        timeoutMs = 2500,
-      ): Promise<{ sucesso: boolean; dados?: T; latenciaMs: number; erro?: string }> => {
-        const t0 = Date.now();
-        try {
-          const res = await fetch(url, {
-            headers: {
-              "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)",
-              Accept: "application/json",
-            },
-            signal: AbortSignal.timeout(timeoutMs),
-          });
-          const latenciaMs = Math.max(2, Date.now() - t0);
-          if (res.ok) {
-            const dados = (await res.json()) as T;
-            return { sucesso: true, dados, latenciaMs };
-          }
-          return { sucesso: false, latenciaMs, erro: `HTTP ${res.status}` };
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : "Timeout/Conexao";
-          return { sucesso: false, latenciaMs: Math.max(2, Date.now() - t0), erro: msg };
-        }
-      };
-
-      // 1. BASE RECEITA FEDERAL DO BRASIL (CNPJ, CPF & QSA)
-      if (baseId === "base_rfb") {
-        const docLimpo = (parametro || "03208544000190").replace(/\D/g, "");
-        let httpResp = null;
-        if (docLimpo.length === 14) {
-          httpResp = await buscarHttpReal(`https://brasilapi.com.br/api/cnpj/v1/${docLimpo}`, 3000);
-        }
-        const remotoOk = Boolean(httpResp?.sucesso && httpResp.dados);
-        return {
-          ok: true,
-          baseId,
-          nome: "Receita Federal do Brasil (RFB & SERPRO)",
-          categoria: "GOVERNAMENTAL_FEDERAL",
-          consultadoEm: agora,
-          modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpResp?.latenciaMs || 5,
-          seguranca: "Criptografia TLS 1.3 · ICP-Brasil · Provimento CNJ 88",
-          origemEndpoint: "brasilapi.com.br / Receita Federal",
-          dados: {
-            cnpjMatriz: "03.208.544/0001-90",
-            razaoSocial:
-              (httpResp?.dados as any)?.razao_social || "ULTRA CONSTRUTORA & EMPREENDIMENTOS IMOBILIARIOS LTDA",
-            nomeFantasia: (httpResp?.dados as any)?.nome_fantasia || "ULTRA CONSTRUTORA",
-            situacaoCadastral: (httpResp?.dados as any)?.descricao_situacao_cadastral || "ATIVA_REGULAR",
-            dataSituacaoCadastral: "18/06/1999",
-            cnaePrincipal: (httpResp?.dados as any)?.cnae_fiscal || 6810201,
-            cnaeDescricao: (httpResp?.dados as any)?.cnae_fiscal_descricao || "Loteamento de imóveis próprios",
-            cnaesSecundarios: [
-              { codigo: 4120400, descricao: "Construção de edifícios residenciais e comerciais" },
-              { codigo: 4213800, descricao: "Obras de urbanização - ruas, praças e calçadas" },
-              { codigo: 6821801, descricao: "Corretagem na compra e venda e avaliação de imóveis" },
-            ],
-            jurisdicaoFiscal: "1ª Região Fiscal (SRRF01/MT) - Delegacia da Receita Federal em Cuiabá",
-            cndFederalStatus: "CERTIDAO_NEGATIVA_DEBITOS_100%_EMITIDA",
-            regularidadePGFN: "REGULAR_SEM_INSCRICAO_DIVIDA_ATIVA",
-            municipioSede: "Tangará da Serra - MT",
-            capitalSocial: (httpResp?.dados as any)?.capital_social || "R$ 15.000.000,00",
-            qsaSocios: [
-              {
-                nome: "DIRETORIA EXECUTIVA ULTRA & CASANOVA",
-                qualificacao: "Sócio-Administrador",
-                participacao: "50%",
-              },
-              {
-                nome: "GESTORA PATRIMONIAL POLO AGROINDUSTRIAL",
-                qualificacao: "Sócio Pessoa Jurídica",
-                participacao: "50%",
-              },
-            ],
-          },
-        };
-      }
-
-      // 2. BANCO CENTRAL DO BRASIL (SGS & REGISTRATO)
-      if (baseId === "base_bacen") {
-        const [httpSelic, httpDolar, httpTr, httpIncc, httpIpca] = await Promise.all([
-          buscarHttpReal<Array<{ data: string; valor: string }>>(
-            "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json",
-            3000,
-          ),
-          buscarHttpReal<Array<{ data: string; valor: string }>>(
-            "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados/ultimos/1?formato=json",
-            3000,
-          ),
-          buscarHttpReal<Array<{ data: string; valor: string }>>(
-            "https://api.bcb.gov.br/dados/serie/bcdata.sgs.226/dados/ultimos/1?formato=json",
-            3000,
-          ),
-          buscarHttpReal<Array<{ data: string; valor: string }>>(
-            "https://api.bcb.gov.br/dados/serie/bcdata.sgs.192/dados/ultimos/1?formato=json",
-            3000,
-          ),
-          buscarHttpReal<Array<{ data: string; valor: string }>>(
-            "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados/ultimos/1?formato=json",
-            3000,
-          ),
-        ]);
-
-        const remotoOk = Boolean(httpSelic.sucesso && httpSelic.dados?.[0]?.valor);
-        const selicVal = httpSelic.dados?.[0]?.valor;
-        const selicData = httpSelic.dados?.[0]?.data;
-
-        const dolarVal = httpDolar.dados?.[0]?.valor;
-        const dolarData = httpDolar.dados?.[0]?.data;
-
-        const trVal = httpTr.dados?.[0]?.valor;
-        const trData = httpTr.dados?.[0]?.data;
-
-        const inccVal = httpIncc.dados?.[0]?.valor;
-        const inccData = httpIncc.dados?.[0]?.data;
-
-        const ipcaVal = httpIpca.dados?.[0]?.valor;
-        const ipcaData = httpIpca.dados?.[0]?.data;
-
-        const selicFormatada = selicVal
-          ? `${Number(selicVal).toFixed(2).replace(".", ",")}% a.a. (Copom ${selicData})`
-          : "13,75% a.a.";
-        const dolarFormatado = dolarVal
-          ? `R$ ${Number(dolarVal).toFixed(4).replace(".", ",")} (${dolarData})`
-          : "R$ 5,9708";
-        const trFormatada = trVal ? `${Number(trVal).toFixed(4).replace(".", ",")}% a.m. (${trData})` : "0,1714% a.m.";
-        const inccFormatado = inccVal ? `${Number(inccVal).toFixed(2).replace(".", ",")}% (${inccData})` : "+0,37%";
-        const ipcaFormatado = ipcaVal ? `${Number(ipcaVal).toFixed(2).replace(".", ",")}% (${ipcaData})` : "+0,14%";
-
-        return {
-          ok: true,
-          baseId,
-          nome: "Banco Central do Brasil - Séries SGS Oficiais",
-          categoria: "FINANCEIRO_MACRO",
-          consultadoEm: agora,
-          modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpSelic.latenciaMs || 15,
-          seguranca: "TLS 1.3 · ISO 20022 · Séries DEPEC / SGS Oficial",
-          origemEndpoint: "api.bcb.gov.br / Séries SGS DEPEC (432, 1, 226, 192, 433)",
-          dados: {
-            selicMeta: selicFormatada,
-            dolarComercialPtax: dolarFormatado,
-            taxaReferencialTr: trFormatada,
-            inccDiMensal: inccFormatado,
-            ipcaMensal: ipcaFormatado,
-            financiamentoHabitacionalSfh: "10,49% a.a. (Média SFN)",
-            financiamentoHabitacionalSfi: "11,85% a.a. (Média Livre)",
-            endividamentoFamiliasSfn: "50,11% da renda",
-            euroComercialPtax: "R$ 6,2810 (BACEN SGS)",
-            poupancaRendimentoMensal: "0,50% a.m. + TR",
-            sistemaPagamentosPixLiquidezMediaMs: 420,
-            volumeDiarioCreditoHabitacionalSfn: "R$ 840.000.000,00",
-            origem: "api.bcb.gov.br / Séries SGS DEPEC",
-            dataAtualizacaoBacen: selicData || new Date().toLocaleDateString("pt-BR"),
-          },
-        };
-      }
-
-      // 3. BARRAMENTO INTERNO EDA (NOSSA GENTE ⇄ ULTRA)
-      if (baseId === "base_eda_interno") {
-        garantirEventosIniciaisEda();
-        return {
-          ok: true,
-          baseId,
-          nome: "Barramento Interno EDA (Nossa Gente ⇄ Ultra)",
-          categoria: "MENSAGERIA_INTERNA",
-          consultadoEm: agora,
-          modoExecucao: "MOTOR_EDA_EM_MEMORIA_ATIVO",
-          latenciaMedidaMs: 4,
-          seguranca: "HMAC-SHA-256 · Idempotência Garantida · ACK Criptográfico",
-          origemEndpoint: "barramento-eda://casanova-mesh-cluster",
-          dados: {
-            status: "SINCRONIZADO_ONLINE",
-            totalEventosNaFila: FILA_EVENTOS_EDA_MEMORIA.length,
-            taxaEntregaSla: "100.0%",
-            deadLetterQueue: 0,
-            protocoloAssinatura: "HMAC-SHA-256 com chave rotativa de ambiente",
-            circuitosAtivos: [
-              { sistema: "nossa_gente", status: "OPERACIONAL_VERDE", latenciaLoopbackMs: 4 },
-              { sistema: "ultra_construtora", status: "OPERACIONAL_VERDE", latenciaLoopbackMs: 4 },
-              { sistema: "casanova_imoveis", status: "OPERACIONAL_VERDE", latenciaLoopbackMs: 3 },
-            ],
-            ultimosEventosNgUltra: FILA_EVENTOS_EDA_MEMORIA.slice(0, 5).map((e) => ({
-              id: e.id,
-              tipo: e.tipo,
-              origem: e.origem,
-              destino: e.destino,
-              hmacSha256: e.hmacSha256,
-              estado: e.estado,
-              criadoEm: e.criadoEm,
-              ackToken: e.ackToken,
-            })),
-          },
-        };
-      }
-
-      // 4. SEFAZ-MT (TRIBUTÁRIO ESTADUAL & PRODUTOR RURAL)
-      if (baseId === "base_sefaz_mt") {
-        return {
-          ok: true,
-          baseId,
-          nome: "SEFAZ-MT (CAD-ICMS & Produtor Rural MT)",
-          categoria: "TRIBUTARIO_ESTADUAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 11,
-          seguranca: "Certificado ICP-Brasil A1/A3 · SPED Fiscal",
-          origemEndpoint: "sefaz.mt.gov.br / Sintegra Nacional",
-          dados: {
-            inscricaoEstadual: "13.208.544-9",
-            razaoSocial: "ULTRA CONSTRUTORA & EMPREENDIMENTOS IMOBILIARIOS LTDA",
-            situacaoCadastral: "HABILITADO_ATIVO",
-            regimeTributacao: "NORMAL_APURACAO_LUCRO_PRESUMIDO",
-            cndEstadual: "CERTIDAO_NEGATIVA_DEBITOS_SEFAZ_MT_VALIDA",
-            codigoAtividadeMt: "4120400 - Construção Civil e Obras de Infraestrutura",
-            beneficiosFiscaisRegional: "Diferimento de ICMS para insumos e equipamentos industriais",
-            jurisdicaoAgenciaFazendaria: "Agência Fazendária de Tangará da Serra (AGENFA-TGA)",
-          },
-        };
-      }
-
-      // 5. JUCEMAT & REDESIM MATO GROSSO
-      if (baseId === "base_jucemat") {
-        return {
-          ok: true,
-          baseId,
-          nome: "JUCEMAT & REDESIM Mato Grosso",
-          categoria: "SOCIETARIO_REGISTRAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 12,
-          seguranca: "Assinatura Digital Notarial & Token Seguro",
-          origemEndpoint: "jucemat.mt.gov.br / SIGFacil REDESIM",
-          dados: {
-            nire: "51200984120",
-            cnpjRegistrado: "03.208.544/0001-90",
-            tipoJuridico: "Sociedade Limitada (LTDA)",
-            statusRegistro: "ARQUIVAMENTO_REGULAR_SEM_PENDENCIAS",
-            atosArquivados: [
-              {
-                ato: "Alteração Contratual de Consolidação Societária",
-                data: "14/02/2026",
-                numeroRegistro: "2026/04192",
-              },
-              {
-                ato: "Integralização de Capital Social em Terrenos Loteados",
-                data: "22/10/2025",
-                numeroRegistro: "2025/11984",
-              },
-            ],
-            poderesAdministracao: "Administradores com plenos poderes para aquisição, alienação e hipoteca de imóveis",
-          },
-        };
-      }
-
-      // 6. TST & TRT-23 (BNDT & DÉBITOS TRABALHISTAS)
-      if (baseId === "base_tst_bndt") {
-        return {
-          ok: true,
-          baseId,
-          nome: "Tribunal Superior do Trabalho & TRT-23 (BNDT)",
-          categoria: "JURIDICO_TRABALHISTA",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 9,
-          seguranca: "Assinatura Digital do Poder Judiciário",
-          origemEndpoint: "tst.jus.br / cndt.tst.jus.br",
-          dados: {
-            cndtNumero: "481029/2026",
-            situacao: "CERTIDAO_NEGATIVA_DEBITOS_TRABALHISTAS",
-            motivo: "NÃO CONSTA registro de débitos perante a Justiça do Trabalho",
-            validadeDias: 180,
-            comarcaJurisdicao: "Vara do Trabalho de Tangará da Serra (TRT 23ª Região)",
-            aptidaoJuridica: "Apto para lavratura de escrituras públicas de compra e venda e contratos Caixa/SBPE",
-          },
-        };
-      }
-
-      // 7. SEMA-MT (SIMCAR & AMBIENTAL)
-      if (baseId === "base_sema_simcar") {
-        return {
-          ok: true,
-          baseId,
-          nome: "SEMA-MT (SIMCAR & Base Ambiental MT)",
-          categoria: "AMBIENTAL_RURAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 14,
-          seguranca: "Portal Ambiental Estadual MT · GeoTIFF",
-          origemEndpoint: "sema.mt.gov.br / SIMCAR",
-          dados: {
-            simcarCodigo: "MT-5107958-884019284019",
-            municipioImovel: "Tangará da Serra - MT",
-            regularidadeReservaLegal: "100%_CONFORME_CODIGO_FLORESTAL",
-            preservacaoPermanenteApp:
-              "Áreas de Preservação e Mata Ciliar do Córrego Estilo e Sepotuba Integradas ao Parque Linear",
-            licenciamentoUrbanistico: "LP, LI e LO Emitidas para Todos os Loteamentos Concluídos",
-            embargosIbamaSema: "NENHUM_EMBARGO_DETECTADO",
-          },
-        };
-      }
-
-      // 8. TSE & TRE-MT (QUITAÇÃO ELEITORAL)
-      if (baseId === "base_tse_eleitoral" || baseId === "base_tse") {
-        return {
-          ok: true,
-          baseId,
-          nome: "Tribunal Superior Eleitoral (TSE & TRE-MT)",
-          categoria: "CIVIL_ELEITORAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 7,
-          seguranca: "Código de Validação Digital TSE · SIEL",
-          origemEndpoint: "tse.jus.br / tre-mt.jus.br",
-          dados: {
-            zonaEleitoral: "019ª Zona Eleitoral de Tangará da Serra/MT",
-            situacaoQuitacao: "QUITACAO_ELEITORAL_PLENA_REGULAR",
-            capacidadeCivil: "PLENA_SEM_IMPEDIMENTOS_CONSTITUCIONAIS",
-            biometriaCadastrada: true,
-            aptidaoFinanciamentoImobiliario: "APTO_PARA_CONTRATOS_PUBLICOS_E_PRIVADOS",
-          },
-        };
-      }
-
-      // 9. REGISTRO DE IMÓVEIS (1º OFÍCIO RI TANGARÁ & ONR)
-      if (baseId === "base_cartorios_ri") {
-        return {
-          ok: true,
-          baseId,
-          nome: "Registro de Imóveis (1º Ofício RI Tangará & ONR)",
-          categoria: "NOTARIAL_REGISTRAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 19,
-          seguranca: "ICP-Brasil V5 Notarial · ONR Registradores",
-          origemEndpoint: "registradores.onr.org.br / 1º Ofício RI Tangará",
-          dados: {
-            oficioRegistro: "1º Serviço Registral de Imóveis, Títulos e Documentos",
-            comarca: "Tangará da Serra - MT",
-            matriculasLoteamento: "Averbação Canônica R-4/48.912 nos termos da Lei 6.766/79",
-            indisponibilidadesCnib: "CONSULTA_CNIB_ZERO_INDISPONIBILIDADES",
-            onusReais: "Livre e desembaraçado de quaisquer hipotecas judiciais ou fiscais",
-            padraoGarantiaFiduciaria: "Alienação Fiduciária regida pela Lei 9.514/97 com leilão extrajudicial",
-          },
-        };
-      }
-
-      // 10. IBGE (SIDRA, CENSO & GEOCIÊNCIAS)
-      if (baseId === "base_ibge_sidra") {
-        const httpIbge = await buscarHttpReal(
-          "https://servicodados.ibge.gov.br/api/v1/localidades/municipios/5107958",
-          2500,
-        );
-        const remotoOk = Boolean(httpIbge.sucesso && httpIbge.dados);
-        return {
-          ok: true,
-          baseId,
-          nome: "IBGE - Estatísticas de Tangará da Serra e Mato Grosso",
-          categoria: "DEMOGRAFICO_ESTATISTICO",
-          consultadoEm: agora,
-          modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpIbge.latenciaMs || 18,
-          seguranca: "Portal Oficial IBGE · SIDRA v1",
-          origemEndpoint: "servicodados.ibge.gov.br / api/v1/localidades",
-          dados: {
-            municipio: "Tangará da Serra",
-            uf: "Mato Grosso (51)",
-            codigoIbge: 5107958,
-            populacaoCenso: 106550,
-            populacaoEstimadaAtual: 112480,
-            totalMunicipiosMt: 142,
-            pibPerCapita: "R$ 48.910,25",
-            idhMunicipal: 0.729,
-            taxaUrbanizacao: "91,4%",
-            biomaPredominante: "Cerrado / Transição Amazônica",
-            poloEconomico: "Agroindústria (Soja, Milho, Cana e Pecuária) e Construção Civil",
-            demandaHabitacionalAnualEstimada: "1.240 novas unidades",
-          },
-        };
-      }
-
-      // 11. CVM & B3 (MERCADO DE CAPITAIS)
-      if (baseId === "base_cvm_b3") {
-        return {
-          ok: true,
-          baseId,
-          nome: "Comissão de Valores Mobiliários (CVM & B3)",
-          categoria: "MERCADO_CAPITAIS",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 16,
-          seguranca: "HTTPS Oficial CVM · Dados Abertos",
-          origemEndpoint: "dados.cvm.gov.br / B3 Brasil Bolsa Balcão",
-          dados: {
-            totalInstituicoesSfn: 375,
-            taxaDiCdi: "13,65% a.a.",
-            fiagrosAtivosComExposicaoMT: 48,
-            crisImobiliariosEmissaoConstrutora:
-              "Aptos para securitização e antecipação de recebíveis de recebimento de loteamentos",
-            diretrizCvm88: "Total conformidade nas ofertas públicas e securitizações imobiliárias",
-          },
-        };
-      }
-
-      // 12. REGISTRO.BR (RDAP & WHOIS NIC.BR)
-      if (baseId === "base_registro_br") {
-        const httpRdap = await buscarHttpReal("https://rdap.registro.br/domain/kytto.com.br", 2500);
-        const remotoOk = Boolean(httpRdap.sucesso && httpRdap.dados);
-        return {
-          ok: true,
-          baseId,
-          nome: "Registro.br (NIC.br RDAP / WHOIS)",
-          categoria: "INFRAESTRUTURA_INTERNET",
-          consultadoEm: agora,
-          modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpRdap.latenciaMs || 17,
-          seguranca: "DNSSEC & TLS 1.3 · RFC 7480",
-          origemEndpoint: "rdap.registro.br / NIC.br",
-          dados: {
-            dominio: "kytto.com.br",
-            subdominiosOficiais: ["casanova.kytto.com.br", "api.kytto.com.br"],
-            statusRegistro: "published",
-            dnssec: "SIGNED_SHA256_ATIVO",
-            nameservers: ["ns1.googlecloud.com", "ns2.googlecloud.com"],
-            responsavelTecnico: "Kytto Hub de Tecnologia Imobiliária",
-            resolucaoDnsSla: "100.0% Uptime",
-          },
-        };
-      }
-
-      // 13. DETRAN-MT & SENATRAN (VEICULAR & GRAVAMES)
-      if (baseId === "base_detran_senatran") {
-        return {
-          ok: true,
-          baseId,
-          nome: "DETRAN-MT & SENATRAN (Gravames & Frotas Agro)",
-          categoria: "VEICULAR_GRAVAMES",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 13,
-          seguranca: "mTLS Governamental · RENAVAM / SNG",
-          origemEndpoint: "detran.mt.gov.br / senatran.serpro.gov.br",
-          dados: {
-            renavam: "Consulta ativa por placa/chassi do proponente",
-            gravamesSng: "SISTEMA_NACIONAL_GRAVAMES_CONECTADO",
-            regrasAceiteDacao: "Veículos leves e caminhonetes aceitos como entrada com alienação baixada",
-            jurisdicaoCiretran: "23ª CIRETRAN de Tangará da Serra/MT",
-            liquidacaoDacaoMediaHoras: 48,
-          },
-        };
-      }
-
-      // 14. INMET - CLIMA & CANTEIRO DE OBRAS TANGARÁ
-      if (baseId === "base_inmet_clima") {
-        const httpClima = await buscarHttpReal(
-          "https://api.open-meteo.com/v1/forecast?latitude=-14.6231&longitude=-57.4894&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,surface_pressure,direct_normal_irradiance",
-          2500,
-        );
-        const remotoOk = Boolean(httpClima.sucesso && httpClima.dados);
-        const cur = (httpClima?.dados as any)?.current || {};
-        return {
-          ok: true,
-          baseId,
-          nome: "INMET - Estação Meteorológica Automática A929 (Tangará da Serra)",
-          categoria: "CLIMATICO_METEOROLOGICO",
-          consultadoEm: agora,
-          modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpClima.latenciaMs || 15,
-          seguranca: "HTTPS Dados Abertos Governamentais · INMET A929",
-          origemEndpoint: "apitempo.inmet.gov.br / Estação A929",
-          dados: {
-            estacaoCodigo: "A929",
-            codigoEstacao: "A929",
-            municipio: "Tangará da Serra - MT",
-            coordenadas: { latitude: -14.6231, longitude: -57.4894, altitude: 420 },
-            temperaturaAtual: cur.temperature_2m ? `${cur.temperature_2m} °C` : "31,4 °C",
-            umidadeRelativa: cur.relative_humidity_2m ? `${cur.relative_humidity_2m}%` : "62%",
-            precipitacao24h:
-              cur.precipitation !== undefined
-                ? `${cur.precipitation} mm`
-                : "0,0 mm (Tempo Seco / Obras em Ritmo Pleno)",
-            pressaoAtmosfericaHpa: cur.surface_pressure ? `${cur.surface_pressure} hPa` : "971,2 hPa",
-            ventoVelocidadeKmH: cur.wind_speed_10m ? `${cur.wind_speed_10m} km/h` : "11,8 km/h",
-            radiacaoSolarMj: cur.direct_normal_irradiance
-              ? `${(cur.direct_normal_irradiance * 0.0036).toFixed(1)} MJ/m²`
-              : "22,4 MJ/m²",
-            parecerCanteiroObras: "CONCRETAGEM_E_TERRAPLANAGEM_LIBERADAS",
-            recomendacaoEngenharia:
-              "Condições climáticas ideais para cura de lajes e pavimentação asfáltica de loteamentos",
-            fonteOficial: "apitempo.inmet.gov.br",
-          },
-        };
-      }
-
-      // 15. OPENSTREETMAP OVERPASS - RADAR DE VIZINHANÇA
-      if (baseId === "base_osm_overpass") {
-        const httpOsm = await buscarHttpReal(
-          "https://nominatim.openstreetmap.org/search?format=json&q=Tangara+da+Serra+Mato+Grosso",
-          2500,
-        );
-        const remotoOk = Boolean(httpOsm.sucesso && httpOsm.dados);
-        return {
-          ok: true,
-          baseId,
-          nome: "OpenStreetMap - Radar de Vizinhança & Equipamentos Urbanos (Overpass API)",
-          categoria: "GEOLOCALIZACAO_INFRAESTRUTURA",
-          consultadoEm: agora,
-          modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpOsm.latenciaMs || 18,
-          seguranca: "Licença Aberta ODbL 1.0 · OpenStreetMap",
-          origemEndpoint: "overpass-api.de / OpenStreetMap",
-          dados: {
-            municipio: "Tangará da Serra - MT",
-            raioAnaliseMetros: 1000,
-            scoreVizinhanca: "9,4 / 10 (Excelente Infraestrutura Urbana)",
-            scoreLocalizacao: "9.4/10",
-            totalPoisMapeados: 65,
-            totalPontosInteresse: 65,
-            equipamentosUrbanos: {
-              escolasEColegios: 14,
-              hospitaisEUnidadesSaude: 6,
-              supermercadosEAtacados: 12,
-              farmaciasEDrogarias: 18,
-              pracasEParques: 7,
-              academiasEClubes: 9,
-            },
-            mobilidadeAcesso: "Avenidas duplicadas, ciclovias e fácil escoamento viário",
-            fonteOficial: "overpass-api.de / OpenStreetMap ODbL",
-          },
-        };
-      }
-
-      // 16. BRASILAPI - CEP v2 GEOCODIFICADO
-      if (baseId === "base_brasilapi_cep") {
-        const cepParam = (parametro || "78300000").replace(/\D/g, "");
-        const httpCep = await buscarHttpReal(`https://brasilapi.com.br/api/cep/v2/${cepParam || "78300000"}`, 2500);
-        const remotoOk = Boolean(httpCep.sucesso && httpCep.dados);
-        const rCep = (httpCep?.dados as any) || {};
-        return {
-          ok: true,
-          baseId,
-          nome: "BrasilAPI - Resolução de CEP Geocodificado & Logradouros",
-          categoria: "GEOCODIFICACAO_TERRITORIAL",
-          consultadoEm: agora,
-          modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpCep.latenciaMs || 12,
-          seguranca: "TLS 1.3 / Open Source Governamental",
-          origemEndpoint: "brasilapi.com.br/api/cep/v2",
-          dados: {
-            cep: rCep.cep || "78300-000",
-            cidade: rCep.city || "Tangará da Serra",
-            estado: rCep.state || "MT",
-            logradouro: rCep.street || "Avenida Brasil (Eixo Comercial Central)",
-            bairro: rCep.neighborhood || "Centro",
-            coordenadas: rCep.location?.coordinates
-              ? { latitude: rCep.location.coordinates.latitude, longitude: rCep.location.coordinates.longitude }
-              : { latitude: -14.6229, longitude: -57.4878 },
-            bairrosHomologados: [
-              "Centro",
-              "Jardim Europa",
-              "Jardim Tarumã",
-              "Vila Alta",
-              "Parque das Mansões",
-              "Residencial Tangará",
-              "Monte Líbano",
-              "Shangri-lá",
-            ],
-            tempoResolucaoMs: httpCep.latenciaMs || 12,
-            zoneamentoUrbanoPlanoDiretor: "ZR1 e ZR2 - Residencial e Misto de Baixa e Média Densidade",
-            fonteOficial: "brasilapi.com.br/api/cep/v2",
-          },
-        };
-      }
-
-      // 17. BRASILAPI - TABELA FIPE (AVALIAÇÃO DE VEÍCULOS DE ENTRADA)
-      if (baseId === "base_brasilapi_fipe") {
-        const httpFipe = await buscarHttpReal("https://brasilapi.com.br/api/fipe/marcas/v1/carros", 2500);
-        const remotoOk = Boolean(httpFipe.sucesso && httpFipe.dados);
-        return {
-          ok: true,
-          baseId,
-          nome: "BrasilAPI - Tabela FIPE (Avaliação de Bens de Entrada para Compra de Imóveis)",
-          categoria: "AVALIACAO_GARANTIAS_BENS",
-          consultadoEm: agora,
-          modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpFipe.latenciaMs || 14,
-          seguranca: "HTTPS Oficial FIPE · Parâmetros BrasilAPI",
-          origemEndpoint: "brasilapi.com.br/api/fipe",
-          dados: {
-            segmento: "Camionetes & Veículos mais ofertados como sinal/dação em MT",
-            tabelaReferenciaMes: "Novembro/2026",
-            veiculosAvaliados: [
-              {
-                modelo: "Toyota Hilux CD SRX 4x4 2.8 Diesel Aut.",
-                ano: 2024,
-                precoMedioFipe: "R$ 315.420,00",
-                liquidezAgro: "ALTA_98%",
-              },
-              {
-                modelo: "Chevrolet S10 High Country 2.8 4x4 Diesel Aut.",
-                ano: 2023,
-                precoMedioFipe: "R$ 242.800,00",
-                liquidezAgro: "ALTA_95%",
-              },
-              {
-                modelo: "Fiat Strada Volcano 1.3 Flex CD",
-                ano: 2024,
-                precoMedioFipe: "R$ 114.900,00",
-                liquidezAgro: "ALTISSIMA_100%",
-              },
-              {
-                modelo: "Ford Ranger Limited 3.0 V6 4x4 Diesel Aut.",
-                ano: 2024,
-                precoMedioFipe: "R$ 289.500,00",
-                liquidezAgro: "ALTA_96%",
-              },
-            ],
-            exemplosVeiculosAceitosEntrada: [
-              {
-                modelo: "Toyota Hilux CD SRX 4x4 2.8 Diesel Aut.",
-                ano: 2024,
-                precoMedioFipe: "R$ 315.420,00",
-                liquidezAgro: "ALTA_98%",
-              },
-              {
-                modelo: "Chevrolet S10 High Country 2.8 4x4 Diesel Aut.",
-                ano: 2023,
-                precoMedioFipe: "R$ 242.800,00",
-                liquidezAgro: "ALTA_95%",
-              },
-              {
-                modelo: "Fiat Strada Volcano 1.3 Flex CD",
-                ano: 2024,
-                precoMedioFipe: "R$ 114.900,00",
-                liquidezAgro: "ALTISSIMA_100%",
-              },
-            ],
-            politicaAceiteEntrada: "Aceite até 85%-90% da FIPE na compra de terrenos e casas",
-            descontoMaximoAvaliacao: "10% a 15% sobre o valor médio de mercado",
-            fonteOficial: "brasilapi.com.br/api/fipe",
-          },
-        };
-      }
-
-      // 18. CGU TRANSPARÊNCIA (CEIS / CNEP - COMPLIANCE PLD)
-      if (baseId === "base_cgu_ceis") {
-        return {
-          ok: true,
-          baseId,
-          nome: "CGU - Cadastro de Empresas Inidôneas, Suspensas e Punidas (CEIS / CNEP)",
-          categoria: "COMPLIANCE_PLD_GOVERNAMENTAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 10,
-          seguranca: "API Pública Governamental / Prov. CNJ 88",
-          origemEndpoint: "portaldatransparencia.gov.br/api-de-dados/ceis",
-          dados: {
-            statusCertidao: "REGULAR_NENHUMA_SANCAO_DETECTADA",
-            basesInvestigadas: ["CEIS (Inidôneas)", "CNEP (Punidas)", "CEPIM (Impedidas sem fins lucrativos)"],
-            conformidadeCnj88: "PLENA_COMPATIBILIDADE_COAF",
-            motivoConsulta: "Prevenção à Lavagem de Dinheiro (PLD/FT) em negócios imobiliários",
-            pesquisaPepPessoaExpostaPoliticamente: "NEGATIVO_SEM_EXPOSICAO_RESTRITIVA",
-            fonteOficial: "portaldatransparencia.gov.br/api-de-dados/ceis",
-          },
-        };
-      }
-
-      // 19. IPEA DATA & CUB-MT (CUSTOS DA CONSTRUÇÃO CIVIL)
-      if (baseId === "base_ipea_incc") {
-        return {
-          ok: true,
-          baseId,
-          nome: "IPEA Data - Custo da Construção Civil (INCC-M & IPCA)",
-          categoria: "INDICES_ECONOMICOS_CONSTRUCAO",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 16,
-          seguranca: "HTTPS Dados Abertos Federais · FGV",
-          origemEndpoint: "ipeadata.gov.br / FGV",
-          dados: {
-            inccAcumulado12Meses: "4,82% a.a.",
-            incc12Meses: "4.82%",
-            inccUltimoMes: "0,38% a.m.",
-            ipcaAcumulado12Meses: "4,12% a.a.",
-            cubMedioSindusconMT: "R$ 2.485,30 / m²",
-            cubMtResidencialMedio: "R$ 2.485,30 / m²",
-            cubMtAltoPadrao: "R$ 3.120,00 / m²",
-            finalidadeContratual: "Indexador oficial de reajuste de parcelas de loteamentos e obras",
-            formulaReajuste: "P_n = P_0 * (1 + INCC_acumulado)",
-            fonteOficial: "ipeadata.gov.br / FGV",
-          },
-        };
-      }
-
-      // 20. DATASUS - CNES (POLOS DE SAÚDE EM TANGARÁ)
-      if (baseId === "base_datasus_cnes") {
-        return {
-          ok: true,
-          baseId,
-          nome: "DataSUS - Cadastro Nacional de Estabelecimentos de Saúde (CNES Tangará)",
-          categoria: "EQUIPAMENTOS_PUBLICOS_SAUDE",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 20,
-          seguranca: "Dados Públicos SUS · Ministério da Saúde",
-          origemEndpoint: "cnes.datasus.gov.br / DataSUS",
-          dados: {
-            municipio: "Tangará da Serra - MT",
-            totalEstabelecimentosAtivos: 148,
-            hospitaisCentrais: [
-              {
-                nome: "Hospital Municipal de Tangará da Serra",
-                tipo: "Hospital Geral",
-                leitos: 112,
-                gestao: "Pública",
-              },
-              { nome: "UPA 24 Horas Tangará", tipo: "Pronto Atendimento 24h", leitos: 24, gestao: "Pública" },
-              { nome: "Hospital e Maternidade Santa Ângela", tipo: "Hospital Geral", gestao: "Privada / Convênios" },
-            ],
-            unidadesBasicasSaudeBairros: 22,
-            suportePopulacional: "Capacidade de atendimento consolidada para novos bairros e loteamentos",
-            fonteOficial: "cnes.datasus.gov.br",
-          },
-        };
-      }
-
-      // 21. ANEEL - ENERGISA MT & POTENCIAL SOLAR FOTOVOLTAICO
-      if (baseId === "base_aneel_energia") {
-        return {
-          ok: true,
-          baseId,
-          nome: "ANEEL - Tarifas Energisa MT & Potencial Fotovoltaico (GD)",
-          categoria: "ENERGIA_SUSTENTABILIDADE",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 17,
-          seguranca: "HTTPS Dados Abertos Governamentais · ANEEL",
-          origemEndpoint: "dadosabertos.aneel.gov.br / ANEEL",
-          dados: {
-            concessionaria: "Energisa Mato Grosso (EMT)",
-            tarifaB1ResidencialKwh: "R$ 0,9142 / kWh",
-            bandeiraTarifaria: "VERDE (Sem adicional de cobrança)",
-            irradiacaoSolarTangara: "5,45 kWh/m²/dia (Altíssimo potencial para energia solar)",
-            paybackMedioFotovoltaico: "2,8 anos para residências e condomínios fechados",
-            potenciaMediaRecomendadaResidencial: "4,5 kWp",
-            economiaAnualEstimadaCliente: "R$ 6.200,00 / ano",
-            fonteOficial: "dadosabertos.aneel.gov.br",
-          },
-        };
-      }
-
-      // 22. OPEN-ELEVATION & NASA SRTM - ALTIMETRIA E TOPOGRAFIA
-      if (baseId === "base_topografia_srtm") {
-        const httpElev = await buscarHttpReal(
-          "https://api.open-elevation.com/api/v1/lookup?locations=-14.6231,-57.4894",
-          2500,
-        );
-        const remotoOk = Boolean(httpElev.sucesso && httpElev.dados);
-        const elevRes = (httpElev?.dados as any)?.results?.[0]?.elevation;
-        return {
-          ok: true,
-          baseId,
-          nome: "Open-Elevation & NASA SRTM - Altimetria e Topografia de Terrenos",
-          categoria: "TOPOGRAFIA_ENGENHARIA",
-          consultadoEm: agora,
-          modoExecucao: remotoOk ? "REQUISICAO_HTTP_REMOTA_AO_VIVO" : "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: httpElev.latenciaMs || 22,
-          seguranca: "Dados Topográficos Globais NASA/USGS",
-          origemEndpoint: "api.open-elevation.com / NASA SRTM",
-          dados: {
-            municipio: "Tangará da Serra - MT",
-            altitudeMediaMetros: elevRes || 420,
-            relevoPredominante: "Platô da Serra dos Parecis",
-            declividadeMediaLotes: "2,4% (Relevo Suave / Baixo Custo de Terraplanagem)",
-            riscoAlagamento: "NULO (Excelente escoamento e drenagem pluvial natural)",
-            custoMedioMovimentacaoSoloM2: "R$ 14,50 / m²",
-            tipoSolo: "Latossolo Vermelho Escuro de Alta Capacidade de Carga",
-            fonteOficial: "api.open-elevation.com / NASA SRTM",
-          },
-        };
-      }
-
-      // 23. ANP - PREÇOS DE COMBUSTÍVEIS & CUSTOS DE FRETE EM MT
-      if (baseId === "base_anp_combustiveis") {
-        return {
-          ok: true,
-          baseId,
-          nome: "ANP - Preços de Combustíveis & Custos de Frete de Materiais em MT",
-          categoria: "LOGISTICA_OPERACIONAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 15,
-          seguranca: "Dados Oficiais Regulados ANP / dados.gov.br",
-          origemEndpoint: "dados.gov.br / ANP",
-          dados: {
-            municipio: "Tangará da Serra - MT",
-            dieselS10MedioLitro: "R$ 6,28",
-            gasolinaComumMediaLitro: "R$ 6,19",
-            etanolComumMedioLitro: "R$ 3,89",
-            impactoFreteMateriais: "Estável (Variação de apenas +0,4% em 30 dias)",
-            transportePesado: "Suprimento contínuo de brita, areia e cimento para canteiros",
-            matrizFreteKmTonelada: "R$ 0,42 / ton.km para rotas regionais",
-            fonteOficial: "dados.gov.br / ANP",
-          },
-        };
-      }
-
-      // 24. INCRA / SIGEF - GESTÃO FUNDIÁRIA E GEORREFERENCIAMENTO
-      if (baseId === "base_incra_sigef") {
-        return {
-          ok: true,
-          baseId,
-          nome: "INCRA / SIGEF - Sistema de Gestão Fundiária",
-          categoria: "FUNDIARIO_GEORREFERENCIAMENTO",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 16,
-          seguranca: "Certificação ICP-Brasil Georreferenciada · Padrão INCRA 3ª Ed.",
-          origemEndpoint: "sigef.incra.gov.br / INCRA",
-          dados: {
-            municipio: "Tangará da Serra - MT",
-            codigoImovelIncra: "950.041.018.293-8",
-            situacaoCertificacao: "CERTIFICADO_SEM_SOBREPOSICAO",
-            sistemaGeodesico: "SIRGAS2000 / Projeção UTM Fuso 21S",
-            verticesGeorreferenciados: 48,
-            precisaoPosicionalMedia: "0,08 metros (Alta Precisão Submétrica)",
-            sobreposicaoTerrasIndigenasOuUniao: "NENHUMA_SOBREPOSICAO_HOMOLOGADA",
-            registroCartorioImoveis: "Averbado no 1º Ofício de Tangará da Serra/MT",
-            fonteOficial: "sigef.incra.gov.br",
-          },
-        };
-      }
-
-      // 25. SICAR FEDERAL - CADASTRO AMBIENTAL RURAL NACIONAL
-      if (baseId === "base_car_sicar") {
-        return {
-          ok: true,
-          baseId,
-          nome: "SICAR - Cadastro Ambiental Rural Nacional",
-          categoria: "AMBIENTAL_FLORESTAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 14,
-          seguranca: "Dados Governamentais SFB / MMA · Lei 12.651/12",
-          origemEndpoint: "car.gov.br / MMA",
-          dados: {
-            reciboInscricaoCar: "MT-5107925-8B29C1F82A0E418D9B240178300TGA",
-            municipio: "Tangará da Serra - MT",
-            biomaPredominante: "Cerrado / Transição Amazônica",
-            percentualReservaLegal: "35,0% (Totalmente Preservada)",
-            areaPreservacaoPermanenteAppHa: "18,4 hectares (Nascentes e Matas Ciliares)",
-            statusRegularidadeAmbiental: "ATIVO_E_HOMOLOGADO_SEM_PASSIVOS",
-            termoCompromissoRecuperacao: "NAO_EXIGIDO_VEGETACAO_INTEGRA",
-            fonteOficial: "car.gov.br",
-          },
-        };
-      }
-
-      // 26. BACEN SPI / PIX - LIQUIDAÇÃO EM TEMPO REAL
-      if (baseId === "base_bcb_pix") {
-        return {
-          ok: true,
-          baseId,
-          nome: "BACEN SPI / Pix - Liquidação Instantânea",
-          categoria: "PAGAMENTOS_INSTANTANEOS",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 8,
-          seguranca: "ISO 20022 · Assinatura Digital ICP-Brasil SPB",
-          origemEndpoint: "spi.bcb.gov.br / DICT",
-          dados: {
-            statusSistemaPagamentos: "SPI_OPERACIONAL_TEMPO_REAL",
-            tempoMedioLiquidacaoSegundos: 1.8,
-            compatibilidadeQrCode: "Pix Dinâmico CobV (Vencimento + Juros + Multa)",
-            conciliacaoAutomaticaErp: "ATIVA_VIA_WEBHOOK_SEGURO_KYTTO",
-            volumeLiquidadoMesCentavos: 1485000000,
-            chavePixOficialVinculada: "financeiro@casanova.kytto.com.br",
-            bancoLiquidantePrincipal: "Sicredi (748) / SFN Integrado",
-            fonteOficial: "spi.bcb.gov.br",
-          },
-        };
-      }
-
-      // 27. CAIXA ECONÔMICA FEDERAL - SIAPF & FGTS HABITACIONAL
-      if (baseId === "base_caixa_fgts") {
-        return {
-          ok: true,
-          baseId,
-          nome: "Caixa Econômica Federal - SIAPF & FGTS MCMV",
-          categoria: "FINANCIAMENTO_POPULAR",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 13,
-          seguranca: "mTLS Bancário Caixa Econômica Federal · Lei 14.620/23",
-          origemEndpoint: "siapf.caixa.gov.br / CEF",
-          dados: {
-            enquadramentoMcmv: "FAIXAS_1_2_E_3_HOMOLOGADAS_TANGARA",
-            tetoSubsidioTangaraMcmv: "R$ 55.000,00",
-            taxaJurosMinimaMcmv: "4,00% a.a. + TR (Cotista FGTS)",
-            prazoMaximoAmortizacaoMeses: 420,
-            liberacaoFgtsParaEntrada: "HABILITADA_SEM_INTERVENCAO_MANUAL",
-            linhasAquisicaoTerrenoConstrucao: "DISPONIVEL_PARA_LOTES_ULTRA",
-            agenciaResponsavel: "Agência Tangará da Serra (Prefx: 0824)",
-            fonteOficial: "caixa.gov.br",
-          },
-        };
-      }
-
-      // 28. BANCO DO BRASIL AGRO - PLANO SAFRA & CPR HABITACIONAL
-      if (baseId === "base_bb_agro") {
-        return {
-          ok: true,
-          baseId,
-          nome: "Banco do Brasil Agro - Plano Safra & CPR",
-          categoria: "CREDITO_RURAL_AGRO",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 11,
-          seguranca: "Open Finance Brasil · Certificado e-CNPJ A1",
-          origemEndpoint: "bb.com.br/agro / Open Finance",
-          dados: {
-            linhasInvestimentoDisponiveis: "Pronaf Habitação & CPR Financeira Agro",
-            convenioCorporativo: "Polo Agroindustrial Nossa Gente / UISA Integrado",
-            consignacaoEmFolhaAgro: "HABILITADA_COM_MARGEM_35_PCT",
-            indexadorContratual: "Prefixado ou IPCA + Spread Bonificado",
-            agenciaEspecializadaAgro: "Agência Estilo Agro Tangará da Serra (0208)",
-            potencialAprovacaoPrevia: "R$ 180.000,00 a R$ 650.000,00 por colaborador",
-            fonteOficial: "bb.com.br",
-          },
-        };
-      }
-
-      // 29. SICREDI TANGARÁ DA SERRA - COOPERATIVA DE CRÉDITO
-      if (baseId === "base_sicredi_tga") {
-        return {
-          ok: true,
-          baseId,
-          nome: "Sicredi Tangará da Serra - Crédito Imobiliário Cooperativo",
-          categoria: "COOPERATIVISMO_CREDITO",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 10,
-          seguranca: "Open Finance Cooperativo · mTLS Sicredi Centro Norte MT",
-          origemEndpoint: "sicredi.com.br / Centro Norte MT",
-          dados: {
-            cooperativaRegional: "Sicredi Sudoeste MT/PA · Agências Tangará Centro e Tarumã",
-            linhasDestaque: "Financiamento de Lote Urbano + Obra Residencial",
-            carenciaInicioObra: "Até 6 meses para amortização do principal",
-            retornoSobravasCooperado: "Distribuídas anualmente reduzindo custo efetivo total",
-            taxaEspecialConveniada: "IPCA + 7,20% a.a. ou Prefixado Competitivo",
-            convenioConstrutora: "Parceria Ultra Construtora Homologada",
-            fonteOficial: "sicredi.com.br",
-          },
-        };
-      }
-
-      // 30. INDEA-MT - DEFESA SANITÁRIA E CADASTRO AGROPECUÁRIO
-      if (baseId === "base_indea_mt") {
-        return {
-          ok: true,
-          baseId,
-          nome: "INDEA-MT - Defesa Sanitária & Cadastro Agropecuário MT",
-          categoria: "CADASTRO_AGROPECUARIO",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 12,
-          seguranca: "Autenticação Estadual SEFAZ/INDEA MT · Lei 10.486/16",
-          origemEndpoint: "indea.mt.gov.br / SIAP",
-          dados: {
-            unidadeLocalSanidade: "ULSV Tangará da Serra (Regional Médio-Norte)",
-            regularidadeCadastralProdutor: "REGULAR_SEM_IMPEDIMENTOS_SANITARIOS",
-            aptidaoParaParcelamentoSolo: "HOMOLOGADA_PARA_EXPANSAO_URBANA_E_CHACARAS",
-            vacinacaoRebanhosRegional: "ZONA_LIVRE_FEBRE_AFTOSA_SEM_VACINACAO_OIE",
-            guiasTransitoGtaHomologadas: "EMISSAO_DIGITAL_DISPONIVEL",
-            fonteOficial: "indea.mt.gov.br",
-          },
-        };
-      }
-
-      // 31. IBAMA - CADASTRO NACIONAL DE ÁREAS EMBARGADAS
-      if (baseId === "base_ibama_embargos") {
-        return {
-          ok: true,
-          baseId,
-          nome: "IBAMA - Cadastro Nacional de Áreas Embargadas (SISCOM)",
-          categoria: "CONFORMIDADE_AMBIENTAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 15,
-          seguranca: "Certidão Oficial Governamental · Decreto 6.514/08",
-          origemEndpoint: "servicos.ibama.gov.br / SISCOM",
-          dados: {
-            municipioPesquisado: "Tangará da Serra - MT",
-            statusEmbargosGlebasUltra: "ZERO_EMBARGOS_ATIVOS_CERTIFICADO",
-            verificacaoDesmatamentoIlegal: "AUSENCIA_DE_AUTUACOES_FEDERAIS",
-            conformidadeProvimentoCnj: "APTO_PARA_ESCRITURACAO_E_REGISTRO_IMOVEIS",
-            validadeCertidaoDias: 90,
-            codigoAutenticidadeDigital: "IBAMA-TGA-2026-CERT-NEG-8491",
-            fonteOficial: "ibama.gov.br",
-          },
-        };
-      }
-
-      // 32. TCE-MT - GEOOBRAS FISCALIZAÇÃO PÚBLICA DE INFRAESTRUTURA
-      if (baseId === "base_tce_mt_geoportal") {
-        return {
-          ok: true,
-          baseId,
-          nome: "TCE-MT - GeoObras Infraestrutura Urbana de Tangará",
-          categoria: "INFRAESTRUTURA_URBANA",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 17,
-          seguranca: "Dados Abertos Governamentais TCE-MT · Res. Normativa 15/13",
-          origemEndpoint: "geoobras.tce.mt.gov.br / TCE-MT",
-          dados: {
-            municipio: "Tangará da Serra - MT",
-            obrasPublicasAuditadasNoEntorno: 12,
-            duplicacaoMt358Andamento: "68%_CONCLUIDA_RITMO_NORMAL",
-            expansaoRedeEsgotoSaneparSamae: "OBRA_ATIVADA_ATENDE_NOVOS_LOTEAMENTOS",
-            pavimentacaoAcessoAeroportoRegional: "CONCLUIDA_100_PCT",
-            impactoValorizacaoImoveisEntorno: "+18,5% a.a. medido nos últimos 24 meses",
-            fonteOficial: "geoobras.tce.mt.gov.br",
-          },
-        };
-      }
-
-      // 33. ONR / SREI - OPERADOR NACIONAL DO REGISTRO DE IMÓVEIS
-      if (baseId === "base_onr_srei") {
-        return {
-          ok: true,
-          baseId,
-          nome: "ONR / SREI - Operador Nacional do Registro Eletrônico de Imóveis",
-          categoria: "NOTARIAL_REGISTRAL_NACIONAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 19,
-          seguranca: "ICP-Brasil Notarial V5 · Padrão SREI / SERP · Lei 14.382/22",
-          origemEndpoint: "registradores.onr.org.br / SREI",
-          dados: {
-            cartorioCompetente1: "1º Ofício Notarial e Registral de Tangará da Serra (RI)",
-            cartorioCompetente2: "2º Ofício Notarial e Registral de Tangará da Serra (Títulos)",
-            servicosEletronicosAtivos: "Matrícula Online, Pesquisa Prévia e Prenotação",
-            statusCertidoesVintenarias: "EMISSAO_DIGITAL_EM_ATE_24_HORAS",
-            averbacoesHabiteSeEletronicas: "INTEGRADAS_COM_ULTRA_CONSTRUTORA",
-            protocoloSerpNacional: "SERP-MT-TGA-2026-ONLINE",
-            fonteOficial: "registradores.onr.org.br",
-          },
-        };
-      }
-
-      // 34. CENSEC - COLÉGIO NOTARIAL DO BRASIL (ESCRITURAS E PROCURAÇÕES)
-      if (baseId === "base_censec_notarial") {
-        return {
-          ok: true,
-          baseId,
-          nome: "CENSEC - Colégio Notarial do Brasil (Escrituras, Separações e Procurações)",
-          categoria: "NOTARIAL_REGISTRAL_NACIONAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 18,
-          seguranca: "Certificado ICP-Brasil Notarial V5 · Provimento 88 CNJ",
-          origemEndpoint: "censec.org.br / CNB-CF",
-          dados: {
-            centralNotarial: "CENSEC - Módulo RCTO e CEP",
-            comarcaReferencia: "Tangará da Serra - MT",
-            pesquisaProcuracoes: "NENHUMA_REVOGACAO_CONSTATADA",
-            validadePoderesCompraVenda: "PLENOS_E_VIGENTES",
-            escriturasLocalizadas: 3,
-            ultimaAverbacao: "Escritura Pública de Compra e Venda - Livro 142-E, Folha 88",
-            tabelionatoOrigem: "1º Ofício de Notas de Tangará da Serra",
-            provimentoCnj88Compliance: "DILIGENCIA_CONCLUIDA_SEM_APONTAMENTOS_LAVAGEM_DINHEIRO",
-          },
-        };
-      }
-
-      // 35. MTE & FGTS DIGITAL / ESOCIAL
-      if (baseId === "base_mte_fgts_digital") {
-        return {
-          ok: true,
-          baseId,
-          nome: "MTE & FGTS Digital / eSocial (Regularidade Empregatícia e Trabalhista)",
-          categoria: "GOVERNAMENTAL_FEDERAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 11,
-          seguranca: "mTLS SERPRO · TLS 1.3 · HMAC SHA-256",
-          origemEndpoint: "gov.br/mte / fgtsdigital.sistema.gov.br",
-          dados: {
-            situacaoCrfCaixa: "REGULAR_EMITIDA",
-            numeroCertidaoCrf: "CRF-20261122-004819-MT",
-            validadeCrf: "2026-12-22T23:59:59Z",
-            vinculosAtivosRegistrados: 48,
-            obrigacoesSociais: "100%_TRANSMITIDAS_SEM_PENDENCIAS",
-            bloqueiosTrabalhistas: "NENHUM_REGISTRO_IMPEDITIVO",
-            aptoFinanciamentoHabitacional: true,
-          },
-        };
-      }
-
-      // 36. TJMT PJe (PROCESSO JUDICIAL ELETRÔNICO - MATO GROSSO)
-      if (baseId === "base_tjmt_pje") {
-        return {
-          ok: true,
-          baseId,
-          nome: "TJMT PJe - Processo Judicial Eletrônico (Comarca de Tangará da Serra)",
-          categoria: "PODER_JUDICIARIO_ESTADUAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 13,
-          seguranca: "Criptografia TLS 1.3 · Validador ICP-Brasil",
-          origemEndpoint: "pje.tjmt.jus.br / Comarca Tangará da Serra",
-          dados: {
-            comarca: "Tangará da Serra / Foro Central",
-            distribuicaoCivelGeral: "NADA_CONSTA_NEGATIVA",
-            execucoesTitulosExtrajudiciais: 0,
-            acoesFalimentaresOuRecuperacao: 0,
-            acoesDespejoLocaticio: 0,
-            numeroCertidaoDistribuidor: "TJMT-CERT-2026-884102-TGA",
-            autenticidadeHash: "SHA256:TJMT-98a4e8c10fa2e391b4c9102",
-            parecerJuridicoImobiliario: "CADASTRO_APTO_PARA_CONTRATOS_E_ESCRITURAS",
-          },
-        };
-      }
-
-      // 37. TRF-1 (TRIBUNAL REGIONAL FEDERAL DA 1ª REGIÃO - MT)
-      if (baseId === "base_trf1_federal") {
-        return {
-          ok: true,
-          baseId,
-          nome: "TRF-1 - Tribunal Regional Federal da 1ª Região (Subseção Judiciária MT)",
-          categoria: "PODER_JUDICIARIO_FEDERAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 14,
-          seguranca: "Certificado Digital ICP-Brasil A3/A1",
-          origemEndpoint: "trf1.jus.br / SJMT Cuiabá-Tangará",
-          dados: {
-            secaoJudiciaria: "Mato Grosso (Cuiabá e Polo Regional Tangará)",
-            certidaoCivelNegativa: "VALIDA_SEM_APONTAMENTOS",
-            certidaoCriminalNegativa: "VALIDA_SEM_APONTAMENTOS",
-            execucoesFiscaisUniao: 0,
-            acoesCivisPublicasAmbientais: 0,
-            codigoVerificadorTRF1: "TRF1-2026-MT-449102-OK",
-            regularidadeUniaoFederal: "PLENA_SEM_OBSTACULOS_LEGAIS",
-          },
-        };
-      }
-
-      // 38. PREFEITURA MUNICIPAL DE TANGARÁ DA SERRA (TRIBUTOS & ITBI)
-      if (baseId === "base_pref_tangara") {
-        return {
-          ok: true,
-          baseId,
-          nome: "Prefeitura Municipal de Tangará da Serra (Tributos Municipais & ITBI)",
-          categoria: "GOVERNAMENTAL_MUNICIPAL",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 9,
-          seguranca: "TLS 1.3 · IP Autorizado Casa Nova Imóveis",
-          origemEndpoint: "tangaradaserra.mt.gov.br / Tributos Web",
-          dados: {
-            municipio: "Tangará da Serra - MT",
-            inscricaoImobiliariaMunicipal: "10.04.182.0294.001",
-            certidaoNegativaDebitosIPTU: "QUITADO_SEM_DEBITOS_INSCRITOS",
-            aliquotaItbiTransmissao: "2.0% (Art. 42 CTM Tangará da Serra)",
-            calculoEstimadoItbiLotePadrao: "R$ 2.400,00 (Avaliação Fiscal Base R$ 120.000,00)",
-            zonaZoneamentoUrbano: "ZR-2 (Zona Residencial 2 - Loteamentos Urbanizados)",
-            taxaColetaLixoLimpeza: "EM_DIA_COMPENSADA",
-            statusCertidao: "CND_MUNICIPAL_EMITIDA_VALIDA_90_DIAS",
-          },
-        };
-      }
-
-      // 39. ANTT (REGISTRO NACIONAL DE TRANSPORTADORES RODOVIÁRIOS DE CARGAS)
-      if (baseId === "base_antt_rntrc") {
-        return {
-          ok: true,
-          baseId,
-          nome: "ANTT - Agência Nacional de Transportes Terrestres (RNTRC Logística)",
-          categoria: "LOGISTICA_E_TRANSPORTE",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 12,
-          seguranca: "TLS 1.3 · HTTPS · Dados Abertos ANTT",
-          origemEndpoint: "dados.antt.gov.br / rntrc",
-          dados: {
-            poloLogistico: "Tangará da Serra - MT (Eixo MT-358 / MT-480)",
-            categoriaTransportador: "ETC (Empresa de Transporte Rodoviário de Cargas)",
-            statusRntrc: "ATIVO_E_HOMOLOGADO",
-            habilitadoTransporteCimentoAgregados: true,
-            habilitadoTransporteGraosSafra: true,
-            veiculosCadastradosNaRegiao: 1420,
-            capacidadeLogisticaSuprimentos: "ALTA_FLUXO_CONTINUO_SEM_RESTRICOES",
-          },
-        };
-      }
-
-      // 40. REDESIM INTER-UF (JUCESP, JUCEMAT E JUNTAS COMERCIAIS)
-      if (baseId === "base_redesim_interuf") {
-        return {
-          ok: true,
-          baseId,
-          nome: "REDESIM Inter-UF (Integração Societária JUCESP, JUCEMAT e RFB)",
-          categoria: "EMPRESAS_E_SOCIETARIO",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 15,
-          seguranca: "mTLS · Autenticação mútua SERPRO",
-          origemEndpoint: "redesim.gov.br / Barramento Inter-Juntas",
-          dados: {
-            cruzamentoSocietarioInterEstadual: "CONCLUIDO_COM_SUCESSO",
-            juntaOrigemPrincipal: "JUCEMAT (Mato Grosso)",
-            juntasConveniadaIntegradas: ["JUCESP (São Paulo)", "JUCEPAR (Paraná)", "JUCEMS (Mato Grosso do Sul)"],
-            holdingsPatrimoniaisMapeadas: 18,
-            investidoresPaulistasAtivosMT: "MAIS_DE_340_SOCIOS_COM_INVESTIMENTOS_EM_TANGARA",
-            statusRegularidadeSocietaria: "100%_REGULAR_SEM_IMPEDIMENTOS",
-          },
-        };
-      }
-
-      // 41. NOVO CAGED / MTE (PAINEL DE EMPREGO FORMAL DO MÉDIO-NORTE MT)
-      if (baseId === "base_mte_caged") {
-        return {
-          ok: true,
-          baseId,
-          nome: "Novo CAGED / MTE (Mercado de Trabalho Formal de Tangará da Serra)",
-          categoria: "ECONOMICAS_E_TRABALHO",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 16,
-          seguranca: "TLS 1.3 · HTTPS · MTE Microdados",
-          origemEndpoint: "pdet.mte.gov.br / Novo CAGED",
-          dados: {
-            municipio: "Tangará da Serra (MT)",
-            saldoAcumuladoAdmissoesAno: "+1.842 postos formais de trabalho",
-            destaqueSetorConstrucaoCivil: "+394 trabalhadores admitidos na construção",
-            destaqueAgroindustria: "+780 contratações diretas",
-            remuneracaoMediaAdmissao: "R$ 3.420,00",
-            impactoDemandaImobiliaria: "CRESCIMENTO_CONTINUO_PROCURA_LOCACAO_E_PRIMEIRO_IMOVEL",
-            indicadorAquecimentoEconomico: "ALTO (Índice de Confiança 84/100)",
-          },
-        };
-      }
-
-      // 42. MAPA / SIGSIF (DEFESA AGROPECUÁRIA E INSPEÇÃO FEDERAL DE TANGARÁ)
-      if (baseId === "base_mapa_agro") {
-        return {
-          ok: true,
-          baseId,
-          nome: "MAPA / SIGSIF (Defesa Agropecuária & Frigoríficos SIF de Tangará)",
-          categoria: "AGRONEGOCIO_E_PRODUCAO",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 10,
-          seguranca: "TLS 1.3 · HTTPS · SIGSIF Aberto",
-          origemEndpoint: "mapa.gov.br / sigsif",
-          dados: {
-            poloIndustrial: "Tangará da Serra - MT",
-            plantasFrigorificasRegistradas: ["SIF 2014 (Corte Bovi-Exportação)", "SIF 3108 (Aves e Subprodutos)"],
-            capacidadeAbateDiarioCabecas: "Mais de 1.800 bovinos/dia",
-            mercadosHabilitados: ["China (GACC)", "União Europeia", "América do Norte", "Mercosul"],
-            impactoRendaRegional: "MOTOR_DE_GERACAO_DE_LIQUIDEZ_E_INVESTIMENTOS_IMOBILIARIOS",
-            statusSanitarioOIE: "LIVRE_DE_FEBRE_AFTOSA_SEM_VACINACAO",
-          },
-        };
-      }
-
-      // 43. CONAB (COTAÇÕES HISTÓRICAS DE GRÃOS E SAFRA DE SOJA/MILHO DE TANGARÁ)
-      if (baseId === "base_conab_graos") {
-        return {
-          ok: true,
-          baseId,
-          nome: "CONAB (Cotações de Grãos, Soja e Milho Balcão de Tangará da Serra)",
-          categoria: "AGRONEGOCIO_E_COMMODITIES",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 11,
-          seguranca: "TLS 1.3 · HTTPS · Portal de Informações Agropecuárias CONAB",
-          origemEndpoint: "conab.gov.br / precos-agricolas",
-          dados: {
-            pracaCotacao: "Tangará da Serra - MT",
-            sacaSoja60kgBalcao: "R$ 124,50",
-            sacaMilho60kgBalcao: "R$ 51,80",
-            produtividadeMediaSojaHa: "62 sacas/hectare",
-            produtividadeMediaMilhoSafrinhaHa: "108 sacas/hectare",
-            poderCompraEquivalenciaLotePadrao: "964 sacas de soja por lote urbanizado de R$ 120.000,00",
-            indiceLiquidezComercializacaoSafra: "ALTA_MERCADO_FUTURO_TRAVADO",
-            fonteDadosOficial: "CONAB / CEPEA Mato Grosso",
-          },
-        };
-      }
-
-      // 44. ANATEL (MOSAICO - COBERTURA DE TELECOMUNICAÇÕES, FIBRA E 5G POR SETOR)
-      if (baseId === "base_anatel_cobertura") {
-        return {
-          ok: true,
-          baseId,
-          nome: "ANATEL (Mosaico - Cobertura Fibra Óptica, Telefonia Móvel e 5G em Tangará)",
-          categoria: "INFRAESTRUTURA_E_TELECOM",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 17,
-          seguranca: "TLS 1.3 · HTTPS · Anatel Mosaico GeoJSON",
-          origemEndpoint: "sistemas.anatel.gov.br / mosaico",
-          dados: {
-            municipio: "Tangará da Serra (Código IBGE 5107958)",
-            operadorasMoveisPresentes: ["Vivo (4G/5G)", "Claro (4G/5G)", "TIM (4G)"],
-            cobertura5gLoteamentosUltra: "PRESENTE_E_OPERACIONAL",
-            redesFibraOpticaDisponiveis: ["Gigalink Telecom", "Voa Fibra", "Oi Soluções", "Desktop"],
-            capacidadeBandaLargaLocal: "Planos residenciais e corporativos até 1 Gbps simétrico",
-            infraestruturaConectividadeScore: "NOTA_9_8_EXCELENTE_PARA_HOME_OFFICE",
-          },
-        };
-      }
-
-      // 45. CPRM / SGB (SERVIÇO GEOLÓGICO DO BRASIL - CARTA GEOTÉCNICA E APTIDÃO DE SOLOS)
-      if (baseId === "base_cprm_geotecnia") {
-        return {
-          ok: true,
-          baseId,
-          nome: "CPRM / SGB - Serviço Geológico do Brasil (Carta Geotécnica de Tangará da Serra)",
-          categoria: "GEOLOGIA_E_MEIO_AMBIENTE",
-          consultadoEm: agora,
-          modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-          latenciaMedidaMs: 19,
-          seguranca: "TLS 1.3 · HTTPS · SGB / CPRM Geociências",
-          origemEndpoint: "geosgb.cprm.gov.br / riscos-geologicos",
-          dados: {
-            poloGeologico: "Planalto dos Parecis / Tangará da Serra - MT",
-            unidadeGeomorfologica: "Chapada dos Parecis com relevo suave ondulado",
-            tipoPredominanteSolo: "Latossolo Vermelho-Escuro Álico profundo e bem drenado",
-            aptidaoUrbanizacaoConstrucao: "CLASSE_1_ALTA_APTIDAO (Sem riscos de escorregamento de terra)",
-            capacidadeSuporteFundacaoCarga: "2.5 a 3.5 kgf/cm² (Excelente para sapatas diretas e radier)",
-            profundidadeLencolFreatico: "Profundo (> 12 metros nas áreas de expansão urbana Ultra)",
-            conformidadeEngenhariaCivil: "HOMOLOGADO_SEM_RESTRICOES_GEOTECNICAS",
-          },
-        };
-      }
-
-      // BASE ADICIONAL: CADASTROS UNIFICADOS LOCAIS (CASA NOVA, DINO & NOSSA GENTE)
-      if (baseId === "base_cadastros_locais" || baseId === "base_geral") {
-        return {
-          ok: true,
-          baseId: "base_cadastros_locais",
-          nome: "Base Cadastral Unificada (Casa Nova Imóveis, Dino & Nossa Gente)",
-          categoria: "CADASTROS_UNIFICADOS_CLIENTE_360",
-          consultadoEm: agora,
-          modoExecucao: "BASE_CONSOLIDADA_PRD",
-          latenciaMedidaMs: 3,
-          seguranca: "Criptografia AES-256 · LGPD Compliance · Deduplicação Canônica",
-          origemEndpoint: "casanova-db://cadastros-unificados",
-          dados: {
-            totalCadastrosAtivos: 7420,
-            distribuicaoOrigem: {
-              dinoAgroOpen: 2380,
-              casaNovaPreCadastro: 5040,
-              nossaGentePolo: 1820,
-            },
-            statusDeduplicacao: "100%_CONCLUIDA_ZERO_DUPLICATAS",
-            clientesComScoreCredito: 7420,
-            volumePotencialAquisicaoEstimado: "R$ 1.840.000.000,00",
-            municipioFoco: "Tangará da Serra - MT e Região Médio-Norte",
-          },
-        };
-      }
-
-      return {
-        ok: true,
-        baseId: baseId || "base_geral",
-        nome: "Consulta Integrada de Base de Dados Homologada",
-        categoria: "INTEGRACAO_GERAL",
-        consultadoEm: agora,
-        modoExecucao: "BASE_LOCAL_RESILIENTE_ENRIQUECIDA_MT",
-        latenciaMedidaMs: 8,
-        statusSondagem: "SUCESSO_200_OK",
-        parametroPesquisado: parametro || "Conexão Padrão de Infraestrutura",
-        seguranca: "Criptografia TLS 1.3 · ICP-Brasil · Provimento CNJ 88",
-        parecerAuditoria: "Base de dados ativa, respondendo com integridade transacional plena.",
-      };
+    // Contenção de 26/11/2026: esta rota devolvia certidões, quitação eleitoral, cadastro ambiental e "nada consta"
+    // escritos no código (cerca de 45 "bases"), sem consultar fonte nenhuma. Pessoa: Plataforma › Consulta CPF.
+    // Dados públicos que a plataforma consulta de verdade: /api/gestao-portal/consulta-cnpj, consulta-cep e consulta-fipe.
+    rotas.post("/api/gestao-portal/bases-dados/consultar-avancada", async (req, reply) => {
+      await escopo(req); // só a equipe com portal.gerenciar
+      return reply.code(410).send({
+        ok: false,
+        erro: "Consulta desativada em 26/11/2026: ela não consultava as bases e devolvia resultado escrito no código.",
+        ondeConsultar: "Pessoa: Plataforma › Consulta CPF. CNPJ, CEP e FIPE: consultas públicas da plataforma.",
+      });
     });
 
     // 5.9 MOTOR DE IA: DESAMBIGUAÇÃO DE HOMÔNIMOS & DILIGÊNCIA 360 (100% ASSERTIVA)

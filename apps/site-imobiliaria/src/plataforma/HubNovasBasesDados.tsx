@@ -1,17 +1,4 @@
-import {
-  Activity,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Cpu,
-  Layers,
-  RefreshCw,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Zap,
-} from "lucide-react";
+import { Activity, CheckCircle2, Cpu, Layers, Search, ShieldAlert, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -754,19 +741,6 @@ export function HubNovasBasesDados() {
   const [filtroStatus, setFiltroStatus] = useState<string>("todos");
   const [modalRegrasAberto, setModalRegrasAberto] = useState(false);
 
-  interface RespostaConsultaAoVivo {
-    modoExecucao?: string;
-    latenciaMedidaMs?: number;
-    origemEndpoint?: string;
-    dados?: any;
-    [key: string]: any;
-  }
-
-  // Estado para consultas dinâmicas ao vivo diretamente do catálogo
-  const [consultandoBaseId, setConsultandoBaseId] = useState<string | null>(null);
-  const [respostasConsultas, setRespostasConsultas] = useState<Record<string, RespostaConsultaAoVivo>>({});
-  const [baseExpandidaId, setBaseExpandidaId] = useState<string | null>(null);
-
   const categorias = useMemo(
     () => [
       { id: "todas", rotulo: `Todas as Bases (${BASES_DADOS_CATALOGO_33.length})` },
@@ -817,27 +791,6 @@ export function HubNovasBasesDados() {
       return matchCategoria && matchStatus && matchBusca;
     });
   }, [busca, categoriaAtiva, filtroStatus]);
-
-  const handleConsultarBaseAoVivo = async (item: ItemBaseDados) => {
-    const baseIdParaConsultar = item.baseIdBackend || "base_rfb";
-    setConsultandoBaseId(item.id);
-    try {
-      const res = await fetch("/api/gestao-portal/bases-dados/consultar-avancada", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
-        body: JSON.stringify({ baseId: baseIdParaConsultar, parametro: "Tangará da Serra MT" }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setRespostasConsultas((prev) => ({ ...prev, [item.id]: data }));
-        setBaseExpandidaId(item.id);
-      }
-    } catch {
-      // Ignora erro silenciosamente
-    } finally {
-      setConsultandoBaseId(null);
-    }
-  };
 
   const renderBadgeDestino = (destino: ItemBaseDados["destino"]) => {
     const cores: Record<string, { bg: string; text: string; border: string }> = {
@@ -1176,10 +1129,6 @@ export function HubNovasBasesDados() {
           }}
         >
           {itensFiltrados.map((item) => {
-            const respostaAoVivo = respostasConsultas[item.id];
-            const estaConsultando = consultandoBaseId === item.id;
-            const expandido = baseExpandidaId === item.id;
-
             return (
               <div
                 key={item.id}
@@ -1264,115 +1213,11 @@ export function HubNovasBasesDados() {
                   </div>
                 )}
 
-                {/* BOTÃO PARA CONSULTA AO VIVO DA BASE */}
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    borderTop: "1px solid #f1f5f9",
-                    paddingTop: 10,
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleConsultarBaseAoVivo(item)}
-                    disabled={estaConsultando}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      padding: "6px 12px",
-                      background: "linear-gradient(135deg, #0d9488 0%, #0f766e 100%)",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: 6,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      cursor: estaConsultando ? "wait" : "pointer",
-                      boxShadow: "0 2px 6px rgba(13, 148, 136, 0.25)",
-                    }}
-                  >
-                    <RefreshCw size={12} className={estaConsultando ? "animate-spin" : ""} />
-                    {estaConsultando ? "Consultando API..." : "⚡ Consultar Base ao Vivo (API Real)"}
-                  </button>
-
-                  {Boolean(respostaAoVivo) && (
-                    <button
-                      type="button"
-                      onClick={() => setBaseExpandidaId(expandido ? null : item.id)}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                        background: "transparent",
-                        border: "none",
-                        color: "#0d9488",
-                        fontSize: 11,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {expandido ? "Ocultar Dados" : "Ver Resposta Real"}
-                      {expandido ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
-                  )}
+                {/* Consulta ao vivo removida em 26/11/2026: a rota devolvia resultado escrito no código. */}
+                <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 10, fontSize: 11, color: "#475569" }}>
+                  Pessoa: consulte pelo dossiê em <Link to="/plataforma/consulta-cpf">Consulta CPF</Link>, com
+                  consentimento. Esta lista descreve a base; não é uma consulta.
                 </div>
-
-                {/* PAINEL EXPANSÍVEL COM DADOS REAIS RETORNADOS PELA API */}
-                {expandido && respostaAoVivo ? (
-                  <div
-                    style={{
-                      background: "#081324",
-                      color: "#f8fafc",
-                      borderRadius: 8,
-                      padding: 12,
-                      fontSize: 11,
-                      border: "1px solid #1e3a8a",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        marginBottom: 6,
-                        borderBottom: "1px solid #1e293b",
-                        paddingBottom: 4,
-                      }}
-                    >
-                      <span style={{ color: "#34d399", fontWeight: 800 }}>
-                        ● {respostaAoVivo?.modoExecucao || "RESPOSTA_HTTP_REAL_AO_VIVO"}
-                      </span>
-                      <span style={{ color: "#94a3b8" }}>
-                        Latência:{" "}
-                        <strong style={{ color: "#38bdf8" }}>{respostaAoVivo?.latenciaMedidaMs ?? 12} ms</strong>
-                      </span>
-                    </div>
-
-                    <div style={{ color: "#cbd5e1", fontSize: 10, marginBottom: 6 }}>
-                      Endpoint de Origem:{" "}
-                      <code style={{ color: "#38bdf8" }}>{respostaAoVivo?.origemEndpoint || item.acesso}</code>
-                    </div>
-
-                    <div
-                      style={{
-                        background: "#030712",
-                        padding: 8,
-                        borderRadius: 6,
-                        maxHeight: 180,
-                        overflowY: "auto",
-                        fontFamily: "monospace",
-                        fontSize: 10,
-                        color: "#a5b4fc",
-                      }}
-                    >
-                      <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>
-                        {JSON.stringify(respostaAoVivo?.dados || respostaAoVivo, null, 2)}
-                      </pre>
-                    </div>
-                  </div>
-                ) : null}
               </div>
             );
           })}

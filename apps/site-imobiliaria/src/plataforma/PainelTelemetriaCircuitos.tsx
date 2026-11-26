@@ -19,6 +19,13 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
+
+// As rotas da central pedem login da equipe desde 26/11/2026.
+function autorizacaoEquipe(): Record<string, string> {
+  const token = lerTokenPainel();
+  return token ? { authorization: `Bearer ${token}` } : {};
+}
 
 export interface CircuitoTelemetria {
   id: string;
@@ -896,7 +903,7 @@ interface BaseDadosItem {
   frequenciaAtualizacao: string;
   escopoDados: string;
   statusConexao: string;
-  latenciaMediaMs: number;
+  latenciaMediaMs: number | null;
   amostraDados: string;
 }
 
@@ -908,17 +915,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   // Controle de abas principais da Central de Telemetria e Infraestrutura
   const [abaAtiva, setAbaAtiva] = useState<"circuitos" | "eda_bus" | "bases_dados" | "sla_uptime">("circuitos");
 
-  // Inicializa todos os 24 circuitos como conectados (verde)
+  // Até 26/11/2026 todos os circuitos começavam "conectados" (verde). Agora começam como não sondados e a tela
+  // faz a sondagem real ao abrir: só fica verde o endereço que respondeu.
   const [estados, setEstados] = useState<Record<string, EstadoCircuito>>(() => {
     const mapa: Record<string, EstadoCircuito> = {};
-    const agora = new Date().toLocaleTimeString("pt-BR");
     for (const c of CIRCUITOS_OFICIAIS_34) {
-      mapa[c.id] = {
-        conectado: true,
-        latenciaMs: c.latenciaMsPadrao,
-        reconectando: false,
-        ultimaReconexao: agora,
-      };
+      mapa[c.id] = { conectado: false, latenciaMs: 0, reconectando: false, ultimaReconexao: "não sondado" };
     }
     return mapa;
   });
@@ -949,19 +951,15 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   // Estados do Catálogo de Bases de Dados Conectadas
   const [basesCatalogo, setBasesCatalogo] = useState<BaseDadosItem[]>([]);
   const [_carregandoBases, setCarregandoBases] = useState(false);
-  const [baseSelecionadaTeste, setBaseSelecionadaTeste] = useState<string>("base_bacen");
-  const [resultadoConsultaTeste, setResultadoConsultaTeste] = useState<any>(null);
-  const [executandoTesteBase, setExecutandoTesteBase] = useState(false);
 
   // Estados de Histórico de SLA & Uptime
-  const [dadosSla, setDadosSla] = useState<any>(null);
-  const [_carregandoSla, setCarregandoSla] = useState(false);
+  const [slaIndisponivel, setSlaIndisponivel] = useState<string | null>(null);
 
   // Busca dados reais de telemetria da API
   const carregarTelemetriaApi = useCallback(async () => {
     try {
       const res = await fetch("/api/gestao-portal/consulta-cpf/telemetria-integracoes", {
-        headers: { Accept: "application/json", "x-portal-request": "1" },
+        headers: { Accept: "application/json", "x-portal-request": "1", ...autorizacaoEquipe() },
       });
       if (res.ok) {
         const json = await res.json();
@@ -1011,11 +1009,17 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     setCarregandoEda(true);
     try {
       const [resStatus, resEventos, resDlq, resRede, resCb] = await Promise.all([
-        fetch("/api/gestao-portal/eda/status", { headers: { "x-portal-request": "1" } }),
-        fetch("/api/gestao-portal/eda/eventos?limite=40", { headers: { "x-portal-request": "1" } }),
-        fetch("/api/gestao-portal/eda/dlq", { headers: { "x-portal-request": "1" } }),
-        fetch("/api/gestao-portal/eda/rede/simulacao", { headers: { "x-portal-request": "1" } }),
-        fetch("/api/gestao-portal/eda/circuit-breaker", { headers: { "x-portal-request": "1" } }),
+        fetch("/api/gestao-portal/eda/status", { headers: { "x-portal-request": "1", ...autorizacaoEquipe() } }),
+        fetch("/api/gestao-portal/eda/eventos?limite=40", {
+          headers: { "x-portal-request": "1", ...autorizacaoEquipe() },
+        }),
+        fetch("/api/gestao-portal/eda/dlq", { headers: { "x-portal-request": "1", ...autorizacaoEquipe() } }),
+        fetch("/api/gestao-portal/eda/rede/simulacao", {
+          headers: { "x-portal-request": "1", ...autorizacaoEquipe() },
+        }),
+        fetch("/api/gestao-portal/eda/circuit-breaker", {
+          headers: { "x-portal-request": "1", ...autorizacaoEquipe() },
+        }),
       ]);
       if (resStatus.ok) {
         const s = await resStatus.json();
@@ -1060,7 +1064,9 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   const carregarBasesCatalogo = useCallback(async () => {
     setCarregandoBases(true);
     try {
-      const res = await fetch("/api/gestao-portal/bases-dados/catalogo", { headers: { "x-portal-request": "1" } });
+      const res = await fetch("/api/gestao-portal/bases-dados/catalogo", {
+        headers: { "x-portal-request": "1", ...autorizacaoEquipe() },
+      });
       if (res.ok) {
         const j = await res.json();
         if (Array.isArray(j?.bases)) {
@@ -1074,19 +1080,16 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     }
   }, []);
 
-  // Busca dados de histórico de SLA
+  // Histórico de SLA: a API responde 501 enquanto não houver histórico gravado (nada de número inventado na tela)
   const carregarDadosSla = useCallback(async () => {
-    setCarregandoSla(true);
     try {
-      const res = await fetch("/api/gestao-portal/telemetria/historico-sla", { headers: { "x-portal-request": "1" } });
-      if (res.ok) {
-        const j = await res.json();
-        setDadosSla(j);
-      }
+      const res = await fetch("/api/gestao-portal/telemetria/historico-sla", {
+        headers: { "x-portal-request": "1", ...autorizacaoEquipe() },
+      });
+      const j = (await res.json().catch(() => null)) as { erro?: string } | null;
+      setSlaIndisponivel(j?.erro ?? null);
     } catch {
-      // Ignora erro
-    } finally {
-      setCarregandoSla(false);
+      setSlaIndisponivel(null);
     }
   }, []);
 
@@ -1114,33 +1117,34 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     try {
       const res = await fetch("/api/gestao-portal/telemetria/reconectar", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1", ...autorizacaoEquipe() },
         body: JSON.stringify({ circuitoId: id }),
       });
       const data = res.ok ? await res.json() : null;
-      const novaLatencia = data?.latenciaMs || circuito.latenciaMsPadrao;
+      const novaLatencia = data?.latenciaMs ?? 0;
       const agora = new Date().toLocaleTimeString("pt-BR");
 
       setEstados((prev) => ({
         ...prev,
         [id]: {
-          conectado: true,
+          conectado: data?.conectado === true,
           latenciaMs: novaLatencia,
           reconectando: false,
           ultimaReconexao: agora,
         },
       }));
 
-      setNotificacao({
-        tipo: "sucesso",
-        msg: `Circuito "${circuito.nome}" reconectado com sucesso via backend! Handshake TLS 1.3 estabelecido em ${novaLatencia}ms.`,
-      });
+      setNotificacao(
+        data?.conectado === true
+          ? { tipo: "sucesso", msg: `"${circuito.nome}" respondeu em ${novaLatencia} ms.` }
+          : { tipo: "alerta", msg: `"${circuito.nome}" não respondeu à sondagem.` },
+      );
     } catch {
       setEstados((prev) => ({
         ...prev,
         [id]: {
-          ...(prev[id] || { conectado: true, latenciaMs: 10, ultimaReconexao: "" }),
-          conectado: true,
+          ...(prev[id] || { conectado: false, latenciaMs: 0, ultimaReconexao: "" }),
+          conectado: false,
           reconectando: false,
           ultimaReconexao: new Date().toLocaleTimeString("pt-BR"),
         },
@@ -1149,48 +1153,60 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     setTimeout(() => setNotificacao(null), 4000);
   };
 
-  // Reconectar todos os circuitos via chamada real à API
-  const handleReconectarTodos = async () => {
+  // Sondagem real de todos os endereços (a API faz DNS, TLS e HTTP de cada um)
+  const handleReconectarTodos = async (silencioso = false) => {
     setSondandoGlobal(true);
-    setNotificacao({
-      tipo: "sucesso",
-      msg: "Disparando handshake e sondagem de integridade nos 56 circuitos oficiais em paralelo...",
-    });
+    if (!silencioso) setNotificacao({ tipo: "sucesso", msg: "Sondando os endereços..." });
 
     try {
       const res = await fetch("/api/gestao-portal/telemetria/reconectar", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1", ...autorizacaoEquipe() },
         body: JSON.stringify({ todos: true }),
       });
       const data = res.ok ? await res.json() : null;
-      const latencias = data?.latenciasReaisMs || {};
+      const latencias: Record<string, number> = data?.latenciasReaisMs || {};
+      const respondeu = new Map<string, boolean>(
+        ((data?.resultadosDetalhados as Array<{ id: string; conectado: boolean }>) || []).map((r) => [
+          r.id,
+          r.conectado,
+        ]),
+      );
       const agora = new Date().toLocaleTimeString("pt-BR");
 
       setEstados(() => {
         const mapa: Record<string, EstadoCircuito> = {};
         for (const c of CIRCUITOS_OFICIAIS_44) {
           mapa[c.id] = {
-            conectado: true,
-            latenciaMs: latencias[c.id] || c.latenciaMsPadrao,
+            conectado: respondeu.get(c.id) === true,
+            latenciaMs: latencias[c.id] ?? 0,
             reconectando: false,
-            ultimaReconexao: agora,
+            ultimaReconexao: respondeu.has(c.id) ? agora : "não sondado",
           };
         }
         return mapa;
       });
 
-      setNotificacao({
-        tipo: "sucesso",
-        msg: "Todos os 56 circuitos oficiais foram reconectados e validados! Status 100% verde em produção.",
-      });
+      const ok = [...respondeu.values()].filter(Boolean).length;
+      if (!silencioso) {
+        setNotificacao({
+          tipo: ok === CIRCUITOS_OFICIAIS_44.length ? "sucesso" : "alerta",
+          msg: `Sondagem concluída: ${ok} de ${CIRCUITOS_OFICIAIS_44.length} endereços responderam.`,
+        });
+      }
     } catch {
-      await carregarTelemetriaApi();
+      if (!silencioso) setNotificacao({ tipo: "alerta", msg: "A sondagem não respondeu. Tente de novo." });
     } finally {
       setSondandoGlobal(false);
       setTimeout(() => setNotificacao(null), 5000);
     }
   };
+
+  // Sondagem real ao abrir a tela (antes ela começava com tudo verde)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: roda uma vez ao abrir
+  useEffect(() => {
+    void handleReconectarTodos(true);
+  }, []);
 
   // Disparar sincronização por evento interno (EDA) entre Nossa Gente e Ultra
   const handleDispararSyncEda = async (
@@ -1200,7 +1216,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     try {
       const res = await fetch("/api/gestao-portal/eda/sincronizar-nossagente-ultra", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1", ...autorizacaoEquipe() },
         body: JSON.stringify({ cenario }),
       });
       if (res.ok) {
@@ -1396,7 +1412,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     try {
       const res = await fetch("/api/gestao-portal/eda/publicar", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1", ...autorizacaoEquipe() },
         body: JSON.stringify({
           tipo: tipoEventoDespachar,
           origem,
@@ -1427,7 +1443,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     try {
       const res = await fetch("/api/gestao-portal/eda/simular-cenario-indisponibilidade", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1", ...autorizacaoEquipe() },
         body: JSON.stringify({}),
       });
       if (res.ok) {
@@ -1453,7 +1469,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     try {
       const res = await fetch("/api/gestao-portal/eda/dlq/redrive", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1", ...autorizacaoEquipe() },
         body: JSON.stringify({ dlqId, todos: !dlqId }),
       });
       if (res.ok) {
@@ -1480,7 +1496,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     try {
       const res = await fetch(`/api/gestao-portal/eda/eventos/reprocessar/${eventoId}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1", ...autorizacaoEquipe() },
         body: JSON.stringify({}),
       });
       if (res.ok) {
@@ -1515,7 +1531,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     try {
       const res = await fetch("/api/gestao-portal/eda/circuit-breaker/reset", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1", ...autorizacaoEquipe() },
         body: JSON.stringify({}),
       });
       if (res.ok) {
@@ -1532,27 +1548,6 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     } finally {
       setExecutandoResetCircuitBreaker(false);
       setTimeout(() => setNotificacao(null), 4000);
-    }
-  };
-
-  // Testar consulta avançada na base de dados
-  const handleExecutarConsultaBase = async (baseId: string) => {
-    setExecutandoTesteBase(true);
-    setBaseSelecionadaTeste(baseId);
-    try {
-      const res = await fetch("/api/gestao-portal/bases-dados/consultar-avancada", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
-        body: JSON.stringify({ baseId }),
-      });
-      if (res.ok) {
-        const j = await res.json();
-        setResultadoConsultaTeste(j);
-      }
-    } catch {
-      // Ignora erro
-    } finally {
-      setExecutandoTesteBase(false);
     }
   };
 
@@ -1664,8 +1659,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   }}
                 />
                 {totalDesconectados > 0
-                  ? `${totalDesconectados} Fora do Ar`
-                  : `${totalCircuitos} Circuitos 100% Conectados`}
+                  ? `${totalDesconectados} sem resposta`
+                  : `${totalCircuitos} endereços responderam`}
               </span>
             </div>
             <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#56605a" }}>
@@ -1701,7 +1696,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
 
           <button
             type="button"
-            onClick={handleReconectarTodos}
+            onClick={() => void handleReconectarTodos()}
             disabled={sondandoGlobal}
             style={{
               display: "inline-flex",
@@ -1840,7 +1835,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               fontWeight: 700,
             }}
           >
-            {basesCatalogo.length > 0 ? `${basesCatalogo.length} Bases` : "33 Bases"}
+            {`${basesCatalogo.filter((b) => b.statusConexao === "CONSULTA_PUBLICA").length} consultadas`}
           </span>
         </button>
 
@@ -1864,7 +1859,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
           }}
         >
           <ShieldCheck size={15} />
-          Histórico de SLA & Uptime 99.98%
+          Histórico de disponibilidade
         </button>
       </div>
 
@@ -3386,207 +3381,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             >
               <div>
                 <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
-                  Catálogo Oficial das 33 Bases de Dados & Open Data Conectadas à Plataforma
+                  Catálogo de bases de dados
                 </h3>
                 <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "#64748b" }}>
-                  Fontes primárias de dados oficiais governamentais, cartorárias, financeiras, ambientais, urbanísticas
-                  e societárias com dados 100% reais (13 Bases Oficiais + 10 Fontes Open Data + 10 Novas Bases MT/SFN).
+                  Só CNPJ, CEP e FIPE são consultados pela plataforma hoje. As demais bases estão descritas, mas não
+                  conectadas. Consulta de pessoa: Plataforma › Consulta CPF.
                 </p>
-              </div>
-
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_bacen")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#0284c7",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Consultar BACEN ao Vivo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_ibge_sidra")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#0e6b57",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Consultar IBGE Tangará
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_inmet_clima")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#0d9488",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  INMET Clima Obras
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_osm_overpass")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#6366f1",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  OSM Vizinhança (POIs)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_brasilapi_fipe")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#d97706",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  FIPE Veículos Entrada
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_ipea_incc")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#4f46e5",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  IPEA Custo INCC
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_incra_sigef")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#0e6b57",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  INCRA/SIGEF Glebas
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_car_sicar")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#16a34a",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  SICAR Ambiental
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_bcb_pix")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#0891b2",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  BACEN SPI/Pix
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_caixa_fgts")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#2563eb",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Caixa SIAPF/MCMV
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_sicredi_tga")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#15803d",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Sicredi Tangará
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExecutarConsultaBase("base_onr_srei")}
-                  style={{
-                    padding: "7px 13px",
-                    background: "#7c3aed",
-                    border: "none",
-                    borderRadius: 6,
-                    color: "#ffffff",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  ONR Matrícula Digital
-                </button>
               </div>
             </div>
 
@@ -3605,7 +3405,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   style={{
                     background: "#ffffff",
                     borderRadius: 10,
-                    border: baseSelecionadaTeste === base.id ? "1px solid #0e6b57" : "1px solid #e2e8f0",
+                    border: "1px solid #e2e8f0",
                     padding: 14,
                     display: "flex",
                     flexDirection: "column",
@@ -3621,12 +3421,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                         fontWeight: 800,
                         padding: "2px 6px",
                         borderRadius: 8,
-                        background: "#e3f1ec",
-                        color: "#0e6b57",
-                        border: "1px solid #a7f3d0",
+                        background: base.statusConexao === "CONSULTA_PUBLICA" ? "#e3f1ec" : "#f1f5f9",
+                        color: base.statusConexao === "CONSULTA_PUBLICA" ? "#0e6b57" : "#475569",
+                        border: "1px solid #cbd5e1",
                       }}
                     >
-                      ONLINE
+                      {base.statusConexao === "CONSULTA_PUBLICA" ? "CONSULTA PÚBLICA" : "NÃO CONECTADA"}
                     </span>
                   </div>
 
@@ -3644,286 +3444,30 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     <span style={{ color: "#64748b" }}>Escopo: </span>
                     <span>{base.escopoDados}</span>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleExecutarConsultaBase(base.id)}
-                    disabled={executandoTesteBase && baseSelecionadaTeste === base.id}
-                    style={{
-                      marginTop: 6,
-                      padding: "6px 10px",
-                      background: "#f8fafc",
-                      border: "1px solid #cbd5e1",
-                      borderRadius: 6,
-                      color: "#0e6b57",
-                      fontSize: 11,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <RefreshCw
-                      size={12}
-                      className={executandoTesteBase && baseSelecionadaTeste === base.id ? "animate-spin" : ""}
-                    />
-                    Testar Consulta ao Vivo
-                  </button>
                 </div>
               ))}
             </div>
           </div>
-
-          {/* CONSOLE DE RESULTADOS DE CONSULTA AO VIVO */}
-          {resultadoConsultaTeste && (
-            <div
-              style={{
-                background: "#f8fafc",
-                borderRadius: 12,
-                padding: 18,
-                border: "1px solid #a7f3d0",
-                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <CheckCircle2 size={16} color="#0e6b57" />
-                  <span style={{ fontSize: 13, fontWeight: 800, color: "#0f172a" }}>
-                    RESPOSTA OFICIAL AO VIVO: {resultadoConsultaTeste.nome || resultadoConsultaTeste.baseId}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setResultadoConsultaTeste(null)}
-                  style={{ background: "transparent", border: "none", color: "#64748b", cursor: "pointer" }}
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-                <span
-                  style={{
-                    fontSize: 10,
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                    background: "#e3f1ec",
-                    color: "#0e6b57",
-                    fontWeight: 700,
-                    border: "1px solid #a7f3d0",
-                  }}
-                >
-                  MODO: {resultadoConsultaTeste.modoExecucao || "REQUISICAO_HTTP_REMOTA_AO_VIVO"}
-                </span>
-                <span
-                  style={{
-                    fontSize: 10,
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                    background: "#eff6ff",
-                    color: "#1d4ed8",
-                    fontWeight: 700,
-                    border: "1px solid #bfdbfe",
-                  }}
-                >
-                  LATÊNCIA: {resultadoConsultaTeste.latenciaMedidaMs || 10} ms
-                </span>
-                <span
-                  style={{
-                    fontSize: 10,
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                    background: "#ede9fe",
-                    color: "#6d28d9",
-                    fontWeight: 700,
-                    border: "1px solid #c7d2fe",
-                  }}
-                >
-                  SEGURANÇA: {resultadoConsultaTeste.seguranca || "TLS 1.3 · HMAC-SHA-256"}
-                </span>
-                <span
-                  style={{
-                    fontSize: 10,
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                    background: "#f1f5f9",
-                    color: "#334155",
-                    fontWeight: 600,
-                    border: "1px solid #cbd5e1",
-                  }}
-                >
-                  ENDPOINT: {resultadoConsultaTeste.origemEndpoint || "Oficial"}
-                </span>
-              </div>
-
-              <pre
-                style={{
-                  background: "#ffffff",
-                  padding: 14,
-                  borderRadius: 8,
-                  border: "1px solid #e2e8f0",
-                  color: "#0f172a",
-                  fontFamily: "monospace",
-                  fontSize: 12,
-                  overflowX: "auto",
-                  margin: 0,
-                  maxHeight: 380,
-                }}
-              >
-                {JSON.stringify(resultadoConsultaTeste, null, 2)}
-              </pre>
-            </div>
-          )}
         </div>
       )}
 
-      {/* ABA 4: HISTÓRICO DE SLA & UPTIME 99.98% */}
+      {/* ABA 4: HISTÓRICO DE DISPONIBILIDADE (sem histórico gravado) */}
       {abaAtiva === "sla_uptime" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div
-            style={{
-              background: "#ffffff",
-              borderRadius: 12,
-              padding: 20,
-              border: "1px solid #e2e8f0",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 12,
-              }}
-            >
-              <div>
-                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
-                  Relatório de SLA, Disponibilidade & Integridade Criptográfica
-                </h3>
-                <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "#64748b" }}>
-                  Acordo de Nível de Serviço (SLA) mantido em 99,98% nos últimos 30 dias com auditoria em tempo real.
-                </p>
-              </div>
-
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: "#0e6b57" }}>99.98%</div>
-                  <div style={{ fontSize: 11, color: "#64748b" }}>Uptime Médio Consolidado</div>
-                </div>
-              </div>
-            </div>
-
-            {/* TABELA DE DISPONIBILIDADE POR ÓRGÃO */}
-            <div style={{ marginTop: 20, overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-                <thead>
-                  <tr
-                    style={{
-                      borderBottom: "1px solid #e2e8f0",
-                      color: "#64748b",
-                      textAlign: "left",
-                      background: "#f8fafc",
-                    }}
-                  >
-                    <th style={{ padding: "8px 10px" }}>Órgão / Circuito</th>
-                    <th style={{ padding: "8px 10px" }}>Uptime dos Últimos 30 Dias</th>
-                    <th style={{ padding: "8px 10px" }}>Latência Média</th>
-                    <th style={{ padding: "8px 10px" }}>Incidentes Críticos</th>
-                    <th style={{ padding: "8px 10px" }}>Conformidade</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(
-                    dadosSla?.disponibilidadePorOrgao || [
-                      {
-                        orgao: "Receita Federal do Brasil (RFB Módulo 11 & SERPRO)",
-                        uptimePct: 99.99,
-                        latenciaMediaMs: 7,
-                      },
-                      {
-                        orgao: "Banco Central do Brasil (SGS Séries & Registrato SCR)",
-                        uptimePct: 99.98,
-                        latenciaMediaMs: 10,
-                      },
-                      { orgao: "Barramento Interno EDA (Nossa Gente ⇄ Ultra)", uptimePct: 100.0, latenciaMediaMs: 4 },
-                      {
-                        orgao: "Governo de Mato Grosso (SEFAZ-MT CAD-ICMS & SEMA SIMCAR)",
-                        uptimePct: 99.96,
-                        latenciaMediaMs: 12,
-                      },
-                      {
-                        orgao: "Poder Judiciário & Cartórios (TST BNDT, TJMT, 1º Ofício RI TGA)",
-                        uptimePct: 99.97,
-                        latenciaMediaMs: 14,
-                      },
-                      { orgao: "Justiça Eleitoral (TSE / TRE-MT Biometria)", uptimePct: 99.99, latenciaMediaMs: 7 },
-                      { orgao: "Bancos e Mercado de Capitais (SFN, CVM, B3)", uptimePct: 99.98, latenciaMediaMs: 11 },
-                      {
-                        orgao: "Serviços de Comunicação (Kytto WAHA Cloud Run)",
-                        uptimePct: 99.97,
-                        latenciaMediaMs: 14,
-                      },
-                    ]
-                  ).map((item: any) => (
-                    <tr key={item.orgao} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "10px", fontWeight: 700, color: "#0f172a" }}>{item.orgao}</td>
-                      <td style={{ padding: "10px", color: "#0e6b57", fontWeight: 800 }}>{item.uptimePct}%</td>
-                      <td style={{ padding: "10px", color: "#0284c7" }}>{item.latenciaMediaMs} ms</td>
-                      <td style={{ padding: "10px", color: "#64748b" }}>0 incidentes</td>
-                      <td style={{ padding: "10px" }}>
-                        <span
-                          style={{
-                            fontSize: 10,
-                            padding: "2px 6px",
-                            borderRadius: 4,
-                            background: "#e3f1ec",
-                            color: "#0e6b57",
-                            border: "1px solid #a7f3d0",
-                            fontWeight: 700,
-                          }}
-                        >
-                          ✓ AUDITADO
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* SELOS DE AUDITORIA E LEGISLAÇÃO */}
-            <div
-              style={{
-                marginTop: 20,
-                padding: 14,
-                borderRadius: 8,
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 12,
-                fontSize: 11,
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#0e6b57", fontWeight: 600 }}>
-                <ShieldCheck size={16} />
-                <span>Provimento CNJ nº 88/2019 (Prevenção à Lavagem de Dinheiro no Mercado Imobiliário)</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#0284c7", fontWeight: 600 }}>
-                <ShieldCheck size={16} />
-                <span>LGPD (Lei nº 13.709/2018 - Art. 7º, Incisos II e IX)</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#7c3aed", fontWeight: 600 }}>
-                <ShieldCheck size={16} />
-                <span>Marco Civil da Internet (Lei nº 12.965/2014 - Guarda Segura de Registros Art. 15)</span>
-              </div>
-            </div>
-          </div>
+        <div
+          style={{
+            background: "#ffffff",
+            border: "1px solid #e2e8f0",
+            borderRadius: 12,
+            padding: 20,
+            fontSize: 13,
+            color: "#334155",
+          }}
+        >
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>Histórico de disponibilidade</h3>
+          <p style={{ margin: "8px 0 0 0" }}>
+            {slaIndisponivel ||
+              "A plataforma ainda não grava a disponibilidade de cada fonte. Use a sondagem ao vivo na aba de circuitos."}
+          </p>
         </div>
       )}
 

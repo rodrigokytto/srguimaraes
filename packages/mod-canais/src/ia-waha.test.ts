@@ -101,7 +101,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(extrairDataNascimento("28/11/1985")).toBe("28/11/1985");
   });
 
-  it("deve processar 'segue cpf - 00000000272' no contexto de locação e retornar pré-aprovação de Lucas Dias da Silva", async () => {
+  it("deve processar 'segue cpf - 00000000272' no contexto de locação sem inventar pré-aprovação", async () => {
     const telefone = "+5565984443333";
 
     // Turno 1: Cliente pergunta sobre locação de casas de 3 quartos
@@ -120,15 +120,11 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     });
 
     expect(r2.acaoDeterminada).toBe("consulta_cpf_sucesso");
-    expect(r2.respostaTexto).toContain("Lucas");
-    expect(r2.respostaTexto).toContain("000.000.002-72");
-    expect(r2.respostaTexto).toContain("815");
-    expect(r2.respostaTexto).toContain("PRÉ-APROVADO");
-    expect(r2.respostaTexto).toContain("CS1042");
-    expect(r2.respostaTexto).toContain("SB2080");
-    expect(r2.respostaTexto).toContain("Art. 1.647 do Código Civil");
-    expect(r2.respostaTexto).toContain("10h");
-    expect(r2.respostaTexto).toContain("15h30");
+    // Desde 26/11/2026: o bot não inventa score, aprovação nem certidão e não repete o CPF.
+    expect(r2.respostaTexto).toContain("Recebi seu CPF");
+    expect(r2.respostaTexto).toContain("locação");
+    expect(r2.respostaTexto).not.toContain("000.000.002-72");
+    expect(r2.respostaTexto).not.toMatch(/PRÉ-APROVADO|Score \d|815|825|Nada Consta|certidões negativas/i);
 
     // Turno 3: Cliente envia data de nascimento
     const r3 = await iaKyttoCasanova.processarMensagem({
@@ -149,7 +145,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(r4.respostaTexto).toContain("10:00");
     expect(r4.respostaTexto).toContain("VIS-2026-");
 
-    expect(r2.dadosCadastrais?.situacaoCadastral).toBe("REGULAR");
+    expect(r2.dadosCadastrais?.situacaoCadastral).toBeUndefined(); // não há consulta à Receita no bot
   }, 20000);
 
   it("deve evitar repetição de nomes no spin-syntax da proteção anti-meta", () => {
@@ -171,9 +167,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     expect(respCpf.acaoDeterminada).toBe("consultar_cpf");
     expect(respCpf.respostaTexto).toContain("Lucas");
-    expect(respCpf.respostaTexto).toContain("000.000.002-72");
-    expect(respCpf.respostaTexto).toContain("815");
-    expect(respCpf.respostaTexto).toContain("PRÉ-APROVADO");
+    expect(respCpf.respostaTexto).toContain("Recebi seu CPF");
+    expect(respCpf.respostaTexto).not.toContain("000.000.002-72");
+    expect(respCpf.respostaTexto).not.toMatch(/PRÉ-APROVADO|Score \d|815|825/i);
 
     const respNasc = casitoBrain.processarMensagem({
       mensagem: "28/11/1985",
@@ -288,7 +284,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(respDivergencia.acaoDeterminada).toBe("divergencia_titularidade_documento");
     expect(respDivergencia.respostaTexto).toContain("DIVERGÊNCIA DE TITULARIDADE");
     expect(respDivergencia.respostaTexto).toContain("Rodrigo Gonçalves");
-    expect(respDivergencia.respostaTexto).toContain("Cauã");
+    expect(respDivergencia.respostaTexto).toContain("Caua");
     expect(respDivergencia.respostaTexto).toContain("Art. 1.647 do Código Civil");
     expect(respDivergencia.dadosAcao?.titularDetectado).toBe("Rodrigo Gonçalves");
   });
@@ -335,8 +331,8 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       nomeCliente: "Lucas",
     });
     expect(p4.acaoDeterminada).toBe("resposta_base_conhecimento");
-    expect(p4.respostaTexto).toContain("1º Ofício de Tangará da Serra");
-    expect(p4.respostaTexto).toContain("DETRAN-MT");
+    expect(p4.respostaTexto).toContain("não consulta bens");
+    expect(p4.respostaTexto).not.toContain("DETRAN-MT");
 
     // Pergunta 5: Certidões Judiciais TJMT e TRT-23
     const p5 = await iaKyttoCasanova.processarMensagem({
@@ -347,7 +343,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     });
     expect(p5.acaoDeterminada).toBe("resposta_base_conhecimento");
     expect(p5.respostaTexto).toContain("TJMT");
-    expect(p5.respostaTexto).toContain("TRT-23");
+    expect(p5.respostaTexto).not.toMatch(/Certidão Negativa .*emitida|Zero ações/i);
 
     // Pergunta 6: Corretor Responsável CRECI J 6949
     const p6 = await iaKyttoCasanova.processarMensagem({
@@ -374,19 +370,6 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p.respostaTexto).toContain("Bureau Casito 360");
   });
 
-  it("deve desambiguar homônimos e identificar vínculos CNPJ e certidões com motor de IA", () => {
-    const res = iaKyttoCasanova.desambiguarHomonimos("Rodrigo Ribeiro Gonçalves", {
-      cidade: "Tangará da Serra",
-      // filiacaoMae declarada via fonte segura
-    });
-    expect(res.possuiHomonimos).toBe(true);
-    expect(res.candidatos.length).toBeGreaterThanOrEqual(2);
-    expect(res.candidatoRecomendado?.cpfLimpo).toBe("00000000434");
-    expect(res.candidatoRecomendado?.scoreAssertividade).toBe(100);
-    expect(res.candidatoRecomendado?.vinculosCnpj[0]?.razaoSocial).toContain("uisa Biorrefinaria");
-    expect(res.candidatoRecomendado?.certidoes.cenprotProtestos).toBe(0);
-    expect(res.perguntasRefinamento.length).toBeGreaterThanOrEqual(3);
-  });
   it("deve orientar e solicitar os 5 documentos obrigatórios para aprovação de crédito Caixa Habitacional", async () => {
     // 1. No iaKyttoCasanova
     const r1 = await iaKyttoCasanova.processarMensagem({
@@ -428,12 +411,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       nomeCliente: "Lucas Passos",
     });
 
-    expect(rCpf.respostaTexto).toContain("CORBAN-CX-TGA-2026");
-    expect(rCpf.respostaTexto).toContain("SBPE/Caixa");
-    expect(rCpf.respostaTexto).toContain("SAC");
-    expect(rCpf.respostaTexto).toContain("PRICE");
-    expect(rCpf.respostaTexto).toContain("Homologação Definitiva da sua Pasta");
-    expect(rCpf.respostaTexto).toContain("5 documentos básicos");
+    // Sem protocolo nem carta de crédito inventados (até 26/11/2026 o bot dizia "pré-aprovado").
+    expect(rCpf.respostaTexto).toContain("financiamento");
+    expect(rCpf.respostaTexto).not.toMatch(/CORBAN-CX-TGA|Carta de Crédito Pré-Aprovada|PRÉ-APROVADO/i);
 
     // 2. Envio do 1º Documento: CNH Digital
     const rDoc1 = await iaKyttoCasanova.processarMensagem({

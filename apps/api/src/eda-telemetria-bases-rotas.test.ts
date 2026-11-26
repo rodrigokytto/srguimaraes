@@ -11,15 +11,24 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
       producao: false,
       habilitado: () => true,
       resolverSite: async () => ({ tenantId: "t-casanova", empresaId: "e-casanova", chave: "casanova" }),
-      sessaoEquipe: async () => null,
-    });
+      sessaoEquipe: async (h?: string) =>
+        h === "Bearer equipe"
+          ? {
+              tenantId: "t-casanova",
+              site: "casanova",
+              usuarioId: "equipe-ficticia",
+              permissoes: ["portal.gerenciar"],
+              expiraEm: Date.now() + 60_000,
+            }
+          : null,
+    } as never);
     await registrarBarramentoEventosEdaRotas(app, {
       sessaoEquipe: async () => null,
     });
     return app;
   };
 
-  const headersPortal = { "x-portal-request": "1" };
+  const headersPortal = { "x-portal-request": "1", authorization: "Bearer equipe" };
 
   it("retorna status e topologia do barramento EDA (Nossa Gente ⇄ Ultra)", async () => {
     const app = await criarAppTeste();
@@ -125,144 +134,6 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.resultadosDetalhados.length).toBe(56);
   }, 90000);
 
-  it("retorna historico de SLA com 99.98% de disponibilidade e auditoria", async () => {
-    const app = await criarAppTeste();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/gestao-portal/telemetria/historico-sla",
-      headers: headersPortal,
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const corpo = JSON.parse(resp.body);
-    expect(corpo.ok).toBe(true);
-    expect(corpo.slaGeral).toBe(99.98);
-    expect(corpo.incidentesCriticos).toBe(0);
-    expect(corpo.disponibilidadePorOrgao.length).toBeGreaterThanOrEqual(8);
-  });
-
-  it("retorna catalogo completo das 45 bases de dados oficiais conectadas (13 Oficiais + 10 Open Data + 10 MT/SFN + 12 Expansao)", async () => {
-    const app = await criarAppTeste();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/gestao-portal/bases-dados/catalogo",
-      headers: headersPortal,
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const corpo = JSON.parse(resp.body);
-    expect(corpo.ok).toBe(true);
-    expect(corpo.totalBasesConectadas).toBe(45);
-    expect(corpo.bases.find((b: any) => b.id === "base_rfb")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_eda_interno")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_sefaz_mt")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_inmet_clima")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_osm_overpass")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_brasilapi_fipe")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_cgu_ceis")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_ipea_incc")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_datasus_cnes")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_aneel_energia")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_topografia_srtm")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_anp_combustiveis")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_incra_sigef")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_car_sicar")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_bcb_pix")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_caixa_fgts")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_bb_agro")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_sicredi_tga")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_indea_mt")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_ibama_embargos")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_tce_mt_geoportal")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_onr_srei")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_censec_notarial")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_mte_fgts_digital")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_tjmt_pje")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_trf1_federal")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_pref_tangara")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_antt_rntrc")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_redesim_interuf")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_mte_caged")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_mapa_agro")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_conab_graos")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_anatel_cobertura")).toBeDefined();
-    expect(corpo.bases.find((b: any) => b.id === "base_cprm_geotecnia")).toBeDefined();
-  });
-
-  it("permite consulta avancada dinamica na base do Banco Central, IBGE e nas novas fontes Open Data", async () => {
-    const app = await criarAppTeste();
-
-    // Teste BACEN
-    const respBacen = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
-      headers: headersPortal,
-      payload: { baseId: "base_bacen" },
-    });
-    expect(respBacen.statusCode).toBe(200);
-    const corpoBacen = JSON.parse(respBacen.body);
-    expect(corpoBacen.dados.selicMeta).toBeDefined();
-
-    // Teste IBGE
-    const respIbge = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
-      headers: headersPortal,
-      payload: { baseId: "base_ibge_sidra" },
-    });
-    expect(respIbge.statusCode).toBe(200);
-    const corpoIbge = JSON.parse(respIbge.body);
-    expect(corpoIbge.dados.municipio).toBe("Tangará da Serra");
-
-    // Teste INMET Clima
-    const respInmet = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
-      headers: headersPortal,
-      payload: { baseId: "base_inmet_clima" },
-    });
-    expect(respInmet.statusCode).toBe(200);
-    const corpoInmet = JSON.parse(respInmet.body);
-    expect(corpoInmet.dados.codigoEstacao).toBe("A929");
-    expect(corpoInmet.dados.municipio).toBe("Tangará da Serra - MT");
-
-    // Teste OpenStreetMap Overpass
-    const respOsm = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
-      headers: headersPortal,
-      payload: { baseId: "base_osm_overpass" },
-    });
-    expect(respOsm.statusCode).toBe(200);
-    const corpoOsm = JSON.parse(respOsm.body);
-    expect(corpoOsm.dados.scoreLocalizacao).toBe("9.4/10");
-    expect(corpoOsm.dados.totalPontosInteresse).toBe(65);
-
-    // Teste FIPE Veículos Entrada
-    const respFipe = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
-      headers: headersPortal,
-      payload: { baseId: "base_brasilapi_fipe" },
-    });
-    expect(respFipe.statusCode).toBe(200);
-    const corpoFipe = JSON.parse(respFipe.body);
-    expect(corpoFipe.dados.exemplosVeiculosAceitosEntrada).toBeDefined();
-    expect(corpoFipe.dados.exemplosVeiculosAceitosEntrada.length).toBeGreaterThan(0);
-
-    // Teste IPEA INCC Custo Obra
-    const respIpea = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
-      headers: headersPortal,
-      payload: { baseId: "base_ipea_incc" },
-    });
-    expect(respIpea.statusCode).toBe(200);
-    const corpoIpea = JSON.parse(respIpea.body);
-    expect(corpoIpea.dados.incc12Meses).toBe("4.82%");
-    expect(corpoIpea.dados.cubMtResidencialMedio).toContain("R$");
-  }, 30000);
-
   it("executa cenarios avancados de sincronizacao por evento interno (EDA) entre Nossa Gente e Ultra", async () => {
     const app = await criarAppTeste();
 
@@ -295,62 +166,105 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpoSubsidio.eventosEmitidos[1].tipo).toBe("ultra.obra.medicao_etapa_concluida");
   });
 
-  it("executa consulta enriquecida nas bases RFB, SEFAZ-MT, ANEEL Solar e Cadastros Locais", async () => {
+  it("as rotas da central de telemetria, do barramento e das bases pedem login da equipe", async () => {
     const app = await criarAppTeste();
-
-    // RFB
-    const respRfb = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
-      headers: headersPortal,
-      payload: { baseId: "base_rfb" },
-    });
-    expect(respRfb.statusCode).toBe(200);
-    expect(JSON.parse(respRfb.body).dados.cnpjMatriz).toBe("03.208.544/0001-90");
-
-    // Cadastros Locais Unificados
-    const respLocais = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
-      headers: headersPortal,
-      payload: { baseId: "base_cadastros_locais" },
-    });
-    expect(respLocais.statusCode).toBe(200);
-    expect(JSON.parse(respLocais.body).dados.totalCadastrosAtivos).toBe(7420);
+    const rotas = [
+      ["GET", "/api/gestao-portal/consulta-cpf/telemetria-integracoes"],
+      ["GET", "/api/gestao-portal/atendimento/waha/observabilidade"],
+      ["GET", "/api/gestao-portal/eda/status"],
+      ["GET", "/api/gestao-portal/eda/eventos"],
+      ["POST", "/api/gestao-portal/eda/publicar"],
+      ["GET", "/api/gestao-portal/eda/rede/simulacao"],
+      ["POST", "/api/gestao-portal/eda/rede/simulacao"],
+      ["GET", "/api/gestao-portal/eda/dlq"],
+      ["POST", "/api/gestao-portal/eda/dlq/redrive"],
+      ["POST", "/api/gestao-portal/eda/simular-cenario-indisponibilidade"],
+      ["POST", "/api/gestao-portal/eda/eventos/reprocessar/evt-1"],
+      ["GET", "/api/gestao-portal/eda/circuit-breaker"],
+      ["POST", "/api/gestao-portal/eda/circuit-breaker/reset"],
+      ["POST", "/api/gestao-portal/eda/circuit-breaker/disparar"],
+      ["POST", "/api/gestao-portal/eda/sincronizar-nossagente-ultra"],
+      ["POST", "/api/gestao-portal/telemetria/reconectar"],
+      ["GET", "/api/gestao-portal/telemetria/detalhes-circuito/rfb_mod11"],
+      ["GET", "/api/gestao-portal/telemetria/historico-sla"],
+      ["GET", "/api/gestao-portal/bases-dados/catalogo"],
+      ["POST", "/api/gestao-portal/bases-dados/consultar-avancada"],
+    ] as const;
+    for (const [method, url] of rotas) {
+      const r = await app.inject({ method, url, headers: { "x-portal-request": "1" }, payload: {} });
+      expect(r.statusCode, `${method} ${url}`).toBe(401);
+    }
   });
 
-  it("permite consulta avancada dinamica nas novas bases de dados (CENSEC, Prefeitura Tangara, CONAB, CPRM)", async () => {
+  it("não inventa histórico de disponibilidade", async () => {
     const app = await criarAppTeste();
-
-    const respCensec = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/gestao-portal/telemetria/historico-sla",
       headers: headersPortal,
-      payload: { baseId: "base_censec_notarial" },
     });
-    expect(respCensec.statusCode).toBe(200);
-    const corpoCensec = JSON.parse(respCensec.body);
-    expect(corpoCensec.dados.centralNotarial).toContain("CENSEC");
+    expect(resp.statusCode).toBe(501);
+    expect(resp.body).not.toMatch(/99[.,]9/);
+  });
 
-    const respPref = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
+  it("o catálogo de bases só marca como consultadas as que a plataforma consulta de verdade", async () => {
+    const app = await criarAppTeste();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/gestao-portal/bases-dados/catalogo",
       headers: headersPortal,
-      payload: { baseId: "base_pref_tangara" },
     });
-    expect(respPref.statusCode).toBe(200);
-    const corpoPref = JSON.parse(respPref.body);
-    expect(corpoPref.dados.municipio).toContain("Tangará da Serra");
+    expect(resp.statusCode).toBe(200);
+    const corpo = JSON.parse(resp.body);
+    const consultadas = corpo.bases.filter((b: any) => b.statusConexao === "CONSULTA_PUBLICA").map((b: any) => b.id);
+    expect(consultadas.sort()).toEqual(["base_brasilapi_cep", "base_brasilapi_fipe", "base_rfb"]);
+    expect(corpo.totalBasesConectadas).toBe(3);
+    expect(resp.body).not.toContain("OPERACIONAL_ONLINE");
+    expect(corpo.bases.every((b: any) => b.latenciaMediaMs === null)).toBe(true);
+  });
 
-    const respConab = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/bases-dados/consultar-avancada",
-      headers: headersPortal,
-      payload: { baseId: "base_conab_graos" },
-    });
-    expect(respConab.statusCode).toBe(200);
-    const corpoConab = JSON.parse(respConab.body);
-    expect(corpoConab.dados.sacaSoja60kgBalcao).toBe("R$ 124,50");
+  it("a consulta avançada de bases não devolve certidão nem cadastro escrito no código", async () => {
+    const app = await criarAppTeste();
+    for (const baseId of [
+      "base_tst_bndt",
+      "base_tjmt_pje",
+      "base_tse_eleitoral",
+      "base_cadastros_locais",
+      "base_rfb",
+    ]) {
+      const resp = await app.inject({
+        method: "POST",
+        url: "/api/gestao-portal/bases-dados/consultar-avancada",
+        headers: headersPortal,
+        payload: { baseId, parametro: "52998224725" },
+      });
+      expect(resp.statusCode, baseId).toBe(410);
+      expect(resp.body).not.toMatch(/NADA_CONSTA|CERTIDAO_NEGATIVA|QUITACAO|52998224725/);
+      expect(JSON.parse(resp.body).ondeConsultar).toContain("Consulta CPF");
+    }
+  });
+
+  it("a telemetria de integrações não devolve situação fixa de certidão, SCR ou biometria", async () => {
+    const app = await criarAppTeste();
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new Error("sem rede no teste");
+    }) as typeof fetch;
+    try {
+      const resp = await app.inject({
+        method: "GET",
+        url: "/api/gestao-portal/consulta-cpf/telemetria-integracoes",
+        headers: headersPortal,
+      });
+      expect(resp.statusCode).toBe(200);
+      const corpo = JSON.parse(resp.body);
+      expect(corpo.totalRespondendo).toBe(0);
+      expect(corpo.resumoAoVivo.selic).toBeNull();
+      expect(corpo.resumoAoVivo.latenciasReaisMs.bacenSgs).toBeNull();
+      expect(resp.body).not.toMatch(/CNDT|RISCO AA|BIOMETRIA|SIMCAR|WORKING|13[.,]75/);
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 
   it("simula indisponibilidade de rede no barramento EDA e valida retencao de eventos com estado pendente", async () => {
