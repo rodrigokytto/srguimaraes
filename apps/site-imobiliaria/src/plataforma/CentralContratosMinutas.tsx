@@ -45,7 +45,7 @@ export default function CentralContratosMinutas() {
   const [estadoCivil, _setEstadoCivil] = useState("Casado(a)");
   const [profissao, setProfissao] = useState("");
   const [enderecoCliente, setEnderecoCliente] = useState("");
-  const [emailCliente, _setEmailCliente] = useState("");
+  const [emailCliente, setEmailCliente] = useState("");
 
   const [valorTotal, setValorTotal] = useState(380000); // R$ 380.000,00
   const [sinalEntrada, setSinalEntrada] = useState(60000); // R$ 60.000,00
@@ -161,7 +161,7 @@ export default function CentralContratosMinutas() {
             estadoCivil,
             profissao,
             endereco: enderecoCliente,
-            email: emailCliente,
+            email: emailCliente?.trim() ? emailCliente.trim() : undefined,
           },
           contratada: {
             nome:
@@ -556,6 +556,16 @@ export default function CentralContratosMinutas() {
                 type="text"
                 value={enderecoCliente}
                 onChange={(e) => setEnderecoCliente(e.target.value)}
+              />
+            </div>
+            <div className="cm-campo sm:col-span-2">
+              <label htmlFor="email-cliente">E-mail do(a) Contratante (Opcional para envio de link eletrônico)</label>
+              <input
+                id="email-cliente"
+                type="email"
+                value={emailCliente}
+                onChange={(e) => setEmailCliente(e.target.value)}
+                placeholder="Ex: cliente@email.com.br"
               />
             </div>
 
