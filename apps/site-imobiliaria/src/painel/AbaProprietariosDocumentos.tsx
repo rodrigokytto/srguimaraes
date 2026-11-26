@@ -15,6 +15,7 @@ import {
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import BuscaPessoa from "../componentes/BuscaPessoa";
+import { ModalFichaOficialAutorizacao } from "../components/ModalFichaOficialAutorizacao";
 import type { DadosImovel } from "../lib/api";
 
 export interface ItemDocumentoProprietario {
@@ -233,6 +234,7 @@ export function AbaProprietariosDocumentos({
   const [iptuInscricao, setIptuInscricao] = useState(dossieExistente?.inscricaoMunicipalIptu || "");
   const [dataCaptacao, setDataCaptacao] = useState(dados.dataCaptacaoOriginal || "");
   const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
+  const [modalFicha, setModalFicha] = useState<"venda" | "locacao" | null>(null);
 
   // Semáforo Geral Calculado
   const docsPendentes = proprietario.documentos.filter((d) => d.obrigatorio && d.status === "pendente").length;
@@ -352,6 +354,89 @@ export function AbaProprietariosDocumentos({
               <ExternalLink size={15} /> Abrir na Central de Dossiês
             </a>
           )}
+        </div>
+      </div>
+
+      {/* Bloco Oficial de Fichas de Captação & Autorizações da Casa Nova */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "14px",
+          padding: "16px 20px",
+          background: "#f8fafc",
+          border: "1px solid #cbd5e1",
+          borderRadius: "12px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div
+            style={{
+              width: "44px",
+              height: "44px",
+              borderRadius: "10px",
+              background: "#047857",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#ffffff",
+            }}
+          >
+            <FileText size={24} />
+          </div>
+          <div>
+            <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+              📄 Fichas Oficiais de Captação & Autorizações (Casa Nova Imóveis)
+            </h3>
+            <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "#64748b" }}>
+              Emita e imprima em folha A4 a <strong>Ficha de Captação</strong> e o{" "}
+              <strong>Termo de Autorização com Exclusividade (CRECI-MT J 6949 / LGPD 180 dias)</strong>.
+            </p>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => setModalFicha("venda")}
+            style={{
+              padding: "10px 18px",
+              background: "#047857",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "8px",
+              fontWeight: 700,
+              fontSize: "13px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              boxShadow: "0 2px 4px rgba(4, 120, 87, 0.2)",
+            }}
+          >
+            <FileText size={16} /> Ficha & Autorização para VENDA
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalFicha("locacao")}
+            style={{
+              padding: "10px 18px",
+              background: "#0284c7",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "8px",
+              fontWeight: 700,
+              fontSize: "13px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              boxShadow: "0 2px 4px rgba(2, 132, 199, 0.2)",
+            }}
+          >
+            <FileText size={16} /> Ficha & Autorização para LOCAÇÃO
+          </button>
         </div>
       </div>
 
@@ -1091,6 +1176,16 @@ export function AbaProprietariosDocumentos({
           </div>
         </section>
       </div>
+
+      {modalFicha && (
+        <ModalFichaOficialAutorizacao
+          tipo={modalFicha}
+          dadosImovel={dados}
+          codigoImovel={codigoImovel}
+          proprietarioPrincipal={proprietario}
+          aoFechar={() => setModalFicha(null)}
+        />
+      )}
     </div>
   );
 }
