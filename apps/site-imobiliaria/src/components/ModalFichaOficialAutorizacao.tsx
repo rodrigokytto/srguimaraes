@@ -477,8 +477,8 @@ export function ModalFichaOficialAutorizacao({
                   </h2>
                   <div style={{ fontSize: "12px", display: "flex", flexDirection: "column", gap: "6px" }}>
                     <div>
-                      <strong>[ x ] Matrícula Registral:</strong>{" "}
-                      {"1º Ofício de Registro de Imóveis de Tangará da Serra/MT"}
+                      <strong>[ x ] Matrícula Registral:</strong> Nº ______________ · 1º Ofício de Registro de Imóveis
+                      de Tangará da Serra/MT
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                       <div>
