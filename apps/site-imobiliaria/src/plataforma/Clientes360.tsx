@@ -159,6 +159,29 @@ export default function Clientes360({ tela }: { tela: Tela }) {
           tela mostra pessoas fictícias, guardadas só até o servidor reiniciar.
         </p>
       )}
+      <div
+        style={{
+          background: "#f0fdf4",
+          border: "1px solid #bbf7d0",
+          borderRadius: 8,
+          padding: "10px 14px",
+          marginBottom: 12,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#166534" }}>
+          <span style={{ fontSize: 16 }}>📄</span>
+          <span>
+            <strong>Ficha Onpage Executiva (1 Página A4):</strong> Acesse a ficha de decisão rápida e envio via WhatsApp
+            clicando no botão azul <strong>📄 Ficha Onpage A4</strong> em qualquer cliente na esteira ou na tabela
+            abaixo.
+          </span>
+        </div>
+      </div>
       {!r.dadosCompletos && (
         <p className="c360-nota" role="note">
           <ShieldCheck size={16} aria-hidden="true" /> CPF, telefone, e-mail, nascimento e endereço aparecem mascarados
