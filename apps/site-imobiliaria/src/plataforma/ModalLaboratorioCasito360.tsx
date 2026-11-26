@@ -673,7 +673,9 @@ export const ModalLaboratorioCasito360: React.FC<Props> = ({ aberto, aoFechar, c
                     <span
                       style={{
                         background:
-                          resultadoCredito.parecerMesaCredito.status === "PRE_APROVADO_CAIXA" ? "#16a34a" : "#ea580c",
+                          resultadoCredito.parecerMesaCredito.status === "PARCELA_CABE_NA_RENDA"
+                            ? "#16a34a"
+                            : "#ea580c",
                         color: "#ffffff",
                         padding: "4px 12px",
                         borderRadius: "999px",
@@ -681,8 +683,8 @@ export const ModalLaboratorioCasito360: React.FC<Props> = ({ aberto, aoFechar, c
                         fontWeight: 800,
                       }}
                     >
-                      {resultadoCredito.parecerMesaCredito.status === "PRE_APROVADO_CAIXA"
-                        ? "✓ PRÉ-APROVADO CAIXA"
+                      {resultadoCredito.parecerMesaCredito.status === "PARCELA_CABE_NA_RENDA"
+                        ? "✓ PARCELA CABE NA RENDA"
                         : "REQUER COMPOSIÇÃO DE RENDA"}
                     </span>
                   </div>
@@ -764,7 +766,7 @@ export const ModalLaboratorioCasito360: React.FC<Props> = ({ aberto, aoFechar, c
                     <button
                       type="button"
                       onClick={() => {
-                        const texto = `🏦 *SIMULAÇÃO DE CRÉDITO CAIXA · CASA NOVA IMÓVEIS*\n\nOlá, ${nomeCliente}!\nSua carta de crédito foi pré-aprovada pela Caixa com sucesso!\n\n• Protocolo: ${resultadoCredito.protocoloCarta}\n• Imóvel: R$ ${valorImovel.toLocaleString("pt-BR")},00\n• Financiamento: R$ ${resultadoCredito.imovel.valorFinanciamentoCaixa.toLocaleString("pt-BR")},00 (${resultadoCredito.condicoesCaixa.prazoMeses}x)\n• 1ª Parcela (${sistemaAmortizacao}): R$ ${resultadoCredito.condicoesCaixa.primeiraParcelaReais.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}/mês\n• Entrada própria: R$ ${resultadoCredito.imovel.recursosPropriosEntrada.toLocaleString("pt-BR")},00 (abatido R$ ${saldoFgts.toLocaleString("pt-BR")},00 de FGTS)\n\nCorretor Responsável: Rodrigo Gonçalves (CRECI J 6949). Vamos emitir a minuta contratual hoje?`;
+                        const texto = `🏦 *SIMULAÇÃO DE CRÉDITO CAIXA · CASA NOVA IMÓVEIS*\n\nOlá, ${nomeCliente}!\nFiz uma simulação com os valores que você informou. A aprovação é feita pela Caixa, depois da análise de crédito.\n\n• Simulação: ${resultadoCredito.protocoloCarta}\n• Imóvel: R$ ${valorImovel.toLocaleString("pt-BR")},00\n• Financiamento: R$ ${resultadoCredito.imovel.valorFinanciamentoCaixa.toLocaleString("pt-BR")},00 (${resultadoCredito.condicoesCaixa.prazoMeses}x)\n• 1ª Parcela (${sistemaAmortizacao}): R$ ${resultadoCredito.condicoesCaixa.primeiraParcelaReais.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}/mês\n• Entrada própria: R$ ${resultadoCredito.imovel.recursosPropriosEntrada.toLocaleString("pt-BR")},00 (abatido R$ ${saldoFgts.toLocaleString("pt-BR")},00 de FGTS)\n\nCorretor Responsável: Rodrigo Gonçalves (CRECI J 6949). Vamos emitir a minuta contratual hoje?`;
                         if (aoEnviarParaChat) {
                           aoEnviarParaChat(texto);
                           aoFechar();

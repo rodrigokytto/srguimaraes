@@ -4910,14 +4910,15 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     }
 
     const aprovado = primeiraParcela <= parcelaMaximaPermitida;
-    const protocoloCarta = `CCX-TGA-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 89999)}`;
+    // Referência da simulação (não é protocolo da Caixa). Até 26/11/2026 saía "CCX-TGA-..." como se fosse carta de crédito.
+    const protocoloCarta = `SIM-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 89999)}`;
 
     return reply.send({
       ok: true,
       protocoloCarta,
       cliente: {
         nome: body.nomeCliente || "Cliente Simulação Casito",
-        cpf: body.cpf || "000.000.001-91",
+        cpf: body.cpf || null,
         rendaBrutaFamiliar: renda,
         margemComprometimento30Pct: parcelaMaximaPermitida,
       },
@@ -4940,10 +4941,10 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         segurosObrigatoriosInclusos: "MIP (Morte e Invalidez) + DFI (Danos Físicos ao Imóvel)",
       },
       parecerMesaCredito: {
-        status: aprovado ? "PRE_APROVADO_CAIXA" : "REQUER_COMPOSICAO_RENDA",
+        status: aprovado ? "PARCELA_CABE_NA_RENDA" : "REQUER_COMPOSICAO_RENDA",
         margemUtilizadaPct: Number(((primeiraParcela / renda) * 100).toFixed(1)),
         orientacaoCorretor: aprovado
-          ? "Cliente atende 100% aos critérios da Caixa. Gerar pasta com os 5 documentos obrigatórios."
+          ? "A parcela simulada cabe em 30% da renda informada. A análise e a aprovação são da Caixa: monte a pasta com os 5 documentos."
           : `Parcela calculada (R$ ${primeiraParcela}) excede margem de 30% (R$ ${parcelaMaximaPermitida}). Orientar cliente a compor renda com cônjuge/filho ou aumentar entrada.`,
       },
     });

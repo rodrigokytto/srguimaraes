@@ -820,8 +820,8 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resCred.statusCode).toBe(200);
     const bodyCred = resCred.json();
     expect(bodyCred.ok).toBe(true);
-    expect(bodyCred.protocoloCarta).toContain("CCX-TGA-");
-    expect(bodyCred.parecerMesaCredito.status).toBe("PRE_APROVADO_CAIXA");
+    expect(bodyCred.protocoloCarta).toContain("SIM-");
+    expect(bodyCred.parecerMesaCredito.status).toBe("PARCELA_CABE_NA_RENDA");
 
     // 3. Validação dos 5 documentos e detecção de titularidade
     const resDocs = await app.inject({
