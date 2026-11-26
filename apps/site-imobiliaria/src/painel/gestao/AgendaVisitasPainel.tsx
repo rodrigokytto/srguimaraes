@@ -89,10 +89,16 @@ export function AgendaVisitasPainel() {
 
   // Estados principais de visualização
   const [template, setTemplate] = useState<TemplateAgenda>(() => {
-    return (localStorage.getItem("cn-agenda-template") as TemplateAgenda) || "padrao";
+    if (typeof window !== "undefined" && window.localStorage) {
+      return (localStorage.getItem("cn-agenda-template") as TemplateAgenda) || "padrao";
+    }
+    return "padrao";
   });
   const [modo, setModo] = useState<ModoVisao>(() => {
-    return (localStorage.getItem("cn-agenda-modo") as ModoVisao) || "semana";
+    if (typeof window !== "undefined" && window.localStorage) {
+      return (localStorage.getItem("cn-agenda-modo") as ModoVisao) || "semana";
+    }
+    return "semana";
   });
   const [dataAtiva, setDataAtiva] = useState<Date>(new Date());
 
@@ -111,14 +117,19 @@ export function AgendaVisitasPainel() {
   const [visitasExtras, setVisitasExtras] = useState<ItemVisita[]>([]);
 
   useEffect(() => {
-    localStorage.setItem("cn-agenda-template", template);
+    if (typeof window !== "undefined" && window.localStorage) {
+      localStorage.setItem("cn-agenda-template", template);
+    }
   }, [template]);
 
   useEffect(() => {
-    localStorage.setItem("cn-agenda-modo", modo);
+    if (typeof window !== "undefined" && window.localStorage) {
+      localStorage.setItem("cn-agenda-modo", modo);
+    }
   }, [modo]);
 
   useEffect(() => {
+    if (typeof window === "undefined" || !window.localStorage) return;
     try {
       const salvas = JSON.parse(localStorage.getItem("cn-visitas-agenda-extra") || "[]");
       if (Array.isArray(salvas)) setVisitasExtras(salvas);
