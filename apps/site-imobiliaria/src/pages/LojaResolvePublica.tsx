@@ -4748,261 +4748,6 @@ export default function LojaResolvePublica({
             </div>
           )}
 
-          {/* 5. MODAL / DRAWER DA SACOLA DE ORÇAMENTOS CLEAN */}
-          {modalSacolaAberta && (
-            <div
-              style={{
-                position: "fixed",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                background: "rgba(15,23,42,0.6)",
-                backdropFilter: "blur(4px)",
-                zIndex: 9999,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "20px",
-              }}
-            >
-              <div
-                style={{
-                  background: "#ffffff",
-                  borderRadius: "16px",
-                  maxWidth: "520px",
-                  width: "100%",
-                  maxHeight: "90vh",
-                  overflowY: "auto",
-                  padding: "28px",
-                  position: "relative",
-                  boxShadow: "0 25px 50px rgba(0,0,0,0.2)",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setModalSacolaAberta(false)}
-                  style={{
-                    position: "absolute",
-                    top: 16,
-                    right: 16,
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    color: "#475569",
-                  }}
-                >
-                  <X size={20} />
-                </button>
-
-                <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
-                  Resumo do Orçamento
-                </h3>
-                <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 20px" }}>
-                  Serviços selecionados para atendimento em <strong>{bairroSelecionado.nome}</strong>.
-                </p>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
-                  {resumoCalc.itensDetalhados.map((it) => (
-                    <div
-                      key={it.id}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        padding: "10px 12px",
-                        background: "#f8fafc",
-                        borderRadius: "8px",
-                        border: "1px solid #e2e8f0",
-                      }}
-                    >
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>{it.titulo}</div>
-                        <div style={{ fontSize: "11px", color: "#334155" }}>R$ {it.precoUnit} cada</div>
-                      </div>
-
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <button
-                          type="button"
-                          onClick={() => alterarQtdCalc(it.id, -1)}
-                          style={{
-                            width: 26,
-                            height: 26,
-                            borderRadius: 4,
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            cursor: "pointer",
-                          }}
-                        >
-                          -
-                        </button>
-                        <span style={{ fontSize: "13px", fontWeight: 700 }}>{it.qtd}</span>
-                        <button
-                          type="button"
-                          onClick={() => alterarQtdCalc(it.id, 1)}
-                          style={{
-                            width: 26,
-                            height: 26,
-                            borderRadius: 4,
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            cursor: "pointer",
-                          }}
-                        >
-                          +
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleCalcItem(it.id)}
-                          style={{
-                            background: "none",
-                            border: "none",
-                            color: "#ef4444",
-                            cursor: "pointer",
-                            padding: 4,
-                          }}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Valores Detalhados */}
-                <div
-                  style={{
-                    background: "#f8fafc",
-                    padding: "14px",
-                    borderRadius: "10px",
-                    marginBottom: "20px",
-                    fontSize: "13px",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
-                    <span>Subtotal da mão de obra:</span>
-                    <span>R$ {resumoCalc.subtotal}</span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
-                    <span>Deslocamento ({bairroSelecionado.nome}):</span>
-                    <span>Sob consulta (não incluído)</span>
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      marginBottom: 10,
-                      color: "#16a34a",
-                      fontWeight: 700,
-                    }}
-                  >
-                    <span>Desconto Pix à vista (5%):</span>
-                    <span>- R$ {resumoCalc.descontoPix}</span>
-                  </div>
-                  <div
-                    style={{
-                      borderTop: "1px solid #e2e8f0",
-                      paddingTop: 8,
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "baseline",
-                    }}
-                  >
-                    <span style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>Total com Desconto Pix:</span>
-                    <span style={{ fontSize: "22px", fontWeight: 900, color: "#16a34a" }}>
-                      R$ {resumoCalc.totalGeralPix}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Ações */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <button
-                    type="button"
-                    onClick={iniciarAgendamentoSacola}
-                    style={{
-                      padding: "13px",
-                      borderRadius: "10px",
-                      border: "none",
-                      background: "#0f172a",
-                      color: "#ffffff",
-                      fontSize: "14px",
-                      fontWeight: 800,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                      transition: "background 0.2s",
-                    }}
-                  >
-                    <Calendar size={18} color="#f97316" />
-                    <span>Agendar Serviços Online (Autônomo & Rápido)</span>
-                  </button>
-                  <a
-                    href={`https://wa.me/5565996604681?text=${encodeURIComponent(
-                      `Olá! Montei um orçamento na Loja Resolve Casa Nova em Tangará da Serra:
-
-` +
-                        resumoCalc.itensDetalhados
-                          .map((it) => `• ${it.qtd}x ${it.titulo} - R$ ${it.valorTotal}`)
-                          .join("\n") +
-                        `
-
-🏘️ Bairro: ${bairroSelecionado.nome}
-` +
-                        `💰 Total no Pix: R$ ${resumoCalc.totalGeralPix}
-
-` +
-                        `Gostaria de agendar a visita da equipe técnica!`,
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      padding: "12px",
-                      borderRadius: "8px",
-                      background: "#16a34a",
-                      color: "#ffffff",
-                      fontSize: "14px",
-                      fontWeight: 800,
-                      textDecoration: "none",
-                      textAlign: "center",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                    }}
-                  >
-                    <MessageCircle size={18} />
-                    <span>Enviar Orçamento no WhatsApp da Central</span>
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModalSacolaAberta(false);
-                      const primeiroSrv =
-                        SERVICOS_RESOLVE.find((s) => s.id === calcItens[0]?.id) || SERVICOS_RESOLVE[0]!;
-                      abrirCheckoutPix(primeiroSrv);
-                    }}
-                    style={{
-                      padding: "12px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      color: "#0f172a",
-                      fontSize: "14px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Pagar Entrada via Pix Instantâneo
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* 6. RODAPÉ SÓBRIO & ELEGANTE */}
           <footer style={{ background: "#0f172a", color: "#cbd5e1", padding: "60px 20px 30px" }}>
             <div
@@ -5080,6 +4825,267 @@ export default function LojaResolvePublica({
             </div>
           </footer>
         </>
+      )}
+      {/* Resumo do orçamento: vale para as três versões da loja (antes só abria na versão clássica). */}
+      {/* 5. MODAL / DRAWER DA SACOLA DE ORÇAMENTOS CLEAN */}
+      {modalSacolaAberta && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15,23,42,0.6)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="resolve-resumo-orcamento"
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              maxWidth: "520px",
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "28px",
+              position: "relative",
+              boxShadow: "0 25px 50px rgba(0,0,0,0.2)",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setModalSacolaAberta(false)}
+              aria-label="Fechar resumo do orçamento"
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 16,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "#475569",
+              }}
+            >
+              <X size={20} />
+            </button>
+
+            <h3
+              id="resolve-resumo-orcamento"
+              style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}
+            >
+              Resumo do orçamento
+            </h3>
+            <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 20px" }}>
+              Serviços selecionados para atendimento em <strong>{bairroSelecionado.nome}</strong>.
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+              {resumoCalc.itensDetalhados.map((it) => (
+                <div
+                  key={it.id}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "10px 12px",
+                    background: "#f8fafc",
+                    borderRadius: "8px",
+                    border: "1px solid #e2e8f0",
+                  }}
+                >
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>{it.titulo}</div>
+                    <div style={{ fontSize: "11px", color: "#334155" }}>R$ {it.precoUnit} cada</div>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => alterarQtdCalc(it.id, -1)}
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: 4,
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      -
+                    </button>
+                    <span style={{ fontSize: "13px", fontWeight: 700 }}>{it.qtd}</span>
+                    <button
+                      type="button"
+                      onClick={() => alterarQtdCalc(it.id, 1)}
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: 4,
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleCalcItem(it.id)}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: "#ef4444",
+                        cursor: "pointer",
+                        padding: 4,
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Valores Detalhados */}
+            <div
+              style={{
+                background: "#f8fafc",
+                padding: "14px",
+                borderRadius: "10px",
+                marginBottom: "20px",
+                fontSize: "13px",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
+                <span>Subtotal da mão de obra:</span>
+                <span>R$ {resumoCalc.subtotal}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
+                <span>Deslocamento ({bairroSelecionado.nome}):</span>
+                <span>Sob consulta (não incluído)</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  marginBottom: 10,
+                  color: "#16a34a",
+                  fontWeight: 700,
+                }}
+              >
+                <span>Desconto Pix à vista (5%):</span>
+                <span>- R$ {resumoCalc.descontoPix}</span>
+              </div>
+              <div
+                style={{
+                  borderTop: "1px solid #e2e8f0",
+                  paddingTop: 8,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "baseline",
+                }}
+              >
+                <span style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>Total com Desconto Pix:</span>
+                <span style={{ fontSize: "22px", fontWeight: 900, color: "#16a34a" }}>
+                  R$ {resumoCalc.totalGeralPix}
+                </span>
+              </div>
+            </div>
+
+            {/* Ações */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <button
+                type="button"
+                onClick={iniciarAgendamentoSacola}
+                style={{
+                  padding: "13px",
+                  borderRadius: "10px",
+                  border: "none",
+                  background: "#0f172a",
+                  color: "#ffffff",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  transition: "background 0.2s",
+                }}
+              >
+                <Calendar size={18} color="#f97316" />
+                <span>Agendar Serviços Online (Autônomo & Rápido)</span>
+              </button>
+              <a
+                href={`https://wa.me/5565996604681?text=${encodeURIComponent(
+                  `Olá! Montei um orçamento na Loja Resolve Casa Nova em Tangará da Serra:
+
+` +
+                    resumoCalc.itensDetalhados
+                      .map((it) => `• ${it.qtd}x ${it.titulo} - R$ ${it.valorTotal}`)
+                      .join("\n") +
+                    `
+
+🏘️ Bairro: ${bairroSelecionado.nome}
+` +
+                    `💰 Total no Pix: R$ ${resumoCalc.totalGeralPix}
+
+` +
+                    `Gostaria de agendar a visita da equipe técnica!`,
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  padding: "12px",
+                  borderRadius: "8px",
+                  background: "#16a34a",
+                  color: "#ffffff",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  textDecoration: "none",
+                  textAlign: "center",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                }}
+              >
+                <MessageCircle size={18} />
+                <span>Enviar Orçamento no WhatsApp da Central</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setModalSacolaAberta(false);
+                  const primeiroSrv = SERVICOS_RESOLVE.find((s) => s.id === calcItens[0]?.id) || SERVICOS_RESOLVE[0]!;
+                  abrirCheckoutPix(primeiroSrv);
+                }}
+                style={{
+                  padding: "12px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  fontSize: "14px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Pagar Entrada via Pix Instantâneo
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* MODAL DE AGENDAMENTO AUTÔNOMO MULTI-PASSOS */}
