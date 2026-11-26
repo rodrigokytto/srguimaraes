@@ -1060,19 +1060,9 @@ export default function CorbanEsteira() {
               gap: "4px",
             }}
           >
-            <Zap size={14} color="#16a34a" /> Gateways & APIs Oficiais Integradas:
+            <Zap size={14} color="#64748b" /> Integrações do correspondente (não conectadas):
           </span>
-          {(conexoesApis.length
-            ? conexoesApis
-            : [
-                { codigo: "CAIXA_SIOPI_HAB", nome: "Caixa SIOPI Habitação", latenciaMs: 142 },
-                { codigo: "OPEN_FINANCE_BR", nome: "Open Finance Brasil", latenciaMs: 185 },
-                { codigo: "SERPRO_DATAVALID", nome: "SERPRO Datavalid", latenciaMs: 98 },
-                { codigo: "BACEN_SCR_REGISTRATO", nome: "BACEN SCR", latenciaMs: 210 },
-                { codigo: "ONR_SERP_REGISTRO", nome: "ONR / SERP Cartório", latenciaMs: 230 },
-                { codigo: "FGTS_DIGITAL_CAIXA", nome: "FGTS Digital", latenciaMs: 160 },
-              ]
-          ).map((c) => (
+          {conexoesApis.map((c) => (
             <span
               key={c.codigo}
               style={{
@@ -1083,13 +1073,13 @@ export default function CorbanEsteira() {
                 padding: "3px 9px",
                 background: "#ffffff",
                 borderRadius: "12px",
-                border: "1px solid #86efac",
-                color: "#14532d",
+                border: "1px solid #cbd5e1",
+                color: "#475569",
                 fontWeight: 600,
               }}
             >
-              <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#16a34a" }} />
-              {c.nome.split(" ")[0]} {c.nome.split(" ")[1] || ""} ({c.latenciaMs}ms)
+              <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#94a3b8" }} />
+              {c.nome.split(" ")[0]} {c.nome.split(" ")[1] || ""}
             </span>
           ))}
         </div>
@@ -3795,7 +3785,7 @@ export default function CorbanEsteira() {
                 <div>
                   <h3 style={{ margin: 0 }}>Gateways & APIs Governamentais do Correspondente</h3>
                   <span style={{ fontSize: 12, color: "#64748b" }}>
-                    Barramento oficial homologado para originação 100% digital e sem fricção presencial
+                    Nenhuma está conectada: consulta de pessoa pelo dossiê em Consulta CPF
                   </span>
                 </div>
               </div>
@@ -3806,81 +3796,7 @@ export default function CorbanEsteira() {
 
             <div className="modal-form-corpo">
               <div style={{ display: "grid", gap: 12 }}>
-                {(conexoesApis.length
-                  ? conexoesApis
-                  : [
-                      {
-                        codigo: "CAIXA_SIOPI_HAB",
-                        nome: "Caixa SIOPI Habitação / Portal Caixa Aqui",
-                        orgaoOuInstituicao: "Caixa Econômica Federal",
-                        tipoIntegracao: "WEBSERVICE_BARRAMENTO",
-                        status: "ONLINE",
-                        latenciaMs: 142,
-                        versaoApi: "v3.8-hab-rest",
-                        autenticacao: "CERTIFICADO_DIGITAL_ICP_BRASIL",
-                        descricao:
-                          "Transmissão direta de propostas habitacionais, esteira de laudo e conformidade Caixa.",
-                      },
-                      {
-                        codigo: "OPEN_FINANCE_BR",
-                        nome: "Open Finance Brasil (Operações de Crédito & Contas)",
-                        orgaoOuInstituicao: "Banco Central do Brasil",
-                        tipoIntegracao: "OPEN_FINANCE",
-                        status: "HOMOLOGADO",
-                        latenciaMs: 185,
-                        versaoApi: "v2.1-credit-operations",
-                        autenticacao: "MTLS_OAUTH2",
-                        descricao:
-                          "Consentimento regulatório e importação de extratos, faturas e capacidade de pagamento.",
-                      },
-                      {
-                        codigo: "SERPRO_DATAVALID",
-                        nome: "SERPRO Datavalid (Biometria Facial & Liveness)",
-                        orgaoOuInstituicao: "Receita Federal / SERPRO",
-                        tipoIntegracao: "REST_API",
-                        status: "ONLINE",
-                        latenciaMs: 98,
-                        versaoApi: "v4.0-biometrics",
-                        autenticacao: "API_KEY_HMAC",
-                        descricao:
-                          "Autenticação biométrica oficial com base na CNH e Receita para assinatura 100% digital.",
-                      },
-                      {
-                        codigo: "BACEN_SCR_REGISTRATO",
-                        nome: "BACEN SCR (Sistema de Informações de Crédito)",
-                        orgaoOuInstituicao: "Banco Central do Brasil",
-                        tipoIntegracao: "REST_API",
-                        status: "HOMOLOGADO",
-                        latenciaMs: 210,
-                        versaoApi: "v1.9-scr-consulta",
-                        autenticacao: "CERTIFICADO_DIGITAL_ICP_BRASIL",
-                        descricao: "Consulta de endividamento financeiro e risco de crédito com termo consentido LGPD.",
-                      },
-                      {
-                        codigo: "ONR_SERP_REGISTRO",
-                        nome: "ONR / SERP (Sistema Eletrônico dos Registros Públicos)",
-                        orgaoOuInstituicao: "Registro de Imóveis do Brasil",
-                        tipoIntegracao: "WEBSERVICE_BARRAMENTO",
-                        status: "ONLINE",
-                        latenciaMs: 230,
-                        versaoApi: "v2.3-srei-matricula",
-                        autenticacao: "CERTIFICADO_DIGITAL_ICP_BRASIL",
-                        descricao:
-                          "Certidão digital de matrícula atualizada e minuta de alienação fiduciária (Lei 9.514).",
-                      },
-                      {
-                        codigo: "FGTS_DIGITAL_CAIXA",
-                        nome: "FGTS Digital / Conectividade Social",
-                        orgaoOuInstituicao: "Ministério do Trabalho / Caixa",
-                        tipoIntegracao: "REST_API",
-                        status: "ONLINE",
-                        latenciaMs: 160,
-                        versaoApi: "v1.4-fgts-hab",
-                        autenticacao: "MTLS_OAUTH2",
-                        descricao: "Consulta de saldo elegível para utilização como entrada e amortização no SFH.",
-                      },
-                    ]
-                ).map((c: any) => (
+                {conexoesApis.map((c: any) => (
                   <div
                     key={c.codigo}
                     style={{
@@ -3900,13 +3816,13 @@ export default function CorbanEsteira() {
                           style={{
                             fontSize: 10,
                             padding: "2px 6px",
-                            background: "#dcfce7",
-                            color: "#166534",
+                            background: "#f1f5f9",
+                            color: "#475569",
                             borderRadius: 4,
                             fontWeight: 700,
                           }}
                         >
-                          ● {c.status}
+                          ● {c.status === "NAO_CONECTADO" ? "não conectada" : c.status}
                         </span>
                       </div>
                       <p style={{ margin: "0 0 4px", fontSize: 12, color: "#475569" }}>{c.descricao}</p>
@@ -3915,7 +3831,6 @@ export default function CorbanEsteira() {
                       </span>
                     </div>
                     <div style={{ textAlign: "right", minWidth: 100 }}>
-                      <div style={{ fontSize: 14, fontWeight: 800, color: "#16a34a" }}>{c.latenciaMs} ms</div>
                       <span style={{ fontSize: 10, color: "#94a3b8" }}>{c.versaoApi}</span>
                     </div>
                   </div>
