@@ -915,17 +915,12 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
   // Controle de abas principais da Central de Telemetria e Infraestrutura
   const [abaAtiva, setAbaAtiva] = useState<"circuitos" | "eda_bus" | "bases_dados" | "sla_uptime">("circuitos");
 
-  // Inicializa todos os 24 circuitos como conectados (verde)
+  // Até 26/11/2026 todos os circuitos começavam "conectados" (verde). Agora começam como não sondados e a tela
+  // faz a sondagem real ao abrir: só fica verde o endereço que respondeu.
   const [estados, setEstados] = useState<Record<string, EstadoCircuito>>(() => {
     const mapa: Record<string, EstadoCircuito> = {};
-    const agora = new Date().toLocaleTimeString("pt-BR");
     for (const c of CIRCUITOS_OFICIAIS_34) {
-      mapa[c.id] = {
-        conectado: true,
-        latenciaMs: c.latenciaMsPadrao,
-        reconectando: false,
-        ultimaReconexao: agora,
-      };
+      mapa[c.id] = { conectado: false, latenciaMs: 0, reconectando: false, ultimaReconexao: "não sondado" };
     }
     return mapa;
   });
@@ -1126,29 +1121,30 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         body: JSON.stringify({ circuitoId: id }),
       });
       const data = res.ok ? await res.json() : null;
-      const novaLatencia = data?.latenciaMs || circuito.latenciaMsPadrao;
+      const novaLatencia = data?.latenciaMs ?? 0;
       const agora = new Date().toLocaleTimeString("pt-BR");
 
       setEstados((prev) => ({
         ...prev,
         [id]: {
-          conectado: true,
+          conectado: data?.conectado === true,
           latenciaMs: novaLatencia,
           reconectando: false,
           ultimaReconexao: agora,
         },
       }));
 
-      setNotificacao({
-        tipo: "sucesso",
-        msg: `Circuito "${circuito.nome}" reconectado com sucesso via backend! Handshake TLS 1.3 estabelecido em ${novaLatencia}ms.`,
-      });
+      setNotificacao(
+        data?.conectado === true
+          ? { tipo: "sucesso", msg: `"${circuito.nome}" respondeu em ${novaLatencia} ms.` }
+          : { tipo: "alerta", msg: `"${circuito.nome}" não respondeu à sondagem.` },
+      );
     } catch {
       setEstados((prev) => ({
         ...prev,
         [id]: {
-          ...(prev[id] || { conectado: true, latenciaMs: 10, ultimaReconexao: "" }),
-          conectado: true,
+          ...(prev[id] || { conectado: false, latenciaMs: 0, ultimaReconexao: "" }),
+          conectado: false,
           reconectando: false,
           ultimaReconexao: new Date().toLocaleTimeString("pt-BR"),
         },
@@ -1157,13 +1153,10 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
     setTimeout(() => setNotificacao(null), 4000);
   };
 
-  // Reconectar todos os circuitos via chamada real à API
-  const handleReconectarTodos = async () => {
+  // Sondagem real de todos os endereços (a API faz DNS, TLS e HTTP de cada um)
+  const handleReconectarTodos = async (silencioso = false) => {
     setSondandoGlobal(true);
-    setNotificacao({
-      tipo: "sucesso",
-      msg: "Disparando handshake e sondagem de integridade nos 56 circuitos oficiais em paralelo...",
-    });
+    if (!silencioso) setNotificacao({ tipo: "sucesso", msg: "Sondando os endereços..." });
 
     try {
       const res = await fetch("/api/gestao-portal/telemetria/reconectar", {
@@ -1172,33 +1165,48 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
         body: JSON.stringify({ todos: true }),
       });
       const data = res.ok ? await res.json() : null;
-      const latencias = data?.latenciasReaisMs || {};
+      const latencias: Record<string, number> = data?.latenciasReaisMs || {};
+      const respondeu = new Map<string, boolean>(
+        ((data?.resultadosDetalhados as Array<{ id: string; conectado: boolean }>) || []).map((r) => [
+          r.id,
+          r.conectado,
+        ]),
+      );
       const agora = new Date().toLocaleTimeString("pt-BR");
 
       setEstados(() => {
         const mapa: Record<string, EstadoCircuito> = {};
         for (const c of CIRCUITOS_OFICIAIS_44) {
           mapa[c.id] = {
-            conectado: true,
-            latenciaMs: latencias[c.id] || c.latenciaMsPadrao,
+            conectado: respondeu.get(c.id) === true,
+            latenciaMs: latencias[c.id] ?? 0,
             reconectando: false,
-            ultimaReconexao: agora,
+            ultimaReconexao: respondeu.has(c.id) ? agora : "não sondado",
           };
         }
         return mapa;
       });
 
-      setNotificacao({
-        tipo: "sucesso",
-        msg: "Todos os 56 circuitos oficiais foram reconectados e validados! Status 100% verde em produção.",
-      });
+      const ok = [...respondeu.values()].filter(Boolean).length;
+      if (!silencioso) {
+        setNotificacao({
+          tipo: ok === CIRCUITOS_OFICIAIS_44.length ? "sucesso" : "alerta",
+          msg: `Sondagem concluída: ${ok} de ${CIRCUITOS_OFICIAIS_44.length} endereços responderam.`,
+        });
+      }
     } catch {
-      await carregarTelemetriaApi();
+      if (!silencioso) setNotificacao({ tipo: "alerta", msg: "A sondagem não respondeu. Tente de novo." });
     } finally {
       setSondandoGlobal(false);
       setTimeout(() => setNotificacao(null), 5000);
     }
   };
+
+  // Sondagem real ao abrir a tela (antes ela começava com tudo verde)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: roda uma vez ao abrir
+  useEffect(() => {
+    void handleReconectarTodos(true);
+  }, []);
 
   // Disparar sincronização por evento interno (EDA) entre Nossa Gente e Ultra
   const handleDispararSyncEda = async (
@@ -1651,8 +1659,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   }}
                 />
                 {totalDesconectados > 0
-                  ? `${totalDesconectados} Fora do Ar`
-                  : `${totalCircuitos} Circuitos 100% Conectados`}
+                  ? `${totalDesconectados} sem resposta`
+                  : `${totalCircuitos} endereços responderam`}
               </span>
             </div>
             <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#56605a" }}>
@@ -1688,7 +1696,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
 
           <button
             type="button"
-            onClick={handleReconectarTodos}
+            onClick={() => void handleReconectarTodos()}
             disabled={sondandoGlobal}
             style={{
               display: "inline-flex",
@@ -1827,7 +1835,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               fontWeight: 700,
             }}
           >
-            {basesCatalogo.length > 0 ? `${basesCatalogo.length} Bases` : "33 Bases"}
+            {`${basesCatalogo.filter((b) => b.statusConexao === "CONSULTA_PUBLICA").length} consultadas`}
           </span>
         </button>
 

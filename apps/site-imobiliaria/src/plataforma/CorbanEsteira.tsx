@@ -944,8 +944,9 @@ export default function CorbanEsteira() {
           </div>
           <h1 className="corban-titulo">Esteira Habitacional Casa Nova Corban</h1>
           <p className="corban-subtitulo">
-            Originação direta, simulação, transmissão via API e aprovação de crédito imobiliário para Caixa Econômica
-            Federal (Caixa Aqui / SIOPI), Banco do Brasil, Itaú, Bradesco, Santander, Sicoob e Sicredi.
+            Originação, simulação e acompanhamento de propostas de crédito imobiliário (a análise e a aprovação são de
+            cada banco): Caixa Econômica Federal (Caixa Aqui / SIOPI), Banco do Brasil, Itaú, Bradesco, Santander,
+            Sicoob e Sicredi.
           </p>
         </div>
         <div className="corban-acoes-topo">
