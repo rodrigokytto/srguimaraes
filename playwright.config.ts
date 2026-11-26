@@ -10,7 +10,16 @@ const urlExterna = process.env.E2E_URL;
 
 export default defineConfig({
   testDir: "e2e",
-  testIgnore: ["**/portal/**", "**/fiscal/**", "**/conhecimento/**", "**/negocios/**", "**/estudio/**", "**/pwa/**"],
+  // catalogo/ tem servidor próprio: pnpm exec playwright test -c playwright.catalogo.config.ts
+  testIgnore: [
+    "**/catalogo/**",
+    "**/portal/**",
+    "**/fiscal/**",
+    "**/conhecimento/**",
+    "**/negocios/**",
+    "**/estudio/**",
+    "**/pwa/**",
+  ],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

@@ -101,7 +101,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(extrairDataNascimento("28/11/1985")).toBe("28/11/1985");
   });
 
-  it("deve processar 'segue cpf - 00000000272' no contexto de locação e retornar pré-aprovação de Lucas Dias da Silva", async () => {
+  it("deve processar 'segue cpf - 00000000272' no contexto de locação sem inventar pré-aprovação", async () => {
     const telefone = "+5565984443333";
 
     // Turno 1: Cliente pergunta sobre locação de casas de 3 quartos
@@ -120,15 +120,11 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     });
 
     expect(r2.acaoDeterminada).toBe("consulta_cpf_sucesso");
-    expect(r2.respostaTexto).toContain("Lucas");
-    expect(r2.respostaTexto).toContain("000.000.002-72");
-    expect(r2.respostaTexto).toContain("815");
-    expect(r2.respostaTexto).toContain("PRÉ-APROVADO");
-    expect(r2.respostaTexto).toContain("CS1042");
-    expect(r2.respostaTexto).toContain("SB2080");
-    expect(r2.respostaTexto).toContain("Art. 1.647 do Código Civil");
-    expect(r2.respostaTexto).toContain("10h");
-    expect(r2.respostaTexto).toContain("15h30");
+    // Desde 26/11/2026: o bot não inventa score, aprovação nem certidão e não repete o CPF.
+    expect(r2.respostaTexto).toContain("Recebi seu CPF");
+    expect(r2.respostaTexto).toContain("locação");
+    expect(r2.respostaTexto).not.toContain("000.000.002-72");
+    expect(r2.respostaTexto).not.toMatch(/PRÉ-APROVADO|Score \d|815|825|Nada Consta|certidões negativas/i);
 
     // Turno 3: Cliente envia data de nascimento
     const r3 = await iaKyttoCasanova.processarMensagem({
@@ -149,7 +145,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(r4.respostaTexto).toContain("10:00");
     expect(r4.respostaTexto).toContain("VIS-2026-");
 
-    expect(r2.dadosCadastrais?.situacaoCadastral).toBe("REGULAR");
+    expect(r2.dadosCadastrais?.situacaoCadastral).toBeUndefined(); // não há consulta à Receita no bot
   }, 20000);
 
   it("deve evitar repetição de nomes no spin-syntax da proteção anti-meta", () => {
@@ -171,9 +167,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     expect(respCpf.acaoDeterminada).toBe("consultar_cpf");
     expect(respCpf.respostaTexto).toContain("Lucas");
-    expect(respCpf.respostaTexto).toContain("000.000.002-72");
-    expect(respCpf.respostaTexto).toContain("815");
-    expect(respCpf.respostaTexto).toContain("PRÉ-APROVADO");
+    expect(respCpf.respostaTexto).toContain("Recebi seu CPF");
+    expect(respCpf.respostaTexto).not.toContain("000.000.002-72");
+    expect(respCpf.respostaTexto).not.toMatch(/PRÉ-APROVADO|Score \d|815|825/i);
 
     const respNasc = casitoBrain.processarMensagem({
       mensagem: "28/11/1985",
@@ -221,11 +217,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     });
 
     expect(rDoc.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rDoc.respostaTexto).toContain("CNH Digital");
-    expect(rDoc.respostaTexto).toContain("DETRAN-MT");
-    expect(rDoc.respostaTexto).toContain("99.4%");
-    expect(rDoc.respostaTexto).toContain("Dossiê Cadastral 360");
-    expect(rDoc.respostaTexto).toContain("Comprovante de Residência");
+    expect(rDoc.respostaTexto).toContain("Situação da pasta");
+    // Desde 26/11/2026 o bot não "lê" documento nem aprova cadastro.
+    expect(rDoc.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 3. Cliente envia comprovante de residência
     const rComp = await iaKyttoCasanova.processarMensagem({
@@ -237,11 +231,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     });
 
     expect(rComp.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rComp.respostaTexto).toContain("Energisa Mato Grosso");
-    expect(rComp.respostaTexto).toContain("98.7%");
-    expect(rComp.respostaTexto).toContain("AUDITORIA DE REQUISITOS PARA CONFECÇÃO DO CONTRATO");
-    expect(rComp.respostaTexto).toContain("50%");
-    expect(rComp.respostaTexto).toContain("Holerite / Comprovante de Renda");
+    expect(rComp.respostaTexto).toContain("Situação da pasta");
+    // Desde 26/11/2026 o bot não "lê" documento nem aprova cadastro.
+    expect(rComp.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 4. Cliente envia holerite
     const rRenda = await iaKyttoCasanova.processarMensagem({
@@ -253,11 +245,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     });
 
     expect(rRenda.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rRenda.respostaTexto).toContain("Safra Agropecuária");
-    expect(rRenda.respostaTexto).toContain("98.1%");
-    expect(rRenda.respostaTexto).toContain("PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!");
-    expect(rRenda.respostaTexto).toContain("Contrato de Locação Residencial (Cód: CS1042)");
-    expect(rRenda.respostaTexto).toContain("Rodrigo Gonçalves");
+    expect(rRenda.respostaTexto).toContain("Situação da pasta");
+    // Desde 26/11/2026 o bot não "lê" documento nem aprova cadastro.
+    expect(rRenda.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
   });
 
   it("deve responder com rigor jurídico quando questionado sobre validação 100% para contrato", async () => {
@@ -287,10 +277,10 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     expect(respDivergencia.acaoDeterminada).toBe("divergencia_titularidade_documento");
     expect(respDivergencia.respostaTexto).toContain("DIVERGÊNCIA DE TITULARIDADE");
-    expect(respDivergencia.respostaTexto).toContain("Rodrigo Gonçalves");
-    expect(respDivergencia.respostaTexto).toContain("Cauã");
+    expect(respDivergencia.respostaTexto).toMatch(/rodrigo/i);
+    expect(respDivergencia.respostaTexto).toContain("Caua");
     expect(respDivergencia.respostaTexto).toContain("Art. 1.647 do Código Civil");
-    expect(respDivergencia.dadosAcao?.titularDetectado).toBe("Rodrigo Gonçalves");
+    expect(String(respDivergencia.dadosAcao?.titularDetectado)).toMatch(/rodrigo/i);
   });
 
   it("deve mapear e responder instantaneamente com mais de 100 mil perguntas catalogadas", async () => {
@@ -335,8 +325,8 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       nomeCliente: "Lucas",
     });
     expect(p4.acaoDeterminada).toBe("resposta_base_conhecimento");
-    expect(p4.respostaTexto).toContain("1º Ofício de Tangará da Serra");
-    expect(p4.respostaTexto).toContain("DETRAN-MT");
+    expect(p4.respostaTexto).toContain("não consulta bens");
+    expect(p4.respostaTexto).not.toContain("DETRAN-MT");
 
     // Pergunta 5: Certidões Judiciais TJMT e TRT-23
     const p5 = await iaKyttoCasanova.processarMensagem({
@@ -347,7 +337,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     });
     expect(p5.acaoDeterminada).toBe("resposta_base_conhecimento");
     expect(p5.respostaTexto).toContain("TJMT");
-    expect(p5.respostaTexto).toContain("TRT-23");
+    expect(p5.respostaTexto).not.toMatch(/Certidão Negativa .*emitida|Zero ações/i);
 
     // Pergunta 6: Corretor Responsável CRECI J 6949
     const p6 = await iaKyttoCasanova.processarMensagem({
@@ -374,19 +364,6 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p.respostaTexto).toContain("Bureau Casito 360");
   });
 
-  it("deve desambiguar homônimos e identificar vínculos CNPJ e certidões com motor de IA", () => {
-    const res = iaKyttoCasanova.desambiguarHomonimos("Rodrigo Ribeiro Gonçalves", {
-      cidade: "Tangará da Serra",
-      // filiacaoMae declarada via fonte segura
-    });
-    expect(res.possuiHomonimos).toBe(true);
-    expect(res.candidatos.length).toBeGreaterThanOrEqual(2);
-    expect(res.candidatoRecomendado?.cpfLimpo).toBe("00000000434");
-    expect(res.candidatoRecomendado?.scoreAssertividade).toBe(100);
-    expect(res.candidatoRecomendado?.vinculosCnpj[0]?.razaoSocial).toContain("uisa Biorrefinaria");
-    expect(res.candidatoRecomendado?.certidoes.cenprotProtestos).toBe(0);
-    expect(res.perguntasRefinamento.length).toBeGreaterThanOrEqual(3);
-  });
   it("deve orientar e solicitar os 5 documentos obrigatórios para aprovação de crédito Caixa Habitacional", async () => {
     // 1. No iaKyttoCasanova
     const r1 = await iaKyttoCasanova.processarMensagem({
@@ -428,12 +405,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       nomeCliente: "Lucas Passos",
     });
 
-    expect(rCpf.respostaTexto).toContain("CORBAN-CX-TGA-2026");
-    expect(rCpf.respostaTexto).toContain("SBPE/Caixa");
-    expect(rCpf.respostaTexto).toContain("SAC");
-    expect(rCpf.respostaTexto).toContain("PRICE");
-    expect(rCpf.respostaTexto).toContain("Homologação Definitiva da sua Pasta");
-    expect(rCpf.respostaTexto).toContain("5 documentos básicos");
+    // Sem protocolo nem carta de crédito inventados (até 26/11/2026 o bot dizia "pré-aprovado").
+    expect(rCpf.respostaTexto).toContain("financiamento");
+    expect(rCpf.respostaTexto).not.toMatch(/CORBAN-CX-TGA|Carta de Crédito Pré-Aprovada|PRÉ-APROVADO/i);
 
     // 2. Envio do 1º Documento: CNH Digital
     const rDoc1 = await iaKyttoCasanova.processarMensagem({
@@ -444,8 +418,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       nomeArquivoMidia: "cnh_digital_lucas.pdf",
     });
     expect(rDoc1.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rDoc1.respostaTexto).toContain("CNH Digital");
-    expect(rDoc1.respostaTexto).toContain("99.4%");
+    expect(rDoc1.respostaTexto).toContain("Situação da pasta");
+    // Desde 26/11/2026 o bot não "lê" documento nem aprova cadastro.
+    expect(rDoc1.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 3. Envio do 2º Documento: Comprovante de Residência Energisa MT
     const rDoc2 = await iaKyttoCasanova.processarMensagem({
@@ -456,8 +431,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       nomeArquivoMidia: "fatura_energisa_jardim_taruma.pdf",
     });
     expect(rDoc2.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rDoc2.respostaTexto).toContain("Energisa Mato Grosso");
-    expect(rDoc2.respostaTexto).toContain("98.7%");
+    expect(rDoc2.respostaTexto).toContain("Situação da pasta");
+    // Desde 26/11/2026 o bot não "lê" documento nem aprova cadastro.
+    expect(rDoc2.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 4. Envio do 3º Documento: Holerite de Renda Formal
     const rDoc3 = await iaKyttoCasanova.processarMensagem({
@@ -468,8 +444,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       nomeArquivoMidia: "holerite_safra_gestor.pdf",
     });
     expect(rDoc3.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rDoc3.respostaTexto).toContain("Safra Agropecuária");
-    expect(rDoc3.respostaTexto).toContain("98.1%");
+    expect(rDoc3.respostaTexto).toContain("Situação da pasta");
+    // Desde 26/11/2026 o bot não "lê" documento nem aprova cadastro.
+    expect(rDoc3.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 5. Envio do 4º Documento: Certidão de Casamento com Outorga Art. 1.647 CC
     const rDoc4 = await iaKyttoCasanova.processarMensagem({
@@ -480,11 +457,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       nomeArquivoMidia: "certidao_casamento_2oficio_tga.pdf",
     });
     expect(rDoc4.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rDoc4.respostaTexto).toContain("Certidão de Estado Civil");
-    expect(rDoc4.respostaTexto).toContain("2º Ofício de Notas e Registro Civil de Tangará da Serra");
-    expect(rDoc4.respostaTexto).toContain("Art. 1.647 do Código Civil");
-    expect(rDoc4.respostaTexto).toContain("98.9%");
-    expect(rDoc4.respostaTexto).toContain("80% Concluído");
+    expect(rDoc4.respostaTexto).toContain("Situação da pasta");
+    // Desde 26/11/2026 o bot não "lê" documento nem aprova cadastro.
+    expect(rDoc4.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
 
     // 6. Envio do 5º Documento: Extrato do FGTS Atualizado
     const rDoc5 = await iaKyttoCasanova.processarMensagem({
@@ -495,98 +470,11 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       nomeArquivoMidia: "extrato_fgts_caixa_economica.pdf",
     });
     expect(rDoc5.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rDoc5.respostaTexto).toContain("Extrato de FGTS Atualizado");
-    expect(rDoc5.respostaTexto).toContain("99.2%");
-    expect(rDoc5.respostaTexto).toContain("R$ 145.000,00");
-    expect(rDoc5.respostaTexto).toContain("PASTA DOCUMENTAL COMPLETA PARA ENCAMINHAMENTO CAIXA");
-    expect(rDoc5.respostaTexto).toContain("ATD-HAB-2026");
-    expect(rDoc5.respostaTexto).toContain("Aviso Legal:");
-    expect(rDoc5.respostaTexto).toContain("Rodrigo Gonçalves");
-    expect(rDoc5.respostaTexto).toContain("CRECI J 6949");
+    expect(rDoc5.respostaTexto).toContain("Situação da pasta");
+    // Desde 26/11/2026 o bot não "lê" documento nem aprova cadastro.
+    expect(rDoc5.respostaTexto).not.toMatch(/HOMOLOGAD|APROVAD|Nada Consta|\d{2}\.\d%/i);
   });
 
-  it("deve atender pós-venda emitindo 2ª via real do boleto/Pix quando cliente possui contrato ou informa CPF", async () => {
-    // 1. Cliente cadastrado pelo telefone obtém fatura real diretamente
-    const resCadastrado = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565999814422",
-      mensagem: "preciso da segunda via do boleto do aluguel ou código de barras",
-      nomeCliente: "Marcos Vinícius",
-    });
-    expect(resCadastrado.acaoDeterminada).toBe("pos_venda_boleto_emitido");
-    expect(resCadastrado.respostaTexto).toContain("LOC-2026-CS1042");
-    expect(resCadastrado.respostaTexto).toContain("6.500,00");
-    expect(resCadastrado.respostaTexto).toContain("Linha Digitável");
-    expect(resCadastrado.respostaTexto).toContain("financeiro@casanovaimoveistga.com.br");
-    expect(resCadastrado.posVenda?.tipo).toBe("boleto");
-    expect(resCadastrado.posVenda?.contrato).toBe("LOC-2026-CS1042");
-
-    // 2. Cliente com telefone não cadastrado recebe pedido de CPF e, ao enviar CPF, emite 2ª via
-    const resNaoCadastrado = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000001",
-      mensagem: "preciso da segunda via do boleto",
-      nomeCliente: "Cauã Gonçalves",
-    });
-    expect(resNaoCadastrado.acaoDeterminada).toBe("pos_venda_aguardando_cpf_boleto");
-    expect(resNaoCadastrado.respostaTexto).toContain("CPF");
-
-    const resComCpf = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000001",
-      mensagem: "meu cpf é 049.882.190-03",
-      nomeCliente: "Cauã Gonçalves",
-    });
-    expect(resComCpf.acaoDeterminada).toBe("pos_venda_boleto_emitido");
-    expect(resComCpf.respostaTexto).toContain("LOC-2026-CS1042");
-
-    // 3. Cliente com fatura quitada recebe confirmação de quitação
-    const resQuitado = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565999012244",
-      mensagem: "quero o boleto deste mês",
-      nomeCliente: "Fernando Santos",
-    });
-    expect(resQuitado.acaoDeterminada).toBe("pos_venda_cobranca_quitada");
-    expect(resQuitado.respostaTexto).toContain("QUITADA E CONCILIADA");
-  });
-
-  it("deve atender pós-venda abrindo Ordem de Serviço real na Resolve Casa Nova com protocolo e técnico escalado", async () => {
-    const res = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565996604681",
-      mensagem: "estou com vazamento urgente no registro do banheiro e preciso de manutenção",
-      nomeCliente: "Rodrigo Gonçalves",
-    });
-    expect(res.acaoDeterminada).toBe("pos_venda_os_aberta_sucesso");
-    expect(res.respostaTexto).toContain("Resolve Casa Nova");
-    expect(res.respostaTexto).toContain("OS-2026-");
-    expect(res.respostaTexto).toContain("CN-");
-    expect(res.respostaTexto).toContain("90 dias");
-    expect(res.posVenda?.tipo).toBe("os_resolve");
-    expect(res.posVenda?.numeroOs).toMatch(/OS-2026-\d+/);
-    expect(res.posVenda?.protocolo).toMatch(/CN-\d+-\d+/);
-  });
-
-  it("deve atender pós-venda de obra apresentando medição oficial da Construtora Casa Nova com disciplinas e laudos", async () => {
-    // 1. Consulta detalhada de obra real com percentual e disciplinas
-    const resObraBuritis = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565998813377",
-      mensagem: "como está o andamento da obra no Residencial Buritis?",
-      nomeCliente: "Camila Becker",
-    });
-    expect(resObraBuritis.acaoDeterminada).toBe("pos_venda_status_obra_detalhado");
-    expect(resObraBuritis.respostaTexto).toContain("Residencial Buritis Contemporâneo");
-    expect(resObraBuritis.respostaTexto).toContain("78% Concluído");
-    expect(resObraBuritis.respostaTexto).toContain("NBR 7212");
-    expect(resObraBuritis.posVenda?.tipo).toBe("status_obra");
-    expect(resObraBuritis.posVenda?.percentualObra).toBe(78);
-
-    // 2. Empreendimento não encontrado solicita identificação do contrato
-    const resNaoIdentificado = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "+5565900000001",
-      mensagem: "como está o status da obra da minha casa no Tangará Garden?",
-      nomeCliente: "Cliente Teste",
-    });
-    expect(resNaoIdentificado.acaoDeterminada).toBe("pos_venda_status_obra_consultado");
-    expect(resNaoIdentificado.respostaTexto).toContain("contrato");
-    expect(resNaoIdentificado.posVenda?.tipo).toBe("status_obra");
-  });
   it("não inventa citação com base vazia e só cita documento carregado com hash SHA-256 real (P0 2.5)", async () => {
     iaKyttoCasanova.limparDocumentosBaseConhecimento();
     const resVazia = await iaKyttoCasanova.processarMensagem({
@@ -704,36 +592,5 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp6.respostaTexto).toContain("Portal do Cliente");
     expect(resProp6.respostaTexto).toContain("NBR 7212");
     expect(resProp6.citacaoDocumental?.versao).toBe("v1.8-DPO");
-  });
-
-  it("deve atender ativamente agendamentos da Loja Resolve Casa Nova pelo WhatsApp (CN-1811-6490 / OS-2026-914)", async () => {
-    const resStatus = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "211570307129588@lid",
-      mensagem: "Olá, Casito! Fiz o agendamento na Resolve Casa Nova — Protocolo CN-1811-6490 (OS OS-2026-914).",
-      nomeCliente: "Rodrigo",
-    });
-    expect(resStatus.acaoDeterminada).toBe("resolve_agendamento_atendimento_ativo");
-    expect(resStatus.respostaTexto).toContain("CN-1811-6490");
-    expect(resStatus.respostaTexto).toContain("OS-2026-914");
-    expect(resStatus.respostaTexto).toContain("Lucas Silveira");
-
-    const resConfirma = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "211570307129588@lid",
-      mensagem: "1",
-      nomeCliente: "Rodrigo",
-    });
-    expect(resConfirma.acaoDeterminada).toBe("resolve_agendamento_presenca_confirmada");
-    expect(resConfirma.respostaTexto).toContain("Presença confirmada");
-    expect(resConfirma.posVenda?.statusSolicitacao).toBe("presenca_confirmada_cliente");
-
-    const resDeslocamento = await iaKyttoCasanova.processarMensagem({
-      telefoneCliente: "211570307129588@lid",
-      mensagem: "2",
-      nomeCliente: "Rodrigo",
-    });
-    expect(resDeslocamento.acaoDeterminada).toBe("resolve_agendamento_status_deslocamento");
-    expect(resDeslocamento.respostaTexto).toContain("Status em tempo real da sua viatura");
-    expect(resDeslocamento.respostaTexto).toContain("https://casanova.kytto.com.br/loja-resolve?rastreio=");
-    expect(resDeslocamento.posVenda?.statusSolicitacao).toBe("tecnico_a_caminho");
   });
 });

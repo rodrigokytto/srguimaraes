@@ -25,6 +25,7 @@ import { dataCurta, haQuanto, linkWhatsApp, reais, telefone } from "../lib/forma
 import { useCarregar, useSite } from "../lib/marca";
 import { ehPedidoResolve } from "../lib/resolveStorage";
 import { useBuscaPrivada } from "../lib/useBuscaPrivada";
+import { gerarRotaConversaMonitorada } from "../lib/whatsapp-monitorado";
 import { AgendarVisita } from "./AgendarVisita";
 import { ModalFechamentoNegocio, ModalHistoricoMovimentacoes, ModalMotivoPerda } from "./gestao/ModaisCrm";
 import { filtrarOperacao } from "./gestao/operacao";
@@ -882,7 +883,7 @@ function CartaoPedidoResolve({
     }
   };
 
-  const whatsResolve = linkWhatsApp(
+  const _whatsResolve = linkWhatsApp(
     p.telefone,
     `Olá, ${p.nome.split(" ")[0]}! Aqui é da Central Resolve Casa Nova sobre o seu pedido de atendimento ${numeroOs} (${protocoloRes}). Como podemos ajudar?`,
   );
@@ -1038,13 +1039,18 @@ function CartaoPedidoResolve({
           <Calendar size={14} /> Agendamentos Backoffice →
         </Link>
 
-        {whatsResolve && (
-          <a
-            href={whatsResolve}
-            target="_blank"
-            rel="noopener noreferrer"
+        {p.telefone && (
+          <Link
+            to={gerarRotaConversaMonitorada({
+              telefone: p.telefone,
+              nome: p.nome,
+              pedidoId: p.id,
+              mensagem: `Olá, ${p.nome.split(" ")[0]}! Aqui é da Casa Nova Resolve, sobre o seu pedido de serviços ${p.protocolo}.`,
+              origem: "painel_pedidos_resolve",
+            })}
+            title="Abrir conversa monitorada no WhatsApp Oficial"
             style={{
-              background: "#25d366",
+              background: "#059669",
               color: "#ffffff",
               padding: "8px 14px",
               borderRadius: 6,
@@ -1056,8 +1062,8 @@ function CartaoPedidoResolve({
               gap: 6,
             }}
           >
-            <MessageCircle size={14} /> WhatsApp
-          </a>
+            <MessageCircle size={14} /> WhatsApp (Monitorado)
+          </Link>
         )}
 
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>

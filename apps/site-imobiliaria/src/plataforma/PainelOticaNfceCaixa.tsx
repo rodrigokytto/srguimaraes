@@ -1000,7 +1000,7 @@ export default function PainelOticaNfceCaixa() {
               Frente de Caixa PDV & Emissor Oficial de NFC-e (Modelo 65 — SEFAZ-MT)
             </h3>
             <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>
-              Loja Selecionada: <strong>{lojaSelecionada.nome}</strong> · CNPJ: 00.000.000/0001-91 · SEFAZ Mato Grosso
+              Loja Selecionada: <strong>{lojaSelecionada.nome}</strong> · CNPJ: 11.222.333/0001-81 · SEFAZ Mato Grosso
               Produção
             </p>
           </div>
@@ -1146,7 +1146,7 @@ export default function PainelOticaNfceCaixa() {
                 </strong>
                 <span style={{ fontSize: 11, color: "#64748b" }}>{lojaSelecionada.endereco}</span>
                 <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                  CNPJ: 00.000.000/0001-91 · IE: 13.984.102-0
+                  CNPJ: 11.222.333/0001-81 · IE: 13.984.102-0
                 </div>
                 <div style={{ fontSize: 13, fontWeight: 800, color: "#0284c7", marginTop: 6 }}>
                   DANFE NFC-e — Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica

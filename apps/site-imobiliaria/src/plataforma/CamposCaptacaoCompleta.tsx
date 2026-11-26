@@ -83,6 +83,18 @@ export default function CamposCaptacaoCompleta({
       />
     </label>
   );
+  const medida = (campo: keyof Captacao, rotulo: string, step = 1) => (
+    <label key={campo}>
+      {rotulo}
+      <input
+        type="number"
+        min="0"
+        step={step}
+        value={String(d[campo] ?? "")}
+        onChange={(e) => aoMudar({ ...d, [campo]: e.target.value === "" ? undefined : Number(e.target.value) })}
+      />
+    </label>
+  );
   return (
     <>
       <fieldset disabled={ocupado}>
@@ -95,6 +107,8 @@ export default function CamposCaptacaoCompleta({
             onChange={(e) => aoMudar({ ...d, dataCaptacao: e.target.value || undefined })}
           />
         </label>
+        {texto("codigoImovel", "Código do imóvel no site", 30)}
+        {texto("chaves", "Chave nº / Claviculário", 60)}
         {texto("cpf", "CPF informado", 20)}
         {texto("rg", "RG informado", 30)}
         {texto("estadoCivil", "Estado civil")}
@@ -138,6 +152,10 @@ export default function CamposCaptacaoCompleta({
             onChange={(e) => aoMudar({ ...d, descricaoImovel: e.target.value })}
           />
         </label>
+        <div className="c360-medidas" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+          {medida("areaTerreno", "Terreno (m²)")}
+          {medida("areaConstruida", "Benfeitoria / Construção (m²)")}
+        </div>
         <label>
           Proposta e condições
           <textarea
@@ -150,6 +168,14 @@ export default function CamposCaptacaoCompleta({
         {texto("captadorId", "Captador responsável")}
         {objetivo === "locar" && (
           <>
+            <div
+              className="c360-contas-consumo"
+              style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}
+            >
+              {texto("energiaUc", "ENERGISA · Nº UC", 50)}
+              {texto("samaeUc", "SAMAE Tangará · Nº UC", 50)}
+            </div>
+            {medida("condominio", "Valor do condomínio (R$)", 0.01)}
             {texto("condominioForma", "Forma de cobrança do condomínio", 500)}
             {texto("iptuForma", "Forma de cobrança do IPTU", 500)}
             <label>
@@ -165,6 +191,20 @@ export default function CamposCaptacaoCompleta({
                 ))}
               </select>
             </label>
+            <label>
+              Será cobrada pintura do inquilino?
+              <select
+                value={d.cobraPintura ?? "a_confirmar"}
+                onChange={(e) => aoMudar({ ...d, cobraPintura: e.target.value as Captacao["cobraPintura"] })}
+              >
+                {["a_confirmar", "sim", "nao"].map((v) => (
+                  <option key={v} value={v}>
+                    {v.replaceAll("_", " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {d.cobraPintura === "sim" && texto("pintura", "Forma de cobrança / Condições da pintura", 500)}
             {(
               [
                 ["proprietarioDeclaraIr", "Proprietário declara imposto de renda"],

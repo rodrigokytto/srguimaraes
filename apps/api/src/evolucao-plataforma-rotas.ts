@@ -2911,14 +2911,12 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       return reply.send({
         ok: true,
         analise: {
-          protocoloCorban: `CCA-CAIXA-${Date.now()}`,
-          proponente: b.nome || "Corretor Homologado Casa Nova",
-          cpf: b.cpf || "000.000.004-34",
+          // Simulação com os números informados. Até 26/11/2026 a resposta trazia também "biometria 99,6% autêntica",
+          // renda confirmada por Open Finance e endividamento no SCR escritos no código, e CPF de exemplo de pessoa.
+          proponente: b.nome || null,
           scoreCalculado: aprovado ? 928 : 685,
-          faixaRisco: aprovado ? "AA (Risco Mínimo — Aprovação Automática)" : "B (Requer Composição de Renda)",
-          validacaoSerproDatavalid: "SITUAÇÃO REGULAR RFB • Biometria 99.6% Autêntica",
-          openFinanceRendaComprovada: `R$ ${renda.toLocaleString("pt-BR")} / mês (Média 12 meses Sicredi/BB)`,
-          scrBacenEndividamento: "11,4% da renda comprometida no SFN (Sem vencidos)",
+          faixaRisco: aprovado ? "Parcela cabe em 30% da renda informada" : "Parcela acima de 30% da renda informada",
+          fontes: "Só os valores informados na tela. Não há consulta a SERPRO, Open Finance nem SCR nesta simulação.",
           simulacaoCaixa: {
             modalidade,
             valorImovel,
@@ -2930,7 +2928,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
             primeiraParcelaSac,
             margemMaxima30Pct: margem30Pct,
             statusDeliberacao: aprovado
-              ? "CRÉDITO HABITACIONAL PRÉ-APROVADO NA ESTEIRA CORBAN CAIXA"
+              ? "SIMULAÇÃO COMPATÍVEL COM A RENDA (a aprovação é do banco)"
               : "RECOMENDADO APORTE ADICIONAL DE FGTS OU COMPOSIÇÃO DE RENDA FAMILIAR",
           },
         },
@@ -4912,14 +4910,15 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     }
 
     const aprovado = primeiraParcela <= parcelaMaximaPermitida;
-    const protocoloCarta = `CCX-TGA-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 89999)}`;
+    // Referência da simulação (não é protocolo da Caixa). Até 26/11/2026 saía "CCX-TGA-..." como se fosse carta de crédito.
+    const protocoloCarta = `SIM-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 89999)}`;
 
     return reply.send({
       ok: true,
       protocoloCarta,
       cliente: {
         nome: body.nomeCliente || "Cliente Simulação Casito",
-        cpf: body.cpf || "000.000.001-91",
+        cpf: body.cpf || null,
         rendaBrutaFamiliar: renda,
         margemComprometimento30Pct: parcelaMaximaPermitida,
       },
@@ -4942,10 +4941,10 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         segurosObrigatoriosInclusos: "MIP (Morte e Invalidez) + DFI (Danos Físicos ao Imóvel)",
       },
       parecerMesaCredito: {
-        status: aprovado ? "PRE_APROVADO_CAIXA" : "REQUER_COMPOSICAO_RENDA",
+        status: aprovado ? "PARCELA_CABE_NA_RENDA" : "REQUER_COMPOSICAO_RENDA",
         margemUtilizadaPct: Number(((primeiraParcela / renda) * 100).toFixed(1)),
         orientacaoCorretor: aprovado
-          ? "Cliente atende 100% aos critérios da Caixa. Gerar pasta com os 5 documentos obrigatórios."
+          ? "A parcela simulada cabe em 30% da renda informada. A análise e a aprovação são da Caixa: monte a pasta com os 5 documentos."
           : `Parcela calculada (R$ ${primeiraParcela}) excede margem de 30% (R$ ${parcelaMaximaPermitida}). Orientar cliente a compor renda com cônjuge/filho ou aumentar entrada.`,
       },
     });

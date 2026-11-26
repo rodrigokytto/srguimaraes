@@ -42,7 +42,7 @@ describe("Módulo Soberano de Boletos Febraban & Bolecode", () => {
       tipoCobranca: "sinal_reserva",
       beneficiario: {
         nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "00.000.000/0001-91",
+        cnpj: "11.222.333/0001-81",
         endereco: "Av. Brasil, Centro, Tangará da Serra/MT",
         agencia: "1234",
         conta: "0012345",

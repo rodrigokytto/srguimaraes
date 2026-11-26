@@ -50,8 +50,9 @@ describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visi
     // Agora tem Budget + Need + Authority = 75 pontos (Qualificado!)
     expect(r2.qualificacaoBant?.scoreSdr).toBeGreaterThanOrEqual(75);
     expect(r2.qualificacaoBant?.qualificado).toBe(true);
-    expect(r2.respostaTexto).toContain("Caixa");
+    expect(r2.respostaTexto).toContain("Recebi seu CPF");
     expect(r2.respostaTexto).toContain("Lucas");
+    expect(r2.respostaTexto).not.toMatch(/PRÉ-APROVADO|Score \d/i);
 
     // =========================================================================
     // TURNO 3: Aceite e Agendamento de Visita Presencial no Imóvel

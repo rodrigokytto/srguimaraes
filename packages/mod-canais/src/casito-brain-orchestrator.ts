@@ -18,6 +18,7 @@ import {
   extrairDataNascimento,
   extrairIntencaoDocumento,
   iaKyttoCasanova,
+  respostaCpfRecebido,
   validarCpf,
   verificarDivergenciaTitularidade,
 } from "./ia-kytto-casanova.ts";
@@ -629,12 +630,7 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
         textoNormalizado.includes("10 mil") ||
         textoNormalizado.includes("10.000");
 
-      let respostaCpf = "";
-      if (ehLocacao) {
-        respostaCpf = `Perfeito, ${primeiroNomeDossier}! Recebi e validei seu CPF com sucesso: *${dossier.cpfFormatado}*! 🔒✅\n\nRealizei a consulta imediata no Bureau Integrado Casa Nova 360 e seu cadastro foi *PRÉ-APROVADO* com Score ${dossier.score} (${dossier.categoriaScore})! 🏆\n\n📋 *Resumo da sua Qualificação:*\n• *Situação Cadastral:* REGULAR perante a Receita Federal do Brasil.\n• *Locação Sem Fiador Tradicional:* Aprovada digitalmente (via CredPago / Seguro-Fiança) com limite de até ${dossier.limiteLocacaoSemFiador}.\n• *Poder de Compra Caixa (SBPE):* até ${dossier.poderCompraCaixa} (Margem de parcela até ${dossier.capacidadeParcela} e saldo FGTS de ${dossier.saldoFgts}).\n• *Conformidade Notarial:* Certidões negativas de protesto no 1º Ofício de Tangará da Serra emitidas. Nos termos do Art. 1.647 do Código Civil, a outorga conjugal será formalizada na assinatura da minuta contratual.\n\nVocê possui liberação imediata para as opções selecionadas:\n🏡 *Casa Térrea de Alto Padrão - Jardim Tarumã (Cód: CS1042)* - 3 quartos (2 suítes), piscina e espaço gourmet (R$ 6.500/mês + encargos).\n🏢 *Sobrado Moderno - Jardim Buritis / Europa (Cód: SB2080)* - 3 quartos (1 suíte master), fino acabamento (R$ 8.200/mês + condomínio).\n\nPara formalizarmos sua reserva e agendarmos a entrega das chaves:\n1️⃣ Por favor, confirme a sua *data de nascimento* (ex: ${dossier.dataNascimento || "28/11/1985"}).\n2️⃣ Prefere visitar as casas *amanhã às 10h* (manhã) ou *às 15h30* (tarde) com nosso corretor especialista Rodrigo Gonçalves (CRECI J 6949)? 🔑🤝`;
-      } else {
-        respostaCpf = `Excelente, ${primeiroNomeDossier}! Recebi e validei seu CPF com sucesso: *${dossier.cpfFormatado}*! 🔒✅\n\nConsultei a esteira Caixa Habitacional (Corban Oficial Casa Nova) e seu perfil foi *PRÉ-APROVADO* com Score ${dossier.score} (${dossier.categoriaScore})! 🏦🔑\n• *Protocolo da Carta de Crédito:* CORBAN-CX-TGA-2026-SEQ\n• *Carta de Crédito Pré-Aprovada:* até ${dossier.poderCompraCaixa} em até 420 meses pelo SBPE/Caixa.\n• *Margem de Parcela Mensal (Teto 30%):* até ${dossier.capacidadeParcela} (Sistema SAC decrescente ou PRICE fixa).\n• *Uso de Saldo FGTS:* ${dossier.saldoFgts} disponíveis para abater direto na entrada de 20%.\n• *Diligência Cartorária:* Certidões negativas liberadas no 1º Ofício de Tangará da Serra (com outorga conjugal nos termos do Art. 1.647 do Código Civil).\n\n📋 *Para Homologação Definitiva da sua Pasta na Caixa e Emissão da Minuta do Contrato, por favor me envie aqui pelo WhatsApp estes 5 documentos básicos:*\n🪪 1. **Documento de Identidade com foto:** CNH Digital ou RG/CPF\n⚡ 2. **Comprovante de Residência Atualizado:** Conta Energisa ou SAMAE (< 90 dias)\n💼 3. **Comprovação de Renda:** 3 últimos holerites (CLT) ou extratos bancários de 90 dias\n💍 4. **Certidão de Estado Civil:** Nascimento ou Casamento (Art. 1.647 CC)\n🏦 5. **Extrato do FGTS atualizado:** (para abater na entrada)\n\nPode enviar a foto ou arquivo PDF aqui mesmo pelo WhatsApp que nossa IA faz a leitura OCR e homologa na hora! 📲🔑`;
-      }
+      const respostaCpf = respostaCpfRecebido(primeiroNomeDossier, ehLocacao);
 
       ctx.horarioOfertado = "amanhã às 10h ou 15h30";
       return {
@@ -645,7 +641,7 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
           moduloPlataforma: "consulta_cpf_360",
           imovelCodigo: "CS1042 / SB2080",
         },
-        audioReadAloudTexto: `Recebi e validei seu CPF com sucesso, ${primeiroNomeDossier}! Seu perfil foi pré-aprovado com Score ${dossier.score}. Deseja agendar a visita amanhã às 10h ou às 15h30?`,
+        audioReadAloudTexto: `Obrigado, ${primeiroNomeDossier}! Recebi seu CPF. A análise é feita pela nossa equipe, com a sua autorização, e um corretor vai falar com você.`,
         delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaCpf),
         servidorRecomendadoId: servidorAtual.id,
       };

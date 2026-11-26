@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchPainel } from "../lib/api";
 import { reais } from "../lib/formato";
+import { gerarRotaConversaMonitorada } from "../lib/whatsapp-monitorado";
 
 export interface PedidoItem {
   id: string;
@@ -559,11 +560,14 @@ export function PedidosCentral() {
                     <td style={{ padding: "14px 16px", textAlign: "right" }}>
                       <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
                         {p.telefoneContato && (
-                          <a
-                            href={`https://wa.me/55${p.telefoneContato.replace(/\D/g, "")}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="Contato via WhatsApp"
+                          <Link
+                            to={gerarRotaConversaMonitorada({
+                              telefone: p.telefoneContato,
+                              nome: p.clienteOuFornecedor || p.solicitante,
+                              pedidoId: p.id,
+                              origem: "central_pedidos",
+                            })}
+                            title="Iniciar conversa monitorada no WhatsApp Oficial"
                             style={{
                               padding: 6,
                               borderRadius: 6,
@@ -574,7 +578,7 @@ export function PedidosCentral() {
                             }}
                           >
                             <MessageCircle size={14} />
-                          </a>
+                          </Link>
                         )}
                         <button
                           type="button"

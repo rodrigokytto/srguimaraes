@@ -35,14 +35,10 @@ interface LoteConciliado {
 }
 
 interface ResultadoAnaliseCorban {
-  protocoloCorban: string;
-  proponente: string;
-  cpf: string;
+  proponente: string | null;
   scoreCalculado: number;
   faixaRisco: string;
-  validacaoSerproDatavalid: string;
-  openFinanceRendaComprovada: string;
-  scrBacenEndividamento: string;
+  fontes: string;
   simulacaoCaixa: {
     modalidade: string;
     valorImovel: number;
@@ -651,7 +647,7 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
                 style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}
               >
                 <span style={{ fontWeight: 800, fontSize: "14px", color: "#14532d" }}>
-                  Protocolo: {resultadoCorban.protocoloCorban}
+                  Simulação: {resultadoCorban.faixaRisco}
                 </span>
                 <span
                   style={{
@@ -667,9 +663,7 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
                 </span>
               </div>
               <div style={{ fontSize: "12px", color: "#166534", display: "grid", gap: "4px", marginBottom: "10px" }}>
-                <div>• {resultadoCorban.validacaoSerproDatavalid}</div>
-                <div>• {resultadoCorban.openFinanceRendaComprovada}</div>
-                <div>• {resultadoCorban.scrBacenEndividamento}</div>
+                <div>• {resultadoCorban.fontes}</div>
               </div>
               <div
                 style={{

@@ -34,6 +34,7 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { gerarRotaConversaMonitorada } from "../lib/whatsapp-monitorado";
 import { requisicao } from "../portal/api";
 
 export default function CorbanEsteira() {
@@ -497,7 +498,7 @@ export default function CorbanEsteira() {
           certificado: res.certificado,
         });
         setMensagemSucesso(
-          `Aprovação Autônoma processada! Rating: ${res.indicadores.rating} (Score ${res.indicadores.scoreGeral}/1000).`,
+          `Pré-análise interna registrada: rating ${res.indicadores.rating} (score ${res.indicadores.scoreGeral}/1000). A aprovação é do banco.`,
         );
         setTimeout(() => setMensagemSucesso(""), 4500);
       }
@@ -943,8 +944,9 @@ export default function CorbanEsteira() {
           </div>
           <h1 className="corban-titulo">Esteira Habitacional Casa Nova Corban</h1>
           <p className="corban-subtitulo">
-            Originação direta, simulação, transmissão via API e aprovação de crédito imobiliário para Caixa Econômica
-            Federal (Caixa Aqui / SIOPI), Banco do Brasil, Itaú, Bradesco, Santander, Sicoob e Sicredi.
+            Originação, simulação e acompanhamento de propostas de crédito imobiliário (a análise e a aprovação são de
+            cada banco): Caixa Econômica Federal (Caixa Aqui / SIOPI), Banco do Brasil, Itaú, Bradesco, Santander,
+            Sicoob e Sicredi.
           </p>
         </div>
         <div className="corban-acoes-topo">
@@ -1059,19 +1061,9 @@ export default function CorbanEsteira() {
               gap: "4px",
             }}
           >
-            <Zap size={14} color="#16a34a" /> Gateways & APIs Oficiais Integradas:
+            <Zap size={14} color="#64748b" /> Integrações do correspondente (não conectadas):
           </span>
-          {(conexoesApis.length
-            ? conexoesApis
-            : [
-                { codigo: "CAIXA_SIOPI_HAB", nome: "Caixa SIOPI Habitação", latenciaMs: 142 },
-                { codigo: "OPEN_FINANCE_BR", nome: "Open Finance Brasil", latenciaMs: 185 },
-                { codigo: "SERPRO_DATAVALID", nome: "SERPRO Datavalid", latenciaMs: 98 },
-                { codigo: "BACEN_SCR_REGISTRATO", nome: "BACEN SCR", latenciaMs: 210 },
-                { codigo: "ONR_SERP_REGISTRO", nome: "ONR / SERP Cartório", latenciaMs: 230 },
-                { codigo: "FGTS_DIGITAL_CAIXA", nome: "FGTS Digital", latenciaMs: 160 },
-              ]
-          ).map((c) => (
+          {conexoesApis.map((c) => (
             <span
               key={c.codigo}
               style={{
@@ -1082,13 +1074,13 @@ export default function CorbanEsteira() {
                 padding: "3px 9px",
                 background: "#ffffff",
                 borderRadius: "12px",
-                border: "1px solid #86efac",
-                color: "#14532d",
+                border: "1px solid #cbd5e1",
+                color: "#475569",
                 fontWeight: 600,
               }}
             >
-              <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#16a34a" }} />
-              {c.nome.split(" ")[0]} {c.nome.split(" ")[1] || ""} ({c.latenciaMs}ms)
+              <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#94a3b8" }} />
+              {c.nome.split(" ")[0]} {c.nome.split(" ")[1] || ""}
             </span>
           ))}
         </div>
@@ -1312,16 +1304,19 @@ export default function CorbanEsteira() {
                   </button>
 
                   {propostaSelecionada.telefoneWhatsApp && (
-                    <a
-                      href={`https://wa.me/55${propostaSelecionada.telefoneWhatsApp.replace(/\D/g, "")}?text=${encodeURIComponent(
-                        `Olá, ${propostaSelecionada.nomeProponente}! Sua proposta de financiamento na Casa Nova Corban (Protocolo: ${propostaSelecionada.protocoloCorban}) no banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} está na etapa: ${NOMES_ETAPAS_CORBAN[propostaSelecionada.etapaAtual]?.titulo}. Em caso de dúvidas, estamos à disposição!`,
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      to={gerarRotaConversaMonitorada({
+                        telefone: propostaSelecionada.telefoneWhatsApp,
+                        nome: propostaSelecionada.nomeProponente,
+                        pedidoId: propostaSelecionada.id,
+                        mensagem: `Olá, ${propostaSelecionada.nomeProponente}! Sua proposta de financiamento na Casa Nova Corban (Protocolo: ${propostaSelecionada.protocoloCorban}) no banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} está na etapa: ${NOMES_ETAPAS_CORBAN[propostaSelecionada.etapaAtual]?.titulo}. Em caso de dúvidas, estamos à disposição!`,
+                        origem: "corban_esteira",
+                      })}
                       className="btn-acao-whatsapp"
+                      title="Abrir conversa monitorada no WhatsApp Oficial"
                     >
-                      <Share2 size={15} /> WhatsApp
-                    </a>
+                      <Share2 size={15} /> WhatsApp (Monitorado)
+                    </Link>
                   )}
                 </div>
 
@@ -1500,8 +1495,7 @@ export default function CorbanEsteira() {
                     disabled={carregandoAprovacaoAutonoma}
                     title="Executar motor autônomo de scoring 360°, DTI, LTV e emitir Certificado de Aprovação com QR Code"
                   >
-                    <Sparkles size={15} />{" "}
-                    {carregandoAprovacaoAutonoma ? "Processando IA..." : "🤖 Aprovação Autônoma 360°"}
+                    <Sparkles size={15} /> {carregandoAprovacaoAutonoma ? "Calculando..." : "Pré-análise interna"}
                   </button>
 
                   <button
@@ -3007,16 +3001,19 @@ export default function CorbanEsteira() {
               <button type="button" className="btn-corban-secundario" onClick={() => window.print()}>
                 <Printer size={15} /> Imprimir resumo
               </button>
-              <a
-                href={`https://wa.me/55${propostaSelecionada.telefoneWhatsApp.replace(/\D/g, "")}?text=${encodeURIComponent(
-                  `Parabéns, ${propostaSelecionada.nomeProponente}! Seu crédito imobiliário na Casa Nova Corban foi APROVADO pelo banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} no valor de ${((propostaSelecionada.valorFinanciadoCentavos || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}! Protocolo Oficial: ${propostaSelecionada.protocoloBancoOficial || propostaSelecionada.protocoloCorban}.`,
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                to={gerarRotaConversaMonitorada({
+                  telefone: propostaSelecionada.telefoneWhatsApp,
+                  nome: propostaSelecionada.nomeProponente,
+                  pedidoId: propostaSelecionada.id,
+                  mensagem: `Parabéns, ${propostaSelecionada.nomeProponente}! Seu crédito imobiliário na Casa Nova Corban foi APROVADO pelo banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} no valor de ${((propostaSelecionada.valorFinanciadoCentavos || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}! Protocolo Oficial: ${propostaSelecionada.protocoloBancoOficial || propostaSelecionada.protocoloCorban}.`,
+                  origem: "corban_carta_aprovacao",
+                })}
                 className="btn-corban-primario"
+                title="Abrir e enviar na conversa monitorada no WhatsApp Oficial"
               >
-                <Share2 size={15} /> Enviar Carta no WhatsApp
-              </a>
+                <Share2 size={15} /> Enviar Carta no WhatsApp (Monitorado)
+              </Link>
             </footer>
           </div>
         </div>
@@ -3789,7 +3786,7 @@ export default function CorbanEsteira() {
                 <div>
                   <h3 style={{ margin: 0 }}>Gateways & APIs Governamentais do Correspondente</h3>
                   <span style={{ fontSize: 12, color: "#64748b" }}>
-                    Barramento oficial homologado para originação 100% digital e sem fricção presencial
+                    Nenhuma está conectada: consulta de pessoa pelo dossiê em Consulta CPF
                   </span>
                 </div>
               </div>
@@ -3800,81 +3797,7 @@ export default function CorbanEsteira() {
 
             <div className="modal-form-corpo">
               <div style={{ display: "grid", gap: 12 }}>
-                {(conexoesApis.length
-                  ? conexoesApis
-                  : [
-                      {
-                        codigo: "CAIXA_SIOPI_HAB",
-                        nome: "Caixa SIOPI Habitação / Portal Caixa Aqui",
-                        orgaoOuInstituicao: "Caixa Econômica Federal",
-                        tipoIntegracao: "WEBSERVICE_BARRAMENTO",
-                        status: "ONLINE",
-                        latenciaMs: 142,
-                        versaoApi: "v3.8-hab-rest",
-                        autenticacao: "CERTIFICADO_DIGITAL_ICP_BRASIL",
-                        descricao:
-                          "Transmissão direta de propostas habitacionais, esteira de laudo e conformidade Caixa.",
-                      },
-                      {
-                        codigo: "OPEN_FINANCE_BR",
-                        nome: "Open Finance Brasil (Operações de Crédito & Contas)",
-                        orgaoOuInstituicao: "Banco Central do Brasil",
-                        tipoIntegracao: "OPEN_FINANCE",
-                        status: "HOMOLOGADO",
-                        latenciaMs: 185,
-                        versaoApi: "v2.1-credit-operations",
-                        autenticacao: "MTLS_OAUTH2",
-                        descricao:
-                          "Consentimento regulatório e importação de extratos, faturas e capacidade de pagamento.",
-                      },
-                      {
-                        codigo: "SERPRO_DATAVALID",
-                        nome: "SERPRO Datavalid (Biometria Facial & Liveness)",
-                        orgaoOuInstituicao: "Receita Federal / SERPRO",
-                        tipoIntegracao: "REST_API",
-                        status: "ONLINE",
-                        latenciaMs: 98,
-                        versaoApi: "v4.0-biometrics",
-                        autenticacao: "API_KEY_HMAC",
-                        descricao:
-                          "Autenticação biométrica oficial com base na CNH e Receita para assinatura 100% digital.",
-                      },
-                      {
-                        codigo: "BACEN_SCR_REGISTRATO",
-                        nome: "BACEN SCR (Sistema de Informações de Crédito)",
-                        orgaoOuInstituicao: "Banco Central do Brasil",
-                        tipoIntegracao: "REST_API",
-                        status: "HOMOLOGADO",
-                        latenciaMs: 210,
-                        versaoApi: "v1.9-scr-consulta",
-                        autenticacao: "CERTIFICADO_DIGITAL_ICP_BRASIL",
-                        descricao: "Consulta de endividamento financeiro e risco de crédito com termo consentido LGPD.",
-                      },
-                      {
-                        codigo: "ONR_SERP_REGISTRO",
-                        nome: "ONR / SERP (Sistema Eletrônico dos Registros Públicos)",
-                        orgaoOuInstituicao: "Registro de Imóveis do Brasil",
-                        tipoIntegracao: "WEBSERVICE_BARRAMENTO",
-                        status: "ONLINE",
-                        latenciaMs: 230,
-                        versaoApi: "v2.3-srei-matricula",
-                        autenticacao: "CERTIFICADO_DIGITAL_ICP_BRASIL",
-                        descricao:
-                          "Certidão digital de matrícula atualizada e minuta de alienação fiduciária (Lei 9.514).",
-                      },
-                      {
-                        codigo: "FGTS_DIGITAL_CAIXA",
-                        nome: "FGTS Digital / Conectividade Social",
-                        orgaoOuInstituicao: "Ministério do Trabalho / Caixa",
-                        tipoIntegracao: "REST_API",
-                        status: "ONLINE",
-                        latenciaMs: 160,
-                        versaoApi: "v1.4-fgts-hab",
-                        autenticacao: "MTLS_OAUTH2",
-                        descricao: "Consulta de saldo elegível para utilização como entrada e amortização no SFH.",
-                      },
-                    ]
-                ).map((c: any) => (
+                {conexoesApis.map((c: any) => (
                   <div
                     key={c.codigo}
                     style={{
@@ -3894,13 +3817,13 @@ export default function CorbanEsteira() {
                           style={{
                             fontSize: 10,
                             padding: "2px 6px",
-                            background: "#dcfce7",
-                            color: "#166534",
+                            background: "#f1f5f9",
+                            color: "#475569",
                             borderRadius: 4,
                             fontWeight: 700,
                           }}
                         >
-                          ● {c.status}
+                          ● {c.status === "NAO_CONECTADO" ? "não conectada" : c.status}
                         </span>
                       </div>
                       <p style={{ margin: "0 0 4px", fontSize: 12, color: "#475569" }}>{c.descricao}</p>
@@ -3909,7 +3832,6 @@ export default function CorbanEsteira() {
                       </span>
                     </div>
                     <div style={{ textAlign: "right", minWidth: 100 }}>
-                      <div style={{ fontSize: 14, fontWeight: 800, color: "#16a34a" }}>{c.latenciaMs} ms</div>
                       <span style={{ fontSize: 10, color: "#94a3b8" }}>{c.versaoApi}</span>
                     </div>
                   </div>
@@ -4039,9 +3961,9 @@ export default function CorbanEsteira() {
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Sparkles size={22} color="#059669" />
                 <div>
-                  <h3 style={{ margin: 0, color: "#065f46" }}>Certificado de Aprovação Autônoma de Crédito</h3>
+                  <h3 style={{ margin: 0, color: "#065f46" }}>Pré-análise interna da proposta</h3>
                   <span style={{ fontSize: 12, color: "#047857" }}>
-                    Motor de Decisão Preditivo 360° · Correspondente Multibancos Casa Nova
+                    Calculada com os dados da proposta. Não é aprovação do banco.
                   </span>
                 </div>
               </div>
@@ -4158,25 +4080,11 @@ export default function CorbanEsteira() {
                   </div>
                 ))}
               </div>
-
-              <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#64748b" }}>
-                  Chave Criptográfica SHA-256 & QR Code de Verificação:
-                </div>
-                <code
-                  style={{ fontSize: 10, display: "block", wordBreak: "break-all", color: "#0f172a", margin: "3px 0" }}
-                >
-                  {modalAprovacaoAutonoma.certificado.hashCriptograficoSha256}
-                </code>
-                <span style={{ fontSize: 11, color: "#0284c7" }}>
-                  🔗 {modalAprovacaoAutonoma.certificado.qrCodeValidacaoUrl}
-                </span>
-              </div>
             </div>
 
             <footer className="modal-form-rodape" style={{ display: "flex", justifyContent: "space-between" }}>
               <button type="button" className="btn-corban-secundario" onClick={() => window.print()}>
-                <Printer size={15} /> Imprimir Certificado Oficial
+                <Printer size={15} /> Imprimir pré-análise
               </button>
               <button type="button" className="btn-corban-primario" onClick={() => setModalAprovacaoAutonoma(null)}>
                 Concluir e Salvar no CRM
@@ -4660,7 +4568,7 @@ export default function CorbanEsteira() {
                 }}
               >
                 <div style={{ fontSize: "1rem", fontWeight: 800, color: "#0369a1", marginBottom: "4px" }}>
-                  CERTIDÃO NEGATIVA (NADA CONSTA)
+                  Situação: {modalTjmt.situacao ?? "não informada"}
                 </div>
                 <span style={{ fontSize: "0.78rem", color: "#0284c7" }}>
                   Comarca de Tangará da Serra/MT · Foro Judicial e Execuções Fiscais
@@ -4853,7 +4761,7 @@ export default function CorbanEsteira() {
                 }}
               >
                 <div style={{ fontSize: "1rem", fontWeight: 800, color: "#1d4ed8", marginBottom: "4px" }}>
-                  CERTIDÃO NEGATIVA DE DÉBITOS ESTADUAIS (CND)
+                  Certidão de débitos estaduais (CND)
                 </div>
                 <span style={{ fontSize: "0.78rem", color: "#2563eb" }}>
                   Secretaria de Estado de Fazenda e Procuradoria-Geral do Estado de Mato Grosso
@@ -4931,10 +4839,7 @@ export default function CorbanEsteira() {
                   Validade: <strong>{modalTrf1.validade}</strong>
                 </div>
                 <div>
-                  Processos em Tramitação: <strong>NADA CONSTA</strong>
-                </div>
-                <div style={{ color: "#166534", fontWeight: 700 }}>
-                  Atestado: Proponente sem qualquer litígio, execução fiscal ou ação penal na esfera federal.
+                  Processos em tramitação: <strong>{modalTrf1.situacao ?? "não informado"}</strong>
                 </div>
               </div>
             </div>
@@ -5495,7 +5400,7 @@ export default function CorbanEsteira() {
                 }}
               >
                 <div style={{ fontSize: "1rem", fontWeight: 800, color: "#166534", marginBottom: "4px" }}>
-                  CERTIDÃO CONJUNTA NEGATIVA DE DÉBITOS
+                  Certidão conjunta de débitos (Receita e PGFN)
                 </div>
                 <span style={{ fontSize: "0.78rem", color: "#15803d" }}>{modalCndFederal.portariaRegulamentadora}</span>
               </div>
