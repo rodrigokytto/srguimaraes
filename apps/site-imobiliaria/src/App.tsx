@@ -255,6 +255,11 @@ export function App() {
       {/* Atalhos e redirecionamentos globais */}
       <Route path="/tours/:codigo" element={<TourLegado />} />
       <Route path="/tours" element={<Navigate to="/tour" replace />} />
+      <Route path="/painel/entrar" element={<Navigate to="/painel" replace />} />
+      <Route path="/login" element={<Navigate to="/painel" replace />} />
+      <Route path="/entrar" element={<Navigate to="/painel" replace />} />
+      <Route path="/plataforma/entrar" element={<Navigate to="/painel" replace />} />
+      <Route path="/plataforma/login" element={<Navigate to="/painel" replace />} />
       <Route path="/estudio" element={<Navigate to="/plataforma/estudio-videos" replace />} />
       <Route path="/estudio-videos" element={<Navigate to="/plataforma/estudio-videos" replace />} />
       <Route path="/integracoes" element={<Navigate to="/plataforma/integracoes" replace />} />
