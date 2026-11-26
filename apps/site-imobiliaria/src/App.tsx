@@ -151,6 +151,7 @@ const PortaisLeadPushCorretorPage = lazy(() => import("./plataforma/PortaisLeadP
 const OpenFinanceConciliacaoCreditoPage = lazy(() => import("./plataforma/OpenFinanceConciliacaoCreditoPage"));
 const McpPerguntarDadosIaPage = lazy(() => import("./plataforma/McpPerguntarDadosIaPage"));
 const PainelIaImobiliaria = lazy(() => import("./plataforma/PainelIaImobiliaria"));
+const PainelConsorciosSite = lazy(() => import("./plataforma/PainelConsorciosSite"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -435,6 +436,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <SitePortais />
+            </Suspense>
+          }
+        />
+        <Route
+          path="consorcios"
+          element={
+            <Suspense fallback={espera}>
+              <PainelConsorciosSite />
             </Suspense>
           }
         />

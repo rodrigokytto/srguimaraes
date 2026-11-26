@@ -17,6 +17,7 @@ import {
 import { type FormEvent, useEffect, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro } from "../lib/api";
+import { useSite } from "../lib/marca";
 import "./contratos-minutas.css";
 
 type MinutaGerada = Awaited<ReturnType<typeof api.construtora.compras.gerarMinutaContrato.mutate>>;
@@ -25,6 +26,8 @@ const centavosParaReais = (c: number) => (c / 100).toLocaleString("pt-BR", { sty
 
 export default function CentralContratosMinutas() {
   const ambiente = useAmbiente();
+  const site = useSite();
+  const isGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const podeGerar = temPermissao(ambiente, "construtora.orcar");
 
   // Unidade de Negócio: Imobiliária vs Construtora
@@ -149,7 +152,6 @@ export default function CentralContratosMinutas() {
     try {
       const minuta = await api.construtora.compras.gerarMinutaOperacional.mutate({
         unidade: unidadeAtiva,
-        // biome-ignore lint/suspicious/noExplicitAny: tipo polimorfico
         tipo: tipoContrato as any,
         obraNome: unidadeAtiva === "construtora" ? obraNome : undefined,
         imovelDescricao: unidadeAtiva === "imobiliaria" ? imovelDescricao : undefined,
@@ -166,12 +168,17 @@ export default function CentralContratosMinutas() {
           contratada: {
             nome:
               unidadeAtiva === "imobiliaria"
-                ? "CASA NOVA IMÓVEIS & EMPREENDIMENTOS LTDA"
+                ? isGama
+                  ? "GAMA PATRIMONIAL LTDA"
+                  : "CASA NOVA IMÓVEIS & EMPREENDIMENTOS LTDA"
                 : "CASA NOVA CONSTRUTORA & ENGENHARIA LTDA",
             documento: "12.345.678/0001-95",
             representante: sessaoLogada?.nome || "Administrador Autenticado",
             cargo: sessaoLogada?.perfil ? `Perfil Autenticado: ${sessaoLogada.perfil}` : "Diretoria Executiva",
-            creciCrea: unidadeAtiva === "imobiliaria" ? "CRECI-MT J 6949" : "CREA-MT 12345",
+            creciCrea:
+              unidadeAtiva === "imobiliaria"
+                ? site.marca.creci || (isGama ? "CRECI-MT" : "CRECI-MT J 6949")
+                : "CREA-MT 12345",
             endereco: "Av. Brasil, Tangará da Serra - MT",
           },
         },
@@ -268,7 +275,7 @@ export default function CentralContratosMinutas() {
   return (
     <div className="cm-container">
       <p role="status" className="ci-badge-live">
-        Ambiente Oficial de Produção · Construtora Casa Nova & Casanova Imóveis · Validação Jurídica Ativa
+        {`Ambiente Oficial de Produção · ${site.marca.nome} · Validação Jurídica Ativa`}
       </p>
       {/* Cabeçalho */}
       <div className="cm-header">
@@ -298,7 +305,8 @@ export default function CentralContratosMinutas() {
           onClick={() => handleTrocarUnidade("imobiliaria")}
           className={`cm-unidade-btn ${unidadeAtiva === "imobiliaria" ? "ativo-imob" : ""}`}
         >
-          <Building2 className="w-4 h-4" />🏢 Imobiliária (Casanova Imóveis · CRECI-MT J 6949)
+          <Building2 className="w-4 h-4" />
+          {`🏢 Imobiliária (${site.marca.nome}${site.marca.creci ? ` · ${site.marca.creci}` : ""})`}
         </button>
         <button
           type="button"

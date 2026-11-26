@@ -114,6 +114,40 @@ function aplicarVariaveisCores(s: SitePublico) {
   raiz.setProperty("--nevoa", s.marca.cores.fundo);
   raiz.setProperty("--sol", s.marca.cores.destaque);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", s.marca.cores.primaria);
+
+  const isGama =
+    s.chave === "domus" ||
+    s.marca.nome.toLowerCase().includes("gama") ||
+    (typeof window !== "undefined" &&
+      (window.location.hostname.includes("gama") || window.location.hostname.includes("domus")));
+
+  if (isGama) {
+    raiz.setProperty("--p-verde", "#C6A15B");
+    raiz.setProperty("--p-verde-escuro", "#A88440");
+    raiz.setProperty("--p-verde-claro", "#FBF7EE");
+    raiz.setProperty("--p-menu", "#121212");
+    raiz.setProperty("--p-menu-ativo", "#222222");
+    raiz.setProperty("--p-menu-hover", "#1A1A1A");
+    raiz.setProperty("--p-menu-destaque", "#C6A15B");
+    raiz.setProperty("--p-selo", "#C6A15B");
+    raiz.setProperty("--p-selo-texto", "#121212");
+    raiz.setProperty("--p-fundo", "#F7F3EA");
+    raiz.setProperty("--p-cartao", "#FFFFFF");
+    raiz.setProperty("--p-borda", "#E5DEC9");
+  } else {
+    raiz.setProperty("--p-verde", "#0e6b57");
+    raiz.setProperty("--p-verde-escuro", "#0a4f40");
+    raiz.setProperty("--p-verde-claro", "#e3f1ec");
+    raiz.setProperty("--p-menu", "#17201b");
+    raiz.setProperty("--p-menu-ativo", "#2a3630");
+    raiz.setProperty("--p-menu-hover", "#222d27");
+    raiz.setProperty("--p-menu-destaque", "#5cc39e");
+    raiz.setProperty("--p-selo", "#f2c46b");
+    raiz.setProperty("--p-selo-texto", "#3b2600");
+    raiz.setProperty("--p-fundo", "#f4f5f2");
+    raiz.setProperty("--p-cartao", "#ffffff");
+    raiz.setProperty("--p-borda", "#dde1da");
+  }
 }
 
 /** Carrega a marca do site (cores, logo, contatos) e aplica as cores como variáveis CSS com fallback resiliente. */

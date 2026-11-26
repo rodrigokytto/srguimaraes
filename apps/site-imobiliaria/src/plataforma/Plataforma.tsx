@@ -403,10 +403,26 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           }
         >
           <span className="plat-marca-icone">
-            <img src="/marcas/casanova/icone.png" alt="" />
+            <img
+              src={
+                site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama")
+                  ? (site.marca.logoClaroUrl ?? "/marcas/gama/logo-branco.svg")
+                  : "/marcas/casanova/icone.png"
+              }
+              alt={site.marca.nome}
+              style={
+                site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama")
+                  ? { maxHeight: "24px", width: "auto", objectFit: "contain" }
+                  : undefined
+              }
+            />
           </span>
           <span className="plat-marca-texto">
-            <strong>Plataforma do grupo</strong>
+            <strong>
+              {site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama")
+                ? "Plataforma Gama"
+                : "Plataforma do grupo"}
+            </strong>
             <span>
               {ativo?.label === "Resolve"
                 ? "Resolve · Serviços & Reformas"

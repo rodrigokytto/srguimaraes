@@ -147,6 +147,13 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "imobiliaria.ler",
     outrosCaminhos: ["/plataforma/ia-imobiliaria", "/matchmaking-ia", "/extrator-matricula"],
   },
+  {
+    label: "Consórcios & Soluções Financeiras",
+    icon: Landmark,
+    path: "/consorcios",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/site", "/site/consorcios"],
+  },
   { label: "Site e portais", icon: Globe, path: "/site", permissao: "imobiliaria.ler" },
   { label: "Indicadores", icon: ChartColumn, path: "/indicadores", permissao: "imobiliaria.ler" },
   {
@@ -980,6 +987,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Assistente de IA",
       "Garantias e reajustes",
       "Inteligência Artificial Imobiliária",
+      "Consórcios & Soluções Financeiras",
     ],
   },
   {
