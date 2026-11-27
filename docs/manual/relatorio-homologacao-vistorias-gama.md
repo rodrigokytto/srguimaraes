@@ -4,7 +4,7 @@
 **Ambiente de Homologação:** GCP Cloud Run (`domus-site` · Projeto `kytto-514916`)  
 **Domínio de Produção:** [https://gamapatrimonial.com.br](https://gamapatrimonial.com.br)  
 **Repositório Git:** `https://github.com/rrodrigogon-byte/Imob_facil` (Branch: `main`)  
-**Commit Mais Recente:** `600b1903`
+**Commit Mais Recente: `b86b287c` · Revisão Cloud Run: `domus-site-00030-kh7`
 
 ---
 
