@@ -530,11 +530,11 @@ export const PainelConsorciosSite: React.FC = () => {
         <div className="consorcios-kpi-card">
           <div className="consorcios-kpi-cabecalho">
             <span className="consorcios-kpi-rotulo">Lances Registrados</span>
-            <div className="consorcios-kpi-icone" style={{ background: "#f5f3ff", color: "#7c3aed" }}>
+            <div className="consorcios-kpi-icone" style={{ background: "#faf6ee", color: "#a88440" }}>
               <Gavel size={18} />
             </div>
           </div>
-          <div className="consorcios-kpi-valor" style={{ color: "#7c3aed" }}>
+          <div className="consorcios-kpi-valor" style={{ color: "#a88440" }}>
             {kpis.totalLancesAtivos} lances
           </div>
           <div className="consorcios-kpi-detalhe">Próxima assembleia: 15/Dezembro/2026</div>
@@ -804,7 +804,7 @@ export const PainelConsorciosSite: React.FC = () => {
                             {rotuloStatus[cota.status]}
                           </span>
                           {cota.lanceOfertado && cota.status === "em_andamento" && (
-                            <div style={{ fontSize: "11px", color: "#7c3aed", marginTop: "4px", fontWeight: "700" }}>
+                            <div style={{ fontSize: "11px", color: "#a88440", marginTop: "4px", fontWeight: "700" }}>
                               Lance Ofertado: {formatarMoeda(cota.lanceOfertado.valor)} ({cota.lanceOfertado.percentual}
                               %)
                             </div>
@@ -843,11 +843,11 @@ export const PainelConsorciosSite: React.FC = () => {
                                   onClick={() => abrirContemplacao(cota)}
                                   style={{
                                     background: "#faf6ee",
-                                    border: "1px solid #a7f3d0",
+                                    border: "1px solid #dfbe7a",
                                     padding: "6px 8px",
                                     borderRadius: "6px",
                                     cursor: "pointer",
-                                    color: "#065f46",
+                                    color: "#8a6d2b",
                                     fontWeight: "700",
                                     fontSize: "12px",
                                   }}
@@ -859,12 +859,12 @@ export const PainelConsorciosSite: React.FC = () => {
                                   title="Ofertar Lance para Assembleia"
                                   onClick={() => abrirOfertarLance(cota)}
                                   style={{
-                                    background: "#f5f3ff",
-                                    border: "1px solid #ddd6fe",
+                                    background: "#faf6ee",
+                                    border: "1px solid #c6a15b",
                                     padding: "6px 8px",
                                     borderRadius: "6px",
                                     cursor: "pointer",
-                                    color: "#6d28d9",
+                                    color: "#a88440",
                                   }}
                                 >
                                   <Gavel size={15} />
@@ -889,22 +889,6 @@ export const PainelConsorciosSite: React.FC = () => {
                               }}
                             >
                               <Eye size={15} />
-                            </button>
-
-                            <button
-                              type="button"
-                              title="Editar Cota"
-                              onClick={() => abrirEdicaoCota(cota)}
-                              style={{
-                                background: "#f0fdf4",
-                                border: "1px solid #bbf7d0",
-                                padding: "6px 8px",
-                                borderRadius: "6px",
-                                cursor: "pointer",
-                                color: "#166534",
-                              }}
-                            >
-                              <Edit size={15} />
                             </button>
 
                             <button
@@ -1230,7 +1214,7 @@ export const PainelConsorciosSite: React.FC = () => {
                       <td>{c.administradoraNome}</td>
                       <td style={{ fontWeight: "700", color: "#a88440" }}>{formatarMoeda(c.valorCredito)}</td>
                       <td>
-                        <strong style={{ color: "#7c3aed" }}>
+                        <strong style={{ color: "#a88440" }}>
                           {formatarMoeda(c.lanceOfertado?.valor || 0)} ({c.lanceOfertado?.percentual}%)
                         </strong>
                       </td>
@@ -1903,13 +1887,13 @@ export const PainelConsorciosSite: React.FC = () => {
 
             <div className="consorcios-modal-corpo">
               <div
-                style={{ background: "#faf6ee", border: "1px solid #a7f3d0", borderRadius: "10px", padding: "14px" }}
+                style={{ background: "#faf6ee", border: "1px solid #dfbe7a", borderRadius: "10px", padding: "14px" }}
               >
-                <div style={{ fontWeight: "800", color: "#065f46" }}>
+                <div style={{ fontWeight: "800", color: "#8a6d2b" }}>
                   Grupo {cotaParaContemplar.grupo} · Cota {cotaParaContemplar.cota}
                 </div>
-                <div style={{ fontSize: "13px", color: "#065f46" }}>Cliente: {cotaParaContemplar.clienteNome}</div>
-                <div style={{ fontSize: "14px", fontWeight: "800", color: "#065f46", marginTop: "4px" }}>
+                <div style={{ fontSize: "13px", color: "#1e293b" }}>Cliente: {cotaParaContemplar.clienteNome}</div>
+                <div style={{ fontSize: "14px", fontWeight: "800", color: "#a88440", marginTop: "4px" }}>
                   Crédito: {formatarMoeda(cotaParaContemplar.valorCredito)}
                 </div>
               </div>
@@ -1991,7 +1975,7 @@ export const PainelConsorciosSite: React.FC = () => {
           <div className="consorcios-modal" style={{ maxWidth: "520px" }}>
             <div className="consorcios-modal-cabecalho">
               <h2>
-                <Gavel size={20} color="#7c3aed" />
+                <Gavel size={20} color="#a88440" />
                 Ofertar Lance para Assembleia
               </h2>
               <button type="button" className="consorcios-modal-fechar" onClick={() => setModalLanceAberto(false)}>
@@ -2001,13 +1985,13 @@ export const PainelConsorciosSite: React.FC = () => {
 
             <div className="consorcios-modal-corpo">
               <div
-                style={{ background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: "10px", padding: "14px" }}
+                style={{ background: "#faf6ee", border: "1px solid #dfbe7a", borderRadius: "10px", padding: "14px" }}
               >
-                <div style={{ fontWeight: "800", color: "#5b21b6" }}>
+                <div style={{ fontWeight: "800", color: "#8a6d2b" }}>
                   Grupo {cotaParaLance.grupo} · Cota {cotaParaLance.cota} ({cotaParaLance.administradoraNome})
                 </div>
-                <div style={{ fontSize: "13px", color: "#5b21b6" }}>Cliente: {cotaParaLance.clienteNome}</div>
-                <div style={{ fontSize: "14px", fontWeight: "800", color: "#5b21b6", marginTop: "4px" }}>
+                <div style={{ fontSize: "13px", color: "#1e293b" }}>Cliente: {cotaParaLance.clienteNome}</div>
+                <div style={{ fontSize: "14px", fontWeight: "800", color: "#a88440", marginTop: "4px" }}>
                   Crédito: {formatarMoeda(cotaParaLance.valorCredito)}
                 </div>
               </div>
@@ -2064,12 +2048,7 @@ export const PainelConsorciosSite: React.FC = () => {
               <button type="button" className="consorcios-btn-secundario" onClick={() => setModalLanceAberto(false)}>
                 Cancelar
               </button>
-              <button
-                type="button"
-                className="consorcios-btn-principal"
-                style={{ background: "#7c3aed" }}
-                onClick={confirmarOfertaLance}
-              >
+              <button type="button" className="consorcios-btn-principal" onClick={confirmarOfertaLance}>
                 <Gavel size={16} /> Confirmar Lance
               </button>
             </div>

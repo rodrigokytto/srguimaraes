@@ -367,15 +367,15 @@
 }
 
 .badge-faturada {
-  background: #f5f3ff;
-  color: #5b21b6;
-  border: 1px solid #ddd6fe;
+  background: #fdf8eb;
+  color: #8a6d2b;
+  border: 1px solid #dfbe7a;
 }
 
 .badge-quitada {
-  background: #f0fdf4;
+  background: #faf6ee;
   color: #a88440;
-  border: 1px solid #bbf7d0;
+  border: 1px solid #c6a15b;
 }
 
 .badge-cancelada {
