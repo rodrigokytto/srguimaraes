@@ -120,7 +120,7 @@ Consulte condições de contemplação e grupos abertos com nossos especialistas
               }}
             >
               <ShieldCheck size={14} />
-              <span>Domus Consórcios & Gama Patrimonial</span>
+              <span>Gama Consórcios · Gama Patrimonial</span>
             </div>
             <h2 style={{ fontSize: "20px", fontWeight: "800", color: "#1e293b", margin: 0 }}>
               Simular Aquisição por Consórcio & Carta Contemplada

@@ -48,7 +48,7 @@ export function Financiamento() {
             marginBottom: "8px",
           }}
         >
-          <span>🏦 Mensageiro Oficial dos Principais Bancos & Casa Nova Corban</span>
+          <span>🏦 Mensageiro Oficial dos Principais Bancos & Gama Corban</span>
         </div>
         <h1>Simulador Multi-Bancos & Financiamento Imobiliário</h1>
         <p>

@@ -115,7 +115,7 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
 
   const linkWhatsapp = useMemo(() => {
     const texto = encodeURIComponent(
-      `Olá! Estive no site da Domus e simulei um Consórcio ${configCat.titulo}.\n\n` +
+      `Olá! Estive no site da Gama Consórcios e simulei um Consórcio ${configCat.titulo}.\n\n` +
         `• Crédito: ${formatarMoeda(valorCredito)}\n` +
         `• Prazo: ${prazoMeses} meses\n` +
         `• Parcela estimada: ${formatarMoeda(
@@ -150,7 +150,7 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
     <div style={{ background: "#ffffff", borderRadius: "16px", padding: "32px", border: "1px solid #e2e8f0" }}>
       <div style={{ textAlign: "center", marginBottom: "32px" }}>
         <h2 style={{ fontSize: "28px", fontWeight: "700", color: "#0e6b57", margin: "0 0 8px 0" }}>
-          Simulador Inteligente Domus Consórcios
+          Simulador Inteligente Gama Consórcios
         </h2>
         <p style={{ color: "#4a5568", fontSize: "16px", margin: 0 }}>
           Descubra o plano ideal para conquistar seu patrimônio sem pagar os juros abusivos do financiamento.

@@ -694,7 +694,7 @@ export function SimuladorMultiBancos({
                       letterSpacing: "0.5px",
                     }}
                   >
-                    ⭐ Alternativa Sem Juros Bancários · Domus Consórcios
+                    ⭐ Alternativa Sem Juros Bancários · Gama Consórcios
                   </div>
                   <h4 style={{ margin: "6px 0 2px", fontSize: "1.15rem", fontWeight: 800 }}>
                     Consórcio Imobiliário · Economia Real de{" "}
