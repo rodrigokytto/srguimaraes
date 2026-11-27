@@ -94,7 +94,12 @@ import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
-import { armazenamentoDossieDoAmbiente, registrarExclusivasImobiliaria2 } from "./imobiliaria-exclusivas-2.ts";
+import {
+  armazenamentoDossieDoAmbiente,
+  canalPosChaveDoAmbiente,
+  registrarExclusivasImobiliaria2,
+  servicosGrupoPosChave,
+} from "./imobiliaria-exclusivas-2.ts";
 import { listarTaxasVigentes } from "./imobiliaria-financiamento-esteira.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
@@ -856,7 +861,7 @@ await registrarExclusivasImobiliaria(app, {
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
   urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
 });
-await registrarExclusivasImobiliaria2(app, {
+const exclusivasImobiliaria2 = await registrarExclusivasImobiliaria2(app, {
   sessao: sessaoVigente,
   site: (chave) => imobiliaria.repositorio.resolverSite(chave),
   imobiliaria: imobiliaria.repositorio,
@@ -865,6 +870,12 @@ await registrarExclusivasImobiliaria2(app, {
   leitorDocumentos: leitoresImobiliaria.documentos,
   consentimentoGrupo: async (_t, _e, lead) => lead.consentimentoGrupo === true,
   contatosCrm: registros("crm"),
+  // Pessoa do C360 + consentimento vigente no Core + diário único de contatos do grupo (crm.contatos).
+  ...servicosGrupoPosChave(servicos),
+  // Canal oficial (Servidor Kytto/WAHA; Meta só se configurada): o número do ambiente é da empresa do site padrão.
+  enviarLembrete: canalPosChaveDoAmbiente(process.env, () =>
+    imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"),
+  ),
   resolve: {
     catalogo: (tenant, empresa, soAtivos) => servicoResolve.catalogo(tenant, empresa, soAtivos),
     abrirPedido: (dados, origem, autor) => servicoResolve.abrirPedido(dados, origem, autor),
@@ -1771,6 +1782,11 @@ app.post("/agentes/rodar", async (req, reply) => {
       req.log.warn("Conciliação bancária indisponível nesta rodada.");
     }
   }
+  // Rotina diária "Lembretes do pós-chave" (a marca do dia evita repetir nas rodadas seguintes).
+  if (siteEventos && Date.now() - inicioRodada < 70_000)
+    await exclusivasImobiliaria2
+      .rodarLembretesPosChave(siteEventos.tenantId, siteEventos.empresaId)
+      .catch((e: Error) => req.log.warn({ erro: e.name }, "Lembretes do pós-chave não concluídos nesta rodada."));
   // Mercado: uma fonte de concorrente por rodada, só se a rodada ainda tem folga de tempo.
   if (siteEventos && Date.now() - inicioRodada < 90_000)
     await cicloConcorrentes(siteEventos.tenantId, siteEventos.empresaId).catch((e: Error) =>

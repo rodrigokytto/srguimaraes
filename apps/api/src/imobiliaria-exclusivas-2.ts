@@ -7,6 +7,9 @@
  * - E6 "Casa nova, vida nova" (pós-chave): na entrega das chaves, checklist de mudança para o cliente por link
  *   público (token guardado só como hash), lembretes de manutenção com o limite de contato do grupo e oferta
  *   da Resolve só com consentimento `compartilhamento_grupo`, abrindo a ordem pela mesma função da loja.
+ *   Envio automático pelo canal oficial do grupo (WhatsApp pelo Servidor Kytto/WAHA, Cloud API da Meta como
+ *   alternativa quando configurada; decisão de 17/11/2026) e rotina diária "Lembretes do pós-chave".
+ *   Consentimento: o vigente no Core (Cliente 360) quando a pessoa do lead é resolvida; senão, o do lead.
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -16,6 +19,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
+import { requisitarHttpsPublico } from "./https-publico.ts";
 import {
   type Certidao,
   checklistCertidoes,
@@ -47,7 +51,9 @@ const TIPO = {
   posChave: "imob_pos_chave",
   tokenPosChave: "imob_pos_chave_token",
   lembreteEnviado: "imob_pos_chave_lembrete",
+  rotina: "imob_pos_chave_rotina",
 };
+export const NOME_ROTINA_POS_CHAVE = "Lembretes do pós-chave";
 /** Contatos ativos do CRM (mesmo registro que o atendimento WhatsApp usa para o limite do grupo). */
 const TIPO_CONTATO_CRM = "crm_contatos_ativos";
 const LER = "imobiliaria.lead.ler";
@@ -89,8 +95,22 @@ export interface DepsExclusivas2 {
    * os contatos do grupo e o lembrete enviado entra na mesma contagem; sem eles, conta só os lembretes daqui.
    */
   contatosCrm?: RepositorioRegistros;
-  /** Envio automático do lembrete por um canal da plataforma. Sem ele, a equipe envia e registra o canal usado. */
-  enviarLembrete?: (tenantId: string, empresaId: string, lead: Lead, texto: string) => Promise<{ canal: string }>;
+  /**
+   * Canal oficial do grupo para mensagem ao cliente (ver `canalWhatsappPosChave`). Sem ele, ou quando não há
+   * canal para a empresa, a equipe envia por fora e registra o canal usado (ou recebe 503).
+   */
+  enviarLembrete?: CanalLembrete;
+  /** Pessoa do Cliente 360 ligada ao lead (registro de fonte "imobiliaria"); null quando não resolvida. */
+  pessoaDoLead?: (tenantId: string, empresaId: string, lead: Lead) => Promise<string | null>;
+  /** Consentimento vigente no Core (`core.consentimentos.possuiBase`): a revogação registrada lá vence. */
+  consentimentoCore?: (
+    tenantId: string,
+    empresaId: string,
+    pessoaId: string,
+    finalidade: FinalidadePosChave,
+  ) => Promise<boolean>;
+  /** Diário único de contatos do grupo (`crm.contatos`): reserva antes de enviar, confirma ou cancela depois. */
+  diarioContatos?: DiarioContatosGrupo;
   /** Catálogo e abertura de ordem da Resolve: a mesma função usada pela rota pública da loja. */
   resolve?: {
     catalogo: (
@@ -105,11 +125,195 @@ export interface DepsExclusivas2 {
   agora?: () => Date;
 }
 
+export type FinalidadePosChave = "marketing_proprio" | "compartilhamento_grupo";
+
+export interface CanalLembrete {
+  /** Há canal para mandar mensagem ao cliente desta empresa? */
+  disponivel: (tenantId: string, empresaId: string) => Promise<boolean>;
+  /** Envia o texto ao telefone do lead. Lança erro quando o provedor não confirma o envio. */
+  enviar: (
+    tenantId: string,
+    empresaId: string,
+    lead: Lead,
+    texto: string,
+  ) => Promise<{ canal: string; idMensagem: string | null }>;
+}
+
+export interface DiarioContatosGrupo {
+  reservar: (
+    tenantId: string,
+    pedido: { pessoaId: string; empresaId: string; chave: string; canal: string },
+  ) => Promise<{ permitido: boolean; motivo?: string; liberadoEm?: Date }>;
+  confirmar: (tenantId: string, chave: string) => Promise<void>;
+  cancelar: (tenantId: string, chave: string) => Promise<void>;
+}
+
+interface ConfigWahaPosChave {
+  url: string;
+  chave: string;
+  sessao: string;
+}
+interface ConfigMetaPosChave {
+  token: string;
+  numeroId: string;
+  versao: string;
+  /** Template de UTILIDADE aprovado na Meta, com uma variável no corpo (o texto do lembrete). */
+  modelo: string;
+}
+
+/** Telefone brasileiro em dígitos com DDI 55; null quando não dá para identificar um número. */
+export function telefoneWhatsapp(telefone: string): string | null {
+  const d = telefone.replace(/\D/g, "");
+  if (d.length === 10 || d.length === 11) return `55${d}`;
+  if ((d.length === 12 || d.length === 13) && d.startsWith("55")) return d;
+  return null;
+}
+
+const idWaha = (j: unknown): string | null => {
+  const d = j as { id?: unknown } | null;
+  const id = d?.id as { _serialized?: unknown; id?: unknown } | string | undefined;
+  const v = typeof id === "string" ? id : (id?._serialized ?? id?.id);
+  return typeof v === "string" && v ? v : null;
+};
+
+/**
+ * Canal oficial do grupo para o cliente (decisão de 17/11/2026, ver CLAUDE.md): WhatsApp pelo Servidor Kytto
+ * (WAHA) e, só se configurada explicitamente, a Cloud API da Meta como alternativa (template aprovado, porque o
+ * lembrete sai fora da janela de 24 h). O número do ambiente pertence a uma empresa: `empresaDoCanal` diz qual.
+ * Sem WAHA nem Meta, devolve `undefined` (a rota responde 503 e a rotina não envia nada).
+ */
+export function canalWhatsappPosChave(c: {
+  waha: ConfigWahaPosChave | null;
+  meta: ConfigMetaPosChave | null;
+  empresaDoCanal: () => Promise<{ tenantId: string; empresaId: string } | null>;
+  requisitar?: typeof fetch;
+}): CanalLembrete | undefined {
+  if (!c.waha && !c.meta) return undefined;
+  const requisitar = c.requisitar ?? requisitarHttpsPublico;
+  const disponivel = async (tenantId: string, empresaId: string) => {
+    const dono = await c.empresaDoCanal();
+    return !!dono && dono.tenantId === tenantId && dono.empresaId === empresaId;
+  };
+  return {
+    disponivel,
+    async enviar(tenantId, empresaId, lead, texto) {
+      if (!(await disponivel(tenantId, empresaId)))
+        throw new Error("Canal WhatsApp não configurado para esta empresa.");
+      const numero = telefoneWhatsapp(lead.telefone ?? "");
+      if (!numero) throw new Error("Telefone do cliente inválido para WhatsApp.");
+      const falhas: string[] = [];
+      if (c.waha) {
+        try {
+          const r = await requisitar(`${c.waha.url}/api/sendText`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-api-key": c.waha.chave },
+            body: JSON.stringify({ session: c.waha.sessao, chatId: `${numero}@c.us`, text: texto }),
+            redirect: "error",
+            signal: AbortSignal.timeout(15_000),
+          });
+          if (r.ok) return { canal: "whatsapp_waha", idMensagem: idWaha(await r.json().catch(() => null)) };
+          falhas.push(`Servidor Kytto (WAHA) respondeu HTTP ${r.status}`);
+        } catch {
+          falhas.push("Servidor Kytto (WAHA) fora do ar");
+        }
+      }
+      if (c.meta) {
+        try {
+          const r = await requisitar(`https://graph.facebook.com/${c.meta.versao}/${c.meta.numeroId}/messages`, {
+            method: "POST",
+            headers: { authorization: `Bearer ${c.meta.token}`, "content-type": "application/json" },
+            body: JSON.stringify({
+              messaging_product: "whatsapp",
+              to: numero,
+              type: "template",
+              template: {
+                name: c.meta.modelo,
+                language: { code: "pt_BR" },
+                components: [{ type: "body", parameters: [{ type: "text", text: texto.slice(0, 1000) }] }],
+              },
+            }),
+            redirect: "error",
+            signal: AbortSignal.timeout(15_000),
+          });
+          const j = (await r.json().catch(() => null)) as { messages?: { id?: string }[] } | null;
+          const id = j?.messages?.[0]?.id;
+          if (r.ok && id) return { canal: "whatsapp_meta", idMensagem: id };
+          falhas.push(`Cloud API da Meta respondeu HTTP ${r.status}`);
+        } catch {
+          falhas.push("Cloud API da Meta fora do ar");
+        }
+      }
+      throw new Error(`Envio não confirmado: ${falhas.join("; ")}.`);
+    },
+  };
+}
+
+/**
+ * Canal do ambiente: WAHA_URL + WAHA_CHAVE (ou WAHA_API_KEY) + WAHA_SESSAO do Servidor Kytto; Meta só com
+ * PORTAL_WHATSAPP_META_TOKEN, PORTAL_WHATSAPP_META_PHONE_ID, PORTAL_WHATSAPP_META_GRAPH_VERSION e
+ * IMOB_POS_CHAVE_META_MODELO (template aprovado). Nada de endereço ou chave padrão no código.
+ */
+export function canalPosChaveDoAmbiente(
+  env: NodeJS.ProcessEnv,
+  empresaDoCanal: () => Promise<{ tenantId: string; empresaId: string } | null>,
+): CanalLembrete | undefined {
+  const url = (env.WAHA_URL ?? "").trim().replace(/\/+$/, "");
+  const chave = (env.WAHA_CHAVE || env.WAHA_API_KEY || "").trim();
+  const versao = env.PORTAL_WHATSAPP_META_GRAPH_VERSION ?? "";
+  const numeroId = env.PORTAL_WHATSAPP_META_PHONE_ID ?? "";
+  const meta =
+    env.PORTAL_WHATSAPP_META_TOKEN &&
+    /^\d+$/.test(numeroId) &&
+    /^v\d+\.\d+$/.test(versao) &&
+    env.IMOB_POS_CHAVE_META_MODELO
+      ? { token: env.PORTAL_WHATSAPP_META_TOKEN, numeroId, versao, modelo: env.IMOB_POS_CHAVE_META_MODELO }
+      : null;
+  return canalWhatsappPosChave({
+    waha: url && chave ? { url, chave, sessao: (env.WAHA_SESSAO ?? "").trim() || "casanova" } : null,
+    meta,
+    empresaDoCanal,
+  });
+}
+
+/** Serviços do grupo usados pelo pós-chave, lidos do registro de serviços da plataforma (quando existem). */
+export function servicosGrupoPosChave(servicos: {
+  existe(nome: string): boolean;
+  obter<T>(nome: string): T;
+}): Pick<DepsExclusivas2, "pessoaDoLead" | "consentimentoCore" | "diarioContatos"> {
+  return {
+    pessoaDoLead: async (t, e, lead) =>
+      servicos.existe("pessoas.referencias")
+        ? servicos
+            .obter<{ pessoaDaFonte(t: string, e: string, s: string, id: string): Promise<string | null> }>(
+              "pessoas.referencias",
+            )
+            .pessoaDaFonte(t, e, "imobiliaria", lead.id)
+        : null,
+    consentimentoCore: async (t, e, pessoaId, finalidade) => {
+      if (!servicos.existe("core.consentimentos")) throw new Error("Serviço de consentimentos indisponível.");
+      return servicos
+        .obter<{ possuiBase(t: string, p: string, f: string, e?: string): Promise<boolean> }>("core.consentimentos")
+        .possuiBase(t, pessoaId, finalidade, e);
+    },
+    diarioContatos: servicos.existe("crm.contatos") ? servicos.obter<DiarioContatosGrupo>("crm.contatos") : undefined,
+  };
+}
+
 /** Armazenamento do ambiente (mesmo bucket privado da central de documentos), se configurado. */
 export const armazenamentoDossieDoAmbiente = (): ArmazenamentoDocumentos | undefined =>
   process.env.DOCUMENTOS_GCS ? armazenamentoGcs(process.env.DOCUMENTOS_GCS) : undefined;
 
 type Escopo = { tenantId: string; empresaId: string; usuarioId: string; site: string };
+/** Quem age no envio: a pessoa da equipe (tela) ou a rotina. */
+type Alvo = { tenantId: string; empresaId: string; autor: string };
+interface ExecucaoRotina {
+  dia: string;
+  em: string;
+  estado: "em_andamento" | "concluida";
+  enviados: number;
+  bloqueados: number;
+}
+type RotinaBloqueio = { posChaveId: string; lembreteId: string; status: number; motivo: string };
 
 interface Dossie {
   codigo: string;
@@ -453,8 +657,45 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
     if (!l || l.empresaId !== e.empresaId) throw new ErroHttp(404, "Lead não encontrado.");
     return l;
   };
+  /**
+   * Consentimento vigente. Com a pessoa do lead resolvida no Cliente 360, vale o Core (revogação vence e uma
+   * falha na consulta bloqueia). Sem pessoa resolvida, vale o que o lead registrou no formulário: a oferta da
+   * Resolve pelo `consentimentoGrupo` e o lembrete pelo consentimento de contato.
+   */
+  const consentimentoVigente = async (
+    tenant: string,
+    empresa: string,
+    l: Lead,
+    finalidade: FinalidadePosChave,
+  ): Promise<{ permitido: boolean; fonte: "core" | "lead"; pessoaId: string | null; motivo?: string }> => {
+    const pessoaId = deps.pessoaDoLead ? await deps.pessoaDoLead(tenant, empresa, l).catch(() => null) : null;
+    if (pessoaId && deps.consentimentoCore) {
+      const ok = await deps.consentimentoCore(tenant, empresa, pessoaId, finalidade).catch(() => null);
+      if (ok === null)
+        return {
+          permitido: false,
+          fonte: "core",
+          pessoaId,
+          motivo: "Não foi possível conferir o consentimento no Cliente 360.",
+        };
+      return {
+        permitido: ok,
+        fonte: "core",
+        pessoaId,
+        motivo: ok ? undefined : "Sem consentimento vigente no Cliente 360 (revogado ou nunca concedido).",
+      };
+    }
+    if (finalidade === "compartilhamento_grupo")
+      return {
+        permitido: !!deps.consentimentoGrupo && podeOferecerResolve(await deps.consentimentoGrupo(tenant, empresa, l)),
+        fonte: "lead",
+        pessoaId,
+      };
+    const ok = (l as { consentimentoContato?: unknown }).consentimentoContato === true;
+    return { permitido: ok, fonte: "lead", pessoaId, motivo: ok ? undefined : "O cliente não autorizou contato." };
+  };
   const consentido = async (tenant: string, empresa: string, l: Lead | null) =>
-    !!l && !!deps.consentimentoGrupo && podeOferecerResolve(await deps.consentimentoGrupo(tenant, empresa, l));
+    !!l && (await consentimentoVigente(tenant, empresa, l, "compartilhamento_grupo")).permitido;
   const semToken = ({ tokenHash: _t, ...p }: PosChave) => p;
   const resolveLigada = async () => {
     if (!deps.resolve) return null;
@@ -530,8 +771,16 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
         configuracao: {
           consentimento: !!deps.consentimentoGrupo,
           resolve: !!(await resolveLigada()),
-          contatosGrupo: !!deps.contatosCrm,
-          envioAutomatico: !!deps.enviarLembrete,
+          contatosGrupo: !!deps.contatosCrm || !!deps.diarioContatos,
+          envioAutomatico: !!deps.enviarLembrete && (await deps.enviarLembrete.disponivel(e.tenantId, e.empresaId)),
+          consentimentoCore: !!deps.pessoaDoLead && !!deps.consentimentoCore,
+          rotina: {
+            nome: NOME_ROTINA_POS_CHAVE,
+            ultimaExecucao:
+              (await repo.transacao(e.tenantId, (tx) => tx.listar<ExecucaoRotina>(TIPO.rotina, e.empresaId))).sort(
+                (a, b) => b.em.localeCompare(a.em),
+              )[0] ?? null,
+          },
         },
         checklists: lista
           .map((p) => ({
@@ -558,7 +807,7 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
   );
 
   /** Datas dos contatos ativos com o cliente: do CRM do grupo (todas as empresas do tenant) ou só os daqui. */
-  const historicoContatos = async (e: Escopo, l: Lead): Promise<Date[]> => {
+  const historicoContatos = async (e: Alvo, l: Lead): Promise<Date[]> => {
     if (deps.contatosCrm)
       return (
         await deps.contatosCrm.transacao(e.tenantId, (tx) =>
@@ -576,6 +825,100 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
       .map((c) => new Date(c.em));
   };
 
+  /**
+   * Um envio de lembrete, da tela ou da rotina: consentimento vigente, limite do grupo (histórico + diário
+   * único do CRM, quando ligado), envio pelo canal oficial e registro. Falha do canal não marca como enviado.
+   */
+  const enviarLembreteDe = async (
+    e: Alvo,
+    p: PosChave,
+    lembreteId: string,
+    manual: { canal?: string } | null,
+  ): Promise<{ lembrete: PosChave["lembretes"][number]; origem: "automatico" | "manual"; texto: string }> => {
+    const lem = p.lembretes.find((x) => x.id === lembreteId);
+    if (!lem) throw new ErroHttp(404, "Lembrete não encontrado.");
+    if (lem.enviadoEm) throw new ErroHttp(409, "Este lembrete já foi enviado.");
+    const l = await deps.imobiliaria.obterLead(e.tenantId, p.leadId);
+    if (!l || l.empresaId !== e.empresaId) throw new ErroHttp(404, "Lead não encontrado.");
+    const texto = `${lem.titulo}: ${lem.texto} (${p.imovelTitulo})`;
+    const automatico = !!deps.enviarLembrete && (await deps.enviarLembrete.disponivel(e.tenantId, e.empresaId));
+    if (!automatico && !manual?.canal)
+      throw new ErroHttp(
+        503,
+        "Envio automático de lembretes não configurado: envie pelo seu canal e informe qual foi usado.",
+        { texto },
+      );
+    const consentimento = await consentimentoVigente(e.tenantId, e.empresaId, l, "marketing_proprio");
+    if (!consentimento.permitido)
+      throw new ErroHttp(409, consentimento.motivo ?? "Sem consentimento para o contato.", {
+        bloqueio: "consentimento",
+      });
+    const momento = agora();
+    const decisao = decidirEnvioLembrete(await historicoContatos(e, l), momento);
+    if (!decisao.permitido)
+      throw new ErroHttp(409, decisao.motivo ?? "Limite de contato do grupo atingido.", {
+        bloqueio: "limite",
+        liberadoEm: decisao.liberadoEm?.toISOString() ?? null,
+      });
+    const canalPedido = automatico ? "whatsapp" : (manual?.canal as string);
+    const chaveDiario = `imob-pos-chave:${p.id}:${lem.id}`;
+    const diario = deps.diarioContatos && consentimento.pessoaId ? deps.diarioContatos : null;
+    if (diario && consentimento.pessoaId) {
+      const reserva = await diario.reservar(e.tenantId, {
+        pessoaId: consentimento.pessoaId,
+        empresaId: e.empresaId,
+        chave: chaveDiario,
+        canal: canalPedido,
+      });
+      if (!reserva.permitido)
+        throw new ErroHttp(409, reserva.motivo ?? "Limite de contato do grupo atingido.", {
+          bloqueio: "limite",
+          liberadoEm: reserva.liberadoEm?.toISOString() ?? null,
+        });
+    }
+    let canal = canalPedido;
+    let idMensagem: string | null = null;
+    if (automatico && deps.enviarLembrete) {
+      try {
+        const r = await deps.enviarLembrete.enviar(e.tenantId, e.empresaId, l, texto);
+        canal = r.canal;
+        idMensagem = r.idMensagem;
+      } catch (err) {
+        if (diario) await diario.cancelar(e.tenantId, chaveDiario).catch(() => undefined);
+        throw new ErroHttp(502, err instanceof Error ? err.message : "Envio não confirmado pelo canal.");
+      }
+    }
+    if (diario) await diario.confirmar(e.tenantId, chaveDiario);
+    const origem = automatico ? ("automatico" as const) : ("manual" as const);
+    const em = momento.toISOString();
+    lem.enviadoEm = em;
+    lem.canal = canal;
+    p.atualizadoEm = em;
+    await repo.transacao(e.tenantId, async (tx) => {
+      await tx.salvar(TIPO.posChave, `${e.empresaId}:${p.id}`, e.empresaId, p);
+      await tx.salvar(TIPO.lembreteEnviado, randomUUID(), e.empresaId, {
+        leadId: l.id,
+        posChaveId: p.id,
+        lembreteId: lem.id,
+        canal,
+        origem,
+        idMensagem,
+        consentimento: consentimento.fonte,
+        autor: e.autor,
+        em,
+      });
+    });
+    if (deps.contatosCrm)
+      await deps.contatosCrm.transacao(e.tenantId, (tx) =>
+        tx.salvar(TIPO_CONTATO_CRM, randomUUID(), e.empresaId, {
+          pessoaId: l.telefone ? soDigitos(l.telefone) : l.id,
+          ocorridaEm: em,
+          canal,
+        }),
+      );
+    return { lembrete: lem, origem, texto };
+  };
+
   app.post(
     "/api/imobiliaria/pos-chave/:id/lembretes/:lembrete/enviar",
     rota(GRAVAR, async (e, req) => {
@@ -586,58 +929,80 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
         tx.obter<PosChave>(TIPO.posChave, `${e.empresaId}:${param(req, "id")}`),
       );
       if (!p) throw new ErroHttp(404, "Checklist pós-chave não encontrado.");
-      const lem = p.lembretes.find((x) => x.id === param(req, "lembrete"));
-      if (!lem) throw new ErroHttp(404, "Lembrete não encontrado.");
-      if (lem.enviadoEm) throw new ErroHttp(409, "Este lembrete já foi enviado.");
-      const l = await lead(e, p.leadId);
-      const momento = agora();
-      const decisao = decidirEnvioLembrete(await historicoContatos(e, l), momento);
-      if (!decisao.permitido)
-        throw new ErroHttp(409, decisao.motivo ?? "Limite de contato do grupo atingido.", {
-          liberadoEm: decisao.liberadoEm?.toISOString() ?? null,
-        });
-      const texto = `${lem.titulo}: ${lem.texto} (${p.imovelTitulo})`;
-      let canal: string;
-      let origem: "automatico" | "manual";
-      if (deps.enviarLembrete) {
-        canal = (await deps.enviarLembrete(e.tenantId, e.empresaId, l, texto)).canal;
-        origem = "automatico";
-      } else {
-        if (!b.canal)
-          throw new ErroHttp(
-            503,
-            "Envio automático de lembretes não configurado: envie pelo seu canal e informe qual foi usado.",
-            { texto },
-          );
-        canal = b.canal;
-        origem = "manual";
-      }
-      const em = momento.toISOString();
-      lem.enviadoEm = em;
-      lem.canal = canal;
-      p.atualizadoEm = em;
-      await repo.transacao(e.tenantId, async (tx) => {
-        await tx.salvar(TIPO.posChave, `${e.empresaId}:${p.id}`, e.empresaId, p);
-        await tx.salvar(TIPO.lembreteEnviado, randomUUID(), e.empresaId, {
-          leadId: l.id,
-          posChaveId: p.id,
-          lembreteId: lem.id,
-          canal,
-          origem,
-          autor: e.usuarioId,
-          em,
-        });
-      });
-      if (deps.contatosCrm)
-        await deps.contatosCrm.transacao(e.tenantId, (tx) =>
-          tx.salvar(TIPO_CONTATO_CRM, randomUUID(), e.empresaId, {
-            pessoaId: l.telefone ? soDigitos(l.telefone) : l.id,
-            ocorridaEm: em,
-            canal,
-          }),
-        );
-      return { ok: true, lembrete: lem, origem, texto };
+      const r = await enviarLembreteDe(
+        { tenantId: e.tenantId, empresaId: e.empresaId, autor: e.usuarioId },
+        p,
+        param(req, "lembrete"),
+        { canal: b.canal },
+      );
+      return { ok: true, ...r };
     }),
+  );
+
+  /**
+   * Rotina diária "Lembretes do pós-chave": envia pelo canal oficial os lembretes vencidos e ainda não enviados,
+   * no máximo um por cliente por rodada, sempre pelo mesmo caminho da tela (consentimento + limite do grupo).
+   * Roda uma vez por dia por empresa (marca do dia gravada); `forcar` (tela) ignora a marca, nunca reenvia.
+   */
+  const rodarLembretesPosChave = async (
+    tenantId: string,
+    empresaId: string,
+    opcoes: { autor?: string; forcar?: boolean } = {},
+  ) => {
+    const momento = agora();
+    const dia = momento.toISOString().slice(0, 10);
+    const base = { rotina: NOME_ROTINA_POS_CHAVE, dia, enviados: 0, bloqueados: [] as RotinaBloqueio[] };
+    if (!deps.enviarLembrete || !(await deps.enviarLembrete.disponivel(tenantId, empresaId)))
+      return { ...base, executada: false, motivo: "Canal WhatsApp do grupo não configurado para esta empresa." };
+    const marca = `${empresaId}:${dia}`;
+    const jaRodou = await repo.transacao(tenantId, async (tx) => {
+      if (!opcoes.forcar && (await tx.obter<ExecucaoRotina>(TIPO.rotina, marca, empresaId))) return true;
+      await tx.salvar(TIPO.rotina, marca, empresaId, {
+        dia,
+        em: momento.toISOString(),
+        estado: "em_andamento",
+        enviados: 0,
+        bloqueados: 0,
+      } satisfies ExecucaoRotina);
+      return false;
+    });
+    if (jaRodou) return { ...base, executada: false, motivo: "A rotina já rodou hoje para esta empresa." };
+    const lista = await repo.transacao(tenantId, (tx) => tx.listar<PosChave>(TIPO.posChave, empresaId));
+    const alvo: Alvo = { tenantId, empresaId, autor: opcoes.autor ?? "rotina-pos-chave" };
+    const porCliente = new Set<string>();
+    for (const p of lista.sort((a, b) => a.entregaEm.localeCompare(b.entregaEm))) {
+      if (porCliente.has(p.leadId)) continue;
+      const vencido = p.lembretes
+        .filter((x) => !x.enviadoEm && x.data <= dia)
+        .sort((a, b) => a.data.localeCompare(b.data))[0];
+      if (!vencido) continue;
+      porCliente.add(p.leadId);
+      try {
+        await enviarLembreteDe(alvo, p, vencido.id, null);
+        base.enviados++;
+      } catch (err) {
+        if (!(err instanceof ErroHttp)) throw err;
+        base.bloqueados.push({ posChaveId: p.id, lembreteId: vencido.id, status: err.status, motivo: err.message });
+      }
+    }
+    await repo.transacao(tenantId, (tx) =>
+      tx.salvar(TIPO.rotina, marca, empresaId, {
+        dia,
+        em: momento.toISOString(),
+        estado: "concluida",
+        enviados: base.enviados,
+        bloqueados: base.bloqueados.length,
+      } satisfies ExecucaoRotina),
+    );
+    return { ...base, executada: true };
+  };
+
+  app.post(
+    "/api/imobiliaria/pos-chave/lembretes/rodar",
+    rota(GRAVAR, async (e) => ({
+      ok: true,
+      ...(await rodarLembretesPosChave(e.tenantId, e.empresaId, { autor: e.usuarioId, forcar: true })),
+    })),
   );
 
   // ------------------------------------------------------------ link público do cliente
@@ -765,4 +1130,6 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
       return reply.code(201).send({ ok: true, protocolo: ordem.protocolo });
     }),
   );
+
+  return { rodarLembretesPosChave };
 }
