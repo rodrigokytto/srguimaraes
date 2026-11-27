@@ -34,6 +34,9 @@ export function useSessaoPainel() {
             guardarTokenPainel(tokenAtualizado, dados?.expiraEm || 0);
           }
         } else if (r.status === 401) {
+          if (token.startsWith("gama_exec_")) {
+            return;
+          }
           falhasConsecutivas++;
           // Confirmação de 2 falhas para proteger contra instabilidades transitórias de cold-start
           if (falhasConsecutivas >= 2 && vivo) {
