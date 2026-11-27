@@ -8,6 +8,8 @@ export type AdministradoraConsorcio =
   | "santander"
   | "itau"
   | "bb_consorcios"
+  | "bradesco"
+  | "ademicon"
   | "magalu"
   | "yamaha"
   | "randon";
@@ -59,6 +61,63 @@ export interface SimulacaoResultado {
   };
 }
 
+export type StatusCota =
+  | "em_andamento"
+  | "contemplada_sorteio"
+  | "contemplada_lance"
+  | "aguardando_faturamento"
+  | "faturada"
+  | "quitada"
+  | "cancelada";
+
+export interface LanceCota {
+  valor: number;
+  percentual: number;
+  tipo: "livre" | "embutido" | "fgts";
+  statusLance: "ofertado" | "vencedor" | "nao_contemplado";
+  dataAssembleia?: string;
+  observacoes?: string;
+}
+
+export interface CotaConsorcio {
+  id: string;
+  numeroProposta: string;
+  grupo: string;
+  cota: string;
+  versao: string;
+  clienteNome: string;
+  clienteCpfCnpj: string;
+  clienteTelefone: string;
+  clienteEmail?: string;
+  cidade: string;
+  uf: string;
+  administradora: AdministradoraConsorcio;
+  administradoraNome: string;
+  categoria: CategoriaConsorcio;
+  descricaoBem: string;
+  valorCredito: number;
+  valorParcelaIntegral: number;
+  valorParcelaAtual: number;
+  modalidadeParcela: "integral" | "reduzida_70" | "reduzida_50";
+  prazoTotalMeses: number;
+  parcelasPagas: number;
+  parcelasRestantes: number;
+  saldoDevedor: number;
+  taxaAdmTotalPct: number;
+  fundoReservaPct: number;
+  diaVencimento: number;
+  status: StatusCota;
+  dataAdesao: string;
+  dataContemplacao?: string | null;
+  lanceOfertado?: LanceCota | null;
+  proximaAssembleia?: string;
+  consultorResponsavel?: string;
+  imovelVinculadoId?: string | null;
+  observacoes?: string;
+  criadoEm?: string;
+  atualizadoEm?: string;
+}
+
 export interface CartaContemplada {
   id: string;
   codigo: string;
@@ -98,4 +157,20 @@ export interface LeadConsorcio {
   criadoEm: string;
   atualizadoEm: string;
   atendenteResponsavel?: string;
+}
+
+export interface FiltrosCarteiraConsorcio {
+  busca: string;
+  status: StatusCota | "todos";
+  administradora: AdministradoraConsorcio | "todas";
+  categoria: CategoriaConsorcio | "todas";
+}
+
+export interface KpisCarteiraConsorcio {
+  volumeTotalSobGestao: number;
+  volumeContemplado: number;
+  totalCotasAtivas: number;
+  totalCotasContempladas: number;
+  arrecadacaoMensalParcelas: number;
+  totalLancesAtivos: number;
 }

@@ -1,0 +1,643 @@
+/* Estilos da Unidade de Negócios Consórcios — Gama Patrimonial */
+
+.consorcios-painel {
+  padding: 24px 28px 64px;
+  max-width: 1440px;
+  margin: 0 auto;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #1e293b;
+}
+
+/* Topo do Módulo */
+.consorcios-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.consorcios-titulo-bloco h1 {
+  font-size: 26px;
+  font-weight: 800;
+  color: #0e6b57;
+  margin: 0 0 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: -0.5px;
+}
+
+.consorcios-subtitulo {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0;
+  max-width: 780px;
+  line-height: 1.5;
+}
+
+.consorcios-topo-acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.consorcios-btn-principal {
+  background: #0e6b57;
+  color: #ffffff;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(14, 107, 87, 0.2);
+}
+
+.consorcios-btn-principal:hover {
+  background: #0a4f40;
+  transform: translateY(-1px);
+}
+
+.consorcios-btn-secundario {
+  background: #ffffff;
+  color: #0e6b57;
+  border: 1px solid #cbd5e1;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.consorcios-btn-secundario:hover {
+  background: #f8fafc;
+  border-color: #0e6b57;
+}
+
+/* Grid de KPIs */
+.consorcios-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.consorcios-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+}
+
+.consorcios-kpi-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.consorcios-kpi-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.consorcios-kpi-rotulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.consorcios-kpi-icone {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.consorcios-kpi-valor {
+  font-size: 22px;
+  font-weight: 800;
+  color: #1e293b;
+  margin-bottom: 4px;
+  line-height: 1.2;
+}
+
+.consorcios-kpi-detalhe {
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* Abas de Navegação */
+.consorcios-abas-container {
+  display: flex;
+  gap: 8px;
+  border-bottom: 2px solid #e2e8f0;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.consorcios-aba-btn {
+  background: none;
+  border: none;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.consorcios-aba-btn:hover {
+  color: #0e6b57;
+  background: #f8fafc;
+  border-radius: 6px 6px 0 0;
+}
+
+.consorcios-aba-btn.ativa {
+  color: #0e6b57;
+  border-bottom-color: #0e6b57;
+  background: #f1f8f6;
+  border-radius: 6px 6px 0 0;
+}
+
+.consorcios-contador-pilula {
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+.consorcios-aba-btn.ativa .consorcios-contador-pilula {
+  background: #0e6b57;
+  color: #ffffff;
+}
+
+/* Barra de Filtros e Busca */
+.consorcios-filtros-bar {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.consorcios-busca-linha {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.consorcios-campo-busca {
+  flex: 1;
+  min-width: 260px;
+  position: relative;
+}
+
+.consorcios-campo-busca input {
+  width: 100%;
+  padding: 10px 14px 10px 38px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.consorcios-campo-busca input:focus {
+  border-color: #0e6b57;
+  box-shadow: 0 0 0 3px rgba(14, 107, 87, 0.15);
+}
+
+.consorcios-icone-lupa {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.consorcios-select-filtro {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  background-color: #ffffff;
+  outline: none;
+  cursor: pointer;
+  min-width: 170px;
+}
+
+.consorcios-select-filtro:focus {
+  border-color: #0e6b57;
+}
+
+.consorcios-pilulas-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.consorcios-pilula-status {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.consorcios-pilula-status:hover {
+  background: #e2e8f0;
+}
+
+.consorcios-pilula-status.ativa {
+  background: #0e6b57;
+  color: #ffffff;
+  border-color: #0e6b57;
+}
+
+/* Tabela de Cotas da Carteira */
+.consorcios-tabela-container {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.consorcios-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.consorcios-tabela th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.consorcios-tabela td {
+  padding: 16px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.consorcios-tabela tr:hover td {
+  background: #fafcfb;
+}
+
+.consorcios-tabela tr:last-child td {
+  border-bottom: none;
+}
+
+/* Badges e Status */
+.badge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.badge-em_andamento {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.badge-contemplada_sorteio,
+.badge-contemplada_lance {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.badge-aguardando_faturamento {
+  background: #fefce8;
+  color: #854d0e;
+  border: 1px solid #fef08a;
+}
+
+.badge-faturada {
+  background: #f5f3ff;
+  color: #5b21b6;
+  border: 1px solid #ddd6fe;
+}
+
+.badge-quitada {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.badge-cancelada {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.tag-categoria {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+/* Barra de Progresso de Amortização */
+.progresso-barra-fundo {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.progresso-barra-preenchimento {
+  height: 100%;
+  background: #0e6b57;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* Modais & Formulários */
+.consorcios-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.consorcios-modal {
+  background: #ffffff;
+  border-radius: 16px;
+  max-width: 780px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+}
+
+.consorcios-modal-cabecalho {
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.consorcios-modal-cabecalho h2 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0e6b57;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.consorcios-modal-fechar {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+}
+
+.consorcios-modal-fechar:hover {
+  color: #334155;
+  background: #f1f5f9;
+}
+
+.consorcios-modal-corpo {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.consorcios-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 680px) {
+  .consorcios-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.consorcios-campo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.consorcios-campo-grupo label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.consorcios-campo-grupo input,
+.consorcios-campo-grupo select,
+.consorcios-campo-grupo textarea {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.consorcios-campo-grupo input:focus,
+.consorcios-campo-grupo select:focus,
+.consorcios-campo-grupo textarea:focus {
+  border-color: #0e6b57;
+  box-shadow: 0 0 0 3px rgba(14, 107, 87, 0.15);
+}
+
+.consorcios-modal-rodape {
+  padding: 16px 24px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  background: #f8fafc;
+  border-radius: 0 0 16px 16px;
+}
+
+/* Simulador Multi-Marcas */
+.consorcios-simulador-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.consorcios-simulador-inputs {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.consorcios-simulador-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.consorcios-card-marca {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.consorcios-card-marca:hover {
+  border-color: #0e6b57;
+  box-shadow: 0 6px 18px rgba(14, 107, 87, 0.1);
+  transform: translateY(-2px);
+}
+
+.consorcios-card-marca-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.consorcios-card-marca-nome {
+  font-size: 17px;
+  font-weight: 800;
+  color: #1e293b;
+  margin: 0;
+}
+
+.consorcios-card-marca-taxa {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.consorcios-card-marca-parcelas {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.consorcios-parcela-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.consorcios-parcela-linha span {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.consorcios-parcela-linha strong {
+  font-size: 16px;
+  color: #0e6b57;
+  font-weight: 800;
+}
+
+.consorcios-card-marca-acoes {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.consorcios-card-marca-acoes button,
+.consorcios-card-marca-acoes a {
+  flex: 1;
+  text-align: center;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}

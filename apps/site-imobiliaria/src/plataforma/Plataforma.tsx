@@ -415,7 +415,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                     ? "Ótica Kytto"
                     : ativo?.label === "ERP"
                       ? "ERP Central Kytto"
-                      : site.marca.nome
+                      : ativo?.label === "Consórcios"
+                        ? "Soluções Financeiras & Consórcios"
+                        : site.marca.nome
           }
         >
           <span className="plat-marca-icone">
@@ -431,7 +433,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
               {ehGama
                 ? ativo?.label === "ERP"
                   ? "Gestão Imobiliária & Soluções Financeiras ERP"
-                  : "Gestão Imobiliária & Soluções Financeiras"
+                  : ativo?.label === "Consórcios"
+                    ? "Soluções Financeiras & Consórcios"
+                    : "Gestão Imobiliária & Soluções Financeiras"
                 : ativo?.label === "ERP"
                   ? "ERP Central Kytto"
                   : ativo?.label === "Resolve"
@@ -440,7 +444,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                       ? "Casa Nova Construtora"
                       : ativo?.label === "Ótica"
                         ? "Ótica Kytto"
-                        : site.marca.nome}
+                        : ativo?.label === "Consórcios"
+                          ? "Soluções Financeiras & Consórcios"
+                          : site.marca.nome}
             </span>
           </span>
         </Link>

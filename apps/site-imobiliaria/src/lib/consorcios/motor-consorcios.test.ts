@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  COTAS_CARTEIRA_DEMO,
+  calcularKpisCarteira,
   calcularSimulacaoConsorcio,
+  exportarCarteiraCsv,
+  filtrarCarteira,
   formatarMoeda,
   formatarPercentual,
+  gerarTextoPropostaWhatsApp,
+  simularMultiplasAdministradoras,
   TABELAS_ADMINISTRADORAS,
 } from "./motor-consorcios";
 
-describe("Motor de Cálculos de Consórcio Domus", () => {
+describe("Motor de Cálculos de Consórcio Gama Patrimonial", () => {
   it("deve simular consórcio imobiliário de R$ 500.000 em 200 meses com economia expressiva contra financiamento", () => {
     const res = calcularSimulacaoConsorcio({
       categoria: "imobiliario",
@@ -67,12 +73,74 @@ describe("Motor de Cálculos de Consórcio Domus", () => {
 
   it("deve conter regras válidas para as administradoras cadastradas", () => {
     const admins = Object.keys(TABELAS_ADMINISTRADORAS);
-    expect(admins.length).toBeGreaterThanOrEqual(8);
+    expect(admins.length).toBeGreaterThanOrEqual(10);
     for (const key of admins) {
       const reg = TABELAS_ADMINISTRADORAS[key as keyof typeof TABELAS_ADMINISTRADORAS];
       expect(reg.taxaAdmMediaPct).toBeGreaterThan(10);
       expect(reg.fundoReservaPct).toBeGreaterThanOrEqual(1);
       expect(reg.prazosDisponiveis.length).toBeGreaterThan(0);
     }
+  });
+
+  it("deve simular em paralelo múltiplas administradoras homologadas e ordenar por melhor condição", () => {
+    const lista = simularMultiplasAdministradoras({
+      categoria: "imobiliario",
+      valorCredito: 600_000,
+      prazoMeses: 180,
+    });
+
+    expect(lista.length).toBeGreaterThanOrEqual(5);
+    expect(lista[0].resultado.parcelaIntegralMensal).toBeLessThanOrEqual(
+      lista[lista.length - 1].resultado.parcelaIntegralMensal,
+    );
+  });
+
+  it("deve calcular corretamente os KPIs consolidados da carteira de consórcios", () => {
+    const kpis = calcularKpisCarteira(COTAS_CARTEIRA_DEMO);
+    expect(kpis.volumeTotalSobGestao).toBeGreaterThan(5_000_000);
+    expect(kpis.volumeContemplado).toBeGreaterThan(1_000_000);
+    expect(kpis.totalCotasAtivas).toBeGreaterThan(0);
+    expect(kpis.arrecadacaoMensalParcelas).toBeGreaterThan(10_000);
+  });
+
+  it("deve filtrar a carteira por termo de busca e status", () => {
+    const resultadoBusca = filtrarCarteira(COTAS_CARTEIRA_DEMO, {
+      busca: "Juliana",
+      status: "todos",
+      administradora: "todas",
+      categoria: "todas",
+    });
+    expect(resultadoBusca.length).toBe(1);
+    expect(resultadoBusca[0].clienteNome).toContain("Juliana");
+
+    const contempladas = filtrarCarteira(COTAS_CARTEIRA_DEMO, {
+      busca: "",
+      status: "contemplada_lance",
+      administradora: "todas",
+      categoria: "todas",
+    });
+    expect(contempladas.length).toBeGreaterThanOrEqual(1);
+    expect(contempladas.every((c) => c.status === "contemplada_lance")).toBe(true);
+  });
+
+  it("deve exportar a carteira em formato CSV válido", () => {
+    const csv = exportarCarteiraCsv(COTAS_CARTEIRA_DEMO);
+    expect(csv).toContain("ID Cota;Proposta;Grupo;Cota");
+    expect(csv).toContain("Tangará da Serra");
+    expect(csv.split("\r\n").length).toBeGreaterThan(COTAS_CARTEIRA_DEMO.length);
+  });
+
+  it("deve gerar texto profissional de proposta para envio no WhatsApp", () => {
+    const simulacao = calcularSimulacaoConsorcio({
+      categoria: "imobiliario",
+      valorCredito: 500_000,
+      prazoMeses: 180,
+      administradoraSugerida: "porto_seguro",
+    });
+    const texto = gerarTextoPropostaWhatsApp("Carlos Silva", simulacao, TABELAS_ADMINISTRADORAS.porto_seguro);
+    expect(texto).toContain("Carlos Silva");
+    expect(texto).toContain("Porto Seguro Consórcios");
+    expect(texto).toContain("GAMA PATRIMONIAL");
+    expect(texto).toContain("Sua Economia Real em Juros");
   });
 });
