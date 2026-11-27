@@ -188,7 +188,13 @@ describe("IA da onda 33: rotas", () => {
       ...base,
       registros,
       acervo: async () => [
-        imovel({ codigo: "CA-1", titulo: "Casa com piscina", caracteristicas: ["piscina"], precoVenda: 500000 }),
+        imovel({
+          codigo: "CA-1",
+          titulo: "Casa com piscina",
+          caracteristicas: ["piscina"],
+          precoVenda: 500000,
+          areaConstruida: 125,
+        }),
         imovel({
           codigo: "AP-2",
           titulo: "Apartamento",
@@ -241,6 +247,25 @@ describe("IA da onda 33: rotas", () => {
     const { app } = montar(["crm.ler"]);
     for (const url of ROTAS.filter((r) => !r.includes("/corretor/")))
       expect((await post(app, url)).statusCode, url).toBe(403);
+  });
+
+  it("cadastro por texto: preço de referência vem da mediana do m² do acervo da empresa (com n)", async () => {
+    const { app } = montar(["imobiliaria.imovel.gravar"]);
+    const r = (
+      await post(app, "/api/imobiliaria/cadastro-inteligente-ia/analisar", {
+        textoLivre: "Casa no Centro com área construída de 100m2",
+      })
+    ).json();
+    expect(r.resultado.dadosCadastrais.valorVendaSugerido).toBe(400000); // 100 m² × R$ 4.000/m² (CA-1)
+    expect(r.resultado.origemValores.venda).toBe("acervo");
+    expect(r.resultado.origemValores.referencia).toMatchObject({ bairro: "Centro", amostrasVenda: 1 });
+    const semRef = (
+      await post(app, "/api/imobiliaria/cadastro-inteligente-ia/analisar", {
+        textoLivre: "Casa no Jardim Europa com área construída de 100m2",
+      })
+    ).json();
+    expect(semRef.resultado.dadosCadastrais.valorVendaSugerido).toBe(0);
+    expect(semRef.resultado.origemValores.venda).toBe("sem referência");
   });
 
   it("busca semântica usa o acervo real publicado, não uma lista fixa", async () => {

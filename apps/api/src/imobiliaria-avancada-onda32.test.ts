@@ -7,15 +7,58 @@ import {
   gerarRoteiroVideoImovelIa,
   gerarTermoParceriaMls,
   gerarVetorSemantico128,
+  referenciasM2DoAcervo,
   similaridadeCosseno,
   simularEsteiraCorbanMcmv2026,
 } from "./imobiliaria-avancada-onda32.ts";
 
 describe("Imobiliária Avançada - Onda v32", () => {
-  it("deve analisar cadastro de imóvel por texto com inferência de tipologia, bairro de Tangará da Serra e cap rate", () => {
+  // Acervo gravado da empresa: é dele que sai a referência de preço por m² (sem tabela fixa no código).
+  const acervo = [
+    { bairro: "Jardim Europa", precoVenda: 600_000, precoAluguel: 3_000, areaConstruida: 150 }, // 4000/m², 20/m²
+    { bairro: "Jardim Europa", precoVenda: 900_000, precoAluguel: 5_000, areaConstruida: 200 }, // 4500/m², 25/m²
+    { bairro: "Jardim Europa", precoVenda: 500_000, areaConstruida: 100 }, // 5000/m²
+    { bairro: "Tangará II", precoVenda: 200_000, areaConstruida: 80 },
+  ];
+
+  it("referência de m² por bairro é a mediana do acervo gravado, com o tamanho da amostra", () => {
+    const refs = referenciasM2DoAcervo(acervo);
+    const europa = refs.find((r) => r.bairro === "Jardim Europa");
+    expect(europa).toMatchObject({
+      medianaM2Venda: 4500,
+      amostrasVenda: 3,
+      medianaM2Locacao: 22.5,
+      amostrasLocacao: 2,
+    });
+    expect(referenciasM2DoAcervo([])).toEqual([]);
+  });
+
+  it("sem preço no texto, sugere área × mediana do bairro no acervo; mudar o acervo muda o valor", () => {
+    const texto = "Casa no Jardim Europa com 3 quartos e área construída de 120m2.";
+    const r1 = analisarCadastroImovelIa(texto, referenciasM2DoAcervo(acervo));
+    expect(r1.dadosCadastrais.valorVendaSugerido).toBe(540_000); // 120 × 4500
+    expect(r1.origemValores.venda).toBe("acervo");
+    expect(r1.origemValores.referencia).toMatchObject({ bairro: "Jardim Europa", amostrasVenda: 3 });
+    const outroAcervo = [{ bairro: "Jardim Europa", precoVenda: 300_000, areaConstruida: 100 }];
+    const r2 = analisarCadastroImovelIa(texto, referenciasM2DoAcervo(outroAcervo));
+    expect(r2.dadosCadastrais.valorVendaSugerido).toBe(360_000); // 120 × 3000
+  });
+
+  it("sem acervo no bairro, não inventa valor: 0 e 'sem referência'", () => {
+    const r = analisarCadastroImovelIa("Casa no Jardim Europa com área construída de 120m2.");
+    expect(r.dadosCadastrais.valorVendaSugerido).toBe(0);
+    expect(r.dadosCadastrais.valorLocacaoSugerido).toBe(0);
+    expect(r.dadosCadastrais.capRateAnualEstimadoPct).toBeNull();
+    expect(r.origemValores).toMatchObject({ venda: "sem referência", locacao: "sem referência", referencia: null });
+    expect(r.dadosCadastrais.bairro).toBeNull();
+    expect(r.dadosCadastrais.quartos).toBeNull();
+    expect(r.camposNaoInformados).toEqual(expect.arrayContaining(["bairro", "quartos", "vagasGaragem"]));
+  });
+
+  it("deve analisar cadastro de imóvel por texto com inferência de tipologia, bairro do acervo e cap rate", () => {
     const texto =
       "Vendo linda casa no Jardim Europa com 3 quartos sendo 1 suíte, 2 banheiros, piscina privativa e espaço gourmet com churrasqueira. Terreno de 360m2 e área construída de 160m2. Valor R$ 780.000,00.";
-    const res = analisarCadastroImovelIa(texto);
+    const res = analisarCadastroImovelIa(texto, referenciasM2DoAcervo(acervo));
 
     expect(res.sucesso).toBe(true);
     expect(res.dadosCadastrais.tipo).toBe("casa");
@@ -25,7 +68,10 @@ describe("Imobiliária Avançada - Onda v32", () => {
     expect(res.dadosCadastrais.diferenciais).toContain("Piscina privativa");
     expect(res.dadosCadastrais.diferenciais).toContain("Espaço gourmet com churrasqueira");
     expect(res.dadosCadastrais.valorVendaSugerido).toBe(780000);
-    expect(res.dadosCadastrais.capRateAnualEstimadoPct).toBeGreaterThan(5.0);
+    expect(res.origemValores.venda).toBe("texto");
+    // Locação pela mediana do m² de locação do bairro (22,5/m² × 160 m² = 3.600) → cap rate 5,54% a.a.
+    expect(res.dadosCadastrais.valorLocacaoSugerido).toBe(3600);
+    expect(res.dadosCadastrais.capRateAnualEstimadoPct).toBeCloseTo(5.54, 2);
     expect(res.sugestoesMarketingIa.tituloMagneticoPortal).toContain("Casa com 3 Quartos (1 Suíte) no Jardim Europa");
     expect(res.enquadramentoFiscal.elegivelMcmv2026).toBe(false); // acima do teto de 350 mil
     expect(res.enquadramentoFiscal.faixaMcmvProvavel).toBe("SBPE");
@@ -34,7 +80,7 @@ describe("Imobiliária Avançada - Onda v32", () => {
   it("deve enquadrar imóvel no Minha Casa Minha Vida 2026 quando valor for até R$ 350 mil", () => {
     const texto =
       "Casa térrea no Tangará II com 2 quartos, 1 banheiro, sala e cozinha integradas, área de 65m2 construída. Valor R$ 220.000,00 aceita financiamento.";
-    const res = analisarCadastroImovelIa(texto);
+    const res = analisarCadastroImovelIa(texto, referenciasM2DoAcervo(acervo));
 
     expect(res.sucesso).toBe(true);
     expect(res.dadosCadastrais.bairro).toBe("Tangará II");

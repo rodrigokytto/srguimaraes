@@ -2,7 +2,7 @@
  * Módulo Avançado da Imobiliária - Onda v32 (100% de Cobertura e Liderança Tecnológica)
  *
  * Implementa funcionalidades completas e reais para o ecossistema imobiliário da Casa Nova:
- * 1. Cadastro Inteligente de Imóveis por IA Multimodal (texto, áudio, matrícula) com enriquecimento urbano de Tangará da Serra, inferência de cap rate e títulos persuasivos;
+ * 1. Cadastro de imóvel por texto: o preço de referência é a mediana do m² por bairro do acervo gravado pela própria empresa (com n); sem amostra, "sem referência";
  * 2. Busca Semântica por Embeddings de Alta Fidelidade (128 dimensões) com similaridade de cosseno ponderada e justificativa explicável;
  * 3. Esteira Habitacional Corban Completa MCMV 2026 (Portaria MCID / Lei 14.620/2023) com simulação detalhada SAC e PRICE em 7 bancos e checklist de homologação;
  * 4. Análise de Crédito Locatício e Imobiliário baseada nos 5 Cs de Crédito (Caráter, Capacidade, Capital, Condições e Colateral) com emissão de Parecer de Risco;
@@ -31,165 +31,60 @@ import {
 import { ErroHttp } from "./imobiliaria-operacao-tipos.ts";
 
 // =============================================================================================================
-// Constantes e Dados Oficiais de Tangará da Serra - MT
+// Referência de preço por m², calculada do acervo gravado pela própria empresa (sem tabela fixa)
 // =============================================================================================================
 
-export interface BairroTangaraInfo {
-  nome: string;
-  zona: "Centro" | "Zona Sul" | "Zona Norte" | "Zona Leste" | "Zona Oeste";
-  lat: number;
-  lng: number;
-  precoMedioM2Venda: number;
-  precoMedioM2Locacao: number;
-  perfilPredominante: "residencial_alto" | "residencial_medio" | "residencial_popular_mcmv" | "comercial" | "misto";
-  potencialValorizacaoPctAno: number;
+/** Mediana do m² por bairro, com o tamanho da amostra (n). Nada vem de tabela no código. */
+export interface ReferenciaM2Bairro {
+  bairro: string;
+  medianaM2Venda: number | null;
+  amostrasVenda: number;
+  medianaM2Locacao: number | null;
+  amostrasLocacao: number;
 }
 
-export const BAIRROS_TANGARA_DA_SERRA: Record<string, BairroTangaraInfo> = {
-  Centro: {
-    nome: "Centro",
-    zona: "Centro",
-    lat: -14.6235,
-    lng: -57.4882,
-    precoMedioM2Venda: 5800,
-    precoMedioM2Locacao: 36,
-    perfilPredominante: "comercial",
-    potencialValorizacaoPctAno: 8.5,
-  },
-  "Jardim Europa": {
-    nome: "Jardim Europa",
-    zona: "Zona Sul",
-    lat: -14.6315,
-    lng: -57.4975,
-    precoMedioM2Venda: 6200,
-    precoMedioM2Locacao: 38,
-    perfilPredominante: "residencial_alto",
-    potencialValorizacaoPctAno: 11.2,
-  },
-  "Jardim Tarumã": {
-    nome: "Jardim Tarumã",
-    zona: "Zona Norte",
-    lat: -14.6085,
-    lng: -57.4725,
-    precoMedioM2Venda: 5100,
-    precoMedioM2Locacao: 32,
-    perfilPredominante: "residencial_alto",
-    potencialValorizacaoPctAno: 10.0,
-  },
-  "Jardim Buritis": {
-    nome: "Jardim Buritis",
-    zona: "Zona Sul",
-    lat: -14.6322,
-    lng: -57.4988,
-    precoMedioM2Venda: 4900,
-    precoMedioM2Locacao: 29,
-    perfilPredominante: "residencial_medio",
-    potencialValorizacaoPctAno: 9.5,
-  },
-  "Vila Alta": {
-    nome: "Vila Alta",
-    zona: "Zona Oeste",
-    lat: -14.628,
-    lng: -57.511,
-    precoMedioM2Venda: 3950,
-    precoMedioM2Locacao: 25,
-    perfilPredominante: "residencial_medio",
-    potencialValorizacaoPctAno: 7.8,
-  },
-  "Tangará II": {
-    nome: "Tangará II",
-    zona: "Zona Oeste",
-    lat: -14.641,
-    lng: -57.508,
-    precoMedioM2Venda: 3400,
-    precoMedioM2Locacao: 22,
-    perfilPredominante: "residencial_popular_mcmv",
-    potencialValorizacaoPctAno: 8.0,
-  },
-  "Parque do Bosque": {
-    nome: "Parque do Bosque",
-    zona: "Zona Norte",
-    lat: -14.6152,
-    lng: -57.4784,
-    precoMedioM2Venda: 5600,
-    precoMedioM2Locacao: 34,
-    perfilPredominante: "residencial_alto",
-    potencialValorizacaoPctAno: 10.5,
-  },
-  "Reserva do Parque": {
-    nome: "Reserva do Parque",
-    zona: "Zona Norte",
-    lat: -14.6118,
-    lng: -57.4765,
-    precoMedioM2Venda: 5900,
-    precoMedioM2Locacao: 35,
-    perfilPredominante: "residencial_alto",
-    potencialValorizacaoPctAno: 12.0,
-  },
-  "Jardim Tanaka": {
-    nome: "Jardim Tanaka",
-    zona: "Zona Leste",
-    lat: -14.6288,
-    lng: -57.4752,
-    precoMedioM2Venda: 4400,
-    precoMedioM2Locacao: 28,
-    perfilPredominante: "residencial_medio",
-    potencialValorizacaoPctAno: 8.2,
-  },
-  "Jardim Acapulco": {
-    nome: "Jardim Acapulco",
-    zona: "Zona Sul",
-    lat: -14.619,
-    lng: -57.492,
-    precoMedioM2Venda: 4800,
-    precoMedioM2Locacao: 30,
-    perfilPredominante: "residencial_medio",
-    potencialValorizacaoPctAno: 8.8,
-  },
-  "Residencial Manacás": {
-    nome: "Residencial Manacás",
-    zona: "Zona Sul",
-    lat: -14.641,
-    lng: -57.508,
-    precoMedioM2Venda: 3600,
-    precoMedioM2Locacao: 23,
-    perfilPredominante: "residencial_popular_mcmv",
-    potencialValorizacaoPctAno: 8.5,
-  },
-  "Jardim San Diego": {
-    nome: "Jardim San Diego",
-    zona: "Zona Leste",
-    lat: -14.638,
-    lng: -57.495,
-    precoMedioM2Venda: 4600,
-    precoMedioM2Locacao: 29,
-    perfilPredominante: "residencial_medio",
-    potencialValorizacaoPctAno: 9.0,
-  },
-  "Vila Esmeralda": {
-    nome: "Vila Esmeralda",
-    zona: "Zona Norte",
-    lat: -14.616,
-    lng: -57.485,
-    precoMedioM2Venda: 4300,
-    precoMedioM2Locacao: 27,
-    perfilPredominante: "misto",
-    potencialValorizacaoPctAno: 7.9,
-  },
+export const FONTE_REFERENCIA_M2 = "mediana do m² dos imóveis gravados no acervo da empresa, por bairro";
+
+type ImovelParaReferencia = Pick<Imovel, "bairro" | "precoVenda" | "precoAluguel" | "areaConstruida" | "areaTerreno">;
+
+const mediana = (valores: number[]): number | null => {
+  if (valores.length === 0) return null;
+  const o = [...valores].sort((a, b) => a - b);
+  const meio = Math.floor(o.length / 2);
+  return o.length % 2 ? o[meio]! : (o[meio - 1]! + o[meio]!) / 2;
 };
 
-export function normalizarNomeBairro(nome: string): string {
-  const limpo = nome.trim().toLowerCase();
-  for (const [chave, info] of Object.entries(BAIRROS_TANGARA_DA_SERRA)) {
-    if (limpo.includes(chave.toLowerCase()) || chave.toLowerCase().includes(limpo)) {
-      return info.nome;
-    }
+const chaveBairro = (b: string) => b.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+
+/** Calcula a mediana do m² (venda e locação) por bairro a partir dos imóveis gravados. */
+export function referenciasM2DoAcervo(imoveis: ImovelParaReferencia[]): ReferenciaM2Bairro[] {
+  const grupos = new Map<string, { nome: string; venda: number[]; locacao: number[] }>();
+  for (const i of imoveis) {
+    const area = (i.areaConstruida ?? 0) > 0 ? i.areaConstruida! : (i.areaTerreno ?? 0);
+    if (!i.bairro || !(area > 0)) continue;
+    const k = chaveBairro(i.bairro);
+    const g = grupos.get(k) ?? { nome: i.bairro.trim(), venda: [], locacao: [] };
+    if ((i.precoVenda ?? 0) > 0) g.venda.push(i.precoVenda! / area);
+    if ((i.precoAluguel ?? 0) > 0) g.locacao.push(i.precoAluguel! / area);
+    grupos.set(k, g);
   }
-  return "Centro";
+  return [...grupos.values()]
+    .filter((g) => g.venda.length + g.locacao.length > 0)
+    .map((g) => {
+      const v = mediana(g.venda);
+      const l = mediana(g.locacao);
+      return {
+        bairro: g.nome,
+        medianaM2Venda: v === null ? null : Math.round(v),
+        amostrasVenda: g.venda.length,
+        medianaM2Locacao: l === null ? null : Math.round(l * 100) / 100,
+        amostrasLocacao: g.locacao.length,
+      };
+    });
 }
 
 // =============================================================================================================
-// 1. Cadastro Inteligente de Imóvel com IA Multimodal
+// 1. Cadastro de imóvel por texto (regras sobre o texto; valores de referência só do acervo da empresa)
 // =============================================================================================================
 
 export interface ImovelCadastroIaResultado {
@@ -202,21 +97,29 @@ export interface ImovelCadastroIaResultado {
       | "comercial_varejo"
       | "logistica_agronegocio"
       | "investimento_loteamento";
-    bairro: string;
-    zonaUrbana: string;
-    areaTotalM2: number;
-    areaConstruidaM2: number;
-    quartos: number;
-    suites: number;
-    banheiros: number;
-    vagasGaragem: number;
+    /** Bairro reconhecido entre os bairros do acervo da empresa; null quando o texto não cita nenhum. */
+    bairro: string | null;
+    areaTotalM2: number | null;
+    areaConstruidaM2: number | null;
+    quartos: number | null;
+    suites: number | null;
+    banheiros: number | null;
+    vagasGaragem: number | null;
     diferenciais: string[];
+    /** 0 quando não há preço no texto nem referência no acervo. */
     valorVendaSugerido: number;
     valorLocacaoSugerido: number;
-    valorM2Venda: number;
-    valorM2Locacao: number;
-    capRateAnualEstimadoPct: number;
+    valorM2Venda: number | null;
+    valorM2Locacao: number | null;
+    capRateAnualEstimadoPct: number | null;
   };
+  /** De onde saiu cada valor: do texto, da mediana do acervo (com n) ou "sem referência". */
+  origemValores: {
+    venda: "texto" | "acervo" | "sem referência";
+    locacao: "texto" | "acervo" | "sem referência";
+    referencia: (ReferenciaM2Bairro & { fonte: string }) | null;
+  };
+  camposNaoInformados: string[];
   sugestoesMarketingIa: {
     tituloMagneticoPortal: string;
     tituloInstagramStories: string;
@@ -232,8 +135,12 @@ export interface ImovelCadastroIaResultado {
   };
 }
 
-export function analisarCadastroImovelIa(textoOuTranscricao: string): ImovelCadastroIaResultado {
+export function analisarCadastroImovelIa(
+  textoOuTranscricao: string,
+  referencias: ReferenciaM2Bairro[] = [],
+): ImovelCadastroIaResultado {
   const texto = textoOuTranscricao.toLowerCase();
+  const naoInformados: string[] = [];
 
   // 1. Tipologia
   let tipo: ImovelCadastroIaResultado["dadosCadastrais"]["tipo"] = "casa";
@@ -247,49 +154,45 @@ export function analisarCadastroImovelIa(textoOuTranscricao: string): ImovelCada
     tipo = "terreno";
   else tipo = "casa";
 
-  // 2. Bairro de Tangará da Serra
-  let bairroEncontrado = "Centro";
-  for (const [chave] of Object.entries(BAIRROS_TANGARA_DA_SERRA)) {
-    if (texto.includes(chave.toLowerCase())) {
-      bairroEncontrado = chave;
-      break;
-    }
-  }
-  const infoBairro = BAIRROS_TANGARA_DA_SERRA[bairroEncontrado] || BAIRROS_TANGARA_DA_SERRA["Centro"]!;
+  // 2. Bairro: só entre os bairros que a empresa já tem no acervo (o mais longo que aparecer no texto)
+  const textoSemAcento = chaveBairro(texto);
+  const refBairro =
+    [...referencias]
+      .sort((a, b) => b.bairro.length - a.bairro.length)
+      .find((r) => textoSemAcento.includes(chaveBairro(r.bairro))) ?? null;
+  const bairroEncontrado = refBairro?.bairro ?? null;
+  if (!bairroEncontrado) naoInformados.push("bairro");
 
   // 3. Áreas
-  let areaTotalM2 = 300;
-  let areaConstruidaM2 = 140;
+  let areaTotalM2: number | null = null;
+  let areaConstruidaM2: number | null = null;
   const matchAreaTotal = texto.match(
-    /(?:área total|terreno de|lote de|área de terreno)[:\s]*(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros)/i,
+    /(?:área total|terreno|lote|área de terreno)[:\s]*(?:de\s+)?(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros)/i,
   );
   if (matchAreaTotal?.[1]) areaTotalM2 = parseFloat(matchAreaTotal[1].replace(",", "."));
   const matchAreaConstruida = texto.match(
-    /(?:área construída|construção|área útil|área privativa)[:\s]*(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros)/i,
+    /(?:área construída|construção|área útil|área privativa|área)[:\s]*(?:de\s+)?(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros)\s*(?:constru[íi]d[ao]s?)?/i,
   );
   if (matchAreaConstruida?.[1]) areaConstruidaM2 = parseFloat(matchAreaConstruida[1].replace(",", "."));
   else if (tipo === "terreno") areaConstruidaM2 = 0;
+  if (areaTotalM2 === null) naoInformados.push("areaTotalM2");
+  if (areaConstruidaM2 === null) naoInformados.push("areaConstruidaM2");
 
-  // 4. Cômodos
-  let quartos = 3;
-  let suites = 1;
-  let banheiros = 2;
-  let vagasGaragem = 2;
+  // 4. Cômodos (o que o texto não diz fica nulo)
+  const numero = (re: RegExp) => {
+    const m = texto.match(re);
+    return m?.[1] ? parseInt(m[1], 10) : null;
+  };
+  const quartos = numero(/(\d+)\s*(?:quartos|dormitórios|dormitorios)/i);
+  const suites = numero(/(\d+)\s*(?:suítes|suites|suíte|suite)/i);
+  const banheiros = numero(/(\d+)\s*(?:banheiros|banheiro|wc|lavabos)/i);
+  const vagasGaragem = numero(/(\d+)\s*(?:vagas|carros|garagem para)/i);
+  if (quartos === null) naoInformados.push("quartos");
+  if (suites === null) naoInformados.push("suites");
+  if (banheiros === null) naoInformados.push("banheiros");
+  if (vagasGaragem === null) naoInformados.push("vagasGaragem");
 
-  const matchQuartos = texto.match(/(\d+)\s*(?:quartos|dormitórios|dormitorios)/i);
-  if (matchQuartos?.[1]) quartos = parseInt(matchQuartos[1], 10);
-
-  const matchSuites = texto.match(/(\d+)\s*(?:suítes|suites|suíte|suite)/i);
-  if (matchSuites?.[1]) suites = parseInt(matchSuites[1], 10);
-
-  const matchBanheiros = texto.match(/(\d+)\s*(?:banheiros|wc|lavabos)/i);
-  if (matchBanheiros?.[1]) banheiros = parseInt(matchBanheiros[1], 10);
-  else banheiros = suites + 1;
-
-  const matchVagas = texto.match(/(\d+)\s*(?:vagas|carros|garagem para)/i);
-  if (matchVagas?.[1]) vagasGaragem = parseInt(matchVagas[1], 10);
-
-  // 5. Diferenciais
+  // 5. Diferenciais citados no texto
   const diferenciais: string[] = [];
   if (texto.includes("piscina") || texto.includes("aquecida")) diferenciais.push("Piscina privativa");
   if (texto.includes("churrasqueira") || texto.includes("gourmet"))
@@ -303,57 +206,86 @@ export function analisarCadastroImovelIa(textoOuTranscricao: string): ImovelCada
     diferenciais.push("Rebaixamento em gesso com iluminação LED");
   if (texto.includes("cerca") || texto.includes("câmeras") || texto.includes("alarme"))
     diferenciais.push("Circuito de segurança com câmeras e alarme");
-  if (diferenciais.length === 0) diferenciais.push("Excelente acabamento", "Localização consolidada");
 
-  // 6. Valores estimados
+  // 6. Valores: o do texto; senão área × mediana do m² do bairro no acervo; senão 0 ("sem referência")
+  const areaRef = (areaConstruidaM2 ?? 0) > 0 ? areaConstruidaM2! : (areaTotalM2 ?? 0);
+  let origemVenda: ImovelCadastroIaResultado["origemValores"]["venda"] = "sem referência";
   let valorVendaSugerido = 0;
   const matchVenda = texto.match(/(?:venda|valor|preço|por)[:\s]*(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{2})?/i);
   if (matchVenda?.[1]) {
-    const limpo = matchVenda[1].replace(/\./g, "");
-    valorVendaSugerido = parseInt(limpo, 10);
+    valorVendaSugerido = parseInt(matchVenda[1].replace(/\./g, ""), 10);
     if (valorVendaSugerido < 50000) valorVendaSugerido *= 1000;
+    origemVenda = "texto";
   }
-  if (!valorVendaSugerido || valorVendaSugerido < 80000) {
-    const areaRef = areaConstruidaM2 > 0 ? areaConstruidaM2 : areaTotalM2;
-    valorVendaSugerido = Math.round((areaRef * infoBairro.precoMedioM2Venda) / 5000) * 5000;
+  if (origemVenda !== "texto" && refBairro?.medianaM2Venda && areaRef > 0) {
+    valorVendaSugerido = Math.round((areaRef * refBairro.medianaM2Venda) / 1000) * 1000;
+    origemVenda = "acervo";
   }
 
-  let valorLocacaoSugerido = Math.round((valorVendaSugerido * 0.0055) / 50) * 50; // cap rate base mensal ~0.55%
+  let origemLocacao: ImovelCadastroIaResultado["origemValores"]["locacao"] = "sem referência";
+  let valorLocacaoSugerido = 0;
   const matchLocacao = texto.match(/(?:aluguel|locação|locacao)[:\s]*(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)/i);
   if (matchLocacao?.[1]) {
     valorLocacaoSugerido = parseInt(matchLocacao[1].replace(/\./g, ""), 10);
+    origemLocacao = "texto";
+  } else if (refBairro?.medianaM2Locacao && areaRef > 0) {
+    valorLocacaoSugerido = Math.round((areaRef * refBairro.medianaM2Locacao) / 10) * 10;
+    origemLocacao = "acervo";
   }
 
-  const areaBaseCalc = areaConstruidaM2 > 0 ? areaConstruidaM2 : areaTotalM2;
-  const valorM2Venda = Math.round(valorVendaSugerido / (areaBaseCalc || 1));
-  const valorM2Locacao = Math.round(valorLocacaoSugerido / (areaBaseCalc || 1));
-  const capRateAnualEstimadoPct = Math.round(((valorLocacaoSugerido * 12) / valorVendaSugerido) * 10000) / 100;
+  const valorM2Venda = valorVendaSugerido > 0 && areaRef > 0 ? Math.round(valorVendaSugerido / areaRef) : null;
+  const valorM2Locacao =
+    valorLocacaoSugerido > 0 && areaRef > 0 ? Math.round((valorLocacaoSugerido / areaRef) * 100) / 100 : null;
+  const capRateAnualEstimadoPct =
+    valorVendaSugerido > 0 && valorLocacaoSugerido > 0
+      ? Math.round(((valorLocacaoSugerido * 12) / valorVendaSugerido) * 10000) / 100
+      : null;
 
   // Vocação
   let vocacao: ImovelCadastroIaResultado["dadosCadastrais"]["vocacao"] = "residencial_familiar";
   if (tipo === "sala_comercial" || tipo === "barracao_industrial") vocacao = "comercial_varejo";
-  else if (tipo === "terreno" && areaTotalM2 >= 1000) vocacao = "investimento_loteamento";
-  else if (tipo === "apartamento" && quartos <= 2) vocacao = "residencial_locacao_estudantil";
+  else if (tipo === "terreno" && (areaTotalM2 ?? 0) >= 1000) vocacao = "investimento_loteamento";
+  else if (tipo === "apartamento" && quartos !== null && quartos <= 2) vocacao = "residencial_locacao_estudantil";
 
-  // Marketing Persuasivo
-  const tituloMagneticoPortal = `${tipo.charAt(0).toUpperCase() + tipo.slice(1)} com ${quartos} Quartos (${suites} Suíte${suites > 1 ? "s" : ""}) no ${bairroEncontrado} - Tangará da Serra`;
-  const tituloInstagramStories = `Oportunidade no ${bairroEncontrado}: ${areaConstruidaM2}m² de Puro Conforto! ✨`;
-  const descricaoPersuasivaCompleta = `Venha viver com qualidade de vida e segurança no bairro ${bairroEncontrado}, em Tangará da Serra. Este maravilhoso imóvel conta com ${areaConstruidaM2}m² de área construída em lote de ${areaTotalM2}m², distribuídos harmonicamente em ${quartos} dormitórios (sendo ${suites} suíte aconchegante), ${banheiros} banheiros, ampla sala para 2 ambientes e ${vagasGaragem} vagas de garagem.\n\nDestaques exclusivos: ${diferenciais.join(", ")}.\n\nLocalização estratégica próxima a serviços essenciais, comércio e vias de fácil acesso. Agende sua visita presencial ou virtual com a equipe Casa Nova!`;
+  // Textos de anúncio só com o que o texto informou
+  const nomeTipo = tipo.charAt(0).toUpperCase() + tipo.slice(1);
+  const ondeTitulo = bairroEncontrado ? ` no ${bairroEncontrado}` : "";
+  const partesTitulo = [
+    quartos !== null ? `${quartos} Quartos` : null,
+    suites ? `(${suites} Suíte${suites > 1 ? "s" : ""})` : null,
+  ].filter(Boolean);
+  const tituloMagneticoPortal = `${nomeTipo}${partesTitulo.length ? ` com ${partesTitulo.join(" ")}` : ""}${ondeTitulo}`;
+  const tituloInstagramStories = `Oportunidade${ondeTitulo}${areaRef > 0 ? `: ${areaRef} m²` : ""}`;
+  const frases = [
+    `${nomeTipo}${bairroEncontrado ? ` no bairro ${bairroEncontrado}` : ""}.`,
+    areaConstruidaM2 ? `Área construída de ${areaConstruidaM2} m².` : null,
+    areaTotalM2 ? `Terreno de ${areaTotalM2} m².` : null,
+    quartos !== null ? `${quartos} quarto(s)${suites ? `, sendo ${suites} suíte(s)` : ""}.` : null,
+    banheiros !== null ? `${banheiros} banheiro(s).` : null,
+    vagasGaragem !== null ? `${vagasGaragem} vaga(s) de garagem.` : null,
+    diferenciais.length ? `Destaques: ${diferenciais.join(", ")}.` : null,
+  ].filter(Boolean);
+  const descricaoPersuasivaCompleta = frases.join(" ");
 
   // Enquadramento MCMV 2026
-  const elegivelMcmv = valorVendaSugerido <= 350000 && tipo !== "barracao_industrial" && tipo !== "sala_comercial";
+  const elegivelMcmv =
+    valorVendaSugerido > 0 &&
+    valorVendaSugerido <= 350000 &&
+    tipo !== "barracao_industrial" &&
+    tipo !== "sala_comercial";
   let faixaMcmv: ImovelCadastroIaResultado["enquadramentoFiscal"]["faixaMcmvProvavel"];
   if (elegivelMcmv) {
     if (valorVendaSugerido <= 190000) faixaMcmv = "Faixa 1";
     else if (valorVendaSugerido <= 264000) faixaMcmv = "Faixa 2";
     else faixaMcmv = "Faixa 3";
-  } else {
+  } else if (valorVendaSugerido > 0) {
     faixaMcmv = "SBPE";
   }
 
-  // Tributos Tangará da Serra (ITBI municipal 2.0% e taxas de 1º RI de Tangará da Serra)
+  // Tributos (ITBI municipal 2,0% e emolumentos estimados do registro)
   const itbiTangaraEstimado = Math.round(valorVendaSugerido * 0.02);
-  const taxaCartorioRegistro1Oficio = Math.min(8500, Math.max(1200, Math.round(valorVendaSugerido * 0.012)));
+  const taxaCartorioRegistro1Oficio =
+    valorVendaSugerido > 0 ? Math.min(8500, Math.max(1200, Math.round(valorVendaSugerido * 0.012))) : 0;
 
   return {
     sucesso: true,
@@ -361,7 +293,6 @@ export function analisarCadastroImovelIa(textoOuTranscricao: string): ImovelCada
       tipo,
       vocacao,
       bairro: bairroEncontrado,
-      zonaUrbana: infoBairro.zona,
       areaTotalM2,
       areaConstruidaM2,
       quartos,
@@ -375,6 +306,12 @@ export function analisarCadastroImovelIa(textoOuTranscricao: string): ImovelCada
       valorM2Locacao,
       capRateAnualEstimadoPct,
     },
+    origemValores: {
+      venda: origemVenda,
+      locacao: origemLocacao,
+      referencia: refBairro ? { ...refBairro, fonte: FONTE_REFERENCIA_M2 } : null,
+    },
+    camposNaoInformados: naoInformados,
     sugestoesMarketingIa: {
       tituloMagneticoPortal,
       tituloInstagramStories,
@@ -382,8 +319,8 @@ export function analisarCadastroImovelIa(textoOuTranscricao: string): ImovelCada
       pontosFortesDestaque: diferenciais,
       publicoAlvoPrincipal:
         vocacao === "residencial_familiar"
-          ? "Famílias que buscam segurança, espaço gourmet e proximidade escolar"
-          : "Investidores focados em retorno líquido com renda de locação",
+          ? "Famílias que buscam espaço e proximidade de serviços"
+          : "Investidores focados em retorno com renda de locação",
     },
     enquadramentoFiscal: {
       elegivelMcmv2026: elegivelMcmv,
@@ -1233,13 +1170,19 @@ export function registrarRotasImobiliariaAvancada(app: FastifyInstance, deps?: D
   };
 
   // 1. Cadastro por texto livre (regras). A leitura por IA do painel fica em /api/imoveis/cadastro-inteligente-ia/analisar.
-  const cadastro = rota(GRAVAR_IMOVEL, async (_e, req, reply) => {
+  // Preço de referência: mediana do m² por bairro dos imóveis que a própria empresa gravou (com n); sem amostra, "sem referência".
+  const cadastro = rota(GRAVAR_IMOVEL, async (e, req, reply) => {
     const body = z.object({ textoLivre: z.string().min(5).max(10000) }).parse(req.body || {});
-    const resultado = analisarCadastroImovelIa(body.textoLivre);
+    const gravados = deps?.acervo ? await deps.acervo(e.tenantId, e.empresaId) : [];
+    const referencias = referenciasM2DoAcervo(
+      gravados.filter((i) => ["publicado", "reservado", "vendido", "alugado"].includes(i.status)),
+    );
+    const resultado = analisarCadastroImovelIa(body.textoLivre, referencias);
     return reply.send({
       ok: true,
       motor: "regras (a leitura por IA está em /api/imoveis/cadastro-inteligente-ia/analisar)",
       iaReal: false,
+      fonteReferenciaPreco: FONTE_REFERENCIA_M2,
       resultado,
     });
   });
