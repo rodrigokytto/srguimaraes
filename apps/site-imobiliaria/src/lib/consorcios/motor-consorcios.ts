@@ -240,10 +240,25 @@ export const simularConsorcio = calcularSimulacaoConsorcio;
  * Simula em paralelo todas as administradoras aptas para a categoria
  * e retorna lista ordenada por menor taxa ou melhor condição.
  */
-export function simularMultiplasAdministradoras(entrada: SimulacaoEntrada): {
+export function simularMultiplasAdministradoras(
+  entradaOuValor: SimulacaoEntrada | number,
+  prazoMeses?: number,
+  categoria?: CategoriaConsorcio,
+  modalidadeParcela?: ModalidadeParcela,
+): {
   administradora: RegraAdministradora;
   resultado: SimulacaoResultado;
 }[] {
+  const entrada: SimulacaoEntrada =
+    typeof entradaOuValor === "object"
+      ? entradaOuValor
+      : {
+          valorCredito: entradaOuValor,
+          prazoMeses: prazoMeses ?? 180,
+          categoria: categoria ?? "imobiliario",
+          modalidadeParcela: modalidadeParcela ?? "integral",
+        };
+
   const adminsAptas = Object.values(TABELAS_ADMINISTRADORAS).filter((adm) =>
     adm.categoriasAtendidas.includes(entrada.categoria),
   );

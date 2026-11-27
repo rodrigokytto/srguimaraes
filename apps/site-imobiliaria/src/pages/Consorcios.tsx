@@ -325,7 +325,12 @@ export function Consorcios() {
 
   // Cotação simultânea nas 12 administradoras
   const cotacoes = useMemo(() => {
-    return simularMultiplasAdministradoras(valorCredito, prazoMeses, categoria, modalidade);
+    return simularMultiplasAdministradoras({
+      valorCredito,
+      prazoMeses,
+      categoria,
+      modalidadeParcela: modalidade,
+    });
   }, [valorCredito, prazoMeses, categoria, modalidade]);
 
   // Lista de Cartas Contempladas filtradas
