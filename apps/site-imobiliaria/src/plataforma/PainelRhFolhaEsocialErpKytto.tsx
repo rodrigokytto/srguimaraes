@@ -518,7 +518,7 @@ export default function PainelRhFolhaEsocialErpKytto({
             }}
           >
             <option value="todos">Todos os Departamentos</option>
-            <option value="tecnicos_resolve">Técnicos Resolve Casa Nova</option>
+            <option value="tecnicos_resolve">Técnicos Gama Patrimonial</option>
             <option value="canteiro_obras">Canteiro de Obras & Estrutural</option>
             <option value="administrativo">Administrativo & Financeiro</option>
           </select>

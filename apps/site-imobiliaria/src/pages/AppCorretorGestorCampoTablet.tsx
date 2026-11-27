@@ -36,6 +36,7 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useSite } from "../lib/marca";
+import "./app-campo-tablet.css";
 import {
   calcularParametrosLocacao,
   calcularSimulacaoComparativa,
@@ -332,8 +333,20 @@ const CORRETORES_EQUIPE: CorretorEquipe[] = [
 
 export default function AppCorretorGestorCampoTablet() {
   const site = useSite();
-  const ehGama = site.chave === "domus";
   const [searchParams] = useSearchParams();
+  const marcaQuery = (searchParams.get("marca") || searchParams.get("site") || "").toLowerCase();
+  const ehGama =
+    marcaQuery === "gama" ||
+    marcaQuery === "domus" ||
+    site.chave === "domus" ||
+    site.chave?.toLowerCase().includes("gama") ||
+    site.marca?.nome?.toLowerCase().includes("gama") ||
+    (typeof window !== "undefined" &&
+      (window.location.hostname.includes("gama") ||
+        window.location.hostname.includes("domus") ||
+        !window.location.hostname.includes("casanova")));
+
+  const corPrimariaAtiva = ehGama ? "bg-[#C6A15B] text-slate-950 font-bold shadow" : "bg-emerald-600 text-white shadow";
   const perfilInicial = (searchParams.get("perfil") as "corretor" | "gestor") || "corretor";
   const [perfilAtivo, setPerfilAtivo] = useState<"corretor" | "gestor">(perfilInicial);
 
@@ -373,13 +386,15 @@ export default function AppCorretorGestorCampoTablet() {
   const [vistorias, setVistorias] = useState<VistoriaCampo[]>([
     {
       id: "vist-1",
-      codigoImovel: "CN-8420",
+      codigoImovel: ehGama ? "GP-8420" : "CN-8420",
       imovelTitulo: "Casa de Alto Padrão 4 Suítes no Tarumã",
       tipoVistoria: "entrada",
       dataVistoria: new Date().toLocaleDateString("pt-BR"),
       clienteNome: "Dr. Marcos Vinícius Pires",
       clienteTelefone: "(65) 99981-4422",
-      vistoriadorNome: "Lucas Gabriel Silva (CRECI 12.450-MT)",
+      vistoriadorNome: ehGama
+        ? "Eng. Rodrigo Gonçalves / Perito Judicial (Gama Patrimonial)"
+        : "Lucas Gabriel Silva (CRECI 12.450-MT)",
       hidrometroLeitura: "00412 m³",
       energiaLeitura: "14820 kWh",
       comodos: [
@@ -963,7 +978,7 @@ export default function AppCorretorGestorCampoTablet() {
               type="button"
               onClick={() => setPerfilAtivo("corretor")}
               className={`flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-md transition ${
-                perfilAtivo === "corretor" ? "bg-emerald-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
+                perfilAtivo === "corretor" ? corPrimariaAtiva : "text-slate-400 hover:text-white"
               }`}
             >
               <User className="w-3.5 h-3.5" />
@@ -1003,7 +1018,9 @@ export default function AppCorretorGestorCampoTablet() {
           <div
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border ${
               isOnline
-                ? "bg-emerald-950/70 border-emerald-700/60 text-emerald-300"
+                ? ehGama
+                  ? "bg-[#C6A15B]/20 border-[#C6A15B]/40 text-[#C6A15B]"
+                  : "bg-emerald-950/70 border-emerald-700/60 text-emerald-300"
                 : "bg-amber-950/70 border-amber-700/60 text-amber-300"
             }`}
           >
@@ -1054,7 +1071,7 @@ export default function AppCorretorGestorCampoTablet() {
           onClick={() => setAbaAtiva("agenda")}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition ${
             abaAtiva === "agenda"
-              ? "bg-emerald-600 text-white shadow"
+              ? corPrimariaAtiva
               : modoSolForte
                 ? "text-slate-700 hover:bg-slate-300"
                 : "text-slate-400 hover:bg-slate-800 hover:text-white"
@@ -1069,7 +1086,7 @@ export default function AppCorretorGestorCampoTablet() {
           onClick={() => setAbaAtiva("captacao")}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition ${
             abaAtiva === "captacao"
-              ? "bg-emerald-600 text-white shadow"
+              ? corPrimariaAtiva
               : modoSolForte
                 ? "text-slate-700 hover:bg-slate-300"
                 : "text-slate-400 hover:bg-slate-800 hover:text-white"
@@ -1084,7 +1101,7 @@ export default function AppCorretorGestorCampoTablet() {
           onClick={() => setAbaAtiva("vistoria")}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition ${
             abaAtiva === "vistoria"
-              ? "bg-emerald-600 text-white shadow"
+              ? corPrimariaAtiva
               : modoSolForte
                 ? "text-slate-700 hover:bg-slate-300"
                 : "text-slate-400 hover:bg-slate-800 hover:text-white"
@@ -1099,7 +1116,7 @@ export default function AppCorretorGestorCampoTablet() {
           onClick={() => setAbaAtiva("assinatura")}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition ${
             abaAtiva === "assinatura"
-              ? "bg-emerald-600 text-white shadow"
+              ? corPrimariaAtiva
               : modoSolForte
                 ? "text-slate-700 hover:bg-slate-300"
                 : "text-slate-400 hover:bg-slate-800 hover:text-white"
@@ -1114,7 +1131,7 @@ export default function AppCorretorGestorCampoTablet() {
           onClick={() => setAbaAtiva("simulador")}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition ${
             abaAtiva === "simulador"
-              ? "bg-emerald-600 text-white shadow"
+              ? corPrimariaAtiva
               : modoSolForte
                 ? "text-slate-700 hover:bg-slate-300"
                 : "text-slate-400 hover:bg-slate-800 hover:text-white"
@@ -1146,7 +1163,7 @@ export default function AppCorretorGestorCampoTablet() {
           onClick={() => setAbaAtiva("sync")}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition ${
             abaAtiva === "sync"
-              ? "bg-emerald-600 text-white shadow"
+              ? corPrimariaAtiva
               : modoSolForte
                 ? "text-slate-700 hover:bg-slate-300"
                 : "text-slate-400 hover:bg-slate-800 hover:text-white"
@@ -1871,7 +1888,8 @@ export default function AppCorretorGestorCampoTablet() {
               <div className="flex items-center gap-2 text-slate-300">
                 <ShieldCheck className={`w-4 h-4 ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`} />
                 <span>
-                  Ambiente Homologado: <strong>{site.marca.nome}</strong> (Produção GCP Cloud Run)
+                  Ambiente Homologado: <strong>{ehGama ? "Gama Patrimonial" : site.marca.nome}</strong> (Produção GCP
+                  Cloud Run)
                 </span>
               </div>
               <div className="flex items-center gap-2 flex-wrap">

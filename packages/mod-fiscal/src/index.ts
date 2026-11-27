@@ -43,6 +43,7 @@ export * from "./matriz-tributaria-mt.ts";
 export * from "./operacao.ts";
 export * from "./pdf.ts";
 export * from "./precificacao-avm.ts";
+export * from "./provedor-a1.ts";
 export * from "./receita-cnpj-cadastral.ts";
 export * from "./receita-federal-rtc.ts";
 export * from "./saida.ts";

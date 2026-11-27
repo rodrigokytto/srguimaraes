@@ -599,7 +599,7 @@ const escaparXml = (t: string) =>
 
 /**
  * Monta o rascunho do RPS (ABRASF) com o ISSQN de Tangará da Serra. Não emite: a emissão oficial é do módulo
- * Fiscal (Focus NFe, com certificado e credenciamento da empresa). Antes esta função sorteava um número de NFS-e
+ * Fiscal (com Certificado Digital A1 ICP-Brasil e credenciamento da empresa). Antes esta função sorteava um número de NFS-e
  * e um link de verificação que não existiam.
  */
 export function emitirNfseTangaraDaSerra(dados: {
@@ -641,7 +641,7 @@ export function emitirNfseTangaraDaSerra(dados: {
     },
     xmlRpsSemAssinatura: xmlRps,
     comoEmitir:
-      "Rascunho, sem valor fiscal. Para emitir a NFS-e, use o módulo Fiscal (/plataforma/fiscal), que transmite pela Focus NFe com o certificado da empresa.",
+      "Rascunho, sem valor fiscal. Para emitir a NFS-e, use o módulo Fiscal (/plataforma/fiscal), que realiza a emissão direta com o Certificado Digital A1 da empresa.",
   };
 }
 

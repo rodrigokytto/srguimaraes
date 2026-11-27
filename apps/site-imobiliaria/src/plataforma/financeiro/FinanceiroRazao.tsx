@@ -501,8 +501,8 @@ export default function FinanceiroRazao({
               </span>
             </div>
             <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b" }}>
-              Tudo o que entra e sai da Casa Nova Imóveis, Construtora, E-commerce e Reformas, integrado ao plano de
-              contas contábil.
+              Tudo o que entra e sai da Gama Negócios Imobiliários, Consórcios e Holding Patrimonial, integrado ao plano
+              de contas contábil.
             </p>
           </div>
 

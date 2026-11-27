@@ -19,9 +19,9 @@ const EMPRESAS_GRUPO: EmpresaGrupo[] = [
   {
     id: "emp-01",
     codigo: "001",
-    nome: "Casa Nova Imóveis (Matriz)",
-    razaoSocial: "Casa Nova Empreendimentos Imobiliários Ltda",
-    cnpj: "14.880.123/0001-90",
+    nome: "Gama Negócios Imobiliários (Matriz)",
+    razaoSocial: "Gama Negócios Imobiliários Ltda",
+    cnpj: "34.821.904/0001-44",
     inscricaoEstadual: "13.489.120-1",
     inscricaoMunicipal: "88.910",
     municipio: "Tangará da Serra",
@@ -36,9 +36,9 @@ const EMPRESAS_GRUPO: EmpresaGrupo[] = [
   {
     id: "emp-02",
     codigo: "002",
-    nome: "Casa Nova Construtora & CNO",
-    razaoSocial: "Casa Nova Construtora e Obras Civis Ltda",
-    cnpj: "14.880.123/0002-71",
+    nome: "Gama Soluções Financeiras & Consórcios (BACEN)",
+    razaoSocial: "Gama Soluções Financeiras & Consórcios Ltda",
+    cnpj: "34.821.904/0002-25",
     inscricaoEstadual: "13.512.980-4",
     inscricaoMunicipal: "91.220",
     municipio: "Tangará da Serra",
@@ -53,9 +53,9 @@ const EMPRESAS_GRUPO: EmpresaGrupo[] = [
   {
     id: "emp-03",
     codigo: "003",
-    nome: "Resolve Casa Nova Serviços",
-    razaoSocial: "Resolve Casa Nova Manutenção Predial e Reformas Ltda",
-    cnpj: "14.880.123/0003-52",
+    nome: "Gama Participações & Holding",
+    razaoSocial: "Gama Participações & Holding Patrimonial S/A",
+    cnpj: "34.821.904/0003-06",
     inscricaoEstadual: "ISENTO",
     inscricaoMunicipal: "94.331",
     municipio: "Tangará da Serra",
@@ -70,9 +70,9 @@ const EMPRESAS_GRUPO: EmpresaGrupo[] = [
   {
     id: "emp-04",
     codigo: "004",
-    nome: "Casa Nova Materiais & E-commerce",
-    razaoSocial: "Casa Nova Comércio de Tintas e Materiais de Construção Ltda",
-    cnpj: "14.880.123/0004-33",
+    nome: "Gama Administração de Bens Próprios & Locações",
+    razaoSocial: "Gama Gestão e Administração de Bens Próprios SPE",
+    cnpj: "34.821.904/0004-90",
     inscricaoEstadual: "13.601.442-9",
     inscricaoMunicipal: "98.104",
     municipio: "Tangará da Serra",
@@ -101,8 +101,8 @@ const TRANSACOES_INTERCOMPANY: TransacaoIntercompany[] = [
   {
     id: "inter-01",
     data: "05/11/2026",
-    empresaOrigem: "Casa Nova Construtora & CNO",
-    empresaDestino: "Casa Nova Imóveis (Matriz)",
+    empresaOrigem: "Gama Soluções Financeiras & Consórcios (BACEN)",
+    empresaDestino: "Gama Negócios Imobiliários (Matriz)",
     natureza: "Aluguel da Sala Comercial e Canteiro Matriz",
     descricao: "Locação interna do espaço corporativo na Av. Brasil, Tangará da Serra.",
     valor: 5500.0,
@@ -111,8 +111,8 @@ const TRANSACOES_INTERCOMPANY: TransacaoIntercompany[] = [
   {
     id: "inter-02",
     data: "08/11/2026",
-    empresaOrigem: "Casa Nova Construtora & CNO",
-    empresaDestino: "Resolve Casa Nova Serviços",
+    empresaOrigem: "Gama Soluções Financeiras & Consórcios (BACEN)",
+    empresaDestino: "Gama Participações & Holding",
     natureza: "Subcontratação Técnica de Pintura e NR-10",
     descricao: "Medição de serviços elétricos prestados na Obra Residencial Jardim Europa.",
     valor: 12800.0,
@@ -121,8 +121,8 @@ const TRANSACOES_INTERCOMPANY: TransacaoIntercompany[] = [
   {
     id: "inter-03",
     data: "12/11/2026",
-    empresaOrigem: "Casa Nova Construtora & CNO",
-    empresaDestino: "Casa Nova Materiais & E-commerce",
+    empresaOrigem: "Gama Soluções Financeiras & Consórcios (BACEN)",
+    empresaDestino: "Gama Administração de Bens Próprios & Locações",
     natureza: "Fornecimento de Tintas e Argamassa a Custo",
     descricao: "Transferência de materiais do estoque central para canteiro de obras.",
     valor: 8900.0,
@@ -233,7 +233,7 @@ export default function ConsolidacaoMultiEmpresaPanel({ toast }: Props) {
             </span>
           </div>
           <h2 style={{ fontSize: 24, fontWeight: 900, margin: "0 0 8px", color: "#ffffff" }}>
-            Consolidação Financeira & Contábil do Grupo Casa Nova
+            Consolidação Financeira & Contábil do Grupo Gama Patrimonial
           </h2>
           <p style={{ fontSize: 14, color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
             Visão unificada das 4 empresas do grupo com expurgo contábil automático de transações intercompany

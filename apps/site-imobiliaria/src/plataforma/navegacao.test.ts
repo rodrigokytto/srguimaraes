@@ -205,6 +205,8 @@ describe("rotas", () => {
       ["/plataforma/clientes", "Contatos do site", "Atendimento", "Imobiliária"],
       ["/plataforma/analise-credito", "Análise de crédito", "Crédito", "Crédito e financeiro"],
       ["/plataforma/credito", "Mesa de crédito", "Crédito", "Crédito e financeiro"],
+      ["/plataforma/consorcios", "Gestão da carteira", "Carteira & Gestão", "Consórcios"],
+      ["/plataforma/consorcios?tab=simulador", "Simulador multi-marcas", "Simulações & Marcas", "Consórcios"],
       ["/plataforma/construtora/suprimentos", "Suprimentos", "Mercado e suprimentos", "Construtora"],
       ["/plataforma/construtora", "Obras", "Obras", "Construtora"],
       ["/plataforma/otica/", "Ótica", "Ótica", "Ótica"],
@@ -232,7 +234,12 @@ describe("permissões e entrada", () => {
 
   it("módulo desligado na instalação esconde as telas dele", () => {
     const menu = montarMenu({ permissoes: ["*"], modulos: ["imobiliaria", "pessoas"] });
-    expect(menu.modulos.map((m) => m.label)).toEqual(["Imobiliária", "Relacionamento", "Administração e TI"]);
+    expect(menu.modulos.map((m) => m.label)).toEqual([
+      "Imobiliária",
+      "Consórcios",
+      "Relacionamento",
+      "Administração e TI",
+    ]);
   });
 
   it("na Gama Patrimonial (domus) os módulos Ótica, Construtora e Resolve são removidos", () => {
@@ -242,6 +249,7 @@ describe("permissões e entrada", () => {
     expect(nomesModulos).not.toContain("Construtora");
     expect(nomesModulos).not.toContain("Resolve");
     expect(nomesModulos).toContain("Imobiliária");
+    expect(nomesModulos).toContain("Consórcios");
     expect(nomesModulos).toContain("Relacionamento");
     expect(nomesModulos).toContain("Crédito e financeiro");
     expect(nomesModulos).toContain("Administração e TI");
@@ -278,6 +286,7 @@ describe("permissões e entrada", () => {
     const admin = montarMenu(ADMIN).modulos.map((x) => telaInicial(x));
     expect(admin).toEqual([
       "/plataforma/pedidos",
+      "/plataforma/consorcios",
       "/plataforma/cliente-360",
       "/plataforma/credito",
       "/plataforma/construtora",

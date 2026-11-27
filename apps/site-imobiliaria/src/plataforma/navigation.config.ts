@@ -14,6 +14,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
+  Award,
   BarChart3,
   Bot,
   Boxes,
@@ -49,6 +50,7 @@ import {
   PackageCheck,
   PieChart,
   Plug,
+  PlusCircle,
   QrCode,
   Radar,
   RotateCcw,
@@ -267,12 +269,59 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/dimob", "/regua-cobranca"],
   },
   { label: "Análise de crédito", icon: FileSearch, path: "/analise-credito", permissao: "credito.ler" },
+  // =========================================================================
+  // UNIDADE DE NEGÓCIOS CONSÓRCIOS — GAMA PATRIMONIAL & DOMUS
+  // =========================================================================
+  // Consórcios › Carteira & Gestão
   {
-    label: "Consórcios & Contempladas",
-    icon: Calculator,
+    label: "Gestão da carteira",
+    icon: Landmark,
     path: "/consorcios",
     permissao: "imobiliaria.ler",
-    outrosCaminhos: ["/plataforma/consorcios", "/cartas-contempladas", "/simulador-consorcio"],
+    outrosCaminhos: ["/plataforma/consorcios", "/consorcios/carteira", "/carteira-consorcios"],
+  },
+  {
+    label: "Nova cota / Inclusão",
+    icon: PlusCircle,
+    path: "/consorcios?tab=novo",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/consorcios/novo", "/nova-cota"],
+  },
+  {
+    label: "Assembleias & Lances",
+    icon: Gavel,
+    path: "/consorcios?tab=lances",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/lances-consorcio", "/plataforma/consorcios/lances"],
+  },
+  {
+    label: "Cotas contempladas",
+    icon: Award,
+    path: "/consorcios?tab=contempladas",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/cartas-contempladas", "/plataforma/cartas-contempladas"],
+  },
+  // Consórcios › Simulações & Marcas
+  {
+    label: "Simulador multi-marcas",
+    icon: Calculator,
+    path: "/consorcios?tab=simulador",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/simulador-consorcio", "/plataforma/simulador-consorcio"],
+  },
+  {
+    label: "Administradoras homologadas",
+    icon: Building2,
+    path: "/consorcios?tab=administradoras",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/administradoras-consorcio", "/plataforma/consorcios/administradoras"],
+  },
+  {
+    label: "Leads & Propostas",
+    icon: Users,
+    path: "/consorcios?tab=leads",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/leads-consorcio", "/plataforma/consorcios/leads"],
   },
   // =========================================================================
   // ERP KYTTO MULTI-MÓDULO & RESOLVE CASA NOVA (Árvore Completa Agro-Open / Kytto)
@@ -984,9 +1033,20 @@ export const NAV_SECTIONS: NavSection[] = [
 ];
 
 /** Itens que atravessam os módulos e ficam no bloco Início, acima do seletor. */
-export const INICIO_SECTIONS = ["Hoje", "Consórcios & Contempladas"];
+export const INICIO_SECTIONS = ["Hoje"];
 
 export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] = [
+  // Consórcios
+  {
+    label: "Carteira & Gestão",
+    icon: Landmark,
+    sections: ["Gestão da carteira", "Nova cota / Inclusão", "Assembleias & Lances", "Cotas contempladas"],
+  },
+  {
+    label: "Simulações & Marcas",
+    icon: Calculator,
+    sections: ["Simulador multi-marcas", "Administradoras homologadas", "Leads & Propostas"],
+  },
   {
     label: "Operação e locação",
     icon: BarChart3,
@@ -1285,6 +1345,12 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
     domains: ["Atendimento", "Acervo e publicação", "Gestão e mercado", "Operação e locação"],
     inicial: "Pedidos",
   },
+  {
+    label: "Consórcios",
+    icon: Landmark,
+    domains: ["Carteira & Gestão", "Simulações & Marcas"],
+    inicial: "Gestão da carteira",
+  },
   { label: "Relacionamento", icon: Users, domains: ["Clientes", "Comercial e conversas"], inicial: "Cliente 360" },
   { label: "Crédito e financeiro", icon: Landmark, domains: ["Crédito", "Financeiro"], inicial: "Mesa de crédito" },
   { label: "Construtora", icon: HardHat, domains: ["Obras", "Mercado e suprimentos"], inicial: "Obras" },
@@ -1332,6 +1398,7 @@ export const DEFAULT_MODULE = "Imobiliária";
  */
 export const ENTRY_ORDER = [
   "Imobiliária",
+  "Consórcios",
   "Resolve",
   "Ótica",
   "Construtora",

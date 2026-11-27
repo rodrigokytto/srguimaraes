@@ -63,7 +63,7 @@ const EVENTOS_INICIAIS: EventoBarramento[] = [
     id: "evt-002",
     tipo: "resolve.os.concluida",
     origem: "resolve",
-    origemNome: "Resolve Casa Nova",
+    origemNome: "Gama Patrimonial",
     destino: "Financeiro & Razão (Caixa & Comissões)",
     aggregateId: "OS-360-1402",
     correlationId: "cor-res-1402",
@@ -279,7 +279,7 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
           id: `evt-${randId}`,
           tipo: "resolve.os.aprovada",
           origem: "resolve",
-          origemNome: "Resolve Casa Nova",
+          origemNome: "Gama Patrimonial",
           destino: "Financeiro (Provisão Receita & Repasse)",
           aggregateId: `OS-360-${randId}`,
           correlationId: `cor-res-${randId}`,
@@ -483,10 +483,10 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
               Barramento de Eventos Financeiros & Integração 360°
             </h2>
             <p style={{ fontSize: "14px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
-              Sincronização reativa e autônoma entre todos os módulos da Plataforma Casa Nova (Imobiliária, Resolve Casa
-              Nova, Loja Virtual, Fiscal SEFAZ-MT e Construtora). Cada ação de negócio emite eventos tipados que
-              alimentam o Razão Único, o DRE Gerencial, as Contas a Pagar/Receber e o Split Payment sem acoplamento
-              direto de banco de dados.
+              Sincronização reativa e autônoma entre todos os módulos da Plataforma Gama Patrimonial (Imobiliária,
+              Resolve Casa Nova, Loja Virtual, Fiscal SEFAZ-MT e Construtora). Cada ação de negócio emite eventos
+              tipados que alimentam o Razão Único, o DRE Gerencial, as Contas a Pagar/Receber e o Split Payment sem
+              acoplamento direto de banco de dados.
             </p>
           </div>
 
@@ -800,7 +800,7 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
           {[
             { id: "todas", label: "Todas as Origens" },
             { id: "imobiliaria", label: "🏢 Imobiliária" },
-            { id: "resolve", label: "🔧 Resolve Casa Nova" },
+            { id: "resolve", label: "🔧 Gama Patrimonial" },
             { id: "loja", label: "🛍️ Loja Online" },
             { id: "fiscal", label: "📑 Fiscal SEFAZ-MT" },
             { id: "construtora", label: "🏗️ Construtora" },

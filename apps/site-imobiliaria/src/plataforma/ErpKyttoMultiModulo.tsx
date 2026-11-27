@@ -1659,11 +1659,11 @@ export default function ErpKyttoMultiModulo() {
         areaAtiva === "loja_online") && (
         <div
           style={{
-            background: "linear-gradient(135deg, #06152b 0%, #091e3a 100%)",
-            color: "#ffffff",
+            background: isGama ? "#ffffff" : "linear-gradient(135deg, #06152b 0%, #091e3a 100%)",
+            color: isGama ? "#0f172a" : "#ffffff",
             padding: "20px 28px",
-            borderBottom: "1px solid #1e293b",
-            boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
+            borderBottom: isGama ? "1px solid #e2e8f0" : "1px solid #1e293b",
+            boxShadow: isGama ? "0 1px 3px rgba(0,0,0,0.03)" : "0 4px 20px rgba(0,0,0,0.1)",
           }}
         >
           <div
@@ -1678,21 +1678,49 @@ export default function ErpKyttoMultiModulo() {
             {isGama ? (
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
-                  <img
-                    src="/marcas/gama/logo-branco.svg"
-                    alt="Gama Patrimonial"
-                    style={{ height: "36px", maxWidth: "200px", objectFit: "contain", marginRight: 8 }}
-                    onError={(e) => {
-                      (e.currentTarget as HTMLElement).style.display = "none";
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 10,
+                      background: "linear-gradient(135deg, #1e2430 0%, #11151c 100%)",
+                      border: "1.5px solid rgba(198, 161, 91, 0.5)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
+                      flexShrink: 0,
                     }}
-                  />
+                  >
+                    <svg
+                      role="img"
+                      aria-label="Gama Patrimonial"
+                      viewBox="0 0 100 100"
+                      width="20"
+                      height="20"
+                      style={{ display: "block" }}
+                    >
+                      <title>Gama Patrimonial</title>
+                      <defs>
+                        <linearGradient id="gamaOuroHeadClean" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#F7E7C4" />
+                          <stop offset="50%" stopColor="#C6A15B" />
+                          <stop offset="100%" stopColor="#9E7835" />
+                        </linearGradient>
+                      </defs>
+                      <g transform="translate(14, 8) scale(0.9)">
+                        <path d="M18 12H86V34H40V88H18Z" fill="#FFFFFF" />
+                        <path d="M52 88V54A11 11 0 0 1 74 54V88Z" fill="url(#gamaOuroHeadClean)" />
+                      </g>
+                    </svg>
+                  </div>
                   <span
                     style={{
-                      background: "#c6a15b",
-                      color: "#000000",
+                      background: "linear-gradient(135deg, #c6a15b 0%, #b88f44 100%)",
+                      color: "#121212",
                       fontSize: "11px",
                       fontWeight: 800,
-                      letterSpacing: "0.08em",
+                      letterSpacing: "0.06em",
                       padding: "3px 8px",
                       borderRadius: "4px",
                       textTransform: "uppercase",
@@ -1701,14 +1729,14 @@ export default function ErpKyttoMultiModulo() {
                     ERP GAMA PATRIMONIAL
                   </span>
                   <span style={{ fontSize: "12px", color: "#94a3b8" }}>·</span>
-                  <span style={{ fontSize: "13px", color: "#c6a15b", fontWeight: 600 }}>
-                    Gama Enterprise · Gestão & Crédito
+                  <span style={{ fontSize: "13px", color: "#0f172a", fontWeight: 700 }}>
+                    Enterprise · Gestão & Crédito
                   </span>
                   <span
                     style={{
-                      background: "rgba(16, 185, 129, 0.15)",
-                      color: "#34d399",
-                      border: "1px solid rgba(16, 185, 129, 0.3)",
+                      background: "#ecfdf5",
+                      color: "#059669",
+                      border: "1px solid #a7f3d0",
                       fontSize: "11px",
                       fontWeight: 700,
                       padding: "2px 8px",
@@ -1722,9 +1750,9 @@ export default function ErpKyttoMultiModulo() {
                   </span>
                   <span
                     style={{
-                      background: "rgba(56, 189, 248, 0.15)",
-                      color: "#38bdf8",
-                      border: "1px solid rgba(56, 189, 248, 0.3)",
+                      background: "#eff6ff",
+                      color: "#2563eb",
+                      border: "1px solid #bfdbfe",
                       fontSize: "11px",
                       fontWeight: 700,
                       padding: "2px 8px",
@@ -1738,9 +1766,9 @@ export default function ErpKyttoMultiModulo() {
                   </span>
                   <span
                     style={{
-                      background: "rgba(198, 161, 91, 0.2)",
-                      color: "#e2c275",
-                      border: "1px solid rgba(198, 161, 91, 0.4)",
+                      background: "#fefce8",
+                      color: "#854d0e",
+                      border: "1px solid #fef08a",
                       fontSize: "11px",
                       fontWeight: 700,
                       padding: "2px 8px",
@@ -1754,11 +1782,11 @@ export default function ErpKyttoMultiModulo() {
                   </span>
                 </div>
                 <h1
-                  style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#ffffff" }}
+                  style={{ fontSize: "22px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#0f172a" }}
                 >
                   Gama Patrimonial · Gestão Imobiliária & Soluções Financeiras ERP
                 </h1>
-                <p style={{ margin: "4px 0 0", color: "#cbd5e1", fontSize: "13px", maxWidth: "800px" }}>
+                <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "13px", maxWidth: "800px" }}>
                   Gestão integrada de carteira imobiliária, mesa de consórcios autorizada BACEN, contratos, comissões,
                   faturamento fiscal e CRM.
                 </p>
@@ -1859,19 +1887,20 @@ export default function ErpKyttoMultiModulo() {
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "8px",
-                      background: "#0284c7",
-                      color: "#ffffff",
+                      background: "#f8fafc",
+                      border: "1px solid #cbd5e1",
+                      color: "#0f172a",
                       padding: "10px 16px",
                       borderRadius: "8px",
                       textDecoration: "none",
                       fontSize: "13px",
                       fontWeight: 700,
-                      boxShadow: "0 4px 12px rgba(2, 132, 199, 0.3)",
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
                     }}
                   >
-                    <Building2 size={16} />
+                    <Building2 size={16} color="#c6a15b" />
                     Acervo de Imóveis
-                    <ExternalLink size={14} />
+                    <ExternalLink size={14} color="#64748b" />
                   </Link>
                   <Link
                     to="/plataforma/cadastros-base"
@@ -1879,9 +1908,9 @@ export default function ErpKyttoMultiModulo() {
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "8px",
-                      background: "rgba(255,255,255,0.1)",
-                      border: "1px solid rgba(255,255,255,0.2)",
-                      color: "#ffffff",
+                      background: "#ffffff",
+                      border: "1px solid #e2e8f0",
+                      color: "#475569",
                       padding: "10px 16px",
                       borderRadius: "8px",
                       textDecoration: "none",
@@ -1889,7 +1918,7 @@ export default function ErpKyttoMultiModulo() {
                       fontWeight: 600,
                     }}
                   >
-                    <Users size={16} />
+                    <Users size={16} color="#64748b" />
                     Cadastros Base
                   </Link>
                 </>
@@ -2007,7 +2036,6 @@ export default function ErpKyttoMultiModulo() {
                     { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
                     { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
                     { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
-                    { id: "compras_estoque" as const, label: "Contratos & Suprimentos", icon: Package },
                     { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
                   ]
                 : [
@@ -2357,31 +2385,47 @@ export default function ErpKyttoMultiModulo() {
               ))}
 
             {areaAtiva === "gestao" &&
-              [
-                { id: "geral", label: "Visão Geral & Caixa" },
-                { id: "razao_3bases_mdr", label: "🏛️ Razão 3 Bases, MDR & Cofre (Agro-Open)" },
-                { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
-                { id: "automacao_financeira", label: "⚡ Robô & Automação de Contas" },
-                { id: "consolidacao_multiempresa", label: "🏛️ Consolidação Multi-Empresa" },
-                { id: "retencoes_fiscais_mt", label: "📑 Fiscal & Retenções MT" },
-                { id: "dre_ebitda", label: "DRE & EBITDA" },
-                { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
-                { id: "conciliacao_bancaria", label: "Conciliação OFX Bancária" },
-                { id: "conciliacao_tef", label: "Conciliação TEF & Maquininhas" },
-                { id: "crediario_carne", label: "Crediário & Carnês MT" },
-                { id: "contratos_recorrentes", label: "Contratos & Mensalidades" },
-                { id: "fechamento_caixas", label: "Fechamento Diário Caixas" },
-                { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
-                { id: "plano_contas", label: "Centros Custo & Plano" },
-                { id: "sincronizacao_eventos", label: "⚡ Sincronização por Eventos" },
-                { id: "ia_advisor_forecast", label: "IA Advisor Forecast 90d" },
-                { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
-                { id: "rh_folha_esocial", label: "RH, Folha & eSocial" },
-                { id: "retencoes_reinf", label: "Retenções & Reinf" },
-                { id: "dre_gerencial_avancada", label: "DRE Gerencial Avançada" },
-                { id: "contratos_medicoes_obras", label: "Contratos & Medições Canteiro" },
-                { id: "barramento_eventos", label: "Event Bus (Diretório Interno ⇄ Ultra)" },
-              ].map((t) => (
+              (isGama
+                ? [
+                    { id: "geral", label: "Visão Geral & Caixa" },
+                    { id: "razao_3bases_mdr", label: "🏛️ Razão Único CPC 26 & Conciliação" },
+                    { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                    { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
+                    { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
+                    { id: "conciliacao_bancaria", label: "Conciliação OFX Bancária" },
+                    { id: "conciliacao_tef", label: "Conciliação TEF & Pix" },
+                    { id: "dre_ebitda", label: "DRE Contábil & EBITDA" },
+                    { id: "consolidacao_multiempresa", label: "🏛️ Consolidação Holding" },
+                    { id: "retencoes_fiscais_mt", label: "📑 Fiscal & Retenções MT" },
+                    { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
+                    { id: "automacao_financeira", label: "⚡ Robô & Automação Financeira" },
+                  ]
+                : [
+                    { id: "geral", label: "Visão Geral & Caixa" },
+                    { id: "razao_3bases_mdr", label: "🏛️ Razão 3 Bases, MDR & Cofre (Agro-Open)" },
+                    { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                    { id: "automacao_financeira", label: "⚡ Robô & Automação de Contas" },
+                    { id: "consolidacao_multiempresa", label: "🏛️ Consolidação Multi-Empresa" },
+                    { id: "retencoes_fiscais_mt", label: "📑 Fiscal & Retenções MT" },
+                    { id: "dre_ebitda", label: "DRE & EBITDA" },
+                    { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
+                    { id: "conciliacao_bancaria", label: "Conciliação OFX Bancária" },
+                    { id: "conciliacao_tef", label: "Conciliação TEF & Maquininhas" },
+                    { id: "crediario_carne", label: "Crediário & Carnês MT" },
+                    { id: "contratos_recorrentes", label: "Contratos & Mensalidades" },
+                    { id: "fechamento_caixas", label: "Fechamento Diário Caixas" },
+                    { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
+                    { id: "plano_contas", label: "Centros Custo & Plano" },
+                    { id: "sincronizacao_eventos", label: "⚡ Sincronização por Eventos" },
+                    { id: "ia_advisor_forecast", label: "IA Advisor Forecast 90d" },
+                    { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
+                    { id: "rh_folha_esocial", label: "RH, Folha & eSocial" },
+                    { id: "retencoes_reinf", label: "Retenções & Reinf" },
+                    { id: "dre_gerencial_avancada", label: "DRE Gerencial Avançada" },
+                    { id: "contratos_medicoes_obras", label: "Contratos & Medições Canteiro" },
+                    { id: "barramento_eventos", label: "Event Bus (Diretório Interno ⇄ Ultra)" },
+                  ]
+              ).map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -2684,85 +2728,197 @@ export default function ErpKyttoMultiModulo() {
                 ))}
               </div>
 
-              {/* Banner da Visão Geral */}
+              {/* Painel Executivo de Destaque: Mesa de Consórcios & Liquidez das 4 Empresas */}
               {isGama ? (
                 <div
                   style={{
-                    background: "linear-gradient(135deg, #121212 0%, #1e1e1e 50%, #2b2b2b 100%)",
+                    background: "#ffffff",
                     borderRadius: 12,
-                    border: "1px solid rgba(198, 161, 91, 0.35)",
-                    padding: "24px 28px",
-                    color: "#ffffff",
+                    border: "1px solid #e2e8f0",
+                    padding: "20px 24px",
+                    boxShadow: "0 1px 4px rgba(0,0,0,0.03)",
                     display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
+                    flexDirection: "column",
                     gap: 16,
                   }}
                 >
-                  <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                      <span
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: 12,
+                      borderBottom: "1px solid #f1f5f9",
+                      paddingBottom: 14,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                      <div
                         style={{
-                          background: "#c6a15b",
-                          color: "#000",
-                          fontWeight: 800,
-                          fontSize: 11,
-                          padding: "2px 8px",
-                          borderRadius: 4,
+                          width: 42,
+                          height: 42,
+                          borderRadius: 10,
+                          background: "#fefce8",
+                          border: "1px solid #fef08a",
+                          color: "#c6a15b",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0,
                         }}
                       >
-                        GAMA PATRIMONIAL & BACEN
-                      </span>
-                      <span style={{ color: "#e2c275", fontSize: 13, fontWeight: 600 }}>
-                        Mesa de Consórcios & Carteira Imobiliária
-                      </span>
+                        <TrendingUp size={22} />
+                      </div>
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                          <span
+                            style={{
+                              background: "#c6a15b",
+                              color: "#000",
+                              fontWeight: 800,
+                              fontSize: 11,
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                            }}
+                          >
+                            GAMA PATRIMONIAL & BACEN
+                          </span>
+                          <span style={{ color: "#0f172a", fontSize: 15, fontWeight: 800 }}>
+                            Centro Executivo de Operações · Mesa de Consórcios & Carteira
+                          </span>
+                          <span
+                            style={{
+                              background: "#ecfdf5",
+                              color: "#059669",
+                              fontSize: 11,
+                              fontWeight: 700,
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                            }}
+                          >
+                            10 Administradoras Autorizadas
+                          </span>
+                        </div>
+                        <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13, maxWidth: "750px" }}>
+                          Gestão de ativos imobiliários de alto padrão e soluções financeiras integradas ao Banco
+                          Central (Porto Seguro, Caixa, Rodobens, Ademicon, Embracon, Santander, Itaú e BB).
+                        </p>
+                      </div>
                     </div>
-                    <h2 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 6px" }}>
-                      Gama Patrimonial · Gestão de Patrimônio & Venda de Consórcios
-                    </h2>
-                    <p style={{ margin: 0, color: "#cbd5e1", fontSize: 13, maxWidth: "680px", lineHeight: "1.5" }}>
-                      Atendimento especializado em imóveis urbanos e rurais de alto padrão em Mato Grosso e soluções de
-                      consórcios contemplados e novas cotas reguladas pelo Banco Central com as maiores administradoras
-                      do país.
-                    </p>
+
+                    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                      <button
+                        type="button"
+                        onClick={() => selecionarMenu("consorcios", "geral")}
+                        style={{
+                          background: "#c6a15b",
+                          color: "#000000",
+                          border: "none",
+                          borderRadius: 8,
+                          padding: "10px 18px",
+                          fontWeight: 800,
+                          fontSize: 13,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          boxShadow: "0 2px 8px rgba(198, 161, 91, 0.25)",
+                        }}
+                      >
+                        <TrendingUp size={16} /> Mesa de Consórcios
+                      </button>
+                      <Link
+                        to="/plataforma/imoveis"
+                        style={{
+                          background: "#f8fafc",
+                          color: "#0f172a",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: 8,
+                          padding: "10px 18px",
+                          fontWeight: 700,
+                          fontSize: 13,
+                          textDecoration: "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                        }}
+                      >
+                        <Building2 size={16} color="#c6a15b" />
+                        Ver Carteira de Imóveis
+                        <ExternalLink size={14} color="#64748b" />
+                      </Link>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", gap: 10 }}>
-                    <button
-                      type="button"
-                      onClick={() => selecionarMenu("consorcios", "geral")}
+
+                  {/* 4 Cards de Liquidez & Entidades do Grupo Gama */}
+                  <div
+                    style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}
+                  >
+                    <div
                       style={{
-                        background: "#c6a15b",
-                        color: "#000000",
-                        border: "none",
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
                         borderRadius: 8,
-                        padding: "10px 18px",
-                        fontWeight: 800,
-                        fontSize: 13,
-                        cursor: "pointer",
+                        padding: "12px 14px",
                       }}
                     >
-                      Mesa de Consórcios
-                    </button>
-                    <Link
-                      to="/plataforma/imoveis"
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                        Gama Negócios Imobiliários
+                      </div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", marginTop: 2 }}>R$ 142.300,00</div>
+                      <div style={{ fontSize: 11, color: "#059669", fontWeight: 600, marginTop: 2 }}>
+                        CRECI-MT 12450-J · Saldo Disponível
+                      </div>
+                    </div>
+                    <div
                       style={{
-                        background: "rgba(255,255,255,0.15)",
-                        color: "#ffffff",
-                        border: "1px solid rgba(255,255,255,0.3)",
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
                         borderRadius: 8,
-                        padding: "10px 18px",
-                        fontWeight: 700,
-                        fontSize: 13,
-                        textDecoration: "none",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
+                        padding: "12px 14px",
                       }}
                     >
-                      Ver Carteira de Imóveis
-                      <ExternalLink size={14} />
-                    </Link>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                        Gama Soluções Financeiras
+                      </div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", marginTop: 2 }}>R$ 89.400,00</div>
+                      <div style={{ fontSize: 11, color: "#2563eb", fontWeight: 600, marginTop: 2 }}>
+                        10 Administradoras BACEN · Disponível
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: 8,
+                        padding: "12px 14px",
+                      }}
+                    >
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                        Gama Holding Patrimonial
+                      </div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", marginTop: 2 }}>R$ 380.000,00</div>
+                      <div style={{ fontSize: 11, color: "#7c3aed", fontWeight: 600, marginTop: 2 }}>
+                        Aplicações CDI 104% · Reserva Ativa
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: 8,
+                        padding: "12px 14px",
+                      }}
+                    >
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                        Gama Gestão de Bens
+                      </div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", marginTop: 2 }}>R$ 94.200,00</div>
+                      <div style={{ fontSize: 11, color: "#d97706", fontWeight: 600, marginTop: 2 }}>
+                        Recebíveis de Locações Corporativas
+                      </div>
+                    </div>
                   </div>
                 </div>
               ) : (

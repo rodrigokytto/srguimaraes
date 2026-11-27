@@ -8,10 +8,12 @@ export const SITE: string =
   import.meta.env.VITE_SITE ||
   (typeof window !== "undefined" &&
   (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-    ? localStorage.getItem("site_selecionado") || "casanova"
+    ? localStorage.getItem("site_selecionado") || "domus"
     : typeof window !== "undefined"
-      ? window.location.hostname
-      : "casanova");
+      ? window.location.hostname.includes("casanova")
+        ? "casanova"
+        : "domus"
+      : "domus");
 
 const CHAVE_TOKEN = "painel-token";
 const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;

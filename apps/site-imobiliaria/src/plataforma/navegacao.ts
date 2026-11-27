@@ -1,9 +1,19 @@
+export const ROTULOS_CLEAN_GAMA: Record<string, string> = {
+  "Boletos Híbridos & CNAB Febraban": "Boletos & Cobrança Bancária",
+  "Conciliação Bancária OFX & Extratos": "Conciliação Bancária",
+  "Fluxo de Caixa Diário / Projetado": "Fluxo de Caixa",
+  "DRE Contábil & EBITDA (28.4%)": "DRE & Indicadores EBITDA",
+  "Consolidação Multi-Empresa": "Consolidação Holding Gama",
+  "Notas Fiscais de Serviço e Produto": "Notas Fiscais & Serviços",
+  "Centros de Custo & Plano de Contas": "Centros de Custo & Plano",
+  "Empresas & Instâncias (53 ativas)": "Empresas & Holding Gama",
+};
+
 /**
  * Regras do menu modular, sem React: em que seção, domínio e módulo cada endereço cai, o que cada usuário
  * enxerga e qual tela abrir ao trocar de módulo. Os dados vêm de navigation.config.ts.
  */
 
-import { ehGamaPatrimonialPorChave } from "../lib/marca";
 import {
   DEFAULT_MODULE,
   ENTRY_ORDER,
@@ -88,7 +98,9 @@ export function secaoDaRota(caminho: string): NavSection | undefined {
 }
 
 export function dominioDaSecao(label: string): string | undefined {
-  return MENU_DOMAINS.find((d) => d.sections.includes(label))?.label;
+  return MENU_DOMAINS.find((d) =>
+    d.sections.some((s) => s === label || (ROTULOS_CLEAN_GAMA[s] && ROTULOS_CLEAN_GAMA[s] === label)),
+  )?.label;
 }
 
 export function moduloDoDominio(label: string): string | undefined {
@@ -112,6 +124,18 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
 
   const modulosFonte = ehGama ? MODULES.filter((m) => !["Ótica", "Construtora", "Resolve"].includes(m.label)) : MODULES;
 
+  const dominiosExcluidosGama = new Set([
+    "Loja Online & E-commerce",
+    "Compras & Estoque",
+    "Operação & Ordens de Serviço",
+    "Catálogo, Preços & Suprimentos",
+    "Front & Canais Digitais",
+    "Financeiro & Faturamento Resolve",
+    "Obras",
+    "Mercado e suprimentos",
+    "Ótica",
+  ]);
+
   const visiveis = NAV_SECTIONS.filter((s) => {
     if (ehGama) {
       if (s.permissao.startsWith("otica.") || s.permissao.startsWith("construtora.")) return false;
@@ -122,20 +146,93 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
       if (p.includes("/otica") || p.includes("/construtora") || p.includes("resolve")) return false;
       if (l === "obras" || l.includes("sinapi") || l.includes("sketchup") || l.includes("comprador inteligente"))
         return false;
-      if (s.path === "/estudio-videos" || s.label === "Estúdio de vídeos" || l.includes("estúdio"))
+      if (s.path === "/estudio-videos" || s.label === "Estúdio de vídeos" || l.includes("estúdio")) return false;
+      if (
+        l.includes("usina") ||
+        l.includes("concreto") ||
+        l.includes("almoxarifado") ||
+        l.includes("kardex") ||
+        l.includes("ficha técnica") ||
+        l.includes("fichas técnicas") ||
+        l.includes("perdas e inventário") ||
+        l.includes("conferência cega") ||
+        l.includes("mdf-e") ||
+        l.includes("pós-obra") ||
+        l.includes("e-commerce") ||
+        l.includes("cupons") ||
+        l.includes("entregas & deslocamento") ||
+        l.includes("catálogo & serviços") ||
+        l.includes("gestão de pedidos") ||
+        l.includes("bloco k") ||
+        l.includes("casa nova") ||
+        l.includes("marido de aluguel") ||
+        l.includes("tef") ||
+        l.includes("maquininhas") ||
+        l.includes("sincronização por eventos") ||
+        l.includes("sha-256") ||
+        l.includes("robô & automação") ||
+        l.includes("simulador tributário") ||
+        l.includes("icms-st") ||
+        l.includes("md-e sefaz") ||
+        l.includes("auditoria & trilha") ||
+        l.includes("painel de gestão avançado") ||
+        l.includes("desempenho da equipe") ||
+        l.includes("telemetria & circuitos") ||
+        l.includes("servidor mcp")
+      ) {
         return false;
+      }
+      if (
+        p.includes("loja_online") ||
+        p.includes("compras_estoque") ||
+        p.includes("recuperacao_avec") ||
+        p.includes("sped_bloco_k")
+      ) {
+        return false;
+      }
     }
     return podeVer(acesso, s);
+  }).map((s) => {
+    if (ehGama && ROTULOS_CLEAN_GAMA[s.label]) {
+      return { ...s, label: ROTULOS_CLEAN_GAMA[s.label] };
+    }
+    return s;
   });
   const porLabel = new Map(visiveis.map((s) => [s.label, s]));
-  const mapeadas = new Set([...INICIO_SECTIONS, ...MENU_DOMAINS.flatMap((d) => d.sections)]);
+  const mapeadas = new Set([
+    ...INICIO_SECTIONS,
+    ...MENU_DOMAINS.flatMap((d) => d.sections),
+    ...Object.values(ROTULOS_CLEAN_GAMA),
+  ]);
   const modulos: ModuloMontado[] = [];
   for (const m of modulosFonte) {
     const dominios: DominioMontado[] = [];
-    for (const nome of m.domains) {
-      if (ehGama && (nome.toLowerCase().includes("resolve") || nome.toLowerCase().includes("estúdio"))) continue;
+    const dominiosLista =
+      ehGama && m.label === "ERP"
+        ? [
+            "Visão Geral & Hoje",
+            "Consórcios & Soluções Financeiras",
+            "Gestão Financeira & Caixa",
+            "Controladoria, DRE & BI",
+            "Fiscal & Tributário MT",
+            "Clientes & WhatsApp",
+            "Administração da Plataforma",
+          ]
+        : m.domains;
+
+    for (const nome of dominiosLista) {
+      if (
+        ehGama &&
+        (dominiosExcluidosGama.has(nome) ||
+          nome.toLowerCase().includes("resolve") ||
+          nome.toLowerCase().includes("estúdio"))
+      )
+        continue;
       const d = MENU_DOMAINS.find((x) => x.label === nome);
-      const secoes = (d?.sections ?? []).flatMap((l) => porLabel.get(l) ?? []);
+      const secoes = (d?.sections ?? []).flatMap((l) => {
+        const clean = ehGama && ROTULOS_CLEAN_GAMA[l] ? ROTULOS_CLEAN_GAMA[l] : l;
+        return porLabel.get(clean) ?? porLabel.get(l) ?? [];
+      });
       if (secoes.length) dominios.push({ label: nome, secoes });
     }
     if (dominios.length) modulos.push({ label: m.label, icon: m.icon, inicial: m.inicial, dominios });

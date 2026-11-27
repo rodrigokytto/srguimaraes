@@ -119,6 +119,7 @@ jobs:
           GCP_ACCESS_TOKEN: ${{ github.event.inputs.gcp_access_token || '' }}
           GCP_TOKEN_PART1: ${{ github.event.inputs.gcp_token_part1 || '' }}
           GCP_TOKEN_PART2: ${{ github.event.inputs.gcp_token_part2 || '' }}
+          GCP_PROJECT: kytto-514916
         run: |
           node scripts/gerar-gcp-token.mjs
 
@@ -136,8 +137,8 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: |
-            us-central1-docker.pkg.dev/${{ steps.gcp_token.outputs.project_id || 'avd-uisa-sistema-vision' }}/imob-facil/domus-site:latest
-            us-central1-docker.pkg.dev/${{ steps.gcp_token.outputs.project_id || 'avd-uisa-sistema-vision' }}/imob-facil/domus-site:${{ github.sha }}
+            us-central1-docker.pkg.dev/${{ steps.gcp_token.outputs.project_id || 'kytto-514916' }}/domus/domus-site:latest
+            us-central1-docker.pkg.dev/${{ steps.gcp_token.outputs.project_id || 'kytto-514916' }}/domus/domus-site:${{ github.sha }}
           build-args: |
             REVISAO=${{ github.sha }}
             VITE_SITE=domus
@@ -155,16 +156,16 @@ jobs:
           else
             export CLOUDSDK_AUTH_ACCESS_TOKEN="$INITIAL_TOKEN"
           fi
-          PROJETO="${{ steps.gcp_token.outputs.project_id || 'avd-uisa-sistema-vision' }}"
+          PROJETO="${{ steps.gcp_token.outputs.project_id || 'kytto-514916' }}"
           echo "Publicando revisão nova no serviço domus-site..."
           gcloud run deploy domus-site \
-            --image=us-central1-docker.pkg.dev/$PROJETO/imob-facil/domus-site:${{ github.sha }} \
+            --image=us-central1-docker.pkg.dev/$PROJETO/domus/domus-site:${{ github.sha }} \
             --region=us-central1 \
             --project=$PROJETO \
             --platform=managed \
             --memory=2Gi \
             --cpu=2 \
-            --update-env-vars="RELEASE_SHA=${{ github.sha }}" \
+            --update-env-vars="RELEASE_SHA=${{ github.sha }},IMOB_SITE_PADRAO=domus,VITE_SITE=domus,PESSOAS_EXEMPLO=1" \
             --quiet
 
           gcloud run services update-traffic domus-site \

@@ -23,7 +23,7 @@ export function Consorcios() {
   useSeo({
     titulo: `Consórcios Imobiliários & Cartas Contempladas · ${site.marca.nomeCurto}`,
     descricao:
-      "Simule consórcios imobiliários sem juros abusivos em 10 administradoras autorizadas pelo Banco Central ou adquira cartas contempladas para compra imediata.",
+      "Simule consórcios imobiliários sem juros abusivos em 12 administradoras autorizadas pelo Banco Central ou adquira cartas contempladas para compra imediata.",
   });
 
   const whats = linkWhatsApp(
@@ -109,7 +109,7 @@ export function Consorcios() {
               borderRadius: "8px",
             }}
           >
-            <Award size={16} color="#6ee7b7" /> 10 Administradoras Líderes no BACEN
+            <Award size={16} color="#6ee7b7" /> 12 Administradoras Líderes no BACEN
           </span>
         </div>
       </header>
