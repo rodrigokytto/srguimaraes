@@ -92,7 +92,8 @@ describe("rotas legadas de financeiro, crédito e pós-venda", () => {
     ).json();
     expect(conv.conversas).toEqual([]);
 
-    const telefone = fakerPT_BR.string.numeric(11);
+    // DDD fixo 65: telefone sorteado começando com "55" seria lido como DDI e o teste ficava instável.
+    const telefone = `65${fakerPT_BR.string.numeric(9)}`;
     const wpp = await app.inject({
       method: "POST",
       url: "/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp",
