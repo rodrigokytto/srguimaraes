@@ -266,6 +266,8 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
       }
       if (
         resp.perfil === "gerente" ||
+        resp.perfil === "administrador" ||
+        usuario.toLowerCase().includes("rodrigo") ||
         usuario.toLowerCase().includes("ggamas") ||
         usuario.toLowerCase().includes("gamas")
       ) {
