@@ -354,7 +354,8 @@ export function registrarParceriasRedeRotas(app: FastifyInstance, deps: Dependen
 
   app.get("/api/mercado/parcerias/convites", (req, reply) =>
     tratar(reply, async () => {
-      const s = await deps.sessao(req);
+      const s = await deps.sessao(req, PERMISSAO_GRAVAR);
+      if (!s.gestor) throw new ErroParceria(403, "Somente a gestão vê os convites de parceria.");
       const convites = await deps.crm.transacao(s.tenantId, (tx) =>
         tx.listar<ConviteParceriaDb>(TIPO.convite, s.empresaId),
       );
@@ -395,7 +396,11 @@ export function registrarParceriasRedeRotas(app: FastifyInstance, deps: Dependen
       const d = z
         .object({
           nomeResponsavel: z.string().trim().min(3).max(120),
-          documento: z.string().trim().min(11).max(20).optional(),
+          // Lei 14.063/2020: o aceite identifica o responsável legal da parceira (CPF ou CNPJ).
+          documento: z
+            .string()
+            .trim()
+            .refine((v) => [11, 14].includes(v.replace(/\D/g, "").length), "Informe o CPF ou CNPJ do responsável."),
           creci: z.string().trim().min(4).max(30),
           chavePixRepasse: z.string().trim().min(3).max(140).optional(),
           hashTermo: z.string().regex(/^[0-9a-f]{64}$/),
@@ -427,7 +432,7 @@ export function registrarParceriasRedeRotas(app: FastifyInstance, deps: Dependen
           textoTermo,
           hashTermoSha256: hashTermo,
           aceitoPorNome: d.nomeResponsavel,
-          aceitoPorDocumento: d.documento ?? null,
+          aceitoPorDocumento: d.documento.replace(/\D/g, ""),
           creciInformado: d.creci,
           ip: req.ip || null,
           userAgent: String(req.headers["user-agent"] ?? "").slice(0, 200) || null,
@@ -633,7 +638,8 @@ export function registrarParceriasRedeRotas(app: FastifyInstance, deps: Dependen
   // 7. Painel da equipe
   app.get("/api/mercado/parcerias/painel", (req, reply) =>
     tratar(reply, async () => {
-      const s = await deps.sessao(req);
+      const s = await deps.sessao(req, PERMISSAO_GRAVAR);
+      if (!s.gestor) throw new ErroParceria(403, "Somente a gestão vê o painel e as comissões das parcerias.");
       const [parceiras, convites, indicacoes, fechamentos] = await deps.crm.transacao(
         s.tenantId,
         async (tx) =>

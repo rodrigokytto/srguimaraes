@@ -13,6 +13,8 @@ export interface EscopoHistoricoWhatsApp {
 }
 
 export const TIPO_CONVERSA_WHATSAPP = "whatsapp_conversa";
+/** Índice por chatId, telefone e id de mensagem: evita ler todas as conversas da empresa a cada busca ou ack. */
+export const TIPO_INDICE_WHATSAPP = "whatsapp_conversa_indice";
 
 const ORDEM_STATUS: Record<MensagemWhatsAppOficial["statusEntrega"], number> = {
   pendente: 0,
@@ -45,7 +47,7 @@ export class HistoricoConversasWhatsApp {
     );
   }
 
-  /** Procura pelo id da conversa, pelo chatId do WhatsApp ou pelo telefone (só dígitos). */
+  /** Procura pelo id da conversa, pelo chatId do WhatsApp ou pelo telefone (só dígitos), sempre pelo índice. */
   async localizar(
     e: EscopoHistoricoWhatsApp,
     referencia: { id?: string; chatId?: string; telefone?: string },
@@ -54,23 +56,46 @@ export class HistoricoConversasWhatsApp {
       const direta = await this.obter(e, referencia.id);
       if (direta) return direta;
     }
+    const chaves: string[] = [];
+    if (referencia.chatId) chaves.push(this.indice(e, "chat", referencia.chatId));
+    if (referencia.id) {
+      chaves.push(this.indice(e, "chat", referencia.id));
+      const telId = digitos(referencia.id);
+      if (telId.length >= 8) chaves.push(this.indice(e, "tel", telId));
+    }
     const tel = digitos(referencia.telefone);
-    const todas = await this.listar(e);
-    return (
-      todas.find(
-        (c) =>
-          (referencia.chatId && c.chatId === referencia.chatId) ||
-          (referencia.id && (c.chatId === referencia.id || digitos(c.telefone) === digitos(referencia.id))) ||
-          (tel.length >= 8 && digitos(c.telefone) === tel),
-      ) ?? null
-    );
+    if (tel.length >= 8) chaves.push(this.indice(e, "tel", tel));
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      for (const chave of chaves) {
+        const ref = await tx.obter<{ conversaId: string }>(TIPO_INDICE_WHATSAPP, chave, e.empresa);
+        if (!ref) continue;
+        const c = await tx.obter<ConversaHistoricoWhatsApp>(
+          TIPO_CONVERSA_WHATSAPP,
+          this.chave(e, ref.conversaId),
+          e.empresa,
+        );
+        if (c) return c;
+      }
+      return null;
+    });
+  }
+
+  private indice(e: EscopoHistoricoWhatsApp, tipo: "chat" | "tel" | "msg", valor: string) {
+    return `${e.empresa}:${tipo}:${valor}`;
   }
 
   async salvar(e: EscopoHistoricoWhatsApp, conversa: ConversaHistoricoWhatsApp): Promise<void> {
     const valor = { ...conversa, atualizadaEm: new Date().toISOString() };
-    await this.repositorio.transacao(e.tenant, (tx) =>
-      tx.salvar(TIPO_CONVERSA_WHATSAPP, this.chave(e, conversa.id), e.empresa, valor),
-    );
+    await this.repositorio.transacao(e.tenant, async (tx) => {
+      await tx.salvar(TIPO_CONVERSA_WHATSAPP, this.chave(e, conversa.id), e.empresa, valor);
+      const ref = { conversaId: conversa.id };
+      const indices = new Set<string>();
+      if (conversa.chatId) indices.add(this.indice(e, "chat", conversa.chatId));
+      const tel = digitos(conversa.telefone);
+      if (tel.length >= 8) indices.add(this.indice(e, "tel", tel));
+      for (const m of conversa.mensagens) if (m.idMensagem) indices.add(this.indice(e, "msg", m.idMensagem));
+      for (const chave of indices) await tx.salvar(TIPO_INDICE_WHATSAPP, chave, e.empresa, ref);
+    });
   }
 
   /**
@@ -83,20 +108,27 @@ export class HistoricoConversasWhatsApp {
     status: "entregue" | "lido",
   ): Promise<boolean> {
     return this.repositorio.transacao(e.tenant, async (tx) => {
-      const conversas = await tx.listar<ConversaHistoricoWhatsApp>(TIPO_CONVERSA_WHATSAPP, e.empresa);
-      for (const c of conversas) {
-        const m = c.mensagens.find((x) => x.idMensagem === idMensagem);
-        if (!m) continue;
-        if (ORDEM_STATUS[status] > ORDEM_STATUS[m.statusEntrega]) {
-          m.statusEntrega = status;
-          await tx.salvar(TIPO_CONVERSA_WHATSAPP, this.chave(e, c.id), e.empresa, {
-            ...c,
-            atualizadaEm: new Date().toISOString(),
-          });
-        }
-        return true;
+      const ref = await tx.obter<{ conversaId: string }>(
+        TIPO_INDICE_WHATSAPP,
+        this.indice(e, "msg", idMensagem),
+        e.empresa,
+      );
+      if (!ref) return false;
+      const c = await tx.obter<ConversaHistoricoWhatsApp>(
+        TIPO_CONVERSA_WHATSAPP,
+        this.chave(e, ref.conversaId),
+        e.empresa,
+      );
+      const m = c?.mensagens.find((x) => x.idMensagem === idMensagem);
+      if (!c || !m) return false;
+      if (ORDEM_STATUS[status] > ORDEM_STATUS[m.statusEntrega]) {
+        m.statusEntrega = status;
+        await tx.salvar(TIPO_CONVERSA_WHATSAPP, this.chave(e, c.id), e.empresa, {
+          ...c,
+          atualizadaEm: new Date().toISOString(),
+        });
       }
-      return false;
+      return true;
     });
   }
 }

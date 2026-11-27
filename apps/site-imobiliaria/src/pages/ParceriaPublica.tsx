@@ -137,7 +137,7 @@ export default function AceiteParceria() {
         body: JSON.stringify({
           nomeResponsavel: form.nome,
           creci: form.creci,
-          ...(form.documento.trim() ? { documento: form.documento.trim() } : {}),
+          documento: form.documento.trim(),
           ...(form.pix.trim() ? { chavePixRepasse: form.pix.trim() } : {}),
           hashTermo: dados.termo.hashSha256,
           concordo: form.concordo,
@@ -215,9 +215,10 @@ export default function AceiteParceria() {
               />
             </label>
             <label>
-              CPF ou CNPJ (opcional)
+              CPF ou CNPJ do responsável
               <input
                 inputMode="numeric"
+                required
                 value={form.documento}
                 onChange={(e) => setForm({ ...form, documento: e.target.value })}
                 style={campo}

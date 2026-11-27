@@ -3141,6 +3141,7 @@ NEWFILEUID:NONE
         headers: { "user-agent": "teste" },
         payload: {
           nomeResponsavel: faker.person.fullName(),
+          documento: faker.string.numeric(11),
           creci: "CRECI 00000-J",
           hashTermo: aberto.termo.hashSha256,
           concordo: true,
@@ -3193,6 +3194,7 @@ NEWFILEUID:NONE
         url: `/api/publico/parcerias/convites/${token}/aceitar?site=a`,
         payload: {
           nomeResponsavel: "Outra Pessoa",
+          documento: faker.string.numeric(14),
           creci: "CRECI 1111",
           hashTermo: aberto.termo.hashSha256,
           concordo: true,
@@ -3225,7 +3227,13 @@ NEWFILEUID:NONE
       const errado = await m.app.inject({
         method: "POST",
         url: `/api/publico/parcerias/convites/${token}/aceitar?site=a`,
-        payload: { nomeResponsavel: "Fulano de Teste", creci: "CRECI 0000", hashTermo: "0".repeat(64), concordo: true },
+        payload: {
+          nomeResponsavel: "Fulano de Teste",
+          documento: faker.string.numeric(11),
+          creci: "CRECI 0000",
+          hashTermo: "0".repeat(64),
+          concordo: true,
+        },
       });
       expect(errado.statusCode).toBe(409);
 

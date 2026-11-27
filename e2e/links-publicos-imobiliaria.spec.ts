@@ -102,6 +102,7 @@ test("parceria: lê o termo, aceita com o nome e abre a área da parceira", asyn
   const aceitar = page.getByRole("button", { name: "Aceitar o termo" });
   await expect(aceitar).toBeDisabled();
   await page.getByLabel("Nome do responsável").fill("Responsável Teste");
+  await page.getByLabel("CPF ou CNPJ do responsável").fill("00000000000");
   await page.getByRole("checkbox", { name: /Li e concordo/ }).check();
   await aceitar.click();
 

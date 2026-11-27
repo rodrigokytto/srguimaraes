@@ -339,7 +339,7 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
   app.post("/api/financiamento/taxas", async (req, reply) => {
     const s = await deps.sessao(req, PERMISSAO_GRAVAR);
     if (!s) return reply.code(401).send({ ok: false, erro: "Autenticação exigida." });
-    if (s.gestor === false)
+    if (!s.gestor)
       return reply.code(403).send({ ok: false, erro: "Somente a gestão cadastra taxas de financiamento." });
 
     const schema = z.object({
