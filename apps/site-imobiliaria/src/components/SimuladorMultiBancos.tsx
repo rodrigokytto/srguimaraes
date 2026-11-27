@@ -16,6 +16,7 @@ import {
   type ResultadoSimulacaoMultiBancos,
   simularMultiBancos,
 } from "../../../../packages/mod-imobiliaria/src/financiamento.ts";
+import { calcularSimulacaoConsorcio } from "../lib/consorcios/motor-consorcios";
 import { reais } from "../lib/formato";
 import { useSite } from "../lib/marca";
 
@@ -44,6 +45,19 @@ export function SimuladorMultiBancos({
   const [bancoSelecionado, setBancoSelecionado] = useState<string>("caixa");
 
   const entradaReais = Math.round((valor * entradaPct) / 100);
+
+  const consorcioSimulado = useMemo(() => {
+    try {
+      return calcularSimulacaoConsorcio({
+        categoria: "imobiliario",
+        valorCredito: valor,
+        prazoMeses: Math.min(anos * 12, 200),
+        modalidadeParcela: "reduzida_70",
+      });
+    } catch {
+      return null;
+    }
+  }, [valor, anos]);
 
   const resultado = useMemo(() => {
     try {
@@ -639,6 +653,132 @@ export function SimuladorMultiBancos({
                     <Send size={15} /> Solicitar Aprovação no {bancoAtual.nomeCurto}
                   </a>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* Card Comparativo de Consórcio Imobiliário Domus */}
+          {consorcioSimulado && (
+            <div
+              style={{
+                background: "linear-gradient(135deg, #094739 0%, #0e6b57 100%)",
+                borderRadius: "14px",
+                padding: "20px",
+                marginBottom: "20px",
+                color: "#FFFFFF",
+                boxShadow: "0 8px 20px -4px rgba(14, 107, 87, 0.3)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      background: "rgba(255,255,255,0.18)",
+                      padding: "3px 8px",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    ⭐ Alternativa Sem Juros Bancários · Domus Consórcios
+                  </div>
+                  <h4 style={{ margin: "6px 0 2px", fontSize: "1.15rem", fontWeight: 800 }}>
+                    Consórcio Imobiliário · Economia Real de{" "}
+                    {reais(consorcioSimulado.comparativoFinanciamento.economiaTotal)}
+                  </h4>
+                  <p style={{ margin: 0, fontSize: "0.8125rem", opacity: 0.9 }}>
+                    Adquira este mesmo imóvel parcelado sem juros bancários. Compare a parcela mensal com o
+                    financiamento bancário:
+                  </p>
+                </div>
+                <div
+                  style={{
+                    background: "#d99b26",
+                    color: "#1e293b",
+                    padding: "6px 12px",
+                    borderRadius: "8px",
+                    fontWeight: 800,
+                    fontSize: "0.875rem",
+                  }}
+                >
+                  - {consorcioSimulado.comparativoFinanciamento.percentualEconomia}% de Custo Total
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                  gap: "10px",
+                  marginBottom: "16px",
+                }}
+              >
+                <div style={{ background: "rgba(255,255,255,0.12)", padding: "10px 12px", borderRadius: "8px" }}>
+                  <span style={{ fontSize: "0.75rem", opacity: 0.85 }}>Parcela Reduzida (70%):</span>
+                  <div style={{ fontSize: "1.125rem", fontWeight: 800 }}>
+                    {reais(consorcioSimulado.parcelaReduzidaMensal || 0)}/mês
+                  </div>
+                  <small style={{ fontSize: "10px", opacity: 0.8 }}>Até a contemplação</small>
+                </div>
+                <div style={{ background: "rgba(255,255,255,0.12)", padding: "10px 12px", borderRadius: "8px" }}>
+                  <span style={{ fontSize: "0.75rem", opacity: 0.85 }}>Parcela Integral:</span>
+                  <div style={{ fontSize: "1.125rem", fontWeight: 800 }}>
+                    {reais(consorcioSimulado.parcelaIntegralMensal)}/mês
+                  </div>
+                  <small style={{ fontSize: "10px", opacity: 0.8 }}>Taxa adm diluída linearmente</small>
+                </div>
+                <div style={{ background: "rgba(255,255,255,0.12)", padding: "10px 12px", borderRadius: "8px" }}>
+                  <span style={{ fontSize: "0.75rem", opacity: 0.85 }}>Lance Embutido:</span>
+                  <div style={{ fontSize: "1.125rem", fontWeight: 800 }}>Até 30% da Carta</div>
+                  <small style={{ fontSize: "10px", opacity: 0.8 }}>Sem tirar dinheiro do bolso</small>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                }}
+              >
+                <div style={{ fontSize: "0.8125rem", opacity: 0.9 }}>
+                  10 administradoras homologadas BACEN (Caixa, Porto, Rodobens, BB, etc.) · Aceita FGTS.
+                </div>
+                <a
+                  href={`https://wa.me/${site.contatos?.whatsappVendas?.replace(/\D/g, "") || "5565999025800"}?text=${encodeURIComponent(`Olá! Simulei o financiamento do imóvel de ${reais(valor)} no site e quero a proposta pelo Consórcio Imobiliário com parcela reduzida de ${reais(consorcioSimulado.parcelaReduzidaMensal || 0)}/mês!`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    background: "#25D366",
+                    color: "#FFF",
+                    padding: "9px 15px",
+                    borderRadius: "8px",
+                    fontWeight: 700,
+                    fontSize: "0.8125rem",
+                    textDecoration: "none",
+                  }}
+                >
+                  <Send size={14} /> Simular Consórcio no WhatsApp
+                </a>
               </div>
             </div>
           )}
