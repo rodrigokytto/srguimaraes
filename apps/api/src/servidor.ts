@@ -93,6 +93,7 @@ import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
+import { ClienteAsaasHttp } from "./imobiliaria-cobranca-asaas.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
 import {
   armazenamentoDossieDoAmbiente,
@@ -859,6 +860,9 @@ await registrarExclusivasImobiliaria(app, {
     site: process.env.RESOLVE_SITE ?? "casanova",
   },
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+  // Sinal da proposta: cobrança no Asaas (só com ASAAS_API_KEY) e confirmação pelo webhook com token.
+  cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  tokenWebhookAsaas: process.env.ASAAS_WEBHOOK_TOKEN,
   urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
 });
 const exclusivasImobiliaria2 = await registrarExclusivasImobiliaria2(app, {
