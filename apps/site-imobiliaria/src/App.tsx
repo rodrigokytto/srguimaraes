@@ -144,8 +144,11 @@ const RateioComissoesPage = lazy(() => import("./plataforma/RateioComissoesPage"
 const GarantiasReajustesLocacao = lazy(() => import("./plataforma/GarantiasReajustesLocacao"));
 const PainelOperacaoImobiliaria = lazy(() => import("./plataforma/PainelOperacaoImobiliaria"));
 const ExclusivasImobiliaria = lazy(() => import("./plataforma/ExclusivasImobiliaria"));
+const DossieImovel = lazy(() => import("./plataforma/DossieImovel"));
+const PosChave = lazy(() => import("./plataforma/PosChave"));
 const AssistenteIaOperacao = lazy(() => import("./plataforma/AssistenteIaOperacao"));
 const NegociacaoPublica = lazy(() => import("./pages/NegociacaoPublica"));
+const CasaNovaPublica = lazy(() => import("./pages/CasaNovaPublica"));
 const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
 const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
 const GovernancaIaConhecimentoLgpd = lazy(() => import("./plataforma/GovernancaIaConhecimentoLgpd"));
@@ -330,6 +333,14 @@ export function App() {
         element={
           <Suspense fallback={null}>
             <NegociacaoPublica />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/casa-nova/:token"
+        element={
+          <Suspense fallback={null}>
+            <CasaNovaPublica />
           </Suspense>
         }
       />
@@ -677,6 +688,22 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <ExclusivasImobiliaria />
+            </Suspense>
+          }
+        />
+        <Route
+          path="dossie-imovel"
+          element={
+            <Suspense fallback={espera}>
+              <DossieImovel />
+            </Suspense>
+          }
+        />
+        <Route
+          path="pos-chave"
+          element={
+            <Suspense fallback={espera}>
+              <PosChave />
             </Suspense>
           }
         />
