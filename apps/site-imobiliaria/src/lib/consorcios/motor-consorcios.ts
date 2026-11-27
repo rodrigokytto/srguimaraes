@@ -4,6 +4,7 @@ import type {
   CotaConsorcio,
   FiltrosCarteiraConsorcio,
   KpisCarteiraConsorcio,
+  ModalidadeParcela,
   RegraAdministradora,
   SimulacaoEntrada,
   SimulacaoResultado,

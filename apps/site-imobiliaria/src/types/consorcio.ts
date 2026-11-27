@@ -1,5 +1,7 @@
 export type CategoriaConsorcio = "imobiliario" | "veiculo_leve" | "pesados_agro" | "servicos" | "carta_contemplada";
 
+export type ModalidadeParcela = "integral" | "reduzida_70" | "reduzida_50";
+
 export type AdministradoraConsorcio =
   | "porto_seguro"
   | "caixa_consorcios"
@@ -31,7 +33,7 @@ export interface SimulacaoEntrada {
   categoria: CategoriaConsorcio;
   valorCredito: number;
   prazoMeses: number;
-  modalidadeParcela?: "integral" | "reduzida_70" | "reduzida_50";
+  modalidadeParcela?: ModalidadeParcela;
   administradoraSugerida?: AdministradoraConsorcio;
 }
 

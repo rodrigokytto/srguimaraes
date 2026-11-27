@@ -21,7 +21,7 @@
 .consorcios-titulo-bloco h1 {
   font-size: 26px;
   font-weight: 800;
-  color: #0e6b57;
+  color: #a88440;
   margin: 0 0 6px 0;
   display: flex;
   align-items: center;
@@ -45,9 +45,9 @@
 }
 
 .consorcios-btn-principal {
-  background: #0e6b57;
-  color: #ffffff;
-  border: none;
+  background: #121212;
+  color: #c6a15b;
+  border: 1px solid #c6a15b;
   padding: 10px 18px;
   border-radius: 8px;
   font-weight: 700;
@@ -57,17 +57,17 @@
   align-items: center;
   gap: 8px;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(14, 107, 87, 0.2);
+  box-shadow: 0 2px 6px rgba(198, 161, 91, 0.2);
 }
 
 .consorcios-btn-principal:hover {
-  background: #0a4f40;
+  background: #24221f;
   transform: translateY(-1px);
 }
 
 .consorcios-btn-secundario {
   background: #ffffff;
-  color: #0e6b57;
+  color: #a88440;
   border: 1px solid #cbd5e1;
   padding: 10px 16px;
   border-radius: 8px;
@@ -82,7 +82,7 @@
 
 .consorcios-btn-secundario:hover {
   background: #f8fafc;
-  border-color: #0e6b57;
+  border-color: #a88440;
 }
 
 /* Grid de KPIs */
@@ -171,15 +171,15 @@
 }
 
 .consorcios-aba-btn:hover {
-  color: #0e6b57;
+  color: #a88440;
   background: #f8fafc;
   border-radius: 6px 6px 0 0;
 }
 
 .consorcios-aba-btn.ativa {
-  color: #0e6b57;
-  border-bottom-color: #0e6b57;
-  background: #f1f8f6;
+  color: #a88440;
+  border-bottom-color: #a88440;
+  background: #faf6ee;
   border-radius: 6px 6px 0 0;
 }
 
@@ -193,7 +193,7 @@
 }
 
 .consorcios-aba-btn.ativa .consorcios-contador-pilula {
-  background: #0e6b57;
+  background: #a88440;
   color: #ffffff;
 }
 
@@ -234,8 +234,8 @@
 }
 
 .consorcios-campo-busca input:focus {
-  border-color: #0e6b57;
-  box-shadow: 0 0 0 3px rgba(14, 107, 87, 0.15);
+  border-color: #a88440;
+  box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.15);
 }
 
 .consorcios-icone-lupa {
@@ -261,7 +261,7 @@
 }
 
 .consorcios-select-filtro:focus {
-  border-color: #0e6b57;
+  border-color: #a88440;
 }
 
 .consorcios-pilulas-status {
@@ -288,9 +288,9 @@
 }
 
 .consorcios-pilula-status.ativa {
-  background: #0e6b57;
+  background: #a88440;
   color: #ffffff;
-  border-color: #0e6b57;
+  border-color: #a88440;
 }
 
 /* Tabela de Cotas da Carteira */
@@ -355,9 +355,9 @@
 
 .badge-contemplada_sorteio,
 .badge-contemplada_lance {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background: #faf6ee;
+  color: #a88440;
+  border: 1px solid #dfbe7a;
 }
 
 .badge-aguardando_faturamento {
@@ -374,7 +374,7 @@
 
 .badge-quitada {
   background: #f0fdf4;
-  color: #15803d;
+  color: #a88440;
   border: 1px solid #bbf7d0;
 }
 
@@ -406,7 +406,7 @@
 
 .progresso-barra-preenchimento {
   height: 100%;
-  background: #0e6b57;
+  background: #a88440;
   border-radius: 4px;
   transition: width 0.3s ease;
 }
@@ -450,7 +450,7 @@
 .consorcios-modal-cabecalho h2 {
   font-size: 18px;
   font-weight: 800;
-  color: #0e6b57;
+  color: #a88440;
   margin: 0;
   display: flex;
   align-items: center;
@@ -519,8 +519,8 @@
 .consorcios-campo-grupo input:focus,
 .consorcios-campo-grupo select:focus,
 .consorcios-campo-grupo textarea:focus {
-  border-color: #0e6b57;
-  box-shadow: 0 0 0 3px rgba(14, 107, 87, 0.15);
+  border-color: #a88440;
+  box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.15);
 }
 
 .consorcios-modal-rodape {
@@ -568,8 +568,8 @@
 }
 
 .consorcios-card-marca:hover {
-  border-color: #0e6b57;
-  box-shadow: 0 6px 18px rgba(14, 107, 87, 0.1);
+  border-color: #a88440;
+  box-shadow: 0 6px 18px rgba(198, 161, 91, 0.1);
   transform: translateY(-2px);
 }
 
@@ -616,7 +616,7 @@
 
 .consorcios-parcela-linha strong {
   font-size: 16px;
-  color: #0e6b57;
+  color: #a88440;
   font-weight: 800;
 }
 
