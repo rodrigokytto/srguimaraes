@@ -474,7 +474,6 @@ for (const site of dadosIniciais().sites) {
   } catch {
     /* fallback */
   }
-  }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
 const PERMISSOES_IA_GESTAO = ["ia.ler", "ia.configurar", "ia.aprovar", "ia.avaliar"];
