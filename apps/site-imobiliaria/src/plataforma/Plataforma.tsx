@@ -86,7 +86,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
       (window.location.hostname.toLowerCase().includes("gama") ||
         window.location.hostname.toLowerCase().includes("domus") ||
         window.location.pathname.startsWith("/plataforma/erp")));
-  const logoIcone = ehGama ? "/marcas/gama/icone.svg" : "/marcas/casanova/icone.png";
+  const logoIcone = ehGama ? "/marcas/gama/simbolo.svg" : "/marcas/casanova/icone.png";
   const navegar = useNavigate();
   const local = useLocation();
   const conteudo = useRef<HTMLElement>(null);

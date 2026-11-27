@@ -545,9 +545,14 @@ export default function PortalCliente() {
   return (
     <div className="portal-cliente">
       <header className="portal-topo">
-        <Link to="/" className="portal-marca">
-          {site.marca.nome}
-          <span>Portal do cliente</span>
+        <Link to="/" className="portal-marca" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {site.marca.logoUrl && (
+            <img src={site.marca.logoUrl} alt={site.marca.nome} style={{ height: 42, width: "auto" }} />
+          )}
+          <div>
+            <div>{site.marca.nome}</div>
+            <span>Portal do cliente</span>
+          </div>
         </Link>
         {painel ? (
           <div>

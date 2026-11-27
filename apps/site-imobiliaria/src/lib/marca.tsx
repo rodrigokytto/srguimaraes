@@ -53,8 +53,8 @@ export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
     nomeCurto: "Gama",
     creci: "",
     slogan: "Decisões que viram patrimônio",
-    logoUrl: "/marcas/gama/logo.svg",
-    logoClaroUrl: "/marcas/gama/logo-branco.svg",
+    logoUrl: "/marcas/gama/gama-logo-principal.svg",
+    logoClaroUrl: "/marcas/gama/gama-logo-dourado-metal.svg",
     cores: {
       primaria: "#121212",
       primariaEscura: "#000000",
