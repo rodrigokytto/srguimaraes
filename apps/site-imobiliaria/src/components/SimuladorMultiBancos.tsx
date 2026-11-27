@@ -698,7 +698,7 @@ export function SimuladorMultiBancos({
                   </div>
                   <h4 style={{ margin: "6px 0 2px", fontSize: "1.15rem", fontWeight: 800 }}>
                     Consórcio Imobiliário · Economia Real de{" "}
-                    {reais(consorcioSimulado.comparativoFinanciamento.economiaTotal)}
+                    {reais(consorcioSimulado.comparativoFinanciamento.economiaConsorcioValor)}
                   </h4>
                   <p style={{ margin: 0, fontSize: "0.8125rem", opacity: 0.9 }}>
                     Adquira este mesmo imóvel parcelado sem juros bancários. Compare a parcela mensal com o
@@ -715,7 +715,7 @@ export function SimuladorMultiBancos({
                     fontSize: "0.875rem",
                   }}
                 >
-                  - {consorcioSimulado.comparativoFinanciamento.percentualEconomia}% de Custo Total
+                  - {consorcioSimulado.comparativoFinanciamento.economiaConsorcioPercentual}% de Custo Total
                 </div>
               </div>
 
