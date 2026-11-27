@@ -23,31 +23,33 @@ export default function GestaoBoletosCobrancas() {
   const [modalAberto, setModalAberto] = useState(false);
   const [boletoVisualizado, setBoletoVisualizado] = useState<BoletoProcessado | null>(null);
   const [mensagemSucesso, setMensagemSucesso] = useState("");
+  /** Mensagem do servidor quando a emissão depende da integração bancária (503): mostrada como "não configurado". */
+  const [naoConfigurado, setNaoConfigurado] = useState("");
 
   // Formulário de Nova Emissão
   const [novoBoleto, setNovoBoleto] = useState<DadosEmissaoBoleto>({
     codigoBanco: "104",
-    numeroDocumento: `DOC-${Date.now().toString().slice(-6)}`,
-    nossoNumero: `${Date.now().toString().slice(-8)}`,
+    numeroDocumento: "",
+    nossoNumero: "",
     dataVencimento: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
-    valorCentavos: 150000, // R$ 1.500,00
+    valorCentavos: 0,
     tipoCobranca: "sinal_reserva",
     beneficiario: {
-      nome: "Casa Nova Imóveis e Construtora Ltda",
-      cnpj: "11.222.333/0001-81",
-      endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
-      agencia: "1234",
-      conta: "0012345",
-      carteira: "14",
-      codigoCedente: "123456",
+      nome: "",
+      cnpj: "",
+      endereco: "",
+      agencia: "",
+      conta: "",
+      carteira: "",
+      codigoCedente: "",
     },
     pagador: {
       nome: "",
       cpfCnpj: "",
-      endereco: "Rua das Palmeiras, Centro",
-      cidade: "Tangará da Serra",
-      uf: "MT",
-      cep: "78300-000",
+      endereco: "",
+      cidade: "",
+      uf: "",
+      cep: "",
       telefoneWhatsApp: "",
     },
   });
@@ -81,11 +83,7 @@ export default function GestaoBoletosCobrancas() {
     }
 
     try {
-      const res = await requisicao<{ ok: boolean; boleto: BoletoProcessado }>("/boletos/emitir", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(novoBoleto),
-      });
+      const res = await requisicao<{ ok: boolean; boleto: BoletoProcessado }>("/boletos/emitir", novoBoleto, true);
 
       if (res.ok && res.boleto) {
         setBoletos((prev) => [res.boleto, ...prev]);
@@ -95,6 +93,11 @@ export default function GestaoBoletosCobrancas() {
         setTimeout(() => setMensagemSucesso(""), 4000);
       }
     } catch (err: any) {
+      if (err?.status === 503) {
+        setModalAberto(false);
+        setNaoConfigurado(err.message);
+        return;
+      }
       setErro(err.message || "Erro ao emitir boleto.");
     }
   }
@@ -102,9 +105,11 @@ export default function GestaoBoletosCobrancas() {
   async function liquidarBoleto(id: string) {
     // Liquidacao direta confirmada
     try {
-      await requisicao<{ ok: boolean; boleto: BoletoProcessado }>(`/api/gestao-portal/boletos/${id}/liquidar`, {
-        method: "POST",
-      });
+      await requisicao<{ ok: boolean; boleto: BoletoProcessado }>(
+        `/boletos/${encodeURIComponent(id)}/liquidar`,
+        {},
+        true,
+      );
       setBoletos((prev) => prev.map((b) => (b.id === id ? { ...b, status: "liquidado" } : b)));
       setMensagemSucesso("Boleto marcado como liquidado com sucesso!");
       setTimeout(() => setMensagemSucesso(""), 3000);
@@ -116,8 +121,9 @@ export default function GestaoBoletosCobrancas() {
   async function baixarArquivoRemessa() {
     try {
       const res = await requisicao<{ ok: boolean; nomeArquivo: string; conteudo: string; totalTitulos: number }>(
-        "/api/gestao-portal/boletos/cnab/remessa",
-        { method: "POST" },
+        "/boletos/cnab/remessa",
+        {},
+        true,
       );
       if (res.ok && res.conteudo) {
         const blob = new Blob([res.conteudo], { type: "text/plain;charset=utf-8" });
@@ -159,8 +165,8 @@ export default function GestaoBoletosCobrancas() {
           </div>
           <h1 className="modulo-titulo">Gestão de Boletos & Cobranças</h1>
           <p className="modulo-descricao">
-            Emissão independente de boletos bancários híbridos com código de barras Febraban I25 e QR Code Pix
-            instantâneo para Caixa, Banco do Brasil, Itaú, Bradesco, Santander, Sicoob e Sicredi.
+            Boletos gravados pela empresa, remessa CNAB 240 e baixa. A emissão de boleto e Pix depende da integração
+            bancária (Asaas) configurada em Integrações; sem ela, nenhum boleto é gerado.
           </p>
         </div>
 
@@ -180,6 +186,15 @@ export default function GestaoBoletosCobrancas() {
         <div className="alerta-sucesso">
           <CheckCircle size={18} />
           <span>{mensagemSucesso}</span>
+        </div>
+      )}
+
+      {naoConfigurado && (
+        <div className="alerta-erro" role="alert">
+          <AlertCircle size={18} />
+          <span>
+            <strong>Integração bancária não configurada.</strong> {naoConfigurado}
+          </span>
         </div>
       )}
 
@@ -215,9 +230,9 @@ export default function GestaoBoletosCobrancas() {
         </div>
 
         <div className="metrica-card">
-          <span className="metrica-rotulo">Bancos Cedentes Ativos</span>
-          <strong className="metrica-valor">7 Instituições</strong>
-          <span className="metrica-detalhe">Caixa, BB, Itaú, Bradesco, Sicoob, Sicredi, Santander</span>
+          <span className="metrica-rotulo">Emissão</span>
+          <strong className="metrica-valor">{naoConfigurado ? "Não configurada" : "Pela integração Asaas"}</strong>
+          <span className="metrica-detalhe">Configure a integração bancária em Integrações</span>
         </div>
       </div>
 
@@ -253,7 +268,11 @@ export default function GestaoBoletosCobrancas() {
         {carregando ? (
           <div className="estado-vazio">Carregando boletos emitidos...</div>
         ) : boletosFiltrados.length === 0 ? (
-          <div className="estado-vazio">Nenhum boleto encontrado para este filtro.</div>
+          <div className="estado-vazio">
+            {boletos.length === 0
+              ? "Nenhum boleto gravado para esta empresa."
+              : "Nenhum boleto encontrado para este filtro."}
+          </div>
         ) : (
           <section
             className="boletos-rolagem"
