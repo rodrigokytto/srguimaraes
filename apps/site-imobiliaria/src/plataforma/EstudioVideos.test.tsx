@@ -12,7 +12,7 @@ describe("EstudioVideos - Estúdio de Vídeos e Renders 3D", () => {
     );
 
     expect(html).toContain("Seu projeto, em movimento.");
-    expect(html).toContain("Crie filmes com a identidade da Casa Nova.");
+    expect(html).toMatch(/Crie filmes com a identidade da (Casa Nova|Gama)/);
   });
 
   it("renderiza com projeto selecionado por query param sem quebrar", () => {

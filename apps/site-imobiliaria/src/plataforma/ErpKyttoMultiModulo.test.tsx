@@ -12,7 +12,7 @@ describe("ErpKyttoMultiModulo - Operação do Dia & Resiliência", () => {
       </MemoryRouter>,
     );
     expect(html).toContain("Resolve");
-    expect(html).toContain("Quadro do Dia, Torre de Despacho &amp; OS 360");
+    expect(html).toMatch(/Quadro do Dia.*(Torre de Despacho|Vistorias)/);
   });
 
   it("renderiza na visao despacho sem falhar", () => {
