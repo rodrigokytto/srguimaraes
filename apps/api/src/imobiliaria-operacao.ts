@@ -4959,6 +4959,35 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
     };
   }
 
+  /** Resposta sem modelo: os próprios indicadores em frases. */
+  function respostaPorIndicadores(d: Awaited<ReturnType<typeof indicadores>>): string {
+    const partes = [
+      `${d.imoveisAtivos} imóveis ativos no acervo (VGV de ${d.vgvAcervo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })})`,
+      `${d.leadsEmAtendimentoNaRoleta} pedidos em atendimento e ${d.leadsAguardandoAtribuicao} aguardando corretor na roleta`,
+      d.contratosLocacao === null
+        ? "carteira de locação não conectada"
+        : `${d.contratosLocacao} contratos de locação, ${d.cobrancasEmAtraso} cobranças em atraso`,
+      `${d.vistorias} vistorias e ${d.rateiosDeComissao} rateios de comissão registrados`,
+    ];
+    return `${partes.join("; ")}.`;
+  }
+
+  /** Números citados no texto que não aparecem nos indicadores (aceita formatos 1.234,56 e 1234.56). */
+  function numerosForaDosIndicadores(texto: string, dados: Record<string, unknown>): string[] {
+    const conhecidos = new Set<number>();
+    for (const v of Object.values(dados)) if (typeof v === "number") conhecidos.add(Math.round(v * 100) / 100);
+    for (const m of JSON.stringify(dados).match(/\d+(?:\.\d+)?/g) ?? []) conhecidos.add(Number(m));
+    const citados = texto.match(/\d[\d.]*(?:,\d+)?/g) ?? [];
+    return citados.filter((bruto) => {
+      const limpo = bruto
+        .replace(/\.(?=\d{3}(?:\D|$))/g, "")
+        .replace(",", ".")
+        .replace(/\.$/, "");
+      const n = Number(limpo);
+      return Number.isFinite(n) && !conhecidos.has(Math.round(n * 100) / 100);
+    });
+  }
+
   /** Painel da gestão: números da operação lidos do banco, sem estimativa. */
   app.get(
     "/api/imobiliaria/painel-operacao",
@@ -5072,15 +5101,65 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
     }),
   );
 
+  /**
+   * Pergunta aos dados: os indicadores são calculados do banco; com IA configurada, o modelo responde em linguagem
+   * natural a partir APENAS desse JSON (instruído a não inventar e a citar os números). Se a resposta citar um
+   * número que não está nos indicadores, ela é descartada e vale a resposta por regra.
+   */
   app.post(
     "/api/ia/perguntar-dados",
     rota(async (req) => {
       const e = await escopo(req);
+      const { pergunta } = z.object({ pergunta: z.string().trim().min(3).max(500).optional() }).parse(req.body ?? {});
       const dados = await indicadores(e);
+      const respostaRegra = respostaPorIndicadores(dados);
+      const avisos: string[] = [];
+      if (pergunta && deps.ia?.executar) {
+        try {
+          const r = await deps.ia.executar({
+            tenantId: e.tenantId,
+            empresaId: e.empresaId,
+            tarefa: "copiloto",
+            prompt: [
+              "Responda à pergunta da gestão usando SOMENTE os indicadores em JSON abaixo.",
+              "Não invente números nem estime o que não está no JSON; cite cada número que usar.",
+              "Se os indicadores não respondem à pergunta, diga isso em uma frase.",
+              `Indicadores: ${JSON.stringify(dados)}`,
+              `Pergunta: ${pergunta}`,
+            ].join("\n"),
+          });
+          const texto = r.texto?.trim() ?? "";
+          const estranhos = texto ? numerosForaDosIndicadores(texto, dados) : [];
+          if (r.bloqueado) avisos.push("A moderação barrou a resposta do modelo.");
+          else if (!texto) avisos.push("O modelo não devolveu texto.");
+          else if (estranhos.length)
+            avisos.push(
+              `A resposta do modelo citou números fora dos indicadores (${estranhos.join(", ")}) e foi descartada.`,
+            );
+          else
+            return {
+              ok: true,
+              origem: "ia" as const,
+              pergunta,
+              resposta: texto,
+              numerosUsados: dados,
+              dadosEstruturados: dados,
+            };
+        } catch {
+          avisos.push("IA indisponível agora.");
+        }
+      } else if (pergunta) {
+        avisos.push("IA não configurada: resposta pelos indicadores.");
+      }
       return {
         ok: true,
+        origem: "regra" as const,
+        pergunta: pergunta ?? null,
+        resposta: respostaRegra,
+        numerosUsados: dados,
         dadosEstruturados: dados,
-        observacao: "Números lidos do banco no momento da consulta; sem texto gerado por modelo.",
+        avisos,
+        observacao: "Números lidos do banco no momento da consulta.",
       };
     }),
   );

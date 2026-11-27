@@ -3382,3 +3382,48 @@ describe("minutas com redação assistida por IA e guardrails (Item 30)", () => 
     expect(chamadas).toBe(0);
   });
 });
+
+describe("perguntar aos dados (Item 41)", () => {
+  const perguntar = (m: Montagem, payload: object = {}) =>
+    m.app.inject({ method: "POST", url: "/api/ia/perguntar-dados", headers: como("gestorA"), payload });
+
+  it("sem login, 401; sem IA, responde pelos indicadores com origem regra", async () => {
+    const m = await montar();
+    expect((await m.app.inject({ method: "POST", url: "/api/ia/perguntar-dados", payload: {} })).statusCode).toBe(401);
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "IND-1"));
+    const r = (await perguntar(m, { pergunta: "Quantos imóveis temos ativos?" })).json();
+    expect(r.origem).toBe("regra");
+    expect(r.resposta).toContain("1 imóveis ativos");
+    expect(r.numerosUsados.imoveisAtivos).toBe(1);
+    expect(r.avisos[0]).toMatch(/IA não configurada/);
+  });
+
+  it("com IA: responde em linguagem natural só com os indicadores passados ao modelo", async () => {
+    const prompts: string[] = [];
+    const m = await montar({
+      ia: {
+        executar: async (p) => {
+          prompts.push(p.prompt);
+          return { texto: "Hoje há 2 imóveis ativos no acervo." };
+        },
+      },
+    });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "IND-1"));
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "IND-2"));
+    const r = (await perguntar(m, { pergunta: "Quantos imóveis ativos?" })).json();
+    expect(r.origem).toBe("ia");
+    expect(r.resposta).toBe("Hoje há 2 imóveis ativos no acervo.");
+    expect(r.numerosUsados.imoveisAtivos).toBe(2);
+    expect(prompts[0]).toContain('"imoveisAtivos":2');
+    expect(prompts[0]).toMatch(/SOMENTE os indicadores/);
+  });
+
+  it("resposta do modelo com número que não está nos indicadores é descartada (vale a regra)", async () => {
+    const m = await montar({ ia: { executar: async () => ({ texto: "Temos 37 imóveis e VGV de R$ 9.999.000,00." }) } });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "IND-1"));
+    const r = (await perguntar(m, { pergunta: "Resumo do acervo" })).json();
+    expect(r.origem).toBe("regra");
+    expect(r.avisos[0]).toMatch(/fora dos indicadores/);
+    expect(r.resposta).toContain("1 imóveis ativos");
+  });
+});
