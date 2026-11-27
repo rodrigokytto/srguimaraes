@@ -42,6 +42,7 @@ import { SITE } from "../lib/api";
 import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { consultarCepBrasil, formatarCep } from "../lib/cepsBrasil";
 import { reais } from "../lib/formato";
+import { useSite } from "../lib/marca";
 import {
   type AgendamentoOsResolve,
   type AssinaturaClub,
@@ -63,6 +64,7 @@ import PainelCatalogoItensErp from "./PainelCatalogoItensErp";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
 import PainelConciliacaoTefErpKytto from "./PainelConciliacaoTefErpKytto";
+import PainelConsorciosSite from "./PainelConsorciosSite";
 import PainelContratosMedicoesObrasErpKytto from "./PainelContratosMedicoesObrasErpKytto";
 import PainelContratosRecorrentesErpKytto from "./PainelContratosRecorrentesErpKytto";
 import PainelCrediarioErpKytto from "./PainelCrediarioErpKytto";
@@ -87,6 +89,7 @@ import ResolveOperacao from "./resolve/ResolveOperacao";
 
 export type AreaErp =
   | "visao_geral"
+  | "consorcios"
   | "gestao"
   | "fechamento_diario"
   | "compras_estoque"
@@ -230,7 +233,135 @@ const DADOS_EMPRESAS_FISCAL: Record<
   },
 };
 
+export const DADOS_EMPRESAS_GAMA: Record<
+  string,
+  { nome: string; cnpj: string; im: string; ie: string; notificacao?: string }
+> = {
+  todas: {
+    nome: "Grupo Gama Patrimonial (Consolidado)",
+    cnpj: "34.821.904/0001-44",
+    im: "42100",
+    ie: "13.882.110-4",
+  },
+  imobiliaria: {
+    nome: "Gama Negócios Imobiliários Ltda (CRECI-MT 12450-J)",
+    cnpj: "34.821.904/0001-44",
+    im: "42100",
+    ie: "13.882.110-4",
+  },
+  consorcios: {
+    nome: "Gama Soluções Financeiras & Consórcios BACEN",
+    cnpj: "34.821.904/0002-25",
+    im: "42101",
+    ie: "ISENTO",
+  },
+  holding: {
+    nome: "Gama Participações & Holding Patrimonial",
+    cnpj: "34.821.904/0003-06",
+    im: "42102",
+    ie: "ISENTO",
+  },
+};
+
+const PROPOSTAS_CONSORCIO_RECENTES = [
+  {
+    id: "prop-01",
+    numero: "PROP-CS-2026-88",
+    cliente: "Dr. Marcelo Arantes",
+    tipo: "Consórcio Imobiliário Residencial",
+    administradora: "Porto Seguro Consórcios",
+    credito: 850000,
+    parcela: 4890,
+    status: "Aguardando Assinatura",
+  },
+  {
+    id: "prop-02",
+    numero: "PROP-CS-2026-87",
+    cliente: "Agropecuária Serra Dourada Ltda",
+    tipo: "Pesados & Maquinários Agrícolas",
+    administradora: "Embracon Consórcios",
+    credito: 1200000,
+    parcela: 8420,
+    status: "Em Análise de Crédito",
+  },
+  {
+    id: "prop-03",
+    numero: "PROP-CS-2026-86",
+    cliente: "Mariana Vasconcelos",
+    tipo: "Imobiliário (Carta Contemplada)",
+    administradora: "Itaú Consórcios",
+    credito: 550000,
+    parcela: 3240,
+    status: "Contemplada / Transferência",
+  },
+  {
+    id: "prop-04",
+    numero: "PROP-CS-2026-85",
+    cliente: "Eng. Rafael Toledo",
+    tipo: "Automóveis Premium",
+    administradora: "Rodobens Consórcios",
+    credito: 280000,
+    parcela: 2150,
+    status: "Proposta Emitida",
+  },
+];
+
+const NEGOCIOS_IMOVEIS_RECENTES = [
+  {
+    id: "neg-01",
+    numero: "CONTR-IMOB-2026-44",
+    cliente: "Fernando & Luciana Castro",
+    imovel: "Mansão Alphaville Tangará",
+    tipo: "Venda Exclusiva",
+    corretor: "Carlos Eduardo (CRECI 8.420)",
+    valor: 2450000,
+    status: "Escritura em Cartório",
+  },
+  {
+    id: "neg-02",
+    numero: "CONTR-IMOB-2026-43",
+    cliente: "Grupo Zanchetta Participações",
+    imovel: "Área Comercial Av. Brasil",
+    tipo: "Locação Corporativa",
+    corretor: "Patrícia Mendes (CRECI 9.112)",
+    valor: 18500,
+    status: "Contrato Assinado",
+  },
+  {
+    id: "neg-03",
+    numero: "CONTR-IMOB-2026-42",
+    cliente: "Sérgio Alcantara Filho",
+    imovel: "Fazenda Morro Alto (1.200 ha)",
+    tipo: "Intermediação Rural",
+    corretor: "Diretoria Gama Agro",
+    valor: 18500000,
+    status: "Due Diligence Jurídica",
+  },
+  {
+    id: "neg-04",
+    numero: "CONTR-IMOB-2026-41",
+    cliente: "Dra. Camila Nogueira",
+    imovel: "Residencial Florença · Apto 1202",
+    tipo: "Venda Imobiliária",
+    corretor: "Roberto Lima (CRECI 7.904)",
+    valor: 780000,
+    status: "Aguardando Financiamento/Consórcio",
+  },
+];
+
 export default function ErpKyttoMultiModulo() {
+  const site = useSite();
+  const isGama =
+    site?.chave === "domus" ||
+    site?.chave === "gama" ||
+    site?.marca?.nome?.toLowerCase().includes("gama") ||
+    site?.marca?.nomeCurto?.toLowerCase().includes("gama") ||
+    SITE.includes("gama") ||
+    SITE.includes("domus") ||
+    (typeof window !== "undefined" &&
+      (window.location.hostname.includes("gama") ||
+        window.location.hostname.includes("domus") ||
+        window.location.pathname.startsWith("/plataforma/erp")));
   const [searchParams, setSearchParams] = useSearchParams();
   const areaUrl = (searchParams.get("area") as AreaErp) || "visao_geral";
   const [areaAtiva, setAreaAtiva] = useState<AreaErp>(areaUrl);
@@ -995,23 +1126,25 @@ export default function ErpKyttoMultiModulo() {
       tab ||
       (area === "visao_geral"
         ? "dashboard_hoje"
-        : area === "gestao"
-          ? "dre_ebitda"
-          : area === "fechamento_diario"
-            ? "conferencia_caixas"
-            : area === "compras_estoque"
-              ? "almoxarifado"
-              : area === "fiscal"
-                ? "matriz_tributaria"
-                : area === "clientes_whatsapp"
-                  ? "whatsapp_oficial"
-                  : area === "patrimonio_ativos"
-                    ? "bens_imobilizados"
-                    : area === "resolve_servicos"
-                      ? "operacao_dia"
-                      : area === "loja_online"
-                        ? "overview"
-                        : "empresas_modulos");
+        : area === "consorcios"
+          ? "geral"
+          : area === "gestao"
+            ? "dre_ebitda"
+            : area === "fechamento_diario"
+              ? "conferencia_caixas"
+              : area === "compras_estoque"
+                ? "almoxarifado"
+                : area === "fiscal"
+                  ? "matriz_tributaria"
+                  : area === "clientes_whatsapp"
+                    ? "whatsapp_oficial"
+                    : area === "patrimonio_ativos"
+                      ? "bens_imobilizados"
+                      : area === "resolve_servicos"
+                        ? "operacao_dia"
+                        : area === "loja_online"
+                          ? "overview"
+                          : "empresas_modulos");
     setAreaAtiva(area);
     setSubAba(t);
     setSearchParams({ area, tab: t });
@@ -1022,7 +1155,8 @@ export default function ErpKyttoMultiModulo() {
     let norm: AreaErp = areaAtiva;
     if (areaParam) {
       const r = areaParam.toLowerCase().replace("-", "_");
-      if (r === "financeiro" || r === "razao" || r === "dre" || r === "gestao" || r === "controladoria_bi")
+      if (r === "consorcios" || r === "consorcio" || r === "solucoes_financeiras") norm = "consorcios";
+      else if (r === "financeiro" || r === "razao" || r === "dre" || r === "gestao" || r === "controladoria_bi")
         norm = "gestao";
       else if (r === "fechamento" || r === "fechamento_diario" || r === "caixa") norm = "fechamento_diario";
       else if (r === "compras" || r === "suprimentos" || r === "estoque" || r === "compras_estoque")
@@ -1483,7 +1617,10 @@ export default function ErpKyttoMultiModulo() {
       )}
 
       {/* CABEÇALHO DO ERP KYTTO 360 */}
-      {(areaAtiva === "visao_geral" || areaAtiva === "resolve_servicos" || areaAtiva === "loja_online") && (
+      {(areaAtiva === "visao_geral" ||
+        areaAtiva === "consorcios" ||
+        areaAtiva === "resolve_servicos" ||
+        areaAtiva === "loja_online") && (
         <div
           style={{
             background: "linear-gradient(135deg, #06152b 0%, #091e3a 100%)",
@@ -1502,130 +1639,289 @@ export default function ErpKyttoMultiModulo() {
               gap: 16,
             }}
           >
-            <div>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
-                <span
-                  style={{
-                    background: "#0284c7",
-                    color: "#ffffff",
-                    fontSize: "11px",
-                    fontWeight: 800,
-                    letterSpacing: "0.08em",
-                    padding: "3px 8px",
-                    borderRadius: "4px",
-                    textTransform: "uppercase",
-                  }}
+            {isGama ? (
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
+                  <img
+                    src="/marcas/gama/logo-branco.svg"
+                    alt="Gama Patrimonial"
+                    style={{ height: "36px", maxWidth: "200px", objectFit: "contain", marginRight: 8 }}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = "none";
+                    }}
+                  />
+                  <span
+                    style={{
+                      background: "#c6a15b",
+                      color: "#000000",
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      letterSpacing: "0.08em",
+                      padding: "3px 8px",
+                      borderRadius: "4px",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    ERP GAMA PATRIMONIAL
+                  </span>
+                  <span style={{ fontSize: "12px", color: "#94a3b8" }}>·</span>
+                  <span style={{ fontSize: "13px", color: "#c6a15b", fontWeight: 600 }}>
+                    Gama Enterprise · Gestão & Crédito
+                  </span>
+                  <span
+                    style={{
+                      background: "rgba(16, 185, 129, 0.15)",
+                      color: "#34d399",
+                      border: "1px solid rgba(16, 185, 129, 0.3)",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <CheckCircle2 size={12} /> SEFAZ-MT Conectada
+                  </span>
+                  <span
+                    style={{
+                      background: "rgba(56, 189, 248, 0.15)",
+                      color: "#38bdf8",
+                      border: "1px solid rgba(56, 189, 248, 0.3)",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <Zap size={12} /> Pix Bacen Ativo
+                  </span>
+                  <span
+                    style={{
+                      background: "rgba(198, 161, 91, 0.2)",
+                      color: "#e2c275",
+                      border: "1px solid rgba(198, 161, 91, 0.4)",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <TrendingUp size={12} /> Consórcios BACEN
+                  </span>
+                </div>
+                <h1
+                  style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#ffffff" }}
                 >
-                  ERP Backoffice 360
-                </span>
-                <span style={{ fontSize: "12px", color: "#94a3b8" }}>·</span>
-                <span style={{ fontSize: "13px", color: "#38bdf8", fontWeight: 600 }}>
-                  Kytto Enterprise · Multi-Tenant v4.8
-                </span>
-                <span
-                  style={{
-                    background: "rgba(16, 185, 129, 0.15)",
-                    color: "#34d399",
-                    border: "1px solid rgba(16, 185, 129, 0.3)",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    padding: "2px 8px",
-                    borderRadius: "12px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                  }}
-                >
-                  <CheckCircle2 size={12} /> SEFAZ-MT Conectada
-                </span>
-                <span
-                  style={{
-                    background: "rgba(56, 189, 248, 0.15)",
-                    color: "#38bdf8",
-                    border: "1px solid rgba(56, 189, 248, 0.3)",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    padding: "2px 8px",
-                    borderRadius: "12px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                  }}
-                >
-                  <Zap size={12} /> Pix Bacen Ativo
-                </span>
+                  Gama Patrimonial · Gestão Imobiliária & Soluções Financeiras ERP
+                </h1>
+                <p style={{ margin: "4px 0 0", color: "#cbd5e1", fontSize: "13px", maxWidth: "800px" }}>
+                  Gestão integrada de carteira imobiliária, mesa de consórcios autorizada BACEN, contratos, comissões,
+                  faturamento fiscal e CRM.
+                </p>
               </div>
-              <h1 style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#ffffff" }}>
-                Casa Nova · Resolve Casa Nova & E-commerce ERP
-              </h1>
-              <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "13px" }}>
-                Gestão integrada de marido de aluguel, obras pesadas, reformas prediais, loja online, estoque e
-                faturamento fiscal.
-              </p>
-            </div>
+            ) : (
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
+                  <span
+                    style={{
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      letterSpacing: "0.08em",
+                      padding: "3px 8px",
+                      borderRadius: "4px",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    ERP Backoffice 360
+                  </span>
+                  <span style={{ fontSize: "12px", color: "#94a3b8" }}>·</span>
+                  <span style={{ fontSize: "13px", color: "#38bdf8", fontWeight: 600 }}>
+                    Kytto Enterprise · Multi-Tenant v4.8
+                  </span>
+                  <span
+                    style={{
+                      background: "rgba(16, 185, 129, 0.15)",
+                      color: "#34d399",
+                      border: "1px solid rgba(16, 185, 129, 0.3)",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <CheckCircle2 size={12} /> SEFAZ-MT Conectada
+                  </span>
+                  <span
+                    style={{
+                      background: "rgba(56, 189, 248, 0.15)",
+                      color: "#38bdf8",
+                      border: "1px solid rgba(56, 189, 248, 0.3)",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <Zap size={12} /> Pix Bacen Ativo
+                  </span>
+                </div>
+                <h1
+                  style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#ffffff" }}
+                >
+                  Casa Nova · Resolve Casa Nova & E-commerce ERP
+                </h1>
+                <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "13px" }}>
+                  Gestão integrada de marido de aluguel, obras pesadas, reformas prediais, loja online, estoque e
+                  faturamento fiscal.
+                </p>
+              </div>
+            )}
 
             <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-              <button
-                type="button"
-                onClick={() => setModalNovaOs(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  background: "#10b981",
-                  color: "#ffffff",
-                  padding: "10px 18px",
-                  borderRadius: "8px",
-                  border: "none",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  boxShadow: "0 4px 12px rgba(16, 185, 129, 0.3)",
-                }}
-              >
-                <Plus size={16} />
-                Abrir OS Resolve
-              </button>
-              <Link
-                to="/loja-resolve"
-                target="_blank"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  background: "#0284c7",
-                  color: "#ffffff",
-                  padding: "10px 16px",
-                  borderRadius: "8px",
-                  textDecoration: "none",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  boxShadow: "0 4px 12px rgba(2, 132, 199, 0.3)",
-                }}
-              >
-                <ShoppingBag size={16} />
-                Ver Loja Pública (/loja-resolve)
-                <ExternalLink size={14} />
-              </Link>
-              <Link
-                to="/plataforma/cadastros-base"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  background: "rgba(255,255,255,0.1)",
-                  border: "1px solid rgba(255,255,255,0.2)",
-                  color: "#ffffff",
-                  padding: "10px 16px",
-                  borderRadius: "8px",
-                  textDecoration: "none",
-                  fontSize: "13px",
-                  fontWeight: 600,
-                }}
-              >
-                <Users size={16} />
-                Cadastros Base
-              </Link>
+              {isGama ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => selecionarMenu("consorcios", "geral")}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      background: "#c6a15b",
+                      color: "#000000",
+                      padding: "10px 18px",
+                      borderRadius: "8px",
+                      border: "none",
+                      fontSize: "13px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      boxShadow: "0 4px 12px rgba(198, 161, 91, 0.35)",
+                    }}
+                  >
+                    <TrendingUp size={16} />
+                    Mesa de Consórcios
+                  </button>
+                  <Link
+                    to="/plataforma/imoveis"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      padding: "10px 16px",
+                      borderRadius: "8px",
+                      textDecoration: "none",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      boxShadow: "0 4px 12px rgba(2, 132, 199, 0.3)",
+                    }}
+                  >
+                    <Building2 size={16} />
+                    Acervo de Imóveis
+                    <ExternalLink size={14} />
+                  </Link>
+                  <Link
+                    to="/plataforma/cadastros-base"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      background: "rgba(255,255,255,0.1)",
+                      border: "1px solid rgba(255,255,255,0.2)",
+                      color: "#ffffff",
+                      padding: "10px 16px",
+                      borderRadius: "8px",
+                      textDecoration: "none",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Users size={16} />
+                    Cadastros Base
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setModalNovaOs(true)}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      background: "#10b981",
+                      color: "#ffffff",
+                      padding: "10px 18px",
+                      borderRadius: "8px",
+                      border: "none",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      boxShadow: "0 4px 12px rgba(16, 185, 129, 0.3)",
+                    }}
+                  >
+                    <Plus size={16} />
+                    Abrir OS Resolve
+                  </button>
+                  <Link
+                    to="/loja-resolve"
+                    target="_blank"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      padding: "10px 16px",
+                      borderRadius: "8px",
+                      textDecoration: "none",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      boxShadow: "0 4px 12px rgba(2, 132, 199, 0.3)",
+                    }}
+                  >
+                    <ShoppingBag size={16} />
+                    Ver Loja Pública (/loja-resolve)
+                    <ExternalLink size={14} />
+                  </Link>
+                  <Link
+                    to="/plataforma/cadastros-base"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      background: "rgba(255,255,255,0.1)",
+                      border: "1px solid rgba(255,255,255,0.2)",
+                      color: "#ffffff",
+                      padding: "10px 16px",
+                      borderRadius: "8px",
+                      textDecoration: "none",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Users size={16} />
+                    Cadastros Base
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -1661,20 +1957,35 @@ export default function ErpKyttoMultiModulo() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: "max-content" }}>
-            {[
-              { id: "visao_geral" as const, label: "Visão Geral", icon: Layers },
-              { id: "gestao" as const, label: "Financeiro & Razão", icon: DollarSign },
-              { id: "fechamento_diario" as const, label: "Fechamento Caixas", icon: Lock },
-              { id: "compras_estoque" as const, label: "Compras & Estoque", icon: Package },
-              { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
-              { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
-              { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
-              { id: "resolve_servicos" as const, label: "Resolve & Obras 360", icon: Wrench },
-              { id: "loja_online" as const, label: "Loja & PDV Balcão", icon: ShoppingCart },
-              { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
-            ].map((m) => {
+            {(isGama
+              ? [
+                  { id: "visao_geral" as const, label: "Visão Geral", icon: Layers },
+                  { id: "consorcios" as const, label: "Consórcios & Soluções Financeiras", icon: TrendingUp },
+                  { id: "gestao" as const, label: "Financeiro & Razão", icon: DollarSign },
+                  { id: "fechamento_diario" as const, label: "Fechamento Caixas", icon: Lock },
+                  { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
+                  { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
+                  { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
+                  { id: "compras_estoque" as const, label: "Contratos & Suprimentos", icon: Package },
+                  { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
+                ]
+              : [
+                  { id: "visao_geral" as const, label: "Visão Geral", icon: Layers },
+                  { id: "gestao" as const, label: "Financeiro & Razão", icon: DollarSign },
+                  { id: "fechamento_diario" as const, label: "Fechamento Caixas", icon: Lock },
+                  { id: "compras_estoque" as const, label: "Compras & Estoque", icon: Package },
+                  { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
+                  { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
+                  { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
+                  { id: "resolve_servicos" as const, label: "Resolve & Obras 360", icon: Wrench },
+                  { id: "loja_online" as const, label: "Loja & PDV Balcão", icon: ShoppingCart },
+                  { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
+                ]
+            ).map((m) => {
               const Icon = m.icon;
               const ativo = areaAtiva === m.id;
+              const corDestaque = isGama && m.id === "consorcios" ? "#c6a15b" : "#0f172a";
+              const textoDestaque = isGama && m.id === "consorcios" ? "#000000" : "#ffffff";
               return (
                 <button
                   key={m.id}
@@ -1686,9 +1997,9 @@ export default function ErpKyttoMultiModulo() {
                     gap: 7,
                     padding: "8px 14px",
                     borderRadius: 8,
-                    border: ativo ? "1px solid #0f172a" : "1px solid transparent",
-                    background: ativo ? "#0f172a" : "#f8fafc",
-                    color: ativo ? "#ffffff" : "#475569",
+                    border: ativo ? `1px solid ${corDestaque}` : "1px solid transparent",
+                    background: ativo ? corDestaque : "#f8fafc",
+                    color: ativo ? textoDestaque : "#475569",
                     fontWeight: ativo ? 800 : 600,
                     fontSize: 13,
                     cursor: "pointer",
@@ -1728,19 +2039,31 @@ export default function ErpKyttoMultiModulo() {
                     boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
                   }}
                 >
-                  <option value="todas">🏢 Holding Grupo CasaNossa (Consolidado)</option>
-                  <option value="estralo">🏋️ Stallone Nutre Sport (E. P. DE SOUZA / Estralo - IM: 33102)</option>
-                  <option value="imobiliaria">🏠 CasaNossa Negócios Imobiliários (IM: 12450)</option>
-                  <option value="construtora">🏗️ CasaNova Construtora & Engenharia (IM: 18920 / IE MT)</option>
-                  <option value="resolve">🔧 Resolve Casa Nova 360 (IM: 24510)</option>
-                  <option value="concreto">🚛 Central de Dosagem & Usina Concreto TGA (IM: 31089)</option>
-                  <option value="agro">🌾 Agropecuária Vale do Parecis (IE: 13.204.551-9)</option>
-                  <option value="transparecis">🚚 TransParecis Frotas & Locação (IM: 29841)</option>
+                  {isGama ? (
+                    <>
+                      <option value="todas">🏢 Grupo Gama Patrimonial (Consolidado)</option>
+                      <option value="imobiliaria">🏠 Gama Negócios Imobiliários (CRECI-MT 12450-J)</option>
+                      <option value="consorcios">💼 Gama Soluções Financeiras & Consórcios (BACEN)</option>
+                      <option value="holding">🏛️ Gama Participações & Holding Patrimonial</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="todas">🏢 Holding Grupo CasaNossa (Consolidado)</option>
+                      <option value="estralo">🏋️ Stallone Nutre Sport (E. P. DE SOUZA / Estralo - IM: 33102)</option>
+                      <option value="imobiliaria">🏠 CasaNossa Negócios Imobiliários (IM: 12450)</option>
+                      <option value="construtora">🏗️ CasaNova Construtora & Engenharia (IM: 18920 / IE MT)</option>
+                      <option value="resolve">🔧 Resolve Casa Nova 360 (IM: 24510)</option>
+                      <option value="concreto">🚛 Central de Dosagem & Usina Concreto TGA (IM: 31089)</option>
+                      <option value="agro">🌾 Agropecuária Vale do Parecis (IE: 13.204.551-9)</option>
+                      <option value="transparecis">🚚 TransParecis Frotas & Locação (IM: 29841)</option>
+                    </>
+                  )}
                 </select>
               </div>
 
               {(() => {
-                const info = DADOS_EMPRESAS_FISCAL[empresaSelecionada] || DADOS_EMPRESAS_FISCAL.todas;
+                const baseFiscais = isGama ? DADOS_EMPRESAS_GAMA : DADOS_EMPRESAS_FISCAL;
+                const info = baseFiscais[empresaSelecionada] || baseFiscais.todas;
                 if (!info) return null;
                 return (
                   <div
@@ -1821,24 +2144,58 @@ export default function ErpKyttoMultiModulo() {
         >
           {/* Breadcrumb Contextual */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-            <span style={{ fontWeight: 800, color: "#0284c7" }}>ERP KYTTO</span>
+            <span style={{ fontWeight: 800, color: isGama ? "#c6a15b" : "#0284c7" }}>
+              {isGama ? "GAMA PATRIMONIAL ERP" : "ERP KYTTO"}
+            </span>
             <span style={{ color: "#cbd5e1" }}>/</span>
             <span style={{ fontWeight: 700, color: "#334155" }}>
+              {areaAtiva === "consorcios" && "Consórcios & Soluções Financeiras"}
               {areaAtiva === "fiscal" && "Fiscal & Tributário MT"}
-              {areaAtiva === "visao_geral" && "Visão Geral & Hoje"}
-              {areaAtiva === "resolve_servicos" && "Resolve Casa Nova & Obras 360"}
-              {areaAtiva === "loja_online" && "Loja Online & PDV de Materiais"}
-              {areaAtiva === "clientes_whatsapp" && "Clientes & WhatsApp Omnichannel"}
-              {areaAtiva === "compras_estoque" && "Compras & Almoxarifado Central"}
-              {areaAtiva === "gestao" && "Financeiro & Razão Único / DRE"}
+              {areaAtiva === "visao_geral" && (isGama ? "Visão Geral & Negócios" : "Visão Geral & Hoje")}
+              {areaAtiva === "resolve_servicos" &&
+                (isGama ? "Serviços & Manutenções de Imóveis" : "Resolve Casa Nova & Obras 360")}
+              {areaAtiva === "loja_online" && (isGama ? "Catálogo & Produtos" : "Loja Online & PDV de Materiais")}
+              {areaAtiva === "clientes_whatsapp" &&
+                (isGama ? "CRM Imobiliário, Clientes & WhatsApp" : "Clientes & WhatsApp Omnichannel")}
+              {areaAtiva === "compras_estoque" &&
+                (isGama ? "Contratos & Suprimentos" : "Compras & Almoxarifado Central")}
+              {areaAtiva === "gestao" && (isGama ? "Financeiro, Comissões & Razão" : "Financeiro & Razão Único / DRE")}
               {areaAtiva === "fechamento_diario" && "Fechamento Diário de Caixas"}
-              {areaAtiva === "patrimonio_ativos" && "Patrimônio & Ativos Imobilizados"}
-              {areaAtiva === "admin_plataforma" && "Governança & Holding Multi-Tenant"}
+              {areaAtiva === "patrimonio_ativos" &&
+                (isGama ? "Gestão de Patrimônio & Ativos" : "Patrimônio & Ativos Imobilizados")}
+              {areaAtiva === "admin_plataforma" &&
+                (isGama ? "Governança & Administração" : "Governança & Holding Multi-Tenant")}
             </span>
           </div>
 
           {/* Atalhos Rápidos das Sub-Abas do Módulo Ativo */}
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            {areaAtiva === "consorcios" &&
+              [
+                { id: "geral", label: "Mesa de Consórcios & Leads" },
+                { id: "administradoras", label: "10 Administradoras BACEN" },
+                { id: "simulador", label: "Simulador Financeiro" },
+                { id: "parametros", label: "Parâmetros & WhatsApp" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("consorcios", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? (isGama ? "#c6a15b" : "#0284c7") : "#f1f5f9",
+                    color: subAba === t.id ? (isGama ? "#000000" : "#ffffff") : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
             {areaAtiva === "fiscal" &&
               [
                 { id: "matriz_tributaria", label: "Matriz Tributária MT" },
@@ -2133,48 +2490,92 @@ export default function ErpKyttoMultiModulo() {
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               {/* KPIs de Topo */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
-                {[
-                  {
-                    label: "Faturamento do Mês",
-                    valor: "R$ 184.920,00",
-                    meta: "+18.4% vs mês anterior",
-                    icon: DollarSign,
-                    cor: "#10b981",
-                    bg: "#f0fdf4",
-                  },
-                  {
-                    label: "OS Resolve Ativas",
-                    valor: "38 em andamento",
-                    meta: "6 obras pesadas · 32 reparos",
-                    icon: Wrench,
-                    cor: "#0284c7",
-                    bg: "#f0f9ff",
-                  },
-                  {
-                    label: "Pedidos Loja Online",
-                    valor: "142 pedidos",
-                    meta: "Ticket médio R$ 265,00",
-                    icon: ShoppingCart,
-                    cor: "#8b5cf6",
-                    bg: "#f5f3ff",
-                  },
-                  {
-                    label: "Técnicos em Campo",
-                    valor: "14 especialistas",
-                    meta: "Taxa de ocupação 92%",
-                    icon: HardHat,
-                    cor: "#f59e0b",
-                    bg: "#fffbeb",
-                  },
-                  {
-                    label: "NPS Médio (Satisfação)",
-                    valor: "98.4 / 100",
-                    meta: "412 avaliações 5 estrelas",
-                    icon: Sparkles,
-                    cor: "#ec4899",
-                    bg: "#fdf2f8",
-                  },
-                ].map((kpi) => (
+                {(isGama
+                  ? [
+                      {
+                        label: "Faturamento & Comissões",
+                        valor: "R$ 284.500,00",
+                        meta: "+22.4% vs mês anterior",
+                        icon: DollarSign,
+                        cor: "#c6a15b",
+                        bg: "#fefce8",
+                      },
+                      {
+                        label: "Negócios & Contratos",
+                        valor: "48 ativos",
+                        meta: "18 exclusividades · 30 em carteira",
+                        icon: Building2,
+                        cor: "#0284c7",
+                        bg: "#f0f9ff",
+                      },
+                      {
+                        label: "Propostas de Consórcio",
+                        valor: "32 cotas ativas",
+                        meta: "R$ 14.8M em cartas",
+                        icon: TrendingUp,
+                        cor: "#10b981",
+                        bg: "#f0fdf4",
+                      },
+                      {
+                        label: "Consultores & Corretores",
+                        valor: "18 credenciados",
+                        meta: "CRECI-MT 100% regular",
+                        icon: Users,
+                        cor: "#8b5cf6",
+                        bg: "#f5f3ff",
+                      },
+                      {
+                        label: "NPS Médio (Satisfação)",
+                        valor: "99.2 / 100",
+                        meta: "310 avaliações 5 estrelas",
+                        icon: Sparkles,
+                        cor: "#ec4899",
+                        bg: "#fdf2f8",
+                      },
+                    ]
+                  : [
+                      {
+                        label: "Faturamento do Mês",
+                        valor: "R$ 184.920,00",
+                        meta: "+18.4% vs mês anterior",
+                        icon: DollarSign,
+                        cor: "#10b981",
+                        bg: "#f0fdf4",
+                      },
+                      {
+                        label: "OS Resolve Ativas",
+                        valor: "38 em andamento",
+                        meta: "6 obras pesadas · 32 reparos",
+                        icon: Wrench,
+                        cor: "#0284c7",
+                        bg: "#f0f9ff",
+                      },
+                      {
+                        label: "Pedidos Loja Online",
+                        valor: "142 pedidos",
+                        meta: "Ticket médio R$ 265,00",
+                        icon: ShoppingCart,
+                        cor: "#8b5cf6",
+                        bg: "#f5f3ff",
+                      },
+                      {
+                        label: "Técnicos em Campo",
+                        valor: "14 especialistas",
+                        meta: "Taxa de ocupação 92%",
+                        icon: HardHat,
+                        cor: "#f59e0b",
+                        bg: "#fffbeb",
+                      },
+                      {
+                        label: "NPS Médio (Satisfação)",
+                        valor: "98.4 / 100",
+                        meta: "412 avaliações 5 estrelas",
+                        icon: Sparkles,
+                        cor: "#ec4899",
+                        bg: "#fdf2f8",
+                      },
+                    ]
+                ).map((kpi) => (
                   <div
                     key={kpi.label}
                     style={{
@@ -2226,300 +2627,599 @@ export default function ErpKyttoMultiModulo() {
                 ))}
               </div>
 
-              {/* Banner Resolve Casa Nova em Destaque */}
-              <div
-                style={{
-                  background: "linear-gradient(135deg, #091e3a 0%, #1e3a8a 100%)",
-                  borderRadius: 12,
-                  padding: "24px 28px",
-                  color: "#ffffff",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 16,
-                }}
-              >
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                    <span
-                      style={{
-                        background: "#f59e0b",
-                        color: "#000",
-                        fontWeight: 800,
-                        fontSize: 11,
-                        padding: "2px 8px",
-                        borderRadius: 4,
-                      }}
-                    >
-                      NOVO NEGÓCIO OFICIAL
-                    </span>
-                    <span style={{ color: "#93c5fd", fontSize: 13, fontWeight: 600 }}>
-                      Unidade de Soluções Prediais & Residenciais
-                    </span>
+              {/* Banner da Visão Geral */}
+              {isGama ? (
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #121212 0%, #1e1e1e 50%, #2b2b2b 100%)",
+                    borderRadius: 12,
+                    border: "1px solid rgba(198, 161, 91, 0.35)",
+                    padding: "24px 28px",
+                    color: "#ffffff",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 16,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                      <span
+                        style={{
+                          background: "#c6a15b",
+                          color: "#000",
+                          fontWeight: 800,
+                          fontSize: 11,
+                          padding: "2px 8px",
+                          borderRadius: 4,
+                        }}
+                      >
+                        GAMA PATRIMONIAL & BACEN
+                      </span>
+                      <span style={{ color: "#e2c275", fontSize: 13, fontWeight: 600 }}>
+                        Mesa de Consórcios & Carteira Imobiliária
+                      </span>
+                    </div>
+                    <h2 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 6px" }}>
+                      Gama Patrimonial · Gestão de Patrimônio & Venda de Consórcios
+                    </h2>
+                    <p style={{ margin: 0, color: "#cbd5e1", fontSize: 13, maxWidth: "680px", lineHeight: "1.5" }}>
+                      Atendimento especializado em imóveis urbanos e rurais de alto padrão em Mato Grosso e soluções de
+                      consórcios contemplados e novas cotas reguladas pelo Banco Central com as maiores administradoras
+                      do país.
+                    </p>
                   </div>
-                  <h2 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 6px" }}>
-                    Resolve Casa Nova · Marido de Aluguel & Obras 360
-                  </h2>
-                  <p style={{ margin: 0, color: "#cbd5e1", fontSize: 13, maxWidth: "620px", lineHeight: "1.5" }}>
-                    Atendimento completo para <strong>casas, apartamentos, lojas comerciais e condomínios</strong>.
-                    Desde obras pesadas (alvenaria, lajes, pisos e reformas completas) até reparos rápidos (troca de
-                    lâmpadas, torneiras, disjuntores e fechaduras).
-                  </p>
-                </div>
-                <div style={{ display: "flex", gap: 10 }}>
-                  <button
-                    type="button"
-                    onClick={() => selecionarMenu("resolve_servicos", "operacao_dia")}
-                    style={{
-                      background: "#ffffff",
-                      color: "#091e3a",
-                      border: "none",
-                      borderRadius: 8,
-                      padding: "10px 18px",
-                      fontWeight: 800,
-                      fontSize: 13,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Gerenciar OS 360
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => selecionarMenu("loja_online", "overview")}
-                    style={{
-                      background: "rgba(255,255,255,0.15)",
-                      color: "#ffffff",
-                      border: "1px solid rgba(255,255,255,0.3)",
-                      borderRadius: 8,
-                      padding: "10px 18px",
-                      fontWeight: 700,
-                      fontSize: 13,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Ver E-commerce
-                  </button>
-                </div>
-              </div>
-
-              {/* Grid 2 Colunas: OS Recentes + Pedidos Recentes do E-commerce */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))", gap: 20 }}>
-                {/* Coluna 1: Ordens de Serviço em Destaque */}
-                <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}>
-                  <div
-                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}
-                  >
-                    <h3
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <button
+                      type="button"
+                      onClick={() => selecionarMenu("consorcios", "geral")}
                       style={{
-                        fontSize: 16,
-                        fontWeight: 700,
-                        margin: 0,
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
+                        background: "#c6a15b",
+                        color: "#000000",
+                        border: "none",
+                        borderRadius: 8,
+                        padding: "10px 18px",
+                        fontWeight: 800,
+                        fontSize: 13,
+                        cursor: "pointer",
                       }}
                     >
-                      <Wrench size={18} color="#0284c7" />
-                      Ordens de Serviço em Campo (Tempo Real)
-                    </h3>
+                      Mesa de Consórcios
+                    </button>
+                    <Link
+                      to="/plataforma/imoveis"
+                      style={{
+                        background: "rgba(255,255,255,0.15)",
+                        color: "#ffffff",
+                        border: "1px solid rgba(255,255,255,0.3)",
+                        borderRadius: 8,
+                        padding: "10px 18px",
+                        fontWeight: 700,
+                        fontSize: 13,
+                        textDecoration: "none",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      Ver Carteira de Imóveis
+                      <ExternalLink size={14} />
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #091e3a 0%, #1e3a8a 100%)",
+                    borderRadius: 12,
+                    padding: "24px 28px",
+                    color: "#ffffff",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 16,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                      <span
+                        style={{
+                          background: "#f59e0b",
+                          color: "#000",
+                          fontWeight: 800,
+                          fontSize: 11,
+                          padding: "2px 8px",
+                          borderRadius: 4,
+                        }}
+                      >
+                        NOVO NEGÓCIO OFICIAL
+                      </span>
+                      <span style={{ color: "#93c5fd", fontSize: 13, fontWeight: 600 }}>
+                        Unidade de Soluções Prediais & Residenciais
+                      </span>
+                    </div>
+                    <h2 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 6px" }}>
+                      Resolve Casa Nova · Marido de Aluguel & Obras 360
+                    </h2>
+                    <p style={{ margin: 0, color: "#cbd5e1", fontSize: 13, maxWidth: "620px", lineHeight: "1.5" }}>
+                      Atendimento completo para <strong>casas, apartamentos, lojas comerciais e condomínios</strong>.
+                      Desde obras pesadas (alvenaria, lajes, pisos e reformas completas) até reparos rápidos (troca de
+                      lâmpadas, torneiras, disjuntores e fechaduras).
+                    </p>
+                  </div>
+                  <div style={{ display: "flex", gap: 10 }}>
                     <button
                       type="button"
                       onClick={() => selecionarMenu("resolve_servicos", "operacao_dia")}
                       style={{
-                        background: "none",
+                        background: "#ffffff",
+                        color: "#091e3a",
                         border: "none",
-                        color: "#0284c7",
-                        fontSize: 12,
-                        fontWeight: 700,
+                        borderRadius: 8,
+                        padding: "10px 18px",
+                        fontWeight: 800,
+                        fontSize: 13,
                         cursor: "pointer",
                       }}
                     >
-                      Ver todas (38) →
+                      Gerenciar OS 360
                     </button>
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                    {ordens.slice(0, 4).map((os) => (
-                      <div
-                        key={os.id}
-                        style={{
-                          border: "1px solid #f1f5f9",
-                          borderRadius: 8,
-                          padding: "12px",
-                          background: "#f8fafc",
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 12,
-                        }}
-                      >
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
-                            <span
-                              style={{
-                                fontSize: 11,
-                                fontWeight: 800,
-                                color: "#0284c7",
-                                background: "#e0f2fe",
-                                padding: "2px 6px",
-                                borderRadius: 4,
-                              }}
-                            >
-                              {os.numero}
-                            </span>
-                            <span style={{ fontSize: 11, fontWeight: 700, color: "#475569" }}>{os.tipoImovel}</span>
-                            <span style={{ fontSize: 11, color: "#94a3b8" }}>· {os.bairro}</span>
-                          </div>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{os.cliente}</div>
-                          <div
-                            style={{
-                              fontSize: 12,
-                              color: "#64748b",
-                              textOverflow: "ellipsis",
-                              overflow: "hidden",
-                              whiteSpace: "nowrap",
-                              maxWidth: "340px",
-                            }}
-                          >
-                            {os.descricao}
-                          </div>
-                        </div>
-                        <div style={{ textAlign: "right" }}>
-                          <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>{reais(os.total)}</div>
-                          <span
-                            style={{
-                              fontSize: 10,
-                              fontWeight: 700,
-                              padding: "2px 6px",
-                              borderRadius: 4,
-                              background:
-                                os.status === "concluido"
-                                  ? "#dcfce7"
-                                  : os.status === "em_execucao"
-                                    ? "#fef3c7"
-                                    : "#e0f2fe",
-                              color:
-                                os.status === "concluido"
-                                  ? "#15803d"
-                                  : os.status === "em_execucao"
-                                    ? "#b45309"
-                                    : "#0369a1",
-                            }}
-                          >
-                            {os.status === "concluido"
-                              ? "Concluído"
-                              : os.status === "em_execucao"
-                                ? "Em Execução"
-                                : "Triagem"}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Coluna 2: Pedidos do E-commerce */}
-                <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}>
-                  <div
-                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}
-                  >
-                    <h3
-                      style={{
-                        fontSize: 16,
-                        fontWeight: 700,
-                        margin: 0,
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                      }}
-                    >
-                      <ShoppingCart size={18} color="#16a34a" />
-                      Vendas da Loja Online (Últimos Pedidos)
-                    </h3>
                     <button
                       type="button"
-                      onClick={() => selecionarMenu("loja_online", "pedidos_loja")}
+                      onClick={() => selecionarMenu("loja_online", "overview")}
                       style={{
-                        background: "none",
-                        border: "none",
-                        color: "#16a34a",
-                        fontSize: 12,
+                        background: "rgba(255,255,255,0.15)",
+                        color: "#ffffff",
+                        border: "1px solid rgba(255,255,255,0.3)",
+                        borderRadius: 8,
+                        padding: "10px 18px",
                         fontWeight: 700,
+                        fontSize: 13,
                         cursor: "pointer",
                       }}
                     >
-                      Ver todos (142) →
+                      Ver E-commerce
                     </button>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                    {pedidosLoja.map((ped) => (
-                      <div
-                        key={ped.id}
+                </div>
+              )}
+
+              {/* Grid 2 Colunas da Visão Geral */}
+              {isGama ? (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))", gap: 20 }}>
+                  {/* Coluna 1: Negócios Imobiliários em Destaque */}
+                  <div
+                    style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 16,
+                      }}
+                    >
+                      <h3
                         style={{
-                          border: "1px solid #f1f5f9",
-                          borderRadius: 8,
-                          padding: "12px",
-                          background: "#f8fafc",
+                          fontSize: 16,
+                          fontWeight: 700,
+                          margin: 0,
                           display: "flex",
-                          justifyContent: "space-between",
                           alignItems: "center",
-                          gap: 12,
+                          gap: 8,
                         }}
                       >
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                        <Building2 size={18} color="#c6a15b" />
+                        Negócios Imobiliários & Contratos (Gama Imóveis)
+                      </h3>
+                      <Link
+                        to="/plataforma/imoveis"
+                        style={{
+                          color: "#c6a15b",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          textDecoration: "none",
+                        }}
+                      >
+                        Ver carteira completa →
+                      </Link>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                      {NEGOCIOS_IMOVEIS_RECENTES.map((neg) => (
+                        <div
+                          key={neg.id}
+                          style={{
+                            border: "1px solid #f1f5f9",
+                            borderRadius: 8,
+                            padding: "12px",
+                            background: "#f8fafc",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 12,
+                          }}
+                        >
+                          <div style={{ flex: 1 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  color: "#0f172a",
+                                  background: "#f1f5f9",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                }}
+                              >
+                                {neg.numero}
+                              </span>
+                              <span style={{ fontSize: 11, fontWeight: 700, color: "#c6a15b" }}>{neg.tipo}</span>
+                            </div>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{neg.imovel}</div>
+                            <div style={{ fontSize: 12, color: "#64748b" }}>
+                              Cliente: {neg.cliente} · {neg.corretor}
+                            </div>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>{reais(neg.valor)}</div>
                             <span
                               style={{
-                                fontSize: 11,
-                                fontWeight: 800,
-                                color: "#16a34a",
-                                background: "#dcfce7",
+                                fontSize: 10,
+                                fontWeight: 700,
                                 padding: "2px 6px",
                                 borderRadius: 4,
+                                background: "#fefce8",
+                                color: "#854d0e",
                               }}
                             >
-                              {ped.numero}
-                            </span>
-                            <span style={{ fontSize: 11, fontWeight: 600, color: "#475569" }}>
-                              {ped.formaPagamento}
+                              {neg.status}
                             </span>
                           </div>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{ped.cliente}</div>
-                          <div style={{ fontSize: 12, color: "#64748b" }}>{ped.itens[0]}</div>
                         </div>
-                        <div style={{ textAlign: "right" }}>
-                          <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>{reais(ped.total)}</div>
-                          <span
-                            style={{
-                              fontSize: 10,
-                              fontWeight: 700,
-                              padding: "2px 6px",
-                              borderRadius: 4,
-                              background:
-                                ped.status === "entregue"
-                                  ? "#dcfce7"
-                                  : ped.status === "em_rota"
-                                    ? "#fef3c7"
-                                    : "#e0f2fe",
-                              color:
-                                ped.status === "entregue"
-                                  ? "#15803d"
-                                  : ped.status === "em_rota"
-                                    ? "#b45309"
-                                    : "#0369a1",
-                            }}
-                          >
-                            {ped.status === "entregue" ? "Entregue" : ped.status === "em_rota" ? "Em Rota" : "Pago"}
-                          </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Coluna 2: Propostas de Consórcio Recentes */}
+                  <div
+                    style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 16,
+                      }}
+                    >
+                      <h3
+                        style={{
+                          fontSize: 16,
+                          fontWeight: 700,
+                          margin: 0,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <TrendingUp size={18} color="#10b981" />
+                        Propostas de Consórcio Recentes (Gama Soluções Financeiras)
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => selecionarMenu("consorcios", "geral")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: "#10b981",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Ver mesa completa →
+                      </button>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                      {PROPOSTAS_CONSORCIO_RECENTES.map((prop) => (
+                        <div
+                          key={prop.id}
+                          style={{
+                            border: "1px solid #f1f5f9",
+                            borderRadius: 8,
+                            padding: "12px",
+                            background: "#f8fafc",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 12,
+                          }}
+                        >
+                          <div style={{ flex: 1 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  color: "#10b981",
+                                  background: "#dcfce7",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                }}
+                              >
+                                {prop.numero}
+                              </span>
+                              <span style={{ fontSize: 11, fontWeight: 700, color: "#475569" }}>
+                                {prop.administradora}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{prop.cliente}</div>
+                            <div style={{ fontSize: 12, color: "#64748b" }}>
+                              {prop.tipo} · Parcela: {reais(prop.parcela)}/mês
+                            </div>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>{reais(prop.credito)}</div>
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 700,
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                                background: "#ecfdf5",
+                                color: "#047857",
+                              }}
+                            >
+                              {prop.status}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))", gap: 20 }}>
+                  {/* Coluna 1: Ordens de Serviço em Destaque */}
+                  <div
+                    style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 16,
+                      }}
+                    >
+                      <h3
+                        style={{
+                          fontSize: 16,
+                          fontWeight: 700,
+                          margin: 0,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <Wrench size={18} color="#0284c7" />
+                        Ordens de Serviço em Campo (Tempo Real)
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => selecionarMenu("resolve_servicos", "operacao_dia")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: "#0284c7",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Ver todas (38) →
+                      </button>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                      {ordens.slice(0, 4).map((os) => (
+                        <div
+                          key={os.id}
+                          style={{
+                            border: "1px solid #f1f5f9",
+                            borderRadius: 8,
+                            padding: "12px",
+                            background: "#f8fafc",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 12,
+                          }}
+                        >
+                          <div style={{ flex: 1 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  color: "#0284c7",
+                                  background: "#e0f2fe",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                }}
+                              >
+                                {os.numero}
+                              </span>
+                              <span style={{ fontSize: 11, fontWeight: 700, color: "#475569" }}>{os.tipoImovel}</span>
+                              <span style={{ fontSize: 11, color: "#94a3b8" }}>· {os.bairro}</span>
+                            </div>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{os.cliente}</div>
+                            <div
+                              style={{
+                                fontSize: 12,
+                                color: "#64748b",
+                                textOverflow: "ellipsis",
+                                overflow: "hidden",
+                                whiteSpace: "nowrap",
+                                maxWidth: "340px",
+                              }}
+                            >
+                              {os.descricao}
+                            </div>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>{reais(os.total)}</div>
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 700,
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                                background:
+                                  os.status === "concluido"
+                                    ? "#dcfce7"
+                                    : os.status === "em_execucao"
+                                      ? "#fef3c7"
+                                      : "#e0f2fe",
+                                color:
+                                  os.status === "concluido"
+                                    ? "#15803d"
+                                    : os.status === "em_execucao"
+                                      ? "#b45309"
+                                      : "#0369a1",
+                              }}
+                            >
+                              {os.status === "concluido"
+                                ? "Concluído"
+                                : os.status === "em_execucao"
+                                  ? "Em Execução"
+                                  : "Triagem"}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Coluna 2: Pedidos do E-commerce */}
+                  <div
+                    style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 16,
+                      }}
+                    >
+                      <h3
+                        style={{
+                          fontSize: 16,
+                          fontWeight: 700,
+                          margin: 0,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <ShoppingCart size={18} color="#16a34a" />
+                        Vendas da Loja Online (Últimos Pedidos)
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => selecionarMenu("loja_online", "pedidos_loja")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: "#16a34a",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Ver todos (142) →
+                      </button>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                      {pedidosLoja.map((ped) => (
+                        <div
+                          key={ped.id}
+                          style={{
+                            border: "1px solid #f1f5f9",
+                            borderRadius: 8,
+                            padding: "12px",
+                            background: "#f8fafc",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 12,
+                          }}
+                        >
+                          <div style={{ flex: 1 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  color: "#16a34a",
+                                  background: "#dcfce7",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                }}
+                              >
+                                {ped.numero}
+                              </span>
+                              <span style={{ fontSize: 11, fontWeight: 600, color: "#475569" }}>
+                                {ped.formaPagamento}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{ped.cliente}</div>
+                            <div style={{ fontSize: 12, color: "#64748b" }}>{ped.itens[0]}</div>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>{reais(ped.total)}</div>
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 700,
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                                background:
+                                  ped.status === "entregue"
+                                    ? "#dcfce7"
+                                    : ped.status === "em_rota"
+                                      ? "#fef3c7"
+                                      : "#e0f2fe",
+                                color:
+                                  ped.status === "entregue"
+                                    ? "#15803d"
+                                    : ped.status === "em_rota"
+                                      ? "#b45309"
+                                      : "#0369a1",
+                              }}
+                            >
+                              {ped.status === "entregue" ? "Entregue" : ped.status === "em_rota" ? "Em Rota" : "Pago"}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
+          {/* ========================================================================= */}
+          {/* ABA CONSÓRCIOS & SOLUÇÕES FINANCEIRAS (GAMA PATRIMONIAL) */}
+          {/* ========================================================================= */}
+          {areaAtiva === "consorcios" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <PainelConsorciosSite />
+            </div>
+          )}
           {/* ========================================================================= */}
           {/* ABA 2: RESOLVE CASA NOVA (MARIDO DE ALUGUEL & OBRAS 360) */}
           {/* ========================================================================= */}
@@ -2565,11 +3265,14 @@ export default function ErpKyttoMultiModulo() {
                     }}
                   >
                     <Hammer size={22} color="#0284c7" />
-                    Quadro do Dia, Torre de Despacho & OS 360 · Resolve Casa Nova
+                    {isGama
+                      ? "Quadro do Dia, Vistorias & Atendimentos 360 · Gama Patrimonial"
+                      : "Quadro do Dia, Torre de Despacho & OS 360 · Resolve Casa Nova"}
                   </h2>
                   <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                    Torre de Despacho Operacional por quadrante GPS, alocação de viaturas oficiais, SLA de atendimento,
-                    notificação automática via Servidor Kytto e emissão fiscal NFS-e em Tangará da Serra/MT.
+                    {isGama
+                      ? "Quadro de vistorias, consultoria e atendimentos presenciais em imóveis e ativos sob gestão."
+                      : "Torre de Despacho Operacional por quadrante GPS, alocação de viaturas oficiais, SLA de atendimento, notificação automática via Servidor Kytto e emissão fiscal NFS-e em Tangará da Serra/MT."}
                   </p>
                 </div>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -4329,10 +5032,12 @@ export default function ErpKyttoMultiModulo() {
                       }}
                     >
                       <h3 style={{ fontSize: 16, fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                        Pedidos em Tempo Real (E-commerce Kytto)
+                        {isGama
+                          ? "Contratos & Suprimentos em Tempo Real · Gama Patrimonial"
+                          : "Pedidos em Tempo Real (E-commerce Kytto)"}
                       </h3>
                       <Link
-                        to="/loja-resolve"
+                        to={isGama ? "/imoveis" : "/loja-resolve"}
                         target="_blank"
                         style={{
                           fontSize: 13,
@@ -4344,7 +5049,7 @@ export default function ErpKyttoMultiModulo() {
                           gap: 4,
                         }}
                       >
-                        Abrir Vitrine Pública <ExternalLink size={14} />
+                        {isGama ? "Ver Acervo de Imóveis" : "Abrir Vitrine Pública"} <ExternalLink size={14} />
                       </Link>
                     </div>
 
@@ -4459,18 +5164,23 @@ export default function ErpKyttoMultiModulo() {
                   >
                     <div>
                       <h3 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 4px", color: "#0f172a" }}>
-                        Gestão de Pedidos E-commerce & Combos de Obra · Loja Resolve
+                        {isGama
+                          ? "Gestão de Contratos, Suprimentos & Materiais · Gama Patrimonial"
+                          : "Gestão de Pedidos E-commerce & Combos de Obra · Loja Resolve"}
                       </h3>
                       <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-                        Fila completa de pedidos online com separação no almoxarifado, geração automática de OS e
-                        faturamento NF-e/NFS-e.
+                        {isGama
+                          ? "Fila completa de contratos, vistorias e suprimentos com conciliação automática."
+                          : "Fila completa de pedidos online com separação no almoxarifado, geração automática de OS e faturamento NF-e/NFS-e."}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() =>
                         exibirToast(
-                          "Fila de pedidos sincronizada com a Vitrine Loja Resolve e Torre de Despacho Tangará!",
+                          isGama
+                            ? "Fila de contratos e suprimentos sincronizada com a Central Gama!"
+                            : "Fila de pedidos sincronizada com a Vitrine Loja Resolve e Torre de Despacho Tangará!",
                         )
                       }
                       style={{
@@ -5086,10 +5796,14 @@ export default function ErpKyttoMultiModulo() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
               <div>
                 <h3 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                  Abrir Nova Ordem de Serviço · Resolve Casa Nova
+                  {isGama
+                    ? "Abrir Nova Solicitação / O.S. · Gama Patrimonial"
+                    : "Abrir Nova Ordem de Serviço · Resolve Casa Nova"}
                 </h3>
                 <p style={{ margin: 0, fontSize: 12, color: "#64748b" }}>
-                  Cadastro imediato de reparo, reforma ou manutenção predial.
+                  {isGama
+                    ? "Cadastro de vistoria patrimonial, atendimento ou serviço imobiliário."
+                    : "Cadastro imediato de reparo, reforma ou manutenção predial."}
                 </p>
               </div>
               <button
@@ -5460,7 +6174,9 @@ export default function ErpKyttoMultiModulo() {
                     </span>
                   </div>
                   <p style={{ margin: "2px 0 0", fontSize: 12, color: "#94a3b8" }}>
-                    Resolve Casa Nova · Tangará da Serra (MT) · Abertura em {osDetalhe.dataAbertura || "Hoje"}
+                    {isGama
+                      ? `Gama Patrimonial · Abertura em ${osDetalhe.dataAbertura || "Hoje"}`
+                      : `Resolve Casa Nova · Tangará da Serra (MT) · Abertura em ${osDetalhe.dataAbertura || "Hoje"}`}
                   </p>
                 </div>
               </div>
@@ -5664,7 +6380,9 @@ export default function ErpKyttoMultiModulo() {
                       fontWeight: 700,
                     }}
                   >
-                    Garantia: 90 dias com cobertura Resolve Casa Nova
+                    {isGama
+                      ? "Garantia & Laudo emitidos por Gama Patrimonial"
+                      : "Garantia: 90 dias com cobertura Resolve Casa Nova"}
                   </span>
                 </div>
               </div>

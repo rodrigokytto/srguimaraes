@@ -103,7 +103,8 @@ export function obterMarcaPadrao(): SitePublico {
   return MARCA_CASA_NOVA_PADRAO;
 }
 
-const Contexto = createContext<SitePublico>(obterMarcaPadrao());
+export const ContextoMarca = createContext<SitePublico>(obterMarcaPadrao());
+const Contexto = ContextoMarca;
 
 function aplicarVariaveisCores(s: SitePublico) {
   if (typeof document === "undefined") return;

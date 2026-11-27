@@ -283,6 +283,13 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
     outrosCaminhos: ["/plataforma/erp"],
   },
+  {
+    label: "Consórcios & Soluções Financeiras",
+    icon: TrendingUp,
+    path: "/erp?area=consorcios",
+    permissao: "portal.gerenciar",
+    outrosCaminhos: ["/erp?area=consorcios&tab=geral"],
+  },
 
   // =========================================================================
   // EMPRESA RESOLVE (SERVIÇOS, MANUTENÇÃO & OBRAS 360) - EMPRESA DO GRUPO
@@ -1129,6 +1136,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     ],
   },
   {
+    label: "Consórcios & Soluções Financeiras",
+    icon: TrendingUp,
+    sections: ["Consórcios & Soluções Financeiras"],
+  },
+  {
     label: "Loja Online & E-commerce",
     icon: ShoppingBag,
     sections: [
@@ -1289,6 +1301,7 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
     icon: Layers3,
     domains: [
       "Visão Geral & Hoje",
+      "Consórcios & Soluções Financeiras",
       "Loja Online & E-commerce",
       "Clientes & WhatsApp",
       "Compras & Estoque",

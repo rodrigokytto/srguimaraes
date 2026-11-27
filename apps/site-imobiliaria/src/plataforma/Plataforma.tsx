@@ -74,8 +74,17 @@ export function Plataforma() {
 
 function Moldura({ aoSair }: { aoSair: () => void }) {
   const site = useSite();
-  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
-  const logoIcone = ehGama ? "/marcas/gama/favicon.svg" : "/marcas/casanova/icone.png";
+  const ehGama =
+    site.chave === "domus" ||
+    site.chave === "gama" ||
+    site.marca.nome.toLowerCase().includes("gama") ||
+    SITE.includes("gama") ||
+    SITE.includes("domus") ||
+    (typeof window !== "undefined" &&
+      (window.location.hostname.toLowerCase().includes("gama") ||
+        window.location.hostname.toLowerCase().includes("domus") ||
+        window.location.pathname.startsWith("/plataforma/erp")));
+  const logoIcone = ehGama ? (site.marca.logoUrl || "/marcas/gama/logo.svg") : "/marcas/casanova/icone.png";
   const navegar = useNavigate();
   const local = useLocation();
   const conteudo = useRef<HTMLElement>(null);
@@ -397,7 +406,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           className="plat-marca"
           title={
             ehGama
-              ? site.marca.nome
+              ? "Gama Patrimonial · Gestão Imobiliária & Soluções Financeiras"
               : ativo?.label === "Resolve"
                 ? "Resolve · Serviços & Reformas"
                 : ativo?.label === "Construtora"
@@ -410,6 +419,40 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           }
         >
           <span className="plat-marca-icone">
+            <img
+              src={logoIcone}
+              alt={ehGama ? "Gama Patrimonial" : site.marca.nome}
+              style={{ width: "100%", height: "100%", objectFit: "contain" }}
+            />
+          </span>
+          <span className="plat-marca-texto">
+            <strong>{ehGama ? "Gama Patrimonial" : "Plataforma do grupo"}</strong>
+            <span>
+              {ehGama
+                ? ativo?.label === "ERP"
+                  ? "Gestão Imobiliária & Soluções Financeiras ERP"
+                  : "Gestão Imobiliária & Soluções Financeiras"
+                : ativo?.label === "ERP"
+                  ? "ERP Central Kytto"
+                  : ativo?.label === "Resolve"
+                    ? "Resolve · Serviços & Reformas"
+                    : ativo?.label === "Construtora"
+                      ? "Casa Nova Construtora"
+                      : ativo?.label === "Ótica"
+                        ? "Ótica Kytto" 
+              : ativo?.label === "Resolve"
+                ? "Resolve · Serviços & Reformas"
+                : ativo?.label === "Construtora"
+                  ? "Casa Nova Construtora"
+                  : ativo?.label === "Ótica"
+                    ? "Ótica Kytto"
+                    : ativo?.label === "ERP"
+                      ? "ERP Central Kytto"
+                      : site.marca.nome
+          }
+        >
+          <span className="plat-marca-icone">
+<<<<<<< HEAD
             <img src={logoIcone} alt={site.marca.nome} />
           </span>
           <span className="plat-marca-texto">
@@ -427,6 +470,33 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                       ? "Ótica Kytto"
                       : ativo?.label === "ERP"
                         ? "ERP Central Kytto"
+=======
+            <img
+              src={
+                isGama
+                  ? site.marca.logoUrl || "/marcas/gama/logo.svg"
+                  : site.marca.logoUrl || "/marcas/casanova/icone.png"
+              }
+              alt={isGama ? "Gama Patrimonial" : site.marca.nome}
+              style={{ width: "100%", height: "100%", objectFit: "contain" }}
+            />
+          </span>
+          <span className="plat-marca-texto">
+            <strong>{isGama ? "Gama Patrimonial" : "Plataforma do grupo"}</strong>
+            <span>
+              {isGama
+                ? ativo?.label === "ERP"
+                  ? "Gestão Imobiliária & Soluções Financeiras ERP"
+                  : "Gestão Imobiliária & Soluções Financeiras"
+                : ativo?.label === "ERP"
+                  ? "ERP Central Kytto"
+                  : ativo?.label === "Resolve"
+                    ? "Resolve · Serviços & Reformas"
+                    : ativo?.label === "Construtora"
+                      ? "Casa Nova Construtora"
+                      : ativo?.label === "Ótica"
+                        ? "Ótica Kytto"
+>>>>>>> 5c6300c8 (feat(erp): padronizacao completa da identidade visual e operacoes da Gama Patrimonial)
                         : site.marca.nome}
             </span>
           </span>
