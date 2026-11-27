@@ -6,6 +6,7 @@ import {
   Clock,
   Download,
   Edit,
+  ExternalLink,
   Eye,
   Gavel,
   Landmark,
@@ -460,6 +461,16 @@ export const PainelConsorciosSite: React.FC = () => {
             <Download size={18} />
             Exportar CSV
           </button>
+          <a
+            href="/consorcios"
+            target="_blank"
+            rel="noreferrer"
+            className="consorcios-btn-secundario"
+            style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <ExternalLink size={18} />
+            Ver Vitrine Pública
+          </a>
         </div>
       </header>
 
@@ -878,6 +889,22 @@ export const PainelConsorciosSite: React.FC = () => {
                               }}
                             >
                               <Eye size={15} />
+                            </button>
+
+                            <button
+                              type="button"
+                              title="Editar Cota"
+                              onClick={() => abrirEdicaoCota(cota)}
+                              style={{
+                                background: "#f0fdf4",
+                                border: "1px solid #bbf7d0",
+                                padding: "6px 8px",
+                                borderRadius: "6px",
+                                cursor: "pointer",
+                                color: "#166534",
+                              }}
+                            >
+                              <Edit size={15} />
                             </button>
 
                             <button
@@ -2139,6 +2166,17 @@ export const PainelConsorciosSite: React.FC = () => {
             <div className="consorcios-modal-rodape">
               <button type="button" className="consorcios-btn-secundario" onClick={() => setModalDetalhesAberto(false)}>
                 Fechar
+              </button>
+              <button
+                type="button"
+                className="consorcios-btn-secundario"
+                onClick={() => {
+                  const c = cotaDetalhes;
+                  setModalDetalhesAberto(false);
+                  abrirEdicaoCota(c);
+                }}
+              >
+                <Edit size={16} /> Editar Cota
               </button>
               {cotaDetalhes.clienteTelefone && (
                 <a

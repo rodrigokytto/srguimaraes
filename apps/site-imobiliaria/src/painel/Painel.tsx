@@ -3,6 +3,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardCheck,
+  Coins,
   ExternalLink,
   Eye,
   EyeOff,
@@ -123,6 +124,9 @@ export function Painel() {
           </ItemMenu>
           <ItemMenu para="/painel/clientes" icone={<Users aria-hidden="true" />}>
             Clientes e contatos
+          </ItemMenu>
+          <ItemMenu para="/plataforma/consorcios" icone={<Coins aria-hidden="true" />} badge="Carteira & Lances">
+            Consórcios & Cartas
           </ItemMenu>
           <ItemMenu para="/painel/aplicativo" icone={<Smartphone aria-hidden="true" />} badge="APK / PWA">
             Instalar App (APK / PWA)
