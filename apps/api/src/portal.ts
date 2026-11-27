@@ -267,11 +267,21 @@ export const STORE_VISITAS_WHATSAPP = new Map<string, AgendamentoVisitaWhatsApp>
 export const STORE_CADASTROS_CLIENTES_CASITO = new Map<string, any>();
 export const STORE_CONVERSAS_WHATSAPP = new Map<string, ConversaWhatsAppOficial>();
 
-export const WAHA_URL_GCP = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
-export const WAHA_CHAVE_GCP =
-  process.env.WAHA_CHAVE ||
-  process.env.WAHA_API_KEY ||
-  "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811";
+/**
+ * Servidor Kytto (WAHA), lido do ambiente a cada uso (WAHA_URL, WAHA_CHAVE ou WAHA_API_KEY, WAHA_SESSAO).
+ * Sem URL ou chave não há envio nem consulta: a resposta é "WhatsApp não configurado". Nenhum endereço ou chave
+ * fica escrito no código (até 27/11/2026 havia uma chave e a URL do proxy como reserva).
+ */
+export function configWaha(): { url: string; chave: string; sessao: string } | null {
+  const url = (process.env.WAHA_URL ?? "").trim().replace(/\/+$/, "");
+  const chave = (process.env.WAHA_CHAVE || process.env.WAHA_API_KEY || "").trim();
+  if (!url || !chave) return null;
+  return { url, chave, sessao: (process.env.WAHA_SESSAO ?? "").trim() || "casanova" };
+}
+export const WAHA_NAO_CONFIGURADO = "WhatsApp não configurado: defina WAHA_URL e WAHA_CHAVE do Servidor Kytto.";
+/** Valores do ambiente na partida (vazios sem configuração). Prefira `configWaha()`, que lê a cada uso. */
+export const WAHA_URL_GCP = configWaha()?.url ?? "";
+export const WAHA_CHAVE_GCP = configWaha()?.chave ?? "";
 export const WAHA_SESSAO_GCP = process.env.WAHA_SESSAO || "casanova";
 
 export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<string> {
@@ -287,17 +297,6 @@ export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<stri
   }
   if (!digitos) return bruto.includes("@") ? bruto : `${bruto}@c.us`;
 
-  // Mapeamentos diretos de contatos conhecidos da Casa Nova e do gestor Rodrigo
-  if (digitos.includes("96818458") || digitos.includes("999822430") || digitos.includes("99822430")) {
-    return "102087581024340@lid"; // Rodrigo - Corporativo
-  }
-  if (digitos.includes("96604681") || digitos.includes("996604681")) {
-    return "127462566572270@lid"; // Uisa - Rodrigo / Chip Oficial Casa Nova
-  }
-  if (digitos.includes("997462929") || digitos.includes("900000001")) {
-    return "211570307129588@lid"; // Caua Gonçalves
-  }
-
   const candidatos: string[] = [];
   if (digitos.length === 13 && digitos.startsWith("55") && digitos[4] === "9") {
     candidatos.push(digitos.slice(0, 4) + digitos.slice(5));
@@ -305,16 +304,17 @@ export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<stri
   } else {
     candidatos.push(digitos);
   }
-  if (process.env.NODE_ENV === "test" && !process.env.INTEGRACAO_WAHA) {
+  const waha = configWaha();
+  if (!waha || (process.env.NODE_ENV === "test" && !process.env.INTEGRACAO_WAHA)) {
     return `${candidatos[0]}@c.us`;
   }
   for (const num of candidatos) {
     try {
       const res = await fetch(
-        `${WAHA_URL_GCP}/api/contacts/check-exists?phone=${encodeURIComponent(num)}&session=${encodeURIComponent(WAHA_SESSAO_GCP)}`,
+        `${waha.url}/api/contacts/check-exists?phone=${encodeURIComponent(num)}&session=${encodeURIComponent(waha.sessao)}`,
         {
           method: "GET",
-          headers: { "X-Api-Key": WAHA_CHAVE_GCP },
+          headers: { "X-Api-Key": waha.chave },
           signal: AbortSignal.timeout(4000),
         },
       );
@@ -422,24 +422,26 @@ export function registrarNotificacaoAgendamentoWhatsAppNoCasito(params: {
 export async function despacharMensagemWahaComProtecaoMeta(
   chatId: string,
   texto: string,
-): Promise<{ ok: boolean; status?: number; erro?: string }> {
+): Promise<{ ok: boolean; status?: number; erro?: string; idMensagem?: string }> {
+  const waha = configWaha();
+  if (!waha) return { ok: false, status: 503, erro: WAHA_NAO_CONFIGURADO };
   const destChatId = await resolverChatIdWaha(chatId);
 
   try {
     // 1. Simulação de leitura (Blue Check / Seen) com pequeno jitter humano
     await new Promise((r) => setTimeout(r, 450 + Math.random() * 450));
-    fetch(`${WAHA_URL_GCP}/api/sendSeen`, {
+    fetch(`${waha.url}/api/sendSeen`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-      body: JSON.stringify({ session: WAHA_SESSAO_GCP, chatId: destChatId }),
+      headers: { "Content-Type": "application/json", "X-Api-Key": waha.chave },
+      body: JSON.stringify({ session: waha.sessao, chatId: destChatId }),
       signal: AbortSignal.timeout(6000),
     }).catch(() => null);
 
     // 2. Inicia indicador "digitando..." (startTyping) no WhatsApp do cliente
-    await fetch(`${WAHA_URL_GCP}/api/startTyping`, {
+    await fetch(`${waha.url}/api/startTyping`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-      body: JSON.stringify({ session: WAHA_SESSAO_GCP, chatId: destChatId }),
+      headers: { "Content-Type": "application/json", "X-Api-Key": waha.chave },
+      body: JSON.stringify({ session: waha.sessao, chatId: destChatId }),
       signal: AbortSignal.timeout(6000),
     }).catch(() => null);
 
@@ -448,30 +450,40 @@ export async function despacharMensagemWahaComProtecaoMeta(
     await new Promise((r) => setTimeout(r, delayCalculado));
 
     // 4. Finaliza indicador de digitação (stopTyping)
-    fetch(`${WAHA_URL_GCP}/api/stopTyping`, {
+    fetch(`${waha.url}/api/stopTyping`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-      body: JSON.stringify({ session: WAHA_SESSAO_GCP, chatId: destChatId }),
+      headers: { "Content-Type": "application/json", "X-Api-Key": waha.chave },
+      body: JSON.stringify({ session: waha.sessao, chatId: destChatId }),
       signal: AbortSignal.timeout(6000),
     }).catch(() => null);
 
     // 5. Envia o texto final
-    const res = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+    const res = await fetch(`${waha.url}/api/sendText`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+      headers: { "Content-Type": "application/json", "X-Api-Key": waha.chave },
       body: JSON.stringify({
-        session: WAHA_SESSAO_GCP,
+        session: waha.sessao,
         chatId: destChatId,
         text: texto,
       }),
       signal: AbortSignal.timeout(30000),
     });
 
-    return { ok: res.ok, status: res.status };
+    const idMensagem = res.ok ? idMensagemWaha(await res.json().catch(() => null)) : undefined;
+    return { ok: res.ok, status: res.status, idMensagem };
   } catch (e: any) {
     console.warn("Erro ao despachar no WhatsApp pelo WAHA:", e);
     return { ok: false, erro: e?.message || "Falha de rede WAHA" };
   }
+}
+
+/** Identificador da mensagem devolvido pelo WAHA em `sendText` (string ou objeto `{ _serialized, id }`). */
+export function idMensagemWaha(dados: unknown): string | undefined {
+  const d = dados as { id?: unknown; _serialized?: unknown } | null;
+  const id = d?.id as { _serialized?: unknown; id?: unknown } | string | undefined;
+  const valor =
+    typeof id === "string" ? id : (id?._serialized ?? id?.id ?? (typeof d?._serialized === "string" && d._serialized));
+  return typeof valor === "string" && valor ? valor : undefined;
 }
 
 export function formatarTelefoneBR(numero: string): string {
@@ -4162,9 +4174,11 @@ export async function registrarPortal(
     const CACHE_CONTATOS_WAHA = new Map<string, { nome: string; telefone: string; pushname?: string }>();
 
     async function sincronizarConversasReaisDoWaha(): Promise<void> {
+      const waha = configWaha();
+      if (!waha) return;
       try {
-        const resChats = await fetch(`${WAHA_URL_GCP}/api/${WAHA_SESSAO_GCP}/chats`, {
-          headers: { "X-Api-Key": WAHA_CHAVE_GCP },
+        const resChats = await fetch(`${waha.url}/api/${waha.sessao}/chats`, {
+          headers: { "X-Api-Key": waha.chave },
           signal: AbortSignal.timeout(8000),
         });
         if (!resChats.ok) return;
@@ -4198,13 +4212,10 @@ export async function registrarPortal(
 
           if (!CACHE_CONTATOS_WAHA.has(cid)) {
             try {
-              const resContact = await fetch(
-                `${WAHA_URL_GCP}/api/${WAHA_SESSAO_GCP}/contacts/${encodeURIComponent(cid)}`,
-                {
-                  headers: { "X-Api-Key": WAHA_CHAVE_GCP },
-                  signal: AbortSignal.timeout(3000),
-                },
-              );
+              const resContact = await fetch(`${waha.url}/api/${waha.sessao}/contacts/${encodeURIComponent(cid)}`, {
+                headers: { "X-Api-Key": waha.chave },
+                signal: AbortSignal.timeout(3000),
+              });
               if (resContact.ok) {
                 const contactData = (await resContact.json()) as any;
                 const contactName = contactData?.name || contactData?.pushname || "";
@@ -4384,12 +4395,13 @@ export async function registrarPortal(
       }
       if (!conv) throw new ErroPortal("Conversa não encontrada.", 404);
 
-      if (conv.chatId) {
+      const wahaLeitura = configWaha();
+      if (conv.chatId && wahaLeitura) {
         try {
           const resMsgs = await fetch(
-            `${WAHA_URL_GCP}/api/${WAHA_SESSAO_GCP}/chats/${encodeURIComponent(conv.chatId)}/messages?limit=30`,
+            `${wahaLeitura.url}/api/${wahaLeitura.sessao}/chats/${encodeURIComponent(conv.chatId)}/messages?limit=30`,
             {
-              headers: { "X-Api-Key": WAHA_CHAVE_GCP },
+              headers: { "X-Api-Key": wahaLeitura.chave },
               signal: AbortSignal.timeout(6000),
             },
           );
@@ -4433,6 +4445,7 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/enviar", async (req) => {
       await escopoAtendimento(req);
+      if (!configWaha()) throw new ErroPortal(WAHA_NAO_CONFIGURADO, 503);
       const { id } = req.params as { id: string };
       const body = (req.body || {}) as Partial<MensagemWhatsAppOficial> & {
         assumirComoHumano?: boolean;
@@ -4515,9 +4528,11 @@ export async function registrarPortal(
       const cleanDigits = conv.telefone.replace(/\D/g, "");
       const foneE164 = cleanDigits.startsWith("55") ? cleanDigits : `55${cleanDigits}`;
       const destChatId = await resolverChatIdWaha(conv.chatId || conv.telefone);
+      const wahaEnvio = configWaha();
 
       try {
-        const sessoesTentar = [WAHA_SESSAO_GCP, "casanova", "default"].filter(
+        if (!wahaEnvio) throw new Error(WAHA_NAO_CONFIGURADO);
+        const sessoesTentar = [wahaEnvio.sessao, "casanova", "default"].filter(
           (v, i, a) => a.indexOf(v) === i && Boolean(v),
         );
         const chatsTentar = [destChatId];
@@ -4532,9 +4547,9 @@ export async function registrarPortal(
         for (const s of sessoesTentar) {
           for (const targetChat of chatsTentar) {
             try {
-              const resEnvio = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+              const resEnvio = await fetch(`${wahaEnvio.url}/api/sendText`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+                headers: { "Content-Type": "application/json", "X-Api-Key": wahaEnvio.chave },
                 body: JSON.stringify({
                   session: s,
                   chatId: targetChat,
@@ -4676,6 +4691,7 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/iniciar", async (req) => {
       await escopoAtendimento(req);
+      if (!configWaha()) throw new ErroPortal(WAHA_NAO_CONFIGURADO, 503);
       const body = (req.body || {}) as {
         telefone: string;
         clienteNome: string;
@@ -4763,11 +4779,13 @@ export async function registrarPortal(
       let wamidReal = "";
       let erroWaha = "";
       try {
-        const resEnvio = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+        const wahaInicio = configWaha();
+        if (!wahaInicio) throw new Error(WAHA_NAO_CONFIGURADO);
+        const resEnvio = await fetch(`${wahaInicio.url}/api/sendText`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+          headers: { "Content-Type": "application/json", "X-Api-Key": wahaInicio.chave },
           body: JSON.stringify({
-            session: WAHA_SESSAO_GCP,
+            session: wahaInicio.sessao,
             chatId: destChatId,
             text: primeiraMsg.texto,
           }),
@@ -4801,43 +4819,46 @@ export async function registrarPortal(
       };
     });
 
+    // Estado do Servidor Kytto: começa desconhecido e só muda com a resposta do próprio WAHA (sem número, nome
+    // ou contagem escritos no código). URL e chave vêm só do ambiente (`configWaha`).
     const CONFIG_WAHA_PADRAO = {
-      url: WAHA_URL_GCP,
-      sessao: WAHA_SESSAO_GCP,
-      chaveGuardada: true,
-      status: "WORKING" as "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED",
-      conectadoComo: "556596604681@c.us" as string | null,
-      telefoneConectado: "556596604681" as string | null,
-      telefoneFormatado: "+55 (65) 99660-4681" as string | null,
-      nomePerfil: "Rodrigo" as string | null,
-      conectadoEm: new Date().toISOString() as string | null,
-      linkWaMe: "https://wa.me/556596604681" as string | null,
+      url: configWaha()?.url ?? "",
+      sessao: configWaha()?.sessao ?? "",
+      chaveGuardada: !!configWaha(),
+      status: "STOPPED" as "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED",
+      conectadoComo: null as string | null,
+      telefoneConectado: null as string | null,
+      telefoneFormatado: null as string | null,
+      nomePerfil: null as string | null,
+      conectadoEm: null as string | null,
+      linkWaMe: null as string | null,
       iaAutonomaAtiva: true,
       travaAntiAlucinacao: true,
       agendamentoAutomatico: true,
       envioVideoTourAutomatico: true,
       modeloIa: "Casito Brain Orchestrator v2.4 (Inteligência Imobiliária Soberana)",
-      latenciaBridgeMs: 16,
-      totalMensagensWaha: 2418,
-      totalRespostasIa: 1894,
-      conversasAtivasWaha: 14,
-      ultimoEvento: new Date().toISOString(),
+      latenciaBridgeMs: null as number | null,
+      // Contadores reais de eventos do webhook desde a partida do servidor.
+      totalMensagensWaha: 0,
+      totalRespostasIa: 0,
+      conversasAtivasWaha: null as number | null,
+      ultimoEvento: null as string | null,
     };
 
     // Sentinela de auto-reconexão autônoma e monitoramento ativo do WAHA no GCP
     let sentinelaWahaAtiva = false;
     function iniciarSentinelaReconexaoWaha() {
-      if (sentinelaWahaAtiva) return;
+      // Sem Servidor Kytto configurado não há o que monitorar (nem chamada de rede).
+      if (sentinelaWahaAtiva || !configWaha()) return;
       sentinelaWahaAtiva = true;
 
       const verificarEReconectar = async () => {
+        const waha = configWaha();
+        if (!waha) return;
         try {
-          const wahaUrl = CONFIG_WAHA_PADRAO.url.replace(/\/$/, "");
-          const wahaChave = WAHA_CHAVE_GCP;
-          const wahaSessao =
-            CONFIG_WAHA_PADRAO.sessao === "default" || !CONFIG_WAHA_PADRAO.sessao
-              ? "casanova"
-              : CONFIG_WAHA_PADRAO.sessao;
+          const wahaUrl = waha.url;
+          const wahaChave = waha.chave;
+          const wahaSessao = waha.sessao === "default" ? "casanova" : waha.sessao;
 
           const res = await fetch(`${wahaUrl}/api/sessions/${wahaSessao}`, {
             headers: { "X-Api-Key": wahaChave },
@@ -4851,13 +4872,13 @@ export async function registrarPortal(
             };
             if (data.status === "WORKING") {
               CONFIG_WAHA_PADRAO.status = "WORKING";
-              CONFIG_WAHA_PADRAO.conectadoComo = data.me?.id ?? "556596604681@c.us";
-              const telRaw = data.me?.id ? (data.me.id.split("@")[0] ?? "").replace(/\D/g, "") : "5565996604681";
+              CONFIG_WAHA_PADRAO.conectadoComo = data.me?.id ?? null;
+              const telRaw = data.me?.id ? (data.me.id.split("@")[0] ?? "").replace(/\D/g, "") : null;
               CONFIG_WAHA_PADRAO.telefoneConectado = telRaw;
-              CONFIG_WAHA_PADRAO.telefoneFormatado = formatarTelefoneBR(telRaw) || "+55 (65) 99660-4681";
-              CONFIG_WAHA_PADRAO.nomePerfil = data.me?.pushName || "Rodrigo";
+              CONFIG_WAHA_PADRAO.telefoneFormatado = telRaw ? formatarTelefoneBR(telRaw) : null;
+              CONFIG_WAHA_PADRAO.nomePerfil = data.me?.pushName ?? null;
               CONFIG_WAHA_PADRAO.conectadoEm ||= new Date().toISOString();
-              CONFIG_WAHA_PADRAO.linkWaMe = `https://wa.me/${telRaw}`;
+              CONFIG_WAHA_PADRAO.linkWaMe = telRaw ? `https://wa.me/${telRaw}` : null;
             } else if (data.status === "STOPPED" || data.status === "FAILED") {
               console.log(
                 `[Auto-Reconexão WAHA] Sessão em status ${data.status}. Acionando start automático no GCP...`,
@@ -4880,7 +4901,7 @@ export async function registrarPortal(
       };
 
       verificarEReconectar();
-      setInterval(verificarEReconectar, 15000);
+      setInterval(verificarEReconectar, 15000).unref?.();
     }
     iniciarSentinelaReconexaoWaha();
 
@@ -4896,8 +4917,8 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/atendimento/waha/salvar", async (req) => {
       await escopo(req);
       const b = (req.body || {}) as Partial<typeof CONFIG_WAHA_PADRAO>;
-      if (b.url) CONFIG_WAHA_PADRAO.url = b.url.replace(/\/$/, "");
-      if (b.sessao) CONFIG_WAHA_PADRAO.sessao = b.sessao;
+      // URL, sessão e chave do Servidor Kytto vêm só do ambiente: mudar a URL por aqui mandaria a chave para
+      // um endereço escolhido no navegador.
       if (b.iaAutonomaAtiva !== undefined) CONFIG_WAHA_PADRAO.iaAutonomaAtiva = Boolean(b.iaAutonomaAtiva);
       if (b.travaAntiAlucinacao !== undefined) CONFIG_WAHA_PADRAO.travaAntiAlucinacao = Boolean(b.travaAntiAlucinacao);
       if (b.agendamentoAutomatico !== undefined)
@@ -4911,10 +4932,11 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/atendimento/waha/acao", async (req) => {
       await escopo(req);
       const { acao, numero, texto } = (req.body || {}) as { acao: string; numero?: string; texto?: string };
-      const wahaUrl = CONFIG_WAHA_PADRAO.url.replace(/\/$/, "");
-      const wahaChave = WAHA_CHAVE_GCP;
-      const wahaSessao =
-        CONFIG_WAHA_PADRAO.sessao === "default" || !CONFIG_WAHA_PADRAO.sessao ? "casanova" : CONFIG_WAHA_PADRAO.sessao;
+      const waha = configWaha();
+      if (!waha) throw new ErroPortal(WAHA_NAO_CONFIGURADO, 503);
+      const wahaUrl = waha.url;
+      const wahaChave = waha.chave;
+      const wahaSessao = waha.sessao === "default" ? "casanova" : waha.sessao;
 
       // 1. Status em tempo real diretamente do WAHA no GCP
       if (acao === "status") {
@@ -5027,9 +5049,9 @@ export async function registrarPortal(
               me?: { id?: string; pushName?: string };
             };
             if (stData.status === "WORKING") {
-              const telRaw = stData.me?.id ? (stData.me.id.split("@")[0] ?? "").replace(/\D/g, "") : "5565996604681";
-              const telFormatado = formatarTelefoneBR(telRaw) || "+55 (65) 99660-4681";
-              const pushName = stData.me?.pushName || "Rodrigo";
+              const telRaw = stData.me?.id ? (stData.me.id.split("@")[0] ?? "").replace(/\D/g, "") : null;
+              const telFormatado = telRaw ? formatarTelefoneBR(telRaw) : null;
+              const pushName = stData.me?.pushName ?? null;
               CONFIG_WAHA_PADRAO.status = "WORKING";
               CONFIG_WAHA_PADRAO.telefoneConectado = telRaw;
               CONFIG_WAHA_PADRAO.telefoneFormatado = telFormatado;
@@ -5042,7 +5064,7 @@ export async function registrarPortal(
                 telefoneFormatado: telFormatado,
                 nomePerfil: pushName,
                 qr: null,
-                detalhe: `Aparelho já conectado no número ${telFormatado}!`,
+                detalhe: `Aparelho já conectado${telFormatado ? ` no número ${telFormatado}` : ""}!`,
               };
             }
             if (stData.engine?.state === "UNPAIRED_IDLE" || stData.status === "FAILED") {
@@ -5149,8 +5171,10 @@ export async function registrarPortal(
 
       // 2.4 Central de Links do Consultor, Corretor e Links Específicos da Plataforma
       if (acao === "links-consultor") {
-        const telConsultor = CONFIG_WAHA_PADRAO.telefoneConectado || "5565996604681";
-        const telFormatado = CONFIG_WAHA_PADRAO.telefoneFormatado || "+55 (65) 99660-4681";
+        const telConsultor = CONFIG_WAHA_PADRAO.telefoneConectado;
+        const telFormatado = CONFIG_WAHA_PADRAO.telefoneFormatado;
+        if (!telConsultor)
+          throw new ErroPortal("Nenhum número conectado no Servidor Kytto. Consulte o status antes.", 409);
         return {
           ok: true,
           consultor: {
@@ -5259,7 +5283,7 @@ export async function registrarPortal(
               id: "meta_cloud_api",
               nome: "Meta Cloud API Oficial",
               status: "operacional",
-              detalhe: "+55 (65) 99660-4681 Tier 1 ativo e preservado.",
+              detalhe: "Fallback usado só quando configurado explicitamente em Integrações.",
             },
             {
               id: "servidor_stb",
@@ -5330,7 +5354,7 @@ export async function registrarPortal(
         const textoBruto = texto || "Mensagem de teste da Casa Nova Imóveis via Servidor Kytto.";
 
         // Processamento pela Proteção Anti-Meta (anti-spam, jitter humano e opt-out)
-        const antiMeta = protecaoAntiMeta.processarEnvioComProtecao(textoBruto, numDest, "Rodrigo", true);
+        const antiMeta = protecaoAntiMeta.processarEnvioComProtecao(textoBruto, numDest, "Equipe", true);
         if (antiMeta.bloqueadoPorRegra) {
           return {
             ok: false,
@@ -5350,7 +5374,7 @@ export async function registrarPortal(
         }).catch(() => {});
 
         try {
-          const resEnv = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+          const resEnv = await fetch(`${wahaUrl}/api/sendText`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
             body: JSON.stringify({
@@ -5468,7 +5492,7 @@ export async function registrarPortal(
           await new Promise((r) => setTimeout(r, Math.min(delayHumano, 2800)));
 
           // 3. Envia mensagem formatada
-          const res = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+          const res = await fetch(`${wahaUrl}/api/sendText`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
             body: JSON.stringify({
@@ -5952,7 +5976,7 @@ export async function registrarPortal(
           mimetypeMidia: mimetype,
           nomeArquivoMidia: nomeArquivoPayload || (infoDoc.ehDocumento ? infoDoc.nomeArquivoDetectado : undefined),
           imovelCodigoContexto: convEncontrada.imovelInteresse,
-          sessionWaha: WAHA_SESSAO_GCP,
+          sessionWaha: configWaha()?.sessao,
         });
 
         const respCasito = casitoBrain.processarMensagem({
