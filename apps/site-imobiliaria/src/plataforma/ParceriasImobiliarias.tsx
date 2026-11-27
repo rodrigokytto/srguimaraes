@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { arquivoParaBase64, chamar, dataBr, moeda } from "./operacao/api";
 import "./operacao/operacao.css";
+import { RedeParceriasEquipe } from "./RedeParceriasEquipe";
 
 /**
  * Módulo de Rede de Parcerias e Co-Corretagem Imobiliária (CRECI-MT)
@@ -128,10 +129,10 @@ const STATUS_PARCERIA: Record<string, { rotulo: string; classe: string }> = {
   vendido_em_parceria: { rotulo: "Vendido em Parceria", classe: "destaque" },
 };
 
-type AbaAtiva = "imoveis" | "corretores" | "radar_ia" | "erp_sync" | "minuta";
+type AbaAtiva = "rede" | "imoveis" | "corretores" | "radar_ia" | "erp_sync" | "minuta";
 
 export function ParceriasImobiliarias() {
-  const [aba, setAba] = useState<AbaAtiva>("imoveis");
+  const [aba, setAba] = useState<AbaAtiva>("rede");
   const [parceiros, setParceiros] = useState<Parceiro[]>([]);
   const [parcerias, setParcerias] = useState<Parceria[]>([]);
   const [oportunidades, setOportunidades] = useState<OportunidadeIa[]>([]);
@@ -158,14 +159,14 @@ export function ParceriasImobiliarias() {
     splitVendedorPct: "50",
     parceiroId: "",
     validoAte: "",
-    bairro: "Jardim Tarumã",
+    bairro: "",
     cidade: "Tangará da Serra",
     tipo: "Casa",
-    areaM2: "160",
-    quartos: "3",
-    vagas: "2",
+    areaM2: "",
+    quartos: "",
+    vagas: "",
     regrasParceria: "Co-corretagem autorizada 50/50. Visitas acompanhadas pela equipe Casa Nova mediante agendamento.",
-    fotoUrl: "/videos/fachada_fabiano.jpg",
+    fotoUrl: "",
     fotoHash: "",
   });
 
@@ -192,12 +193,12 @@ export function ParceriasImobiliarias() {
   const [minutaForm, setMinutaForm] = useState({
     imovelCodigo: "",
     tituloImovel: "",
-    valorImovel: 450000,
+    valorImovel: 0,
     percentualComissaoTotal: 6,
     splitCaptadorPct: 50,
     splitVendedorPct: 50,
-    captadorNome: "Ana Silva",
-    captadorCreci: "CRECI-MT 12345",
+    captadorNome: "",
+    captadorCreci: "",
     parceiroNome: "",
     parceiroCreci: "",
     cidade: "Tangará da Serra",
@@ -326,15 +327,15 @@ export function ParceriasImobiliarias() {
         splitVendedorPct: "50",
         parceiroId: "",
         validoAte: "",
-        bairro: "Jardim Tarumã",
+        bairro: "",
         cidade: "Tangará da Serra",
         tipo: "Casa",
-        areaM2: "160",
-        quartos: "3",
-        vagas: "2",
+        areaM2: "",
+        quartos: "",
+        vagas: "",
         regrasParceria:
           "Co-corretagem autorizada 50/50. Visitas acompanhadas pela equipe Casa Nova mediante agendamento.",
-        fotoUrl: "/videos/fachada_fabiano.jpg",
+        fotoUrl: "",
         fotoHash: "",
       });
       await carregarTudo();
@@ -677,6 +678,23 @@ export function ParceriasImobiliarias() {
       >
         <button
           type="button"
+          onClick={() => setAba("rede")}
+          style={{
+            padding: "10px 16px",
+            border: "none",
+            borderBottom: aba === "rede" ? "3px solid #0f766e" : "3px solid transparent",
+            backgroundColor: aba === "rede" ? "#f0fdfa" : "transparent",
+            color: aba === "rede" ? "#0f766e" : "#475569",
+            fontWeight: 600,
+            cursor: "pointer",
+            borderRadius: "6px 6px 0 0",
+          }}
+        >
+          🤝 Rede de imobiliárias parceiras
+        </button>
+
+        <button
+          type="button"
           onClick={() => setAba("imoveis")}
           style={{
             padding: "10px 16px",
@@ -812,6 +830,8 @@ export function ParceriasImobiliarias() {
       {/* ========================================================================================================= */}
       {/* ABA 1: IMÓVEIS EM CO-CORRETAGEM */}
       {/* ========================================================================================================= */}
+      {aba === "rede" && <RedeParceriasEquipe />}
+
       {aba === "imoveis" && (
         <div style={{ display: "grid", gap: "16px" }}>
           {/* Métricas do Portfólio */}
@@ -1154,14 +1174,16 @@ export function ParceriasImobiliarias() {
                           backgroundColor: "#f1f5f9",
                         }}
                       >
-                        <img
-                          src={p.fotoCapa || (p.fotos && p.fotos[0]) || "/videos/fachada_fabiano.jpg"}
-                          alt={p.titulo}
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = "/videos/fachada_fabiano.jpg";
-                          }}
-                        />
+                        {(p.fotoCapa || p.fotos?.[0]) && (
+                          <img
+                            src={p.fotoCapa || p.fotos?.[0]}
+                            alt={p.titulo}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).style.display = "none";
+                            }}
+                          />
+                        )}
                         <span
                           style={{
                             position: "absolute",
@@ -1214,7 +1236,7 @@ export function ParceriasImobiliarias() {
                         </div>
 
                         <div style={{ fontSize: "0.85rem", color: "#475569" }}>
-                          📍 {p.bairro || "Jardim Tarumã"}, {p.cidade || "Tangará da Serra - MT"}
+                          📍 {p.bairro || "Bairro não informado"}, {p.cidade || "Cidade não informada"}
                           {p.areaM2 ? ` · ${p.areaM2} m²` : ""}
                           {p.quartos ? ` · ${p.quartos} qts` : ""}
                           {p.vagas ? ` · ${p.vagas} vagas` : ""}
@@ -1268,8 +1290,8 @@ export function ParceriasImobiliarias() {
                               splitCaptadorPct: p.splitCaptadorPct,
                               splitVendedorPct: p.splitVendedorPct,
                               captadorNome: p.corretorCaptador,
-                              parceiroNome: p.corretorParceiroVendedor || "Corretor Parceiro Credenciado",
-                              parceiroCreci: "CRECI-MT",
+                              parceiroNome: p.corretorParceiroVendedor || "",
+                              parceiroCreci: "",
                               cidade: p.cidade || "Tangará da Serra",
                             }));
                             setAba("minuta");
@@ -1667,14 +1689,16 @@ export function ParceriasImobiliarias() {
                       backgroundColor: "#f1f5f9",
                     }}
                   >
-                    <img
-                      src={op.fotoCapa || "/videos/fachada_fabiano.jpg"}
-                      alt={op.titulo}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = "/videos/fachada_fabiano.jpg";
-                      }}
-                    />
+                    {op.fotoCapa && (
+                      <img
+                        src={op.fotoCapa}
+                        alt={op.titulo}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = "none";
+                        }}
+                      />
+                    )}
                     <span
                       style={{
                         position: "absolute",
@@ -2378,7 +2402,7 @@ export function ParceriasImobiliarias() {
                 <div>
                   Hash de Integridade SHA-256: <code>{minutaResultado.hashSha256}</code>
                 </div>
-                <div>Padronizado conforme MP 2.200-2/2001 (ICP-Brasil)</div>
+                <div>Sem assinatura digital: o SHA-256 confere a integridade do texto.</div>
               </div>
             </section>
           )}
