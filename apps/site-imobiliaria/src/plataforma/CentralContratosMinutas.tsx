@@ -5,7 +5,6 @@ import {
   Clock,
   Eye,
   FileCheck,
-  HardHat,
   Layers,
   Lock,
   Printer,
@@ -283,7 +282,9 @@ export default function CentralContratosMinutas() {
   return (
     <div className="cm-container">
       <p role="status" className="ci-badge-live">
-        {`Ambiente Oficial de Produção · ${site.marca.nome} · Validação Jurídica Ativa`}
+        {isGama
+          ? "Ambiente Oficial de Produção · Gama Patrimonial · Validação Jurídica Ativa"
+          : `Ambiente Oficial de Produção · ${site.marca.nome.replace(/Construtora Casa Nova & /gi, "").replace(/Casa Nova & /gi, "")} · Validação Jurídica Ativa`}
       </p>
       {/* Cabeçalho */}
       <div className="cm-header">
@@ -293,8 +294,8 @@ export default function CentralContratosMinutas() {
             Central de Contratos & Minutas em 1 Minuto
           </h1>
           <p>
-            Geração de minutas jurídicas com modelos independentes para Imobiliária e Construtora, guardrails
-            preventivos e ciclo automatizado de criação, revisão por IA, aprovação e assinatura digital.
+            Geração de minutas jurídicas com modelos homologados para Imobiliária, guardrails preventivos e ciclo
+            automatizado de criação, revisão por IA, aprovação e assinatura digital.
           </p>
         </div>
 
@@ -308,23 +309,11 @@ export default function CentralContratosMinutas() {
 
       {/* SELETOR DE UNIDADE DE NEGÓCIO INDEPENDENTE */}
       <div className="cm-seletor-unidade">
-        <button
-          type="button"
-          onClick={() => handleTrocarUnidade("imobiliaria")}
-          className={`cm-unidade-btn ${unidadeAtiva === "imobiliaria" ? "ativo-imob" : ""}`}
-        >
+        <button type="button" onClick={() => handleTrocarUnidade("imobiliaria")} className="cm-unidade-btn ativo-imob">
           <Building2 className="w-4 h-4" />
-          {`🏢 Imobiliária (${site.marca.nome}${site.marca.creci ? ` · ${site.marca.creci}` : ""})`}
-        </button>
-        <button
-          type="button"
-          onClick={() => handleTrocarUnidade("construtora")}
-          className={`cm-unidade-btn ${unidadeAtiva === "construtora" ? "ativo-const" : ""}`}
-        >
-          <HardHat className="w-4 h-4" />
           {isGama
-            ? "🏗️ Engenharia & Obras (Gama Engenharia · CREA-MT)"
-            : "🏗️ Construtora (Casa Nova Engenharia · CREA-MT)"}
+            ? `🏢 Imobiliária (Gama Patrimonial · ${site.marca.creci || "CRECI J-14280 MT"})`
+            : `🏢 Imobiliária (${site.marca.nome.replace(/Construtora Casa Nova & /gi, "").replace(/Casa Nova & /gi, "")}${site.marca.creci ? ` · ${site.marca.creci}` : ""})`}
         </button>
       </div>
 
@@ -336,7 +325,7 @@ export default function CentralContratosMinutas() {
           onClick={() => setAbaAtiva("novo")}
         >
           <Sparkles className="w-4 h-4" />
-          Nova Minuta com IA ({unidadeAtiva.toUpperCase()})
+          Nova Minuta com IA (IMOBILIÁRIA)
         </button>
         <button
           type="button"
@@ -387,20 +376,14 @@ export default function CentralContratosMinutas() {
             <div>
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <Scale className="w-5 h-5 text-[#0080a9]" />
-                Modelos & Guardrails Específicos: {unidadeAtiva === "imobiliaria" ? "Imobiliária" : "Construtora"}
+                Modelos & Guardrails Específicos: Imobiliária
               </h2>
               <p className="text-sm text-slate-500">
                 Selecione o modelo contratual homologado. A IA aplicará os guardrails e redigirá o instrumento com as
                 qualificações e cálculos.
               </p>
             </div>
-            <span
-              className={`text-xs font-bold px-3 py-1 rounded-full text-white ${
-                unidadeAtiva === "imobiliaria" ? "bg-[#0080a9]" : "bg-[#0f766e]"
-              }`}
-            >
-              MODO {unidadeAtiva.toUpperCase()}
-            </span>
+            <span className="text-xs font-bold px-3 py-1 rounded-full text-white bg-[#0080a9]">MODO IMOBILIÁRIA</span>
           </div>
 
           <div className="cm-form-grid">
@@ -864,7 +847,7 @@ export default function CentralContratosMinutas() {
             <h2 className="text-base font-semibold text-slate-900">
               Acervo de Instrumentos Contratuais ({minutas.length} Instrumentos)
             </h2>
-            <div className="text-xs text-slate-500">Unidade: {unidadeAtiva.toUpperCase()}</div>
+            <div className="text-xs text-slate-500">Unidade: IMOBILIÁRIA</div>
           </div>
 
           <div className="overflow-x-auto">
