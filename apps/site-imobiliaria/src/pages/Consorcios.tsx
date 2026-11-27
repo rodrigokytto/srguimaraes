@@ -523,7 +523,7 @@ export function Consorcios() {
             <div className="consorcios-controle-grupo">
               <div className="consorcios-controle-cabecalho">
                 <span className="consorcios-controle-rotulo">Modalidade de Parcela:</span>
-                <span style={{ fontSize: "14px", fontWeight: "600", color: "#0e6b57" }}>
+                <span style={{ fontSize: "14px", fontWeight: "600", color: "#a88440" }}>
                   {modalidade === "integral" && "Parcela Integral Padrão (100%)"}
                   {modalidade === "reduzida_70" && "Parcela Reduzida (70% até a contemplação)"}
                   {modalidade === "reduzida_50" && "Meia Parcela (50% até a contemplação)"}
@@ -622,17 +622,17 @@ export function Consorcios() {
 
                   <ul className="consorcios-marca-beneficios">
                     <li>
-                      <CheckCircle2 size={16} color="#16a34a" /> Lance Embutido:{" "}
+                      <CheckCircle2 size={16} color="#c6a15b" /> Lance Embutido:{" "}
                       <strong>Até {administradora.maxLanceEmbutidoPct}%</strong>
                     </li>
                     <li>
-                      <CheckCircle2 size={16} color="#16a34a" /> Economia vs Financiamento:{" "}
-                      <strong style={{ color: "#16a34a" }}>
+                      <CheckCircle2 size={16} color="#c6a15b" /> Economia vs Financiamento:{" "}
+                      <strong style={{ color: "#a88440" }}>
                         +{formatarMoeda(resultado.comparativoFinanciamento.economiaConsorcioValor)}
                       </strong>
                     </li>
                     <li>
-                      <CheckCircle2 size={16} color="#16a34a" /> Prazo Máximo:{" "}
+                      <CheckCircle2 size={16} color="#c6a15b" /> Prazo Máximo:{" "}
                       {Math.max(...administradora.prazosDisponiveis)} meses
                     </li>
                   </ul>
@@ -726,7 +726,7 @@ export function Consorcios() {
 
                   <div className="consorcios-marca-parcela-bloco">
                     <div style={{ fontSize: "13px", color: "#64748b", fontWeight: 600 }}>Valor Liberado do Bem:</div>
-                    <div style={{ fontSize: "24px", fontWeight: "800", color: "#0e6b57", margin: "2px 0 8px" }}>
+                    <div style={{ fontSize: "24px", fontWeight: "800", color: "#a88440", margin: "2px 0 8px" }}>
                       {formatarMoeda(carta.valorCredito)}
                     </div>
 
@@ -843,53 +843,53 @@ export function Consorcios() {
               <thead>
                 <tr style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0" }}>
                   <th style={{ padding: "16px", color: "#475569" }}>Critério de Análise</th>
-                  <th style={{ padding: "16px", color: "#0e6b57", fontWeight: "800" }}>{nomeMarca} Consórcios</th>
+                  <th style={{ padding: "16px", color: "#a88440", fontWeight: "800" }}>{nomeMarca} Consórcios</th>
                   <th style={{ padding: "16px", color: "#dc2626", fontWeight: "800" }}>Financiamento Bancário</th>
-                  <th style={{ padding: "16px", color: "#0e6b57", fontWeight: "800" }}>Sua Vantagem</th>
+                  <th style={{ padding: "16px", color: "#a88440", fontWeight: "800" }}>Sua Vantagem</th>
                 </tr>
               </thead>
               <tbody>
                 <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
                   <td style={{ padding: "16px", fontWeight: "700", color: "#1e293b" }}>Remuneração / Juros</td>
-                  <td style={{ padding: "16px", color: "#0e6b57", fontWeight: "700" }}>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "700" }}>
                     Zero Juros (Taxa linear de 15% a 18% no plano todo)
                   </td>
                   <td style={{ padding: "16px", color: "#dc2626" }}>Juros compostos de ~11,5% a.a. + TR</td>
-                  <td style={{ padding: "16px", color: "#0e6b57", fontWeight: "700" }}>Sem efeito bola de neve</td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "700" }}>Sem efeito bola de neve</td>
                 </tr>
                 <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
                   <td style={{ padding: "16px", fontWeight: "700", color: "#1e293b" }}>Custo Total Pago</td>
-                  <td style={{ padding: "16px", color: "#0e6b57", fontWeight: "800", fontSize: "16px" }}>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "800", fontSize: "16px" }}>
                     R$ 590.000,00
                   </td>
                   <td style={{ padding: "16px", color: "#dc2626", fontWeight: "800", fontSize: "16px" }}>
                     R$ 987.764,66
                   </td>
-                  <td style={{ padding: "16px", color: "#0e6b57", fontWeight: "800", fontSize: "16px" }}>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "800", fontSize: "16px" }}>
                     Economia de R$ 397.764,66 (40% a menos)
                   </td>
                 </tr>
                 <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
                   <td style={{ padding: "16px", fontWeight: "700", color: "#1e293b" }}>Entrada Obrigatória</td>
-                  <td style={{ padding: "16px", color: "#0e6b57" }}>
+                  <td style={{ padding: "16px", color: "#a88440" }}>
                     0% de entrada obrigatória (início apenas com a 1ª parcela)
                   </td>
                   <td style={{ padding: "16px", color: "#dc2626" }}>Exige 20% a 30% à vista (R$ 100k a R$ 150k)</td>
-                  <td style={{ padding: "16px", color: "#0e6b57", fontWeight: "700" }}>Preserva liquidez de caixa</td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "700" }}>Preserva liquidez de caixa</td>
                 </tr>
                 <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
                   <td style={{ padding: "16px", fontWeight: "700", color: "#1e293b" }}>Aceleração de Retirada</td>
-                  <td style={{ padding: "16px", color: "#0e6b57" }}>Lances livres, lance embutido (até 33%) e FGTS</td>
+                  <td style={{ padding: "16px", color: "#a88440" }}>Lances livres, lance embutido (até 33%) e FGTS</td>
                   <td style={{ padding: "16px", color: "#64748b" }}>Imediata (porém preso à dívida por 30 anos)</td>
-                  <td style={{ padding: "16px", color: "#0e6b57", fontWeight: "700" }}>Estratégia sob medida</td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "700" }}>Estratégia sob medida</td>
                 </tr>
                 <tr>
                   <td style={{ padding: "16px", fontWeight: "700", color: "#1e293b" }}>Proteção do Bem</td>
-                  <td style={{ padding: "16px", color: "#0e6b57" }}>
+                  <td style={{ padding: "16px", color: "#a88440" }}>
                     Atualização anual por INCC/IPCA garantindo poder de compra
                   </td>
                   <td style={{ padding: "16px", color: "#64748b" }}>Saldo reajustado que eleva a dívida nominal</td>
-                  <td style={{ padding: "16px", color: "#0e6b57", fontWeight: "700" }}>Patrimônio blindado</td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "700" }}>Patrimônio blindado</td>
                 </tr>
               </tbody>
             </table>
@@ -916,7 +916,7 @@ export function Consorcios() {
                 >
                   <div className="consorcios-faq-pergunta">
                     <span>{faq.pergunta}</span>
-                    {aberta ? <ChevronUp size={18} color="#0e6b57" /> : <ChevronDown size={18} color="#94a3b8" />}
+                    {aberta ? <ChevronUp size={18} color="#a88440" /> : <ChevronDown size={18} color="#94a3b8" />}
                   </div>
                   {aberta && <p className="consorcios-faq-resposta">{faq.resposta}</p>}
                 </div>
