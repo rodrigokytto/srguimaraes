@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { assinaturaImovel } from "./assinatura-imovel.ts";
+import { AVISO_HEDONICO, areaHedonica, estimarHedonico, SEM_AMOSTRA_HEDONICO, treinarHedonico } from "./hedonico.ts";
 import {
   compativeisComEncomenda,
   DESCRICAO_MINIMA,
@@ -213,12 +214,12 @@ export const CATALOGO_AGENTES: FichaAgente[] = [
   {
     id: "avaliador",
     nome: "Avaliador de preço",
-    resumo: "Compara o m² com os parecidos do bairro e sugere ajuste nos caros e parados.",
-    faz: "Calcula a mediana do m² por bairro e tipo (pelo menos 4 comparáveis). Quando um imóvel está 20% acima e parado há mais de 6 meses, propõe um preço perto do bairro.",
+    resumo: "Estima o valor de cada anúncio por um modelo hedônico do acervo e sugere ajuste nos caros e parados.",
+    faz: "Com 15 ou mais anúncios de venda, ajusta uma regressão do log do preço por m² (área, quartos, suítes, vagas, tipo e bairro) e dá a faixa de 80%. Quando o preço passa do teto da faixa e o anúncio está parado há mais de 6 meses, propõe um preço perto do estimado e mostra o peso de cada característica. Com menos amostra, usa a mediana do m² do bairro (pelo menos 4 comparáveis, 20% acima).",
     gatilho: "A cada rodada (abre a tela ou o botão Rodar agora)",
     aprovacao: "Sim: combine com o proprietário antes de aprovar",
-    modelo: "Cálculo próprio, sem modelo de linguagem",
-    limites: "Não é laudo de avaliação; só compara anúncios do próprio acervo",
+    modelo: "Regressão hedônica própria (mínimos quadrados), sem modelo de linguagem",
+    limites: "Não é laudo de avaliação; usa preços anunciados do próprio acervo, não transações",
     ferramentas: ["imobiliaria_mercado", "imobiliaria_salvar_imovel"],
     repos: [
       { nome: "uber/h3-js", papel: "Agrupar preços por região (próxima fase)", licenca: "Apache-2.0" },
@@ -615,24 +616,46 @@ export async function agenteRedator(ctx: ContextoAgente, limite = 6): Promise<Ra
   return saida;
 }
 
-/** Avaliador: preço sugerido para os caros e parados. */
+/** Avaliador: preço sugerido para os caros e parados. Modelo hedônico quando há amostra; senão, mediana do bairro. */
 export function agenteAvaliador(ctx: ContextoAgente): Rascunho[] {
+  const modelo = treinarHedonico(ctx.imoveis, "venda");
   const mercado = indicadoresMercado(ctx.imoveis);
   const limite = ctx.agora.getTime() - 180 * DIA;
   const saida: Rascunho[] = [];
   for (const i of ctx.imoveis) {
-    const m = mercado.get(i.id);
     const preco = precoReferencia(i, "venda");
-    if (!m || !preco || m.diferencaPct < 20 || !STATUS_VISIVEIS.includes(i.status)) continue;
-    // Mais que o dobro e meio do bairro quase sempre é área ou preço digitado errado: fica para o revisor, não vira preço.
-    if (m.diferencaPct > 150) continue;
+    if (!preco || !STATUS_VISIVEIS.includes(i.status)) continue;
     if ((i.publicadoEm ?? i.criadoEm).getTime() > limite) continue;
-    const area = m.base === "terreno" ? i.areaTerreno! : i.areaConstruida!;
-    const sugerido = Math.round((m.medianaBairro * area * 1.05) / 5000) * 5000;
+    const dias = Math.round((ctx.agora.getTime() - (i.publicadoEm ?? i.criadoEm).getTime()) / DIA);
+    const area = areaHedonica(i);
+    const est = modelo && area ? estimarHedonico(modelo, { ...i, area }) : null;
+    let sugerido: number;
+    let titulo: string;
+    let detalhe: string;
+    if (est) {
+      // Só os que passam do teto da faixa de 80%; mais que 2,5× o estimado é dado digitado errado (fica para o revisor).
+      if (preco <= est.faixa80.max || preco > est.valorEstimado * 2.5) continue;
+      sugerido = Math.round(Math.min(est.faixa80.max, est.valorEstimado * 1.05) / 5000) * 5000;
+      const acima = Math.round((preco / est.valorEstimado - 1) * 100);
+      const principais = est.coeficientes
+        .slice(0, 4)
+        .map((c) => c.texto)
+        .join("; ");
+      titulo = `${i.codigo}: ${acima}% acima do valor estimado pelo modelo`;
+      detalhe = `Modelo hedônico do acervo (${est.amostra} anúncios de venda, R² ${est.r2.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}): estimado ${dinheiro(Math.round(est.valorEstimado))}, faixa de 80% de ${dinheiro(Math.round(est.faixa80.min))} a ${dinheiro(Math.round(est.faixa80.max))}. Pesos: ${principais}. ${AVISO_HEDONICO} Publicado há ${dias} dias. Combine com o proprietário antes de aprovar.`;
+    } else {
+      const m = mercado.get(i.id);
+      if (!m || m.diferencaPct < 20) continue;
+      // Mais que o dobro e meio do bairro quase sempre é área ou preço digitado errado: fica para o revisor, não vira preço.
+      if (m.diferencaPct > 150) continue;
+      const areaM = m.base === "terreno" ? i.areaTerreno! : i.areaConstruida!;
+      sugerido = Math.round((m.medianaBairro * areaM * 1.05) / 5000) * 5000;
+      titulo = `${i.codigo}: ${m.diferencaPct}% acima do m² ${noBairro(i.bairro)}`;
+      detalhe = `R$ ${m.precoM2.toLocaleString("pt-BR")}/m² contra a mediana anunciada de R$ ${m.medianaBairro.toLocaleString("pt-BR")}/m² de ${m.amostra} ${m.grupo} do acervo, sem incluir este anúncio (${SEM_AMOSTRA_HEDONICO}). São preços pedidos, não vendas concluídas. Publicado há ${dias} dias. Combine com o proprietário antes de aprovar.`;
+    }
     if (sugerido >= preco || sugerido <= 0) continue;
     const chave = `preco:${i.id}:${preco}:${hashCurto(assinaturaImovel(i))}`;
     if (ctx.jaSugeridas.has(chave)) continue;
-    const dias = Math.round((ctx.agora.getTime() - (i.publicadoEm ?? i.criadoEm).getTime()) / DIA);
     saida.push({
       agente: "avaliador",
       tipo: "preco",
@@ -640,8 +663,8 @@ export function agenteAvaliador(ctx: ContextoAgente): Rascunho[] {
       imovelId: i.id,
       imovelCodigo: i.codigo,
       leadId: null,
-      titulo: `${i.codigo}: ${m.diferencaPct}% acima do m² ${noBairro(i.bairro)}`,
-      detalhe: `R$ ${m.precoM2.toLocaleString("pt-BR")}/m² contra a mediana anunciada de R$ ${m.medianaBairro.toLocaleString("pt-BR")}/m² de ${m.amostra} ${m.grupo} do acervo, sem incluir este anúncio. São preços pedidos, não vendas concluídas. Publicado há ${dias} dias. Combine com o proprietário antes de aprovar.`,
+      titulo,
+      detalhe,
       proposta: { precoAtual: preco, precoVenda: sugerido },
       origem: "regra",
     });

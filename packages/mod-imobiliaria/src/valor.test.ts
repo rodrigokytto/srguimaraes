@@ -6,7 +6,7 @@ import { criarModuloImobiliaria, type OpcoesModuloImobiliaria } from "./index.ts
 import { lerTokenProprietario, tokenProprietario } from "./proprietario-token.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
 import type { Imovel, Lead } from "./tipos.ts";
-import { estimarValor, responderAssistente } from "./valor.ts";
+import { estimarValor, montarPainelProprietario, responderAssistente } from "./valor.ts";
 
 const agora = new Date("2026-10-21T12:00:00Z");
 const site = siteCasaNova();
@@ -103,6 +103,75 @@ describe("quanto vale meu imóvel", () => {
       "cidade",
     );
     expect(estimarValor({ tipo: "fazenda", bairro: "x", area: 100 }, acervo()).possivel).toBe(false);
+  });
+});
+
+/** Acervo com casas suficientes (≥ 15) e características variadas para o modelo hedônico. */
+function acervoHedonico(): Imovel[] {
+  const base = acervo();
+  const modelo = base.find((i) => i.codigo === "CA900")!;
+  const extras = Array.from({ length: 14 }, (_, n) => {
+    const area = 80 + ((n * 37) % 150);
+    const quartos = 1 + (n % 4);
+    const vagas = n % 3;
+    const ruido = [0.97, 1.02, 1.0, 0.99, 1.03, 0.98, 1.01][n % 7]!;
+    const m2 = 4000 * area ** -0.1 * 1.04 ** quartos * 1.07 ** vagas * ruido * 1.6;
+    return {
+      ...modelo,
+      id: `00000000-0000-4000-b000-d000000000${String(n).padStart(2, "0")}`,
+      codigo: `CA95${String(n).padStart(2, "0")}`,
+      slug: `casa-hedonico-${n}`,
+      bairro: n % 2 ? "Jardim Teste" : "Vila Hedônica",
+      areaConstruida: area,
+      quartos,
+      suites: n % 2,
+      vagas,
+      precoVenda: Math.round(m2 * area),
+    };
+  });
+  return [...base, ...extras];
+}
+
+describe("quanto vale com modelo hedônico", () => {
+  it("com amostra suficiente usa a regressão e dá a faixa de 80%, avisando que são preços anunciados", () => {
+    const a = estimarValor({ tipo: "casa", bairro: "Jardim Teste", area: 120, quartos: 3 }, acervoHedonico());
+    expect(a.possivel).toBe(true);
+    expect(a.modelo?.tipo).toBe("hedonico");
+    expect(a.modelo?.nivelFaixa).toBe(0.8);
+    expect(a.amostra).toBeGreaterThanOrEqual(15);
+    expect(a.metodo).toMatch(/hedônico/);
+    expect(a.faixa!.min).toBeLessThan(a.valorEstimado!);
+    expect(a.faixa!.max).toBeGreaterThan(a.valorEstimado!);
+    expect(a.modelo!.coeficientes.some((c) => /^\+1 vaga: /.test(c.texto))).toBe(true);
+    expect(a.aviso).toMatch(/preços anunciados, não em transações/);
+    expect(a.observacaoModelo).toBeNull();
+  });
+
+  it("com menos de 15 anúncios cai na mediana e diz que a amostra é insuficiente", () => {
+    const a = estimarValor({ tipo: "casa", bairro: "jardim teste", area: 120 }, acervo());
+    expect(a.modelo).toBeNull();
+    expect(a.precoM2).toBe(4050);
+    expect(a.observacaoModelo).toMatch(/amostra insuficiente para o modelo hedônico/i);
+    expect(a.aviso).toMatch(/preços anunciados, não em transações/);
+  });
+
+  it("painel do proprietário mostra a faixa do modelo e a posição do preço", () => {
+    const todos = acervoHedonico();
+    const alvo = todos.find((i) => i.codigo === "CA9501")!;
+    const caro = { ...alvo, precoVenda: alvo.precoVenda! * 2 };
+    const p = montarPainelProprietario(
+      caro,
+      todos.map((i) => (i.id === caro.id ? caro : i)),
+      [],
+      [],
+      [],
+    );
+    expect(p.hedonico?.posicao).toBe("acima");
+    expect(p.avisoPreco).toMatch(/preços anunciados, não em transações/);
+    expect(p.recomendacoes.join(" ")).toMatch(/acima da faixa de 80%/);
+    const semModelo = montarPainelProprietario(alvo, acervo(), [], [], []);
+    expect(semModelo.hedonico).toBeNull();
+    expect(semModelo.observacaoModelo).toMatch(/amostra insuficiente para o modelo hedônico/i);
   });
 });
 
