@@ -12,7 +12,9 @@ export type Perfil =
   | "construtora_comercial"
   | "atendente"
   | "analista_credito"
-  | "gestor_ia";
+  | "gestor_ia"
+  | "keyuser_imoveis"
+  | "keyuser_resolve";
 export const ROTULO_PERFIL: Record<Perfil, string> = {
   administrador: "Administrador",
   proprietario_agenda: "Proprietário do negócio · agenda",
@@ -27,4 +29,6 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
   atendente: "Atendimento WhatsApp",
   analista_credito: "Analista de crédito",
   gestor_ia: "Gestor de IA",
+  keyuser_imoveis: "Key User · Imóveis",
+  keyuser_resolve: "Key User · Resolve & Obras",
 };

@@ -15,6 +15,7 @@ export const perfilUsuario = z.enum([
   "analista_credito",
   "gestor_ia",
   "keyuser_imoveis",
+  "keyuser_resolve",
 ]);
 export type Usuario = {
   id: string;

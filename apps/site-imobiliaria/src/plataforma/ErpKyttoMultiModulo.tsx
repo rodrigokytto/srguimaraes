@@ -35,10 +35,10 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import CertificadoGarantiaA4Modal from "../components/CertificadoGarantiaA4Modal";
 import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
-import { SITE } from "../lib/api";
+import { lerTokenPainel, SITE } from "../lib/api";
 import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { consultarCepBrasil, formatarCep } from "../lib/cepsBrasil";
 import { reais } from "../lib/formato";
@@ -231,12 +231,15 @@ const DADOS_EMPRESAS_FISCAL: Record<
 };
 
 export default function ErpKyttoMultiModulo() {
+  const location = useLocation();
+  const eRotaResolve = location.pathname.includes("/resolve");
   const [searchParams, setSearchParams] = useSearchParams();
-  const areaUrl = (searchParams.get("area") as AreaErp) || "visao_geral";
+  const areaUrl = (searchParams.get("area") as AreaErp) || (eRotaResolve ? "resolve_servicos" : "visao_geral");
   const [areaAtiva, setAreaAtiva] = useState<AreaErp>(areaUrl);
   const [subAba, setSubAba] = useState<string>(
-    searchParams.get("tab") || searchParams.get("subAba") || "dashboard_hoje",
+    searchParams.get("tab") || searchParams.get("subAba") || (eRotaResolve ? "operacao_dia" : "dashboard_hoje"),
   );
+  const [perfilUsuario, setPerfilUsuario] = useState<string | null>(null);
   const [visaoOperacao, setVisaoOperacao] = useState<"despacho" | "cards">(
     searchParams.get("visao") === "cards" ? "cards" : "despacho",
   );
@@ -990,7 +993,31 @@ export default function ErpKyttoMultiModulo() {
   const operacaoLojaDaSessao =
     areaAtiva === "loja_online" && (subAba === "promocoes_cupons" || subAba === "entregas_fulfillment");
 
+  useEffect(() => {
+    const token = lerTokenPainel();
+    if (!token) return;
+    fetch("/painel/sessao", { headers: { authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.usuario?.perfil) {
+          setPerfilUsuario(d.usuario.perfil);
+          if (d.usuario.perfil === "keyuser_resolve") {
+            setEmpresaSelecionada("resolve");
+            setAreaAtiva("resolve_servicos");
+            if (!searchParams.get("tab")) {
+              setSubAba("operacao_dia");
+            }
+          }
+        }
+      })
+      .catch(() => {});
+  }, [searchParams]);
+
   const selecionarMenu = (area: AreaErp, tab?: string) => {
+    if (perfilUsuario === "keyuser_resolve" && area !== "resolve_servicos" && area !== "loja_online") {
+      exibirToast("Acesso restrito exclusivamente ao módulo Resolve.");
+      return;
+    }
     const t =
       tab ||
       (area === "visao_geral"
@@ -1020,6 +1047,15 @@ export default function ErpKyttoMultiModulo() {
   useEffect(() => {
     const areaParam = searchParams.get("area");
     let norm: AreaErp = areaAtiva;
+    if (perfilUsuario === "keyuser_resolve") {
+      if (areaAtiva !== "resolve_servicos" && areaAtiva !== "loja_online") {
+        setAreaAtiva("resolve_servicos");
+      }
+      if (empresaSelecionada !== "resolve") {
+        setEmpresaSelecionada("resolve");
+      }
+      return;
+    }
     if (areaParam) {
       const r = areaParam.toLowerCase().replace("-", "_");
       if (r === "financeiro" || r === "razao" || r === "dre" || r === "gestao" || r === "controladoria_bi")
@@ -1157,7 +1193,7 @@ export default function ErpKyttoMultiModulo() {
         };
       });
     }
-  }, [searchParams, areaAtiva]);
+  }, [searchParams, areaAtiva, empresaSelecionada, perfilUsuario]);
 
   // Sincronização inicial com o backend da Torre de Despacho (/api/erp/resolve/quadro-dia)
   useEffect(() => {
@@ -1672,39 +1708,62 @@ export default function ErpKyttoMultiModulo() {
               { id: "resolve_servicos" as const, label: "Resolve & Obras 360", icon: Wrench },
               { id: "loja_online" as const, label: "Loja & PDV Balcão", icon: ShoppingCart },
               { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
-            ].map((m) => {
-              const Icon = m.icon;
-              const ativo = areaAtiva === m.id;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => selecionarMenu(m.id)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 7,
-                    padding: "8px 14px",
-                    borderRadius: 8,
-                    border: ativo ? "1px solid #0f172a" : "1px solid transparent",
-                    background: ativo ? "#0f172a" : "#f8fafc",
-                    color: ativo ? "#ffffff" : "#475569",
-                    fontWeight: ativo ? 800 : 600,
-                    fontSize: 13,
-                    cursor: "pointer",
-                    whiteSpace: "nowrap",
-                    transition: "all 0.15s ease",
-                  }}
-                >
-                  <Icon size={16} />
-                  <span>{m.label}</span>
-                </button>
-              );
-            })}
+            ]
+              .filter((m) => {
+                if (perfilUsuario === "keyuser_resolve") {
+                  return m.id === "resolve_servicos" || m.id === "loja_online";
+                }
+                return true;
+              })
+              .map((m) => {
+                const Icon = m.icon;
+                const ativo = areaAtiva === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => selecionarMenu(m.id)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 7,
+                      padding: "8px 14px",
+                      borderRadius: 8,
+                      border: ativo ? "1px solid #0f172a" : "1px solid transparent",
+                      background: ativo ? "#0f172a" : "#f8fafc",
+                      color: ativo ? "#ffffff" : "#475569",
+                      fontWeight: ativo ? 800 : 600,
+                      fontSize: 13,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    <Icon size={16} />
+                    <span>{m.label}</span>
+                  </button>
+                );
+              })}
           </div>
 
           {/* Seletor Multi-Empresa Tenant com Badges Fiscais (IM / IE) */}
-          {operacaoLojaDaSessao ? (
+          {perfilUsuario === "keyuser_resolve" ? (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                background: "#f0fdf4",
+                border: "1px solid #86efac",
+                padding: "6px 12px",
+                borderRadius: 8,
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#166534" }}>
+                🔧 Acesso Restrito: Resolve Casa Nova (Assistência 360)
+              </span>
+            </div>
+          ) : operacaoLojaDaSessao ? (
             <p style={{ color: "#475569", fontSize: 12, margin: 0 }}>
               Cadastro na empresa autenticada deste site. O nome e o identificador são conferidos pelo servidor no
               painel.
@@ -2922,7 +2981,7 @@ export default function ErpKyttoMultiModulo() {
                         .filter(
                           (v) =>
                             filtroQuadranteDespacho === "todos" ||
-                            (v.quadrante && v.quadrante.toLowerCase().includes(filtroQuadranteDespacho.toLowerCase())),
+                            v.quadrante?.toLowerCase().includes(filtroQuadranteDespacho.toLowerCase()),
                         )
                         .map((v) => (
                           <div
