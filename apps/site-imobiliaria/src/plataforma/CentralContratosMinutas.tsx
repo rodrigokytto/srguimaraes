@@ -5,7 +5,6 @@ import {
   Clock,
   Eye,
   FileCheck,
-  HardHat,
   Layers,
   Lock,
   Printer,
@@ -107,7 +106,7 @@ export default function CentralContratosMinutas() {
               id: d.id ?? "usr-sessao",
               usuario: d.usuario ?? "admin",
               nome: d.nome,
-              email: d.email ?? "admin@nossacasa.com.br",
+              email: d.email ?? "contato@gamapatrimonial.com.br",
               perfil: d.perfil ?? "administrador",
             });
           }
@@ -121,7 +120,7 @@ export default function CentralContratosMinutas() {
     };
   }, [unidadeAtiva]);
 
-  const handleTrocarUnidade = (novaUnidade: "imobiliaria" | "construtora") => {
+  const _handleTrocarUnidade = (novaUnidade: "imobiliaria" | "construtora") => {
     setUnidadeAtiva(novaUnidade);
     if (novaUnidade === "imobiliaria") {
       setTipoContrato("imob_compra_venda");
@@ -164,14 +163,13 @@ export default function CentralContratosMinutas() {
             email: emailCliente?.trim() ? emailCliente.trim() : undefined,
           },
           contratada: {
-            nome:
-              unidadeAtiva === "imobiliaria"
-                ? "CASA NOVA IMÓVEIS & EMPREENDIMENTOS LTDA"
-                : "CASA NOVA CONSTRUTORA & ENGENHARIA LTDA",
-            documento: "12.345.678/0001-95",
-            representante: sessaoLogada?.nome || "Administrador Autenticado",
-            cargo: sessaoLogada?.perfil ? `Perfil Autenticado: ${sessaoLogada.perfil}` : "Diretoria Executiva",
-            creciCrea: unidadeAtiva === "imobiliaria" ? "CRECI-MT J 6949" : "CREA-MT 12345",
+            nome: "GAMA PATRIMONIAL LTDA",
+            documento: "52.894.120/0001-44",
+            representante: sessaoLogada?.nome || "Dr. Rodrigo Ribeiro Gonçalves",
+            cargo: sessaoLogada?.perfil
+              ? `Perfil Autenticado: ${sessaoLogada.perfil}`
+              : "Gestão Patrimonial & Diretoria",
+            creciCrea: "CRECI-MT J-14280",
             endereco: "Av. Brasil, Tangará da Serra - MT",
           },
         },
@@ -268,17 +266,18 @@ export default function CentralContratosMinutas() {
   return (
     <div className="cm-container">
       <p role="status" className="ci-badge-live">
-        Ambiente Oficial de Produção · Construtora Casa Nova & Casanova Imóveis · Validação Jurídica Ativa
+        Ambiente Oficial de Produção · Gama Patrimonial (CRECI-MT J-14280 · CNPJ 52.894.120/0001-44) · Validação
+        Jurídica Ativa
       </p>
       {/* Cabeçalho */}
       <div className="cm-header">
         <div className="cm-titulo-bloco">
           <h1>
-            <FileCheck className="w-7 h-7 text-[#0080a9]" />
+            <FileCheck className="w-7 h-7 text-[#C6A15B]" />
             Central de Contratos & Minutas em 1 Minuto
           </h1>
           <p>
-            Geração de minutas jurídicas com modelos independentes para Imobiliária e Construtora, guardrails
+            Geração de minutas jurídicas oficiais da Gama Patrimonial com modelos de gestão imobiliária, guardrails
             preventivos e ciclo automatizado de criação, revisão por IA, aprovação e assinatura digital.
           </p>
         </div>
@@ -291,23 +290,12 @@ export default function CentralContratosMinutas() {
         </div>
       </div>
 
-      {/* SELETOR DE UNIDADE DE NEGÓCIO INDEPENDENTE */}
+      {/* UNIDADE EXCLUSIVA GAMA PATRIMONIAL */}
       <div className="cm-seletor-unidade">
-        <button
-          type="button"
-          onClick={() => handleTrocarUnidade("imobiliaria")}
-          className={`cm-unidade-btn ${unidadeAtiva === "imobiliaria" ? "ativo-imob" : ""}`}
-        >
-          <Building2 className="w-4 h-4" />🏢 Imobiliária (Casanova Imóveis · CRECI-MT J 6949)
-        </button>
-        <button
-          type="button"
-          onClick={() => handleTrocarUnidade("construtora")}
-          className={`cm-unidade-btn ${unidadeAtiva === "construtora" ? "ativo-const" : ""}`}
-        >
-          <HardHat className="w-4 h-4" />
-          🏗️ Construtora (Casa Nova Engenharia · CREA-MT)
-        </button>
+        <div className="cm-unidade-btn ativo-imob !bg-[#121212] !text-[#C6A15B] border !border-[#C6A15B]/40 font-semibold shadow-sm flex items-center gap-2">
+          <Building2 className="w-4 h-4 text-[#C6A15B]" />
+          <span>🏛️ Gama Patrimonial · Gestão Imobiliária & Patrimônio (CRECI-MT J-14280 · CNPJ 52.894.120/0001-44)</span>
+        </div>
       </div>
 
       {/* Navegação por Abas */}
@@ -318,7 +306,7 @@ export default function CentralContratosMinutas() {
           onClick={() => setAbaAtiva("novo")}
         >
           <Sparkles className="w-4 h-4" />
-          Nova Minuta com IA ({unidadeAtiva.toUpperCase()})
+          Nova Minuta com IA (GAMA PATRIMONIAL)
         </button>
         <button
           type="button"
@@ -368,20 +356,16 @@ export default function CentralContratosMinutas() {
           <div className="flex items-center justify-between border-b pb-4 mb-6">
             <div>
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <Scale className="w-5 h-5 text-[#0080a9]" />
-                Modelos & Guardrails Específicos: {unidadeAtiva === "imobiliaria" ? "Imobiliária" : "Construtora"}
+                <Scale className="w-5 h-5 text-[#C6A15B]" />
+                Modelos & Guardrails Homologados: Gama Patrimonial
               </h2>
               <p className="text-sm text-slate-500">
                 Selecione o modelo contratual homologado. A IA aplicará os guardrails e redigirá o instrumento com as
                 qualificações e cálculos.
               </p>
             </div>
-            <span
-              className={`text-xs font-bold px-3 py-1 rounded-full text-white ${
-                unidadeAtiva === "imobiliaria" ? "bg-[#0080a9]" : "bg-[#0f766e]"
-              }`}
-            >
-              MODO {unidadeAtiva.toUpperCase()}
+            <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#121212] border border-[#C6A15B]/50 text-[#C6A15B]">
+              GAMA PATRIMONIAL
             </span>
           </div>
 
@@ -645,9 +629,7 @@ export default function CentralContratosMinutas() {
             <button
               type="submit"
               disabled={gerando || !podeGerar}
-              className={`px-6 py-3 rounded-lg text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-all ${
-                unidadeAtiva === "imobiliaria" ? "bg-[#0080a9] hover:bg-[#006b8f]" : "bg-[#0f766e] hover:bg-[#0d655e]"
-              }`}
+              className="px-6 py-3 rounded-lg text-[#121212] bg-[#C6A15B] hover:bg-[#b08f4c] font-semibold text-sm flex items-center gap-2 shadow-sm transition-all"
             >
               {gerando ? (
                 <>
@@ -657,7 +639,7 @@ export default function CentralContratosMinutas() {
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  Gerar Minuta Oficial em 1 Minuto ({unidadeAtiva.toUpperCase()})
+                  Gerar Minuta Oficial em 1 Minuto (GAMA PATRIMONIAL)
                 </>
               )}
             </button>
