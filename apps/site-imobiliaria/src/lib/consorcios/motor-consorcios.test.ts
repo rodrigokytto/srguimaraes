@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   COTAS_CARTEIRA_DEMO,
   calcularKpisCarteira,
+  calcularKpisIntegracao,
   calcularSimulacaoConsorcio,
+  carregarLogsIntegracao,
+  executarTesteIntegracao,
   exportarCarteiraCsv,
   filtrarCarteira,
   formatarMoeda,
@@ -71,14 +74,24 @@ describe("Motor de Cálculos de Consórcio Gama Patrimonial", () => {
     expect(formatarPercentual(18.5)).toBe("18,50%");
   });
 
-  it("deve conter regras válidas para as administradoras cadastradas", () => {
+  it("deve conter regras válidas para exatamente 26 administradoras homologadas pelo BACEN", () => {
     const admins = Object.keys(TABELAS_ADMINISTRADORAS);
-    expect(admins.length).toBeGreaterThanOrEqual(10);
+    expect(admins.length).toBe(26);
+
     for (const key of admins) {
       const reg = TABELAS_ADMINISTRADORAS[key as keyof typeof TABELAS_ADMINISTRADORAS];
+      expect(reg.id).toBe(key);
+      expect(reg.nome.length).toBeGreaterThan(3);
       expect(reg.taxaAdmMediaPct).toBeGreaterThan(10);
       expect(reg.fundoReservaPct).toBeGreaterThanOrEqual(1);
       expect(reg.prazosDisponiveis.length).toBeGreaterThan(0);
+      expect(reg.codigoBacen).toBeDefined();
+      expect(reg.cnpj).toBeDefined();
+      expect(reg.tipoInstituicao).toBeDefined();
+      expect(reg.endpointBaseUrl).toBeDefined();
+      expect(reg.protocoloIntegracao).toBeDefined();
+      expect(reg.latenciaMediaMs).toBeGreaterThan(50);
+      expect(reg.recursosIntegracao).toBeDefined();
     }
   });
 
@@ -89,10 +102,25 @@ describe("Motor de Cálculos de Consórcio Gama Patrimonial", () => {
       prazoMeses: 180,
     });
 
-    expect(lista.length).toBeGreaterThanOrEqual(5);
+    expect(lista.length).toBeGreaterThanOrEqual(10);
     expect(lista[0]?.resultado.parcelaIntegralMensal).toBeLessThanOrEqual(
       lista[lista.length - 1]?.resultado.parcelaIntegralMensal ?? 0,
     );
+  });
+
+  it("deve simular corretamente categorias de pesados/agro com montadoras especializadas", () => {
+    const agro = simularMultiplasAdministradoras({
+      categoria: "pesados_agro",
+      valorCredito: 1_200_000,
+      prazoMeses: 120,
+    });
+
+    const ids = agro.map((a) => a.administradora.id);
+    expect(ids).toContain("john_deere");
+    expect(ids).toContain("cnh_industrial");
+    expect(ids).toContain("scania");
+    expect(ids).toContain("volvo");
+    expect(ids).toContain("randon");
   });
 
   it("deve calcular corretamente os KPIs consolidados da carteira de consórcios", () => {
@@ -105,13 +133,13 @@ describe("Motor de Cálculos de Consórcio Gama Patrimonial", () => {
 
   it("deve filtrar a carteira por termo de busca e status", () => {
     const resultadoBusca = filtrarCarteira(COTAS_CARTEIRA_DEMO, {
-      busca: "Juliana",
+      busca: "Marcos",
       status: "todos",
       administradora: "todas",
       categoria: "todas",
     });
     expect(resultadoBusca.length).toBe(1);
-    expect(resultadoBusca[0]?.clienteNome).toContain("Juliana");
+    expect(resultadoBusca[0]?.clienteNome).toContain("Marcos");
 
     const contempladas = filtrarCarteira(COTAS_CARTEIRA_DEMO, {
       busca: "",
@@ -126,7 +154,7 @@ describe("Motor de Cálculos de Consórcio Gama Patrimonial", () => {
   it("deve exportar a carteira em formato CSV válido", () => {
     const csv = exportarCarteiraCsv(COTAS_CARTEIRA_DEMO);
     expect(csv).toContain("ID Cota;Proposta;Grupo;Cota");
-    expect(csv).toContain("Tangará da Serra");
+    expect(csv).toContain("Goiânia");
     expect(csv.split("\r\n").length).toBeGreaterThan(COTAS_CARTEIRA_DEMO.length);
   });
 
@@ -142,5 +170,30 @@ describe("Motor de Cálculos de Consórcio Gama Patrimonial", () => {
     expect(texto).toContain("Porto Seguro Consórcios");
     expect(texto).toContain("GAMA PATRIMONIAL");
     expect(texto).toContain("Sua Economia Real em Juros");
+  });
+
+  it("deve calcular KPIs de integração e conectores com 26 administradoras", () => {
+    const kpis = calcularKpisIntegracao();
+    expect(kpis.totalAdministradoras).toBe(26);
+    expect(kpis.ativasOnline).toBeGreaterThanOrEqual(20);
+    expect(kpis.latenciaMedia).toBeGreaterThan(50);
+    expect(kpis.latenciaMedia).toBeLessThan(300);
+    expect(kpis.taxaDisponibilidadePct).toBeGreaterThanOrEqual(99);
+  });
+
+  it("deve carregar logs de transmissão de APIs e permitir teste de conexão simulado", () => {
+    const logsIniciais = carregarLogsIntegracao();
+    expect(logsIniciais.length).toBeGreaterThanOrEqual(5);
+
+    const resultadoTeste = executarTesteIntegracao("john_deere", "catalogo");
+    expect(resultadoTeste.status).toBe("sucesso");
+    expect(resultadoTeste.statusHttp).toBe(200);
+    expect(resultadoTeste.latenciaMs).toBeGreaterThan(0);
+    expect(resultadoTeste.administradoraNome).toContain("John Deere");
+    expect(resultadoTeste.detalhesJson).toBeDefined();
+
+    const logsAposTeste = carregarLogsIntegracao();
+    expect(logsAposTeste.length).toBe(logsIniciais.length + 1);
+    expect(logsAposTeste[0]?.administradoraId).toBe("john_deere");
   });
 });

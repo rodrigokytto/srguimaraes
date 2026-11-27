@@ -641,3 +641,137 @@
   justify-content: center;
   gap: 6px;
 }
+
+/* Estilos da Central de Conectores & Integrações BACEN */
+.consorcios-conectores-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.consorcios-conector-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.consorcios-conector-card:hover {
+  border-color: #a88440;
+  box-shadow: 0 8px 24px rgba(168, 132, 64, 0.12);
+  transform: translateY(-2px);
+}
+
+.consorcios-conector-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.consorcios-conector-nome {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+
+.consorcios-conector-sub {
+  font-size: 12px;
+  color: #64748b;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.consorcios-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a88440;
+  margin-right: 6px;
+  box-shadow: 0 0 6px rgba(168, 132, 64, 0.6);
+}
+
+.consorcios-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  background: #faf6ee;
+  color: #a88440;
+  border: 1px solid #dfbe7a;
+}
+
+.consorcios-recursos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 12px;
+  background: #f8fafc;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 12px 0;
+  font-size: 12px;
+}
+
+.consorcios-recurso-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #475569;
+}
+
+.consorcios-recurso-item.ativo {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.consorcios-recurso-item.inativo {
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+
+.consorcios-conector-acoes {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.consorcios-conector-acoes button {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.consorcios-json-viewer {
+  background: #0f172a;
+  color: #f1f5f9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  border: 1px solid #334155;
+  max-height: 340px;
+}

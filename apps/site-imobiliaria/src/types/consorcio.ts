@@ -14,11 +14,45 @@ export type AdministradoraConsorcio =
   | "ademicon"
   | "magalu"
   | "yamaha"
-  | "randon";
+  | "randon"
+  | "sicredi"
+  | "sicoob"
+  | "canopus"
+  | "unifisa"
+  | "ancora"
+  | "john_deere"
+  | "cnh_industrial"
+  | "scania"
+  | "volvo"
+  | "mercedes_benz"
+  | "disal"
+  | "volkswagen"
+  | "chevrolet"
+  | "honda";
+
+export type TipoInstituicaoConsorcio =
+  | "banco_multiplo"
+  | "especialista_independente"
+  | "cooperativa_credito"
+  | "montadora_fabricante";
+
+export type StatusIntegracaoApi = "ativo_online" | "homologado" | "em_testes" | "planejado";
+
+export interface RecursosIntegracaoApi {
+  catalogoGrupos: boolean;
+  propostaDigital: boolean;
+  protocoloLance: boolean;
+  webhookContemplacao: boolean;
+  extratoFinanceiro: boolean;
+  faturamentoDigital: boolean;
+}
 
 export interface RegraAdministradora {
   id: AdministradoraConsorcio;
   nome: string;
+  codigoBacen?: string;
+  cnpj?: string;
+  tipoInstituicao?: TipoInstituicaoConsorcio;
   logoUrl?: string;
   taxaAdmMediaPct: number;
   fundoReservaPct: number;
@@ -27,6 +61,45 @@ export interface RegraAdministradora {
   maxLanceEmbutidoPct: number;
   prazosDisponiveis: number[];
   categoriasAtendidas: CategoriaConsorcio[];
+  reajusteIndice?: string;
+  corteLanceAssembleia?: string;
+  statusIntegracao?: StatusIntegracaoApi;
+  protocoloIntegracao?: string;
+  latenciaMediaMs?: number;
+  recursosIntegracao?: RecursosIntegracaoApi;
+  endpointBaseUrl?: string;
+}
+
+export interface LogTransmissaoApi {
+  id: string;
+  administradoraId: AdministradoraConsorcio;
+  administradoraNome: string;
+  tipoEvento:
+    | "catalogo_grupos"
+    | "envio_proposta"
+    | "oferta_lance"
+    | "webhook_assembleia"
+    | "consulta_extrato"
+    | "ping_saude";
+  metodo: "GET" | "POST" | "PUT";
+  endpoint: string;
+  statusHttp: number;
+  latenciaMs: number;
+  timestamp: string;
+  sucesso: boolean;
+  detalhePayload: string;
+}
+
+export interface TesteConexaoResultado {
+  administradoraId: AdministradoraConsorcio;
+  administradoraNome: string;
+  status: "sucesso" | "erro" | "alerta";
+  statusHttp: number;
+  latenciaMs: number;
+  endpointTestado: string;
+  timestamp: string;
+  mensagem: string;
+  detalhesJson?: Record<string, unknown>;
 }
 
 export interface SimulacaoEntrada {

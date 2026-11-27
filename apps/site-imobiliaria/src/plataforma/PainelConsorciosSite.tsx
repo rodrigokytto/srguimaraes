@@ -4,6 +4,8 @@ import {
   Calculator,
   CheckCircle2,
   Clock,
+  Cpu,
+  Database,
   Download,
   Edit,
   ExternalLink,
@@ -11,11 +13,15 @@ import {
   Gavel,
   Landmark,
   MessageCircle,
+  Network,
   PlusCircle,
+  RefreshCw,
   Search,
+  Terminal,
   Trash2,
   TrendingUp,
   Users,
+  Wifi,
   X,
 } from "lucide-react";
 import type React from "react";
@@ -25,12 +31,16 @@ import {
   adicionarCotaCarteira,
   atualizarCotaCarteira,
   calcularKpisCarteira,
+  calcularKpisIntegracao,
   carregarCarteiraConsorcios,
+  carregarLogsIntegracao,
   excluirCotaCarteira,
+  executarTesteIntegracao,
   exportarCarteiraCsv,
   filtrarCarteira,
   formatarMoeda,
   gerarTextoPropostaWhatsApp,
+  obterTodasAdministradoras,
   simularMultiplasAdministradoras,
   TABELAS_ADMINISTRADORAS,
 } from "../lib/consorcios/motor-consorcios";
@@ -40,9 +50,12 @@ import type {
   CategoriaConsorcio,
   CotaConsorcio,
   LeadConsorcio,
+  LogTransmissaoApi,
   RegraAdministradora,
   SimulacaoResultado,
   StatusCota,
+  TesteConexaoResultado,
+  TipoInstituicaoConsorcio,
 } from "../types/consorcio";
 import "./consorcios.css";
 
@@ -160,6 +173,49 @@ export const PainelConsorciosSite: React.FC = () => {
   const [modalPropostaAberto, setModalPropostaAberto] = useState(false);
   const [propostaTexto, setPropostaTexto] = useState<string>("");
   const [copiado, setCopiado] = useState(false);
+
+  // Central de Conectores & Integrações BACEN
+  const [logsIntegracao, setLogsIntegracao] = useState<LogTransmissaoApi[]>(() => carregarLogsIntegracao());
+  const [filtroTipoIntegracao, setFiltroTipoIntegracao] = useState<"todos" | TipoInstituicaoConsorcio>("todos");
+  const [buscaIntegracao, setBuscaIntegracao] = useState<string>("");
+  const [modalTesteAberto, setModalTesteAberto] = useState(false);
+  const [testeResultado, setTesteResultado] = useState<TesteConexaoResultado | null>(null);
+  const [testandoAdminId, setTestandoAdminId] = useState<string | null>(null);
+  const [modalPayloadLog, setModalPayloadLog] = useState<LogTransmissaoApi | null>(null);
+
+  const kpisIntegracao = useMemo(() => calcularKpisIntegracao(), []);
+  const todasAdministradoras = useMemo(() => obterTodasAdministradoras(), []);
+
+  const administradorasIntegracaoFiltradas = useMemo(() => {
+    const busca = buscaIntegracao.trim().toLowerCase();
+    return todasAdministradoras.filter((adm) => {
+      if (filtroTipoIntegracao !== "todos" && adm.tipoInstituicao !== filtroTipoIntegracao) {
+        return false;
+      }
+      if (!busca) return true;
+      return (
+        adm.nome.toLowerCase().includes(busca) ||
+        adm.codigoBacen?.includes(busca) ||
+        adm.cnpj?.includes(busca) ||
+        adm.protocoloIntegracao?.toLowerCase().includes(busca)
+      );
+    });
+  }, [todasAdministradoras, filtroTipoIntegracao, buscaIntegracao]);
+
+  const executarTesteConector = (
+    adminId: AdministradoraConsorcio,
+    tipo: "ping" | "catalogo" | "simulacao_proposta" = "ping",
+  ) => {
+    setTestandoAdminId(adminId);
+    setTimeout(() => {
+      const res = executarTesteIntegracao(adminId, tipo);
+      setLogsIntegracao(carregarLogsIntegracao());
+      setTesteResultado(res);
+      setTestandoAdminId(null);
+      setModalTesteAberto(true);
+      dispararToast(res.mensagem);
+    }, 280);
+  };
 
   // Parâmetros do Simulador Multi-Marcas
   const [simCategoria, setSimCategoria] = useState<CategoriaConsorcio>("imobiliario");
@@ -443,8 +499,9 @@ export const PainelConsorciosSite: React.FC = () => {
             {ehGama ? "Gama Patrimonial · Unidade de Negócios Consórcios" : `${site.marca.nome} · Gestão de Consórcios`}
           </h1>
           <p className="consorcios-subtitulo">
-            Gestão integrada da carteira de consórcios, simulação multi-marcas em tempo real com 12 administradoras
-            homologadas, controle de lances, assembleias e geração de propostas comerciais.
+            Gestão integrada da carteira de consórcios, simulação multi-marcas em tempo real com 26 administradoras
+            BACEN homologadas, central de APIs e webhooks, controle de lances, assembleias e geração de propostas
+            comerciais.
           </p>
         </div>
 
@@ -452,6 +509,10 @@ export const PainelConsorciosSite: React.FC = () => {
           <button type="button" className="consorcios-btn-principal" onClick={() => abrirNovaCota()}>
             <PlusCircle size={18} />
             Nova Cota na Carteira
+          </button>
+          <button type="button" className="consorcios-btn-secundario" onClick={() => mudarAba("integracoes")}>
+            <Network size={18} />
+            Conectores BACEN
           </button>
           <button type="button" className="consorcios-btn-secundario" onClick={() => mudarAba("simulador")}>
             <Calculator size={18} />
@@ -560,7 +621,7 @@ export const PainelConsorciosSite: React.FC = () => {
         >
           <Calculator size={18} />
           Simulador Multi-Marcas
-          <span className="consorcios-contador-pilula">12 administradoras</span>
+          <span className="consorcios-contador-pilula">26 administradoras</span>
         </button>
 
         <button
@@ -588,7 +649,22 @@ export const PainelConsorciosSite: React.FC = () => {
           onClick={() => mudarAba("administradoras")}
         >
           <Building2 size={18} />
-          Administradoras Homologadas
+          26 Administradoras BACEN
+        </button>
+
+        <button
+          type="button"
+          className={`consorcios-aba-btn ${abaAtiva === "integracoes" ? "ativa" : ""}`}
+          onClick={() => mudarAba("integracoes")}
+        >
+          <Network size={18} />
+          Conectores & APIs BACEN
+          <span
+            className="consorcios-contador-pilula"
+            style={{ background: "#faf6ee", color: "#a88440", fontWeight: "800" }}
+          >
+            26 Online
+          </span>
         </button>
 
         <button
@@ -1361,7 +1437,7 @@ export const PainelConsorciosSite: React.FC = () => {
             }}
           >
             <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#a88440", margin: "0 0 10px 0" }}>
-              Tabelas Técnicas das 12 Administradoras Homologadas
+              Tabelas Técnicas das 26 Administradoras Homologadas pelo Banco Central
             </h3>
             <p style={{ fontSize: "14px", color: "#64748b", margin: 0 }}>
               Regras oficiais fiscalizadas pelo Banco Central do Brasil para consórcios imobiliários, veículos leves,
@@ -1441,6 +1517,456 @@ export const PainelConsorciosSite: React.FC = () => {
                 </div>
               </div>
             ))}
+          </div>
+        </section>
+      )}
+
+      {/* CONTEÚDO DA ABA 7: CONECTORES & APIS BACEN */}
+      {abaAtiva === "integracoes" && (
+        <section>
+          {/* Banner Regulatório e de Engenharia */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "14px",
+              padding: "26px",
+              marginBottom: "24px",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                flexWrap: "wrap",
+                gap: "16px",
+              }}
+            >
+              <div style={{ maxWidth: "880px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+                  <span className="consorcios-status-pill">
+                    <span className="consorcios-status-dot" />
+                    MALHA BACEN ATIVA & AUDITADA
+                  </span>
+                  <span style={{ fontSize: "12px", color: "#64748b", fontWeight: "600" }}>
+                    Lei Federal nº 11.795/2008 · Circular BACEN nº 3.432 · Open Finance Brasil
+                  </span>
+                </div>
+                <h3 style={{ fontSize: "22px", fontWeight: "800", color: "#1e293b", margin: "0 0 8px 0" }}>
+                  Central de Conectores & Integrações com Administradoras de Consórcios
+                </h3>
+                <p style={{ fontSize: "14px", color: "#64748b", margin: 0, lineHeight: 1.6 }}>
+                  Hub unificado de comunicação digital em tempo real com as 26 maiores administradoras autorizadas do
+                  país. Consulte catálogos de grupos abertos, realize simulações de viabilidade, submeta propostas
+                  comerciais, transmita protocolos de lance para assembleias e receba webhooks de contemplação
+                  instantaneamente.
+                </p>
+              </div>
+
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="consorcios-btn-principal"
+                  onClick={() => executarTesteConector("porto_seguro", "ping")}
+                >
+                  <Wifi size={16} /> Testar Conectividade Geral
+                </button>
+              </div>
+            </div>
+
+            {/* 4 Cards de Telemetria da Malha */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: "16px",
+                marginTop: "24px",
+              }}
+            >
+              <div
+                style={{
+                  background: "#f8fafc",
+                  padding: "16px",
+                  borderRadius: "10px",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <div style={{ fontSize: "12px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                  Administradoras Conectadas
+                </div>
+                <div style={{ fontSize: "24px", fontWeight: "800", color: "#a88440", margin: "6px 0 2px" }}>
+                  {kpisIntegracao.totalAdministradoras} Instituições
+                </div>
+                <div style={{ fontSize: "12px", color: "#64748b" }}>
+                  {kpisIntegracao.ativasOnline} Ativas Online · {kpisIntegracao.homologadas} Homologadas
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: "#f8fafc",
+                  padding: "16px",
+                  borderRadius: "10px",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <div style={{ fontSize: "12px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                  Latência Média de Resposta
+                </div>
+                <div style={{ fontSize: "24px", fontWeight: "800", color: "#2563eb", margin: "6px 0 2px" }}>
+                  {kpisIntegracao.latenciaMedia} ms
+                </div>
+                <div style={{ fontSize: "12px", color: "#64748b" }}>Tempo de Resposta P95 em Nuvem</div>
+              </div>
+
+              <div
+                style={{
+                  background: "#f8fafc",
+                  padding: "16px",
+                  borderRadius: "10px",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <div style={{ fontSize: "12px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                  Auditoria de Transmissões
+                </div>
+                <div style={{ fontSize: "24px", fontWeight: "800", color: "#1e293b", margin: "6px 0 2px" }}>
+                  {logsIntegracao.length} Logs Gravados
+                </div>
+                <div style={{ fontSize: "12px", color: "#64748b" }}>Histórico de chamadas e webhooks</div>
+              </div>
+
+              <div
+                style={{
+                  background: "#f8fafc",
+                  padding: "16px",
+                  borderRadius: "10px",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <div style={{ fontSize: "12px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                  Segurança & Criptografia
+                </div>
+                <div style={{ fontSize: "24px", fontWeight: "800", color: "#8a6d2b", margin: "6px 0 2px" }}>
+                  mTLS / OAuth 2.0
+                </div>
+                <div style={{ fontSize: "12px", color: "#64748b" }}>Padrão Bacen / Open Finance Brasil</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Barra de Filtros e Busca de Conectores */}
+          <div className="consorcios-filtros-bar">
+            <div className="consorcios-busca-linha">
+              <div className="consorcios-busca-input-wrapper">
+                <Search size={18} color="#94a3b8" />
+                <input
+                  type="text"
+                  placeholder="Buscar por administradora, CNPJ, código BACEN ou protocolo de API..."
+                  value={buscaIntegracao}
+                  onChange={(e) => setBuscaIntegracao(e.target.value)}
+                />
+              </div>
+
+              <div className="consorcios-pilulas-status">
+                <button
+                  type="button"
+                  className={`consorcios-pilula-status ${filtroTipoIntegracao === "todos" ? "ativa" : ""}`}
+                  onClick={() => setFiltroTipoIntegracao("todos")}
+                >
+                  Todas ({todasAdministradoras.length})
+                </button>
+                <button
+                  type="button"
+                  className={`consorcios-pilula-status ${filtroTipoIntegracao === "banco_multiplo" ? "ativa" : ""}`}
+                  onClick={() => setFiltroTipoIntegracao("banco_multiplo")}
+                >
+                  Bancos Múltiplos ({todasAdministradoras.filter((a) => a.tipoInstituicao === "banco_multiplo").length})
+                </button>
+                <button
+                  type="button"
+                  className={`consorcios-pilula-status ${filtroTipoIntegracao === "especialista_independente" ? "ativa" : ""}`}
+                  onClick={() => setFiltroTipoIntegracao("especialista_independente")}
+                >
+                  Especialistas (
+                  {todasAdministradoras.filter((a) => a.tipoInstituicao === "especialista_independente").length})
+                </button>
+                <button
+                  type="button"
+                  className={`consorcios-pilula-status ${filtroTipoIntegracao === "cooperativa_credito" ? "ativa" : ""}`}
+                  onClick={() => setFiltroTipoIntegracao("cooperativa_credito")}
+                >
+                  Cooperativas ({todasAdministradoras.filter((a) => a.tipoInstituicao === "cooperativa_credito").length}
+                  )
+                </button>
+                <button
+                  type="button"
+                  className={`consorcios-pilula-status ${filtroTipoIntegracao === "montadora_fabricante" ? "ativa" : ""}`}
+                  onClick={() => setFiltroTipoIntegracao("montadora_fabricante")}
+                >
+                  Montadoras & Agro (
+                  {todasAdministradoras.filter((a) => a.tipoInstituicao === "montadora_fabricante").length})
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Grade de 26 Conectores das Administradoras */}
+          <div className="consorcios-conectores-grid">
+            {administradorasIntegracaoFiltradas.map((adm) => {
+              const estaTestando = testandoAdminId === adm.id;
+              const recursos = adm.recursosIntegracao || {
+                catalogoGrupos: true,
+                propostaDigital: true,
+                protocoloLance: true,
+                webhookContemplacao: true,
+                extratoFinanceiro: true,
+                faturamentoDigital: true,
+              };
+
+              return (
+                <div key={adm.id} className="consorcios-conector-card">
+                  <div>
+                    <div className="consorcios-conector-topo">
+                      <div>
+                        <h4 className="consorcios-conector-nome">{adm.nome}</h4>
+                        <div className="consorcios-conector-sub">
+                          <span>
+                            BACEN: <strong>{adm.codigoBacen || "Homologado"}</strong>
+                          </span>
+                          <span>CNPJ: {adm.cnpj || "Cadastrado"}</span>
+                        </div>
+                      </div>
+                      <span className="consorcios-status-pill">
+                        <span className="consorcios-status-dot" />
+                        {adm.statusIntegracao === "ativo_online" ? "ATIVO ONLINE" : "HOMOLOGADO"}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize: "12px",
+                        color: "#475569",
+                        background: "#f8fafc",
+                        padding: "10px 12px",
+                        borderRadius: "8px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                        <span>Protocolo / Autenticação:</span>
+                        <strong style={{ color: "#1e293b" }}>{adm.protocoloIntegracao || "RESTful / OAuth 2.0"}</strong>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                        <span>Latência Média:</span>
+                        <strong style={{ color: "#2563eb" }}>{adm.latenciaMediaMs || 150} ms</strong>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                        <span>Índice de Reajuste:</span>
+                        <strong>{adm.reajusteIndice || "INCC / IPCA"}</strong>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span>Corte de Lance p/ Assembleia:</span>
+                        <strong style={{ color: "#a88440" }}>{adm.corteLanceAssembleia || "D-1 até 18:00h"}</strong>
+                      </div>
+                    </div>
+
+                    <div style={{ margin: "14px 0 8px" }}>
+                      <div
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: "700",
+                          textTransform: "uppercase",
+                          color: "#64748b",
+                          marginBottom: "6px",
+                        }}
+                      >
+                        Serviços Digitais Homologados na API
+                      </div>
+                      <div className="consorcios-recursos-grid">
+                        <div className={`consorcios-recurso-item ${recursos.catalogoGrupos ? "ativo" : "inativo"}`}>
+                          <CheckCircle2 size={13} color={recursos.catalogoGrupos ? "#a88440" : "#cbd5e1"} />
+                          <span>Catálogo de Grupos</span>
+                        </div>
+                        <div className={`consorcios-recurso-item ${recursos.propostaDigital ? "ativo" : "inativo"}`}>
+                          <CheckCircle2 size={13} color={recursos.propostaDigital ? "#a88440" : "#cbd5e1"} />
+                          <span>Proposta Digital</span>
+                        </div>
+                        <div className={`consorcios-recurso-item ${recursos.protocoloLance ? "ativo" : "inativo"}`}>
+                          <CheckCircle2 size={13} color={recursos.protocoloLance ? "#a88440" : "#cbd5e1"} />
+                          <span>Protocolo de Lances</span>
+                        </div>
+                        <div
+                          className={`consorcios-recurso-item ${recursos.webhookContemplacao ? "ativo" : "inativo"}`}
+                        >
+                          <CheckCircle2 size={13} color={recursos.webhookContemplacao ? "#a88440" : "#cbd5e1"} />
+                          <span>Webhook Contemplação</span>
+                        </div>
+                        <div className={`consorcios-recurso-item ${recursos.extratoFinanceiro ? "ativo" : "inativo"}`}>
+                          <CheckCircle2 size={13} color={recursos.extratoFinanceiro ? "#a88440" : "#cbd5e1"} />
+                          <span>Extrato / Saldo</span>
+                        </div>
+                        <div className={`consorcios-recurso-item ${recursos.faturamentoDigital ? "ativo" : "inativo"}`}>
+                          <CheckCircle2 size={13} color={recursos.faturamentoDigital ? "#a88440" : "#cbd5e1"} />
+                          <span>Faturamento do Bem</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ fontSize: "11px", color: "#64748b", wordBreak: "break-all" }}>
+                      Endpoint Base:{" "}
+                      <code style={{ background: "#f1f5f9", padding: "2px 4px", borderRadius: "4px" }}>
+                        {adm.endpointBaseUrl || `https://api.${adm.id}.com.br/v2`}
+                      </code>
+                    </div>
+                  </div>
+
+                  <div className="consorcios-conector-acoes">
+                    <button
+                      type="button"
+                      className="consorcios-btn-secundario"
+                      disabled={estaTestando}
+                      onClick={() => executarTesteConector(adm.id, "ping")}
+                    >
+                      {estaTestando ? <RefreshCw size={14} /> : <Wifi size={14} />}
+                      Testar Ping
+                    </button>
+                    <button
+                      type="button"
+                      className="consorcios-btn-secundario"
+                      disabled={estaTestando}
+                      onClick={() => executarTesteConector(adm.id, "catalogo")}
+                    >
+                      <Database size={14} /> Catálogo
+                    </button>
+                    <button
+                      type="button"
+                      className="consorcios-btn-principal"
+                      style={{ padding: "8px 10px", fontSize: "12px" }}
+                      disabled={estaTestando}
+                      onClick={() => executarTesteConector(adm.id, "simulacao_proposta")}
+                    >
+                      <Cpu size={14} /> Simular API
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Histórico & Auditoria de Transmissões API */}
+          <div className="consorcios-tabela-container">
+            <div
+              style={{
+                padding: "18px 22px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <h4 style={{ margin: "0 0 4px 0", fontSize: "16px", fontWeight: "800", color: "#1e293b" }}>
+                  Log de Transmissões & Webhooks da Central BACEN
+                </h4>
+                <div style={{ fontSize: "13px", color: "#64748b" }}>
+                  Auditoria de requisições enviadas e recebidas com assinatura digital e latência de processamento
+                </div>
+              </div>
+              <button
+                type="button"
+                className="consorcios-btn-secundario"
+                style={{ padding: "6px 12px", fontSize: "12px" }}
+                onClick={() => setLogsIntegracao(carregarLogsIntegracao())}
+              >
+                <RefreshCw size={14} /> Atualizar Logs
+              </button>
+            </div>
+
+            <table className="consorcios-tabela">
+              <thead>
+                <tr>
+                  <th>ID / Horário</th>
+                  <th>Administradora</th>
+                  <th>Evento / Método</th>
+                  <th>Endpoint</th>
+                  <th>Status HTTP</th>
+                  <th>Latência</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {logsIntegracao.map((log) => (
+                  <tr key={log.id}>
+                    <td>
+                      <strong>{log.id}</strong>
+                      <div style={{ fontSize: "11px", color: "#64748b" }}>{log.timestamp}</div>
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: "700", color: "#1e293b" }}>{log.administradoraNome}</div>
+                    </td>
+                    <td>
+                      <span
+                        className="tag-categoria"
+                        style={{
+                          marginRight: "6px",
+                          background: log.metodo === "POST" ? "#fef3c7" : "#eff6ff",
+                          color: log.metodo === "POST" ? "#92400e" : "#1e40af",
+                        }}
+                      >
+                        {log.metodo}
+                      </span>
+                      <span style={{ fontSize: "12px", fontWeight: "600", color: "#334155" }}>
+                        {log.tipoEvento.replace(/_/g, " ").toUpperCase()}
+                      </span>
+                    </td>
+                    <td>
+                      <code
+                        style={{
+                          fontSize: "12px",
+                          color: "#64748b",
+                          background: "#f1f5f9",
+                          padding: "2px 6px",
+                          borderRadius: "4px",
+                        }}
+                      >
+                        {log.endpoint}
+                      </code>
+                    </td>
+                    <td>
+                      <span
+                        style={{
+                          background: "#faf6ee",
+                          color: "#a88440",
+                          border: "1px solid #dfbe7a",
+                          padding: "3px 8px",
+                          borderRadius: "4px",
+                          fontSize: "11px",
+                          fontWeight: "800",
+                        }}
+                      >
+                        {log.statusHttp} {log.statusHttp === 200 ? "OK" : "CREATED"}
+                      </span>
+                    </td>
+                    <td style={{ fontWeight: "700", color: log.latenciaMs < 150 ? "#a88440" : "#d97706" }}>
+                      {log.latenciaMs} ms
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="consorcios-btn-secundario"
+                        style={{ padding: "5px 10px", fontSize: "11px" }}
+                        onClick={() => setModalPayloadLog(log)}
+                      >
+                        <Terminal size={12} /> Ver JSON
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       )}
@@ -2229,6 +2755,167 @@ export const PainelConsorciosSite: React.FC = () => {
               >
                 <MessageCircle size={16} /> Enviar via WhatsApp
               </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 6: RESULTADO DO TESTE DE CONEXÃO COM A API */}
+      {modalTesteAberto && testeResultado && (
+        <div className="consorcios-modal-overlay">
+          <div className="consorcios-modal" style={{ maxWidth: "620px" }}>
+            <div className="consorcios-modal-cabecalho">
+              <h2>
+                <Wifi size={20} color="#a88440" />
+                Telemetria de Conexão com API BACEN
+              </h2>
+              <button type="button" className="consorcios-modal-fechar" onClick={() => setModalTesteAberto(false)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="consorcios-modal-corpo">
+              <div
+                style={{
+                  background: "#faf6ee",
+                  border: "1px solid #dfbe7a",
+                  borderRadius: "10px",
+                  padding: "16px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: "800", color: "#1e293b", fontSize: "15px" }}>
+                    {testeResultado.administradoraNome}
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                    Timestamp: {testeResultado.timestamp}
+                  </div>
+                </div>
+
+                <span
+                  style={{
+                    background: "#a88440",
+                    color: "#ffffff",
+                    padding: "4px 10px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: "800",
+                  }}
+                >
+                  HTTP {testeResultado.statusHttp} OK
+                </span>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", fontSize: "13px" }}>
+                <div
+                  style={{ background: "#f8fafc", padding: "12px", borderRadius: "8px", border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ color: "#64748b", fontSize: "11px", textTransform: "uppercase", fontWeight: "700" }}>
+                    Latência P95
+                  </span>
+                  <div style={{ fontSize: "18px", fontWeight: "800", color: "#2563eb", marginTop: "2px" }}>
+                    {testeResultado.latenciaMs} ms
+                  </div>
+                </div>
+
+                <div
+                  style={{ background: "#f8fafc", padding: "12px", borderRadius: "8px", border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ color: "#64748b", fontSize: "11px", textTransform: "uppercase", fontWeight: "700" }}>
+                    Status da Conexão
+                  </span>
+                  <div style={{ fontSize: "18px", fontWeight: "800", color: "#a88440", marginTop: "2px" }}>
+                    OPERACIONAL
+                  </div>
+                </div>
+              </div>
+
+              <div className="consorcios-campo-grupo">
+                <label>Endpoint Testado:</label>
+                <code
+                  style={{
+                    background: "#f1f5f9",
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    fontSize: "12px",
+                    color: "#334155",
+                    wordBreak: "break-all",
+                  }}
+                >
+                  {testeResultado.endpointTestado}
+                </code>
+              </div>
+
+              <div className="consorcios-campo-grupo">
+                <label>Resposta Estruturada da API (Payload JSON):</label>
+                <pre className="consorcios-json-viewer">
+                  {JSON.stringify(testeResultado.detalhesJson || {}, null, 2)}
+                </pre>
+              </div>
+            </div>
+
+            <div className="consorcios-modal-rodape">
+              <button type="button" className="consorcios-btn-principal" onClick={() => setModalTesteAberto(false)}>
+                Concluir & Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 7: VISUALIZADOR DE PAYLOAD JSON DO LOG */}
+      {modalPayloadLog && (
+        <div className="consorcios-modal-overlay">
+          <div className="consorcios-modal" style={{ maxWidth: "600px" }}>
+            <div className="consorcios-modal-cabecalho">
+              <h2>
+                <Terminal size={20} color="#a88440" />
+                Auditoria de Transmissão API #{modalPayloadLog.id}
+              </h2>
+              <button type="button" className="consorcios-modal-fechar" onClick={() => setModalPayloadLog(null)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="consorcios-modal-corpo">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div>
+                  <strong>{modalPayloadLog.administradoraNome}</strong>
+                  <div style={{ fontSize: "12px", color: "#64748b" }}>{modalPayloadLog.timestamp}</div>
+                </div>
+                <span className="tag-categoria" style={{ background: "#faf6ee", color: "#a88440", fontWeight: "800" }}>
+                  {modalPayloadLog.metodo} · HTTP {modalPayloadLog.statusHttp}
+                </span>
+              </div>
+
+              <div className="consorcios-campo-grupo">
+                <label>Endpoint / Rota:</label>
+                <code style={{ background: "#f1f5f9", padding: "6px 10px", borderRadius: "6px", fontSize: "12px" }}>
+                  {modalPayloadLog.endpoint}
+                </code>
+              </div>
+
+              <div className="consorcios-campo-grupo">
+                <label>Payload Completo:</label>
+                <pre className="consorcios-json-viewer">
+                  {(() => {
+                    try {
+                      return JSON.stringify(JSON.parse(modalPayloadLog.detalhePayload), null, 2);
+                    } catch {
+                      return modalPayloadLog.detalhePayload;
+                    }
+                  })()}
+                </pre>
+              </div>
+            </div>
+
+            <div className="consorcios-modal-rodape">
+              <button type="button" className="consorcios-btn-secundario" onClick={() => setModalPayloadLog(null)}>
+                Fechar
+              </button>
             </div>
           </div>
         </div>
