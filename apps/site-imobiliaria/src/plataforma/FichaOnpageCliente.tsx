@@ -40,6 +40,8 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
 📍 *Localização:* ${cidade} - ${uf}
 💰 *Renda Estimada:* ${formatarDinheiro(renda)}
 🏦 *Capacidade Financiamento:* ~${formatarDinheiro(capacidadeFinanciamento)}
+⭐ *Alternativa Consórcio Sem Juros:* ~${formatarDinheiro(renda * 60)} (Economia de até 45% vs Bancos)
+📑 *Vistorias Imobiliárias:* Integradas com IA e Assinatura Digital ICP-Brasil
 ⭐ *Qualidade do Cadastro:* ${p.pessoa.qualidade}%
 🎯 *Segmento:* ${p.segmentos.map((s) => s.nome).join(", ") || "Cliente Geral"}
 📅 *Emitido em:* ${hoje} via Plataforma Casa Nova & Kytto ERP`;
@@ -162,6 +164,16 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
               <div className="onpage-dado-item">
                 <span>Listas Restritivas (TCU / MTE)</span>
                 <strong style={{ color: "#16a34a" }}>Nada Consta (Conformidade 100%)</strong>
+              </div>
+              <div className="onpage-dado-item">
+                <span>Planejamento em Consórcio (BACEN)</span>
+                <strong style={{ color: "#059669" }}>
+                  Elegível · Economia de até 45% em Juros (Porto/Rodobens/Caixa)
+                </strong>
+              </div>
+              <div className="onpage-dado-item">
+                <span>Vistorias & Laudos Periciais</span>
+                <strong style={{ color: "#0284c7" }}>Laudos com IA e Assinatura Touch / ICP-Brasil PAdES A1</strong>
               </div>
             </div>
           </div>

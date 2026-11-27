@@ -27,6 +27,8 @@ const Complementacao360 = lazy(() => import("./Complementacao360"));
 const ListaClientes360 = lazy(() => import("./ListaClientes360"));
 const PerfilBusca360 = lazy(() => import("./PerfilBusca360"));
 const FichaOnpageCliente = lazy(() => import("./FichaOnpageCliente"));
+const ConsorciosCliente360 = lazy(() => import("./ConsorciosCliente360"));
+const PainelVistoriasCliente = lazy(() => import("../portal/PainelVistoriasCliente"));
 type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
 const PAPEL: Record<string, string> = {
@@ -264,6 +266,8 @@ type Aba =
   | "geral"
   | "busca"
   | "credito"
+  | "consorcios"
+  | "vistorias"
   | "documentos"
   | "linha"
   | "scores"
@@ -317,6 +321,8 @@ function PerfilCliente({
       ["busca", "Perfil de busca"],
       ["ficha", "Ficha e oportunidades"],
       ["credito", "Crédito Imobiliário (Corban)"],
+      ["consorcios", "Consórcios & Soluções Financeiras"],
+      ["vistorias", "Vistorias do Imóvel"],
       ["documentos", "Documentos & Dossiê Bancário"],
       ["linha", `Linha do tempo (${p.linhaDoTempo.length})`],
       ["scores", "Scores e próximas ações"],
@@ -457,6 +463,45 @@ function PerfilCliente({
               rendaCentavos={p.pessoa.campos.renda?.valor ? Number(p.pessoa.campos.renda.valor) * 100 : 1200000}
               aoAtualizar={perfil.recarregar}
             />
+          </Suspense>
+        )}
+        {aba === "consorcios" && (
+          <Suspense fallback={<Carregando texto="Consultando consórcios e cotas contempladas do cliente…" />}>
+            <ConsorciosCliente360
+              clienteId={p.pessoa.id}
+              nome={p.pessoa.nome}
+              cpf={p.pessoa.campos.documento?.valor ?? null}
+              telefone={p.pessoa.campos.telefone?.valor ?? null}
+              email={p.pessoa.campos.email?.valor ?? null}
+              rendaCentavos={p.pessoa.campos.renda?.valor ? Number(p.pessoa.campos.renda.valor) * 100 : 1200000}
+            />
+          </Suspense>
+        )}
+        {aba === "vistorias" && (
+          <Suspense fallback={<Carregando texto="Abrindo laudos de vistoria do cliente…" />}>
+            <div style={{ background: "#ffffff", borderRadius: "12px", padding: "20px", border: "1px solid #e2e8f0" }}>
+              <div style={{ marginBottom: "16px" }}>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    color: "#0284c7",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.5px",
+                  }}
+                >
+                  Vistorias Imobiliárias & Laudos Periciais · Lei do Inquilinato (Art. 23, III)
+                </span>
+                <h4 style={{ margin: "2px 0 4px", fontSize: "1.2rem", fontWeight: 800, color: "#0f172a" }}>
+                  Laudos Fotográficos de Entrada & Devolução com IA
+                </h4>
+                <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748b" }}>
+                  Inspeção fotográfica por cômodo, detecção automática de avarias com IA, comparador de desgaste natural
+                  e assinaturas Touch no celular e ICP-Brasil PAdES A1.
+                </p>
+              </div>
+              <PainelVistoriasCliente />
+            </div>
           </Suspense>
         )}
         {aba === "documentos" && (

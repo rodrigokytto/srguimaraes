@@ -9,12 +9,14 @@ import {
   Building2,
   CheckCircle,
   ExternalLink,
+  FileCheck,
   Percent,
   Plus,
   Printer,
   RefreshCw,
   Share2,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
@@ -189,6 +191,36 @@ export default function CreditoCorbanCliente360({
             style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
           >
             <ExternalLink size={15} /> Abrir Esteira Corban
+          </Link>
+          <Link
+            to="?aba=consorcios"
+            className="plat-botao sec"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              backgroundColor: "#ecfdf5",
+              color: "#065f46",
+              border: "1px solid #a7f3d0",
+              fontWeight: 700,
+            }}
+          >
+            <Sparkles size={15} color="#059669" /> Consórcio Sem Juros & Cotas
+          </Link>
+          <Link
+            to="?aba=vistorias"
+            className="plat-botao sec"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              backgroundColor: "#f0f9ff",
+              color: "#0369a1",
+              border: "1px solid #bae6fd",
+              fontWeight: 700,
+            }}
+          >
+            <FileCheck size={15} color="#0284c7" /> Vistorias do Cliente
           </Link>
         </div>
       </div>
