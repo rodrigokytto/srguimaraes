@@ -2,6 +2,8 @@
  * Regras do menu modular, sem React: em que seção, domínio e módulo cada endereço cai, o que cada usuário
  * enxerga e qual tela abrir ao trocar de módulo. Os dados vêm de navigation.config.ts.
  */
+
+import { ehGamaPatrimonialPorChave } from "../lib/marca";
 import {
   DEFAULT_MODULE,
   ENTRY_ORDER,
@@ -100,7 +102,7 @@ export function moduloDaRota(caminho: string): string | undefined {
 }
 
 /** Filtra por permissão ANTES de agrupar; domínio ou módulo sem itens visíveis não aparece. */
-export function montarMenu(acesso: Acesso, siteChave?: string): MenuMontado {
+export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMontado {
   const ehGama =
     siteChave === "domus" ||
     siteChave === "gama" ||
@@ -120,6 +122,8 @@ export function montarMenu(acesso: Acesso, siteChave?: string): MenuMontado {
       if (p.includes("/otica") || p.includes("/construtora") || p.includes("resolve")) return false;
       if (l === "obras" || l.includes("sinapi") || l.includes("sketchup") || l.includes("comprador inteligente"))
         return false;
+      if (s.path === "/estudio-videos" || s.label === "Estúdio de vídeos" || l.includes("estúdio"))
+        return false;
     }
     return podeVer(acesso, s);
   });
@@ -129,6 +133,7 @@ export function montarMenu(acesso: Acesso, siteChave?: string): MenuMontado {
   for (const m of modulosFonte) {
     const dominios: DominioMontado[] = [];
     for (const nome of m.domains) {
+      if (ehGama && (nome.toLowerCase().includes("resolve") || nome.toLowerCase().includes("estúdio"))) continue;
       const d = MENU_DOMAINS.find((x) => x.label === nome);
       const secoes = (d?.sections ?? []).flatMap((l) => porLabel.get(l) ?? []);
       if (secoes.length) dominios.push({ label: nome, secoes });

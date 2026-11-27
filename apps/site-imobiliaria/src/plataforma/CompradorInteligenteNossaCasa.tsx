@@ -58,6 +58,7 @@ import { TrilhaDeMigalhas } from "../componentes/TrilhaDeMigalhas.tsx";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores.ts";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { AssinaturaIcpContrato } from "./AssinaturaIcpContrato";
 import { PainelGcpReal } from "./PainelGcpReal";
 import "./comprador-inteligente.css";
@@ -98,6 +99,8 @@ export default function CompradorInteligenteCasaNova({
   itemPreSelecionado,
   abaInicial,
 }: PropsCompradorInteligente = {}) {
+  const site = useSite();
+  const ehGama = ehGamaPatrimonial(site);
   const ambiente = useAmbiente();
   const podeComprar = temPermissao(ambiente, "construtora.orcar");
 
@@ -7362,22 +7365,24 @@ export default function CompradorInteligenteCasaNova({
                   </div>
 
                   <div style={{ width: 220, display: "flex", flexDirection: "column", gap: 8 }}>
-                    <a
-                      href="/plataforma/estudio-videos"
-                      style={{
-                        background: "#0284c7",
-                        color: "#ffffff",
-                        textDecoration: "none",
-                        textAlign: "center",
-                        padding: "10px",
-                        borderRadius: 6,
-                        fontSize: 12,
-                        fontWeight: 700,
-                        display: "block",
-                      }}
-                    >
-                      Abrir no Estúdio de Vídeos
-                    </a>
+                    {!ehGama && (
+                      <a
+                        href="/plataforma/estudio-videos"
+                        style={{
+                          background: "#0284c7",
+                          color: "#ffffff",
+                          textDecoration: "none",
+                          textAlign: "center",
+                          padding: "10px",
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          display: "block",
+                        }}
+                      >
+                        Abrir no Estúdio de Vídeos
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => {

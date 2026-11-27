@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
-import { useCarregar } from "../lib/marca";
+import { ehGamaPatrimonial, useCarregar, useSite } from "../lib/marca";
 import { Carregando, Erro, numero } from "./comum";
 import { dinheiroNegocio } from "./negocios-tipos";
 import "./grupo.css";
@@ -27,6 +27,8 @@ const nomesEtapas = {
   perdido: "Perdidos",
 };
 export default function OperacaoImobiliaria() {
+  const site = useSite();
+  const ehGama = ehGamaPatrimonial(site);
   const ambiente = useAmbiente(),
     [dias, setDias] = useState(30),
     [aba, setAba] = useState("estoque");
@@ -40,9 +42,11 @@ export default function OperacaoImobiliaria() {
         <div>
           <p>DA PROCURA AO RESULTADO</p>
           <h1>Operação imobiliária confiável</h1>
-          <Link className="plat-botao" to="/plataforma/estudio-videos">
-            Criar vídeos do projeto ou da obra
-          </Link>
+          {!ehGama && (
+            <Link className="plat-botao" to="/plataforma/estudio-videos">
+              Criar vídeos do projeto ou da obra
+            </Link>
+          )}
           <p>Conferência do estoque, captação e próximas ações com evidências. Leitura em {data(d.calculadoEm)}.</p>
         </div>
         <Link className="plat-botao sec" to="/plataforma">

@@ -189,6 +189,26 @@ export function useSite(): SitePublico {
   return s || obterMarcaPadrao();
 }
 
+export function ehGamaPatrimonial(site?: SitePublico | null): boolean {
+  if (typeof window !== "undefined") {
+    const h = window.location.hostname.toLowerCase();
+    if (h.includes("gamapatrimonial") || h.includes("domus")) return true;
+  }
+  if (SITE === "domus") return true;
+  if (!site) return false;
+  return site.chave === "domus" || (site.marca?.nome ? site.marca.nome.toLowerCase().includes("gama") : false);
+}
+
+export function ehGamaPatrimonialPorChave(chave?: string | null): boolean {
+  if (typeof window !== "undefined") {
+    const h = window.location.hostname.toLowerCase();
+    if (h.includes("gamapatrimonial") || h.includes("domus")) return true;
+  }
+  if (SITE === "domus") return true;
+  if (!chave) return false;
+  return chave === "domus" || chave.toLowerCase().includes("gama");
+}
+
 /** Carrega dados da API com estado de carregamento e erro. */
 export function useCarregar<T>(carregar: () => Promise<T>, deps: unknown[]) {
   const [estado, setEstado] = useState<{ dados: T | null; erro: string | null; carregando: boolean }>({

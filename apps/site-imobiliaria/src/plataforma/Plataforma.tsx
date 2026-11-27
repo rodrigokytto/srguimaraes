@@ -113,7 +113,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     () => (ambiente ? { permissoes: ambiente.permissoes, modulos: ambiente.modulos } : null),
     [ambiente],
   );
-  const menuMontado = useMemo(() => montarMenu(acesso, ehGama ? "gama" : undefined), [acesso, ehGama]);
+  const menuMontado = useMemo(() => montarMenu(acesso, ehGama ? "gama" : site.chave), [acesso, ehGama, site.chave]);
   const [guardado, setGuardado] = useState<string | null>(() => lerGuardado<string | null>(CHAVE_MODULO, null));
   const ativo = moduloAtivo(menuMontado, local.pathname + local.search, guardado);
   const [fechados, setFechados] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FECHADOS, []));

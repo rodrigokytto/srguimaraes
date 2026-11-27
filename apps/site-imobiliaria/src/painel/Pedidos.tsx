@@ -22,7 +22,7 @@ import {
   paginarColecao,
 } from "../lib/crmMetadados";
 import { dataCurta, haQuanto, linkWhatsApp, reais, telefone } from "../lib/formato";
-import { useCarregar, useSite } from "../lib/marca";
+import { ehGamaPatrimonial, useCarregar, useSite } from "../lib/marca";
 import { ehPedidoResolve } from "../lib/resolveStorage";
 import { useBuscaPrivada } from "../lib/useBuscaPrivada";
 import { gerarRotaConversaMonitorada } from "../lib/whatsapp-monitorado";
@@ -56,6 +56,8 @@ const PERIODO: Record<string, string> = { manha: "manhã", tarde: "tarde", noite
 
 type PessoaEquipe = { id: string; nome: string };
 export function Pedidos() {
+  const site = useSite();
+  const ehGama = ehGamaPatrimonial(site);
   const [equipe, setEquipe] = useState<PessoaEquipe[]>([]);
   useEffect(() => {
     let vivo = true;
@@ -77,9 +79,20 @@ export function Pedidos() {
   const statusParametro = params.get("status") ?? "";
   const status = Object.hasOwn(SITUACAO, statusParametro) ? (statusParametro as Pedido["status"]) : "";
   const [abaModulo, setAbaModulo] = useState<"imobiliaria" | "resolve">(() => {
+    if (ehGama) return "imobiliaria";
     const m = params.get("modulo") || params.get("origem");
     return m === "resolve" ? "resolve" : "imobiliaria";
   });
+
+  useEffect(() => {
+    if (ehGama && (params.has("modulo") || params.has("origem"))) {
+      const prox = new URLSearchParams(params);
+      prox.delete("modulo");
+      prox.delete("origem");
+      setParams(prox, { replace: true });
+    }
+  }, [ehGama, params, setParams]);
+
   const { termo, pesquisar, filtros } = useBuscaPrivada(params, setParams);
   const id = params.get("id");
   // Paginação e controle de exibição de pedidos
@@ -97,7 +110,9 @@ export function Pedidos() {
   const todosFiltrados = filtrarOperacao(r.dados ?? [], filtros);
   const pedidosImobiliaria = todosFiltrados.filter((p) => !ehPedidoResolve(p));
   const pedidosResolve = todosFiltrados.filter((p) => ehPedidoResolve(p));
-  const visiveis = (abaModulo === "resolve" ? pedidosResolve : pedidosImobiliaria).filter((p) => !id || p.id === id);
+  const visiveis = (ehGama || abaModulo !== "resolve" ? pedidosImobiliaria : pedidosResolve).filter(
+    (p) => !id || p.id === id,
+  );
   // Paginação da lista de pedidos
   const paginacao = paginarColecao(visiveis, pagina, itensPorPagina);
   const itensExibidos = id ? visiveis : paginacao.itens;
@@ -117,7 +132,7 @@ export function Pedidos() {
           />
         </label>
       )}
-      {!id && (
+      {!id && !ehGama && (
         <div
           style={{
             display: "flex",
@@ -206,7 +221,7 @@ export function Pedidos() {
         </div>
       )}
 
-      {abaModulo === "imobiliaria" && pedidosResolve.length > 0 && !id && (
+      {!ehGama && abaModulo === "imobiliaria" && pedidosResolve.length > 0 && !id && (
         <div
           style={{
             background: "#ecfdf5",
@@ -396,7 +411,7 @@ export function Pedidos() {
 
           <ul className="pedidos">
             {itensExibidos.map((p) =>
-              ehPedidoResolve(p) ? (
+              !ehGama && ehPedidoResolve(p) ? (
                 <CartaoPedidoResolve
                   key={p.id}
                   pedido={p}

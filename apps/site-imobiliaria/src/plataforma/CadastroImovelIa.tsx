@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 
 export interface ImovelExtraido {
   id: string;
@@ -186,6 +187,8 @@ function extrairImovelLocalmente(
 }
 
 export function CadastroImovelIa() {
+  const site = useSite();
+  const ehGama = ehGamaPatrimonial(site);
   const [tipoEntrada, setTipoEntrada] = useState<"texto" | "audio" | "matricula" | "whatsapp">("texto");
   const [conteudo, setConteudo] = useState("");
   const [processando, setProcessando] = useState(false);
@@ -2283,25 +2286,27 @@ export function CadastroImovelIa() {
                       Disparar WhatsApp
                     </button>
 
-                    <a
-                      href={`/plataforma/estudio-videos?imovel=${imovel.codigo}`}
-                      style={{
-                        padding: "12px 14px",
-                        background: "#0284c7",
-                        color: "#ffffff",
-                        borderRadius: "8px",
-                        fontWeight: "600",
-                        fontSize: "13px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "6px",
-                        textDecoration: "none",
-                      }}
-                    >
-                      <Video size={16} />
-                      Vídeo IA
-                    </a>
+                    {!ehGama && (
+                      <a
+                        href={`/plataforma/estudio-videos?imovel=${imovel.codigo}`}
+                        style={{
+                          padding: "12px 14px",
+                          background: "#0284c7",
+                          color: "#ffffff",
+                          borderRadius: "8px",
+                          fontWeight: "600",
+                          fontSize: "13px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "6px",
+                          textDecoration: "none",
+                        }}
+                      >
+                        <Video size={16} />
+                        Vídeo IA
+                      </a>
+                    )}
                   </div>
                 </div>
               )}
