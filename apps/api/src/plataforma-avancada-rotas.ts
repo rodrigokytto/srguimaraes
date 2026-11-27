@@ -34,12 +34,9 @@ import {
   extrairDocumentoVisaoPericial,
   gerarPlanoAutomacaoEspecialista,
   gerarRoteiroERenderVideoEstudio,
-  listarLeadsMetaCrm,
   listarPlanosAutomacao,
   listarPublicacoesRedes,
   obterCatalogoModelosAbertosGCP,
-  processarLeadMetaWebhook,
-  verificarDesafioMetaWebhook,
 } from "./plataforma-ia-avancada.ts";
 
 export interface DepsPlataformaAvancada {
@@ -293,33 +290,15 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   // 15. INTEGRAÇÕES: META LEAD ADS (FACEBOOK / INSTAGRAM) NO CRM
   // --------------------------------------------------------------------------
-  app.get("/api/publico/integracoes/meta-leads/webhook", async (req: FastifyRequest, reply: FastifyReply) => {
-    const query = req.query as any;
-    const mode = query["hub.mode"];
-    const token = query["hub.verify_token"];
-    const challenge = query["hub.challenge"];
-
-    const verificado = verificarDesafioMetaWebhook(mode, token, challenge);
-    if (verificado) {
-      return reply.code(200).send(verificado);
-    }
-    return reply.code(403).send("Token de verificação inválido.");
-  });
-
-  app.post("/api/publico/integracoes/meta-leads/webhook", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = req.body as any;
-    if (!body || !body.leadgenId || !body.nomeCompleto) {
-      return reply.code(400).send({ ok: false, erro: "Payload de Lead Ads inválido." });
-    }
-    const lead = processarLeadMetaWebhook(body, body.origemCanal || "INSTAGRAM_LEAD_ADS");
-    return reply.send({ ok: true, lead });
-  });
-
-  app.get("/api/admin/crm/meta-leads/historico", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await equipe(req, reply))) return;
-    const leads = listarLeadsMetaCrm();
-    return reply.send({ ok: true, total: leads.length, leads });
-  });
+  // Até 27/11/2026 este webhook era público, sem assinatura, e gravava o lead em memória do processo. A recepção
+  // real (X-Hub-Signature-256 com META_LEADS_APP_SECRET, hub.challenge com META_LEADS_VERIFY_TOKEN, busca do lead
+  // na Graph API e entrega ao Cliente 360 da empresa) fica em /integracoes/meta/webhook (meta-leads-rotas.ts).
+  const metaReal = "/integracoes/meta/webhook";
+  const metaDesativado = async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({ ok: false, erro: `Webhook desativado. Configure o Meta para ${metaReal}.` });
+  app.get("/api/publico/integracoes/meta-leads/webhook", metaDesativado);
+  app.post("/api/publico/integracoes/meta-leads/webhook", metaDesativado);
+  app.get("/api/admin/crm/meta-leads/historico", desativada("o painel de leads do Meta (/painel/meta/leads/estado)"));
 
   // --------------------------------------------------------------------------
   // 16. MARKETING: ESTÚDIO DE VÍDEO E PUBLICAÇÃO AUTOMÁTICA EM REDES

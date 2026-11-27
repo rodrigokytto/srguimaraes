@@ -198,25 +198,28 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     expect(body.resultado.camposExtraidos.numeroMatricula).toBe("42.890");
   });
 
-  it("9. Processa webhook de Meta Lead Ads no CRM", async () => {
+  it("9. Webhook antigo do Meta Lead Ads não grava nada sem assinatura e aponta para a recepção real", async () => {
     const app = fastify();
     await registrarRotasPlataformaAvancada(app);
-
+    const desafio = await app.inject({
+      method: "GET",
+      url: "/api/publico/integracoes/meta-leads/webhook?hub.mode=subscribe&hub.verify_token=qualquer&hub.challenge=123",
+    });
+    expect(desafio.statusCode).toBe(410);
+    expect(desafio.body).not.toBe("123");
     const res = await app.inject({
       method: "POST",
       url: "/api/publico/integracoes/meta-leads/webhook",
-      payload: {
-        leadgenId: "LEAD-META-12345",
-        formId: "FORM-01",
-        pageId: "PAGE-01",
-        createdTimeIso: "2026-11-22T10:00:00Z",
-        nomeCompleto: "Fernanda Ribeiro",
-        telefoneWhatsapp: "65996112233",
-      },
+      payload: { leadgenId: "LEAD-SINTETICO", nomeCompleto: "Pessoa sintética", telefoneWhatsapp: "65900000000" },
     });
-
-    expect(res.statusCode).toBe(200);
-    expect(res.json().lead.telefoneWhatsappNormalizado).toBe("+5565996112233");
+    expect(res.statusCode).toBe(410);
+    expect(res.json().erro).toContain("/integracoes/meta/webhook");
+    expect(res.body).not.toMatch(/telefoneWhatsappNormalizado/);
+    const historico = await app.inject({
+      url: "/api/admin/crm/meta-leads/historico",
+      headers: { authorization: "Bearer x" },
+    });
+    expect(historico.statusCode).toBe(401);
   });
 
   it("10. Renderiza vídeo de marketing e agenda publicação em redes sociais", async () => {
