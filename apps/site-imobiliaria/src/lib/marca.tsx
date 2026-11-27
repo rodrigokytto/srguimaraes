@@ -51,7 +51,7 @@ export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
   marca: {
     nome: "Gama Patrimonial",
     nomeCurto: "Gama",
-    creci: "",
+    creci: "CRECI J-14280 MT",
     slogan: "Decisões que viram patrimônio",
     logoUrl: "/marcas/gama/logo.svg",
     logoClaroUrl: "/marcas/gama/logo-branco.svg",
@@ -69,7 +69,7 @@ export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
     whatsappLocacao: "+5565999871239",
     whatsappPlantao: "+5565999025800",
     email: "contato@gamapatrimonial.com.br",
-    endereco: "",
+    endereco: "Av. Brasil, 1250 - Centro",
     cidade: "Tangará da Serra",
     uf: "MT",
     mapaUrl: null,
