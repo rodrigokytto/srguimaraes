@@ -589,6 +589,15 @@ describe("rotas do pós-chave", () => {
       await ctx.app.inject({ method: "GET", url: "/api/imobiliaria/pos-chave", headers: ctx.h("outra") })
     ).json();
     expect(b.checklists).toEqual([]);
+    await ctx.repo.salvarLead(lead({ status: "ganho" }));
+    const candA = (
+      await ctx.app.inject({ method: "GET", url: "/api/imobiliaria/pos-chave/candidatos", headers: ctx.h("gestor") })
+    ).json();
+    expect(candA.leads).toHaveLength(1);
+    const candB = (
+      await ctx.app.inject({ method: "GET", url: "/api/imobiliaria/pos-chave/candidatos", headers: ctx.h("outra") })
+    ).json();
+    expect(candB.leads).toEqual([]);
     const usar = await ctx.app.inject({
       method: "POST",
       url: "/api/imobiliaria/pos-chave",

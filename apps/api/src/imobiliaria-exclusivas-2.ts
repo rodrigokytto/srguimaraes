@@ -544,6 +544,19 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
     }),
   );
 
+  /** Negócios ganhos ou em proposta, ligados a um imóvel: de onde a equipe escolhe a entrega das chaves. */
+  app.get(
+    "/api/imobiliaria/pos-chave/candidatos",
+    rota(LER, async (e) => ({
+      ok: true,
+      leads: (await deps.imobiliaria.listarLeads(e.tenantId, e.empresaId, { status: ["ganho", "proposta"] }))
+        .filter((l) => l.empresaId === e.empresaId && l.imovelCodigo)
+        .sort((a, b) => b.atualizadoEm.getTime() - a.atualizadoEm.getTime())
+        .slice(0, 200)
+        .map((l) => ({ id: l.id, nome: l.nome, imovelCodigo: l.imovelCodigo, status: l.status })),
+    })),
+  );
+
   /** Datas dos contatos ativos com o cliente: do CRM do grupo (todas as empresas do tenant) ou só os daqui. */
   const historicoContatos = async (e: Escopo, l: Lead): Promise<Date[]> => {
     if (deps.contatosCrm)
