@@ -293,7 +293,7 @@ function Detalhe({ codigo, voltar }: { codigo: string; voltar: () => void }) {
       atual.resultado ?? "negativa",
     );
     if (resultado === null) return;
-    const r = await chamar<{ dossie: Dossie }>(`${base}/certidoes/${tipo}`, {
+    const r = await chamar<{ dossie: Dossie }>(`${base}/certidoes/${encodeURIComponent(tipo)}`, {
       metodo: "PUT",
       corpo: { validaAte: validaAte.trim() || null, resultado: resultado.trim() || null },
     });

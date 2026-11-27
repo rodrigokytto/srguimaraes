@@ -12,15 +12,23 @@ const sessaoEquipe = async (h?: string) =>
         permissoes: ["construtora.ler", "credito.analisar"],
         expiraEm: Date.now() + 60_000,
       }
-    : h === "Bearer sem-permissao"
+    : h === "Bearer admin"
       ? {
           tenantId: "00000000-0000-4000-8000-000000000001",
-          usuarioId: "u2",
+          usuarioId: "u0",
           site: "a",
-          permissoes: [],
+          permissoes: ["*"],
           expiraEm: Date.now() + 60_000,
         }
-      : null;
+      : h === "Bearer sem-permissao"
+        ? {
+            tenantId: "00000000-0000-4000-8000-000000000001",
+            usuarioId: "u2",
+            site: "a",
+            permissoes: [],
+            expiraEm: Date.now() + 60_000,
+          }
+        : null;
 
 describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)", () => {
   it("rotas /api/admin/* exigem sessão da equipe", async () => {
@@ -181,7 +189,15 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
       ["POST", "/api/admin/ia/automacoes/deliberar-plano"],
       ["GET", "/api/admin/ia/automacoes/listar-planos"],
     ] as const) {
-      const r = await app.inject({ method, url, headers: equipe, payload: method === "POST" ? {} : undefined });
+      // Sem permissão própria: só administrador (fail-closed); para ele, a rota aponta o fluxo real.
+      const negado = await app.inject({ method, url, headers: equipe, payload: method === "POST" ? {} : undefined });
+      expect(negado.statusCode, url).toBe(403);
+      const r = await app.inject({
+        method,
+        url,
+        headers: { authorization: "Bearer admin" },
+        payload: method === "POST" ? {} : undefined,
+      });
       expect(r.statusCode, url).toBe(410);
       expect(r.json().erro).toContain("Automações");
     }
@@ -277,7 +293,7 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     const resPub = await app.inject({
       method: "POST",
       url: "/api/admin/marketing/redes/publicar-agendar",
-      headers: equipe,
+      headers: { authorization: "Bearer admin" },
       payload: {
         canal: "TIKTOK_VIDEO",
         videoUrl,

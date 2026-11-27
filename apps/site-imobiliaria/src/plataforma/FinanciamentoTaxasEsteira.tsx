@@ -247,9 +247,12 @@ export function FinanciamentoTaxasEsteira() {
   };
 
   const registrarProtocolo = async (id: string) => {
-    const r = await chamar<{ mensagem: string }>(`/api/corban/esteira/propostas/${id}/protocolo-banco`, {
-      corpo: { protocoloBanco: protocolos[id] ?? "" },
-    });
+    const r = await chamar<{ mensagem: string }>(
+      `/api/corban/esteira/propostas/${encodeURIComponent(id)}/protocolo-banco`,
+      {
+        corpo: { protocoloBanco: protocolos[id] ?? "" },
+      },
+    );
     if (!r.ok) return setErro(r.erro);
     setErro(null);
     setAviso(r.dados.mensagem);
@@ -257,7 +260,7 @@ export function FinanciamentoTaxasEsteira() {
   };
 
   const avancar = async (p: Proposta, novaEtapa: Etapa) => {
-    const r = await chamar<{ mensagem: string }>(`/api/corban/esteira/propostas/${p.id}/etapa`, {
+    const r = await chamar<{ mensagem: string }>(`/api/corban/esteira/propostas/${encodeURIComponent(p.id)}/etapa`, {
       corpo: { novaEtapa },
     });
     if (!r.ok) return setErro(r.erro);

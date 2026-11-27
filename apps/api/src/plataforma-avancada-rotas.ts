@@ -62,7 +62,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
       ? "credito.analisar"
       : url.startsWith("/api/admin/construtora/")
         ? "construtora.ler"
-        : null;
+        : "*"; // rota de administração sem permissão própria: só administrador (fail-closed)
   const exigirSessao = async (req: FastifyRequest, reply: FastifyReply) => {
     const s = deps.sessao ? await deps.sessao(req.headers.authorization) : null;
     if (!s)
@@ -70,7 +70,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
         .code(401)
         .send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
     const exigida = permissaoDaRota(req.routeOptions.url ?? req.url);
-    if (exigida && !s.permissoes.includes("*") && !s.permissoes.includes(exigida))
+    if (!s.permissoes.includes("*") && !s.permissoes.includes(exigida))
       return reply.code(403).send({ ok: false, erro: "Seu perfil não tem permissão para esta função." });
   };
   /** Rotas que guardavam dado numa lista do processo, comum a todas as empresas: só apontam para o fluxo real. */
@@ -145,6 +145,8 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
       limite?: number;
     };
     // Sem lista de imóveis fixa: compara apenas o acervo enviado.
+    if (Array.isArray(acervo) && acervo.length > 500)
+      return reply.code(413).send({ ok: false, erro: "Envie no máximo 500 imóveis por comparação." });
     if (!Array.isArray(acervo) || acervo.length === 0) {
       return reply.code(400).send({ ok: false, erro: "Envie o acervo a comparar (lista de imóveis)." });
     }
