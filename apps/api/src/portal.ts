@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   type AgendamentoVisitaWhatsApp,
-  CAMPANHAS_PADRAO_KYTTO,
   type CampanhaPromocionalWhatsApp,
   CONFIG_WHATSAPP_CASA_NOVA,
   calcularSimulacaoCaixa,
@@ -19,7 +18,6 @@ import {
   type ParametrosOrdemServicoResolve,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
-  VISITAS_PADRAO_KYTTO,
 } from "@plataforma/mod-canais";
 import {
   aprovarCreditoCasaNovaCorban,
@@ -32,13 +30,10 @@ import {
   compararMultiBancosCorban,
   criarDocumentosIniciaisCorban,
   criarPropostaCorban,
-  criarPropostasPadraoTangara,
-  type DadosEmissaoBoleto,
   type DocumentoDossieCliente,
   type DossieCompletoCliente,
   type DossieEntradaPortal,
   type EtapaCorban,
-  emitirBoletoBancario,
   entradaSimulacaoMultiBancosSchema,
   gerarArquivoRemessaCnab240,
   gerarDossieCompleto,
@@ -259,11 +254,7 @@ export function adaptadorPorAmbiente(
 }
 
 // --- Repositório Soberano de Boletos e Correspondente Bancário Casa Nova ---
-export const STORE_BOLETOS = new Map<string, BoletoProcessado>();
-export const STORE_CORBAN = new Map<string, PropostaFinanciamentoCorban>();
 export const STORE_DOSSIES_CLIENTES = new Map<string, DossieCompletoCliente>();
-export const STORE_CAMPANHAS_WHATSAPP = new Map<string, CampanhaPromocionalWhatsApp>();
-export const STORE_VISITAS_WHATSAPP = new Map<string, AgendamentoVisitaWhatsApp>();
 
 /**
  * Servidor Kytto (WAHA), lido do ambiente a cada uso (WAHA_URL, WAHA_CHAVE ou WAHA_API_KEY, WAHA_SESSAO).
@@ -456,164 +447,6 @@ export function formatarTelefoneBR(numero: string): string {
   }
   return `+${digits}`;
 }
-
-function inicializarDadosCorbanEBoletos() {
-  if (STORE_BOLETOS.size === 0) {
-    const b1 = emitirBoletoBancario({
-      id: "BOL-TGA-001",
-      codigoBanco: "104",
-      numeroDocumento: "RES-CA2623",
-      nossoNumero: "14000000001",
-      dataVencimento: "2026-11-25",
-      valorCentavos: 1500000, // R$ 15.000,00
-      tipoCobranca: "sinal_reserva",
-      beneficiario: {
-        nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "11.222.333/0001-81",
-        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
-        agencia: "1234",
-        conta: "0012345",
-        carteira: "14",
-        codigoCedente: "123456",
-      },
-      pagador: {
-        nome: "Carlos Eduardo Silva",
-        cpfCnpj: "123.456.789-00",
-        endereco: "Rua 24, nº 500, Jardim Europa",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-        telefoneWhatsApp: "65999887766",
-      },
-      instrucoes: [
-        "PAGÁVEL PREFERENCIALMENTE NA CAIXA OU VIA PIX BOLECODE.",
-        "APÓS VENCIMENTO COBRAR MULTA DE 2% E JUROS DE 1% AO MÊS.",
-        "REFERENTE A RESERVA E SINAL DE COMPRA DO IMÓVEL CA2623.",
-      ],
-    });
-
-    const b2 = emitirBoletoBancario({
-      id: "BOL-TGA-002",
-      codigoBanco: "001",
-      numeroDocumento: "HON-CORR-884",
-      nossoNumero: "17000000002",
-      dataVencimento: "2026-11-30",
-      valorCentavos: 2800000, // R$ 28.000,00
-      tipoCobranca: "corretagem_intermediacao",
-      beneficiario: {
-        nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "11.222.333/0001-81",
-        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
-        agencia: "0845",
-        conta: "0098765",
-        carteira: "17",
-        codigoCedente: "1234567",
-      },
-      pagador: {
-        nome: "Mariana Souza Santos",
-        cpfCnpj: "987.654.321-11",
-        endereco: "Av. Lions Internacional, 120",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-        telefoneWhatsApp: "65999223344",
-      },
-    });
-
-    const b3 = emitirBoletoBancario({
-      id: "BOL-TGA-003",
-      codigoBanco: "748", // Sicredi
-      numeroDocumento: "OBR-EVOL-05",
-      nossoNumero: "01000000003",
-      dataVencimento: "2026-12-10",
-      valorCentavos: 850000, // R$ 8.500,00
-      tipoCobranca: "parcela_construtora",
-      beneficiario: {
-        nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "11.222.333/0001-81",
-        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
-        agencia: "0810",
-        conta: "0043210",
-        carteira: "01",
-      },
-      pagador: {
-        nome: "Fernando Mendes Oliveira",
-        cpfCnpj: "456.789.012-34",
-        endereco: "Rua 07, Residencial Valencia",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-        telefoneWhatsApp: "65999334455",
-      },
-    });
-
-    STORE_BOLETOS.set(b1.id, b1);
-    STORE_BOLETOS.set(b2.id, b2);
-    STORE_BOLETOS.set(b3.id, b3);
-  }
-
-  if (STORE_CORBAN.size === 0) {
-    const p1 = criarPropostaCorban({
-      nomeProponente: "Marcos Vinícius de Almeida",
-      cpfProponente: "234.567.890-12",
-      dataNascimento: "1985-04-12",
-      telefoneWhatsApp: "65996112233",
-      email: "marcos.almeida@empresa.com.br",
-      rendaBrutaMensalCentavos: 1850000, // R$ 18.500
-      fgtsDisponivelCentavos: 4500000, // R$ 45.000
-      codigoImovel: "CA2623",
-      tituloImovel: "Casa Moderna 3 Suítes Jardim Europa",
-      bairroImovel: "Jardim Europa",
-      valorImovelCentavos: 75000000, // R$ 750.000
-      valorEntradaCentavos: 15000000, // R$ 150.000
-      prazoMeses: 360,
-      bancoEscolhido: "caixa",
-      sistemaAmortizacao: "SAC",
-    });
-    p1.etapaAtual = "3_analise_risco_scr";
-    p1.documentosChecklist.documento_identidade_cnh = true;
-    p1.documentosChecklist.comprovante_renda_holerites = true;
-    p1.documentosChecklist.declaracao_irpf_recibo = true;
-
-    const p2 = criarPropostaCorban({
-      nomeProponente: "Juliana Ferreira Lima",
-      cpfProponente: "345.678.901-23",
-      dataNascimento: "1992-09-20",
-      telefoneWhatsApp: "65999445566",
-      email: "juliana.lima@saude.mt.gov.br",
-      rendaBrutaMensalCentavos: 1200000, // R$ 12.000
-      fgtsDisponivelCentavos: 2000000, // R$ 20.000
-      codigoImovel: "CA2235",
-      tituloImovel: "Casa Térrea Parque do Bosque",
-      bairroImovel: "Parque do Bosque",
-      valorImovelCentavos: 48000000, // R$ 480.000
-      valorEntradaCentavos: 9600000, // R$ 96.000
-      prazoMeses: 420,
-      bancoEscolhido: "bb",
-      sistemaAmortizacao: "SAC",
-    });
-    p2.etapaAtual = "6_emissao_contrato";
-    p2.documentosChecklist.documento_identidade_cnh = true;
-    p2.documentosChecklist.comprovante_renda_holerites = true;
-    p2.documentosChecklist.declaracao_irpf_recibo = true;
-    p2.documentosChecklist.matricula_inteiro_teor_imovel = true;
-    p2.documentosChecklist.certidao_negativa_iptu = true;
-
-    STORE_CORBAN.set(p1.id, p1);
-    STORE_CORBAN.set(p2.id, p2);
-  }
-  if (STORE_CAMPANHAS_WHATSAPP.size === 0) {
-    for (const c of CAMPANHAS_PADRAO_KYTTO) {
-      STORE_CAMPANHAS_WHATSAPP.set(c.id, { ...c });
-    }
-  }
-  if (STORE_VISITAS_WHATSAPP.size === 0) {
-    for (const v of VISITAS_PADRAO_KYTTO) {
-      STORE_VISITAS_WHATSAPP.set(v.id, { ...v });
-    }
-  }
-}
-inicializarDadosCorbanEBoletos();
 
 import { canalLembretesAluguel, diasLembrete } from "./lembretes-aluguel.ts";
 
@@ -1363,10 +1196,18 @@ export async function registrarPortal(
       return d;
     });
 
-    // --- Rotas Soberanas de Boletos Febraban & Bolecode ---
+    // --- Boletos Febraban ---
+    // Até 27/11/2026 o servidor carregava 3 boletos de exemplo (pagadores, CPFs e telefones inventados) em todo
+    // início, também em produção, e "emitia" boleto montando linha digitável e Pix aqui mesmo, sem banco. Agora a
+    // lista vem só do repositório da empresa e a emissão real é a do Asaas (imobiliaria-cobranca-asaas.ts).
+    const TIPO_BOLETO = "boleto_febraban";
+    const boletosDaEmpresa = (e: EscopoPortal) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.listar<BoletoProcessado>(TIPO_BOLETO, e.empresa));
+    const salvarBoleto = (e: EscopoPortal, b: BoletoProcessado) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_BOLETO, `${e.empresa}:${b.id}`, e.empresa, b));
     rotas.get("/api/gestao-portal/boletos/listar", async (req) => {
-      await escopoCredito(req);
-      const lista = Array.from(STORE_BOLETOS.values()).sort(
+      const e = await escopoCredito(req);
+      const lista = (await boletosDaEmpresa(e)).sort(
         (a, b) => new Date(b.dataEmissao).getTime() - new Date(a.dataEmissao).getTime(),
       );
       return {
@@ -1378,28 +1219,26 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/boletos/emitir", async (req) => {
       await escopoCredito(req);
-      const dados = req.body as DadosEmissaoBoleto;
-      if (!dados.codigoBanco || !dados.numeroDocumento || !dados.valorCentavos || !dados.dataVencimento) {
-        throw new Error("Dados incompletos para emissão do boleto bancário.");
-      }
-      const boleto = emitirBoletoBancario(dados);
-      STORE_BOLETOS.set(boleto.id, boleto);
-      return { ok: true, boleto };
+      throw new ErroPortal(
+        "Emissão de boleto e Pix depende da integração bancária (Asaas) configurada em Integrações. Nenhum boleto foi gerado.",
+        503,
+      );
     });
 
     rotas.post("/api/gestao-portal/boletos/:id/liquidar", async (req) => {
-      await escopoCredito(req);
-      const { id } = req.params as { id: string };
-      const b = STORE_BOLETOS.get(id);
-      if (!b) throw new Error("Boleto não encontrado.");
+      const e = await escopoCredito(req);
+      const { id: idBoleto } = z.object({ id: z.string().min(1).max(80) }).parse(req.params);
+      const b = (await boletosDaEmpresa(e)).find((x) => x.id === idBoleto);
+      if (!b) throw new ErroPortal("Boleto não encontrado.", 404);
       b.status = "liquidado";
-      STORE_BOLETOS.set(id, b);
+      await salvarBoleto(e, b);
       return { ok: true, boleto: b };
     });
 
     rotas.post("/api/gestao-portal/boletos/cnab/remessa", async (req) => {
-      await escopoCredito(req);
-      const boletos = Array.from(STORE_BOLETOS.values());
+      const e = await escopoCredito(req);
+      const boletos = await boletosDaEmpresa(e);
+      if (!boletos.length) throw new ErroPortal("Sem boletos gravados para gerar remessa.", 409);
       const cnabConteudo = gerarArquivoRemessaCnab240(boletos, 1);
       return {
         ok: true,
@@ -1410,17 +1249,18 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/boletos/cnab/retorno", async (req) => {
-      await escopoCredito(req);
-      const { conteudo } = req.body as { conteudo: string };
-      if (!conteudo) throw new Error("Conteúdo do arquivo CNAB não informado.");
+      const e = await escopoCredito(req);
+      const { conteudo } = z
+        .object({ conteudo: z.string().min(1, "Conteúdo do arquivo CNAB não informado.") })
+        .parse(req.body);
       const resultado = processarRetornoCnab240(conteudo);
+      const boletos = await boletosDaEmpresa(e);
       for (const t of resultado.titulos) {
-        if (t.liquidado) {
-          for (const [id, b] of STORE_BOLETOS.entries()) {
-            if (b.nossoNumero.includes(t.nossoNumero) || t.nossoNumero.includes(b.nossoNumero)) {
-              b.status = "liquidado";
-              STORE_BOLETOS.set(id, b);
-            }
+        if (!t.liquidado) continue;
+        for (const b of boletos) {
+          if (b.status !== "liquidado" && b.nossoNumero === t.nossoNumero) {
+            b.status = "liquidado";
+            await salvarBoleto(e, b);
           }
         }
       }
@@ -1433,30 +1273,18 @@ export async function registrarPortal(
     // integração contratada, e não gera protocolo nem aprovação.
     const TIPO_CORBAN = "corban_proposta";
     const corbanListar = async (e: EscopoPortal): Promise<PropostaFinanciamentoCorban[]> => {
-      let lista = await portal.repositorio.transacao(e.tenant, (tx) =>
+      // Só as propostas gravadas pela empresa (até 27/11/2026, lista vazia virava propostas de exemplo).
+      return portal.repositorio.transacao(e.tenant, (tx) =>
         tx.listar<PropostaFinanciamentoCorban>(TIPO_CORBAN, e.empresa),
       );
-      if (lista.length === 0) {
-        const padroes = criarPropostasPadraoTangara();
-        for (const p of padroes) {
-          await portal.repositorio
-            .transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p))
-            .catch(() => {});
-          STORE_CORBAN.set(p.id, p);
-        }
-        lista = padroes;
-      }
-      return lista;
     };
     const corbanObter = async (e: EscopoPortal, idOuProtocolo: string) => {
       const p = (await corbanListar(e)).find((x) => x.id === idOuProtocolo || x.protocoloCorban === idOuProtocolo);
       if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
       return p;
     };
-    const corbanSalvar = (e: EscopoPortal, p: PropostaFinanciamentoCorban) => {
-      STORE_CORBAN.set(p.id, p);
-      return portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p));
-    };
+    const corbanSalvar = (e: EscopoPortal, p: PropostaFinanciamentoCorban) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p));
     const corbanErro = (falha: unknown): never => {
       if (falha instanceof ErroPortal) throw falha;
       throw new ErroPortal(falha instanceof Error ? falha.message : "Não foi possível concluir.", 400);
@@ -1831,99 +1659,9 @@ export async function registrarPortal(
     /** Busca inteligente de clientes no CRM/C360 para esteira de crédito */
     rotas.get("/api/gestao-portal/corban/buscar-clientes", async (req) => {
       await escopoCredito(req);
-      const query = (req.query as { termo?: string }) || {};
-      const termo = (query.termo || "").toLowerCase().trim();
-
-      const baseClientesCadastrados = [
-        {
-          id: "cli_101",
-          nome: "Lucas Andrade Mendes",
-          cpf: "123.456.789-09",
-          dataNascimento: "1990-05-12",
-          telefoneWhatsApp: "65999998888",
-          email: "lucas.mendes@exemplo.com.br",
-          profissao: "Engenheiro Agrônomo",
-          estadoCivil: "Casado",
-          conjuge: { nome: "Camila Fernandes Mendes", cpf: "987.654.321-11" },
-          rendaBrutaMensalCentavos: 1450000,
-          fgtsDisponivelCentavos: 3800000,
-          enderecoResidencial: "Rua Antônio Hortolani, 450 - Centro, Tangará da Serra/MT",
-          documentosDisponiveis: ["RG/CNH", "Comprovante de Renda", "Declaração IRPF", "Extrato FGTS"],
-        },
-        {
-          id: "cli_102",
-          nome: "Juliana Silveira Ramos",
-          cpf: "234.567.890-12",
-          dataNascimento: "1988-11-20",
-          telefoneWhatsApp: "65998887711",
-          email: "juliana.ramos@exemplo.com.br",
-          profissao: "Médica Veterinária",
-          estadoCivil: "Solteira",
-          rendaBrutaMensalCentavos: 1800000,
-          fgtsDisponivelCentavos: 4500000,
-          enderecoResidencial: "Av. Brasil, 1200 - Jardim Europa, Tangará da Serra/MT",
-          documentosDisponiveis: ["RG/CNH", "Comprovante de Residência", "3 Últimos Holerites", "IRPF Recibo"],
-        },
-        {
-          id: "cli_103",
-          nome: "Rodrigo Ribeiro Gonçalves",
-          cpf: "345.678.901-23",
-          dataNascimento: "1986-07-15",
-          telefoneWhatsApp: "65999654321",
-          email: "rodrigo.goncalves@exemplo.com.br",
-          profissao: "Empresário / Agro",
-          estadoCivil: "Casado",
-          conjuge: { nome: "Mariana Alencar Gonçalves", cpf: "876.543.210-99" },
-          rendaBrutaMensalCentavos: 2500000,
-          fgtsDisponivelCentavos: 6200000,
-          enderecoResidencial: "Rua Celso Rosa de Oliveira, 780 - Tarumã, Tangará da Serra/MT",
-          documentosDisponiveis: ["RG/CNH", "DECORE", "Extratos Bancários 90d", "Certidão de Casamento"],
-        },
-        {
-          id: "cli_104",
-          nome: "Fernanda Cristina Souza",
-          cpf: "456.789.012-34",
-          dataNascimento: "1994-03-08",
-          telefoneWhatsApp: "65996541230",
-          email: "fernanda.souza@exemplo.com.br",
-          profissao: "Professora Universitária",
-          estadoCivil: "Solteira",
-          rendaBrutaMensalCentavos: 920000,
-          fgtsDisponivelCentavos: 2100000,
-          enderecoResidencial: "Rua 26, 310 - Vila Alta, Tangará da Serra/MT",
-          documentosDisponiveis: ["RG/CNH", "Holerites", "Comprovante de Residência"],
-        },
-        {
-          id: "cli_105",
-          nome: "Marcos Paulo Rezende",
-          cpf: "567.890.123-45",
-          dataNascimento: "1982-09-24",
-          telefoneWhatsApp: "65997412589",
-          email: "marcos.rezende@exemplo.com.br",
-          profissao: "Contador",
-          estadoCivil: "Casado",
-          rendaBrutaMensalCentavos: 1650000,
-          fgtsDisponivelCentavos: 5100000,
-          enderecoResidencial: "Av. Tancredo Neves, 950 - Parque das Gemas, Tangará da Serra/MT",
-          documentosDisponiveis: ["RG/CNH", "DECORE", "IRPF + Recibo", "Extrato FGTS"],
-        },
-      ];
-
-      const filtrados = termo
-        ? baseClientesCadastrados.filter(
-            (c) =>
-              c.nome.toLowerCase().includes(termo) ||
-              c.cpf.replace(/\D/g, "").includes(termo.replace(/\D/g, "")) ||
-              c.telefoneWhatsApp.includes(termo) ||
-              c.email.toLowerCase().includes(termo),
-          )
-        : baseClientesCadastrados;
-
-      return {
-        ok: true,
-        total: filtrados.length,
-        clientes: filtrados,
-      };
+      // Não há busca no Cliente 360 ligada aqui. Até 27/11/2026 a rota devolvia 5 clientes inventados (nome, CPF,
+      // telefone, renda e endereço) para qualquer empresa.
+      return { ok: true, total: 0, clientes: [], motivo: "Busca de clientes do CRM não ligada à esteira Corban." };
     });
 
     /** Atualização detalhada de documento na proposta */
@@ -3037,12 +2775,7 @@ export async function registrarPortal(
       return { ok: true, avaliacao };
     });
     rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req, _reply) => {
-      let e: EscopoPortal;
-      try {
-        e = await escopoCredito(req);
-      } catch {
-        e = { tenant: "tenant_casanova_default", empresa: "empresa_casanova_default", ator: "operador_mesa_credito" };
-      }
+      const e = await escopoCredito(req);
       const body = (req.body || {}) as {
         proponenteNome?: string;
         proponenteCpf?: string;
@@ -3056,7 +2789,10 @@ export async function registrarPortal(
         saldoFgts?: number;
         corretorNome?: string;
       };
-      const nomeProponente = body.proponenteNome || "Lucas Dias da Silva";
+      const nomeProponente = String(body.proponenteNome || "").trim();
+      if (nomeProponente.length < 3) throw new ErroPortal("Informe o nome do proponente.", 400);
+      if (String(body.proponenteCpf || "").replace(/\D/g, "").length !== 11)
+        throw new ErroPortal("Informe o CPF do proponente.", 400);
       const cpfLimpo = (body.proponenteCpf || "000.000.002-72").replace(/\D/g, "");
       const cpfProponente =
         cpfLimpo.length === 11
@@ -3089,8 +2825,8 @@ export async function registrarPortal(
         nomeProponente,
         cpfProponente,
         dataNascimento: "1988-06-14",
-        telefoneWhatsApp: "+55 65 99660-4681",
-        email: "credito@casanova.kytto.com.br",
+        telefoneWhatsApp: "",
+        email: "",
         rendaBrutaMensalCentavos,
         fgtsDisponivelCentavos: Math.round((body.saldoFgts || 0) * 100),
         codigoImovel: "TGA-VGV-01",
@@ -3234,6 +2970,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/documentos/importar-lote", async (req) => {
+      if (config.producao) throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
       const e = await escopoCredito(req);
       const { clienteId, nome, cpf, rendaCentavos, cidade, uf, bancoAlvo } = (req.body || {}) as {
         clienteId: string;
@@ -3247,8 +2984,8 @@ export async function registrarPortal(
       const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
       const dossie = gerarDossieCompleto(
         clienteId,
-        nome || "Cauã Gonçalves",
-        cpf || "532.843.828-01",
+        nome || "Cliente de demonstração",
+        cpf || "",
         rendaCentavos || 1850000,
         cidade || "Tangará da Serra",
         uf || "MT",
@@ -3266,6 +3003,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/documentos/upload-documento", async (req) => {
+      if (config.producao) throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
       const e = await escopoCredito(req);
       const { clienteId, documento } = (req.body || {}) as {
         clienteId: string;
@@ -3274,7 +3012,7 @@ export async function registrarPortal(
       const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
       let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
       if (!dossie) {
-        dossie = gerarDossieCompleto(clienteId, "Cauã Gonçalves", "532.843.828-01", 1850000, "Tangará da Serra", "MT");
+        dossie = gerarDossieCompleto(clienteId, "Cliente de demonstração", "", 0, "", "");
       }
       dossie.documentos = [documento, ...dossie.documentos.filter((d) => d.id !== documento.id)];
       dossie.validacoesBancos = validarDossieBancos(dossie.documentos, dossie.rendaDeclaradaCentavos);
@@ -3710,9 +3448,18 @@ export async function registrarPortal(
     );
 
     // Atendimento IA e Servidor Kytto na Nuvem Kytto plenamente habilitados para produção.
+    // Campanhas e visitas do atendimento: gravadas por empresa (até 27/11/2026 vinham de listas de exemplo
+    // carregadas na memória, com nomes e telefones inventados).
+    const TIPO_CAMPANHA = "whatsapp_campanha";
+    const TIPO_VISITA = "whatsapp_visita";
+    const listarDaEmpresa = <T>(e: EscopoPortal, tipo: string) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.listar<T>(tipo, e.empresa));
     rotas.get("/api/gestao-portal/atendimento/resumo-ia", async (req) => {
       const eResumo = await escopo(req);
-      inicializarDadosCorbanEBoletos();
+      const [campanhasEmpresa, visitasEmpresa] = await Promise.all([
+        listarDaEmpresa<CampanhaPromocionalWhatsApp>(eResumo, TIPO_CAMPANHA),
+        listarDaEmpresa<AgendamentoVisitaWhatsApp>(eResumo, TIPO_VISITA),
+      ]);
       return {
         ok: true,
         mascote: {
@@ -3732,80 +3479,73 @@ export async function registrarPortal(
         },
         metricasGerais: {
           totalContatosWhatsApp: (await historicoWhatsApp.listar(eResumo)).length,
-          campanhasAtivas: Array.from(STORE_CAMPANHAS_WHATSAPP.values()).filter((c) => c.status === "em_disparo")
-            .length,
-          visitasAgendadasMes: Array.from(STORE_VISITAS_WHATSAPP.values()).length,
+          campanhasAtivas: campanhasEmpresa.filter((c) => c.status === "em_disparo").length,
+          visitasAgendadasMes: visitasEmpresa.length,
           taxaConversaoLeads: null,
         },
-        campanhas: Array.from(STORE_CAMPANHAS_WHATSAPP.values()),
-        visitas: Array.from(STORE_VISITAS_WHATSAPP.values()),
+        campanhas: campanhasEmpresa,
+        visitas: visitasEmpresa,
       };
     });
 
     rotas.get("/api/gestao-portal/atendimento/campanhas", async (req) => {
-      await escopo(req);
-      return { ok: true, campanhas: Array.from(STORE_CAMPANHAS_WHATSAPP.values()) };
+      const e = await escopo(req);
+      return { ok: true, campanhas: await listarDaEmpresa<CampanhaPromocionalWhatsApp>(e, TIPO_CAMPANHA) };
     });
 
     rotas.post("/api/gestao-portal/atendimento/campanhas/disparar", async (req) => {
       await escopo(req);
-      const { titulo, publicoAlvo, totalDestinatarios, mensagemTemplate } = (req.body ||
-        {}) as Partial<CampanhaPromocionalWhatsApp>;
-      const qtd = totalDestinatarios && totalDestinatarios > 0 ? totalDestinatarios : 320;
-      const nova: CampanhaPromocionalWhatsApp = {
-        id: `camp-${Date.now().toString(36)}`,
-        titulo: titulo || "Campanha Promocional Casa Nova WhatsApp",
-        publicoAlvo: publicoAlvo || "leads_recentes",
-        totalDestinatarios: qtd,
-        mensagemTemplate:
-          mensagemTemplate ||
-          "Olá! 🏡✨ O Casito separou grandes oportunidades em Tangará da Serra esta semana! 📣🏷️ Responda SIM para conferir!",
-        status: "em_disparo",
-        dataEnvio: new Date().toISOString(),
-        metricas: {
-          enviados: qtd,
-          entregues: Math.floor(qtd * 0.98),
-          lidos: Math.floor(qtd * 0.85),
-          respostas: Math.floor(qtd * 0.32),
-          visitasAgendadas: Math.floor(qtd * 0.08),
-        },
-      };
-      STORE_CAMPANHAS_WHATSAPP.set(nova.id, nova);
-      return { ok: true, campanha: nova, mensagem: "Campanha promocional disparada com sucesso via WhatsApp!" };
+      // Não há disparo em massa ligado ao WhatsApp: a rota respondia "disparada com sucesso" com métricas
+      // calculadas por porcentagem fixa (98% entregues, 85% lidos...).
+      throw new ErroPortal("Disparo de campanha pelo WhatsApp ainda não está ligado. Nada foi enviado.", 501);
     });
 
     rotas.get("/api/gestao-portal/atendimento/visitas", async (req) => {
-      await escopo(req);
-      return { ok: true, visitas: Array.from(STORE_VISITAS_WHATSAPP.values()) };
+      const e = await escopo(req);
+      return { ok: true, visitas: await listarDaEmpresa<AgendamentoVisitaWhatsApp>(e, TIPO_VISITA) };
     });
 
     rotas.post("/api/gestao-portal/atendimento/visitas/agendar", async (req) => {
-      await escopo(req);
-      const body = (req.body || {}) as Partial<AgendamentoVisitaWhatsApp>;
+      const e = await escopo(req);
+      const d = z
+        .object({
+          clienteNome: z.string().trim().min(2).max(120),
+          clienteTelefone: z.string().trim().min(10).max(20),
+          imovelCodigo: z.string().trim().min(2).max(30),
+          imovelTitulo: z.string().trim().max(200).default(""),
+          dataHora: z.string().trim().min(10).max(30),
+          corretorResponsavel: z.string().trim().max(120).default(""),
+          observacoes: z.string().trim().max(1000).default(""),
+        })
+        .parse(req.body ?? {});
       const nova: AgendamentoVisitaWhatsApp = {
-        id: `vis-${Date.now().toString(36)}`,
-        protocolo: `VIS-${Date.now().toString(36).toUpperCase()}`,
-        clienteNome: body.clienteNome || "Cliente Interessado",
-        clienteTelefone: body.clienteTelefone || "+55 65 99999-0000",
-        imovelCodigo: body.imovelCodigo || "AP2670",
-        imovelTitulo: body.imovelTitulo || "Apartamento com 3 quartos no Jardim Europa",
-        dataHora: body.dataHora || new Date(Date.now() + 86400000).toISOString().slice(0, 16),
-        corretorResponsavel: body.corretorResponsavel || "Rodrigo Gonçalves (CRECI J 6949)",
-        status: "confirmada",
+        id: randomUUID(),
+        protocolo: `VIS-${randomUUID().slice(0, 8).toUpperCase()}`,
+        ...d,
+        status: "solicitada",
         origem: "whatsapp_bot_casito",
-        observacoes: body.observacoes || "Visita agendada de forma conversacional pelo Mascote Casito.",
-        lembreteEnviadoD1: true,
+        lembreteEnviadoD1: false,
       };
-      STORE_VISITAS_WHATSAPP.set(nova.id, nova);
-      return { ok: true, visita: nova, mensagem: "Visita presencial agendada e confirmada via WhatsApp!" };
+      await portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_VISITA, nova.id, e.empresa, nova));
+      return { ok: true, visita: nova, mensagem: "Visita registrada. Confirme com o cliente." };
     });
 
     rotas.post("/api/gestao-portal/atendimento/visitas/atualizar-status", async (req) => {
-      await escopo(req);
-      const { id: idVisita, status } = (req.body || {}) as { id: string; status: AgendamentoVisitaWhatsApp["status"] };
-      const vis = STORE_VISITAS_WHATSAPP.get(idVisita);
+      const e = await escopo(req);
+      const d = z
+        .object({
+          id: z.string().min(1).max(80),
+          status: z.enum(["solicitada", "confirmada", "realizada", "cancelada", "reagendada"]),
+        })
+        .parse(req.body ?? {});
+      const vis = await portal.repositorio.transacao(e.tenant, async (tx) => {
+        const v = await tx.obter<AgendamentoVisitaWhatsApp>(TIPO_VISITA, d.id, e.empresa);
+        if (!v) return null;
+        v.status = d.status;
+        await tx.salvar(TIPO_VISITA, d.id, e.empresa, v);
+        return v;
+      });
       if (!vis) throw new ErroPortal("Visita não encontrada.", 404);
-      vis.status = status;
       return { ok: true, visita: vis };
     });
 
@@ -3820,31 +3560,13 @@ export async function registrarPortal(
       };
       const saida = casitoBrain.processarMensagem({
         mensagem: mensagem || "",
-        telefoneCliente: "+55 65 99660-4681",
+        telefoneCliente: "simulacao",
         nomeCliente: nomeCliente || "Amigo(a)",
         imovelCodigoContexto: imovelCodigo || "AP2670",
         tipoMidia: tipoMidia || "texto",
       });
 
-      // Se a IA determinou agendamento imediato, grava na agenda
-      if (saida.acaoDeterminada === "agendar_visita" && saida.dadosAcao?.protocoloVisita) {
-        const novaVisita: AgendamentoVisitaWhatsApp = {
-          id: `vis-${Date.now().toString(36)}`,
-          protocolo: saida.dadosAcao.protocoloVisita,
-          clienteNome: nomeCliente || "Cliente WhatsApp",
-          clienteTelefone: "+55 65 99660-4681",
-          imovelCodigo: saida.dadosAcao.imovelCodigo || "AP2670",
-          imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
-          dataHora: new Date(Date.now() + 86400000).toISOString().slice(0, 16),
-          corretorResponsavel: saida.dadosAcao.corretorResponsavel || "Marcos Vinícius (CRECI 12.450)",
-          status: "confirmada",
-          origem: "whatsapp_bot_casito",
-          observacoes: "Visita confirmada de forma autônoma pela IA do Casito no WhatsApp oficial.",
-          lembreteEnviadoD1: true,
-        };
-        STORE_VISITAS_WHATSAPP.set(novaVisita.id, novaVisita);
-      }
-
+      // Simulação não grava visita: só mostra o que a IA faria.
       return {
         ok: true,
         resposta: saida.respostaTexto,
@@ -3861,7 +3583,6 @@ export async function registrarPortal(
     rotas.get("/api/gestao-portal/atendimento/whatsapp/status", async (req) => {
       await escopo(req);
       if (config.producao) throw new ErroPortal("Atendimento IA ainda em homologação.", 503);
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         status: "conectado",
@@ -4933,7 +4654,7 @@ export async function registrarPortal(
         ).trim();
         const dataVisita = String(ag.data || "18/11/2026").trim();
         const horarioVisita = String(ag.horario || "10:00").trim();
-        const corretorNome = String(ag.corretorNome || "Rodrigo Gonçalves (CRECI J 6949)").trim();
+        const corretorNome = String(ag.corretorNome || "Equipe Casa Nova").trim();
         const enderecoImovel = String(
           ag.endereco || "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT",
         ).trim();
@@ -5402,19 +5123,16 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/casito/cerebro/status", async (req) => {
       await escopoCerebro(req); // LGPD: equipe de atendimento e gestores autorizados
-      inicializarDadosCorbanEBoletos();
       return { ok: true, status: casitoCerebroCognitivo.obterStatusCerebro() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       return { ok: true, prontuarios: casitoCerebroCognitivo.listarProntuarios() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuario/:telefone", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       const { telefone } = (req.params || {}) as { telefone: string };
       const prontuario = casitoCerebroCognitivo.obterProntuario(telefone);
       return { ok: true, prontuario };
@@ -5422,13 +5140,11 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       return { ok: true, clusters: casitoCerebroCognitivo.obterPerguntasCruzadas() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/playbook", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         totalRegras: casitoCerebroCognitivo.obterPlaybook().length,
@@ -5438,7 +5154,6 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
         telefone?: string;
         nome?: string;
@@ -5461,7 +5176,6 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         catalogo: casitoCerebroCognitivo.obterCatalogoResolveServicos(),
@@ -5470,7 +5184,6 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/casito/cerebro/catalogo-construtora", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         projetos: casitoCerebroCognitivo.obterCatalogoConstrutora(),
@@ -5479,7 +5192,6 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
         telefoneCliente?: string;
         nomeCliente?: string;
@@ -5504,7 +5216,6 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/casito/cerebro/calcular-caixa", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosCalculoCaixa;
       const simulacao = calcularSimulacaoCaixa(body);
       return { ok: true, simulacao };
@@ -5512,7 +5223,6 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosOrdemServicoResolve;
       if (!body.telefoneCliente || !body.servicos?.length) {
         return { ok: false, erro: "Telefone do cliente e ao menos 1 serviço são obrigatórios para emissão da OS." };
