@@ -193,8 +193,9 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
     }
     return podeVer(acesso, s);
   }).map((s) => {
-    if (ehGama && ROTULOS_CLEAN_GAMA[s.label]) {
-      return { ...s, label: ROTULOS_CLEAN_GAMA[s.label] };
+    const rotuloGama = ROTULOS_CLEAN_GAMA[s.label];
+    if (ehGama && rotuloGama) {
+      return { ...s, label: rotuloGama };
     }
     return s;
   });
@@ -230,7 +231,7 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
         continue;
       const d = MENU_DOMAINS.find((x) => x.label === nome);
       const secoes = (d?.sections ?? []).flatMap((l) => {
-        const clean = ehGama && ROTULOS_CLEAN_GAMA[l] ? ROTULOS_CLEAN_GAMA[l] : l;
+        const clean = (ehGama && ROTULOS_CLEAN_GAMA[l]) || l;
         return porLabel.get(clean) ?? porLabel.get(l) ?? [];
       });
       if (secoes.length) dominios.push({ label: nome, secoes });

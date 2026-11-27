@@ -169,6 +169,7 @@ const NOME_AGENTE: Record<string, string> = {
   captador: "Captador",
   reativador: "Reativador de clientes",
   posvisita: "Pós-visita",
+  confirmador: "Confirmador de visitas",
 };
 
 /** Uma sugestão de agente com as ações de aprovar, editar e recusar. */

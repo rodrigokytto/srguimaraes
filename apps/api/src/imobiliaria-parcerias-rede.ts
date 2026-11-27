@@ -530,7 +530,7 @@ export function registrarParceriasRedeRotas(app: FastifyInstance, deps: Dependen
         consentimentoContato: true,
         consentimentoGrupo: false,
         // O tipo do módulo ainda não lista "parceria"; a coluna é texto livre e a origem fica registrada também no utm.
-        origem: "parceria" as Lead["origem"],
+        origem: "parceria",
         utm: {
           origem: "parceria",
           parceiroId: p.id,

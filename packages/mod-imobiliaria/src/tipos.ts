@@ -275,7 +275,7 @@ export interface Lead {
   consentimentoContato: true;
   /** Aceitou receber ofertas das outras empresas do grupo (opcional, LGPD). */
   consentimentoGrupo: boolean;
-  origem: "site" | "whatsapp" | "portal" | "painel";
+  origem: "site" | "whatsapp" | "portal" | "painel" | "parceria";
   utm: Record<string, string> | null;
   responsavelId: string | null;
   observacoesInternas: string | null;
