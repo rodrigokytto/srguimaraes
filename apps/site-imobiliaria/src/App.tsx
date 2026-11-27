@@ -146,6 +146,7 @@ const PainelOperacaoImobiliaria = lazy(() => import("./plataforma/PainelOperacao
 const ExclusivasImobiliaria = lazy(() => import("./plataforma/ExclusivasImobiliaria"));
 const DossieImovel = lazy(() => import("./plataforma/DossieImovel"));
 const PosChave = lazy(() => import("./plataforma/PosChave"));
+const FinanciamentoTaxasEsteira = lazy(() => import("./plataforma/FinanciamentoTaxasEsteira"));
 const AssistenteIaOperacao = lazy(() => import("./plataforma/AssistenteIaOperacao"));
 const NegociacaoPublica = lazy(() => import("./pages/NegociacaoPublica"));
 const CasaNovaPublica = lazy(() => import("./pages/CasaNovaPublica"));
@@ -722,6 +723,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <PosChave />
+            </Suspense>
+          }
+        />
+        <Route
+          path="financiamento-taxas"
+          element={
+            <Suspense fallback={espera}>
+              <FinanciamentoTaxasEsteira />
             </Suspense>
           }
         />
