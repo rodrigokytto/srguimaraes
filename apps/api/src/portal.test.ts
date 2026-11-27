@@ -1192,8 +1192,9 @@ it("não fabrica dossiê ou conformidade bancária em produção", async () => {
         url: `/api/gestao-portal/documentos/${caminho}`,
         headers: { "x-portal-request": "1" },
       });
-      expect(r.statusCode).toBe(503);
-      expect(r.json()).toEqual({ erro: "Dossiê demonstrativo indisponível em produção." });
+      // Sem sessão não há dossiê; com sessão, o dossiê vem só do que foi gravado (portal-sem-sementes.test.ts).
+      expect(r.statusCode).toBe(401);
+      expect(r.body).not.toMatch(/documentos|validacoesBancos/);
     }
   } finally {
     await app.close();

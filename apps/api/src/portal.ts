@@ -9,13 +9,11 @@ import {
   casitoBrain,
   casitoCerebroCognitivo,
   DICIONARIO_EMOJIS_CASITO,
-  emitirOrdemServicoResolve,
   extrairIntencaoDocumento,
   iaKyttoCasanova,
   type MensagemWhatsAppOficial,
   orquestradorServidores,
   type ParametrosCalculoCaixa,
-  type ParametrosOrdemServicoResolve,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
 } from "@plataforma/mod-canais";
@@ -36,7 +34,6 @@ import {
   type EtapaCorban,
   entradaSimulacaoMultiBancosSchema,
   gerarArquivoRemessaCnab240,
-  gerarDossieCompleto,
   gerarDossieProbatorioCorban,
   gerarDossieProbatorioFinSignature,
   gerarHashSha256,
@@ -55,10 +52,8 @@ import {
 } from "@plataforma/mod-credito";
 import {
   ExtratorMatriculaIa,
-  GeradorDimobReceita,
   MotorMatchmakingIa,
   MotorProspeccaoClientesIa,
-  RoletaPreditivaLeads,
   simularFinanciamento,
 } from "@plataforma/mod-imobiliaria";
 import {
@@ -252,9 +247,6 @@ export function adaptadorPorAmbiente(
   if (c.instituicao === "mercadopago") return new MercadoPagoConsulta(token, c.ambiente);
   return undefined;
 }
-
-// --- Repositório Soberano de Boletos e Correspondente Bancário Casa Nova ---
-export const STORE_DOSSIES_CLIENTES = new Map<string, DossieCompletoCliente>();
 
 /**
  * Servidor Kytto (WAHA), lido do ambiente a cada uso (WAHA_URL, WAHA_CHAVE ou WAHA_API_KEY, WAHA_SESSAO).
@@ -1963,122 +1955,22 @@ export async function registrarPortal(
       return { ok: true, resultado, dados: resultado };
     });
 
-    /** Roleta Preditiva com SLA de 15 Minutos e Transbordo */
-    rotas.post("/api/gestao-portal/imobiliaria/roleta-status-distribuir", async (req) => {
+    // Até 27/11/2026 estas duas rotas tinham corretores, telefones, CNPJ, CPFs e contratos de exemplo escritos no
+    // código. A roleta real usa os usuários da empresa (/api/crm/roleta-leads/*, imobiliaria-operacao.ts) e a DIMOB
+    // real sai do cadastro da empresa e dos contratos (/api/locacao/regua-dimob/dimob-txt), com as pendências.
+    rotas.post("/api/gestao-portal/imobiliaria/roleta-status-distribuir", async (req, reply) => {
       await escopoCredito(req);
-      const d = corpo(
-        z.object({
-          leadId: z.string().default(() => randomUUID()),
-          protocolo: z.string().default("CN-2026-LEAD"),
-          nomeCliente: z.string().default("Cliente Interessado"),
-          telefoneCliente: z.string().default("65999990000"),
-          tipoInteresse: z.enum(["venda", "locacao", "alto_padrao", "mcmv", "rural", "comercial"]).default("venda"),
-          origem: z
-            .enum(["site", "whatsapp_casito", "zap_vrsync", "imovelweb", "meta_lead_ads", "indicacao"])
-            .default("site"),
-        }),
-        req,
-      );
-
-      const corretoresPlantao = [
-        {
-          id: "corr-1",
-          nome: "Carlos Eduardo Corretor",
-          email: "carlos@casanova.com.br",
-          telefone: "65999991111",
-          especialidades: ["alto_padrao" as const, "venda" as const],
-          ativoNoPlantao: true,
-          leadsEmAberto: 3,
-          capacidadeMaximaLeads: 10,
-          scoreConversaoHistorico: 88,
-        },
-        {
-          id: "corr-2",
-          nome: "Mariana Alencar",
-          email: "mariana@casanova.com.br",
-          telefone: "65999992222",
-          especialidades: ["venda" as const, "mcmv" as const],
-          ativoNoPlantao: true,
-          leadsEmAberto: 1,
-          capacidadeMaximaLeads: 10,
-          scoreConversaoHistorico: 94,
-        },
-        {
-          id: "corr-3",
-          nome: "Lucas Mendes",
-          email: "lucas@casanova.com.br",
-          telefone: "65999993333",
-          especialidades: ["locacao" as const, "comercial" as const],
-          ativoNoPlantao: true,
-          leadsEmAberto: 2,
-          capacidadeMaximaLeads: 10,
-          scoreConversaoHistorico: 85,
-        },
-      ];
-
-      const resultado = RoletaPreditivaLeads.distribuir(
-        {
-          leadId: d.leadId,
-          protocolo: d.protocolo,
-          nomeCliente: d.nomeCliente,
-          telefoneCliente: d.telefoneCliente,
-          tipoInteresse: d.tipoInteresse,
-          origem: d.origem,
-          dataHoraChegada: new Date().toISOString(),
-        },
-        corretoresPlantao,
-      );
-
-      return { ok: true, resultado, corretoresNoPlantao: corretoresPlantao };
+      return reply.code(410).send({
+        ok: false,
+        erro: "Rota desativada. A distribuição usa os corretores cadastrados: /api/crm/roleta-leads/distribuir.",
+      });
     });
-
-    /** Gerador Oficial de Arquivo e Relatório DIMOB (Receita Federal) */
-    rotas.post("/api/gestao-portal/imobiliaria/gerar-dimob-anual", async (req) => {
+    rotas.post("/api/gestao-portal/imobiliaria/gerar-dimob-anual", async (req, reply) => {
       await escopoCredito(req);
-      const d = corpo(
-        z.object({
-          anoCalendario: z.number().int().default(2026),
-        }),
-        req,
-      );
-
-      const dadosDimob = {
-        anoCalendario: d.anoCalendario,
-        empresa: {
-          cnpj: "12.345.678/0001-90",
-          razaoSocial: "Casa Nova Imobiliária e Construtora Ltda",
-          responsavelCpf: "111.222.333-44",
-          municipio: "Tangará da Serra",
-          uf: "MT",
-        },
-        locacoes: [
-          {
-            contratoId: "loc-01",
-            imovelCodigo: "CN-101",
-            locador: { cpfCnpj: "222.333.444-55", nome: "Carlos Eduardo Locador" },
-            locatario: { cpfCnpj: "333.444.555-66", nome: "Marcos Inquilino" },
-            meses: [
-              { mes: 1, valorAluguelBrutoCentavos: 350000, comissaoAdministracaoCentavos: 35000 },
-              { mes: 2, valorAluguelBrutoCentavos: 350000, comissaoAdministracaoCentavos: 35000 },
-              { mes: 3, valorAluguelBrutoCentavos: 350000, comissaoAdministracaoCentavos: 35000 },
-            ],
-          },
-        ],
-        vendas: [
-          {
-            contratoId: "ven-01",
-            imovelCodigo: "CN-202",
-            dataVendaIso: "2026-05-15T00:00:00Z",
-            vendedor: { cpfCnpj: "444.555.666-77", nome: "Ana Paula Vendedora" },
-            comprador: { cpfCnpj: "555.666.777-88", nome: "Bruno Comprador" },
-            valorOperacaoCentavos: 85000000,
-            comissaoCorretagemCentavos: 5100000,
-          },
-        ],
-      };
-
-      const resultado = GeradorDimobReceita.gerar(dadosDimob);
-      return { ok: true, resultado };
+      return reply.code(410).send({
+        ok: false,
+        erro: "Rota desativada. A DIMOB sai do cadastro da empresa e dos contratos: /api/locacao/regua-dimob/dimob-txt.",
+      });
     });
 
     /** Motor de Prospecção Preditiva de Clientes IA (Radar de Oportunidades & Investidores TGA) */
@@ -2798,274 +2690,312 @@ export async function registrarPortal(
       };
     });
     // --- Avaliação de Risco 5 Cs do Crédito Imobiliário & Transmissão para a Mesa ---
-    rotas.post("/api/gestao-portal/corban/avaliar-5cs", async (req) => {
-      const e = await escopoCredito(req);
-      const { propostaId } = corpo(z.object({ propostaId: z.string().min(2) }), req);
-      const p = await corbanObter(e, propostaId);
-      const avaliacao = avaliarCincoCsCredito({
-        nomeProponente: p.nomeProponente,
-        cpfProponente: p.cpfProponente,
-        rendaBrutaMensalCentavos: p.rendaBrutaMensalCentavos,
-        valorImovelCentavos: p.valorImovelCentavos,
-        valorFinanciamentoCentavos: p.valorFinanciadoCentavos,
-        prazoMeses: p.prazoMeses,
-        sistemaAmortizacao: p.sistemaAmortizacao,
-        taxaAnualPercent: p.taxaJurosNominalAa,
-        scoreBureau: 895,
-        possuiRestricaoBacen: false,
-        protestosCartorioQtd: 0,
-        tempoEmpregoMeses: 36,
-        saldoFgtsCentavos: p.fgtsDisponivelCentavos,
-      });
-      return { ok: true, avaliacao };
+    // Até 27/11/2026 o caráter saía de um score de birô 895 escrito no código, sem restrição, sem protesto e com
+    // 36/48 meses de emprego presumidos; a mesa ainda gravava data de nascimento, imóvel, renda e taxa de exemplo.
+    // Agora o score vem do birô ou é digitado pelo analista (com a origem); sem ele, a resposta é "sem score".
+    const dadosRiscoCredito = z.object({
+      scoreBureau: z.number().int().min(0).max(1000).optional(),
+      origemScore: z.enum(["biro", "analista"]).optional(),
+      possuiRestricaoBacen: z.boolean().optional(),
+      protestosCartorioQtd: z.number().int().min(0).optional(),
+      tempoEmpregoMeses: z.number().int().min(0).optional(),
+      regimeTrabalho: z.enum(["clt", "estatutario", "empresario", "autonomo", "aposentado"]).optional(),
+      garantiaRegularizadaCartorio: z.boolean().optional(),
+      laudoEngenhariaAprovado: z.boolean().optional(),
     });
-    rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req, _reply) => {
+    type DadosRiscoCredito = z.infer<typeof dadosRiscoCredito>;
+    /** O que falta para a avaliação dos 5 Cs não depender de valor presumido. */
+    const pendenciasRisco = (d: DadosRiscoCredito) => [
+      ...(d.scoreBureau === undefined || !d.origemScore
+        ? ["score do birô ou digitado pelo analista, com a origem"]
+        : []),
+      ...(d.possuiRestricaoBacen === undefined ? ["restrição no SCR/Bacen"] : []),
+      ...(d.protestosCartorioQtd === undefined ? ["quantidade de protestos em cartório"] : []),
+      ...(d.tempoEmpregoMeses === undefined ? ["tempo de emprego em meses"] : []),
+    ];
+    const avaliarComFonte = (
+      base: Omit<Parameters<typeof avaliarCincoCsCredito>[0], keyof DadosRiscoCredito>,
+      d: DadosRiscoCredito,
+    ) => ({
+      fonteScore: d.origemScore === "biro" ? "birô de crédito" : "digitado pelo analista",
+      avaliacao: avaliarCincoCsCredito({
+        ...base,
+        scoreBureau: d.scoreBureau,
+        possuiRestricaoBacen: d.possuiRestricaoBacen,
+        protestosCartorioQtd: d.protestosCartorioQtd,
+        tempoEmpregoMeses: d.tempoEmpregoMeses,
+        regimeTrabalho: d.regimeTrabalho,
+        // Sem confirmação, garantia e laudo contam como pendentes (não como aprovados).
+        garantiaRegularizadaCartorio: d.garantiaRegularizadaCartorio ?? false,
+        laudoEngenhariaAprovado: d.laudoEngenhariaAprovado ?? false,
+      }),
+    });
+    rotas.post("/api/gestao-portal/corban/avaliar-5cs", async (req, reply) => {
       const e = await escopoCredito(req);
-      const body = (req.body || {}) as {
-        proponenteNome?: string;
-        proponenteCpf?: string;
-        rendaMensal?: number;
-        valorImovel?: number;
-        valorFinanciamento?: number;
-        prazoMeses?: number;
-        sistemaAmortizacao?: string;
-        bancoPreferencia?: string;
-        entradaPropria?: number;
-        saldoFgts?: number;
-        corretorNome?: string;
-      };
-      const nomeProponente = String(body.proponenteNome || "").trim();
-      if (nomeProponente.length < 3) throw new ErroPortal("Informe o nome do proponente.", 400);
-      if (String(body.proponenteCpf || "").replace(/\D/g, "").length !== 11)
-        throw new ErroPortal("Informe o CPF do proponente.", 400);
-      const cpfLimpo = (body.proponenteCpf || "000.000.002-72").replace(/\D/g, "");
-      const cpfProponente =
-        cpfLimpo.length === 11
-          ? cpfLimpo.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")
-          : body.proponenteCpf || "000.000.002-72";
-      const rendaBrutaMensalCentavos = Math.round((body.rendaMensal || 31000) * 100);
-      const valorImovelCentavos = Math.round((body.valorImovel || 850000) * 100);
-      const valorFinanciamentoCentavos = Math.round(
-        (body.valorFinanciamento || (body.valorImovel ? body.valorImovel * 0.8 : 680000)) * 100,
+      const d = corpo(dadosRiscoCredito.extend({ propostaId: z.string().min(2) }), req);
+      const p = await corbanObter(e, d.propostaId);
+      const pendencias = pendenciasRisco(d);
+      if (pendencias.length)
+        return reply.code(422).send({
+          ok: false,
+          semScore: d.scoreBureau === undefined,
+          pendencias,
+          erro: `Sem score: a avaliação dos 5 Cs precisa de ${pendencias.join(", ")}.`,
+        });
+      const { avaliacao, fonteScore } = avaliarComFonte(
+        {
+          nomeProponente: p.nomeProponente,
+          cpfProponente: p.cpfProponente,
+          rendaBrutaMensalCentavos: p.rendaBrutaMensalCentavos,
+          valorImovelCentavos: p.valorImovelCentavos,
+          valorFinanciamentoCentavos: p.valorFinanciadoCentavos,
+          prazoMeses: p.prazoMeses,
+          sistemaAmortizacao: p.sistemaAmortizacao,
+          taxaAnualPercent: p.taxaJurosNominalAa,
+          saldoFgtsCentavos: p.fgtsDisponivelCentavos,
+        },
+        d,
       );
-      const valorEntradaCentavos = Math.max(0, valorImovelCentavos - valorFinanciamentoCentavos);
-      const prazoMeses = body.prazoMeses || 360;
-      const sistemaAmortizacao = (body.sistemaAmortizacao === "PRICE" ? "PRICE" : "SAC") as "SAC" | "PRICE";
-
-      let bancoEscolhido: keyof typeof BANCOS_CORBAN = "caixa";
-      const bNome = (body.bancoPreferencia || "").toLowerCase();
-      if (bNome.includes("brasil") || bNome.includes("bb")) bancoEscolhido = "bb";
-      else if (bNome.includes("santander")) bancoEscolhido = "santander";
-      else if (bNome.includes("itau") || bNome.includes("itaú")) bancoEscolhido = "itau";
-      else if (bNome.includes("bradesco")) bancoEscolhido = "bradesco";
-      else if (bNome.includes("sicoob")) bancoEscolhido = "sicoob";
-      else if (bNome.includes("sicredi")) bancoEscolhido = "sicredi";
-
-      const taxa = await taxaParaProposta(bancoEscolhido).catch(() => ({
-        taxaAnualPercent: 9.99,
-        fonteTaxa: "Taxa balcão referencial Casa Nova Corban",
-      }));
-
+      return { ok: true, avaliacao, fonteScore };
+    });
+    rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(
+        dadosRiscoCredito.extend({
+          proponenteNome: z.string().trim().min(3, "Informe o nome do proponente."),
+          proponenteCpf: z.string().refine((v) => v.replace(/\D/g, "").length === 11, "Informe o CPF do proponente."),
+          dataNascimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data de nascimento do proponente."),
+          telefoneWhatsApp: z.string().trim().max(20).default(""),
+          email: z.string().trim().max(160).default(""),
+          rendaMensal: z.number().positive("Informe a renda mensal comprovada."),
+          valorImovel: z.number().positive("Informe o valor do imóvel."),
+          valorFinanciamento: z.number().positive("Informe o valor a financiar."),
+          prazoMeses: z.number().int().min(12).max(420),
+          sistemaAmortizacao: z.enum(["SAC", "PRICE"]).default("SAC"),
+          banco: bancoCorban.default("caixa"),
+          taxaAnualPercent: z.number().positive().max(40).optional(),
+          saldoFgts: z.number().min(0).default(0),
+          codigoImovel: z.string().trim().min(1, "Informe o imóvel da proposta."),
+          tituloImovel: z.string().trim().max(160).default(""),
+          bairroImovel: z.string().trim().max(120).default(""),
+        }),
+        req,
+      );
+      const cpfDigitos = d.proponenteCpf.replace(/\D/g, "");
+      const cpfProponente = cpfDigitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+      const rendaBrutaMensalCentavos = Math.round(d.rendaMensal * 100);
+      const valorImovelCentavos = Math.round(d.valorImovel * 100);
+      const valorFinanciamentoCentavos = Math.round(d.valorFinanciamento * 100);
+      if (valorFinanciamentoCentavos > valorImovelCentavos)
+        throw new ErroPortal("O financiamento não pode passar do valor do imóvel.", 400);
+      const banco = d.banco as keyof typeof BANCOS_CORBAN;
+      // Sem taxa do BCB para o banco e sem taxa da proposta, a rota responde 400 (nada de "9,99% balcão").
+      const taxa = await taxaParaProposta(banco, d.taxaAnualPercent);
       const proposta = criarPropostaCorban({
-        nomeProponente,
+        nomeProponente: d.proponenteNome,
         cpfProponente,
-        dataNascimento: "1988-06-14",
-        telefoneWhatsApp: "",
-        email: "",
+        dataNascimento: d.dataNascimento,
+        telefoneWhatsApp: d.telefoneWhatsApp,
+        email: d.email,
         rendaBrutaMensalCentavos,
-        fgtsDisponivelCentavos: Math.round((body.saldoFgts || 0) * 100),
-        codigoImovel: "TGA-VGV-01",
-        tituloImovel: "Sobrado Residencial Manacás - Tangará da Serra/MT",
-        bairroImovel: "Jardim Tarumã",
+        fgtsDisponivelCentavos: Math.round(d.saldoFgts * 100),
+        codigoImovel: d.codigoImovel,
+        tituloImovel: d.tituloImovel,
+        bairroImovel: d.bairroImovel,
         valorImovelCentavos,
-        valorEntradaCentavos,
-        prazoMeses,
-        bancoEscolhido,
-        sistemaAmortizacao,
+        valorEntradaCentavos: valorImovelCentavos - valorFinanciamentoCentavos,
+        prazoMeses: d.prazoMeses,
+        bancoEscolhido: banco,
+        sistemaAmortizacao: d.sistemaAmortizacao,
         taxaAnualPercent: taxa.taxaAnualPercent,
         fonteTaxa: taxa.fonteTaxa,
       });
-
-      const avaliacao5Cs = avaliarCincoCsCredito({
-        nomeProponente,
-        cpfProponente,
-        rendaBrutaMensalCentavos,
-        valorImovelCentavos,
-        valorFinanciamentoCentavos,
-        prazoMeses,
-        sistemaAmortizacao,
-        taxaAnualPercent: taxa.taxaAnualPercent,
-        scoreBureau: 895,
-        possuiRestricaoBacen: false,
-        protestosCartorioQtd: 0,
-        tempoEmpregoMeses: 48,
-        regimeTrabalho: "clt",
-        saldoFgtsCentavos: Math.round((body.saldoFgts || 0) * 100),
-      });
-
-      proposta.parecerAprovacaoBanco = avaliacao5Cs.parecerMesaCredito;
-      proposta.statusBanco = "em_analise_risco";
-
+      const pendencias = pendenciasRisco(d);
+      const risco = pendencias.length
+        ? null
+        : avaliarComFonte(
+            {
+              nomeProponente: d.proponenteNome,
+              cpfProponente,
+              rendaBrutaMensalCentavos,
+              valorImovelCentavos,
+              valorFinanciamentoCentavos,
+              prazoMeses: d.prazoMeses,
+              sistemaAmortizacao: d.sistemaAmortizacao,
+              taxaAnualPercent: taxa.taxaAnualPercent,
+              saldoFgtsCentavos: Math.round(d.saldoFgts * 100),
+            },
+            d,
+          );
+      if (risco) {
+        proposta.parecerAprovacaoBanco = risco.avaliacao.parecerMesaCredito;
+        proposta.statusBanco = "em_analise_risco";
+      }
       await corbanSalvar(e, proposta);
-
       return {
         ok: true,
         propostaId: proposta.id,
         protocolo: proposta.protocoloCorban,
-        status: "em_analise_mesa",
-        mensagem: "Proposta habitacional qualificada transmitida e gravada na Mesa Corban Casa Nova Imóveis.",
+        status: "gravada_na_mesa",
+        mensagem: risco
+          ? "Proposta gravada na mesa Corban com a avaliação dos 5 Cs."
+          : `Proposta gravada na mesa Corban, sem score: falta ${pendencias.join(", ")}.`,
         proposta,
-        avaliacao5Cs,
-        detalhes: {
-          proponente: proposta.nomeProponente,
-          cpf: proposta.cpfProponente,
-          rendaDeclarada: proposta.rendaBrutaMensalCentavos / 100,
-          valorFinanciamento: proposta.valorFinanciadoCentavos / 100,
-          banco: BANCOS_CORBAN[proposta.bancoEscolhido]?.nome || "Caixa Econômica Federal",
-          sistema: proposta.sistemaAmortizacao,
-          prazoMeses: proposta.prazoMeses,
-          ratingCalculado: `${avaliacao5Cs.rating} (${avaliacao5Cs.decisaoRecomendada})`,
-          scoreNumerico: avaliacao5Cs.scoreConsolidado,
-          parecer: avaliacao5Cs.parecerMesaCredito,
-          dataEnvio: new Date().toISOString(),
-        },
+        avaliacao5Cs: risco?.avaliacao ?? null,
+        fonteScore: risco?.fonteScore ?? null,
+        pendenciasRisco: pendencias,
       };
     });
-    // --- Gestão Integrada de Documentos, Dossiê Bancário e Conformidade Multi-Bancos ---
-    rotas.get("/api/gestao-portal/documentos/dossie-cliente", async (req) => {
-      const query = req.query as {
-        clienteId?: string;
-        nome?: string;
-        cpf?: string;
-        rendaCentavos?: string;
-        bancoAlvo?: string;
+    // --- Dossiê documental bancário do cliente, gravado por empresa ---
+    // Até 27/11/2026 o dossiê ficava num Map do processo, nascia com 12 documentos de exemplo (gerarDossieCompleto)
+    // e o "importar lote" marcava tudo como aprovado. Agora começa vazio, só tem os documentos enviados pela equipe
+    // e é gravado no repositório da empresa.
+    const TIPO_DOSSIE = "dossie_bancario_cliente";
+    const clienteDossie = z.string().trim().min(1).max(120);
+    const bancoDossie = z.enum(["caixa", "bb", "itau", "santander", "bradesco"]);
+    const recalcularDossie = (dossie: DossieCompletoCliente) => {
+      dossie.validacoesBancos = validarDossieBancos(dossie.documentos, dossie.rendaDeclaradaCentavos);
+      const alvo =
+        dossie.validacoesBancos.find((v) => v.codigoBanco === dossie.bancoAlvo) ?? dossie.validacoesBancos[0];
+      dossie.percentualGeral = dossie.documentos.length && alvo ? alvo.scoreConformidade : 0;
+      dossie.semaforo = dossie.percentualGeral >= 90 ? "verde" : dossie.percentualGeral >= 70 ? "amarelo" : "vermelho";
+      const aprovados = dossie.documentos.filter((d) => d.status === "aprovado");
+      dossie.dossieUnificado = {
+        disponivel: false,
+        titulo: `Dossiê documental - ${dossie.nome}`,
+        numeroDossie: "",
+        totalPaginas: 0,
+        tamanhoBytes: aprovados.reduce((t, d) => t + d.tamanhoBytes, 0),
+        sha256: aprovados.length ? gerarHashSha256(aprovados.map((d) => d.sha256).join("|")) : "",
+        emitidoEm: "",
+        responsavelTecnico: "",
       };
-      if (config.producao && (!query.clienteId || query.clienteId === "cliente-padrao")) {
-        throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
-      }
-      const e = await escopoCredito(req);
-      const clienteId = query.clienteId || "cliente-padrao";
-      const nome = query.nome || "Cliente Casa Nova";
-      const cpf = query.cpf || "000.000.000-00";
-      const rendaCentavos = query.rendaCentavos ? Number(query.rendaCentavos) : 1200000;
-      const bancoAlvo = query.bancoAlvo || "caixa";
+      return dossie;
+    };
+    const dossieNovo = (clienteId: string, nome: string, rendaCentavos: number, bancoAlvo: string) =>
+      recalcularDossie({
+        clienteId,
+        nome,
+        cpf: "",
+        rendaDeclaradaCentavos: rendaCentavos,
+        cidade: "",
+        uf: "",
+        bancoAlvo,
+        semaforo: "vermelho",
+        percentualGeral: 0,
+        documentos: [],
+        validacoesBancos: [],
+        dossieUnificado: {} as DossieCompletoCliente["dossieUnificado"],
+      });
+    const lerDossie = (e: EscopoPortal, clienteId: string) =>
+      portal.repositorio.transacao(e.tenant, (tx) =>
+        tx.obter<DossieCompletoCliente>(TIPO_DOSSIE, clienteId, e.empresa),
+      );
+    const gravarDossie = (e: EscopoPortal, dossie: DossieCompletoCliente) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_DOSSIE, dossie.clienteId, e.empresa, dossie));
 
-      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
-      let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
-      if (!dossie || (query.bancoAlvo && dossie.bancoAlvo !== bancoAlvo)) {
-        dossie = gerarDossieCompleto(clienteId, nome, cpf, rendaCentavos, "Tangará da Serra", "MT", bancoAlvo);
-        STORE_DOSSIES_CLIENTES.set(chaveDossie, dossie);
+    rotas.get("/api/gestao-portal/documentos/dossie-cliente", async (req) => {
+      const e = await escopoCredito(req);
+      const q = z
+        .object({
+          clienteId: clienteDossie,
+          nome: z.string().trim().max(160).optional(),
+          rendaCentavos: z.coerce.number().int().min(0).optional(),
+          bancoAlvo: bancoDossie.optional(),
+        })
+        .parse(req.query);
+      const gravado = await lerDossie(e, q.clienteId);
+      if (gravado) {
+        if (q.bancoAlvo && gravado.bancoAlvo !== q.bancoAlvo) {
+          gravado.bancoAlvo = q.bancoAlvo;
+          recalcularDossie(gravado);
+          await gravarDossie(e, gravado);
+        }
+        return { ok: true, dossie: gravado };
       }
-      return { ok: true, dossie };
+      // Sem dossiê gravado: devolve um vazio (sem documento de exemplo); grava ao receber o primeiro documento.
+      return { ok: true, dossie: dossieNovo(q.clienteId, q.nome ?? "", q.rendaCentavos ?? 0, q.bancoAlvo ?? "caixa") };
     });
 
     rotas.post("/api/gestao-portal/documentos/validar-bancos", async (req) => {
-      const body = (req.body || {}) as { clienteId?: string; bancoAlvo?: string };
-      if (config.producao && (!body.clienteId || body.clienteId === "cliente-padrao")) {
-        throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
-      }
       const e = await escopoCredito(req);
-      const clienteId = body.clienteId || "cliente-padrao";
-      const bancoAlvo = body.bancoAlvo || "caixa";
-      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
-      let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
-      if (!dossie) {
-        dossie = gerarDossieCompleto(
-          clienteId,
-          "Cliente Casa Nova",
-          "000.000.000-00",
-          1200000,
-          "Tangará da Serra",
-          "MT",
-          bancoAlvo,
-        );
-      }
-      if (bancoAlvo) {
-        dossie.bancoAlvo = bancoAlvo;
-      }
-      dossie.validacoesBancos = validarDossieBancos(dossie.documentos, dossie.rendaDeclaradaCentavos);
-      const valAlvo =
-        dossie.validacoesBancos.find((v) => v.codigoBanco === dossie.bancoAlvo) ?? dossie.validacoesBancos[0];
-      dossie.percentualGeral = valAlvo ? valAlvo.scoreConformidade : 100;
-      dossie.semaforo = dossie.percentualGeral >= 90 ? "verde" : dossie.percentualGeral >= 70 ? "amarelo" : "vermelho";
-      STORE_DOSSIES_CLIENTES.set(chaveDossie, dossie);
+      const d = corpo(z.object({ clienteId: clienteDossie, bancoAlvo: bancoDossie.optional() }), req);
+      const dossie = await lerDossie(e, d.clienteId);
+      if (!dossie) throw new ErroPortal("Cliente sem documentos no dossiê. Envie os documentos primeiro.", 404);
+      if (d.bancoAlvo) dossie.bancoAlvo = d.bancoAlvo;
+      recalcularDossie(dossie);
+      await gravarDossie(e, dossie);
       return { ok: true, dossie };
     });
 
-    rotas.post("/api/gestao-portal/documentos/sincronizar-dossie-evento", async (req) => {
-      const e = await escopoCredito(req);
-      const { clienteId, destino } = (req.body || {}) as { clienteId: string; destino?: string };
-      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
-      const dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
-      const eventoId = `ev_dossie_${Date.now()}`;
-      const sha256Payload = gerarHashSha256(
-        JSON.stringify({ clienteId, hash: dossie?.dossieUnificado.sha256, timestamp: Date.now() }),
-      );
-      return {
-        ok: true,
-        evento: {
-          id: eventoId,
-          tipo: "dossie.documental.sincronizado",
-          destino: destino || "todos",
-          sha256Payload,
-          emitidoEm: new Date().toISOString(),
-          status: "entregue_barramento",
-        },
-      };
+    // Não havia barramento: respondia "entregue_barramento" sem publicar nada.
+    rotas.post("/api/gestao-portal/documentos/sincronizar-dossie-evento", async (req, reply) => {
+      await escopoCredito(req);
+      return reply.code(501).send({ ok: false, erro: "Envio do dossiê ao barramento de eventos não integrado." });
     });
 
-    rotas.post("/api/gestao-portal/documentos/importar-lote", async (req) => {
-      if (config.producao) throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
-      const e = await escopoCredito(req);
-      const { clienteId, nome, cpf, rendaCentavos, cidade, uf, bancoAlvo } = (req.body || {}) as {
-        clienteId: string;
-        nome?: string;
-        cpf?: string;
-        rendaCentavos?: number;
-        cidade?: string;
-        uf?: string;
-        bancoAlvo?: string;
-      };
-      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
-      const dossie = gerarDossieCompleto(
-        clienteId,
-        nome || "Cliente de demonstração",
-        cpf || "",
-        rendaCentavos || 1850000,
-        cidade || "Tangará da Serra",
-        uf || "MT",
-        bancoAlvo || "caixa",
-      );
-      // Assegura aprovação de todas as 12 peças incluindo Outorga Uxória
-      dossie.documentos.forEach((d) => {
-        d.status = "aprovado";
+    // Marcava os 12 documentos de exemplo como aprovados.
+    rotas.post("/api/gestao-portal/documentos/importar-lote", async (req, reply) => {
+      await escopoCredito(req);
+      return reply.code(410).send({
+        ok: false,
+        erro: "Importação em lote desativada: envie cada documento do cliente pelo dossiê.",
       });
-      dossie.validacoesBancos = validarDossieBancos(dossie.documentos, dossie.rendaDeclaradaCentavos);
-      dossie.percentualGeral = 100;
-      dossie.semaforo = "verde";
-      STORE_DOSSIES_CLIENTES.set(chaveDossie, dossie);
-      return { ok: true, dossie, totalImportados: dossie.documentos.length };
     });
 
     rotas.post("/api/gestao-portal/documentos/upload-documento", async (req) => {
-      if (config.producao) throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
       const e = await escopoCredito(req);
-      const { clienteId, documento } = (req.body || {}) as {
-        clienteId: string;
-        documento: DocumentoDossieCliente;
+      const d = corpo(
+        z.object({
+          clienteId: clienteDossie,
+          nome: z.string().trim().max(160).optional(),
+          rendaCentavos: z.number().int().min(0).optional(),
+          bancoAlvo: bancoDossie.optional(),
+          documento: z.object({
+            id: z.string().trim().min(1).max(80),
+            tipo: z.enum([
+              "identificacao",
+              "renda",
+              "residencia",
+              "estado_civil",
+              "outorga_uxoria",
+              "conjuge_identificacao",
+              "irpf",
+              "fgts",
+              "certidoes",
+              "certidao_municipal",
+              "extratos_bancarios",
+              "imovel",
+            ]),
+            titulo: z.string().trim().min(2).max(160),
+            nomeArquivo: z.string().trim().min(1).max(200),
+            tamanhoBytes: z.number().int().min(0),
+            mimeType: z.string().trim().max(100),
+            sha256: z.string().regex(/^[a-fA-F0-9]{64}$/, "Informe o SHA-256 do arquivo."),
+            status: z.enum(["aprovado", "pendente", "em_analise", "vencido", "divergente"]).default("em_analise"),
+            validadeAte: z.string().optional(),
+            dadosExtraidos: z
+              .object({ confereCadastro: z.boolean(), confiancaOcr: z.number().min(0).max(100) })
+              .passthrough()
+              .default({ confereCadastro: false, confiancaOcr: 0 }),
+            exigenciasBancarias: z.record(z.string(), z.enum(["obrigatorio", "recomendado", "dispensado"])).default({}),
+          }),
+        }),
+        req,
+      );
+      const dossie =
+        (await lerDossie(e, d.clienteId)) ??
+        dossieNovo(d.clienteId, d.nome ?? "", d.rendaCentavos ?? 0, d.bancoAlvo ?? "caixa");
+      const documento: DocumentoDossieCliente = {
+        ...d.documento,
+        // Não há antivírus nesta rota: o documento não é dado como verificado.
+        antivirus: "em_analise",
+        enviadoEm: new Date().toISOString(),
+        dadosExtraidos: d.documento.dadosExtraidos as DocumentoDossieCliente["dadosExtraidos"],
       };
-      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
-      let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
-      if (!dossie) {
-        dossie = gerarDossieCompleto(clienteId, "Cliente de demonstração", "", 0, "", "");
-      }
-      dossie.documentos = [documento, ...dossie.documentos.filter((d) => d.id !== documento.id)];
-      dossie.validacoesBancos = validarDossieBancos(dossie.documentos, dossie.rendaDeclaradaCentavos);
-      const valAlvo =
-        dossie.validacoesBancos.find((v) => v.codigoBanco === dossie.bancoAlvo) ?? dossie.validacoesBancos[0];
-      dossie.percentualGeral = valAlvo ? valAlvo.scoreConformidade : 100;
-      dossie.semaforo = dossie.percentualGeral >= 90 ? "verde" : dossie.percentualGeral >= 70 ? "amarelo" : "vermelho";
-      STORE_DOSSIES_CLIENTES.set(chaveDossie, dossie);
+      dossie.documentos = [documento, ...dossie.documentos.filter((x) => x.id !== documento.id)];
+      recalcularDossie(dossie);
+      await gravarDossie(e, dossie);
       return { ok: true, dossie };
     });
     rotas.post("/api/gestao-portal/credito/:id", async (req) => {
@@ -4807,8 +4737,6 @@ export async function registrarPortal(
           modeloUtilizado: respKytto.modeloUtilizado,
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
           statusIa: iaKyttoCasanova.obterStatusIa(),
-          prontuario: casitoCerebroCognitivo.obterProntuario("+5565900000001", "Cliente Demonstração"),
-          cerebroStatus: casitoCerebroCognitivo.obterStatusCerebro(),
         };
       }
 
@@ -5166,57 +5094,106 @@ export async function registrarPortal(
       return { tenant: s.tenantId, empresa: site.empresaId, ator: s.usuarioId };
     };
 
+    // Até 27/11/2026 o "cérebro" vivia num singleton em memória, compartilhado entre empresas e semeado com
+    // prontuários de clientes inventados, "14.190 perguntas cruzadas" e regras com estatística de exemplo. Agora as
+    // interações aprendidas são gravadas por empresa e os prontuários saem só delas. Agrupamento de perguntas e
+    // playbook não têm fonte gravada: voltam vazios.
+    const TIPO_INTERACAO = "casito_interacao";
+    interface InteracaoCasito {
+      id: string;
+      telefone: string;
+      nome: string;
+      pergunta: string;
+      resposta: string;
+      origem: "whatsapp" | "portal" | "crm" | "simulacao";
+      registradoEm: string;
+      registradoPor: string;
+    }
+    const chaveTelefone = (t: string) => t.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+    const interacoesCasito = (e: EscopoPortal) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.listar<InteracaoCasito>(TIPO_INTERACAO, e.empresa));
+    const montarProntuarios = (lista: InteracaoCasito[]) => {
+      const porTelefone = new Map<string, InteracaoCasito[]>();
+      for (const i of lista) porTelefone.set(i.telefone, [...(porTelefone.get(i.telefone) ?? []), i]);
+      return [...porTelefone.entries()].map(([telefone, itens]) => {
+        const ordenadas = itens.sort((a, b) => a.registradoEm.localeCompare(b.registradoEm));
+        return {
+          telefone,
+          nome: ordenadas.at(-1)?.nome ?? "",
+          totalInteracoes: ordenadas.length,
+          primeiraInteracao: ordenadas[0]?.registradoEm ?? null,
+          ultimaInteracao: ordenadas.at(-1)?.registradoEm ?? null,
+          interacoes: ordenadas.slice(-50).map(({ pergunta, resposta, origem, registradoEm }) => ({
+            pergunta,
+            resposta,
+            origem,
+            registradoEm,
+          })),
+        };
+      });
+    };
+    const statusCerebro = (lista: InteracaoCasito[]) => ({
+      fonte: "interações gravadas da empresa",
+      totalInteracoes: lista.length,
+      totalClientes: new Set(lista.map((i) => i.telefone)).size,
+      ultimaInteracao: lista.reduce<string | null>((m, i) => (!m || i.registradoEm > m ? i.registradoEm : m), null),
+    });
+
     rotas.get("/api/gestao-portal/casito/cerebro/status", async (req) => {
-      await escopoCerebro(req); // LGPD: equipe de atendimento e gestores autorizados
-      return { ok: true, status: casitoCerebroCognitivo.obterStatusCerebro() };
+      const e = await escopoCerebro(req); // LGPD: equipe de atendimento e gestores autorizados
+      return { ok: true, status: statusCerebro(await interacoesCasito(e)) };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async (req) => {
-      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      return { ok: true, prontuarios: casitoCerebroCognitivo.listarProntuarios() };
+      const e = await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      return { ok: true, prontuarios: montarProntuarios(await interacoesCasito(e)) };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuario/:telefone", async (req) => {
-      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      const e = await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
       const { telefone } = (req.params || {}) as { telefone: string };
-      const prontuario = casitoCerebroCognitivo.obterProntuario(telefone);
+      const chave = chaveTelefone(telefone ?? "");
+      const prontuario = montarProntuarios((await interacoesCasito(e)).filter((i) => i.telefone === chave))[0] ?? null;
       return { ok: true, prontuario };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      return { ok: true, clusters: casitoCerebroCognitivo.obterPerguntasCruzadas() };
+      return { ok: true, clusters: [], aviso: "Agrupamento de perguntas sem fonte gravada." };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/playbook", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      return {
-        ok: true,
-        totalRegras: casitoCerebroCognitivo.obterPlaybook().length,
-        regras: casitoCerebroCognitivo.obterPlaybook(),
-      };
+      return { ok: true, totalRegras: 0, regras: [], aviso: "Playbook sem regras gravadas pela empresa." };
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
-      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      const body = (req.body || {}) as {
-        telefone?: string;
-        nome?: string;
-        pergunta?: string;
-        resposta?: string;
-        origem?: "whatsapp" | "portal" | "crm" | "simulacao";
+      const e = await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
+      const d = corpo(
+        z.object({
+          telefone: z.string().refine((t) => chaveTelefone(t).length >= 10, "Informe o telefone do cliente."),
+          nome: z.string().trim().max(160).default(""),
+          pergunta: z.string().trim().max(4000).default(""),
+          resposta: z.string().trim().max(4000).default(""),
+          origem: z.enum(["whatsapp", "portal", "crm", "simulacao"]).default("portal"),
+        }),
+        req,
+      );
+      if (!d.pergunta && !d.resposta) throw new ErroPortal("Informe a pergunta ou a resposta.", 400);
+      const interacao: InteracaoCasito = {
+        id: randomUUID(),
+        telefone: chaveTelefone(d.telefone),
+        nome: d.nome,
+        pergunta: d.pergunta,
+        resposta: d.resposta,
+        origem: d.origem,
+        registradoEm: new Date().toISOString(),
+        registradoPor: e.ator,
       };
-      if (body.telefone && (body.pergunta || body.resposta)) {
-        casitoCerebroCognitivo.registrarInteracaoEExtrairFatos({
-          telefoneCliente: body.telefone,
-          nomeCliente: body.nome || "Cliente Casa Nova",
-          mensagemCliente: body.pergunta || "",
-          respostaCasito: body.resposta || "",
-          origem: body.origem || "portal",
-        });
-      }
-      const resultado = casitoCerebroCognitivo.executarCicloAutoAperfeicoamento();
-      return { ok: true, resultado, status: casitoCerebroCognitivo.obterStatusCerebro() };
+      await portal.repositorio.transacao(e.tenant, (tx) =>
+        tx.salvar(TIPO_INTERACAO, interacao.id, e.empresa, interacao),
+      );
+      return { ok: true, interacao: { id: interacao.id }, status: statusCerebro(await interacoesCasito(e)) };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async (req) => {
@@ -5235,28 +5212,13 @@ export async function registrarPortal(
       };
     });
 
-    rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req) => {
-      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      const body = (req.body || {}) as {
-        telefoneCliente?: string;
-        nomeCliente?: string;
-        pergunta?: string;
-        imovelContexto?: string;
-      };
-      if (!body.pergunta) {
-        return { ok: false, erro: "A pergunta do cliente é obrigatória para simulação cognitiva." };
-      }
-      const resultado = casitoCerebroCognitivo.simularPerguntaComRespostaReal({
-        telefoneCliente: body.telefoneCliente || "+5565900000001",
-        nomeCliente: body.nomeCliente || "Cliente Simulado Tangará",
-        pergunta: body.pergunta,
-        imovelContexto: body.imovelContexto,
+    // O simulador respondia pelo singleton semeado e gravava "fatos" nele, misturando empresas.
+    rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req, reply) => {
+      await escopoCerebro(req);
+      return reply.code(410).send({
+        ok: false,
+        erro: "Simulador desativado. Teste o atendimento pelo WhatsApp ou pelo site, que respondem pelo Cérebro da plataforma.",
       });
-      return {
-        ok: true,
-        ...resultado,
-        status: casitoCerebroCognitivo.obterStatusCerebro(),
-      };
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/calcular-caixa", async (req) => {
@@ -5266,14 +5228,10 @@ export async function registrarPortal(
       return { ok: true, simulacao };
     });
 
-    rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req) => {
-      await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      const body = (req.body || {}) as ParametrosOrdemServicoResolve;
-      if (!body.telefoneCliente || !body.servicos?.length) {
-        return { ok: false, erro: "Telefone do cliente e ao menos 1 serviço são obrigatórios para emissão da OS." };
-      }
-      const ordemServico = emitirOrdemServicoResolve(body);
-      return { ok: true, ordemServico, status: casitoCerebroCognitivo.obterStatusCerebro() };
+    // Emitia "OS-RESOLVE-2026-<número sorteado>" sem gravar a ordem em lugar nenhum.
+    rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req, reply) => {
+      await escopoCerebro(req);
+      return reply.code(410).send({ ok: false, erro: "Rota desativada. Abra a ordem pelos pedidos da Resolve." });
     });
 
     // 5. CONSULTA PÚBLICA OFICIAL DE CPF & CERTIDÕES NEGATIVAS (100% REAL & VERDADEIRA)
