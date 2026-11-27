@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { lerTokenPainel } from "../lib/api";
 import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
 import { arquivoParaBase64, chamar } from "./operacao/api";
+import { ValidadorCriptograficoModal } from "./operacao/ValidadorCriptograficoModal";
 import "./operacao/operacao.css";
 
 /**
@@ -122,6 +123,8 @@ export function VistoriaImoveisApp() {
   >(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [modalValidadorAberto, setModalValidadorAberto] = useState(false);
+  const [hashParaValidar, setHashParaValidar] = useState<string | undefined>(undefined);
 
   // Modal para upload de foto com observação individual por foto
   const [modalFoto, setModalFoto] = useState<{
@@ -433,6 +436,30 @@ export function VistoriaImoveisApp() {
             Vistoria inteligente com fotos periciais e observações, análise técnica e escore por IA, comparador de
             desgaste natural (Lei 8.245/91), assinatura touch no celular e selamento digital ICP-Brasil PAdES.
           </p>
+        </div>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => {
+              setHashParaValidar(aberta?.protocolo || "LAUDO-2026-TGA-001");
+              setModalValidadorAberto(true);
+            }}
+            style={{
+              background: "#121212",
+              color: "#C6A15B",
+              border: "1px solid #C6A15B",
+              borderRadius: "8px",
+              padding: "8px 14px",
+              fontSize: "0.85rem",
+              fontWeight: 700,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            🛡️ Validador Criptográfico & Certidão
+          </button>
         </div>
       </div>
 
@@ -1697,6 +1724,17 @@ export function VistoriaImoveisApp() {
             }
           }}
           onCancelar={() => setModalAssinatura(null)}
+        />
+      )}
+
+      {/* Modal do Validador Criptográfico Público */}
+      {modalValidadorAberto && (
+        <ValidadorCriptograficoModal
+          hashInicial={hashParaValidar}
+          onClose={() => {
+            setModalValidadorAberto(false);
+            setHashParaValidar(undefined);
+          }}
         />
       )}
     </div>

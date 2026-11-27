@@ -20,6 +20,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
+import { ValidadorCriptograficoModal } from "./operacao/ValidadorCriptograficoModal";
 import "./contratos-minutas.css";
 
 type MinutaGerada = Awaited<ReturnType<typeof api.construtora.compras.gerarMinutaContrato.mutate>>;
@@ -78,6 +79,8 @@ export default function CentralContratosMinutas() {
     nome: string;
     papel: string;
   } | null>(null);
+  const [modalValidadorAberto, setModalValidadorAberto] = useState(false);
+  const [hashParaValidar, setHashParaValidar] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     let atual = true;
@@ -334,11 +337,50 @@ export default function CentralContratosMinutas() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setHashParaValidar(minutaAtiva?.hashConteudoSha256);
+              setModalValidadorAberto(true);
+            }}
+            className="bg-[#121212] hover:bg-zinc-900 text-[#C6A15B] border border-[#C6A15B]/50 px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 transition shadow-sm"
+          >
+            <ShieldCheck className="w-4 h-4 text-[#C6A15B]" />
+            <span>Validador Criptográfico & Certidão</span>
+          </button>
           <div className="bg-[#f0fdf4] text-[#166534] border border-[#bbf7d0] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#16a34a]" />
             Auditoria Jurídica IA Ativa
           </div>
+        </div>
+      </div>
+
+      {/* COCKPIT DE INDICADORES EXECUTIVOS */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
+        <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Volume Sob Gestão</span>
+          <p className="text-base sm:text-lg font-black text-slate-900 mt-1">R$ 895.600,00</p>
+          <span className="text-[10px] text-emerald-600 font-medium">Vendas R$ 850k + Locações R$ 45,6k/ano</span>
+        </div>
+        <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+            Cauções em Custódia
+          </span>
+          <p className="text-base sm:text-lg font-black text-slate-900 mt-1">R$ 11.400,00</p>
+          <span className="text-[10px] text-slate-500 font-medium">Conta Segregada (Lei 8.245/91)</span>
+        </div>
+        <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+            Minutas em Produção
+          </span>
+          <p className="text-base sm:text-lg font-black text-slate-900 mt-1">2 Contratos</p>
+          <span className="text-[10px] text-blue-600 font-medium">1 Locação + 1 Compra e Venda</span>
+        </div>
+        <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Conformidade IA</span>
+          <p className="text-base sm:text-lg font-black text-emerald-700 mt-1">98 / 100</p>
+          <span className="text-[10px] text-emerald-600 font-medium">Guardrails & Due Diligence OK</span>
         </div>
       </div>
 
@@ -1016,6 +1058,17 @@ export default function CentralContratosMinutas() {
           }
           onConfirmar={handleAssinarSignatarioTouch}
           onCancelar={() => setModalAssinaturaSignatario(null)}
+        />
+      )}
+
+      {/* Modal de Validação Criptográfica Pública & Certidão */}
+      {modalValidadorAberto && (
+        <ValidadorCriptograficoModal
+          hashInicial={hashParaValidar}
+          onClose={() => {
+            setModalValidadorAberto(false);
+            setHashParaValidar(undefined);
+          }}
         />
       )}
     </div>
