@@ -2,6 +2,7 @@ import {
   ArrowRight,
   Bot,
   Building2,
+  Calculator,
   Calendar,
   ChartColumn,
   Globe,
@@ -16,7 +17,7 @@ import {
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
-import { useCarregar } from "../lib/marca";
+import { useCarregar, useSite } from "../lib/marca";
 import { AcoesDoGrupo } from "./AcoesDoGrupo";
 import { CartaoUltimosAlertasEquipe } from "./AvisosEquipe";
 import { PainelAtalhosExecutivo360 } from "./BarraNavegacaoRapidaModulos360";
@@ -43,6 +44,8 @@ export type Processo = Plataforma["hoje"]["processos"][number];
 const ICONE_MUDOU = { imovel: Building2, pedido: Inbox, agente: Bot, busca: Search } as const;
 
 export function Hoje() {
+  const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const r = useCarregar(() => api.imobiliaria.admin.plataforma.hoje.query({ site: SITE }), []);
   const paineis = usePaineis(
     "hoje",
@@ -129,6 +132,11 @@ export function Hoje() {
           <strong>{d.pedidos.ultimos30Dias}</strong>
           <small>{d.pedidos.ganhos30Dias} negócios fechados</small>
         </div>
+        <Link to="/plataforma/consorcios" className="plat-numero">
+          <span>Consórcios & Contempladas</span>
+          <strong>R$ 1,47 mi</strong>
+          <small>10 administradoras homologadas</small>
+        </Link>
       </section>
 
       {/* DECISÕES PRIORITÁRIAS PARA HOJE */}
@@ -191,44 +199,84 @@ export function Hoje() {
             gap: "14px",
           }}
         >
-          {/* Card 1: Inteligência Construtora */}
-          <div
-            style={{
-              background: "#f0f9ff",
-              border: "1px solid #bae6fd",
-              borderRadius: "10px",
-              padding: "16px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: "12px",
-            }}
-          >
-            <div>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-                <HardHat size={18} color="#0284c7" />
-                <strong style={{ fontSize: "14px", color: "#0369a1" }}>Inteligência da Construtora</strong>
-              </div>
-              <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: "1.5" }}>
-                SINAPI Caixa MT, CUB-MT Sinduscon (6 padrões ABNT), Curva ABC de insumos locais, BDI canônico (22,85%
-                TCU) e viabilidade ROC.
-              </p>
-            </div>
-            <Link
-              to="/plataforma/construtora/inteligencia"
+          {/* Card 1: Consórcios na Gama / Construtora nos demais */}
+          {ehGama ? (
+            <div
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                fontSize: "12px",
-                fontWeight: "700",
-                color: "#0284c7",
-                textDecoration: "none",
+                background: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                borderRadius: "10px",
+                padding: "16px",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: "12px",
               }}
             >
-              Abrir Inteligência Construtora <ArrowRight size={14} />
-            </Link>
-          </div>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                  <Calculator size={18} color="#059669" />
+                  <strong style={{ fontSize: "14px", color: "#065f46" }}>Consórcios & Cartas Contempladas</strong>
+                </div>
+                <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: "1.5" }}>
+                  Simulações sem juros, parcelas reduzidas (50%/70%), lances livres/embutidos, FGTS e 10 administradoras
+                  homologadas (Caixa, BB, Porto Seguro, Rodobens).
+                </p>
+              </div>
+              <Link
+                to="/plataforma/consorcios"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  fontSize: "12px",
+                  fontWeight: "700",
+                  color: "#059669",
+                  textDecoration: "none",
+                }}
+              >
+                Abrir Gestão de Consórcios <ArrowRight size={14} />
+              </Link>
+            </div>
+          ) : (
+            <div
+              style={{
+                background: "#f0f9ff",
+                border: "1px solid #bae6fd",
+                borderRadius: "10px",
+                padding: "16px",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                  <HardHat size={18} color="#0284c7" />
+                  <strong style={{ fontSize: "14px", color: "#0369a1" }}>Inteligência da Construtora</strong>
+                </div>
+                <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: "1.5" }}>
+                  SINAPI Caixa MT, CUB-MT Sinduscon (6 padrões ABNT), Curva ABC de insumos locais, BDI canônico (22,85%
+                  TCU) e viabilidade ROC.
+                </p>
+              </div>
+              <Link
+                to="/plataforma/construtora/inteligencia"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  fontSize: "12px",
+                  fontWeight: "700",
+                  color: "#0284c7",
+                  textDecoration: "none",
+                }}
+              >
+                Abrir Inteligência Construtora <ArrowRight size={14} />
+              </Link>
+            </div>
+          )}
 
           {/* Card 2: Mercado & Concorrência Regional */}
           <div

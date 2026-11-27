@@ -7,7 +7,7 @@ import { Cabecalho } from "./components/Cabecalho";
 import { PreferenciaOrigem } from "./components/PreferenciaOrigem";
 import { Rodape } from "./components/Rodape";
 import { linkWhatsApp } from "./lib/formato";
-import { useSite } from "./lib/marca";
+import { ehGamaPatrimonial, useSite } from "./lib/marca";
 import { Anunciar } from "./pages/Anunciar";
 import { AssinarDocumento, VerificarAssinatura } from "./pages/Assinatura";
 import { Busca } from "./pages/Busca";
@@ -76,6 +76,13 @@ const Plataforma = lazy(() => import("./plataforma/Plataforma").then((m) => ({ d
 const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Hoje })));
 const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
 const EstudioVideos = lazy(() => import("./plataforma/EstudioVideos"));
+function RotaEstudioVideos() {
+  const site = useSite();
+  if (ehGamaPatrimonial(site)) {
+    return <Navigate to="/plataforma/imoveis" replace />;
+  }
+  return <EstudioVideos />;
+}
 const OperacaoImobiliaria = lazy(() => import("./plataforma/OperacaoImobiliaria"));
 const RadarDemanda = lazy(() => import("./plataforma/RadarDemanda"));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
@@ -1049,7 +1056,7 @@ export function App() {
           path="estudio-videos"
           element={
             <Suspense fallback={espera}>
-              <EstudioVideos />
+              <RotaEstudioVideos />
             </Suspense>
           }
         />

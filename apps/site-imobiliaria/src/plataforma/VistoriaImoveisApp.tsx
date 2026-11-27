@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { lerTokenPainel } from "../lib/api";
 import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
 import { arquivoParaBase64, chamar } from "./operacao/api";
@@ -138,6 +139,9 @@ export function VistoriaImoveisApp() {
     nome: string;
   } | null>(null);
 
+  const [searchParams] = useSearchParams();
+  const imovelFiltro = searchParams.get("imovel") || searchParams.get("imovelCodigo");
+
   // Estados de IA e Comparador
   const [processandoIa, setProcessandoIa] = useState(false);
   const [processandoComparador, setProcessandoComparador] = useState(false);
@@ -169,14 +173,24 @@ export function VistoriaImoveisApp() {
     void carregar();
   }, [carregar]);
 
-  const abrir = async (id: string) => {
+  const abrir = useCallback(async (id: string) => {
     const r = await chamar<{ vistoria: Vistoria; comparativoEntrada: NonNullable<typeof aberta>["comparativo"] }>(
       `/api/locacao/vistorias/${id}`,
     );
     if (!r.ok) return setErro(r.erro);
     setErro(null);
     setAberta({ ...r.dados.vistoria, comparativo: r.dados.comparativoEntrada });
-  };
+  }, []);
+
+  useEffect(() => {
+    if (imovelFiltro) {
+      setNova((prev) => ({ ...prev, imovelCodigo: imovelFiltro }));
+      const encontrada = lista.find((v) => v.imovelCodigo.toLowerCase() === imovelFiltro.toLowerCase());
+      if (encontrada && !aberta) {
+        void abrir(encontrada.id);
+      }
+    }
+  }, [imovelFiltro, lista, aberta, abrir]);
 
   const acao = async (p: Promise<{ ok: boolean; erro?: string }>, msg: string) => {
     const r = await p;
@@ -196,7 +210,7 @@ export function VistoriaImoveisApp() {
 
   const salvarFotoComObservacao = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!aberta || !modalFoto || !modalFoto.arquivo) return setErro("Selecione um arquivo de foto.");
+    if (!aberta || !modalFoto?.arquivo) return setErro("Selecione um arquivo de foto.");
     setEnviandoFoto(true);
     setErro(null);
     try {

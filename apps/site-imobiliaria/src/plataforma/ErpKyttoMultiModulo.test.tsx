@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
+import { ContextoMarca, MARCA_GAMA_PATRIMONIAL } from "../lib/marca";
 import ErpKyttoMultiModulo from "./ErpKyttoMultiModulo";
 
 describe("ErpKyttoMultiModulo - Operação do Dia & Resiliência", () => {
@@ -50,5 +51,33 @@ describe("ErpKyttoMultiModulo - Operação do Dia & Resiliência", () => {
       </MemoryRouter>,
     );
     expect(html).toContain("Certificado");
+  });
+
+  it("renderiza no contexto Gama Patrimonial com identidade oficial e botões corretos", () => {
+    const html = renderToStaticMarkup(
+      <ContextoMarca.Provider value={MARCA_GAMA_PATRIMONIAL}>
+        <MemoryRouter initialEntries={["/plataforma/erp?area=visao_geral"]}>
+          <ErpKyttoMultiModulo />
+        </MemoryRouter>
+      </ContextoMarca.Provider>,
+    );
+    expect(html).toContain("Gama Patrimonial · Gestão Imobiliária &amp; Soluções Financeiras ERP");
+    expect(html).toContain("ERP GAMA PATRIMONIAL");
+    expect(html).toContain("Mesa de Consórcios");
+    expect(html).toContain("Acervo de Imóveis");
+    expect(html).toContain("Grupo Gama Patrimonial (Consolidado)");
+  });
+
+  it("renderiza a aba de consórcios no ERP com painel de consórcios e administradoras BACEN", () => {
+    const html = renderToStaticMarkup(
+      <ContextoMarca.Provider value={MARCA_GAMA_PATRIMONIAL}>
+        <MemoryRouter initialEntries={["/plataforma/erp?area=consorcios&tab=geral"]}>
+          <ErpKyttoMultiModulo />
+        </MemoryRouter>
+      </ContextoMarca.Provider>,
+    );
+    expect(html).toContain("Consórcios &amp; Soluções Financeiras");
+    expect(html).toContain("Marcos Vinicius de Oliveira");
+    expect(html).toContain("PESADOS AGRO");
   });
 });

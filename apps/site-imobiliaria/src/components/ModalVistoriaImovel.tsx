@@ -1,0 +1,1634 @@
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  ClipboardCheck,
+  Download,
+  ExternalLink,
+  FileCheck,
+  FileText,
+  Image as ImageIcon,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  Scale,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  X,
+} from "lucide-react";
+import type React from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import type { ImovelAdmin } from "../lib/api";
+import { lerTokenPainel } from "../lib/api";
+import { useSite } from "../lib/marca";
+import { AssinaturaTouchModal } from "../plataforma/operacao/AssinaturaTouchModal";
+import { arquivoParaBase64, chamar } from "../plataforma/operacao/api";
+
+interface Foto {
+  id: string;
+  url: string;
+  legenda: string;
+  hashSha256: string;
+  dataHora: string;
+  avariaDetectada?: boolean;
+  tipoAvaria?: string;
+}
+
+interface Comodo {
+  nome: string;
+  estadoGeral: string;
+  observacoes: string;
+  fotos: Foto[];
+}
+
+interface LaudoIaAmbiente {
+  comodo: string;
+  estadoGeral: string;
+  avarias: string[];
+  nota: number;
+  parecer: string;
+}
+
+interface LaudoIa {
+  analisadoEm: string;
+  escoreGeral: number;
+  parecerGeral: string;
+  totalAvarias: number;
+  ambientes: LaudoIaAmbiente[];
+}
+
+interface ComparativoItem {
+  comodo: string;
+  estadoEntrada: string | null;
+  estadoSaida: string | null;
+  statusComparacao: "IDENTICO" | "DESGASTE_NATURAL" | "AVARIA_DETECTADA" | "SEM_PARAMETRO";
+  parecerTecnico: string;
+  avariasNovas: string[];
+  responsabilidade: "nenhuma" | "locador_desgaste_natural" | "locatario";
+  fotosEntrada: { id: string; legenda: string; hashSha256: string }[];
+  fotosSaida: { id: string; legenda: string; hashSha256: string }[];
+}
+
+interface ComparativoResultado {
+  comparadoEm: string;
+  resumoJuridico: string;
+  desgasteNaturalIdentificado: boolean;
+  danosImputaveisLocatario: boolean;
+  totalItensDesgasteNatural: number;
+  totalItensAvariasNovas: number;
+  itens: ComparativoItem[];
+}
+
+interface AssinaturaIcp {
+  seladoEm: string;
+  titular: string;
+  emissor: string;
+  numeroSerie: string;
+  padrao: string;
+  hashPdf: string;
+  carimboTempoRfc3161: boolean;
+}
+
+interface Vistoria {
+  id: string;
+  protocolo: string;
+  contratoId: string | null;
+  imovelCodigo: string;
+  imovelTitulo: string;
+  tipoVistoria: "entrada" | "saida" | "periodica" | "constatacao";
+  dataHora: string;
+  vistoriadorNome: string;
+  locatarioNome: string;
+  locadorNome: string;
+  status: "em_andamento" | "concluida" | "contestada" | "assinada";
+  comodos: Comodo[];
+  assinaturas: { papel: string; nome: string; dataHora: string; hashConteudo?: string }[];
+  laudoIa?: LaudoIa | null;
+  comparativoEntradaSaida?: ComparativoResultado | null;
+  assinaturaIcp?: AssinaturaIcp | null;
+}
+
+const COMODOS_SUGERIDOS = [
+  "Sala de Estar",
+  "Cozinha & Copa",
+  "Suíte Master",
+  "Quarto 1",
+  "Quarto 2",
+  "Banheiro Social",
+  "Sacada / Varanda Gourmet",
+  "Área de Serviço",
+  "Garagem / Vaga",
+  "Fachada & Portaria",
+];
+
+interface Props {
+  imovel: ImovelAdmin;
+  aoFechar: () => void;
+}
+
+export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
+  const site = useSite();
+  const [vistorias, setVistorias] = useState<Vistoria[]>([]);
+  const [vistoriaAtiva, setVistoriaAtiva] = useState<Vistoria | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [abaAtiva, setAbaAtiva] = useState<"fotos" | "laudo" | "comparativo" | "assinaturas">("fotos");
+  const [erro, setErro] = useState<string | null>(null);
+  const [sucesso, setSucesso] = useState<string | null>(null);
+
+  // Form de foto individual com observação
+  const [modalFoto, setModalFoto] = useState(false);
+  const [comodoFoto, setComodoFoto] = useState(COMODOS_SUGERIDOS[0]);
+  const [arquivoFoto, setArquivoFoto] = useState<File | null>(null);
+  const [legendaFoto, setLegendaFoto] = useState("");
+  const [avariaFoto, setAvariaFoto] = useState(false);
+  const [tipoAvariaFoto, setTipoAvariaFoto] = useState("");
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+
+  // Ações de IA e Comparador
+  const [processandoIa, setProcessandoIa] = useState(false);
+  const [processandoComparador, setProcessandoComparador] = useState(false);
+  const [selandoIcp, setSelandoIcp] = useState(false);
+
+  // Modal Assinatura Touch
+  const [modalAssinatura, setModalAssinatura] = useState<{
+    papel: "locatario" | "locador" | "vistoriador";
+    nome: string;
+  } | null>(null);
+
+  const [copiadoLink, setCopiadoLink] = useState(false);
+
+  const carregarVistorias = useCallback(async () => {
+    setCarregando(true);
+    setErro(null);
+    try {
+      const resp = await chamar<{ vistorias: Vistoria[] }>("/api/locacao/vistorias");
+      if (resp.ok) {
+        const doImovel = resp.dados.vistorias.filter(
+          (v) => v.imovelCodigo.toLowerCase() === imovel.codigo.toLowerCase(),
+        );
+        setVistorias(doImovel);
+        if (doImovel.length > 0) {
+          // Busca detalhes da primeira vistoria
+          const det = await chamar<{ vistoria: Vistoria }>(`/api/locacao/vistorias/${doImovel[0].id}`);
+          if (det.ok) {
+            setVistoriaAtiva(det.dados.vistoria);
+          } else {
+            setVistoriaAtiva(doImovel[0]);
+          }
+        } else {
+          setVistoriaAtiva(null);
+        }
+      } else {
+        setErro(resp.erro);
+      }
+    } catch {
+      setErro("Não foi possível carregar as vistorias do imóvel.");
+    } finally {
+      setCarregando(false);
+    }
+  }, [imovel.codigo]);
+
+  useEffect(() => {
+    void carregarVistorias();
+  }, [carregarVistorias]);
+
+  const abrirDetalhe = async (id: string) => {
+    setCarregando(true);
+    const det = await chamar<{ vistoria: Vistoria }>(`/api/locacao/vistorias/${id}`);
+    if (det.ok) {
+      setVistoriaAtiva(det.dados.vistoria);
+    }
+    setCarregando(false);
+  };
+
+  const criarVistoriaInicial = async (tipo: "entrada" | "saida" | "periodica") => {
+    setCarregando(true);
+    setErro(null);
+    const resp = await chamar<{ vistoria: Vistoria }>("/api/locacao/vistorias", {
+      corpo: {
+        imovelCodigo: imovel.codigo,
+        imovelTitulo: imovel.titulo,
+        tipoVistoria: tipo,
+        locatarioNome: "Cliente Titular",
+        locadorNome: "Proprietário do Acervo",
+        comodos: COMODOS_SUGERIDOS.slice(0, 6).map((nome) => ({ nome, estadoGeral: "Bom" })),
+      },
+    });
+
+    if (resp.ok) {
+      setSucesso(`Nova vistoria de ${tipo} iniciada com sucesso.`);
+      await carregarVistorias();
+    } else {
+      setErro(resp.erro);
+    }
+    setCarregando(false);
+  };
+
+  const salvarFotoComObservacao = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!vistoriaAtiva) return;
+    if (!arquivoFoto) {
+      setErro("Selecione um arquivo de foto para anexar.");
+      return;
+    }
+    setEnviandoFoto(true);
+    setErro(null);
+    try {
+      const gps = await new Promise<string | undefined>((resolve) =>
+        navigator.geolocation
+          ? navigator.geolocation.getCurrentPosition(
+              (p) => resolve(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`),
+              () => resolve(undefined),
+              { timeout: 4000 },
+            )
+          : resolve(undefined),
+      );
+
+      const base64 = await arquivoParaBase64(arquivoFoto);
+      const resp = await chamar(`/api/locacao/vistorias/${vistoriaAtiva.id}/fotos`, {
+        corpo: {
+          comodoNome: comodoFoto,
+          imagemBase64: base64,
+          mime: arquivoFoto.type || "image/jpeg",
+          legenda: legendaFoto.trim() || `Foto pericial de ${comodoFoto}`,
+          ...(gps ? { gps } : {}),
+          avariaDetectada: avariaFoto,
+          ...(tipoAvariaFoto ? { tipoAvaria: tipoAvariaFoto } : {}),
+        },
+      });
+
+      if (resp.ok) {
+        setSucesso(`Foto pericial anexada com sucesso em ${comodoFoto}.`);
+        setModalFoto(false);
+        setArquivoFoto(null);
+        setLegendaFoto("");
+        setAvariaFoto(false);
+        setTipoAvariaFoto("");
+        await abrirDetalhe(vistoriaAtiva.id);
+      } else {
+        setErro(resp.erro);
+      }
+    } catch {
+      setErro("Falha ao enviar arquivo de foto.");
+    } finally {
+      setEnviandoFoto(false);
+    }
+  };
+
+  const executarVistoriaIa = async () => {
+    if (!vistoriaAtiva) return;
+    setProcessandoIa(true);
+    setErro(null);
+    try {
+      const resp = await chamar(`/api/locacao/vistorias/${vistoriaAtiva.id}/vistoria-automatica`, { corpo: {} });
+      if (resp.ok) {
+        setSucesso("Vistoria automática por IA concluída com laudo técnico e escore pericial!");
+        await abrirDetalhe(vistoriaAtiva.id);
+        setAbaAtiva("laudo");
+      } else {
+        setErro(resp.erro);
+      }
+    } finally {
+      setProcessandoIa(false);
+    }
+  };
+
+  const compararImagens = async () => {
+    if (!vistoriaAtiva) return;
+    setProcessandoComparador(true);
+    setErro(null);
+    try {
+      const resp = await chamar(`/api/locacao/vistorias/${vistoriaAtiva.id}/comparar-imagens`, { corpo: {} });
+      if (resp.ok) {
+        setSucesso("Comparativo pericial gerado com distinção de desgaste natural (Art. 23 Lei 8.245/91)!");
+        await abrirDetalhe(vistoriaAtiva.id);
+        setAbaAtiva("comparativo");
+      } else {
+        setErro(resp.erro);
+      }
+    } finally {
+      setProcessandoComparador(false);
+    }
+  };
+
+  const selarPadesIcp = async () => {
+    if (!vistoriaAtiva) return;
+    setSelandoIcp(true);
+    setErro(null);
+    try {
+      const resp = await chamar(`/api/locacao/vistorias/${vistoriaAtiva.id}/assinar-pades-icp`, { corpo: {} });
+      if (resp.ok) {
+        setSucesso("Laudo selado e assinado digitalmente com certificado ICP-Brasil PAdES A1!");
+        await abrirDetalhe(vistoriaAtiva.id);
+        setAbaAtiva("assinaturas");
+      } else {
+        setErro(resp.erro);
+      }
+    } finally {
+      setSelandoIcp(false);
+    }
+  };
+
+  const abrirLaudoHtml = async () => {
+    if (!vistoriaAtiva) return;
+    const token = lerTokenPainel();
+    const r = await fetch(`/api/locacao/vistorias/${vistoriaAtiva.id}/laudo-a4`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!r.ok) return setErro("Não foi possível gerar a prévia do laudo.");
+    const j = window.open("", "_blank");
+    j?.document.write(await r.text());
+    j?.document.close();
+  };
+
+  const baixarLaudoPdf = async () => {
+    if (!vistoriaAtiva) return;
+    const token = lerTokenPainel();
+    const r = await fetch(`/api/locacao/vistorias/${vistoriaAtiva.id}/laudo-pades-icp`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!r.ok) return setErro("Falha ao baixar laudo PDF ICP-Brasil.");
+    const blob = await r.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Laudo-Vistoria-${vistoriaAtiva.protocolo}-${imovel.codigo}-ICP.pdf`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const copiarLinkAnuenciaWhatsapp = async () => {
+    if (!vistoriaAtiva) return;
+    const url = `${window.location.origin}/portal/vistorias?protocolo=${encodeURIComponent(vistoriaAtiva.protocolo)}`;
+    const msg = `*LAUDO DE VISTORIA PERICIAL — ${site.marca.nome.toUpperCase()}*\n\nPrezado(a) ${vistoriaAtiva.locatarioNome},\n\nA vistoria pericial do imóvel *${imovel.codigo}* (${imovel.titulo}) já está disponível para sua conferência e assinatura digital.\n\n📄 *Protocolo:* ${vistoriaAtiva.protocolo}\n🔍 *Link de Anuência e Fotos:* ${url}\n\nVocê pode conferir as fotos de cada cômodo, fazer apontamentos e assinar diretamente na tela do seu celular ou via certificado digital ICP-Brasil.`;
+
+    try {
+      await navigator.clipboard.writeText(msg);
+      setCopiadoLink(true);
+      setTimeout(() => setCopiadoLink(false), 3000);
+    } catch {}
+  };
+
+  const todasFotos = useMemo(() => {
+    if (!vistoriaAtiva) return [];
+    return vistoriaAtiva.comodos.flatMap((c) =>
+      c.fotos.map((f) => ({
+        ...f,
+        comodo: c.nome,
+      })),
+    );
+  }, [vistoriaAtiva]);
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: "rgba(18, 18, 18, 0.72)",
+        backdropFilter: "blur(4px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 1000,
+        padding: "16px",
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) aoFechar();
+      }}
+    >
+      <div
+        style={{
+          background: "#ffffff",
+          borderRadius: "16px",
+          width: "min(960px, 96vw)",
+          maxHeight: "92vh",
+          display: "flex",
+          flexDirection: "column",
+          boxShadow: "0 24px 60px rgba(0, 0, 0, 0.35)",
+          border: "1px solid #e5dec9",
+          overflow: "hidden",
+        }}
+      >
+        {/* Topo do Modal */}
+        <div
+          style={{
+            padding: "16px 22px",
+            background: "#121212",
+            color: "#f7f3ea",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            borderBottom: "2px solid #c6a15b",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <div
+              style={{
+                width: "40px",
+                height: "40px",
+                borderRadius: "10px",
+                background: "#22201d",
+                color: "#c6a15b",
+                display: "grid",
+                placeItems: "center",
+                border: "1px solid #363229",
+              }}
+            >
+              <ClipboardCheck size={22} />
+            </div>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <strong style={{ fontSize: "16px", color: "#f7f3ea" }}>Vistoria Pericial de Imóvel</strong>
+                <span
+                  style={{
+                    background: "#c6a15b",
+                    color: "#121212",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    padding: "2px 8px",
+                    borderRadius: "999px",
+                  }}
+                >
+                  {imovel.codigo}
+                </span>
+                {vistoriaAtiva && (
+                  <span
+                    style={{
+                      background: "#22201d",
+                      color: "#c6a15b",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "6px",
+                      border: "1px solid #363229",
+                    }}
+                  >
+                    Prot: {vistoriaAtiva.protocolo}
+                  </span>
+                )}
+              </div>
+              <small style={{ color: "#c4beb1", fontSize: "12px" }}>
+                {imovel.titulo} · {imovel.bairro}
+              </small>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={aoFechar}
+            style={{
+              background: "none",
+              border: 0,
+              color: "#c4beb1",
+              cursor: "pointer",
+              padding: "6px",
+              borderRadius: "8px",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Notificações de Erro e Sucesso */}
+        {erro && (
+          <div
+            style={{
+              padding: "10px 18px",
+              background: "#fff1f2",
+              color: "#be123c",
+              borderBottom: "1px solid #fecdd3",
+              fontSize: "13px",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <AlertTriangle size={16} /> {erro}
+          </div>
+        )}
+        {sucesso && !erro && (
+          <div
+            style={{
+              padding: "10px 18px",
+              background: "#f0fdf4",
+              color: "#15803d",
+              borderBottom: "1px solid #bbf7d0",
+              fontSize: "13px",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <CheckCircle2 size={16} /> {sucesso}
+          </div>
+        )}
+
+        {/* Seletor de Vistorias ou Início */}
+        {vistorias.length > 1 && (
+          <div
+            style={{
+              padding: "8px 20px",
+              background: "#f7f3ea",
+              borderBottom: "1px solid #e5dec9",
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              fontSize: "13px",
+            }}
+          >
+            <span style={{ fontWeight: 600, color: "#121212" }}>Vistoria selecionada:</span>
+            <select
+              value={vistoriaAtiva?.id || ""}
+              onChange={(e) => void abrirDetalhe(e.target.value)}
+              style={{
+                padding: "4px 10px",
+                borderRadius: "6px",
+                border: "1px solid #c6a15b",
+                background: "#ffffff",
+                fontSize: "12px",
+              }}
+            >
+              {vistorias.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.tipoVistoria.toUpperCase()} — Prot: {v.protocolo} ({new Date(v.dataHora).toLocaleDateString()})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Corpo do Modal */}
+        <div style={{ flex: 1, overflowY: "auto", padding: "18px 22px" }}>
+          {carregando ? (
+            <div style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>
+              <RefreshCw size={24} className="girando" style={{ margin: "0 auto 10px" }} />
+              Carregando dados da vistoria pericial…
+            </div>
+          ) : !vistoriaAtiva ? (
+            <div
+              style={{
+                textAlign: "center",
+                padding: "36px 20px",
+                background: "#fdfbf7",
+                borderRadius: "12px",
+                border: "1px dashed #c6a15b",
+              }}
+            >
+              <ClipboardCheck size={44} style={{ color: "#c6a15b", margin: "0 auto 12px" }} />
+              <h3 style={{ margin: "0 0 6px", color: "#121212" }}>Nenhuma vistoria aberta para este imóvel</h3>
+              <p
+                style={{
+                  margin: "0 0 18px",
+                  color: "#64748b",
+                  fontSize: "14px",
+                  maxWidth: "480px",
+                  marginInline: "auto",
+                }}
+              >
+                Inicie uma vistoria com fotos periciais numeradas, análise de conservação por IA, observações por foto e
+                assinatura touch do cliente.
+              </p>
+              <div style={{ display: "flex", justifyContent: "center", gap: "10px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => void criarVistoriaInicial("entrada")}
+                  style={{
+                    padding: "9px 18px",
+                    background: "#c6a15b",
+                    color: "#121212",
+                    border: "1px solid #a88440",
+                    borderRadius: "8px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Plus size={16} /> Iniciar Vistoria de Entrada
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void criarVistoriaInicial("saida")}
+                  style={{
+                    padding: "9px 18px",
+                    background: "#ffffff",
+                    color: "#121212",
+                    border: "1px solid #c6a15b",
+                    borderRadius: "8px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Plus size={16} /> Iniciar Vistoria de Saída / Devolução
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div>
+              {/* Barra de Abas */}
+              <div
+                style={{
+                  display: "flex",
+                  gap: "6px",
+                  borderBottom: "1px solid #e5dec9",
+                  paddingBottom: "8px",
+                  marginBottom: "16px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setAbaAtiva("fotos")}
+                  style={{
+                    padding: "7px 14px",
+                    borderRadius: "8px",
+                    border: "1px solid",
+                    borderColor: abaAtiva === "fotos" ? "#c6a15b" : "#e5dec9",
+                    background: abaAtiva === "fotos" ? "#c6a15b" : "#ffffff",
+                    color: abaAtiva === "fotos" ? "#121212" : "#4a4a4a",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <ImageIcon size={15} /> Fotos & Observações ({todasFotos.length})
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAbaAtiva("laudo")}
+                  style={{
+                    padding: "7px 14px",
+                    borderRadius: "8px",
+                    border: "1px solid",
+                    borderColor: abaAtiva === "laudo" ? "#c6a15b" : "#e5dec9",
+                    background: abaAtiva === "laudo" ? "#c6a15b" : "#ffffff",
+                    color: abaAtiva === "laudo" ? "#121212" : "#4a4a4a",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Sparkles size={15} /> Laudo Automático IA{" "}
+                  {vistoriaAtiva.laudoIa && (
+                    <span style={{ fontSize: "11px", opacity: 0.85 }}>({vistoriaAtiva.laudoIa.escoreGeral}/100)</span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAbaAtiva("comparativo")}
+                  style={{
+                    padding: "7px 14px",
+                    borderRadius: "8px",
+                    border: "1px solid",
+                    borderColor: abaAtiva === "comparativo" ? "#c6a15b" : "#e5dec9",
+                    background: abaAtiva === "comparativo" ? "#c6a15b" : "#ffffff",
+                    color: abaAtiva === "comparativo" ? "#121212" : "#4a4a4a",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Scale size={15} /> Comparativo Entrada x Saída (Lei 8.245)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAbaAtiva("assinaturas")}
+                  style={{
+                    padding: "7px 14px",
+                    borderRadius: "8px",
+                    border: "1px solid",
+                    borderColor: abaAtiva === "assinaturas" ? "#c6a15b" : "#e5dec9",
+                    background: abaAtiva === "assinaturas" ? "#c6a15b" : "#ffffff",
+                    color: abaAtiva === "assinaturas" ? "#121212" : "#4a4a4a",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <FileCheck size={15} /> Assinaturas & ICP-Brasil ({vistoriaAtiva.assinaturas.length})
+                </button>
+              </div>
+
+              {/* ABA 1: FOTOS & OBSERVAÇÕES */}
+              {abaAtiva === "fotos" && (
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: "14px",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                    }}
+                  >
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: "15px", color: "#121212" }}>
+                        Fotos dos Ambientes ({todasFotos.length} fotos anexadas)
+                      </h4>
+                      <small style={{ color: "#64748b" }}>
+                        Cada foto possui campo de observação, carimbo SHA-256 e status de avaria
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setModalFoto(true)}
+                      style={{
+                        padding: "7px 14px",
+                        background: "#c6a15b",
+                        color: "#121212",
+                        border: "1px solid #a88440",
+                        borderRadius: "8px",
+                        fontWeight: 700,
+                        fontSize: "12px",
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      <Camera size={15} /> Anexar Nova Foto com Observação
+                    </button>
+                  </div>
+
+                  {modalFoto && (
+                    <form
+                      onSubmit={salvarFotoComObservacao}
+                      style={{
+                        background: "#f7f3ea",
+                        padding: "16px",
+                        borderRadius: "10px",
+                        border: "1px solid #c6a15b",
+                        marginBottom: "16px",
+                        display: "grid",
+                        gap: "12px",
+                      }}
+                    >
+                      <strong style={{ fontSize: "14px", color: "#121212" }}>
+                        📸 Upload de Foto com Campo de Observação
+                      </strong>
+
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                          gap: "10px",
+                        }}
+                      >
+                        <div>
+                          <label
+                            style={{
+                              fontSize: "12px",
+                              fontWeight: 700,
+                              color: "#121212",
+                              display: "block",
+                              marginBottom: "4px",
+                            }}
+                          >
+                            Ambiente / Cômodo
+                          </label>
+                          <select
+                            value={comodoFoto}
+                            onChange={(e) => setComodoFoto(e.target.value)}
+                            style={{
+                              width: "100%",
+                              padding: "7px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #c9cfc6",
+                            }}
+                          >
+                            {COMODOS_SUGERIDOS.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label
+                            style={{
+                              fontSize: "12px",
+                              fontWeight: 700,
+                              color: "#121212",
+                              display: "block",
+                              marginBottom: "4px",
+                            }}
+                          >
+                            Arquivo da Foto (Câmera ou Galeria)
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            onChange={(e) => setArquivoFoto(e.target.files?.[0] || null)}
+                            style={{ width: "100%", padding: "5px", fontSize: "12px" }}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          style={{
+                            fontSize: "12px",
+                            fontWeight: 700,
+                            color: "#121212",
+                            display: "block",
+                            marginBottom: "4px",
+                          }}
+                        >
+                          Observações Detalhadas desta Foto
+                        </label>
+                        <textarea
+                          rows={2}
+                          placeholder="Ex: Paredes em pintura látex fosca sem riscos; tomada do lado direito sem espelho; piso de porcelanato polido em perfeito estado."
+                          value={legendaFoto}
+                          onChange={(e) => setLegendaFoto(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "8px 10px",
+                            borderRadius: "6px",
+                            border: "1px solid #c9cfc6",
+                            fontSize: "13px",
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
+                        <label
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            fontSize: "13px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={avariaFoto}
+                            onChange={(e) => setAvariaFoto(e.target.checked)}
+                          />
+                          <span style={{ fontWeight: 600, color: avariaFoto ? "#be123c" : "#121212" }}>
+                            Identificada avaria ou desgaste nesta foto
+                          </span>
+                        </label>
+                        {avariaFoto && (
+                          <input
+                            type="text"
+                            placeholder="Tipo (Ex: Fissura, Umidade, Pintura descascada)"
+                            value={tipoAvariaFoto}
+                            onChange={(e) => setTipoAvariaFoto(e.target.value)}
+                            style={{
+                              padding: "6px 10px",
+                              borderRadius: "6px",
+                              border: "1px solid #fecdd3",
+                              fontSize: "12px",
+                            }}
+                          />
+                        )}
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                        <button
+                          type="button"
+                          onClick={() => setModalFoto(false)}
+                          style={{
+                            padding: "6px 14px",
+                            background: "#ffffff",
+                            border: "1px solid #c9cfc6",
+                            borderRadius: "6px",
+                            fontSize: "12px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={enviandoFoto || !arquivoFoto}
+                          style={{
+                            padding: "6px 16px",
+                            background: "#c6a15b",
+                            color: "#121212",
+                            border: "1px solid #a88440",
+                            borderRadius: "6px",
+                            fontSize: "12px",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {enviandoFoto ? "Processando Hash e Upload…" : "Salvar Foto com Observação"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {todasFotos.length === 0 ? (
+                    <div
+                      style={{
+                        padding: "26px",
+                        textAlign: "center",
+                        color: "#64748b",
+                        background: "#f8fafc",
+                        borderRadius: "10px",
+                      }}
+                    >
+                      <ImageIcon size={32} style={{ margin: "0 auto 8px", opacity: 0.5 }} />
+                      <p style={{ margin: 0 }}>
+                        Nenhuma foto pericial anexada ainda. Clique no botão acima para adicionar.
+                      </p>
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                        gap: "12px",
+                      }}
+                    >
+                      {todasFotos.map((f) => (
+                        <div
+                          key={f.id}
+                          style={{
+                            background: "#ffffff",
+                            border: `1px solid ${f.avariaDetectada ? "#fca5a5" : "#e2e8f0"}`,
+                            borderRadius: "10px",
+                            overflow: "hidden",
+                            display: "flex",
+                            flexDirection: "column",
+                            boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
+                          }}
+                        >
+                          <div style={{ position: "relative", height: "140px", background: "#121212" }}>
+                            <img
+                              src={f.url}
+                              alt={f.legenda}
+                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                            />
+                            <span
+                              style={{
+                                position: "absolute",
+                                top: "6px",
+                                left: "6px",
+                                background: "rgba(18, 18, 18, 0.75)",
+                                color: "#f7f3ea",
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                padding: "2px 6px",
+                                borderRadius: "4px",
+                              }}
+                            >
+                              {f.comodo}
+                            </span>
+                            {f.avariaDetectada && (
+                              <span
+                                style={{
+                                  position: "absolute",
+                                  top: "6px",
+                                  right: "6px",
+                                  background: "#be123c",
+                                  color: "#ffffff",
+                                  fontSize: "10px",
+                                  fontWeight: 800,
+                                  padding: "2px 6px",
+                                  borderRadius: "4px",
+                                }}
+                              >
+                                ⚠️ Avaria
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            style={{
+                              padding: "10px",
+                              flex: 1,
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "space-between",
+                            }}
+                          >
+                            <p
+                              style={{
+                                margin: "0 0 6px",
+                                fontSize: "12px",
+                                color: "#1e293b",
+                                fontWeight: 500,
+                                lineHeight: 1.35,
+                              }}
+                            >
+                              {f.legenda}
+                            </p>
+                            <div style={{ fontSize: "10px", color: "#64748b" }}>
+                              <span style={{ display: "block", fontFamily: "monospace" }}>
+                                SHA-256: {f.hashSha256.slice(0, 14)}…
+                              </span>
+                              <span>{new Date(f.dataHora).toLocaleString()}</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ABA 2: LAUDO AUTOMÁTICO IA */}
+              {abaAtiva === "laudo" && (
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: "16px",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                    }}
+                  >
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: "15px", color: "#121212" }}>
+                        Inteligência Artificial & Detecção Pericial
+                      </h4>
+                      <small style={{ color: "#64748b" }}>
+                        Visão computacional que avalia as fotos, identifica avarias e calcula o escore geral de
+                        conservação
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={processandoIa || todasFotos.length === 0}
+                      onClick={executarVistoriaIa}
+                      style={{
+                        padding: "8px 16px",
+                        background: "#c6a15b",
+                        color: "#121212",
+                        border: "1px solid #a88440",
+                        borderRadius: "8px",
+                        fontWeight: 700,
+                        fontSize: "12px",
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      <Sparkles size={16} />
+                      {processandoIa ? "Analisando fotos com IA…" : "Executar Vistoria Automática com IA"}
+                    </button>
+                  </div>
+
+                  {!vistoriaAtiva.laudoIa ? (
+                    <div style={{ padding: "30px", textAlign: "center", background: "#f8fafc", borderRadius: "10px" }}>
+                      <Sparkles size={32} style={{ color: "#c6a15b", margin: "0 auto 8px" }} />
+                      <p style={{ margin: "0 0 6px", fontWeight: 600 }}>Nenhum laudo de IA gerado ainda</p>
+                      <small style={{ color: "#64748b" }}>
+                        Anexe fotos dos cômodos e clique em "Executar Vistoria Automática com IA" para gerar a nota e o
+                        parecer pericial.
+                      </small>
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gap: "14px" }}>
+                      {/* Escore Geral */}
+                      <div
+                        style={{
+                          background: "#f7f3ea",
+                          border: "1px solid #c6a15b",
+                          borderRadius: "10px",
+                          padding: "16px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          flexWrap: "wrap",
+                          gap: "12px",
+                        }}
+                      >
+                        <div>
+                          <span
+                            style={{ fontSize: "11px", fontWeight: 700, color: "#8a6d2b", textTransform: "uppercase" }}
+                          >
+                            Escore Pericial de Conservação
+                          </span>
+                          <div style={{ fontSize: "28px", fontWeight: 800, color: "#121212", marginTop: "2px" }}>
+                            {vistoriaAtiva.laudoIa.escoreGeral} / 100
+                          </div>
+                          <small style={{ color: "#4a4a4a" }}>
+                            Analisado em: {new Date(vistoriaAtiva.laudoIa.analisadoEm).toLocaleString()}
+                          </small>
+                        </div>
+                        <div style={{ maxWidth: "540px" }}>
+                          <strong style={{ fontSize: "13px", color: "#121212" }}>Parecer Técnico da IA:</strong>
+                          <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#3e3b36", lineHeight: 1.4 }}>
+                            {vistoriaAtiva.laudoIa.parecerGeral}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Lista de Ambientes Analisados */}
+                      <div style={{ display: "grid", gap: "10px" }}>
+                        {vistoriaAtiva.laudoIa.ambientes.map((amb) => (
+                          <div
+                            key={amb.comodo}
+                            style={{
+                              background: "#ffffff",
+                              border: "1px solid #e2e8f0",
+                              borderRadius: "8px",
+                              padding: "12px 16px",
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              gap: "12px",
+                            }}
+                          >
+                            <div>
+                              <strong style={{ fontSize: "14px", color: "#0f172a" }}>{amb.comodo}</strong>
+                              <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#475569" }}>{amb.parecer}</p>
+                              {amb.avarias.length > 0 && (
+                                <div style={{ marginTop: "4px", display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                                  {amb.avarias.map((av) => (
+                                    <span
+                                      key={av}
+                                      style={{
+                                        fontSize: "10px",
+                                        background: "#fff1f2",
+                                        color: "#be123c",
+                                        padding: "1px 6px",
+                                        borderRadius: "4px",
+                                        fontWeight: 600,
+                                      }}
+                                    >
+                                      ⚠️ {av}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            <span
+                              style={{
+                                fontSize: "16px",
+                                fontWeight: 800,
+                                color: amb.nota >= 80 ? "#15803d" : amb.nota >= 60 ? "#b45309" : "#be123c",
+                              }}
+                            >
+                              {amb.nota} pts
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ABA 3: COMPARATIVO ENTRADA X SAÍDA */}
+              {abaAtiva === "comparativo" && (
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: "16px",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                    }}
+                  >
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: "15px", color: "#121212" }}>
+                        Comparativo Pericial de Imagens (Entrada x Saída)
+                      </h4>
+                      <small style={{ color: "#64748b" }}>
+                        Confronta as imagens iniciais e finais, distinguindo desgaste natural de uso (Art. 23, III da
+                        Lei 8.245/91)
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={processandoComparador}
+                      onClick={compararImagens}
+                      style={{
+                        padding: "8px 16px",
+                        background: "#c6a15b",
+                        color: "#121212",
+                        border: "1px solid #a88440",
+                        borderRadius: "8px",
+                        fontWeight: 700,
+                        fontSize: "12px",
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      <Scale size={16} />
+                      {processandoComparador ? "Processando imagens…" : "Gerar Comparativo Pericial"}
+                    </button>
+                  </div>
+
+                  {!vistoriaAtiva.comparativoEntradaSaida ? (
+                    <div style={{ padding: "30px", textAlign: "center", background: "#f8fafc", borderRadius: "10px" }}>
+                      <Scale size={32} style={{ color: "#c6a15b", margin: "0 auto 8px" }} />
+                      <p style={{ margin: "0 0 6px", fontWeight: 600 }}>Comparativo de imagens ainda não gerado</p>
+                      <small style={{ color: "#64748b" }}>
+                        Gera o cruzamento pericial automático das imagens de entrada e entrega do imóvel com
+                        fundamentação legal.
+                      </small>
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gap: "12px" }}>
+                      <div
+                        style={{
+                          padding: "14px",
+                          background: "#f0fdf4",
+                          border: "1px solid #bbf7d0",
+                          borderRadius: "10px",
+                          fontSize: "13px",
+                          color: "#166534",
+                        }}
+                      >
+                        <strong>Resumo Jurídico (Lei do Inquilinato):</strong>
+                        <p style={{ margin: "4px 0 0", color: "#15803d" }}>
+                          {vistoriaAtiva.comparativoEntradaSaida.resumoJuridico}
+                        </p>
+                      </div>
+
+                      {vistoriaAtiva.comparativoEntradaSaida.itens.map((item) => (
+                        <div
+                          key={item.comodo}
+                          style={{
+                            background: "#ffffff",
+                            border: "1px solid #e2e8f0",
+                            borderRadius: "8px",
+                            padding: "12px 16px",
+                            display: "grid",
+                            gap: "8px",
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <strong style={{ fontSize: "14px" }}>{item.comodo}</strong>
+                            <span
+                              style={{
+                                fontSize: "11px",
+                                fontWeight: 700,
+                                padding: "2px 8px",
+                                borderRadius: "4px",
+                                background:
+                                  item.statusComparacao === "IDENTICO"
+                                    ? "#f0fdf4"
+                                    : item.statusComparacao === "DESGASTE_NATURAL"
+                                      ? "#fef3c7"
+                                      : "#ffe4e6",
+                                color:
+                                  item.statusComparacao === "IDENTICO"
+                                    ? "#166534"
+                                    : item.statusComparacao === "DESGASTE_NATURAL"
+                                      ? "#92400e"
+                                      : "#be123c",
+                              }}
+                            >
+                              {item.statusComparacao === "IDENTICO"
+                                ? "Imóvel Idêntico"
+                                : item.statusComparacao === "DESGASTE_NATURAL"
+                                  ? "Desgaste Natural (Art. 23 Lei 8.245)"
+                                  : "Avaria Detectada (Locatário)"}
+                            </span>
+                          </div>
+                          <p style={{ margin: 0, fontSize: "12px", color: "#475569" }}>{item.parecerTecnico}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ABA 4: ASSINATURAS & ICP-BRASIL */}
+              {abaAtiva === "assinaturas" && (
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: "16px",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                    }}
+                  >
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: "15px", color: "#121212" }}>
+                        Assinatura na Tela & Certificado Digital ICP-Brasil
+                      </h4>
+                      <small style={{ color: "#64748b" }}>
+                        Assinatura eletrônica no celular (touch), envio via WhatsApp e selamento digital PAdES A1
+                      </small>
+                    </div>
+                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        onClick={copiarLinkAnuenciaWhatsapp}
+                        style={{
+                          padding: "7px 12px",
+                          background: "#ecfdf5",
+                          color: "#065f46",
+                          border: "1px solid #a7f3d0",
+                          borderRadius: "8px",
+                          fontWeight: 700,
+                          fontSize: "12px",
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <MessageCircle size={15} />
+                        {copiadoLink ? "Copiado!" : "Copiar Link WhatsApp"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setModalAssinatura({
+                            papel: "locatario",
+                            nome: vistoriaAtiva.locatarioNome || "Locatário",
+                          })
+                        }
+                        style={{
+                          padding: "7px 12px",
+                          background: "#ffffff",
+                          color: "#121212",
+                          border: "1px solid #c6a15b",
+                          borderRadius: "8px",
+                          fontWeight: 600,
+                          fontSize: "12px",
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <UserCheck size={15} /> Assinar na Tela (Touch)
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={selandoIcp}
+                        onClick={selarPadesIcp}
+                        style={{
+                          padding: "7px 14px",
+                          background: "#c6a15b",
+                          color: "#121212",
+                          border: "1px solid #a88440",
+                          borderRadius: "8px",
+                          fontWeight: 700,
+                          fontSize: "12px",
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <ShieldCheck size={15} />
+                        {selandoIcp ? "Selando…" : "Selar com ICP-Brasil"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Assinaturas Registradas */}
+                  <div style={{ display: "grid", gap: "10px", marginBottom: "16px" }}>
+                    {vistoriaAtiva.assinaturas.length === 0 ? (
+                      <div
+                        style={{
+                          padding: "24px",
+                          textAlign: "center",
+                          color: "#64748b",
+                          background: "#f8fafc",
+                          borderRadius: "10px",
+                        }}
+                      >
+                        <UserCheck size={28} style={{ margin: "0 auto 8px", opacity: 0.5 }} />
+                        <p style={{ margin: 0 }}>Nenhuma assinatura registrada nesta vistoria ainda.</p>
+                      </div>
+                    ) : (
+                      vistoriaAtiva.assinaturas.map((ass, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            background: "#ffffff",
+                            border: "1px solid #bbf7d0",
+                            borderRadius: "8px",
+                            padding: "10px 14px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                          }}
+                        >
+                          <div>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                              <CheckCircle2 size={16} style={{ color: "#166534" }} />
+                              <strong style={{ fontSize: "13px", color: "#166534" }}>
+                                {ass.nome} ({ass.papel.toUpperCase()})
+                              </strong>
+                            </div>
+                            <small style={{ color: "#64748b", fontSize: "11px", marginLeft: "22px" }}>
+                              Assinado eletronicamente em {new Date(ass.dataHora).toLocaleString()}
+                            </small>
+                          </div>
+                          {ass.hashConteudo && (
+                            <span style={{ fontSize: "10px", fontFamily: "monospace", color: "#64748b" }}>
+                              Hash: {ass.hashConteudo.slice(0, 16)}…
+                            </span>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Selo ICP-Brasil */}
+                  {vistoriaAtiva.assinaturaIcp && (
+                    <div
+                      style={{
+                        padding: "14px 16px",
+                        background: "#f7f3ea",
+                        border: "1px solid #c6a15b",
+                        borderRadius: "10px",
+                        marginBottom: "16px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <ShieldCheck size={18} style={{ color: "#c6a15b" }} />
+                        <strong style={{ fontSize: "13px", color: "#121212" }}>
+                          Certificado Digital ICP-Brasil PAdES A1 (Válido em todo território nacional)
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                          gap: "8px",
+                          marginTop: "10px",
+                          fontSize: "12px",
+                          color: "#4a4a4a",
+                        }}
+                      >
+                        <div>
+                          <strong>Titular:</strong> {vistoriaAtiva.assinaturaIcp.titular}
+                        </div>
+                        <div>
+                          <strong>Emissor:</strong> {vistoriaAtiva.assinaturaIcp.emissor}
+                        </div>
+                        <div>
+                          <strong>Padrão:</strong> {vistoriaAtiva.assinaturaIcp.padrao}
+                        </div>
+                        <div>
+                          <strong>Carimbo do Tempo RFC 3161:</strong>{" "}
+                          {vistoriaAtiva.assinaturaIcp.carimboTempoRfc3161 ? "Ativo" : "Não"}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Botões de Acesso ao Laudo */}
+                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "12px" }}>
+                    <button
+                      type="button"
+                      onClick={abrirLaudoHtml}
+                      style={{
+                        padding: "8px 16px",
+                        background: "#ffffff",
+                        color: "#121212",
+                        border: "1px solid #121212",
+                        borderRadius: "8px",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      <FileText size={15} /> Visualizar Laudo em A4
+                    </button>
+                    <button
+                      type="button"
+                      onClick={baixarLaudoPdf}
+                      style={{
+                        padding: "8px 16px",
+                        background: "#121212",
+                        color: "#f7f3ea",
+                        border: "1px solid #c6a15b",
+                        borderRadius: "8px",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      <Download size={15} /> Baixar Laudo Assinado em PDF (ICP)
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Rodapé do Modal */}
+        <div
+          style={{
+            padding: "12px 22px",
+            background: "#f7f3ea",
+            borderTop: "1px solid #e5dec9",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "10px",
+          }}
+        >
+          <Link
+            to={`/plataforma/vistorias?imovel=${encodeURIComponent(imovel.codigo)}`}
+            style={{
+              fontSize: "13px",
+              color: "#8a6d2b",
+              fontWeight: 700,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              textDecoration: "none",
+            }}
+          >
+            Abrir na Central Completa de Vistorias <ExternalLink size={14} />
+          </Link>
+          <button
+            type="button"
+            onClick={aoFechar}
+            style={{
+              padding: "7px 18px",
+              background: "#121212",
+              color: "#f7f3ea",
+              border: 0,
+              borderRadius: "8px",
+              fontSize: "13px",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Fechar
+          </button>
+        </div>
+      </div>
+
+      {/* Modal de Assinatura Touch na Tela */}
+      {modalAssinatura && vistoriaAtiva && (
+        <AssinaturaTouchModal
+          titulo={`Assinatura do ${modalAssinatura.papel === "locatario" ? "Locatário" : modalAssinatura.papel === "locador" ? "Locador" : "Vistoriador"}`}
+          subtitulo={`Protocolo ${vistoriaAtiva.protocolo} — Imóvel ${imovel.codigo}`}
+          papel={modalAssinatura.papel}
+          protocolo={vistoriaAtiva.protocolo}
+          urlAnuencia={`${window.location.origin}/portal/vistorias?protocolo=${encodeURIComponent(vistoriaAtiva.protocolo)}`}
+          onConfirmar={async ({ imagemBase64 }) => {
+            const resp = await chamar(`/api/locacao/vistorias/${vistoriaAtiva.id}/assinaturas`, {
+              corpo: {
+                papel: modalAssinatura.papel,
+                nome: modalAssinatura.nome,
+                assinaturaTouchBase64: imagemBase64,
+              },
+            });
+            if (resp.ok) {
+              setSucesso("Assinatura na tela registrada com sucesso!");
+              setModalAssinatura(null);
+              await abrirDetalhe(vistoriaAtiva.id);
+            } else {
+              setErro(resp.erro);
+            }
+          }}
+          onCancelar={() => setModalAssinatura(null)}
+        />
+      )}
+    </div>
+  );
+}

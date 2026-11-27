@@ -269,7 +269,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Consórcios & Contempladas",
     icon: Calculator,
     path: "/consorcios",
-    permissao: "credito.ler",
+    permissao: "imobiliaria.ler",
     outrosCaminhos: ["/plataforma/consorcios", "/cartas-contempladas", "/simulador-consorcio"],
   },
   // =========================================================================
@@ -282,6 +282,13 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/erp",
     permissao: "portal.gerenciar",
     outrosCaminhos: ["/plataforma/erp"],
+  },
+  {
+    label: "Consórcios & Soluções Financeiras",
+    icon: TrendingUp,
+    path: "/erp?area=consorcios",
+    permissao: "portal.gerenciar",
+    outrosCaminhos: ["/erp?area=consorcios&tab=geral"],
   },
 
   // =========================================================================
@@ -975,7 +982,7 @@ export const NAV_SECTIONS: NavSection[] = [
 ];
 
 /** Itens que atravessam os módulos e ficam no bloco Início, acima do seletor. */
-export const INICIO_SECTIONS = ["Hoje"];
+export const INICIO_SECTIONS = ["Hoje", "Consórcios & Contempladas"];
 
 export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] = [
   {
@@ -1056,7 +1063,6 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Boletos & Cobranças Febraban",
       "Análise de crédito",
       "Consulta CPF",
-      "Consórcios & Contempladas",
       "Open Finance, SERPRO & Bancos",
     ],
   },
@@ -1128,6 +1134,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Boletos & Cobranças Pix Resolve",
       "DRE Operacional Resolve",
     ],
+  },
+  {
+    label: "Consórcios & Soluções Financeiras",
+    icon: TrendingUp,
+    sections: ["Consórcios & Soluções Financeiras"],
   },
   {
     label: "Loja Online & E-commerce",
@@ -1290,6 +1301,7 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
     icon: Layers3,
     domains: [
       "Visão Geral & Hoje",
+      "Consórcios & Soluções Financeiras",
       "Loja Online & E-commerce",
       "Clientes & WhatsApp",
       "Compras & Estoque",

@@ -19,7 +19,7 @@ import { Foto } from "../components/Foto";
 import { ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { api, type DadosImovel, mensagemErro, SITE } from "../lib/api";
 import { dataCurta, TIPOS } from "../lib/formato";
-import { useSite } from "../lib/marca";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { AbaProprietariosDocumentos } from "./AbaProprietariosDocumentos";
 import { FichaDetalhadaEditor } from "./FichaDetalhadaEditor";
 import { useRaizGestao } from "./gestao/rotas";
@@ -88,6 +88,7 @@ export function EditarImovel() {
   const { id } = useParams();
   const novo = !id || id === "novo";
   const site = useSite();
+  const ehGama = ehGamaPatrimonial(site);
   const navegar = useNavigate();
   const [dados, setDados] = useState<Formulario>({ ...VAZIO, cidade: site.contatos.cidade, uf: site.contatos.uf });
   const [estado, setEstado] = useState<Estado>(null);
@@ -239,7 +240,7 @@ export function EditarImovel() {
             </a>
           )}
           {/* Botão de Estúdio de Vídeos IA (Áudio 05) */}
-          {!novo && id && (
+          {!novo && id && !ehGama && (
             <Link
               to={`/plataforma/estudio-videos?imovel=${id}`}
               className="botao botao-contorno"

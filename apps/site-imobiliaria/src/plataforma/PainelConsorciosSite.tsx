@@ -1,6 +1,8 @@
 import type React from "react";
 import { useState } from "react";
 import { formatarMoeda, TABELAS_ADMINISTRADORAS } from "../lib/consorcios/motor-consorcios";
+import { telefone } from "../lib/formato";
+import { useSite } from "../lib/marca";
 import type { LeadConsorcio } from "../types/consorcio";
 
 const LEADS_DEMO: LeadConsorcio[] = [
@@ -56,20 +58,30 @@ const LEADS_DEMO: LeadConsorcio[] = [
 ];
 
 export const PainelConsorciosSite: React.FC = () => {
+  const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const [aba, setAba] = useState<"leads" | "administradoras" | "parametros">("leads");
   const [filtroEtapa, setFiltroEtapa] = useState<string>("todas");
 
-  const leadsFiltrados = LEADS_DEMO.filter((l) => filtroEtapa === "todas" || l.etapaFunil === filtroEtapa);
+  const leadsFiltrados = LEADS_DEMO.map((l) => ({
+    ...l,
+    atendenteResponsavel:
+      ehGama && l.atendenteResponsavel?.includes("Domus") ? "Consultor Gama Patrimonial" : l.atendenteResponsavel,
+  })).filter((l) => filtroEtapa === "todas" || l.etapaFunil === filtroEtapa);
 
   return (
     <div style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto", fontFamily: "sans-serif" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
         <div>
           <h1 style={{ fontSize: "26px", fontWeight: "800", color: "#0e6b57", margin: "0 0 4px 0" }}>
-            Domus Plataforma · Gestão de Consórcios e Site
+            {ehGama
+              ? "Gama Patrimonial · Gestão de Consórcios & Vendas"
+              : `${site.marca.nome} · Gestão de Consórcios e Site`}
           </h1>
           <p style={{ color: "#64748b", margin: 0, fontSize: "14px" }}>
-            Controle de leads, propostas, administradoras parceiras e configurações do portal domus.kytto.com.br
+            {ehGama
+              ? "Controle de leads, propostas de consórcio, administradoras parceiras e configurações de gamapatrimonial.com.br"
+              : "Controle de leads, propostas, administradoras parceiras e configurações do portal domus.kytto.com.br"}
           </p>
         </div>
         <div
@@ -286,7 +298,9 @@ export const PainelConsorciosSite: React.FC = () => {
       {aba === "parametros" && (
         <div style={{ background: "#ffffff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
           <h3 style={{ fontSize: "18px", fontWeight: "700", color: "#1e293b", marginBottom: "16px" }}>
-            Configurações do Simulador e Atendimento Domus
+            {ehGama
+              ? "Configurações do Simulador e Atendimento Gama Patrimonial"
+              : `Configurações do Simulador e Atendimento ${site.marca.nome}`}
           </h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
             <div>
@@ -295,7 +309,9 @@ export const PainelConsorciosSite: React.FC = () => {
               </label>
               <input
                 type="text"
-                defaultValue="+55 (65) 99902-5800"
+                defaultValue={
+                  site.contatos.whatsappPlantao ? telefone(site.contatos.whatsappPlantao) : "+55 (65) 99902-5800"
+                }
                 style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
               />
             </div>

@@ -25,6 +25,7 @@ const LINKS: { para: string; texto: string; soMenuCelular?: boolean }[] = [
 
 export function Cabecalho() {
   const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const { lista } = useFavoritos();
   const [aberto, setAberto] = useState(false);
   const local = useLocation();
@@ -35,6 +36,8 @@ export function Cabecalho() {
     const [caminho, busca] = para.split("?");
     return local.pathname === caminho && (!busca || local.search.includes(busca));
   };
+
+  const linksVisiveis = LINKS.filter((l) => !(ehGama && (l.para.includes("resolve") || l.texto === "Serviços")));
 
   return (
     <header className="cabecalho">
@@ -58,7 +61,7 @@ export function Cabecalho() {
             if (e.key === "Escape") setAberto(false);
           }}
         >
-          {LINKS.map((l) => (
+          {linksVisiveis.map((l) => (
             <NavLink
               key={l.para}
               to={l.para}

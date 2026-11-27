@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { AlertTriangle, Calculator, CheckCircle2, Clock, FileText, Plus } from "lucide-react";
+import { AlertTriangle, Calculator, CheckCircle2, ClipboardCheck, Clock, FileText, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
@@ -7,6 +7,7 @@ import { ModalConsorcioImovel } from "../components/ModalConsorcioImovel";
 import { ModalPaperPdfImovel } from "../components/ModalPaperPdfImovel";
 import { type DadosImovelQrTour, ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { ModalRelatorioProprietario } from "../components/ModalRelatorioProprietario";
+import { ModalVistoriaImovel } from "../components/ModalVistoriaImovel";
 import { api, type ImovelAdmin, SITE } from "../lib/api";
 import { precos, TIPOS } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
@@ -82,6 +83,7 @@ export function Imoveis() {
   const [imovelRelatorio, setImovelRelatorio] = useState<ImovelAdmin | null>(null);
   const [imovelPaper, setImovelPaper] = useState<ImovelAdmin | null>(null);
   const [imovelConsorcio, setImovelConsorcio] = useState<ImovelAdmin | null>(null);
+  const [imovelVistoria, setImovelVistoria] = useState<ImovelAdmin | null>(null);
 
   const r = useCarregar(
     () =>
@@ -165,6 +167,18 @@ export function Imoveis() {
           </span>
         </div>
         <div style={{ display: "flex", gap: "10px" }}>
+          <Link
+            className="botao"
+            to="/plataforma/vistorias"
+            style={{
+              background: "#c6a15b",
+              color: "#121212",
+              borderColor: "#a88440",
+              fontWeight: 700,
+            }}
+          >
+            <ClipboardCheck aria-hidden="true" size={16} /> Central de Vistorias
+          </Link>
           <Link className="botao" to={`${raiz}/imoveis/novo`}>
             <Plus aria-hidden="true" /> Cadastrar imóvel
           </Link>
@@ -395,7 +409,13 @@ export function Imoveis() {
           <div className="imoveis-desktop">
             <TabelaGestao
               dados={dadosFiltrados}
-              colunas={obterColunasImoveis(setImovelRelatorio, setImovelPaper, setImovelConsorcio, raiz)}
+              colunas={obterColunasImoveis(
+                setImovelRelatorio,
+                setImovelPaper,
+                setImovelConsorcio,
+                setImovelVistoria,
+                raiz,
+              )}
               nome="Acervo de imóveis"
             />
           </div>
@@ -404,6 +424,7 @@ export function Imoveis() {
             onAbrirRelatorio={setImovelRelatorio}
             onAbrirPaper={setImovelPaper}
             onAbrirConsorcio={setImovelConsorcio}
+            onAbrirVistoria={setImovelVistoria}
           />
         </>
       )}
@@ -413,6 +434,9 @@ export function Imoveis() {
 
       {/* Modal de Simulação de Consórcio e Carta Contemplada */}
       {imovelConsorcio && <ModalConsorcioImovel imovel={imovelConsorcio} aoFechar={() => setImovelConsorcio(null)} />}
+
+      {/* Modal de Vistoria Pericial com Fotos, IA e Assinatura Digital */}
+      {imovelVistoria && <ModalVistoriaImovel imovel={imovelVistoria} aoFechar={() => setImovelVistoria(null)} />}
 
       {/* Modal de QR Code do Tour pelo Celular (Áudio 04) */}
       {imovelQr && <ModalQrCodeTour imovel={imovelQr} aoFechar={() => setImovelQr(null)} />}
@@ -431,6 +455,7 @@ function obterColunasImoveis(
   onAbrirRelatorio: (imovel: ImovelAdmin) => void,
   onAbrirPaper: (imovel: ImovelAdmin) => void,
   onAbrirConsorcio: (imovel: ImovelAdmin) => void,
+  onAbrirVistoria: (imovel: ImovelAdmin) => void,
   _raiz: string,
 ): ColumnDef<ImovelAdmin>[] {
   return [
@@ -560,6 +585,28 @@ function obterColunasImoveis(
             )}
             <button
               type="button"
+              title="Vistoria pericial do imóvel: fotos, IA e assinatura digital"
+              onClick={() => onAbrirVistoria(i)}
+              style={{
+                padding: "5px 9px",
+                background: "#fdf8ee",
+                color: "#8a6d2b",
+                border: "1px solid #c6a15b",
+                borderRadius: "6px",
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                fontSize: "11px",
+                fontWeight: 700,
+                boxShadow: "0 1px 2px rgba(198, 161, 91, 0.12)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              <ClipboardCheck size={14} /> Vistoria
+            </button>
+            <button
+              type="button"
               title="Simular Consórcio Imobiliário & Cartas Contempladas"
               onClick={() => onAbrirConsorcio(i)}
               style={{
@@ -628,11 +675,13 @@ function ListaMovel({
   onAbrirRelatorio,
   onAbrirPaper,
   onAbrirConsorcio,
+  onAbrirVistoria,
 }: {
   dados: ImovelAdmin[];
   onAbrirRelatorio: (i: ImovelAdmin) => void;
   onAbrirPaper: (i: ImovelAdmin) => void;
   onAbrirConsorcio: (i: ImovelAdmin) => void;
+  onAbrirVistoria: (i: ImovelAdmin) => void;
 }) {
   const raiz = useRaizGestao();
   const [limite, setLimite] = useState(12);
@@ -700,6 +749,27 @@ function ListaMovel({
                     <AlertTriangle size={13} /> Nova análise
                   </button>
                 )}
+                <button
+                  type="button"
+                  title="Vistoria pericial do imóvel: fotos, IA e assinatura digital"
+                  onClick={() => onAbrirVistoria(i)}
+                  style={{
+                    padding: "5px 10px",
+                    background: "#fdf8ee",
+                    color: "#8a6d2b",
+                    border: "1px solid #c6a15b",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    boxShadow: "0 1px 2px rgba(198, 161, 91, 0.12)",
+                  }}
+                >
+                  <ClipboardCheck size={13} /> Vistoria
+                </button>
                 <button
                   type="button"
                   title="Simular Consórcio Imobiliário & Cartas Contempladas"
