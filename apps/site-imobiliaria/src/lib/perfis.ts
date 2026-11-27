@@ -14,9 +14,18 @@ export type Perfil =
   | "analista_credito"
   | "gestor_ia"
   | "keyuser_imoveis"
-  | "keyuser_resolve";
+  | "keyuser_resolve"
+  | "gerente"
+  | "corretor"
+  | "vendedor"
+  | "cliente";
+
 export const ROTULO_PERFIL: Record<Perfil, string> = {
   administrador: "Administrador",
+  gerente: "Gerente Geral",
+  corretor: "Corretor Credenciado",
+  vendedor: "Vendedor / Proprietário",
+  cliente: "Cliente / Investidor",
   proprietario_agenda: "Proprietário do negócio · agenda",
   operacao: "Operação",
   financeiro: "Financeiro",

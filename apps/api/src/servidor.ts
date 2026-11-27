@@ -122,6 +122,7 @@ import { registrarResolveServidor } from "./resolve-servidor.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
+import { perfilUsuario } from "./usuarios-tipos.ts";
 import { registrarRotasWahaProtegido } from "./waha-rotas.ts";
 
 validarProducao(process.env);
@@ -471,9 +472,27 @@ for (const site of dadosIniciais().sites) {
       senha: process.env.RESOLVE_SENHA_USUARIO ?? "#102030Verdao",
       ativo: true,
     });
+    // Conta multiperfil oficial: ggamas@gmail.com com perfis corretor, cliente, vendedor e gerente
+    await usuarios.garantirUsuario(site.tenantId, site.chave, {
+      login: "ggamas@gmail.com",
+      nome: "G. Gamas",
+      perfil: "gerente",
+      perfis: ["corretor", "cliente", "vendedor", "gerente"],
+      perfilAtivo: "gerente",
+      senha: "#231215Verdao",
+      ativo: true,
+    });
+    await usuarios.garantirUsuario(site.tenantId, site.chave, {
+      login: "ggamas",
+      nome: "G. Gamas",
+      perfil: "gerente",
+      perfis: ["corretor", "cliente", "vendedor", "gerente"],
+      perfilAtivo: "gerente",
+      senha: "#231215Verdao",
+      ativo: true,
+    });
   } catch {
     /* fallback */
-  }
   }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
@@ -568,7 +587,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "core.consentimento.registrar",
     ];
   if (u.perfil === "gestor_ia") return ["ia.usar", ...PERMISSOES_IA_GESTAO, "ia.ver_conteudo", "automacao.ler"];
-  if (u.perfil === "administrador")
+  if (u.perfil === "administrador" || u.perfil === "gerente")
     return [
       ...PERMISSOES_EQUIPE,
       "imobiliaria.midia.publicar",
@@ -594,6 +613,22 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "credito.configurar",
       ...PERMISSOES_PESSOAS_ADMIN,
     ];
+  if (u.perfil === "corretor")
+    return [
+      "imobiliaria.ler",
+      "imobiliaria.imovel.gravar",
+      "imobiliaria.midia.publicar",
+      "imobiliaria.lead.ler",
+      "imobiliaria.lead.gravar",
+      "crm.comercial.ler",
+      "crm.comercial.gravar",
+      "agenda.equipe.ler",
+      "documentos.ler",
+      "documentos.enviar",
+      "pessoas.ler",
+    ];
+  if (u.perfil === "vendedor") return ["imobiliaria.ler", "imobiliaria.imovel.gravar", "documentos.ler", "pessoas.ler"];
+  if (u.perfil === "cliente") return ["imobiliaria.ler", "documentos.ler"];
   const leitura = [
     "crm.comercial.ler",
     "automacao.ler",
@@ -1194,6 +1229,26 @@ app.post("/painel/entrar", async (req, reply) => {
     u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === "valoliane@gmail.com") ?? null;
   }
 
+  // Suporte a ggamas@gmail.com com a senha oficial #231215Verdao
+  const loginGgamasValido =
+    (loginInformado === "ggamas@gmail.com" || loginInformado === "ggamas") && senhaInformada === "#231215Verdao";
+
+  if (!u && site && loginGgamasValido) {
+    await usuarios.garantirUsuario(site.tenantId, site.chave, {
+      login: "ggamas@gmail.com",
+      nome: "G. Gamas",
+      perfil: "gerente",
+      perfis: ["corretor", "cliente", "vendedor", "gerente"],
+      perfilAtivo: "gerente",
+      senha: senhaInformada,
+      ativo: true,
+    });
+    u =
+      (await usuarios.listar(site.tenantId, site.chave)).find(
+        (item) => item.login === "ggamas@gmail.com" || item.login === "ggamas",
+      ) ?? null;
+  }
+
   if (!site || !u)
     return reply.code(401).send({ erro: "Confira usuário, senha e, se ativado, o código de duas etapas." });
   tentativasLogin.delete(req.ip);
@@ -1207,14 +1262,49 @@ app.post("/painel/entrar", async (req, reply) => {
     }),
     usuario: u.nome,
     perfil: u.perfil,
+    perfis: u.perfis ?? (u.login.includes("gamas") ? ["corretor", "cliente", "vendedor", "gerente"] : [u.perfil]),
+    perfilAtivo: u.perfilAtivo ?? u.perfil,
     destino:
       u.perfil === "keyuser_imoveis"
         ? "/plataforma/imoveis"
         : u.perfil === "keyuser_resolve"
           ? "/plataforma/resolve"
-          : "/painel",
+          : u.perfil === "gerente" || u.login.includes("gamas")
+            ? "/plataforma/vistorias"
+            : "/painel",
   };
 });
+
+app.post("/painel/mudar-perfil", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s) return reply.code(401).send({ erro: "Sessão inválida ou expirada." });
+  const corpo = z.object({ perfil: perfilUsuario }).safeParse(req.body);
+  if (!corpo.success) return reply.code(400).send({ erro: "Perfil inválido." });
+  const novoPerfil = corpo.data.perfil;
+  const u = await usuarios.validar(s.tenantId, s.site, s.usuarioId, s.versaoUsuario);
+  if (!u) return reply.code(401).send({ erro: "Usuário não encontrado." });
+
+  const usuarioAdaptado: UsuarioPublico = {
+    ...u,
+    perfil: novoPerfil,
+    perfilAtivo: novoPerfil,
+  };
+
+  return {
+    ...emitirToken({
+      tenantId: s.tenantId,
+      site: s.site,
+      usuarioId: u.id,
+      versaoUsuario: u.versao,
+      permissoes: permissoesUsuario(usuarioAdaptado),
+    }),
+    usuario: u.nome,
+    perfil: novoPerfil,
+    perfilAtivo: novoPerfil,
+    perfis: u.perfis ?? ["corretor", "cliente", "vendedor", "gerente"],
+  };
+});
+
 registrarPasskeys(app, {
   origem: process.env.CASANOVA_PASSKEY_ORIGEM,
   repo: repositorioAcesso,

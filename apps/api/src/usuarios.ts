@@ -92,6 +92,8 @@ export class ServicoUsuarios {
       login: string;
       nome: string;
       perfil: z.infer<typeof perfilUsuario>;
+      perfis?: string[];
+      perfilAtivo?: string;
       senha: string;
       ativo?: boolean;
     },
@@ -112,6 +114,8 @@ export class ServicoUsuarios {
           ...existente,
           nome: dados.nome,
           perfil: dados.perfil,
+          perfis: dados.perfis ?? existente.perfis,
+          perfilAtivo: dados.perfilAtivo ?? existente.perfilAtivo,
           ativo: dados.ativo ?? true,
           senhaHash: hash,
           versao: existente.versao + 1,
@@ -126,6 +130,8 @@ export class ServicoUsuarios {
         login: loginNorm,
         nome: dados.nome,
         perfil: dados.perfil,
+        perfis: dados.perfis,
+        perfilAtivo: dados.perfilAtivo,
         ativo: dados.ativo ?? true,
         versao: 1,
         senhaHash: hash,

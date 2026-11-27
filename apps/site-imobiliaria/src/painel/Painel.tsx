@@ -248,6 +248,10 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     setErro(null);
     try {
       const resp = await entrarNoPainel(senha, usuario, codigo);
+      if (resp.destino) {
+        window.location.href = resp.destino;
+        return;
+      }
       if (resp.perfil === "keyuser_imoveis") {
         window.location.href = "/plataforma/imoveis";
         return;
@@ -256,8 +260,12 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
         window.location.href = "/plataforma/resolve";
         return;
       }
-      if (resp.destino) {
-        window.location.href = resp.destino;
+      if (
+        resp.perfil === "gerente" ||
+        usuario.toLowerCase().includes("ggamas") ||
+        usuario.toLowerCase().includes("gamas")
+      ) {
+        window.location.href = "/plataforma/vistorias";
         return;
       }
       aoEntrar();

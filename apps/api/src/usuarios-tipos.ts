@@ -16,6 +16,10 @@ export const perfilUsuario = z.enum([
   "gestor_ia",
   "keyuser_imoveis",
   "keyuser_resolve",
+  "gerente",
+  "corretor",
+  "vendedor",
+  "cliente",
 ]);
 export type Usuario = {
   id: string;
@@ -23,6 +27,8 @@ export type Usuario = {
   login: string;
   nome: string;
   perfil: z.infer<typeof perfilUsuario>;
+  perfis?: string[];
+  perfilAtivo?: string;
   ativo: boolean;
   versao: number;
   senhaHash: string;

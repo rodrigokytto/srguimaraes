@@ -293,6 +293,44 @@ export function CartaoUsuario({
           <small>{usuario ? ROTULO_PERFIL[usuario.perfil] : "Sessão da plataforma"}</small>
         </span>
       </div>
+      {usuario &&
+        (usuario.nome.toLowerCase().includes("gamas") ||
+          ["gerente", "corretor", "vendedor", "cliente"].includes(usuario.perfil)) &&
+        !recolhido && (
+          <div
+            style={{
+              padding: "6px 10px",
+              background: "rgba(198, 161, 91, 0.12)",
+              border: "1px solid rgba(198, 161, 91, 0.3)",
+              borderRadius: "6px",
+              margin: "4px 8px 8px 8px",
+              fontSize: "11px",
+              color: "#C6A15B",
+            }}
+          >
+            <div style={{ fontWeight: "700", marginBottom: "4px" }}>Perfis Concedidos (4 em 1):</div>
+            <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+              {(["gerente", "corretor", "vendedor", "cliente"] as const).map((p) => {
+                const ativo = usuario.perfil === p;
+                return (
+                  <span
+                    key={p}
+                    style={{
+                      padding: "2px 6px",
+                      borderRadius: "4px",
+                      background: ativo ? "#C6A15B" : "rgba(255,255,255,0.1)",
+                      color: ativo ? "#121212" : "#ffffff",
+                      fontWeight: ativo ? "800" : "500",
+                      fontSize: "10px",
+                    }}
+                  >
+                    {ROTULO_PERFIL[p]}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
       <Link to="/plataforma/usuarios#minha-senha" title={recolhido ? "Alterar minha senha" : undefined}>
         <KeyRound aria-hidden="true" />
         <span className="rotulo">Alterar minha senha</span>
