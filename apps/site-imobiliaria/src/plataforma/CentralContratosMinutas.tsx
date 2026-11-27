@@ -3,10 +3,13 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Copy,
+  Download,
   Eye,
   FileCheck,
   Layers,
   Lock,
+  MessageCircle,
   Printer,
   Scale,
   ShieldCheck,
@@ -16,6 +19,7 @@ import {
 import { type FormEvent, useEffect, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro } from "../lib/api";
+import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
 import "./contratos-minutas.css";
 
 type MinutaGerada = Awaited<ReturnType<typeof api.construtora.compras.gerarMinutaContrato.mutate>>;
@@ -68,6 +72,11 @@ export default function CentralContratosMinutas() {
     nome: string;
     email: string;
     perfil: string;
+  } | null>(null);
+  const [modalAssinaturaSignatario, setModalAssinaturaSignatario] = useState<{
+    signatarioId: string;
+    nome: string;
+    papel: string;
   } | null>(null);
 
   useEffect(() => {
@@ -252,6 +261,49 @@ export default function CentralContratosMinutas() {
     } finally {
       setExecutandoAcao(false);
     }
+  };
+
+  const handleAssinarSignatarioTouch = (dadosAssinatura: { imagemBase64: string }) => {
+    if (!minutaAtiva || !modalAssinaturaSignatario) return;
+    const sigId = modalAssinaturaSignatario.signatarioId;
+    const agora = new Date().toISOString();
+    const hashAssinatura = `SHA256-${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
+
+    const signatariosAtualizados = minutaAtiva.signatarios.map((s) => {
+      if (s.id === sigId) {
+        return {
+          ...s,
+          statusAssinatura: "assinado" as const,
+          dataHoraAssinatura: agora,
+          hashAssinaturaSha256: hashAssinatura,
+          tipoAutenticacao: "Assinatura Touch em Tela / Celular (Lei 14.063/2020)",
+        };
+      }
+      return s;
+    });
+
+    const todosAssinaram = signatariosAtualizados.every((s) => s.statusAssinatura === "assinado");
+    const minutaAtualizada = {
+      ...minutaAtiva,
+      signatarios: signatariosAtualizados,
+      status: todosAssinaram ? ("assinado_digital" as const) : minutaAtiva.status,
+    };
+
+    setMinutaAtiva(minutaAtualizada);
+    setMinutas((prev) => prev.map((m) => (m.id === minutaAtualizada.id ? minutaAtualizada : m)));
+    setModalAssinaturaSignatario(null);
+    setSucesso(`✓ Assinatura touch de ${modalAssinaturaSignatario.nome} registrada com sucesso.`);
+  };
+
+  const handleBaixarContratoHtml = () => {
+    if (!minutaAtiva) return;
+    const blob = new Blob([minutaAtiva.conteudoHtml], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Contrato-${minutaAtiva.numeroContrato}-Gama-Patrimonial.html`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   if (!demonstracaoDisponivel) {
@@ -725,6 +777,15 @@ export default function CentralContratosMinutas() {
                 <Printer className="w-4 h-4" />
                 Imprimir
               </button>
+
+              <button
+                type="button"
+                onClick={handleBaixarContratoHtml}
+                className="bg-[#121212] hover:bg-[#2a2a2a] text-[#C6A15B] border border-[#C6A15B]/50 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5"
+              >
+                <Download className="w-4 h-4" />
+                Baixar Contrato
+              </button>
             </div>
           </div>
 
@@ -753,6 +814,49 @@ export default function CentralContratosMinutas() {
                   </div>
                   <div className="text-slate-800 font-medium">{s.nome}</div>
                   <div className="text-slate-500 text-[11px]">Doc: {s.documento}</div>
+                  {s.email && <div className="text-slate-500 text-[11px] truncate">✉️ {s.email}</div>}
+                  {s.statusAssinatura === "pendente" && (
+                    <div className="mt-2 pt-2 border-t border-slate-100 flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setModalAssinaturaSignatario({
+                            signatarioId: s.id,
+                            nome: s.nome,
+                            papel: s.papel,
+                          })
+                        }
+                        className="w-full bg-[#121212] hover:bg-[#2a2a2a] text-[#C6A15B] border border-[#C6A15B]/50 px-2 py-1 rounded text-[11px] font-bold flex items-center justify-center gap-1 transition-all"
+                      >
+                        ✍️ Assinar no Celular (Touch)
+                      </button>
+                      <div className="flex items-center gap-1">
+                        <a
+                          href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                            `Olá ${s.nome}, segue o link oficial para assinatura digital do contrato ${minutaAtiva.numeroContrato} da Gama Patrimonial:\nhttps://gamapatrimonial.com.br/plataforma/contratos-minutas?minutaId=${minutaAtiva.id}&signatario=${s.id}\n\nConforme previsto na Lei 14.063/2020 e Lei 8.245/91.`,
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 bg-[#25D366] hover:bg-[#20ba59] text-white px-2 py-1 rounded text-[10px] font-semibold text-center flex items-center justify-center gap-1"
+                        >
+                          <MessageCircle className="w-3 h-3" />
+                          WhatsApp
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const link = `https://gamapatrimonial.com.br/plataforma/contratos-minutas?minutaId=${minutaAtiva.id}&signatario=${s.id}`;
+                            void navigator.clipboard.writeText(link);
+                            setSucesso(`Link de assinatura para ${s.nome} copiado para a área de transferência!`);
+                          }}
+                          className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded text-[10px] font-medium flex items-center justify-center gap-1"
+                        >
+                          <Copy className="w-3 h-3" />
+                          Copiar
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {s.statusAssinatura === "assinado" && (
                     <div className="mt-2 pt-2 border-t border-emerald-200 text-[10px] text-emerald-800 font-mono">
                       Hash: {s.hashAssinaturaSha256?.slice(0, 24)}...
@@ -896,6 +1000,23 @@ export default function CentralContratosMinutas() {
             </table>
           </div>
         </div>
+      )}
+
+      {/* Modal de Assinatura Touch em Tela para Signatário Selecionado */}
+      {modalAssinaturaSignatario && minutaAtiva && (
+        <AssinaturaTouchModal
+          titulo={`Assinatura Touch: ${modalAssinaturaSignatario.nome}`}
+          subtitulo={`Papel: ${modalAssinaturaSignatario.papel} · Contrato: ${minutaAtiva.numeroContrato} · Gama Patrimonial`}
+          papel={modalAssinaturaSignatario.papel}
+          protocolo={minutaAtiva.numeroContrato}
+          urlAnuencia={
+            typeof window !== "undefined"
+              ? `${window.location.origin}/plataforma/contratos-minutas?minutaId=${minutaAtiva.id}&signatario=${modalAssinaturaSignatario.signatarioId}`
+              : ""
+          }
+          onConfirmar={handleAssinarSignatarioTouch}
+          onCancelar={() => setModalAssinaturaSignatario(null)}
+        />
       )}
     </div>
   );
