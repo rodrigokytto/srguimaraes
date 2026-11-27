@@ -14,7 +14,8 @@ COMMIT=$(git rev-parse --short=8 HEAD)
 echo "==> [2/3] Enviando build para o Cloud Build (commit ${COMMIT}) no projeto ${PROJETO}..."
 gcloud builds submit \
   --project="${PROJETO}" \
-  --config=infra/gcp/cloudbuild-domus.yaml
+  --config=infra/gcp/cloudbuild-domus.yaml \
+  --substitutions=COMMIT_SHA="${COMMIT}"
 
 echo "==> [3/3] Build e deploy concluídos com sucesso!"
 echo "Validando revisão em execução na produção da Gama Patrimonial:"
