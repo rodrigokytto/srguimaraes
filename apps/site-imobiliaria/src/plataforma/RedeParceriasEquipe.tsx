@@ -200,9 +200,10 @@ export function RedeParceriasEquipe() {
   const registrarFechamento = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro(null);
-    // "500.000,00" (formato brasileiro) e "500000.00" valem o mesmo: ponto só é milhar quando há vírgula.
+    // "500.000,00", "500.000" e "500000.00" valem o mesmo; "500.5" segue como decimal.
     const bruto = fechar.valor.trim();
-    const valor = Math.round(num(bruto.includes(",") ? bruto.replace(/\./g, "") : bruto) * 100);
+    const soMilhar = /^\d{1,3}(\.\d{3})+$/.test(bruto); // "500.000" = quinhentos mil
+    const valor = Math.round(num(bruto.includes(",") || soMilhar ? bruto.replace(/\./g, "") : bruto) * 100);
     const r = await chamar<{ fechamento: Fechamento }>("/api/mercado/parcerias/fechar-negocio", {
       corpo: {
         ...(fechar.indicacaoId ? { indicacaoId: fechar.indicacaoId } : {}),

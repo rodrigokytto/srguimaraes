@@ -117,7 +117,7 @@ export default function CasaNovaPublica() {
                 <p style={{ margin: "6px 0 0 24px" }}>{i.instrucao}</p>
                 <small style={{ marginLeft: 24, color: "#475569" }}>
                   Prazo sugerido: {diaBr(i.prazoSugerido)}
-                  {i.link && (
+                  {i.link?.startsWith("https://") && (
                     <>
                       {" · "}
                       <a href={i.link} target="_blank" rel="noopener noreferrer">
