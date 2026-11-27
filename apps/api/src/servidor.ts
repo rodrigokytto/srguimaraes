@@ -450,7 +450,8 @@ const usuariosPadraoGarantidos = [
   { login: "ggamas@gmail.com", nome: "Gama Patrimonial", perfil: "administrador" as const },
   { login: "ggamas", nome: "Gama Patrimonial", perfil: "administrador" as const },
 ];
-for (const site of dadosIniciais().sites) {
+const sitesBootstrap = [...dadosIniciais().sites, { tenantId: "00000000-0000-4000-8000-000000000001", chave: "domus" }];
+for (const site of sitesBootstrap) {
   for (const item of usuariosPadraoGarantidos) {
     try {
       await usuarios.garantirUsuario(site.tenantId, site.chave, {
@@ -671,7 +672,10 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
   const sessao = lerToken(cabecalho);
   if (!sessao) return null;
   const versao = sessao.versaoUsuario ?? 1;
-  const u = await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, versao);
+  const u =
+    (await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, versao)) ??
+    (await usuarios.validar(sessao.tenantId, "domus", sessao.usuarioId, versao)) ??
+    (await usuarios.validar(sessao.tenantId, "casanova", sessao.usuarioId, versao));
   return u ? { ...sessao, versaoUsuario: versao, permissoes: permissoesUsuario(u) } : null;
 }
 const arquivosEstudioPrivados = process.env.ESTUDIO_GCS
@@ -1281,7 +1285,10 @@ app.post("/painel/mudar-perfil", async (req, reply) => {
   const corpo = z.object({ perfil: perfilUsuario }).safeParse(req.body);
   if (!corpo.success) return reply.code(400).send({ erro: "Perfil inválido." });
   const novoPerfil = corpo.data.perfil;
-  const u = await usuarios.validar(s.tenantId, s.site, s.usuarioId, s.versaoUsuario);
+  const u =
+    (await usuarios.validar(s.tenantId, s.site, s.usuarioId, s.versaoUsuario)) ??
+    (await usuarios.validar(s.tenantId, "domus", s.usuarioId, s.versaoUsuario)) ??
+    (await usuarios.validar(s.tenantId, "casanova", s.usuarioId, s.versaoUsuario));
   if (!u) return reply.code(401).send({ erro: "Usuário não encontrado." });
 
   const usuarioAdaptado: UsuarioPublico = {
