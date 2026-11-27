@@ -90,8 +90,8 @@ describe("Motor de Cálculos de Consórcio Gama Patrimonial", () => {
     });
 
     expect(lista.length).toBeGreaterThanOrEqual(5);
-    expect(lista[0].resultado.parcelaIntegralMensal).toBeLessThanOrEqual(
-      lista[lista.length - 1].resultado.parcelaIntegralMensal,
+    expect(lista[0]?.resultado.parcelaIntegralMensal).toBeLessThanOrEqual(
+      lista[lista.length - 1]?.resultado.parcelaIntegralMensal ?? 0,
     );
   });
 
@@ -111,7 +111,7 @@ describe("Motor de Cálculos de Consórcio Gama Patrimonial", () => {
       categoria: "todas",
     });
     expect(resultadoBusca.length).toBe(1);
-    expect(resultadoBusca[0].clienteNome).toContain("Juliana");
+    expect(resultadoBusca[0]?.clienteNome).toContain("Juliana");
 
     const contempladas = filtrarCarteira(COTAS_CARTEIRA_DEMO, {
       busca: "",
