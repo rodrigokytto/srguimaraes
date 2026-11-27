@@ -430,6 +430,8 @@ interface AssinaturaVistoria {
   ip: string | null;
   meio: "presencial_no_aparelho" | "codigo_whatsapp" | "sessao_equipe" | "area_do_cliente";
   registradoPor: string;
+  /** Imagem da assinatura feita no toque da tela (data URL), quando o meio é presencial no aparelho. */
+  imagemAssinatura?: string;
 }
 
 interface VistoriaGravada {
@@ -455,6 +457,7 @@ interface VistoriaGravada {
   chavesEntregues: { tipo: string; quantidade: number }[];
   comodos: ComodoVistoria[];
   status: "em_andamento" | "concluida" | "contestada" | "assinada";
+  concluidaEm?: string;
   prazoContestacaoLimite: string | null;
   assinaturas: AssinaturaVistoria[];
   laudoIa?: LaudoIaResultado | null;
