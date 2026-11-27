@@ -366,6 +366,29 @@ describe("roleta de leads", () => {
     expect(m.pushes.filter((p) => p.usuarioId === "ana")).toHaveLength(1);
   });
 
+  it("lista a roleta só com o que foi gravado: sem corretor, telefone, imóvel ou métricas de exemplo", async () => {
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/distribuir",
+      headers: como("gestorA"),
+      payload: { leadId: l.id },
+    });
+    const r = (await m.app.inject({ url: "/api/crm/roleta-leads", headers: como("gestorA") })).json();
+    const texto = JSON.stringify(r);
+    expect(texto).not.toMatch(/Rodrigo|99987-1239|CS1042|cliente@casanova|Jardim Buritis|580000/);
+    expect(r.corretores.map((c: { nome: string }) => c.nome).sort()).toEqual(["Ana", "Belo", "Gestora"]);
+    for (const c of r.corretores) {
+      expect(c.tempoMedioPrimeiraRespostaSegundos).toBeNull();
+      expect(c.taxaConversao === null || typeof c.taxaConversao === "number").toBe(true);
+      expect(c.taxaConversao).not.toBe(19.5);
+    }
+    const item = r.leads.find((x: { leadId: string }) => x.leadId === l.id);
+    expect(item.imovelCodigo).toBeNull();
+    expect(item.valor).toBeNull();
+    expect(item.corretorNome).toBe("Ana");
+  });
+
   it("transborda para o próximo quando o prazo de resposta vence", async () => {
     const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
     await m.app.inject({
@@ -983,21 +1006,129 @@ describe("rateio de comissão e parcerias", () => {
     expect(minuta.padraoAssinatura).toMatch(/não assinada/);
     expect(minuta.hashSha256).toBeDefined();
 
-    // 3. Sincronização por evento interno com ERP
-    const sinc = (
+    // 3. Sem razão do ERP ligado, não finge sincronização
+    const semRazao = await m.app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/sincronizar-erp",
+      headers: como("gestorA"),
+      payload: { parceriaId: imovelId },
+    });
+    expect(semRazao.statusCode).toBe(503);
+    expect(semRazao.body).not.toMatch(/SINCRONIZADO_TEMPO_REAL|aliquota/i);
+  });
+
+  it("sincronizar-erp lança a comissão do parceiro no razão real só depois do negócio fechado", async () => {
+    const lancados: { tenant: string; empresa: string; l: Record<string, unknown> }[] = [];
+    const m = await montar({
+      extra: {
+        lancarRazao: async (tenant, empresa, l) => {
+          lancados.push({ tenant, empresa, l: l as unknown as Record<string, unknown> });
+        },
+      },
+    });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "PAR-RAZAO"));
+    const marcado = (
       await m.app.inject({
         method: "POST",
-        url: "/api/mercado/parcerias/sincronizar-erp",
+        url: "/api/mercado/parcerias/compartilhar-imovel",
         headers: como("gestorA"),
-        payload: {
-          parceriaId: imovelId,
-          tipoEvento: "SPLIT_PARCERIA_SINCRONIZADO",
-        },
+        payload: { imovelCodigo: "PAR-RAZAO", percentualComissao: 6, splitCaptadorPct: 50 },
       })
     ).json();
-    expect(sinc.ok).toBe(true);
-    expect(sinc.eventoId).toBeDefined();
-    expect(sinc.hashSha256).toBeDefined();
+    const id = marcado.item.id;
+    const sincronizar = (sessao: string, payload: Record<string, unknown>) =>
+      m.app.inject({ method: "POST", url: "/api/mercado/parcerias/sincronizar-erp", headers: como(sessao), payload });
+
+    expect((await m.app.inject({ method: "POST", url: "/api/mercado/parcerias/sincronizar-erp" })).statusCode).toBe(
+      401,
+    );
+    // Antes do negócio fechado não há comissão a lançar
+    expect((await sincronizar("gestorA", { parceriaId: id })).statusCode).toBe(409);
+    // Cadastro de fornecedor no ERP não é integrado
+    expect((await sincronizar("gestorA", { parceiroId: randomUUID() })).statusCode).toBe(501);
+    // Outra empresa não enxerga a parceria
+    expect((await sincronizar("gestorB", { parceriaId: id })).statusCode).toBe(404);
+    expect(lancados).toHaveLength(0);
+
+    await m.app.inject({
+      method: "PUT",
+      url: `/api/mercado/parcerias/imoveis/${id}`,
+      headers: como("gestorA"),
+      payload: { status: "vendido_em_parceria" },
+    });
+    const r = await sincronizar("gestorA", { parceriaId: id });
+    expect(r.statusCode).toBe(200);
+    const corpo = r.json();
+    expect(corpo.status).toBe("lancado_no_razao");
+    expect(corpo.parceria.integradoErp).toBe(true);
+    expect(lancados).toHaveLength(1);
+    // 500.000 x 6% = 30.000; metade para o parceiro vendedor
+    expect(lancados[0]).toMatchObject({
+      tenant: TENANT_A,
+      empresa: EMPRESA_A,
+      l: { tipo: "despesa", status: "pendente", valor: 15000, origemId: id, chave: `imob:parceria:${id}` },
+    });
+  });
+
+  it("upload-foto de parceria grava no armazenamento da empresa ou responde 503", async () => {
+    const m = await montar();
+    const bytes = Buffer.alloc(400, 7);
+    const semSessao = await m.app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/upload-foto",
+      payload: { fotoBase64: bytes.toString("base64") },
+    });
+    expect(semSessao.statusCode).toBe(401);
+    const r = await m.app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/upload-foto",
+      headers: como("gestorA"),
+      payload: { fotoBase64: `data:image/png;base64,${bytes.toString("base64")}`, nome: "fachada.png" },
+    });
+    expect(r.statusCode).toBe(200);
+    const corpo = r.json();
+    expect(corpo.url).toBe(`/api/mercado/parcerias/fotos/${corpo.id}`);
+    expect(corpo.url).not.toMatch(/^data:/);
+    expect([...m.arquivos.keys()]).toEqual([expect.stringContaining(`${TENANT_A}/${EMPRESA_A}/`)]);
+    const lida = await m.app.inject({ url: corpo.url, headers: como("gestorA") });
+    expect(lida.statusCode).toBe(200);
+    expect(lida.headers["content-type"]).toBe("image/png");
+    expect(Buffer.compare(lida.rawPayload, bytes)).toBe(0);
+    expect((await m.app.inject({ url: corpo.url, headers: como("gestorB") })).statusCode).toBe(404);
+
+    const semArmazenamento = await montar({ extra: { arquivos: undefined } });
+    const r503 = await semArmazenamento.app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/upload-foto",
+      headers: como("gestorA"),
+      payload: { fotoBase64: bytes.toString("base64") },
+    });
+    expect(r503.statusCode).toBe(503);
+  });
+});
+
+describe("jornada dos pedidos calculada dos dados gravados", () => {
+  it("sem pedidos, o funil é zero e as taxas nulas; com pedidos, conta pelo estágio de cada um", async () => {
+    const m = await montar();
+    const vazio = (await m.app.inject({ url: "/api/crm/jornada-leads/auditoria", headers: como("gestorA") })).json();
+    expect(vazio.funilCicloVida.map((f: { total: number }) => f.total)).toEqual([0, 0, 0, 0, 0]);
+    expect(vazio.metricasAgregadas).toMatchObject({
+      totalPedidos: 0,
+      taxaConversaoGlobalPct: null,
+      tempoMedioPrimeiraRespostaSegundos: null,
+    });
+    expect(JSON.stringify(vazio)).not.toMatch(/76\.2|"total":42/);
+
+    for (const status of ["novo", "em_atendimento", "visita_agendada", "proposta", "ganho"] as const)
+      await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A, { status }));
+    await m.repo.salvarLead(lead(TENANT_B, EMPRESA_B, { status: "ganho" }));
+    const r = (await m.app.inject({ url: "/api/crm/jornada-leads/auditoria", headers: como("gestorA") })).json();
+    expect(r.funilCicloVida.map((f: { total: number }) => f.total)).toEqual([5, 4, 3, 2, 1]);
+    expect(r.metricasAgregadas.taxaConversaoGlobalPct).toBe(20);
+    expect(r.funilCicloVida[0].conversaoParaProximoPct).toBe(80);
+    expect((await m.app.inject({ url: "/api/crm/jornada-leads/auditoria" })).statusCode).toBe(401);
+    const b = (await m.app.inject({ url: "/api/crm/jornada-leads/auditoria", headers: como("gestorB") })).json();
+    expect(b.metricasAgregadas.totalPedidos).toBe(1);
   });
 });
 

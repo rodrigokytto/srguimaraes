@@ -1027,6 +1027,7 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
     return s ? { tenant: s.tenant, empresa: s.empresa, clienteId: s.clienteId } : null;
   },
   arquivos: arquivosEstudioPrivados,
+  lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
   ia: {
     transcrever: servicosIaLocal.disponiveis.transcricao
       ? async (audio, nome) => {

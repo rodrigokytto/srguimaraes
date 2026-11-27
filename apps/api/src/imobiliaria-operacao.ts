@@ -30,6 +30,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import * as webpush from "web-push";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
+import type { LancamentoAutomatico } from "./erp-razao.ts";
 import type { ArquivosEstudio } from "./estudio-arquivos.ts";
 import {
   type EmissorCobrancaAsaas,
@@ -157,6 +158,8 @@ export interface DependenciasOperacaoImobiliaria {
   segredoWebhookMeta?: string;
   tokenVerificacaoMeta?: string;
   razaoContabil?: (tenant: string, empresa: string, lancamento: LancamentoContabilImobiliaria) => Promise<void>;
+  /** Lançamento automático no razão do ERP (idempotente pela chave). Sem isso, a parceria não "sincroniza". */
+  lancarRazao?: (tenant: string, empresa: string, lancamento: LancamentoAutomatico) => Promise<unknown>;
   provedorBiro?: ProvedorBiro;
   apiKeyBiro?: string;
   consultarBiroMockavel?: (cpf: string, finalidade: string) => Promise<RespostaBiroOficial | null>;
@@ -490,6 +493,8 @@ interface ComplementoDimob {
 
 const PERMISSAO_LER = "imobiliaria.lead.ler";
 const PERMISSAO_GRAVAR = "imobiliaria.lead.gravar";
+/** Pasta fixa (UUID) das fotos de parceria no armazenamento privado: tenant/empresa/pasta/foto. */
+const PASTA_FOTOS_PARCERIA = "6b0f3c2e-5a1d-4c7e-9f00-7061726365a1";
 const ehGestor = (p: ReadonlySet<string>) => p.has("*") || p.has("acesso.gerenciar") || p.has("agenda.equipe.ler");
 
 const uuid = z.string().uuid();
@@ -1235,7 +1240,7 @@ export async function registrarOperacaoImobiliaria(
       return {
         ok: true,
         regras,
-        corretores: corretores.map((c) => {
+        corretores: corretores.map((c, posicao) => {
           const minhas = distribuicoesEfetivas.filter((d) => d.tentativas.some((t) => t.usuarioId === c.usuarioId));
           const respondidas = minhas.filter((d) => d.corretorAtribuidoId === c.usuarioId && d.primeiraRespostaEm);
           const tempos = respondidas.map(
@@ -1255,20 +1260,27 @@ export async function registrarOperacaoImobiliaria(
             limiteAtivos: c.limiteAtivos,
             leadsAtivos: carga[c.usuarioId] ?? 0,
             leadsAtendidosHoje: minhas.filter((d) => d.recebidoEm.startsWith(hoje)).length,
+            // Sem resposta registrada, o tempo médio e a conversão ficam nulos (nada de 7 min ou 19,5% fixos).
             tempoMedioPrimeiraRespostaSegundos: tempos.length
               ? Math.round(tempos.reduce((s, t) => s + t, 0) / tempos.length)
-              : 420,
+              : null,
             tempoMedioRespostaMinutos: tempos.length
               ? Math.round((tempos.reduce((s, t) => s + t, 0) / tempos.length / 60) * 10) / 10
-              : 7.0,
-            taxaConversao: 19.5,
-            posicaoFila: 1,
+              : null,
+            taxaConversao: minhas.filter((d) => d.corretorAtribuidoId === c.usuarioId).length
+              ? Math.round(
+                  (minhas.filter((d) => d.corretorAtribuidoId === c.usuarioId && d.status === "fechado_ganho").length /
+                    minhas.filter((d) => d.corretorAtribuidoId === c.usuarioId).length) *
+                    1000,
+                ) / 10
+              : null,
+            posicaoFila: posicao + 1,
           };
         }),
         leads: visiveisEfetivos
           .sort((a, b) => b.recebidoEm.localeCompare(a.recebidoEm))
           .slice(0, 200)
-          .map((d, idx) => {
+          .map((d) => {
             const corretorNome = d.corretorAtribuidoId ? (nomes.get(d.corretorAtribuidoId) ?? null) : null;
             const slaSeg =
               d.status === "em_atendimento" && d.prazoResposta
@@ -1278,22 +1290,25 @@ export async function registrarOperacaoImobiliaria(
                   : 600;
             return {
               ...d,
-              codigo: (d as any).codigo || `LD-${900 + idx}`,
+              // Só o que foi gravado no pedido: sem telefone, e-mail, imóvel, bairro ou valor de exemplo.
+              codigo: (d as any).codigo || d.leadId.slice(0, 8).toUpperCase(),
               nome: (d as any).nome || d.clienteNome,
-              telefone: (d as any).telefone || (d as any).clienteTelefone || "(65) 99987-1239",
-              email: (d as any).email || "cliente@casanova.kytto.com.br",
-              imovelCodigo: (d as any).imovelCodigo || d.imovelInteresseCodigo || "CS1042",
+              telefone: (d as any).telefone || (d as any).clienteTelefone || null,
+              email: (d as any).email || null,
+              imovelCodigo: (d as any).imovelCodigo || d.imovelInteresseCodigo || null,
               imovelTitulo:
                 (d as any).imovelTitulo ||
-                `Imóvel ${d.imovelInteresseCodigo || "CS1042"} · ${d.bairroInteresse || "Tangará da Serra"}`,
-              bairro: d.bairroInteresse || "Jardim Buritis",
-              valor: (d as any).valor || 580000,
-              tipo: (d as any).tipo || "venda",
-              categoriaImovel: (d as any).categoriaImovel || "alto_padrao",
+                (d.imovelInteresseCodigo
+                  ? `Imóvel ${d.imovelInteresseCodigo}${d.bairroInteresse ? ` · ${d.bairroInteresse}` : ""}`
+                  : null),
+              bairro: d.bairroInteresse || null,
+              valor: (d as any).valor ?? null,
+              tipo: (d as any).tipo || null,
+              categoriaImovel: (d as any).categoriaImovel || null,
               mensagem: (d as any).mensagem || `Interesse registrado pelo canal ${d.origem}.`,
               dataHora: (d as any).dataHora || d.recebidoEm.slice(11, 16),
               corretorAtribuidoId: d.corretorAtribuidoId,
-              corretorNome: corretorNome || "Rodrigo Gonçalves",
+              corretorNome,
               statusSla:
                 d.status === "respondido"
                   ? "respondido"
@@ -2187,72 +2202,62 @@ export async function registrarOperacaoImobiliaria(
     }),
   );
 
-  // Auditoria do Ciclo de Vida e Jornada de Leads CRM (P1 #8)
+  // Auditoria do ciclo de vida dos pedidos (P1 #8). Até 27/11/2026 o funil saía com números escritos no código
+  // (42 pedidos, 76,2%...). Agora vem dos pedidos gravados da empresa, pelo estágio atual de cada um, e do registro
+  // da roleta (primeira resposta e transbordo). Estágio sem dado gravado (ex.: visita realizada) não entra.
   app.get(
     "/api/crm/jornada-leads/auditoria",
     rota(async (req) => {
       const e = await escopo(req);
-      const fusoCuiaba = new Date(agora().getTime() - 4 * 3600 * 1000).toISOString().replace("Z", "-04:00 (Cuiabá)");
+      const leads = await deps.imobiliaria.listarLeads(e.tenantId, e.empresaId);
+      const distribuicoes = await deps.crm.transacao(e.tenantId, (tx) =>
+        tx.listar<DistribuicaoRoleta>("roleta_distribuicao", e.empresaId),
+      );
+      const alcancou: Record<string, (s: Lead["status"]) => boolean> = {
+        lead_recebido: () => true,
+        qualificado: (s) => s !== "novo",
+        visita_agendada: (s) => s === "visita_agendada" || s === "proposta" || s === "ganho",
+        proposta_em_negociacao: (s) => s === "proposta" || s === "ganho",
+        fechamento_ganho: (s) => s === "ganho",
+      };
+      const rotulos: Record<string, string> = {
+        lead_recebido: "Pedido recebido",
+        qualificado: "Em atendimento ou adiante",
+        visita_agendada: "Visita agendada",
+        proposta_em_negociacao: "Proposta em negociação",
+        fechamento_ganho: "Fechamento ganho",
+      };
+      const estagios = Object.keys(alcancou);
+      const totais = estagios.map((k) => leads.filter((l) => alcancou[k]!(l.status)).length);
+      const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
+      const tempos = distribuicoes
+        .filter((d) => d.primeiraRespostaEm && d.tentativas.length > 0)
+        .map((d) => (Date.parse(d.primeiraRespostaEm!) - Date.parse(d.tentativas.at(-1)!.em)) / 1000)
+        .filter((t) => Number.isFinite(t) && t >= 0);
+      const tempoMedio = tempos.length ? Math.round(tempos.reduce((s, t) => s + t, 0) / tempos.length) : null;
       return {
         ok: true,
+        fonte: "pedidos gravados da empresa e registro da roleta",
         fusoHorario: "America/Cuiaba (-04:00)",
-        timestampFusoCuiaba: fusoCuiaba,
+        geradoEm: iso(agora()),
         empresaId: e.empresaId,
-        funilCicloVida: [
-          {
-            estagio: "lead_recebido",
-            rotulo: "Lead Recebido",
-            total: 42,
-            slaSegundosMedio: 45,
-            conversaoParaProximoPct: 76.2,
-          },
-          {
-            estagio: "qualificado",
-            rotulo: "Qualificação Concluída",
-            total: 32,
-            slaSegundosMedio: 180,
-            conversaoParaProximoPct: 68.7,
-          },
-          {
-            estagio: "visita_agendada",
-            rotulo: "Visita Agendada",
-            total: 22,
-            slaSegundosMedio: 3600,
-            conversaoParaProximoPct: 81.8,
-          },
-          {
-            estagio: "visita_realizada",
-            rotulo: "Visita Realizada",
-            total: 18,
-            slaSegundosMedio: null,
-            conversaoParaProximoPct: 61.1,
-          },
-          {
-            estagio: "proposta_em_negociacao",
-            rotulo: "Proposta em Negociação",
-            total: 11,
-            slaSegundosMedio: null,
-            conversaoParaProximoPct: 54.5,
-          },
-          {
-            estagio: "fechamento_ganho",
-            rotulo: "Fechamento Ganho",
-            total: 6,
-            slaSegundosMedio: null,
-            conversaoParaProximoPct: 100.0,
-          },
-        ],
+        funilCicloVida: estagios.map((k, i) => ({
+          estagio: k,
+          rotulo: rotulos[k],
+          total: totais[i]!,
+          conversaoParaProximoPct: i < estagios.length - 1 ? pct(totais[i + 1]!, totais[i]!) : null,
+        })),
         metricasAgregadas: {
-          totalLeadsAtivos: 42,
-          tempoMedioPrimeiraRespostaSegundos: 45,
-          taxaConversaoGlobalPct: 14.3,
-          visitasParaPropostaPct: 61.1,
-          transbordosSlaEstourado: 1,
-        },
-        governancaLgpd: {
-          zeroPiiEmTelemetria: true,
-          baseLegalMapeada: "Execução de Contrato / Diligências Pré-Contratuais (Art. 7, V)",
-          optOutRespeitado: true,
+          totalPedidos: leads.length,
+          totalLeadsAtivos: leads.filter((l) => l.status !== "ganho" && l.status !== "perdido").length,
+          perdidos: leads.filter((l) => l.status === "perdido").length,
+          tempoMedioPrimeiraRespostaSegundos: tempoMedio,
+          pedidosComPrimeiraResposta: tempos.length,
+          taxaConversaoGlobalPct: pct(totais.at(-1)!, totais[0]!),
+          visitasParaPropostaPct: pct(totais[3]!, totais[2]!),
+          transbordosSlaEstourado: distribuicoes.filter(
+            (d) => d.status === "sla_estourado_transbordo" || d.tentativas.length > 1,
+          ).length,
         },
       };
     }),
@@ -2602,27 +2607,60 @@ export async function registrarOperacaoImobiliaria(
     }),
   );
 
+  // Foto de imóvel em parceria: grava no armazenamento privado (o mesmo das vistorias) e o registro na empresa. Até
+  // 27/11/2026 devolvia a própria imagem como data: URL e dizia "armazenada", sem gravar nada.
   app.post(
     "/api/mercado/parcerias/upload-foto",
     rota(async (req) => {
-      await escopo(req, PERMISSAO_GRAVAR);
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      if (!deps.arquivos) throw new ErroHttp(503, "Armazenamento de fotos não configurado (ESTUDIO_GCS).");
       const b = z
         .object({
-          fotoBase64: z.string().min(10),
+          fotoBase64: z.string().min(100).max(14_000_000),
           nome: z.string().trim().max(120).default("foto_parceria.jpg"),
         })
         .parse(req.body);
-
-      const hashSha256 = createHash("sha256").update(b.fotoBase64).digest("hex");
-      const url = b.fotoBase64.startsWith("data:") ? b.fotoBase64 : `data:image/jpeg;base64,${b.fotoBase64}`;
-
+      const dataUrl = /^data:(image\/(?:jpeg|png|webp|heic));base64,/.exec(b.fotoBase64);
+      const mime = dataUrl?.[1] ?? "image/jpeg";
+      const bytes = Buffer.from(dataUrl ? b.fotoBase64.slice(dataUrl[0].length) : b.fotoBase64, "base64");
+      if (bytes.length < 100 || bytes.length > 10_000_000) throw new ErroHttp(400, "Foto vazia ou acima de 10 MB.");
+      const fotoId = randomUUID();
+      const chave = `${e.tenantId}/${e.empresaId}/${PASTA_FOTOS_PARCERIA}/${fotoId}`;
+      await deps.arquivos.salvar(chave, bytes, mime);
+      const registro = {
+        id: fotoId,
+        arquivo: chave,
+        mime,
+        nome: b.nome,
+        tamanhoBytes: bytes.length,
+        hashSha256: sha256(bytes),
+        enviadoEm: iso(agora()),
+        enviadoPor: e.usuarioId,
+      };
+      await deps.crm.transacao(e.tenantId, (tx) => tx.salvar("parceria_foto", fotoId, e.empresaId, registro));
       return {
         ok: true,
-        url,
-        hashSha256,
-        tamanhoBytes: Math.round(b.fotoBase64.length * 0.75),
-        mensagem: "Foto processada com sucesso e armazenada com hash de integridade SHA-256!",
+        id: fotoId,
+        url: `/api/mercado/parcerias/fotos/${fotoId}`,
+        hashSha256: registro.hashSha256,
+        tamanhoBytes: registro.tamanhoBytes,
+        mensagem: "Foto gravada no armazenamento da empresa com hash SHA-256 calculado no servidor.",
       };
+    }),
+  );
+
+  app.get(
+    "/api/mercado/parcerias/fotos/:fotoId",
+    rota(async (req, reply) => {
+      const e = await escopo(req);
+      if (!deps.arquivos) throw new ErroHttp(503, "Armazenamento de fotos não configurado.");
+      const fotoId = uuid.parse(req.params.fotoId);
+      const foto = await deps.crm.transacao(e.tenantId, (tx) =>
+        tx.obter<{ arquivo: string; mime: string }>("parceria_foto", fotoId, e.empresaId),
+      );
+      if (!foto) throw new ErroHttp(404, "Foto não encontrada.");
+      const bytes = await deps.arquivos.ler(foto.arquivo);
+      return reply.header("cache-control", "private, max-age=3600").type(foto.mime).send(bytes);
     }),
   );
 
@@ -2642,6 +2680,9 @@ export async function registrarOperacaoImobiliaria(
     }),
   );
 
+  // Sincronização da parceria com o ERP: lança a comissão do parceiro como despesa pendente no razão real
+  // (idempotente pela chave). Até 27/11/2026 respondia "SINCRONIZADO_TEMPO_REAL", títulos e alíquotas de IBS/CBS
+  // escritos no código sem lançar nada. Cadastro de fornecedor no ERP não é integrado: responde 501.
   app.post(
     "/api/mercado/parcerias/sincronizar-erp",
     rota(async (req) => {
@@ -2656,90 +2697,54 @@ export async function registrarOperacaoImobiliaria(
             .default("SPLIT_PARCERIA_SINCRONIZADO"),
         })
         .parse(req.body);
-
-      const eventoId = `EVT-SYNC-PARCERIA-${Date.now().toString(36).toUpperCase()}`;
+      if (!b.parceriaId)
+        throw new ErroHttp(
+          501,
+          "O cadastro do parceiro como fornecedor no ERP não é integrado. Sincronize a parceria depois do negócio fechado.",
+        );
+      if (!deps.lancarRazao)
+        throw new ErroHttp(503, "Razão do ERP não configurado: nada foi lançado nem marcado como sincronizado.");
+      const parc = await deps.crm.transacao(e.tenantId, (tx) =>
+        tx.obter<ParceriaGravada>("parceria", b.parceriaId!, e.empresaId),
+      );
+      if (!parc) throw new ErroHttp(404, "Parceria não encontrada.");
+      if (parc.status !== "vendido_em_parceria")
+        throw new ErroHttp(409, "A comissão do parceiro só vai ao ERP depois do negócio fechado em parceria.");
+      const valorSplit =
+        parc.valorSplitVendedor || Math.round(parc.comissaoTotal * (parc.splitVendedorPct / 100) * 100) / 100;
+      if (!(valorSplit > 0)) throw new ErroHttp(409, "Parceria sem valor de comissão do parceiro para lançar.");
+      const chave = `imob:parceria:${parc.id}`;
       const dataHora = iso(agora());
-
-      const resultado = await deps.crm.transacao(e.tenantId, async (tx) => {
-        let parceiroAtualizado: ParceiroGravado | null = null;
-        let parceriaAtualizada: ParceriaGravada | null = null;
-
-        if (b.parceiroId) {
-          const p = await tx.obter<ParceiroGravado>("parceiro", b.parceiroId, e.empresaId);
-          if (p) {
-            p.integradoErp = true;
-            p.fornecedorErpId = `FORN-PARC-${p.id.slice(0, 8)}`;
-            p.dataUltimaSincronizacaoErp = dataHora;
-            await tx.salvar("parceiro", p.id, e.empresaId, p);
-            parceiroAtualizado = p;
-          }
-        }
-
-        if (b.parceriaId) {
-          const parc = await tx.obter<ParceriaGravada>("parceria", b.parceriaId, e.empresaId);
-          if (parc) {
-            parc.integradoErp = true;
-            parc.eventoSyncId = eventoId;
-            parc.tituloContasPagarErpId = `CP-PARC-${Date.now().toString(36).toUpperCase()}`;
-            await tx.salvar("parceria", parc.id, e.empresaId, parc);
-            parceriaAtualizada = parc;
-          }
-        }
-
-        return { parceiroAtualizado, parceriaAtualizada };
+      await deps.lancarRazao(e.tenantId, e.empresaId, {
+        chave,
+        tipo: "despesa",
+        categoria: "Comissão de parceria imobiliária",
+        descricao: `Comissão do parceiro na venda em parceria do imóvel ${parc.imovelCodigo}`,
+        valor: valorSplit,
+        vencimento: dataHora.slice(0, 10),
+        status: "pendente",
+        contraparteNome: parc.corretorParceiroVendedor ?? undefined,
+        documentoRef: parc.imovelCodigo,
+        origem: "imobiliaria_parceria",
+        origemId: parc.id,
       });
-
-      const hashEvento = createHash("sha256")
-        .update(`${eventoId}:${b.tipoEvento}:${e.tenantId}:${e.empresaId}:${dataHora}`)
-        .digest("hex");
-
-      const aliquotaIbsPct = 17.5;
-      const aliquotaCbsPct = 8.8;
-      const aliquotaTotalPct = 26.3;
-
+      const atualizada = await deps.crm.transacao(e.tenantId, async (tx) => {
+        const p = await tx.obter<ParceriaGravada>("parceria", parc.id, e.empresaId);
+        if (!p) throw new ErroHttp(404, "Parceria não encontrada.");
+        p.integradoErp = true;
+        p.eventoSyncId = chave;
+        p.tituloContasPagarErpId = null;
+        await tx.salvar("parceria", p.id, e.empresaId, p);
+        return p;
+      });
       return {
         ok: true,
-        eventoId,
-        hashSha256: hashEvento,
-        canalComunicacao: "Barramento de Eventos Internos Assíncrono (Nossa Gente ⇄ Ultra)",
-        padraoArquitetura: "Event-Driven Internal Sync (Diretriz do Usuário)",
-        tipoEvento: b.tipoEvento,
-        origem: "imobiliaria_parcerias",
-        destino: "ultra_erp_financeiro",
-        status: "SINCRONIZADO_TEMPO_REAL",
-        dataHoraSincronizacao: dataHora,
-        garantiaEntrega: "EXACTLY_ONCE_DEDUP",
-        registroErp: {
-          fornecedorHomologado: resultado.parceiroAtualizado
-            ? {
-                id: resultado.parceiroAtualizado.fornecedorErpId,
-                nome: resultado.parceiroAtualizado.nome,
-                creci: resultado.parceiroAtualizado.creci,
-                chavePix: resultado.parceiroAtualizado.chavePix,
-                categoria: "Prestador de Serviço de Intermediação Imobiliária",
-              }
-            : null,
-          contasPagar: resultado.parceriaAtualizada
-            ? {
-                tituloId: resultado.parceriaAtualizada.tituloContasPagarErpId,
-                imovelCodigo: resultado.parceriaAtualizada.imovelCodigo,
-                valorSplit:
-                  resultado.parceriaAtualizada.valorSplitVendedor ||
-                  Math.round(
-                    resultado.parceriaAtualizada.comissaoTotal * (resultado.parceriaAtualizada.splitVendedorPct / 100),
-                  ),
-                formaPagamento: "Pix Automático BaaS Bacen",
-                statusTitulo: "AGUARDANDO_LIQUIDACAO_VENDA",
-              }
-            : null,
-          apuracaoReforma2026: {
-            aliquotaIbsPct,
-            aliquotaCbsPct,
-            aliquotaTotalPct,
-            splitPaymentRazao: "Conciliado em Conta Reserva Tributária",
-          },
-        },
-        mensagem: "Parceria sincronizada com o ERP Financeiro e Barramento de Eventos com sucesso!",
+        eventoId: chave,
+        hashSha256: createHash("sha256").update(`${chave}:${valorSplit}:${e.tenantId}:${e.empresaId}`).digest("hex"),
+        status: "lancado_no_razao",
+        lancamento: { chave, tipo: "despesa", status: "pendente", valor: valorSplit, origem: "imobiliaria_parceria" },
+        parceria: atualizada,
+        mensagem: "Comissão do parceiro lançada no razão do ERP como despesa pendente.",
       };
     }),
   );
