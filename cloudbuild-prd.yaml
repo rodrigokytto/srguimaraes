@@ -1,0 +1,19 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    env:
+      - 'DOCKER_BUILDKIT=1'
+    args:
+      - 'build'
+      - '--build-arg=VITE_SITE=domus'
+      - '--build-arg=IMOB_SITE_PADRAO=domus'
+      - '--build-arg=REVISAO=f4ff278f'
+      - '-t'
+      - 'us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:f4ff278f'
+      - '-t'
+      - 'us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:latest'
+      - '.'
+images:
+  - 'us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:f4ff278f'
+  - 'us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:latest'
+options:
+  logging: CLOUD_LOGGING_ONLY
