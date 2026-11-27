@@ -47,11 +47,11 @@ export interface Escopo {
 }
 
 export class ErroHttp extends Error {
-  constructor(
-    readonly status: number,
-    mensagem: string,
-    readonly extra: Record<string, unknown> = {},
-  ) {
+  readonly status: number;
+  readonly extra: Record<string, unknown>;
+  constructor(status: number, mensagem: string, extra: Record<string, unknown> = {}) {
     super(mensagem);
+    this.status = status;
+    this.extra = extra;
   }
 }

@@ -44,7 +44,7 @@ import {
   obterCatalogoModelosAbertosGCP,
   processarLeadMetaWebhook,
   verificarDesafioMetaWebhook,
-} from "./plataforma-ia-avancada.js";
+} from "./plataforma-ia-avancada.ts";
 
 export async function registrarRotasPlataformaAvancada(app: FastifyInstance) {
   // --------------------------------------------------------------------------
