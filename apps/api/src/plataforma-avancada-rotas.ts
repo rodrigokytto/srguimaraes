@@ -64,6 +64,14 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
     }
     return s;
   };
+  /** Rotas /api/admin/* deste arquivo: até 27/11/2026 respondiam sem login nenhum. Exigem sessão da equipe. */
+  const exigirSessao = async (req: FastifyRequest, reply: FastifyReply) => {
+    const s = deps.sessao ? await deps.sessao(req.headers.authorization) : null;
+    if (!s)
+      return reply
+        .code(401)
+        .send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
+  };
   /** Rotas antigas da Imobiliária que gravavam em memória e simulavam envio: só apontam para o fluxo real. */
   const desativada = (destino: string) => async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await equipe(req, reply))) return;
@@ -98,17 +106,21 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   // 3. MESA DE CRÉDITO COLEGIADA (1º E 2º VOTO)
   // --------------------------------------------------------------------------
-  app.post("/api/admin/credito/mesa/deliberar-colegiada", async (req: FastifyRequest, reply: FastifyReply) => {
-    const dados = req.body as any;
-    if (!dados || !dados.propostaId || !dados.rendaLiquidaFamiliarCentavos) {
-      return reply
-        .code(400)
-        .send({ ok: false, erro: "Dados insuficientes para deliberação colegiada da mesa de crédito." });
-    }
+  app.post(
+    "/api/admin/credito/mesa/deliberar-colegiada",
+    { preHandler: exigirSessao },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const dados = req.body as any;
+      if (!dados || !dados.propostaId || !dados.rendaLiquidaFamiliarCentavos) {
+        return reply
+          .code(400)
+          .send({ ok: false, erro: "Dados insuficientes para deliberação colegiada da mesa de crédito." });
+      }
 
-    const parecer = deliberarMesaCreditoColegiada(dados);
-    return reply.send({ ok: true, parecer });
-  });
+      const parecer = deliberarMesaCreditoColegiada(dados);
+      return reply.send({ ok: true, parecer });
+    },
+  );
 
   // --------------------------------------------------------------------------
   // 4. IMOBILIÁRIA: BUSCA POR SIMILARIDADE DE COSSENO E GEO
@@ -152,15 +164,19 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   // 7. CONSTRUTORA: RECONHECIMENTO DE RECEITA POC (CPC 17) E RET 4%
   // --------------------------------------------------------------------------
-  app.post("/api/admin/construtora/avancado/poc-ret", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.obraId || !params.custoTotalOrcadoCentavos) {
-      return reply.code(400).send({ ok: false, erro: "Parâmetros de POC da obra incompletos." });
-    }
+  app.post(
+    "/api/admin/construtora/avancado/poc-ret",
+    { preHandler: exigirSessao },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const params = req.body as any;
+      if (!params || !params.obraId || !params.custoTotalOrcadoCentavos) {
+        return reply.code(400).send({ ok: false, erro: "Parâmetros de POC da obra incompletos." });
+      }
 
-    const resultado = apurarPocContabilERet(params);
-    return reply.send({ ok: true, resultado });
-  });
+      const resultado = apurarPocContabilERet(params);
+      return reply.send({ ok: true, resultado });
+    },
+  );
 
   // --------------------------------------------------------------------------
   // 8. CONSTRUTORA: SIMULADOR DE VENDAS NA PLANTA (INCC, SAC E PRICE)
@@ -178,75 +194,99 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   // 9. CONSTRUTORA: AUDITORIA DE MINUTA DE CONTRATO (LEI 13.786/2018)
   // --------------------------------------------------------------------------
-  app.post("/api/admin/construtora/avancado/auditoria-contrato", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.textoContrato) {
-      return reply
-        .code(400)
-        .send({ ok: false, erro: "O texto do contrato deve ser fornecido para auditoria jurídica." });
-    }
+  app.post(
+    "/api/admin/construtora/avancado/auditoria-contrato",
+    { preHandler: exigirSessao },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const params = req.body as any;
+      if (!params || !params.textoContrato) {
+        return reply
+          .code(400)
+          .send({ ok: false, erro: "O texto do contrato deve ser fornecido para auditoria jurídica." });
+      }
 
-    const auditoria = auditarMinutaContratualConstrutora(params);
-    return reply.send({ ok: true, auditoria });
-  });
+      const auditoria = auditarMinutaContratualConstrutora(params);
+      return reply.send({ ok: true, auditoria });
+    },
+  );
 
   // --------------------------------------------------------------------------
   // 10. CONSTRUTORA: CONTROLE TECNOLÓGICO DE CONCRETO (NBR 5739)
   // --------------------------------------------------------------------------
-  app.post("/api/admin/construtora/avancado/concreto-ensaio", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.loteUsina || !params.corposDeProva) {
-      return reply
-        .code(400)
-        .send({ ok: false, erro: "Dados dos ensaios de compressão de corpos de prova incompletos." });
-    }
+  app.post(
+    "/api/admin/construtora/avancado/concreto-ensaio",
+    { preHandler: exigirSessao },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const params = req.body as any;
+      if (!params || !params.loteUsina || !params.corposDeProva) {
+        return reply
+          .code(400)
+          .send({ ok: false, erro: "Dados dos ensaios de compressão de corpos de prova incompletos." });
+      }
 
-    const resultado = analisarControleTecnologicoConcreto(params);
-    return reply.send({ ok: true, resultado });
-  });
+      const resultado = analisarControleTecnologicoConcreto(params);
+      return reply.send({ ok: true, resultado });
+    },
+  );
 
   // --------------------------------------------------------------------------
   // 11. CONSTRUTORA: CURVA S FÍSICO-FINANCEIRA COM SINAPI-MT
   // --------------------------------------------------------------------------
-  app.post("/api/admin/construtora/avancado/curva-s", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.obraId || !params.itensEtapas) {
-      return reply.code(400).send({ ok: false, erro: "Dados do orçamento SINAPI da obra incompletos." });
-    }
+  app.post(
+    "/api/admin/construtora/avancado/curva-s",
+    { preHandler: exigirSessao },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const params = req.body as any;
+      if (!params || !params.obraId || !params.itensEtapas) {
+        return reply.code(400).send({ ok: false, erro: "Dados do orçamento SINAPI da obra incompletos." });
+      }
 
-    const curvaS = gerarCurvaSFisicoFinanceira(params);
-    return reply.send({ ok: true, curvaS });
-  });
+      const curvaS = gerarCurvaSFisicoFinanceira(params);
+      return reply.send({ ok: true, curvaS });
+    },
+  );
 
   // --------------------------------------------------------------------------
   // 12. IA: PLANOS DE AUTOMAÇÃO COM APROVAÇÃO HUMANA (HUMAN-IN-THE-LOOP)
   // --------------------------------------------------------------------------
-  app.post("/api/admin/ia/automacoes/gerar-plano", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.especialista || !params.contextoOperacional) {
-      return reply.code(400).send({ ok: false, erro: "Especialista e contexto operacional são obrigatórios." });
-    }
-    const plano = gerarPlanoAutomacaoEspecialista(params);
-    return reply.send({ ok: true, plano });
-  });
-
-  app.post("/api/admin/ia/automacoes/deliberar-plano", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.planoId || params.aprovado === undefined || !params.aprovadorCpf) {
-      return reply.code(400).send({ ok: false, erro: "Dados de deliberação do plano incompletos." });
-    }
-    try {
-      const plano = deliberarPlanoAutomacaoEspecialista(params);
+  app.post(
+    "/api/admin/ia/automacoes/gerar-plano",
+    { preHandler: exigirSessao },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const params = req.body as any;
+      if (!params || !params.especialista || !params.contextoOperacional) {
+        return reply.code(400).send({ ok: false, erro: "Especialista e contexto operacional são obrigatórios." });
+      }
+      const plano = gerarPlanoAutomacaoEspecialista(params);
       return reply.send({ ok: true, plano });
-    } catch (err: any) {
-      return reply.code(400).send({ ok: false, erro: err.message });
-    }
-  });
+    },
+  );
 
-  app.get("/api/admin/ia/automacoes/listar-planos", async (_req: FastifyRequest, reply: FastifyReply) => {
-    const planos = listarPlanosAutomacao();
-    return reply.send({ ok: true, total: planos.length, planos });
-  });
+  app.post(
+    "/api/admin/ia/automacoes/deliberar-plano",
+    { preHandler: exigirSessao },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const params = req.body as any;
+      if (!params || !params.planoId || params.aprovado === undefined || !params.aprovadorCpf) {
+        return reply.code(400).send({ ok: false, erro: "Dados de deliberação do plano incompletos." });
+      }
+      try {
+        const plano = deliberarPlanoAutomacaoEspecialista(params);
+        return reply.send({ ok: true, plano });
+      } catch (err: any) {
+        return reply.code(400).send({ ok: false, erro: err.message });
+      }
+    },
+  );
+
+  app.get(
+    "/api/admin/ia/automacoes/listar-planos",
+    { preHandler: exigirSessao },
+    async (_req: FastifyRequest, reply: FastifyReply) => {
+      const planos = listarPlanosAutomacao();
+      return reply.send({ ok: true, total: planos.length, planos });
+    },
+  );
 
   // --------------------------------------------------------------------------
   // 13. IA: MODELOS ABERTOS PRIVADOS NA VPC DO GCP (SOBERANIA DE DADOS)
@@ -312,19 +352,27 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
     return reply.send({ ok: true, video });
   });
 
-  app.post("/api/admin/marketing/redes/publicar-agendar", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.canal || !params.videoUrl || !params.legendaPost) {
-      return reply.code(400).send({ ok: false, erro: "Dados de agendamento em redes sociais incompletos." });
-    }
-    const agendamento = agendarPublicacaoRedesSociais(params);
-    return reply.send({ ok: true, agendamento });
-  });
+  app.post(
+    "/api/admin/marketing/redes/publicar-agendar",
+    { preHandler: exigirSessao },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const params = req.body as any;
+      if (!params || !params.canal || !params.videoUrl || !params.legendaPost) {
+        return reply.code(400).send({ ok: false, erro: "Dados de agendamento em redes sociais incompletos." });
+      }
+      const agendamento = agendarPublicacaoRedesSociais(params);
+      return reply.send({ ok: true, agendamento });
+    },
+  );
 
-  app.get("/api/admin/marketing/redes/fila-publicacoes", async (_req: FastifyRequest, reply: FastifyReply) => {
-    const fila = listarPublicacoesRedes();
-    return reply.send({ ok: true, total: fila.length, fila });
-  });
+  app.get(
+    "/api/admin/marketing/redes/fila-publicacoes",
+    { preHandler: exigirSessao },
+    async (_req: FastifyRequest, reply: FastifyReply) => {
+      const fila = listarPublicacoesRedes();
+      return reply.send({ ok: true, total: fila.length, fila });
+    },
+  );
 
   // --------------------------------------------------------------------------
   // 17. IMOBILIÁRIA: CURADORIA E ANÁLISE DE FOTOS POR IA (AGENTE FOTÓGRAFO)
@@ -380,20 +428,28 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   // 20. CONSTRUTORA: APP DE CAMPO (DIÁRIO DE OBRAS DIGITAL OFFLINE-FIRST)
   // --------------------------------------------------------------------------
-  app.post("/api/admin/construtora/campo/diario-obra/registrar", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.obraId || !params.dataRegistroIso || !params.engenheiroResponsavel) {
-      return reply.code(400).send({ ok: false, erro: "Dados do diário de obra incompletos." });
-    }
-    const diario = registrarDiarioObraCampo(params);
-    return reply.send({ ok: true, diario });
-  });
+  app.post(
+    "/api/admin/construtora/campo/diario-obra/registrar",
+    { preHandler: exigirSessao },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const params = req.body as any;
+      if (!params || !params.obraId || !params.dataRegistroIso || !params.engenheiroResponsavel) {
+        return reply.code(400).send({ ok: false, erro: "Dados do diário de obra incompletos." });
+      }
+      const diario = registrarDiarioObraCampo(params);
+      return reply.send({ ok: true, diario });
+    },
+  );
 
-  app.get("/api/admin/construtora/campo/diario-obra/listar", async (req: FastifyRequest, reply: FastifyReply) => {
-    const query = req.query as any;
-    const diarios = listarDiariosObraCampo(query?.obraId);
-    return reply.send({ ok: true, total: diarios.length, diarios });
-  });
+  app.get(
+    "/api/admin/construtora/campo/diario-obra/listar",
+    { preHandler: exigirSessao },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const query = req.query as any;
+      const diarios = listarDiariosObraCampo(query?.obraId);
+      return reply.send({ ok: true, total: diarios.length, diarios });
+    },
+  );
 
   // --------------------------------------------------------------------------
   // 21. CONSTRUTORA: TIMELINE E VÍDEO DE EVOLUÇÃO FÍSICO-FINANCEIRA (BIM / SKP)
