@@ -110,7 +110,11 @@ As capturas em resolução 1600x1050 foram armazenadas no repositório em `docs/
 2. `09-prd-live-carteira-consorcios.png`: Visão geral da carteira de cotas em produção real com os 5 KPIs, botões de ação e tabela cadastral.
 3. `10-prd-live-modal-edicao-cota.png`: Modal completo de edição de cota aberto a partir da tabela da carteira.
 4. `11-prd-live-simulador-multi-marcas.png`: Simulador interativo multi-marcas rodando em produção com as 12 administradoras BACEN.
-5. `12-prd-live-vitrine-publica.png`: Vitrine pública de consórcios em `https://gamapatrimonial.com.br/consorcios` com menu ativo e cálculo em tempo real.
+5. `13-prd-live-hero-luxo-alto-contraste.png`: Novo Hero Executivo de luxo com alto contraste, badge oficial do BACEN e tipografia em branco puro.
+6. `14-prd-live-simulador-cotacoes-12-marcas.png`: Cotações simultâneas em tempo real das 12 administradoras com parcelas e economia vs financiamento.
+7. `15-prd-live-cartas-contempladas-vitrine.png`: Vitrine de cartas contempladas com crédito imediato, entrada e parcelas detalhadas.
+8. `16-prd-live-comparativo-financeiro.png`: Matriz comparativa demonstrando a superioridade matemática do consórcio vs financiamento bancário.
+9. `18-prd-live-mobile-hero-consorcios.png`: Responsividade móvel homologada em iPhone na URL de produção real.
 
 ---
 
@@ -119,16 +123,17 @@ As capturas em resolução 1600x1050 foram armazenadas no repositório em `docs/
 O deploy foi realizado diretamente no cluster de produção através do Cloud Build e Cloud Run:
 
 1. **Build e Empacotamento Docker:**
-   * Imagem gerada: `us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:4a3ef799`
-   * Build ID: `f54361b9-9ccd-4e65-9428-20456d6f2ce1`
-   * Variáveis institucionais: `VITE_SITE=domus`, `IMOB_SITE_PADRAO=domus`, `RELEASE_SHA=4a3ef799`
+   * Imagem gerada: `us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:e6d106e5`
+   * Build ID: `29cd656a-1a7b-44e6-afbd-0b00b7f9850a`
+   * Variáveis institucionais: `VITE_SITE=domus`, `IMOB_SITE_PADRAO=domus`, `RELEASE_SHA=e6d106e5`
 2. **Implantação Cloud Run:**
    * Serviço: `domus-site`
-   * Revisão ativa: `domus-site-00031-z5j`
+   * Revisão ativa: `domus-site-00037-xxz`
    * Tráfego: 100% migrado para a revisão mais recente.
 3. **Validação de Produção:**
-   * Endpoint de saúde: `https://gamapatrimonial.com.br/saude` (HTTP 200 OK, 16 módulos operacionais).
+   * Endpoint de saúde: `https://gamapatrimonial.com.br/saude` (HTTP 200 OK, revisão `domus-site-00037-xxz`, commit `e6d106e5`, 16 módulos operacionais).
    * Domínio personalizado com certificado SSL ativo e propagado.
+   * Vitrine pública: `https://gamapatrimonial.com.br/consorcios` com novo design executivo de luxo e alto contraste.
 
 ---
 **Gama Patrimonial · Gestão de Ativos Imobiliários e Soluções Financeiras**  
