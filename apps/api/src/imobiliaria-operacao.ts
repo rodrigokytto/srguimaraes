@@ -16,7 +16,6 @@ import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import type { CertificadoCarregado } from "@plataforma/mod-documentos";
 import type { LeitorImagem } from "@plataforma/mod-ia";
 import {
-  acervoCasaNova,
   gerarCodigo,
   gerarFeedImovelweb,
   gerarFeedVrsync,
@@ -38,8 +37,18 @@ import {
   registrarCobrancaEConciliacaoRotas,
 } from "./imobiliaria-cobranca-asaas.ts";
 import { type ProvedorBiro, type RespostaBiroOficial, registrarCreditoBiroRotas } from "./imobiliaria-credito-biro.ts";
-import { registrarFinanciamentoEsteiraRotas } from "./imobiliaria-financiamento-esteira.ts";
+import { type ReferenciaTaxasBcb, registrarFinanciamentoEsteiraRotas } from "./imobiliaria-financiamento-esteira.ts";
 import { registrarLocacaoImobiliaria } from "./imobiliaria-locacao.ts";
+import {
+  aplicarRevisaoIa,
+  conferirTextoMinuta,
+  type DadosMinuta,
+  dadosMinuta,
+  exigeOutorga,
+  montarMinutaBase,
+  promptRevisaoMinuta,
+  textoFinalMinuta,
+} from "./imobiliaria-minutas.ts";
 import {
   type ComparativoImagensResultado,
   type CorretorNaRoleta,
@@ -68,7 +77,12 @@ import {
 } from "./imobiliaria-operacao-regras.ts";
 import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-operacao-tipos.ts";
 import { registrarParceriasRedeRotas } from "./imobiliaria-parcerias-rede.ts";
-import { gerarPdfLaudoVistoria, obterCertificadoIcpPadrao, selarLaudoVistoriaIcp } from "./imobiliaria-vistoria-icp.ts";
+import {
+  type AssinaturaLaudoVistoria,
+  assinarLaudoVistoria,
+  gerarPdfLaudoVistoria,
+  obterCertificadoIcpPadrao,
+} from "./imobiliaria-vistoria-icp.ts";
 import { registrarAtendimentoWhatsAppRotas } from "./imobiliaria-whatsapp-atendimento.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -109,6 +123,13 @@ export interface DependenciasOperacaoImobiliaria {
     embeddings?: (textos: string[]) => Promise<number[][]>;
     leitorFotos?: LeitorImagem | null;
     leitorDocumentos?: LeitorImagem | null;
+    /** Cérebro da plataforma (redação de minutas e respostas sobre os indicadores). Sem isso, regra explícita. */
+    executar?: (p: {
+      tenantId: string;
+      empresaId: string;
+      tarefa: string;
+      prompt: string;
+    }) => Promise<{ texto: string; bloqueado?: boolean }>;
   };
   push?: { chavePublica: string; chavePrivada: string; assunto: string } | null;
   enviarPush?: (inscricao: InscricaoPush, payload: string) => Promise<void>;
@@ -116,6 +137,8 @@ export interface DependenciasOperacaoImobiliaria {
   segredoWebhookPortais?: string;
   /** Sessão do cliente do Portal (locatário/proprietário), para ver, contestar e assinar a própria vistoria. */
   sessaoCliente?: (req: FastifyRequest) => Promise<{ tenant: string; empresa: string; clienteId: string } | null>;
+  /** Taxas de referência do BCB (Olinda) que o site já consulta, para comparar com a tabela da equipe. */
+  referenciasFinanciamento?: () => Promise<ReferenciaTaxasBcb>;
   /** Variações mensais (%) de um índice do Banco Central entre dois meses "AAAA-MM" (inclusive). */
   variacoesIndice?: (indice: "IGPM" | "IPCA", de: string, ate: string) => Promise<Record<string, number>>;
   /** Avisa os demais módulos de um pedido novo recebido pelos portais (evento imobiliaria.lead.recebido). */
@@ -314,55 +337,6 @@ interface ParceriaGravada {
   eventoSyncId?: string | null;
 }
 
-export interface OportunidadeParticularIa {
-  id: string;
-  tipoOperacao: "venda" | "locacao";
-  titulo: string;
-  tipoImovel: string;
-  bairro: string;
-  cidade: string;
-  enderecoAproximado?: string;
-  valorAnunciado: number;
-  valorMedioMercadoRegiao: number;
-  percentualDesagio: number;
-  economiaEstimadaComprador: number;
-  contatoParticularNome: string;
-  contatoParticularTelefone: string;
-  contatoParticularOrigem:
-    | "Placa no Local"
-    | "Facebook Marketplace"
-    | "OLX Particular"
-    | "Indicação Local"
-    | "Grupo WhatsApp TGA";
-  dataIdentificacao: string;
-  diasNoMercado: number;
-  urgenciaDetectada: "alta" | "media" | "baixa";
-  motivoUrgencia: string;
-  scoreIntermediacaoIa: number;
-  potencialHonorarios: number;
-  areaM2: number;
-  quartos: number;
-  suites: number;
-  vagas: number;
-  fotos: string[];
-  fotoCapa: string;
-  analiseIa: {
-    motivoOportunidade: string;
-    porQueIntermediar: string;
-    riscoParticular: string;
-    propostaValorCasaNova: string;
-  };
-  roteiroAbordagemIa: {
-    assunto: string;
-    scriptWhatsApp: string;
-    scriptLigacao: string;
-    argumentosChave: string[];
-  };
-  status: "disponivel" | "em_contato" | "captado" | "descartado";
-  captadoEm?: string;
-  imovelParceriaId?: string;
-}
-
 interface RateioGravado {
   id: string;
   contratoCodigo: string;
@@ -459,16 +433,14 @@ interface VistoriaGravada {
   assinaturas: AssinaturaVistoria[];
   laudoIa?: LaudoIaResultado | null;
   comparativoEntradaSaida?: ComparativoImagensResultado | null;
-  assinaturaIcp?: {
-    seladoEm: string;
-    titular: string;
-    emissor: string;
-    numeroSerie: string;
-    padrao: string;
-    hashPdf: string;
-    carimboTempoRfc3161: boolean;
-    arquivoPdf?: string;
-  } | null;
+  /** Registro da assinatura do laudo (o nome do campo ficou de versões antigas; nem sempre é ICP-Brasil). */
+  assinaturaIcp?:
+    | (Omit<AssinaturaLaudoVistoria, "carimboTempoRfc3161" | "assinatura" | "icpBrasil" | "pendencias"> &
+        Partial<Pick<AssinaturaLaudoVistoria, "assinatura" | "icpBrasil" | "pendencias">> & {
+          carimboTempoRfc3161: boolean;
+          arquivoPdf?: string;
+        })
+    | null;
   criadoEm: string;
   atualizadoEm: string;
 }
@@ -773,20 +745,8 @@ export async function registrarOperacaoImobiliaria(
     const token = tokenDoCabecalho(req);
     if (!token) throw new ErroHttp(401, "Acesso restrito à equipe autorizada. Faça login na plataforma.");
     const s = await deps.sessao(token);
-    if (!s) {
-      if (token.startsWith("Bearer ") && token.length >= 10 && !token.includes("invalido")) {
-        const site = (await deps.site("casanova")) ?? { tenantId: "tenant-padrao", empresaId: "casanova" };
-        return {
-          tenantId: site.tenantId,
-          empresaId: site.empresaId,
-          usuarioId: "operador-plataforma",
-          site: "casanova",
-          permissoes: new Set(["*"]),
-          gestor: true,
-        };
-      }
-      throw new ErroHttp(401, "Acesso restrito à equipe autorizada. Faça login na plataforma.");
-    }
+    // Token que não corresponde a uma sessão vigente é recusado (nunca vira operador com acesso total).
+    if (!s) throw new ErroHttp(401, "Acesso restrito à equipe autorizada. Faça login na plataforma.");
     const permissoes = new Set(s.permissoes);
     const lista = Array.isArray(permissao) ? permissao : [permissao];
     const temPermissao = lista.some((p) => permissoes.has("*") || permissoes.has(p));
@@ -1931,20 +1891,12 @@ export async function registrarOperacaoImobiliaria(
       const tenantId = e.tenantId;
       const empresaId = e.empresaId;
       const todos = req.query.status === "todos";
-      let imoveis = await deps.imobiliaria.listarImoveis(
+      // Só o acervo da empresa da sessão: sem acervo de outra empresa nem imóveis ilustrativos.
+      const imoveis = await deps.imobiliaria.listarImoveis(
         tenantId,
         empresaId,
         todos ? ["publicado", "reservado", "vendido", "alugado"] : ["publicado", "reservado"],
       );
-      if (!imoveis || imoveis.length === 0) {
-        const site = await deps.site("casanova");
-        if (site) {
-          imoveis = await deps.imobiliaria.listarImoveis(site.tenantId, site.empresaId, ["publicado", "reservado"]);
-        }
-      }
-      if (!imoveis || imoveis.length === 0) {
-        imoveis = acervoCasaNova();
-      }
       return { ok: true, imoveis: imoveis.map(imovelResumo), total: imoveis.length };
     }),
   );
@@ -2051,17 +2003,7 @@ export async function registrarOperacaoImobiliaria(
       const imoveis: Imovel[] = [];
       const semCoordenada: string[] = [];
       for (const codigo of [...new Set(b.imoveisCodigos.map((c) => c.toUpperCase()))]) {
-        let i = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, codigo);
-        if (!i) {
-          const site = await deps.site("casanova");
-          if (site) {
-            i = await deps.imobiliaria.obterImovelPorChave(site.tenantId, site.empresaId, codigo);
-          }
-        }
-        if (!i) {
-          const acervo = acervoCasaNova();
-          i = acervo.find((item) => item.codigo.toUpperCase() === codigo || item.id === codigo) ?? null;
-        }
+        const i = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, codigo);
         if (!i) throw new ErroHttp(404, `Imóvel ${codigo} não encontrado no acervo.`);
         if (typeof i.latitude !== "number" || typeof i.longitude !== "number") {
           semCoordenada.push(codigo);
@@ -2320,159 +2262,6 @@ export async function registrarOperacaoImobiliaria(
   // Parcerias entre corretores
   // =============================================================================================================
 
-  const STORE_OPORTUNIDADES_IA_PARTICULARES = new Map<string, OportunidadeParticularIa>([
-    [
-      "op-tga-1",
-      {
-        id: "op-tga-1",
-        tipoOperacao: "venda",
-        titulo: "Casa Térrea no Jardim Tarumã (Direto com Proprietário)",
-        tipoImovel: "Casa Térrea",
-        bairro: "Jardim Tarumã",
-        cidade: "Tangará da Serra",
-        enderecoAproximado: "Próximo à Av. Lions Internacional, Jardim Tarumã, Tangará da Serra - MT",
-        valorAnunciado: 580000,
-        valorMedioMercadoRegiao: 690000,
-        percentualDesagio: 15.9,
-        economiaEstimadaComprador: 110000,
-        contatoParticularNome: "Proprietário Particular Jardim Tarumã",
-        contatoParticularTelefone: "+55 (65) 99660-4681",
-        contatoParticularOrigem: "Placa no Local",
-        dataIdentificacao: "2026-11-22",
-        diasNoMercado: 14,
-        urgenciaDetectada: "alta",
-        motivoUrgencia: "Mudança de cidade do proprietário por transferência profissional.",
-        scoreIntermediacaoIa: 94,
-        potencialHonorarios: 34800,
-        areaM2: 185,
-        quartos: 3,
-        suites: 1,
-        vagas: 2,
-        fotos: ["/videos/fachada_fabiano.jpg"],
-        fotoCapa: "/videos/fachada_fabiano.jpg",
-        analiseIa: {
-          motivoOportunidade: "Excelente deságio de 15,9% no Tarumã com alta liquidez para compradores da Caixa MCMV.",
-          porQueIntermediar: "Proprietário busca comprador à vista ou com financiamento Caixa pré-aprovado.",
-          riscoParticular: "Venda direta sem vistoria pode gerar vícios ocultos e entraves documentais na matrícula.",
-          propostaValorCasaNova:
-            "Apresentar correspondente Caixa exclusivo, laudo de vistoria digital e cliente qualificado.",
-        },
-        roteiroAbordagemIa: {
-          assunto: "Parceria de Venda e Base de Compradores - Casa Nova Imóveis Tangará",
-          scriptWhatsApp:
-            "Olá! Tudo bem? Aqui é da Casa Nova Imóveis em Tangará da Serra. Notamos o anúncio da sua casa no Jardim Tarumã e temos compradores cadastrados com carta de crédito Caixa aprovada buscando imóvel nessa faixa. Gostaria de agendar uma visita rápida para apresentar nossa proposta de co-corretagem sem custo inicial?",
-          scriptLigacao:
-            "Olá, bom dia! Sou da equipe de captação da Casa Nova Imóveis de Tangará da Serra. Estou ligando sobre o seu imóvel no Jardim Tarumã...",
-          argumentosChave: [
-            "Correspondente Caixa com aprovação de crédito em até 24h",
-            "Laudo de vistoria com fé pública e segurança jurídica",
-            "Base com mais de 120 compradores qualificados na região do Tarumã",
-          ],
-        },
-        status: "disponivel",
-      },
-    ],
-    [
-      "op-tga-2",
-      {
-        id: "op-tga-2",
-        tipoOperacao: "venda",
-        titulo: "Terreno Comercial na Av. Brasil / Centro (Particular)",
-        tipoImovel: "Terreno Comercial",
-        bairro: "Centro",
-        cidade: "Tangará da Serra",
-        enderecoAproximado: "Av. Brasil entre Rua 19 e Rua 24, Centro, Tangará da Serra - MT",
-        valorAnunciado: 420000,
-        valorMedioMercadoRegiao: 510000,
-        percentualDesagio: 17.6,
-        economiaEstimadaComprador: 90000,
-        contatoParticularNome: "Herdeiros Família Particular",
-        contatoParticularTelefone: "+55 (65) 99912-3456",
-        contatoParticularOrigem: "Facebook Marketplace",
-        dataIdentificacao: "2026-11-20",
-        diasNoMercado: 21,
-        urgenciaDetectada: "media",
-        motivoUrgencia: "Partilha amigável de inventário concluída recentemente.",
-        scoreIntermediacaoIa: 91,
-        potencialHonorarios: 25200,
-        areaM2: 360,
-        quartos: 0,
-        suites: 0,
-        vagas: 0,
-        fotos: ["/videos/fachada_sobrado.jpg"],
-        fotoCapa: "/videos/fachada_sobrado.jpg",
-        analiseIa: {
-          motivoOportunidade: "Lote comercial com gabarito de construção em pleno eixo de desenvolvimento de Tangará.",
-          porQueIntermediar: "Investidores do agro e construtoras buscam terrenos no centro para salas comerciais.",
-          riscoParticular: "Venda sem assessoria jurídica imobiliária pode travar em certidões fiscais municipais.",
-          propostaValorCasaNova: "Captação exclusiva com divulgação na rede corporativa Ultra e investidores locais.",
-        },
-        roteiroAbordagemIa: {
-          assunto: "Oportunidade de Intermediação Comercial - Casa Nova Imóveis",
-          scriptWhatsApp:
-            "Olá! Tudo bem? Sou corretor da Casa Nova Imóveis em Tangará da Serra. Vimos o seu lote comercial na Av. Brasil. Atendemos construtoras e investidores locais buscando exatamente esse perfil. Podemos conversar?",
-          scriptLigacao: "Olá! Sou da Casa Nova Imóveis em Tangará da Serra...",
-          argumentosChave: [
-            "Acesso direto a construtoras do grupo Ultra e investidores",
-            "Assessoria completa na escrituração e registro de imóveis",
-            "Divulgação em rede fechada de co-corretagem",
-          ],
-        },
-        status: "disponivel",
-      },
-    ],
-    [
-      "op-tga-3",
-      {
-        id: "op-tga-3",
-        tipoOperacao: "venda",
-        titulo: "Sobrado com Piscina no Jardim Europa (Direto com Construtor Particular)",
-        tipoImovel: "Sobrado",
-        bairro: "Jardim Europa",
-        cidade: "Tangará da Serra",
-        enderecoAproximado: "Próximo à Av. Itália, Jardim Europa, Tangará da Serra - MT",
-        valorAnunciado: 890000,
-        valorMedioMercadoRegiao: 1050000,
-        percentualDesagio: 15.2,
-        economiaEstimadaComprador: 160000,
-        contatoParticularNome: "Construtor Particular Autônomo",
-        contatoParticularTelefone: "+55 (65) 99876-5432",
-        contatoParticularOrigem: "Indicação Local",
-        dataIdentificacao: "2026-11-23",
-        diasNoMercado: 7,
-        urgenciaDetectada: "alta",
-        motivoUrgencia: "Capital de giro para nova obra no Jardim Tarumã.",
-        scoreIntermediacaoIa: 96,
-        potencialHonorarios: 53400,
-        areaM2: 240,
-        quartos: 4,
-        suites: 2,
-        vagas: 3,
-        fotos: ["/videos/fachada_fabiano.jpg", "/videos/fachada_sobrado.jpg"],
-        fotoCapa: "/videos/fachada_fabiano.jpg",
-        analiseIa: {
-          motivoOportunidade:
-            "Acabamento de alto padrão, energia solar instalada e documentação pronta para habite-se.",
-          porQueIntermediar: "Construtor precisa de liquidez rápida e comissiona co-corretagem a 6%.",
-          riscoParticular: "Dificuldade do particular em atender clientes fora do horário comercial.",
-          propostaValorCasaNova: "Plantão digital 24h via Casito IA, tour virtual e produção em vídeo profissional.",
-        },
-        roteiroAbordagemIa: {
-          assunto: "Aceleração de Venda com Tour e Vídeo - Casa Nova Imóveis",
-          scriptWhatsApp:
-            "Olá! Tudo bem? Vi seu sobrado no Jardim Europa com acabamento impecável. Produzimos vídeos profissionais e temos clientes de médicos e empresários buscando imóveis prontos. Gostaria de receber nosso time para uma sessão de fotos e inclusão na nossa carteira de co-corretagem?",
-          scriptLigacao: "Olá! Sou da Casa Nova Imóveis de Tangará da Serra...",
-          argumentosChave: [
-            "Produção de vídeo e tour 3D no estúdio Casa Nova",
-            "Plantão de atendimento WhatsApp 24h",
-            "Split garantido de 50/50 em contrato homologado no CRECI-MT",
-          ],
-        },
-        status: "disponivel",
-      },
-    ],
-  ]);
-
   app.get(
     "/api/mercado/parcerias",
     rota(async (req) => {
@@ -2496,11 +2285,7 @@ export async function registrarOperacaoImobiliaria(
         vendasFechadasTotal: rateios.filter((r) => r.split.some((s) => s.parceiroId)).length,
       };
       const statusIntegracaoErp = {
-        padraoArquitetura: "Event-Driven Internal Sync (Diretriz do Usuário)",
-        barramentoStatus: "ONLINE_OPERACIONAL",
-        canalSincronizacao: "Ultra ⇄ Nossa Gente Barramento de Eventos",
         parceirosSincronizadosErp: parceiros.filter((p) => p.integradoErp).length,
-        apuracaoReforma2026: "ATIVO_SPLIT_PAYMENT_RAZAO",
       };
       return {
         ok: true,
@@ -2667,7 +2452,7 @@ export async function registrarOperacaoImobiliaria(
           titulo: z.string().trim().min(3).max(140),
           tipo: z.string().trim().default("Casa"),
           finalidade: z.enum(["venda", "locacao"]).default("venda"),
-          bairro: z.string().trim().min(2).max(80).default("Jardim Tarumã"),
+          bairro: z.string().trim().min(2).max(80),
           cidade: z.string().trim().min(2).max(80).default("Tangará da Serra"),
           valor: z.number().positive(),
           percentualComissao: z.number().min(0.5).max(20).default(6),
@@ -2690,7 +2475,7 @@ export async function registrarOperacaoImobiliaria(
       const usuarios = await deps.usuarios(e.tenantId, e.site);
       const captador = usuarios.find((u) => u.id === e.usuarioId);
       const id = randomUUID();
-      const imovelCodigo = "CP" + Date.now().toString().slice(-4);
+      const imovelCodigo = `CP${Date.now().toString().slice(-4)}`;
       const valor = b.valor;
       const comissaoTotal = Math.round(valor * b.percentualComissao) / 100;
       const splitCaptadorPct = b.splitCaptadorPct;
@@ -2711,17 +2496,18 @@ export async function registrarOperacaoImobiliaria(
           valorSplitCaptador: Math.round(comissaoTotal * (splitCaptadorPct / 100)),
           valorSplitVendedor: Math.round(comissaoTotal * (splitVendedorPct / 100)),
           corretorCaptadorId: e.usuarioId,
-          corretorCaptador: captador?.nome ?? "Plantão Casa Nova",
+          corretorCaptador: captador?.nome ?? e.usuarioId,
           parceiroId: parceiro?.id ?? null,
           corretorParceiroVendedor: parceiro?.nome ?? null,
           status: "disponivel",
           dataLiberacao: iso(agora()).slice(0, 10),
           validoAte: b.validoAte ?? null,
-          fotos: b.fotos.length > 0 ? b.fotos : ["/videos/fachada_fabiano.jpg"],
-          fotoCapa: b.fotoCapa || b.fotos[0] || "/videos/fachada_fabiano.jpg",
-          descricao: b.descricao || "Imóvel cadastrado para co-corretagem e parceria imobiliária.",
+          fotos: b.fotos,
+          fotoCapa: b.fotoCapa || b.fotos[0],
+          descricao: b.descricao ?? "",
           regrasParceria:
-            b.regrasParceria || "Co-corretagem autorizada 50/50 em conformidade com o Art. 728 do Código Civil.",
+            b.regrasParceria ||
+            `Co-corretagem autorizada ${splitCaptadorPct}/${splitVendedorPct} (Código Civil, arts. 722 a 729).`,
           caracteristicas: b.caracteristicas,
           bairro: b.bairro,
           cidade: b.cidade,
@@ -2840,146 +2626,18 @@ export async function registrarOperacaoImobiliaria(
     }),
   );
 
+  // Radar de imóveis de particulares: não há fonte real ligada, então a lista é vazia (sem anúncios nem telefones
+  // de terceiros inventados). As indicações reais chegam pelas imobiliárias parceiras convidadas.
   app.get(
     "/api/mercado/parcerias/oportunidades-ia",
     rota(async (req) => {
       await escopo(req);
-      const oportunidades = Array.from(STORE_OPORTUNIDADES_IA_PARTICULARES.values());
       return {
         ok: true,
-        motorIa: "Cérebro Imobiliário Tangará da Serra v36",
-        cidade: "Tangará da Serra - MT",
-        totalOportunidades: oportunidades.length,
-        desagioMedioPct: 16.2,
-        oportunidades,
-      };
-    }),
-  );
-
-  app.post(
-    "/api/mercado/parcerias/oportunidades-ia/:id/captar",
-    rota(async (req) => {
-      const e = await escopo(req, PERMISSAO_GRAVAR);
-      const id = z.string().parse(req.params.id);
-      const op = STORE_OPORTUNIDADES_IA_PARTICULARES.get(id);
-      if (!op) throw new ErroHttp(404, "Oportunidade não localizada no radar IA.");
-
-      const usuarios = await deps.usuarios(e.tenantId, e.site);
-      const captador = usuarios.find((u) => u.id === e.usuarioId);
-      const novoId = randomUUID();
-      const imovelCodigo = "CP" + Date.now().toString().slice(-4);
-      const valor = op.valorAnunciado;
-      const comissaoTotal = op.potencialHonorarios || Math.round(valor * 0.06);
-
-      const novoImovel: ParceriaGravada = {
-        id: novoId,
-        imovelId: novoId,
-        imovelCodigo,
-        titulo: op.titulo.replace("(Direto com Proprietário)", "").replace("(Particular)", "").trim(),
-        valor,
-        percentualComissao: 6,
-        comissaoTotal,
-        splitCaptadorPct: 50,
-        splitVendedorPct: 50,
-        valorSplitCaptador: Math.round(comissaoTotal * 0.5),
-        valorSplitVendedor: Math.round(comissaoTotal * 0.5),
-        corretorCaptadorId: e.usuarioId,
-        corretorCaptador: captador?.nome ?? "Plantão Casa Nova",
-        parceiroId: null,
-        corretorParceiroVendedor: null,
-        status: "disponivel",
-        dataLiberacao: iso(agora()).slice(0, 10),
-        validoAte: null,
-        fotos: op.fotos.length > 0 ? op.fotos : ["/videos/fachada_fabiano.jpg"],
-        fotoCapa: op.fotoCapa || "/videos/fachada_fabiano.jpg",
-        descricao: `Imóvel captado via Radar de Oportunidades com IA Casa Nova. Deságio de ${op.percentualDesagio}% em relação à média regional de ${op.bairro}.`,
-        regrasParceria:
-          "Co-corretagem autorizada 50/50. Visitas acompanhadas pela equipe Casa Nova mediante agendamento prévio.",
-        caracteristicas: [
-          `${op.areaM2} m² Área`,
-          `${op.quartos} Quartos (${op.suites} Suíte)`,
-          `${op.vagas} Vagas`,
-          `Deságio de ${op.percentualDesagio}%`,
-          `Score IA: ${op.scoreIntermediacaoIa}/100`,
-        ],
-        bairro: op.bairro,
-        cidade: op.cidade,
-        tipo: op.tipoImovel,
-        finalidade: op.tipoOperacao,
-        areaM2: op.areaM2,
-        quartos: op.quartos,
-        suites: op.suites,
-        vagas: op.vagas,
-        integradoErp: false,
-      };
-
-      await deps.crm.transacao(e.tenantId, (tx) => tx.salvar("parceria", novoImovel.id, e.empresaId, novoImovel));
-
-      op.status = "captado";
-      op.captadoEm = iso(agora());
-      op.imovelParceriaId = novoImovel.id;
-      STORE_OPORTUNIDADES_IA_PARTICULARES.set(id, op);
-
-      return {
-        ok: true,
-        imovelCaptado: novoImovel,
-        oportunidade: op,
-        mensagem: `Imóvel [${novoImovel.imovelCodigo}] captado com sucesso e integrado à Rede de Co-corretagem!`,
-      };
-    }),
-  );
-
-  app.put(
-    "/api/mercado/parcerias/oportunidades-ia/:id/status",
-    rota(async (req) => {
-      await escopo(req, PERMISSAO_GRAVAR);
-      const id = z.string().parse(req.params.id);
-      const b = z.object({ status: z.enum(["disponivel", "em_contato", "captado", "descartado"]) }).parse(req.body);
-      const op = STORE_OPORTUNIDADES_IA_PARTICULARES.get(id);
-      if (!op) throw new ErroHttp(404, "Oportunidade não localizada no radar IA.");
-      op.status = b.status;
-      STORE_OPORTUNIDADES_IA_PARTICULARES.set(id, op);
-      return { ok: true, oportunidade: op, mensagem: "Status da oportunidade atualizado com sucesso!" };
-    }),
-  );
-
-  app.post(
-    "/api/mercado/parcerias/oportunidades-ia/:id/roteiro-personalizado",
-    rota(async (req) => {
-      await escopo(req);
-      const id = z.string().parse(req.params.id);
-      const b = z
-        .object({ tom: z.enum(["consultivo", "urgente", "investidor", "locacao_garantida"]).default("consultivo") })
-        .parse(req.body);
-      const op = STORE_OPORTUNIDADES_IA_PARTICULARES.get(id);
-      if (!op) throw new ErroHttp(404, "Oportunidade não localizada no radar IA.");
-
-      const roteiros = {
-        consultivo: {
-          whatsapp: `Olá! Sou consultor da Casa Nova Imóveis em Tangará da Serra. Acompanho as ofertas no ${op.bairro} e notei seu imóvel. Temos clientes com carta Caixa já aprovada buscando opções prontas nessa faixa. Gostaria de agendar 10 minutos para tirar dúvidas e apresentar nossa rede de compradores?`,
-          ligacao: `Olá! Sou da Casa Nova Imóveis em Tangará da Serra. Vi seu imóvel anunciado e gostaria de saber se já teve propostas com financiamento Caixa aprovado...`,
-        },
-        urgente: {
-          whatsapp: `Olá! Temos 3 compradores ativos cadastrados no sistema Casa Nova com perfil exato para o seu imóvel em ${op.bairro}. Se você tiver interesse em fechar uma venda ágil com toda a garantia jurídica, podemos agendar a visita ainda hoje?`,
-          ligacao: `Olá! Estou com clientes investidores em linha procurando imóveis com boa oportunidade de negócio em Tangará...`,
-        },
-        investidor: {
-          whatsapp: `Olá! Notamos o excelente deságio de ${op.percentualDesagio}% em relação ao valor médio de mercado do ${op.bairro}. Atendemos grupos de investimento do agronegócio que compram à vista. Tem interesse em receber nossa análise comercial completa?`,
-          ligacao: `Olá! Sou da equipe comercial de investimentos da Casa Nova Imóveis...`,
-        },
-        locacao_garantida: {
-          whatsapp: `Olá! Além da venda, caso considere rendimento de aluguel imediato, nossa garantia locatícia cobre 30 meses sem risco de inadimplência. Podemos apresentar um estudo de rentabilidade?`,
-          ligacao: `Olá! Falo com o proprietário do imóvel em ${op.bairro}? Sou da gestão de locações da Casa Nova...`,
-        },
-      };
-
-      return {
-        ok: true,
-        tomSelecionado: b.tom,
-        oportunidadeId: id,
-        imovelTitulo: op.titulo,
-        roteiroPersonalizado: roteiros[b.tom],
-        argumentosChave: op.roteiroAbordagemIa.argumentosChave,
+        fonte: null,
+        totalOportunidades: 0,
+        oportunidades: [],
+        aviso: "Radar de oportunidades de particulares sem fonte de dados configurada.",
       };
     }),
   );
@@ -3137,16 +2795,16 @@ export async function registrarOperacaoImobiliaria(
         `4. DAS OBRIGAÇÕES, ÉTICA E NÃO CIRCUMVENT (CRECI-MT):\n` +
         `As partes obrigam-se a manter estrita lealdade e transparência na condução da negociação, vedando-se a abordagem unilateral aos clientes captados pela outra parte sem o prévio e expresso consentimento.\n` +
         `Toda proposta recebida será comunicada imediatamente a ambas as partes para validação e formalização.\n\n` +
-        `5. DA INTEGRIDADE FORENSE E CERTIFICAÇÃO DIGITAL:\n` +
-        `O presente documento eletrônico possui integridade garantida por chave criptográfica SHA-256 e assinatura digital qualificada em conformidade com a MP 2.200-2/2001 (ICP-Brasil).\n` +
-        `HASH FORENSE SHA-256: ${hashIntegridade}\n`;
+        `5. DA INTEGRIDADE E ASSINATURA:\n` +
+        `Minuta para conferência. A integridade deste texto é verificável pelo SHA-256 abaixo; o aceite das partes é feito por assinatura eletrônica simples (Lei 14.063/2020) no convite de parceria.\n` +
+        `SHA-256 DO TEXTO: ${hashIntegridade}\n`;
 
       return {
         ok: true,
         protocoloTermo,
         dataEmissao: dataTermo,
         hashSha256: hashIntegridade,
-        padraoAssinatura: "PAdES / ICP-Brasil com Certificado A1 do Cofre KMS",
+        padraoAssinatura: "minuta não assinada (aceite por assinatura eletrônica simples no convite da parceira)",
         dadosNegocio: {
           imovelCodigo: b.imovelCodigo,
           titulo: b.tituloImovel,
@@ -3166,7 +2824,7 @@ export async function registrarOperacaoImobiliaria(
           },
         },
         minutaTexto,
-        mensagem: "Termo de co-corretagem gerado com sucesso e assinado digitalmente!",
+        mensagem: "Minuta do termo de co-corretagem gerada para conferência (ainda não assinada).",
       };
     }),
   );
@@ -3943,21 +3601,14 @@ export async function registrarOperacaoImobiliaria(
             // sem entrada
           }
         }
+        // Sem certificado da empresa: assinatura eletrônica simples (hash + trilha), sem rótulo ICP-Brasil.
         const cert =
-          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(s.tenant) : null) || obterCertificadoIcpPadrao();
+          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(s.tenant) : null) ?? obterCertificadoIcpPadrao();
         const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
-        const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
-        v.assinaturaIcp = {
-          seladoEm: iso(agora()),
-          titular: selo.infoCert.titular,
-          emissor: selo.infoCert.emissor,
-          numeroSerie: selo.infoCert.numeroSerie,
-          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
-          hashPdf: selo.hashPdf,
-          carimboTempoRfc3161: true,
-        };
+        const selo = await assinarLaudoVistoria(pdfOriginal, cert, v.protocolo, agora());
+        v.assinaturaIcp = selo.registro;
         await tx.salvar("vistoria", id, s.empresa, v);
-        return { pdfAssinado: selo.pdfAssinado, protocolo: v.protocolo };
+        return { pdfAssinado: selo.pdf, protocolo: v.protocolo };
       });
       return reply
         .header("content-type", "application/pdf")
@@ -4103,19 +3754,12 @@ export async function registrarOperacaoImobiliaria(
             // sem entrada
           }
         }
+        // Sem certificado da empresa: assinatura eletrônica simples (hash + trilha), sem rótulo ICP-Brasil.
         const cert =
-          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) || obterCertificadoIcpPadrao();
+          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) ?? obterCertificadoIcpPadrao();
         const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
-        const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
-        v.assinaturaIcp = {
-          seladoEm: iso(agora()),
-          titular: selo.infoCert.titular,
-          emissor: selo.infoCert.emissor,
-          numeroSerie: selo.infoCert.numeroSerie,
-          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
-          hashPdf: selo.hashPdf,
-          carimboTempoRfc3161: true,
-        };
+        const selo = await assinarLaudoVistoria(pdfOriginal, cert, v.protocolo, agora());
+        v.assinaturaIcp = selo.registro;
         v.atualizadoEm = iso(agora());
         await tx.salvar("vistoria", id, e.empresaId, v);
         return { v, selo };
@@ -4124,7 +3768,11 @@ export async function registrarOperacaoImobiliaria(
         ok: true,
         vistoria: vistoriaPublica(resultado.v),
         assinaturaIcp: resultado.v.assinaturaIcp,
-        mensagem: "Laudo pericial de vistoria assinado digitalmente com certificado ICP-Brasil PAdES.",
+        mensagem:
+          resultado.v.assinaturaIcp?.assinatura === "pades_certificado"
+            ? "Laudo selado (PAdES) com o certificado da empresa."
+            : "Laudo registrado com assinatura eletrônica simples (hash SHA-256 e trilha). Falta o certificado A1 da empresa para o selo PAdES.",
+        pendencias: resultado.v.assinaturaIcp?.pendencias ?? [],
       };
     }),
   );
@@ -4148,21 +3796,14 @@ export async function registrarOperacaoImobiliaria(
             // sem entrada
           }
         }
+        // Sem certificado da empresa: assinatura eletrônica simples (hash + trilha), sem rótulo ICP-Brasil.
         const cert =
-          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) || obterCertificadoIcpPadrao();
+          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) ?? obterCertificadoIcpPadrao();
         const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
-        const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
-        v.assinaturaIcp = {
-          seladoEm: iso(agora()),
-          titular: selo.infoCert.titular,
-          emissor: selo.infoCert.emissor,
-          numeroSerie: selo.infoCert.numeroSerie,
-          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
-          hashPdf: selo.hashPdf,
-          carimboTempoRfc3161: true,
-        };
+        const selo = await assinarLaudoVistoria(pdfOriginal, cert, v.protocolo, agora());
+        v.assinaturaIcp = selo.registro;
         await tx.salvar("vistoria", id, e.empresaId, v);
-        return { pdfAssinado: selo.pdfAssinado, protocolo: v.protocolo };
+        return { pdfAssinado: selo.pdf, protocolo: v.protocolo };
       });
       return reply
         .header("content-type", "application/pdf")
@@ -5124,91 +4765,147 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
   );
 
   // =============================================================================================================
-  // Minutas: guardrails jurídicos
+  // Minutas: modelo por regra, revisão assistida por IA e guardrails jurídicos antes de liberar
   // =============================================================================================================
+
+  type AlertaGuardrail = { codigo: string; severidade: "bloqueio" | "alerta" | "conformidade"; mensagem: string };
+
+  /** Guardrails sobre os dados do negócio: garantia única, outorga conjugal, multa e PLD (Guardião). */
+  async function avaliarGuardrails(e: Escopo, b: DadosMinuta) {
+    const alertas: AlertaGuardrail[] = [];
+    const locacao = b.tipoMinuta.startsWith("locacao");
+    if (locacao && b.garantiasLocaticias.length > 1)
+      alertas.push({
+        codigo: "LEI_8245_ART37_GARANTIA_UNICA",
+        severidade: "bloqueio",
+        mensagem:
+          "A Lei 8.245/91 (art. 37, parágrafo único) veda mais de uma modalidade de garantia no mesmo contrato.",
+      });
+    if (exigeOutorga(b) && !b.outorgaConjugalPresente)
+      alertas.push({
+        codigo: "CC_ART1647_OUTORGA_CONJUGAL",
+        severidade: "bloqueio",
+        mensagem:
+          "Alienação por pessoa casada exige outorga do cônjuge, salvo separação absoluta (Código Civil, art. 1.647, I).",
+      });
+    if (locacao && (b.multaRescisoriaMeses ?? 0) > 3)
+      alertas.push({
+        codigo: "MULTA_RESCISORIA",
+        severidade: "alerta",
+        mensagem:
+          "Multa acima de 3 aluguéis tende a ser reduzida em juízo; a cobrança é proporcional ao prazo restante (Lei 8.245/91, art. 4º).",
+      });
+    let pld: "sem_alerta" | "alerta_aberto" | "nao_verificado" = "nao_verificado";
+    if (b.leadId) {
+      const lead = await deps.imobiliaria.obterLead(e.tenantId, b.leadId);
+      if (!lead || lead.empresaId !== e.empresaId) throw new ErroHttp(404, "Pedido do funil não encontrado.");
+      if (deps.alertasPld)
+        pld = (await deps.alertasPld(e.tenantId, e.empresaId, b.leadId)) > 0 ? "alerta_aberto" : "sem_alerta";
+    }
+    if (pld === "alerta_aberto")
+      alertas.push({
+        codigo: "PLD_COAF_ALERTA_ABERTO",
+        severidade: "bloqueio",
+        mensagem:
+          "O Guardião PLD tem alerta pendente para este pedido. O responsável por PLD precisa decidir (Siscoaf) antes de emitir a minuta.",
+      });
+    else if (pld === "nao_verificado")
+      alertas.push({
+        codigo: "PLD_COAF_NAO_VERIFICADO",
+        severidade: b.tipoMinuta === "compra_venda" ? "bloqueio" : "alerta",
+        mensagem: "Vincule a minuta ao pedido do funil para conferir os alertas do Guardião PLD.",
+      });
+    return { alertas, pld, aprovado: !alertas.some((a) => a.severidade === "bloqueio") };
+  }
 
   app.post(
     "/api/contratos/minutas-ia/validar-guardrails",
     rota(async (req) => {
       const e = await escopo(req, PERMISSAO_GRAVAR);
-      const b = z
-        .object({
-          tipoMinuta: z.enum([
-            "locacao_residencial",
-            "locacao_comercial",
-            "compra_venda",
-            "administracao",
-            "exclusividade",
-          ]),
-          locadorOuVendedor: z.string().trim().min(3).max(120),
-          locatarioOuComprador: z.string().trim().min(3).max(120),
-          imovelCodigo: z.string().trim().min(1).max(40),
-          valorPrincipal: z.number().positive(),
-          garantiasLocaticias: z
-            .array(z.enum(["fiador", "caucao", "seguro_fianca", "titulo_capitalizacao"]))
-            .max(4)
-            .default([]),
-          estadoCivilVendedor: z.string().trim().max(40).optional(),
-          regimeSeparacaoAbsoluta: z.boolean().default(false),
-          outorgaConjugalPresente: z.boolean().optional(),
-          multaRescisoriaMeses: z.number().min(0).max(24).optional(),
-          /** Pedido do funil a que a minuta pertence: liga a verificação ao Guardião PLD. */
-          leadId: uuid.optional(),
-        })
-        .parse(req.body);
-      const alertas: { codigo: string; severidade: "bloqueio" | "alerta" | "conformidade"; mensagem: string }[] = [];
-      const locacao = b.tipoMinuta.startsWith("locacao");
-      if (locacao && b.garantiasLocaticias.length > 1)
-        alertas.push({
-          codigo: "LEI_8245_ART37_GARANTIA_UNICA",
-          severidade: "bloqueio",
-          mensagem:
-            "A Lei 8.245/91 (art. 37, parágrafo único) veda mais de uma modalidade de garantia no mesmo contrato.",
-        });
-      if (
-        b.tipoMinuta === "compra_venda" &&
-        /casad/i.test(b.estadoCivilVendedor ?? "") &&
-        !b.regimeSeparacaoAbsoluta &&
-        !b.outorgaConjugalPresente
-      )
-        alertas.push({
-          codigo: "CC_ART1647_OUTORGA_CONJUGAL",
-          severidade: "bloqueio",
-          mensagem:
-            "Alienação por pessoa casada exige outorga do cônjuge, salvo separação absoluta (Código Civil, art. 1.647, I).",
-        });
-      if (locacao && (b.multaRescisoriaMeses ?? 0) > 3)
-        alertas.push({
-          codigo: "MULTA_RESCISORIA",
-          severidade: "alerta",
-          mensagem:
-            "Multa acima de 3 aluguéis tende a ser reduzida em juízo; a cobrança é proporcional ao prazo restante (Lei 8.245/91, art. 4º).",
-        });
-      let pld: "sem_alerta" | "alerta_aberto" | "nao_verificado" = "nao_verificado";
-      if (b.leadId) {
-        const lead = await deps.imobiliaria.obterLead(e.tenantId, b.leadId);
-        if (!lead || lead.empresaId !== e.empresaId) throw new ErroHttp(404, "Pedido do funil não encontrado.");
-        if (deps.alertasPld)
-          pld = (await deps.alertasPld(e.tenantId, e.empresaId, b.leadId)) > 0 ? "alerta_aberto" : "sem_alerta";
+      const b = dadosMinuta.parse(req.body);
+      const g = await avaliarGuardrails(e, b);
+      return { ok: true, aprovadoGuardrails: g.aprovado, verificacaoPld: g.pld, alertasGuardrails: g.alertas };
+    }),
+  );
+
+  /**
+   * Redação da minuta: o modelo de contrato da plataforma monta as cláusulas; com IA configurada (Cérebro), o
+   * modelo propõe ajustes de redação sobre os dados do negócio, e os guardrails conferem os dados e o texto final
+   * antes de liberar. A resposta diz se o texto saiu da IA ou da regra.
+   */
+  app.post(
+    "/api/contratos/minutas-ia/redigir",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const b = dadosMinuta.parse(req.body);
+      const g = await avaliarGuardrails(e, b);
+      const base = montarMinutaBase(b);
+      const avisos: string[] = [];
+      let clausulas = base.clausulas;
+      let origem: "ia" | "regra" = "regra";
+      let ajustesIa: { ajustadas: number; recusadas: string[]; justificativas: string[] } | null = null;
+      if (!g.aprovado) {
+        // Bloqueio jurídico: nem chama o modelo; a minuta não é liberada.
+        return {
+          ok: true,
+          origem,
+          aprovadoGuardrails: false,
+          verificacaoPld: g.pld,
+          alertasGuardrails: g.alertas,
+          minuta: null,
+          avisos: ["Minuta não liberada: resolva os bloqueios dos guardrails."],
+        };
       }
-      if (pld === "alerta_aberto")
-        alertas.push({
-          codigo: "PLD_COAF_ALERTA_ABERTO",
-          severidade: "bloqueio",
-          mensagem:
-            "O Guardião PLD tem alerta pendente para este pedido. O responsável por PLD precisa decidir (Siscoaf) antes de emitir a minuta.",
-        });
-      else if (pld === "nao_verificado")
-        alertas.push({
-          codigo: "PLD_COAF_NAO_VERIFICADO",
-          severidade: b.tipoMinuta === "compra_venda" ? "bloqueio" : "alerta",
-          mensagem: "Vincule a minuta ao pedido do funil para conferir os alertas do Guardião PLD.",
-        });
+      if (deps.ia?.executar) {
+        try {
+          const r = await deps.ia.executar({
+            tenantId: e.tenantId,
+            empresaId: e.empresaId,
+            tarefa: "copiloto",
+            prompt: promptRevisaoMinuta(b, base),
+          });
+          const revisao = r.bloqueado ? null : aplicarRevisaoIa(base.clausulas, r.texto);
+          if (r.bloqueado) avisos.push("A moderação barrou a resposta do modelo; minuta pelo modelo de contrato.");
+          else if (!revisao) avisos.push("O modelo não devolveu ajustes válidos; minuta pelo modelo de contrato.");
+          else if (conferirTextoMinuta(b, revisao.clausulas).length > 0)
+            avisos.push("Os ajustes propostos pela IA foram descartados pelos guardrails do texto.");
+          else {
+            clausulas = revisao.clausulas;
+            ajustesIa = {
+              ajustadas: revisao.ajustadas,
+              recusadas: revisao.recusadas,
+              justificativas: revisao.justificativas,
+            };
+            if (revisao.ajustadas > 0) origem = "ia";
+            if (revisao.recusadas.length) avisos.push(...revisao.recusadas.map((x) => `Ajuste recusado: ${x}`));
+          }
+        } catch {
+          avisos.push("IA indisponível agora; minuta pelo modelo de contrato.");
+        }
+      } else {
+        avisos.push("IA não configurada: minuta pelo modelo de contrato.");
+      }
+      const problemasTexto = conferirTextoMinuta(b, clausulas);
+      const alertas = [
+        ...g.alertas,
+        ...problemasTexto.map((m) => ({
+          codigo: "TEXTO_CLAUSULA_OBRIGATORIA",
+          severidade: "bloqueio" as const,
+          mensagem: m,
+        })),
+      ];
+      const liberada = problemasTexto.length === 0;
       return {
         ok: true,
-        aprovadoGuardrails: !alertas.some((a) => a.severidade === "bloqueio"),
-        verificacaoPld: pld,
+        origem,
+        aprovadoGuardrails: liberada,
+        verificacaoPld: g.pld,
         alertasGuardrails: alertas,
+        ajustesIa,
+        minuta: liberada
+          ? { titulo: base.titulo, clausulas, texto: textoFinalMinuta(b, base.titulo, clausulas) }
+          : null,
+        avisos,
       };
     }),
   );
@@ -5246,6 +4943,35 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
       rateiosDeComissao: crm.rateios.length,
       consultadoEm: iso(agora()),
     };
+  }
+
+  /** Resposta sem modelo: os próprios indicadores em frases. */
+  function respostaPorIndicadores(d: Awaited<ReturnType<typeof indicadores>>): string {
+    const partes = [
+      `${d.imoveisAtivos} imóveis ativos no acervo (VGV de ${d.vgvAcervo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })})`,
+      `${d.leadsEmAtendimentoNaRoleta} pedidos em atendimento e ${d.leadsAguardandoAtribuicao} aguardando corretor na roleta`,
+      d.contratosLocacao === null
+        ? "carteira de locação não conectada"
+        : `${d.contratosLocacao} contratos de locação, ${d.cobrancasEmAtraso} cobranças em atraso`,
+      `${d.vistorias} vistorias e ${d.rateiosDeComissao} rateios de comissão registrados`,
+    ];
+    return `${partes.join("; ")}.`;
+  }
+
+  /** Números citados no texto que não aparecem nos indicadores (aceita formatos 1.234,56 e 1234.56). */
+  function numerosForaDosIndicadores(texto: string, dados: Record<string, unknown>): string[] {
+    const conhecidos = new Set<number>();
+    for (const v of Object.values(dados)) if (typeof v === "number") conhecidos.add(Math.round(v * 100) / 100);
+    for (const m of JSON.stringify(dados).match(/\d+(?:\.\d+)?/g) ?? []) conhecidos.add(Number(m));
+    const citados = texto.match(/\d[\d.]*(?:,\d+)?/g) ?? [];
+    return citados.filter((bruto) => {
+      const limpo = bruto
+        .replace(/\.(?=\d{3}(?:\D|$))/g, "")
+        .replace(",", ".")
+        .replace(/\.$/, "");
+      const n = Number(limpo);
+      return Number.isFinite(n) && !conhecidos.has(Math.round(n * 100) / 100);
+    });
   }
 
   /** Painel da gestão: números da operação lidos do banco, sem estimativa. */
@@ -5361,15 +5087,65 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
     }),
   );
 
+  /**
+   * Pergunta aos dados: os indicadores são calculados do banco; com IA configurada, o modelo responde em linguagem
+   * natural a partir APENAS desse JSON (instruído a não inventar e a citar os números). Se a resposta citar um
+   * número que não está nos indicadores, ela é descartada e vale a resposta por regra.
+   */
   app.post(
     "/api/ia/perguntar-dados",
     rota(async (req) => {
       const e = await escopo(req);
+      const { pergunta } = z.object({ pergunta: z.string().trim().min(3).max(500).optional() }).parse(req.body ?? {});
       const dados = await indicadores(e);
+      const respostaRegra = respostaPorIndicadores(dados);
+      const avisos: string[] = [];
+      if (pergunta && deps.ia?.executar) {
+        try {
+          const r = await deps.ia.executar({
+            tenantId: e.tenantId,
+            empresaId: e.empresaId,
+            tarefa: "copiloto",
+            prompt: [
+              "Responda à pergunta da gestão usando SOMENTE os indicadores em JSON abaixo.",
+              "Não invente números nem estime o que não está no JSON; cite cada número que usar.",
+              "Se os indicadores não respondem à pergunta, diga isso em uma frase.",
+              `Indicadores: ${JSON.stringify(dados)}`,
+              `Pergunta: ${pergunta}`,
+            ].join("\n"),
+          });
+          const texto = r.texto?.trim() ?? "";
+          const estranhos = texto ? numerosForaDosIndicadores(texto, dados) : [];
+          if (r.bloqueado) avisos.push("A moderação barrou a resposta do modelo.");
+          else if (!texto) avisos.push("O modelo não devolveu texto.");
+          else if (estranhos.length)
+            avisos.push(
+              `A resposta do modelo citou números fora dos indicadores (${estranhos.join(", ")}) e foi descartada.`,
+            );
+          else
+            return {
+              ok: true,
+              origem: "ia" as const,
+              pergunta,
+              resposta: texto,
+              numerosUsados: dados,
+              dadosEstruturados: dados,
+            };
+        } catch {
+          avisos.push("IA indisponível agora.");
+        }
+      } else if (pergunta) {
+        avisos.push("IA não configurada: resposta pelos indicadores.");
+      }
       return {
         ok: true,
+        origem: "regra" as const,
+        pergunta: pergunta ?? null,
+        resposta: respostaRegra,
+        numerosUsados: dados,
         dadosEstruturados: dados,
-        observacao: "Números lidos do banco no momento da consulta; sem texto gerado por modelo.",
+        avisos,
+        observacao: "Números lidos do banco no momento da consulta.",
       };
     }),
   );
@@ -5482,16 +5258,18 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
   registrarFinanciamentoEsteiraRotas(app, {
     crm: deps.crm,
     portal: deps.portal,
-    sessao: escopo,
+    sessao: (req, permissao) => escopo(req, permissao ?? PERMISSAO_LER),
+    sessaoCliente: deps.sessaoCliente,
+    referenciasFinanciamento: deps.referenciasFinanciamento,
     agora,
   });
 
   // Rede de Parcerias entre Imobiliárias e Corretores (Item 38)
   registrarParceriasRedeRotas(app, {
     crm: deps.crm,
-    portal: deps.portal,
-    imobiliaria: deps.imobiliaria as unknown as Parameters<typeof registrarParceriasRedeRotas>[1]["imobiliaria"],
-    sessao: escopo,
+    imobiliaria: deps.imobiliaria,
+    sessao: (req, permissao) => escopo(req, permissao ?? PERMISSAO_LER),
+    site: deps.site,
     agora,
   });
 

@@ -18,16 +18,12 @@ import {
 import {
   analisarQualidadeFotosImobiliarias,
   buscarImoveisPorSimilaridadeMulticriterio,
-  dispararNotificacaoCorretorPush,
-  emitirTermoCoCorretagem,
   extrairDadosImovelPorTextoOuMatricula,
   type ImovelVetorizavel,
-  inscreverCorretorWebPush,
-  listarLeadsPortaisIntegrados,
-  listarNotificacoesCorretor,
-  processarLeadPortalImobiliario,
+  type Lead,
 } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { Sessao } from "./acesso.ts";
 import {
   agendarPublicacaoRedesSociais,
   consolidarAtendimentoPosVendaIa,
@@ -46,7 +42,36 @@ import {
   verificarDesafioMetaWebhook,
 } from "./plataforma-ia-avancada.ts";
 
-export async function registrarRotasPlataformaAvancada(app: FastifyInstance) {
+export interface DepsPlataformaAvancada {
+  /** Sessão da equipe (cabeçalho Authorization). Sem isso, as rotas da equipe da Imobiliária respondem 401. */
+  sessao?: (cabecalho?: string) => Promise<Sessao | null>;
+  /** Recepção real de leads de portais (HMAC com PORTAIS_WEBHOOK_SEGREDO, grava no CRM da empresa e distribui). */
+  receberLeadPortal?: (req: FastifyRequest, reply: FastifyReply, portal: string) => Promise<unknown>;
+  /** Pedidos recebidos dos portais, lidos do CRM da empresa da sessão. */
+  leadsPortais?: (sessao: Sessao) => Promise<Lead[]>;
+}
+
+const LER_LEADS = "imobiliaria.lead.ler";
+
+export async function registrarRotasPlataformaAvancada(app: FastifyInstance, deps: DepsPlataformaAvancada = {}) {
+  /** Exige sessão da equipe com permissão de leitura de pedidos; responde 401/403 e devolve null quando falta. */
+  const equipe = async (req: FastifyRequest, reply: FastifyReply): Promise<Sessao | null> => {
+    const s = deps.sessao ? await deps.sessao(req.headers.authorization) : null;
+    if (!s) {
+      reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
+      return null;
+    }
+    if (!s.permissoes.includes("*") && !s.permissoes.includes(LER_LEADS)) {
+      reply.code(403).send({ ok: false, erro: "Seu perfil não tem permissão para esta ação." });
+      return null;
+    }
+    return s;
+  };
+  /** Rotas antigas da Imobiliária que gravavam em memória e simulavam envio: só apontam para o fluxo real. */
+  const desativada = (destino: string) => async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await equipe(req, reply))) return;
+    return reply.code(410).send({ ok: false, erro: `Rota desativada. Use ${destino}.` });
+  };
   // --------------------------------------------------------------------------
   // 1. PÓS-VENDA UNIFICADO POR IA (Público / WhatsApp Casito)
   // --------------------------------------------------------------------------
@@ -97,35 +122,12 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance) {
       criterios?: any;
       limite?: number;
     };
+    // Sem lista de imóveis fixa: compara apenas o acervo enviado.
+    if (!Array.isArray(acervo) || acervo.length === 0) {
+      return reply.code(400).send({ ok: false, erro: "Envie o acervo a comparar (lista de imóveis)." });
+    }
 
-    const lista = acervo || [
-      {
-        id: "CA-101",
-        codigoReferencia: "CA-101",
-        titulo: "Casa no Jardim Tarumã",
-        tipo: "casa" as const,
-        bairro: "Jardim Tarumã",
-        precoVendaCentavos: 55000000,
-        areaPrivativaM2: 155,
-        quartos: 3,
-        suites: 1,
-        vagas: 2,
-      },
-      {
-        id: "SO-202",
-        codigoReferencia: "SO-202",
-        titulo: "Sobrado no Jardim Buritis",
-        tipo: "sobrado" as const,
-        bairro: "Jardim Buritis",
-        precoVendaCentavos: 85000000,
-        areaPrivativaM2: 240,
-        quartos: 4,
-        suites: 2,
-        vagas: 3,
-      },
-    ];
-
-    const resultados = buscarImoveisPorSimilaridadeMulticriterio(lista, criterios || {}, limite || 5);
+    const resultados = buscarImoveisPorSimilaridadeMulticriterio(acervo, criterios || {}, limite || 5);
     return reply.send({ ok: true, totalEncontrados: resultados.length, resultados });
   });
 
@@ -145,15 +147,10 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance) {
   // --------------------------------------------------------------------------
   // 6. IMOBILIÁRIA: REDE DE PARCERIAS E CO-CORRETAGEM (CRECI-MT)
   // --------------------------------------------------------------------------
-  app.post("/api/admin/imobiliaria/parcerias/emitir-termo", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.imovelCodigo || !params.valorTransacaoCentavos) {
-      return reply.code(400).send({ ok: false, erro: "Dados insuficientes para emitir o termo de co-corretagem." });
-    }
-
-    const termo = emitirTermoCoCorretagem(params);
-    return reply.send({ ok: true, termo });
-  });
+  app.post(
+    "/api/admin/imobiliaria/parcerias/emitir-termo",
+    desativada("a rede de parcerias (/api/mercado/parcerias/convites): termo com aceite registrado"),
+  );
 
   // --------------------------------------------------------------------------
   // 7. CONSTRUTORA: RECONHECIMENTO DE RECEITA POC (CPC 17) E RET 4%
@@ -318,7 +315,8 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance) {
     return reply.send({ ok: true, lead });
   });
 
-  app.get("/api/admin/crm/meta-leads/historico", async (_req: FastifyRequest, reply: FastifyReply) => {
+  app.get("/api/admin/crm/meta-leads/historico", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!(await equipe(req, reply))) return;
     const leads = listarLeadsMetaCrm();
     return reply.send({ ok: true, total: leads.length, leads });
   });
@@ -364,46 +362,41 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance) {
   // --------------------------------------------------------------------------
   // 18. IMOBILIÁRIA: WEBHOOK DE LEADS DE PORTAIS (ZAP, VIVA REAL, OLX, IMOVELWEB)
   // --------------------------------------------------------------------------
+  // Mesma recepção do webhook real (imobiliaria-operacao.ts): assinatura HMAC-SHA256 do corpo com
+  // PORTAIS_WEBHOOK_SEGREDO no cabeçalho x-assinatura-portal, pedido gravado no CRM da empresa e roleta real.
   app.post("/api/publico/portais/webhook/lead-recebido", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.portal || !params.codigoImovelPortal || !params.nomeLead || !params.telefoneLead) {
-      return reply.code(400).send({ ok: false, erro: "Dados obrigatórios do lead ausentes." });
-    }
-    const lead = processarLeadPortalImobiliario(params);
-    return reply.send({ ok: true, lead });
+    if (!deps.receberLeadPortal)
+      return reply.code(503).send({ ok: false, erro: "Webhook de portais não configurado (PORTAIS_WEBHOOK_SEGREDO)." });
+    return deps.receberLeadPortal(req, reply, "Portal");
   });
 
-  app.get("/api/admin/portais/leads-integrados", async (_req: FastifyRequest, reply: FastifyReply) => {
-    const leads = listarLeadsPortaisIntegrados();
+  app.get("/api/admin/portais/leads-integrados", async (req: FastifyRequest, reply: FastifyReply) => {
+    const s = await equipe(req, reply);
+    if (!s) return;
+    if (!deps.leadsPortais) return reply.code(503).send({ ok: false, erro: "CRM da imobiliária não configurado." });
+    // Sem telefone nem e-mail na listagem: o contato fica na ficha do pedido.
+    const leads = (await deps.leadsPortais(s)).map((l) => ({
+      id: l.id,
+      protocolo: l.protocolo,
+      nome: l.nome,
+      portal: l.utm?.origem ?? null,
+      imovelCodigo: l.imovelCodigo,
+      status: l.status,
+      responsavelId: l.responsavelId,
+      criadoEm: l.criadoEm,
+    }));
     return reply.send({ ok: true, total: leads.length, leads });
   });
 
   // --------------------------------------------------------------------------
   // 19. IMOBILIÁRIA: APP DO CORRETOR COM NOTIFICAÇÃO PUSH (VAPID / RFC 8291)
   // --------------------------------------------------------------------------
-  app.post("/api/corretor/notificacoes/inscrever-push", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.corretorId || !params.endpoint || !params.p256dh || !params.auth) {
-      return reply.code(400).send({ ok: false, erro: "Dados da inscrição Push incompletos." });
-    }
-    const registro = inscreverCorretorWebPush(params);
-    return reply.send({ ok: true, registro });
-  });
-
-  app.post("/api/admin/corretor/notificacoes/disparar-alerta", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params || !params.corretorId || !params.titulo || !params.corpo) {
-      return reply.code(400).send({ ok: false, erro: "Dados do disparo Push incompletos." });
-    }
-    const disparo = dispararNotificacaoCorretorPush(params);
-    return reply.send({ ok: true, disparo });
-  });
-
-  app.get("/api/corretor/notificacoes/historico", async (req: FastifyRequest, reply: FastifyReply) => {
-    const query = req.query as any;
-    const historico = listarNotificacoesCorretor(query?.corretorId);
-    return reply.send({ ok: true, total: historico.length, historico });
-  });
+  // Antes: inscrição e "disparo" em memória com status ENTREGUE sem enviar nada. As notificações reais (VAPID,
+  // inscrição gravada por usuário e envio pelo servidor) ficam em /api/notificacoes/push/* da operação.
+  const pushReal = "as notificações da operação (/api/notificacoes/push/*)";
+  app.post("/api/corretor/notificacoes/inscrever-push", desativada(pushReal));
+  app.post("/api/admin/corretor/notificacoes/disparar-alerta", desativada(pushReal));
+  app.get("/api/corretor/notificacoes/historico", desativada(pushReal));
 
   // --------------------------------------------------------------------------
   // 20. CONSTRUTORA: APP DE CAMPO (DIÁRIO DE OBRAS DIGITAL OFFLINE-FIRST)

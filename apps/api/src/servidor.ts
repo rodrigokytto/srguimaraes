@@ -53,10 +53,12 @@ import {
   pessoas,
   poolGrupo,
   portal,
+  referenciasFinanciamento,
   registros,
   repositorioAcesso,
   segundoFator,
   servicosIaLocal,
+  temIA,
   usuarios,
 } from "./catalogo.ts";
 import { comprimir, escolherCodificacao } from "./compressao-site.ts";
@@ -92,6 +94,7 @@ import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
+import { listarTaxasVigentes } from "./imobiliaria-financiamento-esteira.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
@@ -474,7 +477,6 @@ for (const site of dadosIniciais().sites) {
   } catch {
     /* fallback */
   }
-  }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
 const PERMISSOES_IA_GESTAO = ["ia.ler", "ia.configurar", "ia.aprovar", "ia.avaliar"];
@@ -828,7 +830,15 @@ await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);
 await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
-await registrarRotasPlataformaAvancada(app);
+await registrarRotasPlataformaAvancada(app, {
+  sessao: sessaoVigente,
+  receberLeadPortal: (req, reply, portalOrigem) => operacaoImobiliaria.receberLeadPortal(req, reply, portalOrigem),
+  leadsPortais: async (s) => {
+    const site = await imobiliaria.repositorio.resolverSite(s.site);
+    if (!site || site.tenantId !== s.tenantId) return [];
+    return (await imobiliaria.repositorio.listarLeads(s.tenantId, site.empresaId)).filter((l) => l.origem === "portal");
+  },
+});
 
 /**
  * Locação vista pela régua e pela DIMOB: contratos de locação, cobranças e baixas do portal (schema portal).
@@ -970,16 +980,27 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
     embeddings: servicosIaLocal.disponiveis.embeddings ? (textos) => servicosIaLocal.embeddings(textos) : undefined,
     leitorFotos: leitoresImobiliaria.fotos,
     leitorDocumentos: leitoresImobiliaria.documentos,
+    // Minutas e perguntas aos dados: Cérebro só com provedor de IA ligado; sem isso, a resposta sai por regra.
+    executar: temIA
+      ? async (p) => {
+          const r = await cerebroIa.executar(p);
+          return { texto: r.texto, bloqueado: r.bloqueado };
+        }
+      : undefined,
   },
-  push: {
-    chavePublica:
-      process.env.VAPID_PUBLIC_KEY ||
-      "BNo8iR2q6oZ7wB6R4hQzO8f8Fp5J6gX-rX8Fh1_J4vX5y8G3d1Z5c9e2b1a0f9e8d7c6b5a4_3210zyxwvutsrq",
-    chavePrivada: process.env.VAPID_PRIVATE_KEY || "K7j2N8x4L1p9Q5w0R3t6Y8u2I5o7P4s1D9f3G6h8J0k",
-    assunto: process.env.VAPID_SUBJECT ?? "mailto:tecnologia@kytto.com.br",
-  },
-  segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO || "casanova-portais-segredo-vrsync-2026",
+  // Sem chaves VAPID no ambiente, as notificações ficam desligadas (nada de chave fixa no código).
+  push:
+    process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
+      ? {
+          chavePublica: process.env.VAPID_PUBLIC_KEY,
+          chavePrivada: process.env.VAPID_PRIVATE_KEY,
+          assunto: process.env.VAPID_SUBJECT ?? "mailto:tecnologia@kytto.com.br",
+        }
+      : null,
+  // Sem segredo no ambiente, o webhook de portais responde 503 (um segredo fixo no código é público).
+  segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO || undefined,
   variacoesIndice: variacoesIndiceBcb,
+  referenciasFinanciamento,
   alertasPld: async (tenant, empresa, leadId) =>
     (
       await imobiliaria.repositorio.listarSugestoes(tenant, empresa, { status: ["pendente"], agente: ["compliance"] })
@@ -1283,10 +1304,9 @@ registrarRotasImobiliariaAvancada(app, {
   ia: iaOnda33,
   acervo: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa),
   registros: registros("dados"),
-  creci: async (tenant) => {
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
-    return site && site.tenantId === tenant ? site.marca.creci : null;
-  },
+  taxasFinanciamento: (tenant, empresa) =>
+    listarTaxasVigentes(portal.repositorio, tenant, empresa, new Date().toISOString().slice(0, 10)),
+  referenciasFinanciamento,
 });
 registrarRotasResolveIa(app, {
   sessao: sessaoVigente,

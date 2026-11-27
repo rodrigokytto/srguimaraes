@@ -1,7 +1,6 @@
 import {
   type CertificadoCarregado,
   carregarCertificado,
-  gerarCertificadoTeste,
   type InfoCertificado,
   PDFDocument,
   type PDFFont,
@@ -75,17 +74,85 @@ export interface ContestacaoIcp {
   parecerImobiliaria?: string;
 }
 
-/** Obtém o certificado e-CNPJ A1 ICP-Brasil das variáveis de ambiente / cofre ou gera certificado para homologação. */
-export function obterCertificadoIcpPadrao(): CertificadoCarregado {
-  if (process.env.DOCUMENTOS_CERT_P12_B64 && process.env.DOCUMENTOS_CERT_SENHA) {
-    try {
-      return carregarCertificado(process.env.DOCUMENTOS_CERT_P12_B64, process.env.DOCUMENTOS_CERT_SENHA);
-    } catch {
-      // fallback para homologação
-    }
+/**
+ * Certificado A1 da empresa vindo do ambiente (DOCUMENTOS_CERT_P12_B64 e DOCUMENTOS_CERT_SENHA). Sem ele (ou se
+ * não abrir), devolve null: nunca assina com certificado de teste autoassinado.
+ */
+export function obterCertificadoIcpPadrao(): CertificadoCarregado | null {
+  if (!process.env.DOCUMENTOS_CERT_P12_B64 || !process.env.DOCUMENTOS_CERT_SENHA) return null;
+  try {
+    return carregarCertificado(process.env.DOCUMENTOS_CERT_P12_B64, process.env.DOCUMENTOS_CERT_SENHA);
+  } catch {
+    return null;
   }
-  const p12 = gerarCertificadoTeste("CASA NOVA IMOVEIS LTDA:31442890000192", "senha123");
-  return carregarCertificado(p12, "senha123");
+}
+
+/** Registro da assinatura do laudo: o que de fato foi feito e o que falta. */
+export interface AssinaturaLaudoVistoria {
+  seladoEm: string;
+  assinatura: "pades_certificado" | "eletronica_simples";
+  /** Indício nominal do certificado (emissor ICP-Brasil); sem certificado, false. */
+  icpBrasil: boolean;
+  titular: string;
+  emissor: string;
+  numeroSerie: string;
+  padrao: string;
+  hashPdf: string;
+  /** Sempre false: não há carimbo do tempo de uma ACT (RFC 3161) ligado. */
+  carimboTempoRfc3161: false;
+  pendencias: string[];
+}
+
+/**
+ * Assina o laudo: com o certificado da empresa, sela o PDF (PAdES); sem certificado, assinatura eletrônica
+ * simples (Lei 14.063/2020): o SHA-256 do PDF mais a trilha de assinaturas já gravada na vistoria.
+ */
+export async function assinarLaudoVistoria(
+  pdfBytes: Uint8Array,
+  cert: CertificadoCarregado | null,
+  protocolo: string,
+  agora: Date,
+): Promise<{ pdf: Uint8Array; registro: AssinaturaLaudoVistoria }> {
+  const semCarimbo = "Carimbo do tempo (RFC 3161) não configurado.";
+  if (!cert) {
+    return {
+      pdf: pdfBytes,
+      registro: {
+        seladoEm: agora.toISOString(),
+        assinatura: "eletronica_simples",
+        icpBrasil: false,
+        titular: "Sem certificado digital",
+        emissor: "—",
+        numeroSerie: "—",
+        padrao: "Assinatura eletrônica simples (Lei 14.063/2020): SHA-256 do laudo e trilha de assinaturas",
+        hashPdf: sha256(Buffer.from(pdfBytes)),
+        carimboTempoRfc3161: false,
+        pendencias: [
+          "Certificado A1 da empresa não configurado (DOCUMENTOS_CERT_P12_B64 e DOCUMENTOS_CERT_SENHA): sem ele não há selo PAdES nem ICP-Brasil.",
+          semCarimbo,
+        ],
+      },
+    };
+  }
+  const selo = await selarLaudoVistoriaIcp(pdfBytes, cert, protocolo);
+  const icp = !!selo.infoCert.icpBrasil;
+  return {
+    pdf: selo.pdfAssinado,
+    registro: {
+      seladoEm: agora.toISOString(),
+      assinatura: "pades_certificado",
+      icpBrasil: icp,
+      titular: selo.infoCert.titular,
+      emissor: selo.infoCert.emissor,
+      numeroSerie: selo.infoCert.numeroSerie,
+      padrao: icp
+        ? "PAdES com certificado A1 ICP-Brasil da empresa"
+        : "PAdES com certificado digital da empresa (emissor fora da ICP-Brasil)",
+      hashPdf: selo.hashPdf,
+      carimboTempoRfc3161: false,
+      pendencias: icp ? [semCarimbo] : ["O certificado configurado não é da ICP-Brasil.", semCarimbo],
+    },
+  };
 }
 
 /** Gera o PDF oficial do Laudo Pericial de Vistoria formatado em padrão A4. */
@@ -373,23 +440,26 @@ export async function gerarPdfLaudoVistoria(
 
   // Rodapé em todas as páginas
   for (const p of doc.getPages()) {
-    p.drawText(
-      `Laudo Pericial de Vistoria · ${v.protocolo} · Assinatura Digital ICP-Brasil (PAdES) / Lei 14.063/2020 e Lei 8.245/1991`,
-      { x: M, y: 15, size: 7, font: normal, color: rgb(0.4, 0.4, 0.4) },
-    );
+    p.drawText(`Laudo de Vistoria · ${v.protocolo} · Integridade por SHA-256 · Lei 14.063/2020 e Lei 8.245/1991`, {
+      x: M,
+      y: 15,
+      size: 7,
+      font: normal,
+      color: rgb(0.4, 0.4, 0.4),
+    });
   }
 
   return await doc.save({ useObjectStreams: false });
 }
 
-/** Aplica a assinatura digital PAdES ICP-Brasil no PDF do laudo pericial. */
-export async function selarLaudoVistoriaIcp(
+/** Sela o PDF do laudo (PAdES) com o certificado da empresa. */
+async function selarLaudoVistoriaIcp(
   pdfBytes: Uint8Array,
   cert: CertificadoCarregado,
   protocolo: string,
 ): Promise<{ pdfAssinado: Uint8Array; hashPdf: string; infoCert: InfoCertificado }> {
   const assinado = await selarPdf(pdfBytes, cert, {
-    motivo: `Laudo Pericial de Vistoria de Imóvel ${protocolo} com Assinatura Digital ICP-Brasil`,
+    motivo: `Laudo de Vistoria de Imóvel ${protocolo}`,
     local: "Tangará da Serra - MT",
     contato: "https://casanova.kytto.com.br/validar",
   });

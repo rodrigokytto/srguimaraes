@@ -54,4 +54,8 @@ export class ErroHttp extends Error {
     this.status = status;
     this.extra = extra;
   }
+  /** O tratador de erros do servidor lê statusCode: sem isso, um 401/403 lançado fora de `rota` virava 500. */
+  get statusCode(): number {
+    return this.status;
+  }
 }
