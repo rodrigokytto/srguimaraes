@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
+import { carregarCertificado, gerarCertificadoTeste } from "@plataforma/mod-documentos";
 import type { LeitorImagem } from "@plataforma/mod-ia";
 import { type Imovel, type Lead, RepositorioMemoria } from "@plataforma/mod-imobiliaria";
 import Fastify from "fastify";
@@ -1300,7 +1301,7 @@ describe("vistorias", () => {
     expect(salaComp.statusComparacao).toBe("AVARIA_DETECTADA");
     expect(salaComp.responsabilidade).toBe("locatario");
 
-    // 7. Selamento PAdES ICP-Brasil (Gera laudo oficial com assinatura digital A1)
+    // 7. Sem certificado da empresa: assinatura eletrônica simples, sem rótulo ICP-Brasil nem carimbo do tempo
     const padesRes = await m.app.inject({
       method: "POST",
       url: `/api/locacao/vistorias/${vistoriaSaida.id}/assinar-pades-icp`,
@@ -1309,9 +1310,15 @@ describe("vistorias", () => {
     expect(padesRes.statusCode).toBe(200);
     const padesData = padesRes.json();
     expect(padesData.ok).toBe(true);
-    expect(padesData.assinaturaIcp).toBeDefined();
-    expect(padesData.assinaturaIcp.padrao).toContain("ICP-Brasil");
-    expect(padesData.assinaturaIcp.titular).toContain("CASA NOVA IMOVEIS");
+    expect(padesData.assinaturaIcp).toMatchObject({
+      assinatura: "eletronica_simples",
+      icpBrasil: false,
+      carimboTempoRfc3161: false,
+    });
+    expect(padesData.assinaturaIcp.padrao).not.toMatch(/ICP-Brasil A1/);
+    expect(padesData.assinaturaIcp.hashPdf).toHaveLength(64);
+    expect(padesData.pendencias.join(" ")).toMatch(/Certificado A1 da empresa não configurado/);
+    expect(padesData.mensagem).toMatch(/assinatura eletrônica simples/);
 
     // 8. Download do PDF PAdES
     const pdfRes = await m.app.inject({
@@ -3527,5 +3534,62 @@ describe("rotas da plataforma avançada da imobiliária (segurança)", () => {
     const pedido = await m.repo.obterLead(TENANT_A, r.json().leadId);
     expect(pedido).toMatchObject({ origem: "portal", empresaId: EMPRESA_A });
     expect(JSON.stringify(r.json())).not.toContain("ENTREGUE");
+  });
+});
+
+describe("assinatura do laudo de vistoria sem rótulo ICP-Brasil falso", () => {
+  const criarVistoria = async (m: Montagem) => {
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "LAUDO1"));
+    return (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/locacao/vistorias",
+        headers: como("gestorA"),
+        payload: {
+          imovelCodigo: "LAUDO1",
+          tipoVistoria: "entrada",
+          locatarioNome: faker.person.fullName(),
+          locadorNome: faker.person.fullName(),
+          comodos: [{ nome: "Sala", estadoGeral: "Bom" }],
+        },
+      })
+    ).json().vistoria;
+  };
+
+  it("sem certificado: eletrônica simples, carimbo false e o que falta na resposta", async () => {
+    const m = await montar();
+    const v = await criarVistoria(m);
+    const r = (
+      await m.app.inject({
+        method: "POST",
+        url: `/api/locacao/vistorias/${v.id}/assinar-pades-icp`,
+        headers: como("gestorA"),
+      })
+    ).json();
+    expect(r.assinaturaIcp.assinatura).toBe("eletronica_simples");
+    expect(r.assinaturaIcp.carimboTempoRfc3161).toBe(false);
+    expect(r.assinaturaIcp.titular).toBe("Sem certificado digital");
+    expect(JSON.stringify(r)).not.toMatch(/ICP-Brasil A1 com Carimbo/);
+  });
+
+  it("com certificado da empresa: sela PAdES, mas não chama de ICP-Brasil um certificado que não é", async () => {
+    const p12 = gerarCertificadoTeste("EMPRESA DE TESTE LTDA", "senha-teste");
+    const cert = carregarCertificado(p12, "senha-teste");
+    const m = await montar({ extra: { obterCertificadoIcp: async () => cert } });
+    const v = await criarVistoria(m);
+    const r = (
+      await m.app.inject({
+        method: "POST",
+        url: `/api/locacao/vistorias/${v.id}/assinar-pades-icp`,
+        headers: como("gestorA"),
+      })
+    ).json();
+    expect(r.assinaturaIcp).toMatchObject({
+      assinatura: "pades_certificado",
+      icpBrasil: false,
+      carimboTempoRfc3161: false,
+      titular: expect.stringContaining("EMPRESA DE TESTE"),
+    });
+    expect(r.assinaturaIcp.padrao).toMatch(/fora da ICP-Brasil/);
   });
 });

@@ -77,7 +77,12 @@ import {
 } from "./imobiliaria-operacao-regras.ts";
 import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-operacao-tipos.ts";
 import { registrarParceriasRedeRotas } from "./imobiliaria-parcerias-rede.ts";
-import { gerarPdfLaudoVistoria, obterCertificadoIcpPadrao, selarLaudoVistoriaIcp } from "./imobiliaria-vistoria-icp.ts";
+import {
+  type AssinaturaLaudoVistoria,
+  assinarLaudoVistoria,
+  gerarPdfLaudoVistoria,
+  obterCertificadoIcpPadrao,
+} from "./imobiliaria-vistoria-icp.ts";
 import { registrarAtendimentoWhatsAppRotas } from "./imobiliaria-whatsapp-atendimento.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -428,16 +433,14 @@ interface VistoriaGravada {
   assinaturas: AssinaturaVistoria[];
   laudoIa?: LaudoIaResultado | null;
   comparativoEntradaSaida?: ComparativoImagensResultado | null;
-  assinaturaIcp?: {
-    seladoEm: string;
-    titular: string;
-    emissor: string;
-    numeroSerie: string;
-    padrao: string;
-    hashPdf: string;
-    carimboTempoRfc3161: boolean;
-    arquivoPdf?: string;
-  } | null;
+  /** Registro da assinatura do laudo (o nome do campo ficou de versões antigas; nem sempre é ICP-Brasil). */
+  assinaturaIcp?:
+    | (Omit<AssinaturaLaudoVistoria, "carimboTempoRfc3161" | "assinatura" | "icpBrasil" | "pendencias"> &
+        Partial<Pick<AssinaturaLaudoVistoria, "assinatura" | "icpBrasil" | "pendencias">> & {
+          carimboTempoRfc3161: boolean;
+          arquivoPdf?: string;
+        })
+    | null;
   criadoEm: string;
   atualizadoEm: string;
 }
@@ -3598,21 +3601,14 @@ export async function registrarOperacaoImobiliaria(
             // sem entrada
           }
         }
+        // Sem certificado da empresa: assinatura eletrônica simples (hash + trilha), sem rótulo ICP-Brasil.
         const cert =
-          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(s.tenant) : null) || obterCertificadoIcpPadrao();
+          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(s.tenant) : null) ?? obterCertificadoIcpPadrao();
         const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
-        const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
-        v.assinaturaIcp = {
-          seladoEm: iso(agora()),
-          titular: selo.infoCert.titular,
-          emissor: selo.infoCert.emissor,
-          numeroSerie: selo.infoCert.numeroSerie,
-          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
-          hashPdf: selo.hashPdf,
-          carimboTempoRfc3161: true,
-        };
+        const selo = await assinarLaudoVistoria(pdfOriginal, cert, v.protocolo, agora());
+        v.assinaturaIcp = selo.registro;
         await tx.salvar("vistoria", id, s.empresa, v);
-        return { pdfAssinado: selo.pdfAssinado, protocolo: v.protocolo };
+        return { pdfAssinado: selo.pdf, protocolo: v.protocolo };
       });
       return reply
         .header("content-type", "application/pdf")
@@ -3758,19 +3754,12 @@ export async function registrarOperacaoImobiliaria(
             // sem entrada
           }
         }
+        // Sem certificado da empresa: assinatura eletrônica simples (hash + trilha), sem rótulo ICP-Brasil.
         const cert =
-          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) || obterCertificadoIcpPadrao();
+          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) ?? obterCertificadoIcpPadrao();
         const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
-        const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
-        v.assinaturaIcp = {
-          seladoEm: iso(agora()),
-          titular: selo.infoCert.titular,
-          emissor: selo.infoCert.emissor,
-          numeroSerie: selo.infoCert.numeroSerie,
-          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
-          hashPdf: selo.hashPdf,
-          carimboTempoRfc3161: true,
-        };
+        const selo = await assinarLaudoVistoria(pdfOriginal, cert, v.protocolo, agora());
+        v.assinaturaIcp = selo.registro;
         v.atualizadoEm = iso(agora());
         await tx.salvar("vistoria", id, e.empresaId, v);
         return { v, selo };
@@ -3779,7 +3768,11 @@ export async function registrarOperacaoImobiliaria(
         ok: true,
         vistoria: vistoriaPublica(resultado.v),
         assinaturaIcp: resultado.v.assinaturaIcp,
-        mensagem: "Laudo pericial de vistoria assinado digitalmente com certificado ICP-Brasil PAdES.",
+        mensagem:
+          resultado.v.assinaturaIcp?.assinatura === "pades_certificado"
+            ? "Laudo selado (PAdES) com o certificado da empresa."
+            : "Laudo registrado com assinatura eletrônica simples (hash SHA-256 e trilha). Falta o certificado A1 da empresa para o selo PAdES.",
+        pendencias: resultado.v.assinaturaIcp?.pendencias ?? [],
       };
     }),
   );
@@ -3803,21 +3796,14 @@ export async function registrarOperacaoImobiliaria(
             // sem entrada
           }
         }
+        // Sem certificado da empresa: assinatura eletrônica simples (hash + trilha), sem rótulo ICP-Brasil.
         const cert =
-          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) || obterCertificadoIcpPadrao();
+          (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) ?? obterCertificadoIcpPadrao();
         const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
-        const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
-        v.assinaturaIcp = {
-          seladoEm: iso(agora()),
-          titular: selo.infoCert.titular,
-          emissor: selo.infoCert.emissor,
-          numeroSerie: selo.infoCert.numeroSerie,
-          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
-          hashPdf: selo.hashPdf,
-          carimboTempoRfc3161: true,
-        };
+        const selo = await assinarLaudoVistoria(pdfOriginal, cert, v.protocolo, agora());
+        v.assinaturaIcp = selo.registro;
         await tx.salvar("vistoria", id, e.empresaId, v);
-        return { pdfAssinado: selo.pdfAssinado, protocolo: v.protocolo };
+        return { pdfAssinado: selo.pdf, protocolo: v.protocolo };
       });
       return reply
         .header("content-type", "application/pdf")
