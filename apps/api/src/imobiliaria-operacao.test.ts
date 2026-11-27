@@ -13,6 +13,7 @@ import {
   type InscricaoPush,
   registrarOperacaoImobiliaria,
 } from "./imobiliaria-operacao.ts";
+import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
 
 faker.seed(1911);
 
@@ -137,6 +138,11 @@ async function montar(
     emissorAsaas?: Parameters<typeof registrarOperacaoImobiliaria>[1]["emissorAsaas"];
     /** Dependências extras (sobrepõem as padrão). */
     extra?: Partial<Parameters<typeof registrarOperacaoImobiliaria>[1]>;
+    /** Registra outras rotas no mesmo app antes do ready (ex.: rotas que delegam à operação). */
+    antesDoReady?: (
+      app: ReturnType<typeof Fastify>,
+      operacao: Awaited<ReturnType<typeof registrarOperacaoImobiliaria>>,
+    ) => Promise<void>;
   } = {},
 ): Promise<Montagem> {
   const repo = new RepositorioMemoria({
@@ -182,7 +188,7 @@ async function montar(
     if (status < 500) return reply.send(erro);
     return reply.code(status).send({ erro: "falha interna" });
   });
-  await registrarOperacaoImobiliaria(app, {
+  const operacao = await registrarOperacaoImobiliaria(app, {
     sessao: async (c) => sessoes[c?.replace("Bearer ", "") ?? ""] ?? null,
     site: async (chave) =>
       chave === "a"
@@ -243,6 +249,7 @@ async function montar(
     agora: () => AGORA,
     ...opcoes.extra,
   });
+  await opcoes.antesDoReady?.(app, operacao);
   await app.ready();
   return { app, repo, crm, portal, pushes, carteira, arquivos, lancamentosContabeis };
 }
@@ -3425,5 +3432,100 @@ describe("perguntar aos dados (Item 41)", () => {
     expect(r.origem).toBe("regra");
     expect(r.avisos[0]).toMatch(/fora dos indicadores/);
     expect(r.resposta).toContain("1 imóveis ativos");
+  });
+});
+
+describe("rotas da plataforma avançada da imobiliária (segurança)", () => {
+  const sessoesPlataforma: Record<string, Sessao> = {
+    gestorA: {
+      tenantId: TENANT_A,
+      usuarioId: "gestor-a",
+      permissoes: GESTOR,
+      site: "a",
+      expiraEm: Number.MAX_SAFE_INTEGER,
+    },
+    semPermissao: {
+      tenantId: TENANT_A,
+      usuarioId: "x",
+      permissoes: ["crm.ler"],
+      site: "a",
+      expiraEm: Number.MAX_SAFE_INTEGER,
+    },
+  };
+  const montarComPlataforma = () =>
+    montar({
+      antesDoReady: async (app, operacao) => {
+        await registrarRotasPlataformaAvancada(app, {
+          sessao: async (c) => sessoesPlataforma[c?.replace("Bearer ", "") ?? ""] ?? null,
+          receberLeadPortal: operacao.receberLeadPortal,
+          leadsPortais: async () => [],
+        });
+      },
+    });
+
+  it("rotas da equipe exigem sessão (401) e permissão (403)", async () => {
+    const m = await montarComPlataforma();
+    for (const [method, url] of [
+      ["GET", "/api/admin/portais/leads-integrados"],
+      ["GET", "/api/admin/crm/meta-leads/historico"],
+      ["GET", "/api/corretor/notificacoes/historico"],
+      ["POST", "/api/corretor/notificacoes/inscrever-push"],
+      ["POST", "/api/admin/corretor/notificacoes/disparar-alerta"],
+      ["POST", "/api/admin/imobiliaria/parcerias/emitir-termo"],
+    ] as const) {
+      const sem = await m.app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+      expect(sem.statusCode, `${method} ${url}`).toBe(401);
+      const semPerm = await m.app.inject({
+        method,
+        url,
+        headers: como("semPermissao"),
+        payload: method === "POST" ? {} : undefined,
+      });
+      expect(semPerm.statusCode, `${method} ${url}`).toBe(403);
+    }
+    const ok = await m.app.inject({
+      method: "GET",
+      url: "/api/admin/portais/leads-integrados",
+      headers: como("gestorA"),
+    });
+    expect(ok.statusCode).toBe(200);
+    // Push "ENTREGUE" falso saiu: com sessão, a rota antiga só aponta o fluxo real
+    const push = await m.app.inject({
+      method: "POST",
+      url: "/api/admin/corretor/notificacoes/disparar-alerta",
+      headers: como("gestorA"),
+      payload: { corretorId: "c1", titulo: "t", corpo: "c" },
+    });
+    expect(push.statusCode).toBe(410);
+    expect(JSON.stringify(push.json())).not.toContain("ENTREGUE");
+  });
+
+  it("webhook público de portais: HMAC inválido 401; válido grava no CRM da empresa (sem corretor fictício)", async () => {
+    const m = await montarComPlataforma();
+    const corpo = { name: faker.person.fullName(), phone: "65999990002", listingId: "XX2" };
+    const invalido = await m.app.inject({
+      method: "POST",
+      url: "/api/publico/portais/webhook/lead-recebido?site=a",
+      headers: { "x-assinatura-portal": "0".repeat(64) },
+      payload: corpo,
+    });
+    expect(invalido.statusCode).toBe(401);
+    const semAssinatura = await m.app.inject({
+      method: "POST",
+      url: "/api/publico/portais/webhook/lead-recebido?site=a",
+      payload: corpo,
+    });
+    expect(semAssinatura.statusCode).toBe(401);
+    const assinatura = createHmac("sha256", "segredo-de-teste").update(JSON.stringify(corpo)).digest("hex");
+    const r = await m.app.inject({
+      method: "POST",
+      url: "/api/publico/portais/webhook/lead-recebido?site=a",
+      headers: { "x-assinatura-portal": assinatura },
+      payload: corpo,
+    });
+    expect(r.statusCode).toBe(202);
+    const pedido = await m.repo.obterLead(TENANT_A, r.json().leadId);
+    expect(pedido).toMatchObject({ origem: "portal", empresaId: EMPRESA_A });
+    expect(JSON.stringify(r.json())).not.toContain("ENTREGUE");
   });
 });

@@ -44,7 +44,21 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
       method: "POST",
       url: "/api/publico/imoveis/busca-similaridade-cosseno",
       payload: {
-        criterios: { precoAlvoCentavos: 50000000, bairroPreferencia: "Jardim Tarumã" },
+        acervo: [
+          {
+            id: "T-1",
+            codigoReferencia: "T-1",
+            titulo: "Casa de teste",
+            tipo: "casa",
+            bairro: "Bairro A",
+            precoVendaCentavos: 50000000,
+            areaPrivativaM2: 150,
+            quartos: 3,
+            suites: 1,
+            vagas: 2,
+          },
+        ],
+        criterios: { precoAlvoCentavos: 50000000, bairroPreferencia: "Bairro A" },
       },
     });
 
@@ -52,6 +66,17 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     const body = res.json();
     expect(body.ok).toBe(true);
     expect(body.totalEncontrados).toBeGreaterThan(0);
+  });
+
+  it("3b. Sem acervo enviado, não compara com lista fixa", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app);
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/publico/imoveis/busca-similaridade-cosseno",
+      payload: { criterios: { precoAlvoCentavos: 50000000 } },
+    });
+    expect(res.statusCode).toBe(400);
   });
 
   it("4. Simula vendas na planta da construtora com Tabela SAC", async () => {
@@ -259,55 +284,35 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     expect(res.json().curadoria.fotoCapaSugerida?.fotoId).toBe("F1");
   });
 
-  it("12. Processa webhook de lead de portais imobiliários (ZAP / Viva Real)", async () => {
+  it("12. Webhook de portais sem a recepção real configurada responde 503 (sem corretor fictício)", async () => {
     const app = fastify();
     await registrarRotasPlataformaAvancada(app);
-
     const res = await app.inject({
       method: "POST",
       url: "/api/publico/portais/webhook/lead-recebido",
       payload: {
         portal: "VIVA_REAL",
-        portalLeadId: "VR-99881",
         codigoImovelPortal: "IMOV-200",
-        nomeLead: "Ricardo Peixoto",
-        telefoneLead: "65999001122",
+        nomeLead: "Cliente",
+        telefoneLead: "65900000000",
       },
     });
-
-    expect(res.statusCode).toBe(200);
-    expect(res.json().lead.portalOrigem).toBe("VIVA_REAL");
+    expect(res.statusCode).toBe(503);
   });
 
-  it("13. Inscreve corretor em Web Push e dispara notificação operacional", async () => {
+  it("13. Rotas da equipe de portais e notificações exigem sessão", async () => {
     const app = fastify();
     await registrarRotasPlataformaAvancada(app);
-
-    const resInsc = await app.inject({
-      method: "POST",
-      url: "/api/corretor/notificacoes/inscrever-push",
-      payload: {
-        corretorId: "CORR-01",
-        corretorNome: "Marcos",
-        dispositivo: "PWA Android",
-        endpoint: "https://push.example.com/send/123",
-        p256dh: "key-123",
-        auth: "auth-123",
-      },
-    });
-    expect(resInsc.statusCode).toBe(200);
-
-    const resDisp = await app.inject({
-      method: "POST",
-      url: "/api/admin/corretor/notificacoes/disparar-alerta",
-      payload: {
-        corretorId: "CORR-01",
-        titulo: "Novo Lead Atribuído",
-        corpo: "Cliente Ricardo quer agendar visita.",
-      },
-    });
-    expect(resDisp.statusCode).toBe(200);
-    expect(resDisp.json().disparo.status).toBe("ENTREGUE");
+    for (const [method, url] of [
+      ["GET", "/api/admin/portais/leads-integrados"],
+      ["GET", "/api/admin/crm/meta-leads/historico"],
+      ["GET", "/api/corretor/notificacoes/historico"],
+      ["POST", "/api/corretor/notificacoes/inscrever-push"],
+      ["POST", "/api/admin/corretor/notificacoes/disparar-alerta"],
+    ] as const) {
+      const res = await app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+    }
   });
 
   it("14. Registra diário de obra de campo e gera timeline de evolução", async () => {
