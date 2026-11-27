@@ -24,11 +24,71 @@ interface Indicadores {
   rateiosDeComissao: number;
   consultadoEm: string;
 }
+export interface RespostaPergunta {
+  origem: "ia" | "regra";
+  pergunta: string | null;
+  resposta: string;
+  numerosUsados: Indicadores;
+  dadosEstruturados: Indicadores;
+  avisos?: string[];
+  observacao?: string;
+}
+
+const ROTULOS: Record<string, string> = {
+  imoveisAtivos: "Imóveis no site",
+  vgvAcervo: "VGV do acervo",
+  leadsEmAtendimentoNaRoleta: "Leads aguardando resposta",
+  leadsAguardandoAtribuicao: "Leads sem corretor",
+  contratosLocacao: "Contratos de locação",
+  cobrancasEmAtraso: "Cobranças em atraso",
+  vistorias: "Vistorias",
+  rateiosDeComissao: "Rateios de comissão",
+};
+
+/** Resposta à pergunta (pura, para teste): texto, origem (IA ou regra), avisos e os números usados. */
+export function RespostaPerguntaDados({ r }: { r: RespostaPergunta }) {
+  return (
+    <section className="op-cartao" aria-label="Resposta">
+      <h2>Resposta</h2>
+      <p>
+        <span className="op-selo">
+          {r.origem === "ia" ? "Origem: IA (conferida contra os indicadores)" : "Origem: regra"}
+        </span>
+      </p>
+      <p style={{ whiteSpace: "pre-wrap" }}>{r.resposta}</p>
+      {(r.avisos ?? []).map((a) => (
+        <div key={a} className="op-aviso">
+          {a}
+        </div>
+      ))}
+      <h3>Números usados</h3>
+      <ul>
+        {Object.entries(r.numerosUsados)
+          .filter(([k]) => k !== "consultadoEm")
+          .map(([k, v]) => (
+            <li key={k}>
+              {ROTULOS[k] ?? k}:{" "}
+              <strong>
+                {v === null ? "—" : k === "vgvAcervo" ? moeda(Number(v)) : Number(v).toLocaleString("pt-BR")}
+              </strong>
+            </li>
+          ))}
+      </ul>
+      <div className="op-vazio">
+        Consultado em {new Date(r.numerosUsados.consultadoEm).toLocaleString("pt-BR")}.
+        {r.observacao ? ` ${r.observacao}` : ""}
+      </div>
+    </section>
+  );
+}
 
 export const McpPerguntarDadosIaPage: React.FC = () => {
   const [ferramentas, setFerramentas] = useState<Ferramenta[]>([]);
   const [dados, setDados] = useState<Indicadores | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [pergunta, setPergunta] = useState("");
+  const [resposta, setResposta] = useState<RespostaPergunta | null>(null);
+  const [perguntando, setPerguntando] = useState(false);
 
   useEffect(() => {
     void chamar<{ tools: Ferramenta[] }>("/api/mcp/manifest").then((r) =>
@@ -40,6 +100,17 @@ export const McpPerguntarDadosIaPage: React.FC = () => {
     const r = await chamar<{ dadosEstruturados: Indicadores }>("/api/ia/perguntar-dados", { corpo: {} });
     if (!r.ok) return setErro(r.erro);
     setErro(null);
+    setDados(r.dados.dadosEstruturados);
+  };
+
+  const perguntar = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setPerguntando(true);
+    const r = await chamar<RespostaPergunta>("/api/ia/perguntar-dados", { corpo: { pergunta: pergunta.trim() } });
+    setPerguntando(false);
+    if (!r.ok) return setErro(r.erro);
+    setErro(null);
+    setResposta(r.dados);
     setDados(r.dados.dadosEstruturados);
   };
 
@@ -57,6 +128,31 @@ export const McpPerguntarDadosIaPage: React.FC = () => {
         </button>
       </div>
       {erro && <div className="op-aviso erro">{erro}</div>}
+      <section className="op-cartao">
+        <h2>Perguntar aos dados</h2>
+        <form onSubmit={perguntar} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <label style={{ flex: "1 1 280px" }}>
+            Sua pergunta
+            <input
+              required
+              minLength={3}
+              maxLength={500}
+              value={pergunta}
+              onChange={(e) => setPergunta(e.target.value)}
+              placeholder="Quantas cobranças estão em atraso?"
+              style={{ display: "block", width: "100%" }}
+            />
+          </label>
+          <button type="submit" className="op-botao" disabled={perguntando || pergunta.trim().length < 3}>
+            {perguntando ? "Consultando…" : "Perguntar"}
+          </button>
+        </form>
+        <p className="op-vazio">
+          Com IA configurada, o modelo responde só com os indicadores calculados; resposta que cite número fora deles é
+          descartada e vale a regra.
+        </p>
+      </section>
+      {resposta && <RespostaPerguntaDados r={resposta} />}
       {dados && (
         <section className="op-cartao">
           <div className="op-grade">
