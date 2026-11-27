@@ -115,6 +115,18 @@ As capturas em resolução 1600x1050 foram armazenadas no repositório em `docs/
 7. `15-prd-live-cartas-contempladas-vitrine.png`: Vitrine de cartas contempladas com crédito imediato, entrada e parcelas detalhadas.
 8. `16-prd-live-comparativo-financeiro.png`: Matriz comparativa demonstrando a superioridade matemática do consórcio vs financiamento bancário.
 9. `18-prd-live-mobile-hero-consorcios.png`: Responsividade móvel homologada em iPhone na URL de produção real.
+10. `19-gama-hero-preto-dourado.png`: Hero Executivo oficial Gama em Preto Nobre (`#121212`), Dourado Champagne (`#c6a15b`) e zero verde.
+11. `20-gama-simulador-marcas-dourado.png`: Grid com botões de proposta executivos em Dourado Champagne e cards em Marfim (`#faf6ee`).
+12. `21-gama-cartas-contempladas.png`: Vitrine de cartas contempladas no padrão Gama Nobre.
+13. `22-gama-comparativo-financeiro.png`: Comparativo financeiro na paleta oficial Gama.
+14. `23-gama-mobile-hero.png`: Responsividade mobile na paleta oficial Gama (Preto, Dourado e Marfim).
+
+### 5.4 Adequação Estrita à Identidade Corporativa Oficial da Gama Patrimonial
+Em atendimento à diretriz institucional ("verde não faz parte das cores da Gama"), toda a estilização visual foi migrada para a paleta corporativa oficial:
+* **Preto Nobre / Noite (`#121212`, `#1a1917`, `#24221f`):** Utilizado no Hero Executivo, pílula de aba ativa, ícones ativos e títulos.
+* **Dourado Champagne Metálico (`#c6a15b`, `#a88440`, `#8a6d2b`):** Aplicado nos selos oficiais BACEN, bordas de destaque, botões de solicitação de proposta, controles de slider e valores de economia.
+* **Marfim / Off-White Nobre (`#f7f3ea`, `#faf6ee`):** Base dos blocos de simulação, cards cadastrais e fundos de parcelas.
+* **Eliminação Total de Tons Verdes:** Removidos todos os gradientes verdes anteriores (#043d30, #064e3b, #0e6b57) em conformidade com o manual de marca da Gama Patrimonial.
 
 ---
 
