@@ -27,6 +27,7 @@ import {
   simularMultiBancos,
 } from "./financiamento.ts";
 import { interpretarBusca } from "./linguagem.ts";
+import { calcularLiquidez } from "./liquidez.ts";
 import { type IndicadorMercado, indicadoresMercado } from "./mercado.ts";
 import { gerarFeedOpennavent } from "./opennavent.ts";
 import { criarRouterPlataforma } from "./plataforma.ts";
@@ -71,8 +72,10 @@ export * from "./demo.ts";
 export * from "./financiamento.ts";
 export { referenciaBairroTga } from "./geografia-tga.ts";
 export * from "./grafo.ts";
+export * from "./hedonico.ts";
 export * from "./inteligencia.ts";
 export * from "./linguagem.ts";
+export * from "./liquidez.ts";
 export * from "./locacao.ts";
 export * from "./mercado.ts";
 export { ofertasMercado } from "./ofertas-mercado.ts";
@@ -1024,6 +1027,17 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     },
   });
 
+  /** Liquidez calculada com o acervo, os pedidos e as buscas dos últimos 30 dias da empresa do site. */
+  async function liquidezDoSite(s: SiteImobiliaria) {
+    const momento = agora();
+    return calcularLiquidez({
+      imoveis: await repo.listarImoveis(s.tenantId, s.empresaId),
+      leads: await repo.listarLeads(s.tenantId, s.empresaId),
+      buscas: await repo.listarBuscas(s.tenantId, s.empresaId, new Date(momento.getTime() - 30 * 86_400_000)),
+      agora: momento,
+    });
+  }
+
   const admin = router({
     plataforma: plataforma.router,
     imoveis: router({
@@ -1079,6 +1093,32 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
             throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel não encontrado." });
           const pedidos = (await repo.listarLeads(s.tenantId, s.empresaId)).filter((l) => l.imovelId === imovel.id);
           return { imovel, validacao: validarPublicacao(imovel), pedidos };
+        }),
+
+      /** Liquidez explicável de um imóvel publicado: chance de fechar em 30, 60 e 90 dias e os fatores. */
+      liquidez: procedimentoComPermissao("imobiliaria.ler")
+        .input(entradaSite.extend({ id: z.string().uuid() }))
+        .query(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId);
+          const r = await liquidezDoSite(s);
+          const item = r.itens.find((i) => i.imovelId === input.id);
+          if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel publicado não encontrado." });
+          return { item, metodo: r.metodos[item.finalidade], aviso: r.aviso };
+        }),
+
+      /** Os imóveis publicados com menor chance de fechar em 90 dias. */
+      menosLiquidos: procedimentoComPermissao("imobiliaria.ler")
+        .input(entradaSite.extend({ limite: z.number().int().min(1).max(50).default(10) }))
+        .query(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId);
+          const r = await liquidezDoSite(s);
+          return {
+            itens: [...r.itens]
+              .sort((a, b) => a.score - b.score || a.codigo.localeCompare(b.codigo))
+              .slice(0, input.limite),
+            metodos: r.metodos,
+            aviso: r.aviso,
+          };
         }),
 
       salvar: procedimentoComPermissao("imobiliaria.imovel.gravar")
