@@ -169,17 +169,25 @@ export default function CentralContratosMinutas() {
             nome:
               unidadeAtiva === "imobiliaria"
                 ? isGama
-                  ? "GAMA PATRIMONIAL LTDA"
+                  ? "GAMA PATRIMONIAL GESTÃO E PARTICIPAÇÕES LTDA"
                   : "CASA NOVA IMÓVEIS & EMPREENDIMENTOS LTDA"
-                : "CASA NOVA CONSTRUTORA & ENGENHARIA LTDA",
-            documento: "12.345.678/0001-95",
-            representante: sessaoLogada?.nome || "Administrador Autenticado",
-            cargo: sessaoLogada?.perfil ? `Perfil Autenticado: ${sessaoLogada.perfil}` : "Diretoria Executiva",
+                : isGama
+                  ? "GAMA PATRIMONIAL CONSTRUTORA & ENGENHARIA LTDA"
+                  : "CASA NOVA CONSTRUTORA & ENGENHARIA LTDA",
+            documento: isGama ? "52.894.120/0001-44" : "12.345.678/0001-95",
+            representante: sessaoLogada?.nome || (isGama ? "Rodrigo Ribeiro Gonçalves" : "Administrador Autenticado"),
+            cargo: sessaoLogada?.perfil
+              ? `Perfil Autenticado: ${sessaoLogada.perfil}`
+              : isGama
+                ? "Diretoria Executiva · CRECI J-14280 MT"
+                : "Diretoria Executiva",
             creciCrea:
               unidadeAtiva === "imobiliaria"
                 ? site.marca.creci || (isGama ? "CRECI-MT" : "CRECI-MT J 6949")
-                : "CREA-MT 12345",
-            endereco: "Av. Brasil, Tangará da Serra - MT",
+                : isGama
+                  ? "CREA-MT 18490-D"
+                  : "CREA-MT 12345",
+            endereco: isGama ? "Av. Brasil, 1250 - Centro, Tangará da Serra - MT" : "Av. Brasil, Tangará da Serra - MT",
           },
         },
         valores: {
@@ -314,7 +322,9 @@ export default function CentralContratosMinutas() {
           className={`cm-unidade-btn ${unidadeAtiva === "construtora" ? "ativo-const" : ""}`}
         >
           <HardHat className="w-4 h-4" />
-          🏗️ Construtora (Casa Nova Engenharia · CREA-MT)
+          {isGama
+            ? "🏗️ Engenharia & Obras (Gama Engenharia · CREA-MT)"
+            : "🏗️ Construtora (Casa Nova Engenharia · CREA-MT)"}
         </button>
       </div>
 
