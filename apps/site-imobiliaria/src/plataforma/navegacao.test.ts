@@ -61,7 +61,7 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/telemetria", "integracoes.ler"],
   // Consulta CPF passou a ser o dossiê de crédito (25/11/2026): exige a permissão da mesa.
   ["/consulta-cpf", "credito.ler"],
-  ["/consorcios", "credito.ler"],
+  ["/consorcios", "imobiliaria.ler"],
 ];
 const permissaoAntiga = (para: string) =>
   PERMISSAO_ANTIGA.find(([trecho]) => para.includes(trecho))?.[1] ?? "imobiliaria.ler";

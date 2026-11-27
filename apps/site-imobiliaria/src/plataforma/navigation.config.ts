@@ -269,7 +269,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Consórcios & Contempladas",
     icon: Calculator,
     path: "/consorcios",
-    permissao: "credito.ler",
+    permissao: "imobiliaria.ler",
     outrosCaminhos: ["/plataforma/consorcios", "/cartas-contempladas", "/simulador-consorcio"],
   },
   // =========================================================================
@@ -975,7 +975,7 @@ export const NAV_SECTIONS: NavSection[] = [
 ];
 
 /** Itens que atravessam os módulos e ficam no bloco Início, acima do seletor. */
-export const INICIO_SECTIONS = ["Hoje"];
+export const INICIO_SECTIONS = ["Hoje", "Consórcios & Contempladas"];
 
 export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] = [
   {
@@ -1056,7 +1056,6 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Boletos & Cobranças Febraban",
       "Análise de crédito",
       "Consulta CPF",
-      "Consórcios & Contempladas",
       "Open Finance, SERPRO & Bancos",
     ],
   },

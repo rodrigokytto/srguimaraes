@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Building2,
+  Calculator,
   Camera,
   CheckCircle2,
   ClipboardCheck,
@@ -22,6 +23,17 @@ import type React from "react";
 import { Link, useLocation } from "react-router-dom";
 
 export const MODULOS_ESTRATEGICOS_360 = [
+  {
+    slug: "/plataforma/consorcios",
+    curto: "Consórcios & Cartas Contempladas",
+    area: "Crédito & Vendas",
+    descricao:
+      "Simulações com parcelas reduzidas, 10 administradoras homologadas (Caixa, BB, Porto, Rodobens) e gestão de leads.",
+    cor: "#059669",
+    bg: "#ecfdf5",
+    borda: "#a7f3d0",
+    icone: Calculator,
+  },
   {
     slug: "/plataforma/vistorias",
     curto: "Vistorias de Locação & Laudo A4",
