@@ -128,7 +128,7 @@ async function montar(
     /** Canal do grupo: "ok" envia, "falha" lança, "outra" existe mas é de outra empresa. */
     canal?: "ok" | "falha" | "outra";
     /** Pessoa do Cliente 360 resolvida para o lead (null = não resolvida). */
-    pessoa?: string | null;
+    pessoa?: string | null | "erro";
     /** Consentimento no Core por finalidade. */
     core?: Partial<Record<FinalidadePosChave, boolean>>;
     /** Diário de contatos do grupo: "livre" reserva, "cheio" recusa. */
@@ -175,7 +175,13 @@ async function montar(
         : async (_t, _e, l) => opcoes.consentimento === true && l.consentimentoGrupo,
     contatosCrm: opcoes.contatosCrm ? crm : undefined,
     enviarLembrete: canal,
-    pessoaDoLead: opcoes.pessoa === undefined ? undefined : async () => opcoes.pessoa ?? null,
+    pessoaDoLead:
+      opcoes.pessoa === undefined
+        ? undefined
+        : async () => {
+            if (opcoes.pessoa === "erro") throw new Error("Cliente 360 fora do ar");
+            return opcoes.pessoa ?? null;
+          },
     consentimentoCore: opcoes.core ? async (_t, _e, _p, f) => opcoes.core?.[f] === true : undefined,
     diarioContatos: opcoes.diario
       ? {
@@ -864,6 +870,12 @@ describe("pós-chave: rotina diária de lembretes", () => {
 });
 
 describe("pós-chave: consentimento pelo Core", () => {
+  it("falha ao resolver a pessoa no Cliente 360 não cai no consentimento antigo do lead", async () => {
+    const ctx = await montar({ consentimento: true, pessoa: "erro", core: { compartilhamento_grupo: true } });
+    const e = await criarEntrega(ctx, lead({ consentimentoGrupo: true }));
+    expect(e.ofertaResolve).toBe(false);
+  });
+
   it("revogado no Core vence o consentimento do lead: sem oferta da Resolve", async () => {
     const ctx = await montar({ consentimento: true, pessoa: randomUUID(), core: { compartilhamento_grupo: false } });
     const e = await criarEntrega(ctx, lead({ consentimentoGrupo: true }));

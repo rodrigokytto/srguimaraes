@@ -668,7 +668,20 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
     l: Lead,
     finalidade: FinalidadePosChave,
   ): Promise<{ permitido: boolean; fonte: "core" | "lead"; pessoaId: string | null; motivo?: string }> => {
-    const pessoaId = deps.pessoaDoLead ? await deps.pessoaDoLead(tenant, empresa, l).catch(() => null) : null;
+    let pessoaId: string | null = null;
+    if (deps.pessoaDoLead) {
+      try {
+        pessoaId = await deps.pessoaDoLead(tenant, empresa, l);
+      } catch {
+        // Falha ao resolver a pessoa não pode cair no consentimento antigo do lead: uma revogação no Core venceria.
+        return {
+          permitido: false,
+          fonte: "core",
+          pessoaId: null,
+          motivo: "Não foi possível conferir a pessoa no Cliente 360.",
+        };
+      }
+    }
     if (pessoaId && deps.consentimentoCore) {
       const ok = await deps.consentimentoCore(tenant, empresa, pessoaId, finalidade).catch(() => null);
       if (ok === null)
