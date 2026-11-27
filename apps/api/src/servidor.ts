@@ -482,6 +482,7 @@ for (const site of sitesBootstrap) {
       perfilAtivo: "gerente",
       senha: "#231215Verdao",
       ativo: true,
+      trocarSenha: false,
     });
     await usuarios.garantirUsuario(site.tenantId, site.chave, {
       login: "ggamas",
@@ -491,6 +492,7 @@ for (const site of sitesBootstrap) {
       perfilAtivo: "gerente",
       senha: "#231215Verdao",
       ativo: true,
+      trocarSenha: false,
     });
   } catch {
     /* fallback */
@@ -1268,6 +1270,7 @@ app.post("/painel/entrar", async (req, reply) => {
     perfil: u.perfil,
     perfis: u.perfis ?? (u.login.includes("gamas") ? ["corretor", "cliente", "vendedor", "gerente"] : [u.perfil]),
     perfilAtivo: u.perfilAtivo ?? u.perfil,
+    trocarSenha: false,
     destino:
       u.perfil === "keyuser_imoveis"
         ? "/plataforma/imoveis"

@@ -30,6 +30,7 @@ export type Usuario = {
   perfis?: string[];
   perfilAtivo?: string;
   ativo: boolean;
+  trocarSenha?: boolean;
   versao: number;
   senhaHash: string;
   criadoEm: string;
