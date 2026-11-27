@@ -579,6 +579,7 @@ export function registrarParceriasRedeRotas(app: FastifyInstance, deps: Dependen
   app.post("/api/mercado/parcerias/fechar-negocio", (req, reply) =>
     tratar(reply, async () => {
       const s = await deps.sessao(req, PERMISSAO_GRAVAR);
+      if (!s.gestor) throw new ErroParceria(403, "Somente a gestão registra fechamento e rateio de comissão.");
       const d = z
         .object({
           indicacaoId: z.string().uuid().optional(),

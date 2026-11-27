@@ -956,7 +956,11 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
       return { ...base, executada: false, motivo: "Canal WhatsApp do grupo não configurado para esta empresa." };
     const marca = `${empresaId}:${dia}`;
     const jaRodou = await repo.transacao(tenantId, async (tx) => {
-      if (!opcoes.forcar && (await tx.obter<ExecucaoRotina>(TIPO.rotina, marca, empresaId))) return true;
+      const anterior = await tx.obter<ExecucaoRotina>(TIPO.rotina, marca, empresaId);
+      // Execução interrompida (queda no meio) não trava o dia: depois de 2 h em andamento, pode rodar de novo.
+      const travada =
+        anterior?.estado === "em_andamento" && momento.getTime() - new Date(anterior.em).getTime() > 2 * 3_600_000;
+      if (!opcoes.forcar && anterior && !travada) return true;
       await tx.salvar(TIPO.rotina, marca, empresaId, {
         dia,
         em: momento.toISOString(),

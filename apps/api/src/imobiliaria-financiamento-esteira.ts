@@ -804,14 +804,15 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
   app.get("/api/portal/financiamento/status", async (req, reply) => {
     if (!deps.sessaoCliente) return reply.code(503).send({ ok: false, erro: "Portal do cliente não configurado." });
     const c = await deps.sessaoCliente(req);
-    if (!c) return reply.code(401).send({ ok: false, erro: "Entre no Portal do cliente para acompanhar." });
+    if (!c?.clienteId) return reply.code(401).send({ ok: false, erro: "Entre no Portal do cliente para acompanhar." });
     const q = req.query as { propostaId?: string };
 
     const propostas = await deps.portal.transacao(c.tenant, (tx) =>
       tx.listar<PropostaEsteiraCorban>("corban_esteira_proposta", c.empresa),
     );
     const encontrada = propostas
-      .filter((p) => p.clienteId === c.clienteId)
+      // Proposta sem cliente vinculado nunca aparece no portal de ninguém.
+      .filter((p) => Boolean(p.clienteId) && p.clienteId === c.clienteId)
       .find((p) => !q.propostaId || p.id === q.propostaId);
 
     if (!encontrada) {

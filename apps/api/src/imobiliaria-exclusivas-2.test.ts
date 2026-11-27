@@ -783,6 +783,25 @@ describe("pós-chave: envio pelo canal oficial", () => {
 });
 
 describe("pós-chave: rotina diária de lembretes", () => {
+  it("execução interrompida não trava o dia: depois de 2 h em andamento pode rodar de novo", async () => {
+    let agora = AGORA;
+    const ctx = await montar({ canal: "ok", agora: () => agora });
+    await criarEntrega(ctx, lead(), { entregaEm: data(-95) });
+    const dia = AGORA.toISOString().slice(0, 10);
+    await ctx.registros.transacao(TENANT, (tx) =>
+      tx.salvar("imob_pos_chave_rotina", `${EMPRESA}:${dia}`, EMPRESA, {
+        dia,
+        em: AGORA.toISOString(),
+        estado: "em_andamento",
+        enviados: 0,
+        bloqueados: 0,
+      }),
+    );
+    expect(await ctx.rotina.rodarLembretesPosChave(TENANT, EMPRESA)).toMatchObject({ executada: false });
+    agora = new Date(AGORA.getTime() + 3 * 3_600_000);
+    expect(await ctx.rotina.rodarLembretesPosChave(TENANT, EMPRESA)).toMatchObject({ executada: true });
+  });
+
   it("só pega lembretes vencidos, um por cliente por dia, e não reenvia", async () => {
     let agora = AGORA;
     const ctx = await montar({ canal: "ok", agora: () => agora });

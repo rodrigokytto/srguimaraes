@@ -93,12 +93,22 @@ function base64(arquivo: File): Promise<string> {
   });
 }
 
+/**
+ * Abre o relatório numa janela nova dentro de um iframe com `sandbox` sem scripts: mesmo que algum texto escape
+ * do tratamento no servidor, nada roda nem acessa a sessão da plataforma.
+ */
 function abrirImpressao(html: string) {
   const janela = window.open("", "_blank");
   if (!janela) return false;
-  janela.document.open();
-  janela.document.write(html);
-  janela.document.close();
+  const doc = janela.document;
+  doc.title = "Dossiê do imóvel";
+  doc.body.style.margin = "0";
+  const quadro = doc.createElement("iframe");
+  quadro.setAttribute("sandbox", "allow-modals");
+  quadro.setAttribute("title", "Relatório do dossiê");
+  quadro.style.cssText = "border:0;width:100%;height:100vh";
+  quadro.srcdoc = html;
+  doc.body.appendChild(quadro);
   return true;
 }
 

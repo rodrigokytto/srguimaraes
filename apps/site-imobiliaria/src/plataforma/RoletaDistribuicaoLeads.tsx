@@ -260,9 +260,7 @@ export default function RoletaDistribuicaoLeads() {
   // Webhook State
   const [webhookNome, setWebhookNome] = useState("");
   const [webhookTelefone, setWebhookTelefone] = useState("");
-  const [webhookEmail, _setWebhookEmail] = useState("");
   const [webhookOrigem, setWebhookOrigem] = useState<LeadRoleta["origem"]>("ZAP Imóveis");
-  const [webhookImovelCodigo, _setWebhookImovelCodigo] = useState("");
   const [webhookImovelTitulo, setWebhookImovelTitulo] = useState("");
   const [webhookCategoria, setWebhookCategoria] = useState<LeadRoleta["categoriaImovel"]>("alto_padrao");
   const [webhookMensagem, setWebhookMensagem] = useState("");
@@ -352,8 +350,6 @@ export default function RoletaDistribuicaoLeads() {
         portal: webhookOrigem,
         clienteNome: webhookNome,
         clienteTelefone: webhookTelefone,
-        email: webhookEmail,
-        imovelCodigo: webhookImovelCodigo,
         mensagem: webhookMensagem,
       }),
     }).catch(() => null);
