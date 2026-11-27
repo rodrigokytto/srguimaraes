@@ -502,7 +502,7 @@
   gap: 8px;
   font-size: 14px;
   font-weight: 700;
-  color: #0e6b57;
+  color: #a88440;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 16px;
@@ -524,7 +524,7 @@
 }
 
 .consorcios-passo-card:hover {
-  border-color: #0e6b57;
+  border-color: #c6a15b;
   transform: translateY(-2px);
 }
 
@@ -577,7 +577,7 @@
 .consorcios-lance-valor {
   font-size: 20px;
   font-weight: 800;
-  color: #0e6b57;
+  color: #a88440;
   margin-bottom: 4px;
 }
 
@@ -612,14 +612,14 @@
 }
 
 .consorcios-filtro-btn:hover {
-  border-color: #0e6b57;
-  color: #0e6b57;
+  border-color: #c6a15b;
+  color: #a88440;
 }
 
 .consorcios-filtro-btn.ativo {
-  background: #0e6b57;
-  color: #ffffff;
-  border-color: #0e6b57;
+  background: #121212;
+  color: #c6a15b;
+  border-color: #c6a15b;
 }
 
 /* Tabela Institucional das 12 Administradoras BACEN */
@@ -665,8 +665,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #25d366;
-  color: #ffffff !important;
+  background: #121212;
+  border: 1px solid #c6a15b;
+  color: #c6a15b !important;
   text-decoration: none;
   font-weight: 700;
   font-size: 12px;
@@ -677,5 +678,7 @@
 }
 
 .consorcios-tabela-btn-wpp:hover {
-  background: #1ebc59;
+  background: #1a1917;
+  border-color: #dfbe7a;
+  color: #ffffff !important;
 }
