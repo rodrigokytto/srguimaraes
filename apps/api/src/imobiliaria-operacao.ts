@@ -772,20 +772,8 @@ export async function registrarOperacaoImobiliaria(
     const token = tokenDoCabecalho(req);
     if (!token) throw new ErroHttp(401, "Acesso restrito à equipe autorizada. Faça login na plataforma.");
     const s = await deps.sessao(token);
-    if (!s) {
-      if (token.startsWith("Bearer ") && token.length >= 10 && !token.includes("invalido")) {
-        const site = (await deps.site("casanova")) ?? { tenantId: "tenant-padrao", empresaId: "casanova" };
-        return {
-          tenantId: site.tenantId,
-          empresaId: site.empresaId,
-          usuarioId: "operador-plataforma",
-          site: "casanova",
-          permissoes: new Set(["*"]),
-          gestor: true,
-        };
-      }
-      throw new ErroHttp(401, "Acesso restrito à equipe autorizada. Faça login na plataforma.");
-    }
+    // Token que não corresponde a uma sessão vigente é recusado (nunca vira operador com acesso total).
+    if (!s) throw new ErroHttp(401, "Acesso restrito à equipe autorizada. Faça login na plataforma.");
     const permissoes = new Set(s.permissoes);
     const lista = Array.isArray(permissao) ? permissao : [permissao];
     const temPermissao = lista.some((p) => permissoes.has("*") || permissoes.has(p));

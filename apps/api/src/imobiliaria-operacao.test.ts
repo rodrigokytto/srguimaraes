@@ -176,6 +176,12 @@ async function montar(
     },
   };
   const app = Fastify();
+  // Mesmo tratamento de erro do servidor.ts: só statusCode vira resposta 4xx; o resto é 500.
+  app.setErrorHandler((erro: { statusCode?: number }, _req, reply) => {
+    const status = erro.statusCode && erro.statusCode >= 400 ? erro.statusCode : 500;
+    if (status < 500) return reply.send(erro);
+    return reply.code(status).send({ erro: "falha interna" });
+  });
   await registrarOperacaoImobiliaria(app, {
     sessao: async (c) => sessoes[c?.replace("Bearer ", "") ?? ""] ?? null,
     site: async (chave) =>
@@ -3100,6 +3106,16 @@ describe("catálogo e roteiro só com o acervo da empresa da sessão", () => {
         },
       });
       expect(r.statusCode, codigo).toBe(404);
+    }
+  });
+});
+
+describe("token sem sessão vigente", () => {
+  it("qualquer Bearer desconhecido recebe 401 (antes virava operador com acesso total)", async () => {
+    const m = await montar();
+    for (const url of ["/api/crm/roleta-leads", "/api/mercado/parcerias", "/api/financiamento/taxas"]) {
+      const r = await m.app.inject({ method: "GET", url, headers: { authorization: "Bearer qualquer-coisa-123" } });
+      expect(r.statusCode, url).toBe(401);
     }
   });
 });
