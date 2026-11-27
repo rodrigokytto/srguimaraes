@@ -4,7 +4,7 @@
  * Implementa funcionalidades completas e reais para o ecossistema imobiliário da Casa Nova:
  * 1. Cadastro de imóvel por texto: o preço de referência é a mediana do m² por bairro do acervo gravado pela própria empresa (com n); sem amostra, "sem referência";
  * 2. Busca Semântica por Embeddings de Alta Fidelidade (128 dimensões) com similaridade de cosseno ponderada e justificativa explicável;
- * 3. Esteira Habitacional Corban Completa MCMV 2026 (Portaria MCID / Lei 14.620/2023) com simulação detalhada SAC e PRICE em 7 bancos e checklist de homologação;
+ * 3. Esteira habitacional MCMV/SBPE: SAC e PRICE só com as taxas cadastradas pela equipe (fonte e vigência), sem protocolo gerado;
  * 4. Análise de Crédito Locatício e Imobiliário baseada nos 5 Cs de Crédito (Caráter, Capacidade, Capital, Condições e Colateral) com emissão de Parecer de Risco;
  * 5. Rede de Parcerias MLS 50/50 entre corretores com Termo Digital padronizado CRECI-MT / COFECI e controle de co-corretagem;
  * 6. Web-Push Nativo e Notificações Instantâneas do Corretor com persistência VAPID e alertas operacionais;
@@ -479,32 +479,54 @@ export interface SimulacaoBancoCorban {
   modalidade: string;
   taxaNominalAnualPct: number;
   taxaEfetivaAnualPct: number;
+  /** De onde veio a taxa: a tabela que a equipe mantém (fonte informada, vigência e quem cadastrou). */
+  fonteTaxa: string;
+  vigenciaTaxa: string;
+  taxaCadastradaPor: string;
   prazoMeses: number;
   valorFinanciado: number;
-  valorSubsidioMcmv: number;
   tabelaCalculada: "SAC" | "PRICE";
   primeiraParcela: number;
   parcelaMedia: number;
   ultimaParcela: number;
   totalJurosPagos: number;
-  custoEfetivoTotalCetAnualPct: number;
   comprometimentoRendaPct: number;
   aprovacaoRendaConforme: boolean;
 }
 
-export function simularEsteiraCorbanMcmv2026(dados: {
-  valorImovel: number;
-  valorEntrada: number;
-  rendaFamiliarBruta: number;
-  prazoMeses?: number;
-  tabelaPreferencia?: "SAC" | "PRICE";
-}): {
-  protocoloCorban: string;
+/** Taxa da tabela da equipe usada na simulação (a mesma de /api/financiamento/taxas). */
+export interface TaxaParaSimulacao {
+  bancoNome: string;
+  linha: "SBPE" | "MCMV_FAIXA1" | "MCMV_FAIXA2" | "MCMV_FAIXA3";
+  taxaNominalAa: number;
+  prazoMaximoMeses: number;
+  fonteOficial: string;
+  vigenciaInicio: string;
+  atualizadoPor: string;
+}
+
+/**
+ * Esteira habitacional: enquadramento por renda (faixas do MCMV) e comparativo calculado SOMENTE com as
+ * taxas cadastradas pela equipe. Não gera protocolo (só existe quando a equipe digita o devolvido pelo banco)
+ * e todas as etapas começam pendentes. O subsídio depende da análise da Caixa e não é estimado aqui.
+ */
+export function simularEsteiraCorbanMcmv2026(
+  dados: {
+    valorImovel: number;
+    valorEntrada: number;
+    rendaFamiliarBruta: number;
+    prazoMeses?: number;
+    tabelaPreferencia?: "SAC" | "PRICE";
+  },
+  taxas: TaxaParaSimulacao[] = [],
+): {
+  protocoloCorban: null;
   enquadramento: {
     programa: "Minha Casa Minha Vida 2026" | "SBPE Tradicional";
     faixaMcmv?: "Faixa 1" | "Faixa 2" | "Faixa 3";
     limiteImovelMcmvTangara: number;
-    subsidioFederalEstimado: number;
+    subsidioFederalEstimado: null;
+    observacaoSubsidio: string;
   };
   capacidadePagamento: {
     rendaBruta: number;
@@ -512,6 +534,7 @@ export function simularEsteiraCorbanMcmv2026(dados: {
     limiteParcelaAdmissivel: number;
   };
   comparativoBancario: SimulacaoBancoCorban[];
+  avisos: string[];
   etapasEsteiraCorban: Array<{
     etapa: number;
     nome: string;
@@ -522,31 +545,19 @@ export function simularEsteiraCorbanMcmv2026(dados: {
   const { valorImovel, valorEntrada, rendaFamiliarBruta } = dados;
   const prazo = dados.prazoMeses || 420;
   const tabela = dados.tabelaPreferencia || "SAC";
-  const financiadoBruto = Math.max(0, valorImovel - valorEntrada);
+  const financiado = Math.max(0, valorImovel - valorEntrada);
 
-  // Regras MCMV 2026 (Portaria MCID e Tangará da Serra)
+  // Enquadramento MCMV por renda familiar e teto do imóvel
   const limiteMcmvTangara = 350000;
   const elegivelMcmv = valorImovel <= limiteMcmvTangara && rendaFamiliarBruta <= 8600;
   let faixaMcmv: "Faixa 1" | "Faixa 2" | "Faixa 3" | undefined;
-  let subsidio = 0;
-
   if (elegivelMcmv) {
-    if (rendaFamiliarBruta <= 2850) {
-      faixaMcmv = "Faixa 1";
-      subsidio = Math.min(55000, Math.round((2850 - rendaFamiliarBruta) * 15 + 45000));
-    } else if (rendaFamiliarBruta <= 4700) {
-      faixaMcmv = "Faixa 2";
-      subsidio = Math.max(12000, Math.round(55000 - ((rendaFamiliarBruta - 2850) / 1850) * 35000));
-    } else {
-      faixaMcmv = "Faixa 3";
-      subsidio = 0;
-    }
+    if (rendaFamiliarBruta <= 2850) faixaMcmv = "Faixa 1";
+    else if (rendaFamiliarBruta <= 4700) faixaMcmv = "Faixa 2";
+    else faixaMcmv = "Faixa 3";
   }
-
-  const financiadoLiquido = Math.max(0, financiadoBruto - subsidio);
   const margem30Pct = Math.round(rendaFamiliarBruta * 0.3);
 
-  // Função auxiliar para calcular SAC
   const calcTabelaSac = (vp: number, n: number, taxaAnual: number) => {
     const i = taxaAnual / 100 / 12;
     const a = vp / n;
@@ -556,8 +567,6 @@ export function simularEsteiraCorbanMcmv2026(dados: {
     const jurosTotal = (vp * i * (n + 1)) / 2;
     return { p1: Math.round(p1), pn: Math.round(pn), pMedia: Math.round(pMedia), jurosTotal: Math.round(jurosTotal) };
   };
-
-  // Função auxiliar para calcular PRICE
   const calcTabelaPrice = (vp: number, n: number, taxaAnual: number) => {
     const i = taxaAnual / 100 / 12;
     const pmt = (vp * (i * (1 + i) ** n)) / ((1 + i) ** n - 1);
@@ -565,58 +574,50 @@ export function simularEsteiraCorbanMcmv2026(dados: {
     return { p1: Math.round(pmt), pn: Math.round(pmt), pMedia: Math.round(pmt), jurosTotal: Math.round(jurosTotal) };
   };
 
-  // 7 Instituições Financeiras
-  const instituicoes = [
-    {
-      banco: "Caixa Econômica Federal",
-      modalidade: elegivelMcmv ? `MCMV ${faixaMcmv} FGTS` : "SBPE TR",
-      taxa: elegivelMcmv ? (faixaMcmv === "Faixa 1" ? 4.25 : faixaMcmv === "Faixa 2" ? 5.5 : 7.66) : 9.79,
-    },
-    {
-      banco: "Banco do Brasil",
-      modalidade: elegivelMcmv ? `BB MCMV ${faixaMcmv}` : "BB Crédito Imobiliário SFH",
-      taxa: elegivelMcmv ? 7.89 : 10.15,
-    },
-    { banco: "Sicredi Sudoeste MT", modalidade: "Crédito Imobiliário Cooperativo", taxa: 9.95 },
-    { banco: "Sicoob Credisul", modalidade: "Sicoob Habitação Regional", taxa: 10.1 },
-    { banco: "Itaú Unibanco", modalidade: "Itaú Imob TR + Prefixado", taxa: 10.45 },
-    { banco: "Banco Bradesco", modalidade: "Bradesco Habitação SFH", taxa: 10.55 },
-    { banco: "Banco Santander", modalidade: "Santander Financiamento Imobiliário", taxa: 10.69 },
-  ];
+  // Linhas compatíveis com o enquadramento: a faixa do MCMV (quando elegível) e o SBPE
+  const linhaMcmv = faixaMcmv ? (`MCMV_FAIXA${faixaMcmv.slice(-1)}` as TaxaParaSimulacao["linha"]) : null;
+  const compativeis = taxas.filter((t) => t.linha === "SBPE" || t.linha === linhaMcmv);
 
-  const comparativoBancario: SimulacaoBancoCorban[] = instituicoes.map((inst) => {
+  const comparativoBancario: SimulacaoBancoCorban[] = compativeis.map((t) => {
+    const n = Math.min(prazo, t.prazoMaximoMeses);
     const calc =
       tabela === "SAC"
-        ? calcTabelaSac(financiadoLiquido, prazo, inst.taxa)
-        : calcTabelaPrice(financiadoLiquido, prazo, inst.taxa);
-    const cet = inst.taxa + 0.85; // inclusão de seguros MIP + DFI + taxa de administração
-    const comprometimento = Math.round((calc.p1 / rendaFamiliarBruta) * 1000) / 10;
+        ? calcTabelaSac(financiado, n, t.taxaNominalAa)
+        : calcTabelaPrice(financiado, n, t.taxaNominalAa);
     return {
-      banco: inst.banco,
-      modalidade: inst.modalidade,
-      taxaNominalAnualPct: inst.taxa,
-      taxaEfetivaAnualPct: Math.round(((1 + inst.taxa / 100 / 12) ** 12 - 1) * 10000) / 100,
-      prazoMeses: prazo,
-      valorFinanciado: financiadoLiquido,
-      valorSubsidioMcmv: subsidio,
+      banco: t.bancoNome,
+      modalidade: t.linha === "SBPE" ? "SBPE" : `MCMV ${faixaMcmv}`,
+      taxaNominalAnualPct: t.taxaNominalAa,
+      taxaEfetivaAnualPct: Math.round(((1 + t.taxaNominalAa / 100 / 12) ** 12 - 1) * 10000) / 100,
+      fonteTaxa: t.fonteOficial,
+      vigenciaTaxa: t.vigenciaInicio,
+      taxaCadastradaPor: t.atualizadoPor,
+      prazoMeses: n,
+      valorFinanciado: financiado,
       tabelaCalculada: tabela,
       primeiraParcela: calc.p1,
       parcelaMedia: calc.pMedia,
       ultimaParcela: calc.pn,
       totalJurosPagos: calc.jurosTotal,
-      custoEfetivoTotalCetAnualPct: cet,
-      comprometimentoRendaPct: comprometimento,
+      comprometimentoRendaPct: Math.round((calc.p1 / rendaFamiliarBruta) * 1000) / 10,
       aprovacaoRendaConforme: calc.p1 <= margem30Pct,
     };
   });
 
+  const avisos: string[] = [];
+  if (comparativoBancario.length === 0)
+    avisos.push(
+      "Nenhuma taxa vigente cadastrada pela equipe para este enquadramento: cadastre em Taxas de financiamento.",
+    );
+
   return {
-    protocoloCorban: `SICAQ-TGA-${Date.now().toString(36).toUpperCase()}`,
+    protocoloCorban: null,
     enquadramento: {
       programa: elegivelMcmv ? "Minha Casa Minha Vida 2026" : "SBPE Tradicional",
       faixaMcmv,
       limiteImovelMcmvTangara: limiteMcmvTangara,
-      subsidioFederalEstimado: subsidio,
+      subsidioFederalEstimado: null,
+      observacaoSubsidio: "O subsídio é definido pela Caixa na análise do proponente; não é estimado aqui.",
     },
     capacidadePagamento: {
       rendaBruta: rendaFamiliarBruta,
@@ -624,24 +625,25 @@ export function simularEsteiraCorbanMcmv2026(dados: {
       limiteParcelaAdmissivel: margem30Pct,
     },
     comparativoBancario,
+    avisos,
     etapasEsteiraCorban: [
       {
         etapa: 1,
         nome: "Simulação e Pré-Enquadramento",
-        status: "concluida",
-        descricao: "Análise de renda familiar, FGTS e enquadramento MCMV 2026",
+        status: "pendente",
+        descricao: "Conferência de renda familiar, FGTS e enquadramento pela equipe",
       },
       {
         etapa: 2,
         nome: "Coleta do Dossiê Documental",
-        status: "em_analise",
+        status: "pendente",
         descricao: "Recebimento de RG, CPF, comprovantes de renda e certidão de estado civil",
       },
       {
         etapa: 3,
         nome: "Mesa de Crédito & Engenharia",
         status: "pendente",
-        descricao: "Laudo de avaliação do imóvel e aprovação de risco no SICAQ",
+        descricao: "Laudo de avaliação do imóvel e aprovação de risco no banco",
       },
       {
         etapa: 4,
@@ -651,7 +653,7 @@ export function simularEsteiraCorbanMcmv2026(dados: {
       },
       {
         etapa: 5,
-        nome: "Registro no 1º Ofício de Tangará da Serra",
+        nome: "Registro no Cartório de Registro de Imóveis",
         status: "pendente",
         descricao: "Prenotação e registro da alienação fiduciária em garantia",
       },
@@ -1130,6 +1132,10 @@ export interface DepsImobiliariaAvancada extends DepsProtecao {
   registros?: RepositorioRegistros;
   /** CRECI da imobiliária, para a rede de parcerias. */
   creci?: (tenantId: string, empresaId: string) => Promise<string | null>;
+  /** Taxas vigentes da tabela mantida pela equipe (as mesmas de /api/financiamento/taxas). */
+  taxasFinanciamento?: (tenantId: string, empresaId: string) => Promise<TaxaParaSimulacao[]>;
+  /** Taxas de referência do BCB que o site já consulta (mesma função e cache). */
+  referenciasFinanciamento?: () => Promise<{ fonte: string; consultadaEm: string; inicio: string; fim: string }>;
   cidade?: string;
 }
 
@@ -1201,10 +1207,10 @@ export function registrarRotasImobiliariaAvancada(app: FastifyInstance, deps?: D
   app.post("/api/imobiliaria/busca-semantica", busca);
   app.post("/api/imoveis/busca-semantica", busca);
 
-  // 3. Esteira habitacional (cálculo SAC/PRICE com taxas de referência)
+  // 3. Esteira habitacional: SAC/PRICE só com as taxas cadastradas pela equipe; BCB como referência, com fonte e data
   app.post(
     "/api/imobiliaria/corban/esteira-habitacional",
-    rota(GRAVAR_LEAD, async (_e, req, reply) => {
+    rota(GRAVAR_LEAD, async (e, req, reply) => {
       const body = z
         .object({
           valorImovel: z.number().min(50000),
@@ -1214,7 +1220,21 @@ export function registrarRotasImobiliariaAvancada(app: FastifyInstance, deps?: D
           tabelaPreferencia: z.enum(["SAC", "PRICE"]).default("SAC"),
         })
         .parse(req.body || {});
-      return reply.send({ ok: true, esteira: simularEsteiraCorbanMcmv2026(body) });
+      const taxas = deps?.taxasFinanciamento ? await deps.taxasFinanciamento(e.tenantId, e.empresaId) : [];
+      let referenciaBcb: Record<string, unknown> = { disponivel: false, motivo: "Consulta ao BCB não configurada." };
+      if (deps?.referenciasFinanciamento) {
+        try {
+          referenciaBcb = { disponivel: true, ...(await deps.referenciasFinanciamento()) };
+        } catch {
+          referenciaBcb = { disponivel: false, motivo: "Banco Central indisponível agora." };
+        }
+      }
+      return reply.send({
+        ok: true,
+        fonteTaxas: "tabela de taxas mantida pela equipe (por empresa, com vigência e responsável)",
+        esteira: simularEsteiraCorbanMcmv2026(body, taxas),
+        referenciaBcb,
+      });
     }),
   );
 

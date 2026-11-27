@@ -137,25 +137,49 @@ describe("Imobiliária Avançada - Onda v32", () => {
     expect(busca.resultados[0]?.matchingPoints.length).toBeGreaterThan(0);
   });
 
-  it("deve simular esteira habitacional Corban MCMV 2026 com SAC e PRICE em 7 bancos", () => {
-    const res = simularEsteiraCorbanMcmv2026({
-      valorImovel: 250000,
-      valorEntrada: 50000,
-      rendaFamiliarBruta: 4200,
-      prazoMeses: 420,
-      tabelaPreferencia: "SAC",
-    });
+  const taxaEquipe = (linha: "SBPE" | "MCMV_FAIXA2" | "MCMV_FAIXA1", taxaNominalAa: number) => ({
+    bancoNome: "Caixa Econômica Federal",
+    linha,
+    taxaNominalAa,
+    prazoMaximoMeses: 420,
+    fonteOficial: "Tabela da agência (cadastro da equipe)",
+    vigenciaInicio: "2026-11-01",
+    atualizadoPor: "gestor-a",
+  });
+  const dadosEsteira = {
+    valorImovel: 250000,
+    valorEntrada: 50000,
+    rendaFamiliarBruta: 4200,
+    prazoMeses: 420,
+    tabelaPreferencia: "SAC" as const,
+  };
 
+  it("esteira habitacional calcula só com as taxas da equipe, sem protocolo e com etapas pendentes", () => {
+    const res = simularEsteiraCorbanMcmv2026(dadosEsteira, [
+      taxaEquipe("MCMV_FAIXA2", 5.5),
+      taxaEquipe("SBPE", 10.5),
+      taxaEquipe("MCMV_FAIXA1", 4.25), // fora do enquadramento (renda da Faixa 2)
+    ]);
     expect(res.enquadramento.programa).toBe("Minha Casa Minha Vida 2026");
     expect(res.enquadramento.faixaMcmv).toBe("Faixa 2");
-    expect(res.enquadramento.subsidioFederalEstimado).toBeGreaterThan(0);
-    expect(res.comparativoBancario.length).toBe(7);
+    expect(res.enquadramento.subsidioFederalEstimado).toBeNull();
+    expect(res.comparativoBancario.map((b) => b.taxaNominalAnualPct)).toEqual([5.5, 10.5]);
+    expect(res.comparativoBancario[0]).toMatchObject({
+      fonteTaxa: "Tabela da agência (cadastro da equipe)",
+      vigenciaTaxa: "2026-11-01",
+      taxaCadastradaPor: "gestor-a",
+    });
+    expect(res.protocoloCorban).toBeNull();
+    expect(res.etapasEsteiraCorban.every((e) => e.status === "pendente")).toBe(true);
+  });
 
-    const caixa = res.comparativoBancario.find((b) => b.banco.includes("Caixa"));
-    expect(caixa).toBeDefined();
-    expect(caixa?.primeiraParcela).toBeLessThanOrEqual(res.capacidadePagamento.margemMaxima30Pct);
-    expect(caixa?.aprovacaoRendaConforme).toBe(true);
-    expect(res.etapasEsteiraCorban.length).toBe(5);
+  it("mudar a taxa cadastrada muda a simulação; sem taxa, comparativo vazio e aviso", () => {
+    const a = simularEsteiraCorbanMcmv2026(dadosEsteira, [taxaEquipe("SBPE", 9)]);
+    const b = simularEsteiraCorbanMcmv2026(dadosEsteira, [taxaEquipe("SBPE", 12)]);
+    expect(b.comparativoBancario[0]!.primeiraParcela).toBeGreaterThan(a.comparativoBancario[0]!.primeiraParcela);
+    const vazio = simularEsteiraCorbanMcmv2026(dadosEsteira);
+    expect(vazio.comparativoBancario).toEqual([]);
+    expect(vazio.avisos[0]).toMatch(/Nenhuma taxa/);
   });
 
   it("deve avaliar crédito locatício com os 5 Cs emitindo parecer homologado", () => {

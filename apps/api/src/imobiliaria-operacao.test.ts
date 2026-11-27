@@ -2793,157 +2793,200 @@ NEWFILEUID:NONE
   });
 
   describe("consultor de financiamento e esteira corban por proponente (Item 35)", () => {
-    it("lista taxas vigentes com fonte oficial e data de vigência, sem taxa fixa no código", async () => {
-      const m = await montar();
-      const res = await m.app.inject({
-        method: "GET",
-        url: "/api/financiamento/taxas",
-        headers: como("anaA"),
-      });
-
-      expect(res.statusCode).toBe(200);
-      const body = res.json();
-      expect(body.ok).toBe(true);
-      expect(body.taxas.length).toBeGreaterThan(0);
-      expect(body.taxas[0].fonteOficial).toBeDefined();
-      expect(body.taxas[0].vigenciaInicio).toBeDefined();
+    const referenciaBcbFalsa = async () => ({
+      modalidade: "imobiliario_tr",
+      descricao: "Financiamento imobiliário com taxas de mercado (TR)",
+      inicio: "2026-11-03",
+      fim: "2026-11-07",
+      consultadaEm: "2026-11-19T12:00:00.000Z",
+      fonte: "Banco Central do Brasil (Olinda)",
+      instituicoes: [{ instituicao: "BANCO SINTÉTICO", cnpjBase: "00000000", taxaMensal: 0.9, taxaAnual: 11.35 }],
+      aviso: "Taxas médias informadas pelas instituições ao BCB.",
+    });
+    const taxa = (taxaNominalAa: number, fonteOficial = "Tabela da agência (cadastro da equipe)") => ({
+      id: "tx-caixa-sbpe",
+      banco: "caixa",
+      bancoNome: "Caixa Econômica Federal",
+      linha: "SBPE",
+      taxaNominalAa,
+      taxaEfetivaAa: Math.round(((1 + taxaNominalAa / 1200) ** 12 - 1) * 10000) / 100,
+      prazoMaximoMeses: 420,
+      cotaMaximaPct: 80,
+      vigenciaInicio: "2026-11-01",
+      fonteOficial,
+    });
+    const simulacao = {
+      valorImovelCentavos: 50000000,
+      valorEntradaCentavos: 10000000,
+      prazoMeses: 360,
+      banco: "caixa",
+      linha: "SBPE",
+      sistemaAmortizacao: "SAC",
+      rendaBrutaMensalCentavos: 1800000,
+    };
+    const proposta = (clienteId?: string) => ({
+      clienteId,
+      nomeProponente: faker.person.fullName(),
+      cpfProponente: cpfFalso(),
+      telefoneWhatsApp: faker.phone.number({ style: "national" }).replace(/\D/g, ""),
+      email: faker.internet.email({ provider: "exemplo.com" }),
+      rendaBrutaMensalCentavos: 2500000,
+      codigoImovel: "CA-0001",
+      tituloImovel: "Sobrado de teste",
+      bairroImovel: "Bairro de teste",
+      valorImovelCentavos: 60000000,
+      valorEntradaCentavos: 12000000,
+      prazoMeses: 360,
+      bancoEscolhido: "caixa",
+      linhaEscolhida: "SBPE",
     });
 
-    it("simulação obtém taxa da tabela e altera o cálculo imediatamente quando a taxa muda", async () => {
+    it("sem login, taxas e esteira respondem 401 (antes 500)", async () => {
       const m = await montar();
+      for (const [method, url] of [
+        ["GET", "/api/financiamento/taxas"],
+        ["POST", "/api/financiamento/taxas"],
+        ["POST", "/api/financiamento/simular"],
+        ["GET", "/api/corban/esteira/propostas"],
+        ["POST", "/api/corban/esteira/propostas"],
+      ] as const) {
+        const r = await m.app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+        expect(r.statusCode, `${method} ${url}`).toBe(401);
+      }
+    });
 
-      // Simulação inicial Caixa SBPE (taxa padrão 9.79% a.a.)
-      const res1 = await m.app.inject({
-        method: "POST",
-        url: "/api/financiamento/simular",
-        headers: como("anaA"),
-        payload: {
-          valorImovelCentavos: 50000000, // R$ 500.000
-          valorEntradaCentavos: 10000000, // R$ 100.000
-          prazoMeses: 360,
-          banco: "caixa",
-          linha: "SBPE",
-          sistemaAmortizacao: "SAC",
-          rendaBrutaMensalCentavos: 1800000,
-        },
+    it("tabela começa vazia (nada semeado), cadastro é da gestão e a referência do BCB vem com fonte e data", async () => {
+      const m = await montar({ extra: { referenciasFinanciamento: referenciaBcbFalsa } });
+      const vazia = (
+        await m.app.inject({ method: "GET", url: "/api/financiamento/taxas", headers: como("anaA") })
+      ).json();
+      expect(vazia.taxas).toEqual([]);
+      expect(vazia.aviso).toMatch(/Nenhuma taxa/);
+      expect(vazia.referenciaBcb).toMatchObject({
+        disponivel: true,
+        fonte: "Banco Central do Brasil (Olinda)",
+        consultadaEm: "2026-11-19T12:00:00.000Z",
       });
-
-      expect(res1.statusCode).toBe(200);
-      const body1 = res1.json();
-      expect(body1.simulacao.taxaNominalAa).toBe(9.79);
-      const parcelaInicial1 = body1.simulacao.parcelaInicialCentavos;
-
-      // Equipe atualiza a taxa na tabela para 11.20% a.a.
-      const resUpdate = await m.app.inject({
+      const corretor = await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/taxas",
+        headers: como("anaA"),
+        payload: taxa(9.79),
+      });
+      expect(corretor.statusCode).toBe(403);
+      const gestor = await m.app.inject({
         method: "POST",
         url: "/api/financiamento/taxas",
         headers: como("gestorA"),
-        payload: {
-          id: "tx-caixa-sbpe",
-          banco: "caixa",
-          bancoNome: "Caixa Econômica Federal",
-          linha: "SBPE",
-          taxaNominalAa: 11.2,
-          taxaEfetivaAa: 11.78,
-          prazoMaximoMeses: 420,
-          cotaMaximaPct: 80,
-          vigenciaInicio: "2026-11-24",
-          fonteOficial: "Nova Resolução CAIXA 2026/Nov",
-        },
+        payload: taxa(9.79),
       });
-      expect(resUpdate.statusCode).toBe(200);
+      expect(gestor.statusCode).toBe(200);
+      const lista = (
+        await m.app.inject({ method: "GET", url: "/api/financiamento/taxas", headers: como("anaA") })
+      ).json();
+      expect(lista.taxas[0]).toMatchObject({
+        taxaNominalAa: 9.79,
+        cadastradoPor: "gestor-a",
+        vigenciaInicio: "2026-11-01",
+      });
+      // Isolamento: a empresa B não vê a taxa da A
+      const b = (
+        await m.app.inject({ method: "GET", url: "/api/financiamento/taxas", headers: como("gestorB") })
+      ).json();
+      expect(b.taxas).toEqual([]);
+    });
 
-      // Nova simulação reflete a nova taxa imediatamente
-      const res2 = await m.app.inject({
+    it("simulação sem taxa cadastrada responde 404; mudar a taxa cadastrada muda a simulação", async () => {
+      const m = await montar();
+      const sem = await m.app.inject({
         method: "POST",
         url: "/api/financiamento/simular",
         headers: como("anaA"),
-        payload: {
-          valorImovelCentavos: 50000000,
-          valorEntradaCentavos: 10000000,
-          prazoMeses: 360,
-          banco: "caixa",
-          linha: "SBPE",
-          sistemaAmortizacao: "SAC",
-          rendaBrutaMensalCentavos: 1800000,
-        },
+        payload: simulacao,
       });
+      expect(sem.statusCode).toBe(404);
 
-      expect(res2.statusCode).toBe(200);
-      const body2 = res2.json();
-      expect(body2.simulacao.taxaNominalAa).toBe(11.2);
-      expect(body2.simulacao.fonteOficial).toBe("Nova Resolução CAIXA 2026/Nov");
-      // Parcela inicial calculada a 11.2% deve ser maior do que a 9.79%
-      expect(body2.simulacao.parcelaInicialCentavos).toBeGreaterThan(parcelaInicial1);
+      await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/taxas",
+        headers: como("gestorA"),
+        payload: taxa(9.79),
+      });
+      const r1 = (
+        await m.app.inject({
+          method: "POST",
+          url: "/api/financiamento/simular",
+          headers: como("anaA"),
+          payload: simulacao,
+        })
+      ).json();
+      expect(r1.simulacao.taxaNominalAa).toBe(9.79);
+
+      await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/taxas",
+        headers: como("gestorA"),
+        payload: taxa(11.2, "Nova tabela da agência (novembro)"),
+      });
+      const r2 = (
+        await m.app.inject({
+          method: "POST",
+          url: "/api/financiamento/simular",
+          headers: como("anaA"),
+          payload: simulacao,
+        })
+      ).json();
+      expect(r2.simulacao.taxaNominalAa).toBe(11.2);
+      expect(r2.simulacao.fonteOficial).toBe("Nova tabela da agência (novembro)");
+      expect(r2.simulacao.parcelaInicialCentavos).toBeGreaterThan(r1.simulacao.parcelaInicialCentavos);
     });
 
-    it("esteira corban: proposta nasce com protocolo do banco nulo (nunca gerado) e só existe após digitação", async () => {
+    it("esteira: sem taxa cadastrada não abre proposta; protocolo nunca é gerado e o cliente vê só a sua", async () => {
       const m = await montar();
-
-      // Criação da proposta
-      const resCriacao = await m.app.inject({
+      const semTaxa = await m.app.inject({
         method: "POST",
         url: "/api/corban/esteira/propostas",
         headers: como("anaA"),
-        payload: {
-          nomeProponente: "Lucas Dias da Silva",
-          cpfProponente: "00000000272",
-          telefoneWhatsApp: "+5565996604681",
-          email: "lucas@exemplo.com",
-          rendaBrutaMensalCentavos: 2500000,
-          codigoImovel: "TGA-MAT-45892",
-          tituloImovel: "Sobrado Alto Padrão Manacás",
-          bairroImovel: "Residencial Manacás",
-          valorImovelCentavos: 60000000,
-          valorEntradaCentavos: 12000000,
-          prazoMeses: 360,
-          bancoEscolhido: "caixa",
-          linhaEscolhida: "SBPE",
-        },
+        payload: proposta("c1"),
       });
+      expect(semTaxa.statusCode).toBe(422);
 
-      expect(resCriacao.statusCode).toBe(201);
-      const proposta = resCriacao.json().proposta;
-      expect(proposta.etapaAtual).toBe("documentos");
-      // Regra Inviolável: Nenhum protocolo foi forjado
-      expect(proposta.protocoloBancoOficial).toBeNull();
-      expect(proposta.documentos.length).toBeGreaterThan(0);
-
-      // Avança para análise no banco
-      const resEtapa = await m.app.inject({
+      await m.app.inject({
         method: "POST",
-        url: `/api/corban/esteira/propostas/${proposta.id}/etapa`,
-        headers: como("anaA"),
-        payload: {
-          novaEtapa: "analise_credito_banco",
-          observacoes: "Dossiê completo protocolado no SIOPI Caixa",
-        },
+        url: "/api/financiamento/taxas",
+        headers: como("gestorA"),
+        payload: taxa(9.79),
       });
-      expect(resEtapa.statusCode).toBe(200);
-      expect(resEtapa.json().proposta.etapaAtual).toBe("analise_credito_banco");
-
-      // Equipe digita o número que a Caixa devolveu
-      const resProtocolo = await m.app.inject({
+      const criada = await m.app.inject({
         method: "POST",
-        url: `/api/corban/esteira/propostas/${proposta.id}/protocolo-banco`,
+        url: "/api/corban/esteira/propostas",
         headers: como("anaA"),
-        payload: {
-          protocoloBanco: "SIOPI-104-9847291-2026",
-          observacao: "Devolvido pela Agência Tangará da Serra (0842)",
-        },
+        payload: proposta("c1"),
       });
-      expect(resProtocolo.statusCode).toBe(200);
-      expect(resProtocolo.json().protocoloBancoOficial).toBe("SIOPI-104-9847291-2026");
+      expect(criada.statusCode).toBe(201);
+      const p = criada.json().proposta;
+      expect(p.etapaAtual).toBe("documentos");
+      expect(p.protocoloBancoOficial).toBeNull();
+      expect(p.taxaAplicadaAa).toBe(9.79);
 
-      // Consulta no portal do cliente
-      const resPortal = await m.app.inject({
-        method: "GET",
-        url: `/api/portal/financiamento/status?propostaId=${proposta.id}`,
+      // Portal: sem sessão do cliente, 401; com a sessão do dono, vê a proposta (sem CPF na URL)
+      expect((await m.app.inject({ method: "GET", url: "/api/portal/financiamento/status" })).statusCode).toBe(401);
+      const antes = (
+        await m.app.inject({ method: "GET", url: "/api/portal/financiamento/status", headers: { "x-cliente": "c1" } })
+      ).json();
+      expect(antes.protocoloBanco).toBe("Aguardando envio ao banco");
+
+      const prot = await m.app.inject({
+        method: "POST",
+        url: `/api/corban/esteira/propostas/${p.id}/protocolo-banco`,
+        headers: como("anaA"),
+        payload: { protocoloBanco: "PROTOCOLO-DIGITADO-0001" },
       });
-      expect(resPortal.statusCode).toBe(200);
-      const bodyPortal = resPortal.json();
-      expect(bodyPortal.etapaAtual).toBe("analise_credito_banco");
-      expect(bodyPortal.protocoloBanco).toBe("SIOPI-104-9847291-2026");
+      expect(prot.json().protocoloBancoOficial).toBe("PROTOCOLO-DIGITADO-0001");
+      const depois = (
+        await m.app.inject({ method: "GET", url: "/api/portal/financiamento/status", headers: { "x-cliente": "c1" } })
+      ).json();
+      expect(depois.protocoloBanco).toBe("PROTOCOLO-DIGITADO-0001");
     });
   });
 

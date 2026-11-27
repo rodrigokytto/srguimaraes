@@ -53,6 +53,7 @@ import {
   pessoas,
   poolGrupo,
   portal,
+  referenciasFinanciamento,
   registros,
   repositorioAcesso,
   segundoFator,
@@ -92,6 +93,7 @@ import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
+import { listarTaxasVigentes } from "./imobiliaria-financiamento-esteira.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
@@ -979,6 +981,7 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
   },
   segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO || "casanova-portais-segredo-vrsync-2026",
   variacoesIndice: variacoesIndiceBcb,
+  referenciasFinanciamento,
   alertasPld: async (tenant, empresa, leadId) =>
     (
       await imobiliaria.repositorio.listarSugestoes(tenant, empresa, { status: ["pendente"], agente: ["compliance"] })
@@ -1286,6 +1289,9 @@ registrarRotasImobiliariaAvancada(app, {
     const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
     return site && site.tenantId === tenant ? site.marca.creci : null;
   },
+  taxasFinanciamento: (tenant, empresa) =>
+    listarTaxasVigentes(portal.repositorio, tenant, empresa, new Date().toISOString().slice(0, 10)),
+  referenciasFinanciamento,
 });
 registrarRotasResolveIa(app, {
   sessao: sessaoVigente,

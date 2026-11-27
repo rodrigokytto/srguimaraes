@@ -230,11 +230,11 @@ const repositorio = repositorioImobiliaria();
 export const estadoPersistente = repositorio instanceof RepositorioArquivo ? repositorio : null;
 
 /** O redator de anúncios usa o Cérebro quando há um provedor de IA ligado (chave no cofre). */
-const temIA = configPorAmbiente().provedores.length > 0;
+export const temIA = configPorAmbiente().provedores.length > 0;
 const permitirOrdenacao = criarLimiteDescoberta();
 let referenciaImobiliaria: { em: number; dados: MercadoCredito } | null = null;
 let consultaReferencia: Promise<MercadoCredito> | null = null;
-async function referenciasFinanciamento() {
+export async function referenciasFinanciamento() {
   if (referenciaImobiliaria && Date.now() - referenciaImobiliaria.em < 12 * 3600000) return referenciaImobiliaria.dados;
   if (!consultaReferencia)
     consultaReferencia = consultarMercadoCredito("imobiliario_tr")

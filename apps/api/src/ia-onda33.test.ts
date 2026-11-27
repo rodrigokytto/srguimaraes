@@ -18,7 +18,7 @@ import {
   notaLexica,
   precificar,
 } from "./ia-onda33.ts";
-import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
+import { registrarRotasImobiliariaAvancada, type TaxaParaSimulacao } from "./imobiliaria-avancada-onda32.ts";
 import { registrarRotasResolveIa, TABELA_RESOLVE } from "./resolve-ia-onda32.ts";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
@@ -169,6 +169,7 @@ describe("IA da onda 33: funções", () => {
 });
 
 describe("IA da onda 33: rotas", () => {
+  let taxasEquipe: TaxaParaSimulacao[] = [];
   const sessao = (permissoes: string[]): Sessao => ({
     tenantId: TENANT,
     usuarioId: "u1",
@@ -204,6 +205,7 @@ describe("IA da onda 33: rotas", () => {
         }),
       ],
       creci: async () => "CRECI-MT 0000-J",
+      taxasFinanciamento: async () => taxasEquipe,
     });
     registrarRotasResolveIa(app, base);
     return { app, registros };
@@ -266,6 +268,32 @@ describe("IA da onda 33: rotas", () => {
     ).json();
     expect(semRef.resultado.dadosCadastrais.valorVendaSugerido).toBe(0);
     expect(semRef.resultado.origemValores.venda).toBe("sem referência");
+  });
+
+  it("esteira habitacional: taxas da tabela da equipe, sem protocolo e etapas pendentes", async () => {
+    const { app } = montar(["imobiliaria.lead.gravar"]);
+    const corpo = { valorImovel: 400000, valorEntrada: 100000, rendaFamiliarBruta: 15000, prazoMeses: 360 };
+    taxasEquipe = [];
+    const vazio = (await post(app, "/api/imobiliaria/corban/esteira-habitacional", corpo)).json();
+    expect(vazio.esteira.comparativoBancario).toEqual([]);
+    expect(vazio.esteira.protocoloCorban).toBeNull();
+    expect(vazio.referenciaBcb.disponivel).toBe(false);
+    taxasEquipe = [
+      {
+        bancoNome: "Banco de Teste",
+        linha: "SBPE",
+        taxaNominalAa: 10,
+        prazoMaximoMeses: 420,
+        fonteOficial: "Tabela cadastrada",
+        vigenciaInicio: "2026-11-01",
+        atualizadoPor: "u1",
+      },
+    ];
+    const r = (await post(app, "/api/imobiliaria/corban/esteira-habitacional", corpo)).json();
+    expect(r.esteira.comparativoBancario).toHaveLength(1);
+    expect(r.esteira.comparativoBancario[0]).toMatchObject({ taxaNominalAnualPct: 10, fonteTaxa: "Tabela cadastrada" });
+    expect(r.esteira.etapasEsteiraCorban.every((e: { status: string }) => e.status === "pendente")).toBe(true);
+    expect(JSON.stringify(r)).not.toMatch(/SICAQ/);
   });
 
   it("busca semântica usa o acervo real publicado, não uma lista fixa", async () => {

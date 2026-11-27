@@ -37,7 +37,7 @@ import {
   registrarCobrancaEConciliacaoRotas,
 } from "./imobiliaria-cobranca-asaas.ts";
 import { type ProvedorBiro, type RespostaBiroOficial, registrarCreditoBiroRotas } from "./imobiliaria-credito-biro.ts";
-import { registrarFinanciamentoEsteiraRotas } from "./imobiliaria-financiamento-esteira.ts";
+import { type ReferenciaTaxasBcb, registrarFinanciamentoEsteiraRotas } from "./imobiliaria-financiamento-esteira.ts";
 import { registrarLocacaoImobiliaria } from "./imobiliaria-locacao.ts";
 import {
   type ComparativoImagensResultado,
@@ -115,6 +115,8 @@ export interface DependenciasOperacaoImobiliaria {
   segredoWebhookPortais?: string;
   /** Sessão do cliente do Portal (locatário/proprietário), para ver, contestar e assinar a própria vistoria. */
   sessaoCliente?: (req: FastifyRequest) => Promise<{ tenant: string; empresa: string; clienteId: string } | null>;
+  /** Taxas de referência do BCB (Olinda) que o site já consulta, para comparar com a tabela da equipe. */
+  referenciasFinanciamento?: () => Promise<ReferenciaTaxasBcb>;
   /** Variações mensais (%) de um índice do Banco Central entre dois meses "AAAA-MM" (inclusive). */
   variacoesIndice?: (indice: "IGPM" | "IPCA", de: string, ate: string) => Promise<Record<string, number>>;
   /** Avisa os demais módulos de um pedido novo recebido pelos portais (evento imobiliaria.lead.recebido). */
@@ -5451,7 +5453,9 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
   registrarFinanciamentoEsteiraRotas(app, {
     crm: deps.crm,
     portal: deps.portal,
-    sessao: escopo,
+    sessao: (req, permissao) => escopo(req, permissao ?? PERMISSAO_LER),
+    sessaoCliente: deps.sessaoCliente,
+    referenciasFinanciamento: deps.referenciasFinanciamento,
     agora,
   });
 
