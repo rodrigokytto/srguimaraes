@@ -6,7 +6,13 @@ import { type Imovel, type Lead, RepositorioMemoria } from "@plataforma/mod-imob
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import type { Sessao } from "./acesso.ts";
-import { registrarExclusivasImobiliaria2 } from "./imobiliaria-exclusivas-2.ts";
+import {
+  type CanalLembrete,
+  canalWhatsappPosChave,
+  type FinalidadePosChave,
+  registrarExclusivasImobiliaria2,
+  servicosGrupoPosChave,
+} from "./imobiliaria-exclusivas-2.ts";
 import {
   type Certidao,
   checklistCertidoes,
@@ -119,8 +125,28 @@ async function montar(
     consentimento?: boolean;
     contatosCrm?: boolean;
     agora?: () => Date;
+    /** Canal do grupo: "ok" envia, "falha" lança, "outra" existe mas é de outra empresa. */
+    canal?: "ok" | "falha" | "outra";
+    /** Pessoa do Cliente 360 resolvida para o lead (null = não resolvida). */
+    pessoa?: string | null;
+    /** Consentimento no Core por finalidade. */
+    core?: Partial<Record<FinalidadePosChave, boolean>>;
+    /** Diário de contatos do grupo: "livre" reserva, "cheio" recusa. */
+    diario?: "livre" | "cheio";
   } = {},
 ) {
+  const envios: { telefone: string; texto: string }[] = [];
+  const diario: { acao: string; chave: string }[] = [];
+  const canal: CanalLembrete | undefined = opcoes.canal
+    ? {
+        disponivel: async (_t, empresa) => opcoes.canal !== "outra" && empresa === EMPRESA,
+        enviar: async (_t, _e, l, texto) => {
+          if (opcoes.canal === "falha") throw new Error("Servidor Kytto (WAHA) respondeu HTTP 500.");
+          envios.push({ telefone: l.telefone, texto });
+          return { canal: "whatsapp_waha", idMensagem: `msg-${envios.length}` };
+        },
+      }
+    : undefined;
   const repo = new RepositorioMemoria({
     sites: [
       { chave: "a", hosts: [], tenantId: TENANT, empresaId: EMPRESA } as never,
@@ -134,7 +160,7 @@ async function montar(
   const armazenamento = opcoes.armazenamento ? new ArmazenamentoMemoria() : undefined;
   const pedidos: { dados: unknown; origem: string }[] = [];
   const app = Fastify();
-  await registrarExclusivasImobiliaria2(app, {
+  const rotina = await registrarExclusivasImobiliaria2(app, {
     sessao: async (cab) => (cab?.startsWith("Bearer ") ? (sessoes[cab.slice(7)] ?? null) : null),
     site: async (c) => repo.resolverSite(c),
     imobiliaria: repo,
@@ -148,6 +174,25 @@ async function montar(
         ? undefined
         : async (_t, _e, l) => opcoes.consentimento === true && l.consentimentoGrupo,
     contatosCrm: opcoes.contatosCrm ? crm : undefined,
+    enviarLembrete: canal,
+    pessoaDoLead: opcoes.pessoa === undefined ? undefined : async () => opcoes.pessoa ?? null,
+    consentimentoCore: opcoes.core ? async (_t, _e, _p, f) => opcoes.core?.[f] === true : undefined,
+    diarioContatos: opcoes.diario
+      ? {
+          reservar: async (_t, p) => {
+            diario.push({ acao: "reservar", chave: p.chave });
+            return opcoes.diario === "livre"
+              ? { permitido: true }
+              : { permitido: false, motivo: "Limite do grupo: 4 contatos em 30 dias." };
+          },
+          confirmar: async (_t, chave) => {
+            diario.push({ acao: "confirmar", chave });
+          },
+          cancelar: async (_t, chave) => {
+            diario.push({ acao: "cancelar", chave });
+          },
+        }
+      : undefined,
     resolve: {
       catalogo: async (_t, empresa) =>
         empresa === RESOLVE_EMP
@@ -173,6 +218,9 @@ async function montar(
     crm,
     armazenamento,
     pedidos,
+    envios,
+    diario,
+    rotina,
     h: (s: keyof typeof sessoes) => ({ authorization: `Bearer ${s}` }),
   };
 }
@@ -612,5 +660,290 @@ describe("rotas do pós-chave", () => {
       payload: { canal: "whatsapp" },
     });
     expect(env.statusCode).toBe(404);
+  });
+});
+
+// ============================================================================ E6: envio automático, rotina e Core
+const enviarLembrete = (ctx: Awaited<ReturnType<typeof montar>>, posChaveId: string, id: string, payload = {}) =>
+  ctx.app.inject({
+    method: "POST",
+    url: `/api/imobiliaria/pos-chave/${posChaveId}/lembretes/${id}/enviar`,
+    headers: ctx.h("gestor"),
+    payload,
+  });
+
+describe("pós-chave: envio pelo canal oficial", () => {
+  it("chama o canal com o texto do lembrete, grava o envio e confirma no diário do grupo", async () => {
+    const pessoa = randomUUID();
+    const ctx = await montar({ canal: "ok", pessoa, core: { marketing_proprio: true }, diario: "livre" });
+    const l = lead();
+    const e = await criarEntrega(ctx, l);
+    const r = await enviarLembrete(ctx, e.posChave.id, "hidraulica-30");
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ origem: "automatico", lembrete: { canal: "whatsapp_waha" } });
+    expect(ctx.envios).toHaveLength(1);
+    expect(ctx.envios[0]?.telefone).toBe(l.telefone);
+    expect(ctx.envios[0]?.texto).toContain("Conferir vazamentos e ralos");
+    expect(ctx.diario.map((d) => d.acao)).toEqual(["reservar", "confirmar"]);
+    const gravados = await ctx.registros.transacao(TENANT, (tx) =>
+      tx.listar<Record<string, unknown>>("imob_pos_chave_lembrete", EMPRESA),
+    );
+    expect(gravados).toHaveLength(1);
+    expect(gravados[0]).toMatchObject({ origem: "automatico", idMensagem: "msg-1", consentimento: "core" });
+    expect((await enviarLembrete(ctx, e.posChave.id, "hidraulica-30")).statusCode).toBe(409);
+    expect(ctx.envios).toHaveLength(1);
+    const lista = (await ctx.app.inject({ url: "/api/imobiliaria/pos-chave", headers: ctx.h("leitor") })).json();
+    expect(lista.configuracao).toMatchObject({ envioAutomatico: true, consentimentoCore: true });
+  });
+
+  it("falha do canal responde 502, cancela a reserva e não marca como enviado", async () => {
+    const ctx = await montar({
+      canal: "falha",
+      pessoa: randomUUID(),
+      core: { marketing_proprio: true },
+      diario: "livre",
+    });
+    const e = await criarEntrega(ctx, lead());
+    const r = await enviarLembrete(ctx, e.posChave.id, "hidraulica-30");
+    expect(r.statusCode).toBe(502);
+    expect(ctx.diario.map((d) => d.acao)).toEqual(["reservar", "cancelar"]);
+    const p = await ctx.registros.transacao(TENANT, (tx) =>
+      tx.obter<{ lembretes: { id: string; enviadoEm: string | null }[] }>(
+        "imob_pos_chave",
+        `${EMPRESA}:${e.posChave.id}`,
+      ),
+    );
+    expect(p?.lembretes.find((x) => x.id === "hidraulica-30")?.enviadoEm).toBeNull();
+  });
+
+  it("bloqueio pelo limite do grupo: o canal não é chamado", async () => {
+    const pelaHistoria = await montar({ canal: "ok", contatosCrm: true });
+    const l = lead();
+    await pelaHistoria.crm.transacao(TENANT, (tx) =>
+      tx.salvar("crm_contatos_ativos", randomUUID(), EMPRESA_B, {
+        pessoaId: l.telefone,
+        ocorridaEm: new Date(AGORA.getTime() - 3_600_000).toISOString(),
+        canal: "whatsapp",
+      }),
+    );
+    const e1 = await criarEntrega(pelaHistoria, l);
+    const r1 = await enviarLembrete(pelaHistoria, e1.posChave.id, "hidraulica-30");
+    expect(r1.statusCode).toBe(409);
+    expect(r1.json().bloqueio).toBe("limite");
+    expect(pelaHistoria.envios).toHaveLength(0);
+
+    const peloDiario = await montar({
+      canal: "ok",
+      pessoa: randomUUID(),
+      core: { marketing_proprio: true },
+      diario: "cheio",
+    });
+    const e2 = await criarEntrega(peloDiario, lead());
+    const r2 = await enviarLembrete(peloDiario, e2.posChave.id, "hidraulica-30");
+    expect(r2.statusCode).toBe(409);
+    expect(r2.json().erro).toMatch(/4 contatos em 30 dias/);
+    expect(peloDiario.envios).toHaveLength(0);
+  });
+
+  it("sem consentimento não envia (nem pelo lead, nem com revogação no Core)", async () => {
+    const semLead = await montar({ canal: "ok" });
+    const e1 = await criarEntrega(semLead, lead({ consentimentoContato: false as true }));
+    const r1 = await enviarLembrete(semLead, e1.posChave.id, "hidraulica-30");
+    expect(r1.statusCode).toBe(409);
+    expect(r1.json().bloqueio).toBe("consentimento");
+    expect(semLead.envios).toHaveLength(0);
+
+    const revogado = await montar({ canal: "ok", pessoa: randomUUID(), core: { marketing_proprio: false } });
+    const e2 = await criarEntrega(revogado, lead());
+    const r2 = await enviarLembrete(revogado, e2.posChave.id, "hidraulica-30");
+    expect(r2.statusCode).toBe(409);
+    expect(r2.json().erro).toMatch(/Cliente 360/);
+    expect(revogado.envios).toHaveLength(0);
+  });
+
+  it("canal de outra empresa não serve: cai no 503 honesto sem canal informado", async () => {
+    const ctx = await montar({ canal: "outra" });
+    const e = await criarEntrega(ctx, lead());
+    expect((await enviarLembrete(ctx, e.posChave.id, "hidraulica-30")).statusCode).toBe(503);
+    expect(ctx.envios).toHaveLength(0);
+  });
+});
+
+describe("pós-chave: rotina diária de lembretes", () => {
+  it("só pega lembretes vencidos, um por cliente por dia, e não reenvia", async () => {
+    let agora = AGORA;
+    const ctx = await montar({ canal: "ok", agora: () => agora });
+    const e = await criarEntrega(ctx, lead(), { entregaEm: data(-95) });
+    // Outro checklist ainda sem nada vencido (entregue hoje).
+    await criarEntrega(ctx, lead());
+    const r1 = await ctx.rotina.rodarLembretesPosChave(TENANT, EMPRESA);
+    expect(r1).toMatchObject({ executada: true, enviados: 1, bloqueados: [] });
+    expect(ctx.envios.map((x) => x.texto)).toEqual([expect.stringContaining("Conferir vazamentos")]);
+    // Mesmo dia: a rotina não roda de novo.
+    expect(await ctx.rotina.rodarLembretesPosChave(TENANT, EMPRESA)).toMatchObject({ executada: false, enviados: 0 });
+    // Dia seguinte: o próximo vencido (ar-90) esbarra nas 48 h e não sai.
+    agora = new Date(AGORA.getTime() + DIA);
+    const r2 = await ctx.rotina.rodarLembretesPosChave(TENANT, EMPRESA);
+    expect(r2.enviados).toBe(0);
+    expect(r2.bloqueados).toEqual([expect.objectContaining({ posChaveId: e.posChave.id, lembreteId: "ar-90" })]);
+    // Três dias depois sai o ar-90; o hidraulica-30 nunca é reenviado.
+    agora = new Date(AGORA.getTime() + 3 * DIA);
+    expect((await ctx.rotina.rodarLembretesPosChave(TENANT, EMPRESA)).enviados).toBe(1);
+    agora = new Date(AGORA.getTime() + 6 * DIA);
+    expect(await ctx.rotina.rodarLembretesPosChave(TENANT, EMPRESA)).toMatchObject({ enviados: 0, bloqueados: [] });
+    expect(ctx.envios.map((x) => x.texto)).toEqual([
+      expect.stringContaining("Conferir vazamentos"),
+      expect.stringContaining("Limpar filtros do ar-condicionado"),
+    ]);
+    const lista = (await ctx.app.inject({ url: "/api/imobiliaria/pos-chave", headers: ctx.h("leitor") })).json();
+    expect(lista.configuracao.rotina).toMatchObject({ nome: "Lembretes do pós-chave" });
+    expect(lista.configuracao.rotina.ultimaExecucao).toMatchObject({ estado: "concluida" });
+  });
+
+  it("sem canal configurado não envia nada e diz o motivo; rota manual exige sessão", async () => {
+    const ctx = await montar();
+    await criarEntrega(ctx, lead(), { entregaEm: data(-40) });
+    expect(await ctx.rotina.rodarLembretesPosChave(TENANT, EMPRESA)).toMatchObject({
+      executada: false,
+      enviados: 0,
+      motivo: expect.stringMatching(/não configurado/),
+    });
+    expect(
+      (await ctx.app.inject({ method: "POST", url: "/api/imobiliaria/pos-chave/lembretes/rodar" })).statusCode,
+    ).toBe(401);
+    const r = await ctx.app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/pos-chave/lembretes/rodar",
+      headers: ctx.h("gestor"),
+    });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ executada: false, enviados: 0 });
+  });
+
+  it("isolamento: a rotina de uma empresa não toca os checklists da outra", async () => {
+    const ctx = await montar({ canal: "ok" });
+    await criarEntrega(ctx, lead(), { entregaEm: data(-40) });
+    expect(await ctx.rotina.rodarLembretesPosChave(TENANT, EMPRESA_B)).toMatchObject({
+      executada: false,
+      enviados: 0,
+    });
+    expect(ctx.envios).toHaveLength(0);
+  });
+});
+
+describe("pós-chave: consentimento pelo Core", () => {
+  it("revogado no Core vence o consentimento do lead: sem oferta da Resolve", async () => {
+    const ctx = await montar({ consentimento: true, pessoa: randomUUID(), core: { compartilhamento_grupo: false } });
+    const e = await criarEntrega(ctx, lead({ consentimentoGrupo: true }));
+    expect(e.ofertaResolve).toBe(false);
+    const v = (await ctx.app.inject({ url: `/api/publico/pos-chave/${e.token}?site=a` })).json();
+    expect(v.checklist.ofertaResolve).toBeNull();
+  });
+
+  it("concedido no Core oferece; sem pessoa resolvida vale o consentimento do lead", async () => {
+    const core = await montar({ consentimento: true, pessoa: randomUUID(), core: { compartilhamento_grupo: true } });
+    expect((await criarEntrega(core, lead({ consentimentoGrupo: false }))).ofertaResolve).toBe(true);
+    const semPessoa = await montar({ consentimento: true, pessoa: null, core: { compartilhamento_grupo: true } });
+    expect((await criarEntrega(semPessoa, lead({ consentimentoGrupo: false }))).ofertaResolve).toBe(false);
+  });
+
+  it("adaptador dos serviços do grupo consulta pessoas.referencias e core.consentimentos", async () => {
+    const chamadas: unknown[][] = [];
+    const registro = new Map<string, unknown>([
+      [
+        "pessoas.referencias",
+        {
+          pessoaDaFonte: async (...a: unknown[]) => {
+            chamadas.push(["fonte", ...a]);
+            return "p-1";
+          },
+        },
+      ],
+      [
+        "core.consentimentos",
+        {
+          possuiBase: async (...a: unknown[]) => {
+            chamadas.push(["base", ...a]);
+            return false;
+          },
+        },
+      ],
+    ]);
+    const s = servicosGrupoPosChave({
+      existe: (n) => registro.has(n),
+      obter: <T>(n: string) => registro.get(n) as T,
+    });
+    const l = lead();
+    expect(await s.pessoaDoLead?.(TENANT, EMPRESA, l)).toBe("p-1");
+    expect(await s.consentimentoCore?.(TENANT, EMPRESA, "p-1", "compartilhamento_grupo")).toBe(false);
+    expect(chamadas).toEqual([
+      ["fonte", TENANT, EMPRESA, "imobiliaria", l.id],
+      ["base", TENANT, "p-1", "compartilhamento_grupo", EMPRESA],
+    ]);
+    expect(s.diarioContatos).toBeUndefined();
+  });
+});
+
+describe("canal WhatsApp do pós-chave (WAHA com Meta como alternativa)", () => {
+  const dono = async () => ({ tenantId: TENANT, empresaId: EMPRESA });
+  const waha = { url: "https://waha.exemplo.test", chave: "chave-sintetica", sessao: "casanova" };
+  const meta = { token: "token-sintetico", numeroId: "123", versao: "v21.0", modelo: "pos_chave_lembrete" };
+  const resposta = (status: number, corpo: unknown) =>
+    new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
+
+  it("sem WAHA nem Meta não há canal", () => {
+    expect(canalWhatsappPosChave({ waha: null, meta: null, empresaDoCanal: dono })).toBeUndefined();
+  });
+
+  it("envia pelo WAHA com a sessão e o chatId do cliente", async () => {
+    const pedidos: { url: string; corpo: Record<string, unknown> }[] = [];
+    const canal = canalWhatsappPosChave({
+      waha,
+      meta: null,
+      empresaDoCanal: dono,
+      requisitar: async (u, o) => {
+        pedidos.push({ url: String(u), corpo: JSON.parse(String(o?.body)) });
+        return resposta(201, { id: { _serialized: "true_5565999990000@c.us_ABC" } });
+      },
+    });
+    const l = lead({ telefone: "(65) 99999-0000" });
+    expect(await canal?.disponivel(TENANT, EMPRESA)).toBe(true);
+    expect(await canal?.disponivel(TENANT, EMPRESA_B)).toBe(false);
+    expect(await canal?.enviar(TENANT, EMPRESA, l, "Lembrete")).toEqual({
+      canal: "whatsapp_waha",
+      idMensagem: "true_5565999990000@c.us_ABC",
+    });
+    expect(pedidos[0]).toEqual({
+      url: "https://waha.exemplo.test/api/sendText",
+      corpo: { session: "casanova", chatId: "5565999990000@c.us", text: "Lembrete" },
+    });
+    await expect(canal?.enviar(TENANT, EMPRESA_B, l, "Lembrete")).rejects.toThrow(/não configurado/);
+  });
+
+  it("WAHA fora do ar cai na Meta (template) e, sem Meta, lança em vez de fingir envio", async () => {
+    const urls: string[] = [];
+    const comMeta = canalWhatsappPosChave({
+      waha,
+      meta,
+      empresaDoCanal: dono,
+      requisitar: async (u) => {
+        urls.push(String(u));
+        return String(u).includes("graph.facebook.com")
+          ? resposta(200, { messages: [{ id: "wamid.SINTETICO" }] })
+          : resposta(500, {});
+      },
+    });
+    expect(await comMeta?.enviar(TENANT, EMPRESA, lead(), "Lembrete")).toEqual({
+      canal: "whatsapp_meta",
+      idMensagem: "wamid.SINTETICO",
+    });
+    expect(urls[1]).toBe("https://graph.facebook.com/v21.0/123/messages");
+    const soWaha = canalWhatsappPosChave({
+      waha,
+      meta: null,
+      empresaDoCanal: dono,
+      requisitar: async () => resposta(500, {}),
+    });
+    await expect(soWaha?.enviar(TENANT, EMPRESA, lead(), "Lembrete")).rejects.toThrow(/HTTP 500/);
   });
 });

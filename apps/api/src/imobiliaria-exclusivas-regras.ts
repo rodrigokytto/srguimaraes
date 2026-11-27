@@ -1,15 +1,20 @@
 /**
  * Regras das funções exclusivas da Imobiliária (sem I/O):
  * - imóvel parado: dias no mercado × tempo que o bairro costuma levar para vender, interesse recente e preço
- *   do m² comparado aos parecidos; sugere preço só quando o anúncio está acima do bairro;
+ *   pelo modelo hedônico do acervo (faixa de 80% e pesos explicados); sem amostra para o modelo, mediana do m²
+ *   dos parecidos com aviso; sugere preço só quando o anúncio está acima da faixa (ou da mediana);
  * - captação pela demanda: quem procura (buscas do site e encomendas de clientes) × o que o acervo oferece;
  * - valorização antes de anunciar: custo das melhorias pelo catálogo da Resolve × espaço de preço até a
- *   mediana do bairro (teto honesto; não promete valorização);
+ *   estimativa do modelo hedônico (ou a mediana do bairro, com aviso); teto honesto, não promete valorização;
  * - negociação: versões alternadas de proposta e contraproposta, aceite com assinatura simples e hash.
  */
 import { createHash } from "node:crypto";
 import {
+  AVISO_HEDONICO,
+  areaHedonica,
   atendeFiltros,
+  type CoeficienteExplicado,
+  estimarHedonico,
   type FiltrosBusca,
   type Imovel,
   indicadoresMercado,
@@ -17,8 +22,10 @@ import {
   normalizarTexto,
   precoReferencia,
   type RegistroBusca,
+  SEM_AMOSTRA_HEDONICO,
   STATUS_VISIVEIS,
   TIPOS_IMOVEL,
+  treinarHedonico,
 } from "@plataforma/mod-imobiliaria";
 
 const DIA = 86_400_000;
@@ -37,6 +44,54 @@ const GRUPO: Record<string, string> = {
   kitnet: "apartamentos",
   terreno: "terrenos",
 };
+
+const reais = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+
+/** Estimativa do modelo hedônico com a faixa de 80% e os pesos que explicam o preço. */
+export interface HedonicoExplicado {
+  valorEstimado: number;
+  faixa80: { min: number; max: number };
+  precoM2: number;
+  r2: number;
+  amostra: number;
+  /** Pesos do modelo (efeito de cada variável no preço), do maior para o menor. */
+  pesos: CoeficienteExplicado[];
+  metodo: string;
+  aviso: string;
+}
+
+/**
+ * Modelo hedônico de venda treinado no acervo da própria empresa SEM o imóvel avaliado (o preço dele não
+ * puxa a própria estimativa). Null quando falta amostra (menos de 15 anúncios comparáveis) ou o tipo/bairro
+ * não está no modelo.
+ */
+export function hedonicoDoImovel(i: Imovel, acervo: Imovel[]): HedonicoExplicado | null {
+  const area = areaHedonica(i);
+  if (!area) return null;
+  const modelo = treinarHedonico(
+    acervo.filter((x) => x.id !== i.id && x.empresaId === i.empresaId),
+    "venda",
+  );
+  const est = modelo ? estimarHedonico(modelo, { ...i, area }) : null;
+  if (!est) return null;
+  return {
+    valorEstimado: arred(est.valorEstimado),
+    faixa80: { min: arred(est.faixa80.min), max: arred(est.faixa80.max) },
+    precoM2: Math.round(est.precoM2),
+    r2: Math.round(est.r2 * 1000) / 1000,
+    amostra: est.amostra,
+    pesos: [...est.coeficientes].sort((a, b) => Math.abs(b.efeitoPct) - Math.abs(a.efeitoPct)),
+    metodo: est.metodo,
+    aviso: est.aviso,
+  };
+}
+
+const textoPesos = (h: HedonicoExplicado) =>
+  h.pesos
+    .slice(0, 3)
+    .map((c) => c.texto)
+    .join("; ");
 
 /** Início no mercado: a captação original (importação) ou a publicação. */
 export function inicioNoMercado(i: Imovel): Date | null {
@@ -59,6 +114,10 @@ export interface ImovelParado {
   interesse30d: { pedidos: number; visitas: number; propostas: number };
   visualizacoes: number;
   mercado: { precoM2: number; medianaBairroM2: number; diferencaPct: number; amostra: number } | null;
+  /** De onde vem a leitura do preço: modelo hedônico, mediana do m² do bairro (com aviso) ou nenhuma. */
+  metodoPreco: "hedonico" | "mediana_bairro" | "sem_base";
+  hedonico: HedonicoExplicado | null;
+  aviso: string | null;
   precoSugerido: number | null;
   reducaoSugeridaPct: number | null;
   gravidade: "alta" | "media";
@@ -135,21 +194,46 @@ export function imoveisParados(
       );
     let precoSugerido: number | null = null;
     let reducao: number | null = null;
-    if (m && m.diferencaPct > 0) {
-      const area = grupo === "terrenos" ? i.areaTerreno : i.areaConstruida;
-      if (area) {
-        const alvo = m.medianaBairro * area;
-        const piso = preco * (1 - config.reducaoMaximaPct / 100);
-        precoSugerido = arred(Math.max(alvo, piso));
-        if (precoSugerido >= preco) precoSugerido = null;
-        else reducao = Math.round(((preco - precoSugerido) / preco) * 1000) / 10;
-      }
-      motivos.push(`O m² está ${m.diferencaPct}% acima da mediana de ${m.amostra} parecidos no bairro.`);
+    const piso = preco * (1 - config.reducaoMaximaPct / 100);
+    const sugerir = (alvo: number) => {
+      precoSugerido = arred(Math.max(alvo, piso));
+      if (precoSugerido >= preco) precoSugerido = null;
+      else reducao = Math.round(((preco - precoSugerido) / preco) * 1000) / 10;
+    };
+    const h = hedonicoDoImovel(i, imoveis);
+    let metodoPreco: ImovelParado["metodoPreco"] = "sem_base";
+    let aviso: string | null = null;
+    if (h) {
+      metodoPreco = "hedonico";
+      const faixa = `${reais(h.faixa80.min)} a ${reais(h.faixa80.max)}`;
+      const base = `estimativa ${reais(h.valorEstimado)} pelo modelo hedônico de ${h.amostra} anúncios do acervo (R² ${h.r2.toLocaleString("pt-BR")})`;
+      if (preco > h.faixa80.max) {
+        sugerir(h.valorEstimado);
+        motivos.push(`O preço está acima da faixa de 80% (${faixa}); ${base}. Pesos: ${textoPesos(h)}.`);
+      } else if (preco < h.faixa80.min)
+        motivos.push(
+          `O preço está abaixo da faixa de 80% (${faixa}); ${base}: revisar fotos, descrição e divulgação antes de mexer no preço.`,
+        );
+      else
+        motivos.push(
+          `O preço está dentro da faixa de 80% (${faixa}); ${base}: revisar fotos, descrição e divulgação antes de mexer no preço.`,
+        );
+      aviso = h.aviso;
     } else if (m) {
-      motivos.push(
-        `O preço do m² está ${Math.abs(m.diferencaPct)}% ${m.diferencaPct < 0 ? "abaixo" : "igual"} à mediana do bairro: revisar fotos, descrição e divulgação antes de mexer no preço.`,
-      );
-    } else motivos.push("Sem parecidos suficientes no bairro para comparar o preço.");
+      metodoPreco = "mediana_bairro";
+      aviso = `${SEM_AMOSTRA_HEDONICO}: comparação pela mediana do m² de ${m.amostra} parecidos no bairro. ${AVISO_HEDONICO}`;
+      if (m.diferencaPct > 0) {
+        const area = grupo === "terrenos" ? i.areaTerreno : i.areaConstruida;
+        if (area) sugerir(m.medianaBairro * area);
+        motivos.push(`O m² está ${m.diferencaPct}% acima da mediana de ${m.amostra} parecidos no bairro.`);
+      } else
+        motivos.push(
+          `O preço do m² está ${Math.abs(m.diferencaPct)}% ${m.diferencaPct < 0 ? "abaixo" : "igual"} à mediana do bairro: revisar fotos, descrição e divulgação antes de mexer no preço.`,
+        );
+    } else {
+      aviso = `${SEM_AMOSTRA_HEDONICO} e sem parecidos suficientes no bairro.`;
+      motivos.push("Sem parecidos suficientes no bairro para comparar o preço.");
+    }
     saida.push({
       codigo: i.codigo,
       titulo: i.titulo,
@@ -164,6 +248,9 @@ export function imoveisParados(
       mercado: m
         ? { precoM2: m.precoM2, medianaBairroM2: m.medianaBairro, diferencaPct: m.diferencaPct, amostra: m.amostra }
         : null,
+      metodoPreco,
+      hedonico: h,
+      aviso,
       precoSugerido,
       reducaoSugeridaPct: reducao,
       gravidade: dias > referencia * 1.5 || interesse.pedidos === 0 ? "alta" : "media",
@@ -283,14 +370,21 @@ export interface AnaliseValorizacao {
   itensAOrcar: number;
   precoAtual: number | null;
   mercado: { precoM2: number; medianaBairroM2: number; diferencaPct: number; amostra: number } | null;
+  /** Mediana do m² dos parecidos do bairro × área (referência simples; null sem 4+ parecidos). */
   tetoPeloBairro: number | null;
+  /** Teto usado na leitura: estimativa do modelo hedônico ou, sem modelo, a mediana do bairro. */
+  teto: number | null;
+  metodoTeto: "hedonico" | "mediana_bairro" | "sem_base";
+  hedonico: HedonicoExplicado | null;
   espacoAteOTeto: number | null;
+  aviso: string | null;
   leitura: string;
 }
 
 /**
- * Não estima valorização por melhoria (não há base para isso): mostra o custo e o espaço de preço até a
- * mediana do m² dos parecidos do bairro, que é o teto razoável para pedir depois de deixar o imóvel no padrão.
+ * Não estima valorização por melhoria (não há base para isso): mostra o custo e o espaço de preço até o que
+ * imóveis com os mesmos atributos pedem no acervo (estimativa do modelo hedônico, com faixa de 80% e pesos).
+ * Sem amostra para o modelo, usa a mediana do m² dos parecidos do bairro e avisa.
  */
 export function analisarValorizacao(
   imovel: Imovel,
@@ -302,18 +396,29 @@ export function analisarValorizacao(
   const preco = precoReferencia(imovel, "venda");
   const m = indicadoresMercado(todos).get(imovel.id) ?? null;
   const area = GRUPO[imovel.tipo] === "terrenos" ? imovel.areaTerreno : imovel.areaConstruida;
-  const teto = m && area ? arred(m.medianaBairro * area) : null;
+  const tetoBairro = m && area ? arred(m.medianaBairro * area) : null;
+  const h = hedonicoDoImovel(imovel, todos);
+  const teto = h ? h.valorEstimado : tetoBairro;
+  const metodoTeto: AnaliseValorizacao["metodoTeto"] = h
+    ? "hedonico"
+    : tetoBairro !== null
+      ? "mediana_bairro"
+      : "sem_base";
+  const referencia = h
+    ? `a estimativa do modelo hedônico (faixa de 80%: ${reais(h.faixa80.min)} a ${reais(h.faixa80.max)})`
+    : "a mediana do bairro";
   const espaco = teto !== null && preco ? Math.max(0, teto - preco) : null;
   const custoReais = custo / 100;
   let leitura: string;
-  if (!m || teto === null || !preco)
-    leitura = "Sem parecidos suficientes no bairro: a decisão fica com o corretor e o proprietário.";
+  if (teto === null || !preco)
+    leitura = "Sem parecidos suficientes no acervo: a decisão fica com o corretor e o proprietário.";
   else if (espaco === 0)
-    leitura = `O preço já está na mediana do bairro ou acima: as melhorias ajudam a vender mais rápido, mas não há espaço para subir o preço.`;
+    leitura = `O preço já está em ${referencia} ou acima: as melhorias ajudam a vender mais rápido, mas não há espaço para subir o preço.`;
   else if (custoReais > 0 && (espaco ?? 0) >= custoReais * 2)
-    leitura = `Há espaço de até ${(espaco ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} até a mediana do bairro, mais que o dobro do custo: vale apresentar ao proprietário.`;
+    leitura = `Há espaço de até ${reais(espaco ?? 0)} até ${referencia}, mais que o dobro do custo: vale apresentar ao proprietário.`;
   else
-    leitura = `O espaço até a mediana do bairro (${(espaco ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}) é pequeno perto do custo: priorize só o que impede a venda.`;
+    leitura = `O espaço até ${referencia} (${reais(espaco ?? 0)}) é pequeno perto do custo: priorize só o que impede a venda.`;
+  if (h) leitura += ` Pesos do modelo: ${textoPesos(h)}.`;
   return {
     custoCentavos: custo,
     itensAOrcar: aOrcar,
@@ -321,8 +426,16 @@ export function analisarValorizacao(
     mercado: m
       ? { precoM2: m.precoM2, medianaBairroM2: m.medianaBairro, diferencaPct: m.diferencaPct, amostra: m.amostra }
       : null,
-    tetoPeloBairro: teto,
+    tetoPeloBairro: tetoBairro,
+    teto,
+    metodoTeto,
+    hedonico: h,
     espacoAteOTeto: espaco,
+    aviso: h
+      ? h.aviso
+      : tetoBairro !== null
+        ? `${SEM_AMOSTRA_HEDONICO}: teto pela mediana do m² de ${m?.amostra ?? 0} parecidos no bairro. ${AVISO_HEDONICO}`
+        : `${SEM_AMOSTRA_HEDONICO} e sem parecidos suficientes no bairro.`,
     leitura: aOrcar ? `${leitura} ${aOrcar} item(ns) ainda sem preço no catálogo: a Resolve orça na visita.` : leitura,
   };
 }
@@ -341,24 +454,27 @@ export interface VersaoProposta {
   em: string;
 }
 
+/**
+ * Sinal (arras) cobrado pelo provedor de cobrança da imobiliária (Asaas): Pix copia e cola, QR Code e fatura
+ * vêm do provedor, nunca montados aqui. A confirmação chega só pelo webhook do provedor (token validado).
+ */
 export interface SinalPixNegociacao {
   valorReais: number;
-  status: "pendente" | "comprovado" | "confirmado" | "isento";
-  chavePix: string;
-  beneficiario: string;
-  cidade: string;
-  txid: string;
+  status: "pendente" | "confirmado" | "cancelado";
+  provedor: "asaas";
+  /** Id da cobrança no provedor. */
+  cobrancaId: string;
   pixCopiaECola: string;
+  /** Imagem do QR Code devolvida pelo provedor (data URL); vazia se o provedor não devolveu. */
   qrCodeUrl: string;
+  faturaUrl: string;
+  ambiente: "homologacao" | "producao";
+  vencimento: string;
   geradoEm: string;
-  comprovante?: {
-    autenticacaoBancaria?: string;
-    dataHora?: string;
-    nomePagador?: string;
-    em: string;
-  } | null;
+  geradoPor: string;
   confirmadoEm?: string | null;
   confirmadoPor?: string | null;
+  pagamento?: { valorReais: number; data: string; evento: string } | null;
 }
 
 export interface Negociacao {
@@ -371,6 +487,8 @@ export interface Negociacao {
   versoes: VersaoProposta[];
   aceite: { lado: LadoNegociacao; assinadoPor: string; em: string; versao: number; hashSha256: string } | null;
   sinal?: SinalPixNegociacao | null;
+  /** Valor do sinal combinado pela equipe ao criar a negociação (o comprador não escolhe o valor). */
+  sinalPrevistoReais?: number | null;
   tokens: Record<LadoNegociacao, string>;
   criadaEm: string;
   criadaPor: string;
@@ -441,81 +559,45 @@ export function gerarPayloadPixCopiaECola(params: {
   return { payloadCompleto: `${payloadParaCrc}${crc}`, crc16: crc };
 }
 
-/** Cria ou recalcula o sinal Pix de reserva da proposta (arras). */
-export function criarSinalPix(
-  n: Negociacao,
-  config?: { valorReais?: number; chavePix?: string; beneficiario?: string; cidade?: string },
-  agora: Date = new Date(),
-): SinalPixNegociacao {
-  const ultima = n.versoes[n.versoes.length - 1];
-  const valorProposta = ultima?.valor ?? n.precoAnunciado ?? 100_000;
-  const valorReais = config?.valorReais ?? Math.max(1000, Math.round((valorProposta * 0.05) / 100) * 100);
-  const chavePix = config?.chavePix ?? "financeiro@casanovaimoveistga.com.br";
-  const beneficiario = config?.beneficiario ?? "CASA NOVA NEGOCIOS IMOB";
-  const cidade = config?.cidade ?? "TANGARA DA SERRA";
-  const txid = `SINAL${n.id
-    .replace(/[^A-Za-z0-9]/g, "")
-    .slice(0, 19)
-    .toUpperCase()}`;
-  const { payloadCompleto } = gerarPayloadPixCopiaECola({
-    chavePix,
-    nomeRecebedor: beneficiario,
-    cidadeRecebedor: cidade,
-    valorReais,
-    txid,
-  });
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=${encodeURIComponent(payloadCompleto)}`;
-  return {
-    valorReais,
-    status: "pendente",
-    chavePix,
-    beneficiario,
-    cidade,
-    txid,
-    pixCopiaECola: payloadCompleto,
-    qrCodeUrl,
-    geradoEm: agora.toISOString(),
-  };
+/** Valor do sinal: o informado pela equipe ou o previsto na negociação. Sem valor, null (não inventa percentual). */
+export function valorDoSinal(n: Negociacao, informado?: number | null): number | null {
+  const v = informado ?? n.sinalPrevistoReais ?? null;
+  return v && v > 0 ? Math.round(v * 100) / 100 : null;
 }
 
-/** Registra comprovante do pagamento do sinal pelo comprador. */
-export function comprovarSinalPix(
+/** Referência externa da cobrança no provedor: site (para achar o tenant) + negociação. Sem dado pessoal. */
+export const referenciaSinal = (site: string, negociacaoId: string) => `imob-sinal:${site}:${negociacaoId}`;
+export function lerReferenciaSinal(ref: string): { site: string; negociacaoId: string } | null {
+  const m = /^imob-sinal:([A-Za-z0-9_-]{1,60}):([0-9a-f-]{36})$/.exec(ref);
+  return m ? { site: m[1] as string, negociacaoId: m[2] as string } : null;
+}
+
+/**
+ * Aplica o aviso de pagamento do provedor. Idempotente: o sinal já confirmado não muda. Lança Error se a
+ * cobrança do aviso não é a desta negociação.
+ */
+export function confirmarSinalPeloProvedor(
   n: Negociacao,
-  comprovante: { autenticacaoBancaria?: string; dataHora?: string; nomePagador?: string },
-  agora: Date = new Date(),
-): Negociacao {
-  if (!n.sinal) throw new Error("Esta negociação não possui sinal Pix emitido.");
-  if (n.sinal.status === "confirmado") throw new Error("O sinal já foi confirmado anteriormente.");
+  pagamento: { cobrancaId: string; valorReais: number; data: string; evento: string },
+  agora: Date,
+): { negociacao: Negociacao; novo: boolean } {
+  if (!n.sinal) throw new Error("Esta negociação não tem cobrança de sinal.");
+  if (n.sinal.cobrancaId !== pagamento.cobrancaId) throw new Error("Cobrança não pertence a esta negociação.");
+  if (n.sinal.status === "confirmado") return { negociacao: n, novo: false };
   const em = agora.toISOString();
   return {
-    ...n,
-    sinal: {
-      ...n.sinal,
-      status: "comprovado",
-      comprovante: {
-        autenticacaoBancaria: comprovante.autenticacaoBancaria,
-        dataHora: comprovante.dataHora ?? em,
-        nomePagador: comprovante.nomePagador,
-        em,
+    negociacao: {
+      ...n,
+      sinal: {
+        ...n.sinal,
+        status: "confirmado",
+        confirmadoEm: em,
+        confirmadoPor: "asaas_webhook",
+        pagamento: { valorReais: pagamento.valorReais, data: pagamento.data, evento: pagamento.evento },
       },
+      atualizadaEm: em,
     },
-    atualizadaEm: em,
-  };
-}
-
-/** Confirma recebimento bancário do sinal pela equipe da imobiliária. */
-export function confirmarSinalPix(n: Negociacao, autorId: string, agora: Date = new Date()): Negociacao {
-  if (!n.sinal) throw new Error("Esta negociação não possui sinal Pix emitido.");
-  const em = agora.toISOString();
-  return {
-    ...n,
-    sinal: {
-      ...n.sinal,
-      status: "confirmado",
-      confirmadoEm: em,
-      confirmadoPor: autorId,
-    },
-    atualizadaEm: em,
+    novo: true,
   };
 }
 
@@ -547,7 +629,7 @@ export function responder(
     return {
       ...n,
       status: "aceita",
-      sinal: n.sinal ?? criarSinalPix(n, undefined, agora),
+      sinal: n.sinal ?? null,
       aceite: {
         lado,
         assinadoPor: r.nome,
