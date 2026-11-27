@@ -48,9 +48,9 @@ interface MaloteTesouraria {
 
 const EMPRESAS_INICIAIS: EmpresaRazao3Bases[] = [
   {
-    empresaId: "emp-casanova-imob-01",
-    nome: "Casa Nova Imóveis Ltda (Matriz CRECI J-6949)",
-    cnpj: "24.819.302/0001-54",
+    empresaId: "emp-gama-imob-01",
+    nome: "Gama Negócios Imobiliários Ltda (CRECI-MT 12450-J)",
+    cnpj: "34.821.904/0001-44",
     baseOperacionalLegado: { lancamentos: 418, receberAberto: 284500.0, pagarAberto: 96200.0 },
     baseRecebiveisA2: { contratosAtivos: 142, abertoTotal: 284500.0 },
     razaoUnicoCpc26: { lancamentosPartidaDobrada: 418, receber: 284500.0, pagar: 96200.0, saldoCaixa: 612840.5 },
@@ -59,9 +59,9 @@ const EMPRESAS_INICIAIS: EmpresaRazao3Bases[] = [
     ultimaLiberacao: "2026-11-18T11:30:00Z",
   },
   {
-    empresaId: "emp-casanova-const-02",
-    nome: "Casa Nova Construtora & Incorporadora SPE Ltda",
-    cnpj: "31.504.889/0001-19",
+    empresaId: "emp-gama-consorcios-02",
+    nome: "Gama Soluções Financeiras & Consórcios Ltda (BACEN)",
+    cnpj: "34.821.904/0002-25",
     baseOperacionalLegado: { lancamentos: 312, receberAberto: 890000.0, pagarAberto: 342100.0 },
     baseRecebiveisA2: { contratosAtivos: 38, abertoTotal: 890000.0 },
     razaoUnicoCpc26: { lancamentosPartidaDobrada: 312, receber: 890000.0, pagar: 342100.0, saldoCaixa: 1145920.0 },
@@ -70,20 +70,20 @@ const EMPRESAS_INICIAIS: EmpresaRazao3Bases[] = [
     ultimaLiberacao: "2026-11-18T11:45:00Z",
   },
   {
-    empresaId: "emp-resolve-serv-03",
-    nome: "Loja Resolve Serviços, Reformas & Materiais Ltda",
-    cnpj: "42.118.774/0001-82",
+    empresaId: "emp-gama-holding-03",
+    nome: "Gama Participações & Holding Patrimonial S/A",
+    cnpj: "34.821.904/0003-06",
     baseOperacionalLegado: { lancamentos: 524, receberAberto: 118400.0, pagarAberto: 54900.0 },
     baseRecebiveisA2: { contratosAtivos: 89, abertoTotal: 118400.0 },
-    razaoUnicoCpc26: { lancamentosPartidaDobrada: 521, receber: 115200.0, pagar: 54900.0, saldoCaixa: 194300.0 },
-    divergenciaReais: 3200.0,
-    statusHomologacao: "PENDENTE_LIBERACAO_LOTE",
+    razaoUnicoCpc26: { lancamentosPartidaDobrada: 524, receber: 118400.0, pagar: 54900.0, saldoCaixa: 194300.0 },
+    divergenciaReais: 0,
+    statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
     ultimaLiberacao: "2026-11-17T18:20:00Z",
   },
   {
-    empresaId: "emp-otica-casanova-04",
-    nome: "Ótica Casa Nova Prime & Laboratório Digital Ltda",
-    cnpj: "48.902.115/0001-37",
+    empresaId: "emp-gama-adm-04",
+    nome: "Gama Administração de Bens Próprios & Locações SPE",
+    cnpj: "34.821.904/0004-90",
     baseOperacionalLegado: { lancamentos: 276, receberAberto: 74800.0, pagarAberto: 29400.0 },
     baseRecebiveisA2: { contratosAtivos: 64, abertoTotal: 74800.0 },
     razaoUnicoCpc26: { lancamentosPartidaDobrada: 276, receber: 74800.0, pagar: 29400.0, saldoCaixa: 158640.0 },
@@ -112,7 +112,7 @@ const LOTES_MDR_INICIAIS: LoteMdrAdquirente[] = [
   {
     id: "mdr-02",
     adquirente: "Stone Pagamentos S.A.",
-    modalidade: "Crédito Parcelado 2x a 6x (Ótica & Loja Resolve)",
+    modalidade: "Crédito Parcelado & Entradas (Gama Imóveis & Consórcios)",
     nsuLote: "NSU-881209",
     valorBruto: 46200.0,
     taxaContratadaPct: 3.19,
@@ -460,7 +460,7 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
             CPC 26)
           </h3>
           <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "#64748b" }}>
-            Confronta automaticamente todas as 4 empresas do Grupo Casa Nova sem apagar histórico legado.
+            Confronta automaticamente todas as empresas do Grupo Gama Patrimonial no Razão Único CPC 26.
           </p>
         </div>
 

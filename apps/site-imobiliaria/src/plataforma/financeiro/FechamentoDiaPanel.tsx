@@ -88,7 +88,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
   >({
     "2026-11-13": {
       fechadoEm: "2026-11-13T18:45:00Z",
-      responsavel: "Diretoria Financeira / Casa Nova",
+      responsavel: "Diretoria Financeira / Gama Patrimonial",
       protocolo: "TF-20261113-982",
     },
   });
@@ -254,7 +254,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
       ...prev,
       [dataFechamento]: {
         fechadoEm: new Date().toISOString(),
-        responsavel: "Diretoria Financeira / Casa Nova",
+        responsavel: "Diretoria Financeira / Gama Patrimonial",
         protocolo,
       },
     }));
@@ -285,7 +285,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Termo de Fechamento Diário · Casa Nova Imóveis</title>
+          <title>Termo de Fechamento Diário · Gama Negócios Imobiliários</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 30px; color: #1e293b; line-height: 1.5; font-size: 13px; }
             .cabecalho { border-bottom: 2px solid #0080A9; padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
@@ -423,7 +423,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
           </div>
 
           <div style="margin-top: 30px; text-align: center; font-size: 10px; color: #94a3b8;">
-            Documento emitido eletronicamente pela Plataforma Casa Nova Imóveis em ${new Date().toLocaleString("pt-BR")}.
+            Documento emitido eletronicamente pela Plataforma Gama Negócios Imobiliários em ${new Date().toLocaleString("pt-BR")}.
           </div>
         </body>
       </html>

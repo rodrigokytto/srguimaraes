@@ -82,8 +82,8 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
   },
   {
     id: "emp-casanossa",
-    razaoSocial: "CasaNossa Negócios Imobiliários Ltda",
-    nomeFantasia: "CasaNossa Imobiliária (Matriz Tangará)",
+    razaoSocial: "Gama Negócios Imobiliários Ltda",
+    nomeFantasia: "Gama Imobiliária (Matriz Tangará)",
     cnpj: "44.821.903/0001-15",
     inscricaoMunicipal: "28150",
     inscricaoEstadual: "ISENTO",
@@ -98,8 +98,8 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
   },
   {
     id: "emp-casanova",
-    razaoSocial: "CasaNova Construtora e Incorporadora Ltda",
-    nomeFantasia: "CasaNova Construtora & Engenharia",
+    razaoSocial: "Gama Soluções Financeiras & Consórcios Ltda",
+    nomeFantasia: "Gama Consórcios & Correspondente BACEN",
     cnpj: "51.079.580/0001-92",
     inscricaoMunicipal: "29410",
     inscricaoEstadual: "13.789.012-3",
@@ -115,8 +115,8 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
   },
   {
     id: "emp-resolve",
-    razaoSocial: "Resolve Casa Nova Manutenção Predial e Reformas Ltda",
-    nomeFantasia: "Resolve Casa Nova (Assistência & Club)",
+    razaoSocial: "Gama Patrimonial Manutenção Predial e Reformas Ltda",
+    nomeFantasia: "Gama Patrimonial (Assistência & Club)",
     cnpj: "52.184.920/0001-00",
     inscricaoMunicipal: "31205",
     inscricaoEstadual: "13.912.345-6",
@@ -202,7 +202,7 @@ const USUARIOS_PADRAO: UsuarioAcesso[] = [
     email: "rodrigo@nossacasa.kytto.com.br",
     perfilRbac: "admin_master",
     perfilNome: "Administrador Master Global",
-    empresaVinculo: "Holding CasaNossa Grupo",
+    empresaVinculo: "Grupo Gama Patrimonial (Holding)",
     doisFatoresAtivo: true,
     ultimoAcesso: "14/11/2026 12:45",
     status: "ativo",
@@ -213,7 +213,7 @@ const USUARIOS_PADRAO: UsuarioAcesso[] = [
     email: "mariana.financeiro@nossacasa.kytto.com.br",
     perfilRbac: "gerente_financeiro",
     perfilNome: "Gerente Financeiro & Controladoria",
-    empresaVinculo: "CasaNossa Imobiliária",
+    empresaVinculo: "Gama Negócios Imobiliários",
     doisFatoresAtivo: true,
     ultimoAcesso: "14/11/2026 11:30",
     status: "ativo",
@@ -224,7 +224,7 @@ const USUARIOS_PADRAO: UsuarioAcesso[] = [
     email: "paulo.obras@casanova.ind.br",
     perfilRbac: "comprador_obras",
     perfilNome: "Engenheiro Residente & Compras",
-    empresaVinculo: "CasaNova Construtora",
+    empresaVinculo: "Gama Soluções Financeiras & Consórcios",
     doisFatoresAtivo: true,
     ultimoAcesso: "14/11/2026 10:15",
     status: "ativo",
@@ -235,7 +235,7 @@ const USUARIOS_PADRAO: UsuarioAcesso[] = [
     email: "marcos.tecnico@resolve.kytto.com.br",
     perfilRbac: "supervisor_campo",
     perfilNome: "Supervisor Técnico de Campo",
-    empresaVinculo: "Resolve Casa Nova",
+    empresaVinculo: "Gama Patrimonial",
     doisFatoresAtivo: false,
     ultimoAcesso: "14/11/2026 09:20",
     status: "ativo",
@@ -384,7 +384,7 @@ export default function PainelAdminGovernancaErpKytto({
           >
             <div>
               <h3 style={{ margin: "0 0 4px 0", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
-                Estrutura Societária & Instâncias do Ecossistema CasaNossa
+                Estrutura Societária & Instâncias do Ecossistema Gama Patrimonial
               </h3>
               <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
                 Isolamento estrito com Row-Level Security (RLS) no PostgreSQL e consolidação contábil automática na

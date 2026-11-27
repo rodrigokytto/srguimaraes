@@ -274,7 +274,7 @@ export default function PainelBoletosCnabErpKytto({
   };
 
   const handleEnviarWhatsapp = (b: BoletoHibrido) => {
-    const texto = `Olá *${b.sacadoNome}*, segue o boleto bancário oficial da *Casa Nova / Resolve Casa Nova* no valor de *${reais(b.valorOriginal)}* com vencimento em *${b.dataVencimento}*.\n\nVocê pode pagar via Pix instantâneo ou código de barras:\n📄 PDF do Boleto: ${b.urlPdfBoleto}\n\n📱 Pix Copia e Cola:\n\`\`\`${b.pixCopiaECola}\`\`\`\n\nQualquer dúvida estamos à disposição!`;
+    const texto = `Olá *${b.sacadoNome}*, segue o boleto bancário oficial da *Casa Nova / Gama Patrimonial* no valor de *${reais(b.valorOriginal)}* com vencimento em *${b.dataVencimento}*.\n\nVocê pode pagar via Pix instantâneo ou código de barras:\n📄 PDF do Boleto: ${b.urlPdfBoleto}\n\n📱 Pix Copia e Cola:\n\`\`\`${b.pixCopiaECola}\`\`\`\n\nQualquer dúvida estamos à disposição!`;
     const foneLimpo = b.sacadoTelefone.replace(/\D/g, "");
     const url = `https://wa.me/55${foneLimpo}?text=${encodeURIComponent(texto)}`;
     window.open(url, "_blank");

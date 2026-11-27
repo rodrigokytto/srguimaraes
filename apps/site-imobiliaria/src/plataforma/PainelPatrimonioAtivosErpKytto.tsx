@@ -61,7 +61,7 @@ const BENS_PADRAO: BemPatrimonial[] = [
     setorLocalizacao: "Base Operacional Tangará da Serra",
     responsavelNome: "Valdir Pereira (Técnico Líder)",
     estadoConservacao: "otimo",
-    empresaPertencente: "Resolve Casa Nova",
+    empresaPertencente: "Gama Patrimonial",
   },
   {
     id: "pat-02",
@@ -81,7 +81,7 @@ const BENS_PADRAO: BemPatrimonial[] = [
     setorLocalizacao: "Supervisão de Engenharia & Obras",
     responsavelNome: "Eng. Paulo Roberto Siqueira",
     estadoConservacao: "otimo",
-    empresaPertencente: "CasaNova Construtora",
+    empresaPertencente: "Gama Soluções Financeiras & Consórcios",
   },
   {
     id: "pat-03",
@@ -101,7 +101,7 @@ const BENS_PADRAO: BemPatrimonial[] = [
     setorLocalizacao: "Galpão Central Almoxarifado",
     responsavelNome: "Marcos Rogério (Pintor Líder)",
     estadoConservacao: "otimo",
-    empresaPertencente: "Resolve Casa Nova",
+    empresaPertencente: "Gama Patrimonial",
   },
   {
     id: "pat-04",
@@ -121,7 +121,7 @@ const BENS_PADRAO: BemPatrimonial[] = [
     setorLocalizacao: "Canteiro de Obra Residencial Manacás",
     responsavelNome: "Mestre Carlos Santana",
     estadoConservacao: "bom",
-    empresaPertencente: "CasaNova Construtora",
+    empresaPertencente: "Gama Soluções Financeiras & Consórcios",
   },
   {
     id: "pat-05",
@@ -141,7 +141,7 @@ const BENS_PADRAO: BemPatrimonial[] = [
     setorLocalizacao: "Almoxarifado Central TGA",
     responsavelNome: "Lucas Silveira",
     estadoConservacao: "otimo",
-    empresaPertencente: "Resolve Casa Nova",
+    empresaPertencente: "Gama Patrimonial",
   },
   {
     id: "pat-06",
@@ -288,7 +288,7 @@ export default function PainelPatrimonioAtivosErpKytto({
       setorLocalizacao: novoSetor,
       responsavelNome: novoResponsavel || "Equipe Geral",
       estadoConservacao: "otimo",
-      empresaPertencente: "Resolve Casa Nova",
+      empresaPertencente: "Gama Patrimonial",
     };
     setBens([novo, ...bens]);
     setModalNovoAtivo(false);

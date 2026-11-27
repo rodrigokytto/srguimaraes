@@ -162,7 +162,7 @@ export default function RelatorioQuitacoesModal({ aberto, aoFechar, lancamentos,
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Espelho de Lançamentos Quitados com NSU e Evidências · Casa Nova Imóveis</title>
+          <title>Espelho de Lançamentos Quitados com NSU e Evidências · Gama Negócios Imobiliários</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 25px; color: #0f172a; line-height: 1.4; font-size: 11px; }
             .cabecalho { border-bottom: 2px solid #0080A9; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
@@ -254,7 +254,7 @@ export default function RelatorioQuitacoesModal({ aberto, aoFechar, lancamentos,
           </table>
 
           <div class="rodape">
-            <div>Documento gerado e autenticado pela Plataforma ERP Casa Nova Imóveis. Total de ${quitadosFiltrados.length} títulos auditados.</div>
+            <div>Documento gerado e autenticado pela Plataforma ERP Gama Negócios Imobiliários. Total de ${quitadosFiltrados.length} títulos auditados.</div>
             <div>Página 1 de 1 · Protocolo: ESP-${Date.now().toString().slice(-8)}</div>
           </div>
         </body>

@@ -271,7 +271,7 @@ export default function DreEbitdaCompletoPanel({ toast }: Props) {
                 </tr>
                 <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
                   <td style={{ padding: "10px 18px 10px 36px", color: "#475569" }}>
-                    • Serviços de Mão de Obra e Reformas (Resolve Casa Nova)
+                    • Intermediação & Vendas Imobiliárias (Gama Imóveis)
                   </td>
                   <td style={{ padding: "10px 18px", textAlign: "right" }}>
                     {fMoeda((dre?.faturamentoBruto || 0) * 0.598)}
@@ -280,7 +280,7 @@ export default function DreEbitdaCompletoPanel({ toast }: Props) {
                 </tr>
                 <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
                   <td style={{ padding: "10px 18px 10px 36px", color: "#475569" }}>
-                    • Venda de Materiais de Construção (E-commerce MT)
+                    • Comissões de Consórcios & Crédito BACEN (Gama Soluções Financeiras)
                   </td>
                   <td style={{ padding: "10px 18px", textAlign: "right" }}>
                     {fMoeda((dre?.faturamentoBruto || 0) * 0.402)}

@@ -2007,7 +2007,6 @@ export default function ErpKyttoMultiModulo() {
                     { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
                     { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
                     { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
-                    { id: "compras_estoque" as const, label: "Contratos & Suprimentos", icon: Package },
                     { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
                   ]
                 : [
@@ -2357,31 +2356,47 @@ export default function ErpKyttoMultiModulo() {
               ))}
 
             {areaAtiva === "gestao" &&
-              [
-                { id: "geral", label: "Visão Geral & Caixa" },
-                { id: "razao_3bases_mdr", label: "🏛️ Razão 3 Bases, MDR & Cofre (Agro-Open)" },
-                { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
-                { id: "automacao_financeira", label: "⚡ Robô & Automação de Contas" },
-                { id: "consolidacao_multiempresa", label: "🏛️ Consolidação Multi-Empresa" },
-                { id: "retencoes_fiscais_mt", label: "📑 Fiscal & Retenções MT" },
-                { id: "dre_ebitda", label: "DRE & EBITDA" },
-                { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
-                { id: "conciliacao_bancaria", label: "Conciliação OFX Bancária" },
-                { id: "conciliacao_tef", label: "Conciliação TEF & Maquininhas" },
-                { id: "crediario_carne", label: "Crediário & Carnês MT" },
-                { id: "contratos_recorrentes", label: "Contratos & Mensalidades" },
-                { id: "fechamento_caixas", label: "Fechamento Diário Caixas" },
-                { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
-                { id: "plano_contas", label: "Centros Custo & Plano" },
-                { id: "sincronizacao_eventos", label: "⚡ Sincronização por Eventos" },
-                { id: "ia_advisor_forecast", label: "IA Advisor Forecast 90d" },
-                { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
-                { id: "rh_folha_esocial", label: "RH, Folha & eSocial" },
-                { id: "retencoes_reinf", label: "Retenções & Reinf" },
-                { id: "dre_gerencial_avancada", label: "DRE Gerencial Avançada" },
-                { id: "contratos_medicoes_obras", label: "Contratos & Medições Canteiro" },
-                { id: "barramento_eventos", label: "Event Bus (Diretório Interno ⇄ Ultra)" },
-              ].map((t) => (
+              (isGama
+                ? [
+                    { id: "geral", label: "Visão Geral & Caixa" },
+                    { id: "razao_3bases_mdr", label: "🏛️ Razão Único CPC 26 & Conciliação" },
+                    { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                    { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
+                    { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
+                    { id: "conciliacao_bancaria", label: "Conciliação OFX Bancária" },
+                    { id: "conciliacao_tef", label: "Conciliação TEF & Pix" },
+                    { id: "dre_ebitda", label: "DRE Contábil & EBITDA" },
+                    { id: "consolidacao_multiempresa", label: "🏛️ Consolidação Holding" },
+                    { id: "retencoes_fiscais_mt", label: "📑 Fiscal & Retenções MT" },
+                    { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
+                    { id: "automacao_financeira", label: "⚡ Robô & Automação Financeira" },
+                  ]
+                : [
+                    { id: "geral", label: "Visão Geral & Caixa" },
+                    { id: "razao_3bases_mdr", label: "🏛️ Razão 3 Bases, MDR & Cofre (Agro-Open)" },
+                    { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                    { id: "automacao_financeira", label: "⚡ Robô & Automação de Contas" },
+                    { id: "consolidacao_multiempresa", label: "🏛️ Consolidação Multi-Empresa" },
+                    { id: "retencoes_fiscais_mt", label: "📑 Fiscal & Retenções MT" },
+                    { id: "dre_ebitda", label: "DRE & EBITDA" },
+                    { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
+                    { id: "conciliacao_bancaria", label: "Conciliação OFX Bancária" },
+                    { id: "conciliacao_tef", label: "Conciliação TEF & Maquininhas" },
+                    { id: "crediario_carne", label: "Crediário & Carnês MT" },
+                    { id: "contratos_recorrentes", label: "Contratos & Mensalidades" },
+                    { id: "fechamento_caixas", label: "Fechamento Diário Caixas" },
+                    { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
+                    { id: "plano_contas", label: "Centros Custo & Plano" },
+                    { id: "sincronizacao_eventos", label: "⚡ Sincronização por Eventos" },
+                    { id: "ia_advisor_forecast", label: "IA Advisor Forecast 90d" },
+                    { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
+                    { id: "rh_folha_esocial", label: "RH, Folha & eSocial" },
+                    { id: "retencoes_reinf", label: "Retenções & Reinf" },
+                    { id: "dre_gerencial_avancada", label: "DRE Gerencial Avançada" },
+                    { id: "contratos_medicoes_obras", label: "Contratos & Medições Canteiro" },
+                    { id: "barramento_eventos", label: "Event Bus (Diretório Interno ⇄ Ultra)" },
+                  ]
+              ).map((t) => (
                 <button
                   key={t.id}
                   type="button"
