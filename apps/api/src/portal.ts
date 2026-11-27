@@ -3,17 +3,13 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   type AgendamentoVisitaWhatsApp,
-  CAMPANHAS_PADRAO_KYTTO,
   type CampanhaPromocionalWhatsApp,
   CONFIG_WHATSAPP_CASA_NOVA,
-  CONVERSAS_WHATSAPP_INICIAIS,
-  type ConversaWhatsAppOficial,
   calcularSimulacaoCaixa,
   casitoBrain,
   casitoCerebroCognitivo,
   DICIONARIO_EMOJIS_CASITO,
   emitirOrdemServicoResolve,
-  extrairCpf,
   extrairIntencaoDocumento,
   iaKyttoCasanova,
   type MensagemWhatsAppOficial,
@@ -22,9 +18,6 @@ import {
   type ParametrosOrdemServicoResolve,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
-  VISITAS_PADRAO_KYTTO,
-  validarCpf,
-  verificarDivergenciaTitularidade,
 } from "@plataforma/mod-canais";
 import {
   aprovarCreditoCasaNovaCorban,
@@ -37,13 +30,10 @@ import {
   compararMultiBancosCorban,
   criarDocumentosIniciaisCorban,
   criarPropostaCorban,
-  criarPropostasPadraoTangara,
-  type DadosEmissaoBoleto,
   type DocumentoDossieCliente,
   type DossieCompletoCliente,
   type DossieEntradaPortal,
   type EtapaCorban,
-  emitirBoletoBancario,
   entradaSimulacaoMultiBancosSchema,
   gerarArquivoRemessaCnab240,
   gerarDossieCompleto,
@@ -162,6 +152,11 @@ import {
   type ConfigDocumentosCreditoCliente,
   registrarDocumentosCreditoCliente,
 } from "./documentos-credito-cliente.ts";
+import {
+  type ConversaHistoricoWhatsApp,
+  HistoricoConversasWhatsApp,
+  type MensagemHistoricoWhatsApp,
+} from "./historico-whatsapp.ts";
 import { listarMonitorFontes, salvarLeituraFonte } from "./monitor-fontes-credito.ts";
 import { sondarCircuitoReal, sondarTodosCircuitosReais } from "./telemetria-real.ts";
 
@@ -259,19 +254,23 @@ export function adaptadorPorAmbiente(
 }
 
 // --- Repositório Soberano de Boletos e Correspondente Bancário Casa Nova ---
-export const STORE_BOLETOS = new Map<string, BoletoProcessado>();
-export const STORE_CORBAN = new Map<string, PropostaFinanciamentoCorban>();
 export const STORE_DOSSIES_CLIENTES = new Map<string, DossieCompletoCliente>();
-export const STORE_CAMPANHAS_WHATSAPP = new Map<string, CampanhaPromocionalWhatsApp>();
-export const STORE_VISITAS_WHATSAPP = new Map<string, AgendamentoVisitaWhatsApp>();
-export const STORE_CADASTROS_CLIENTES_CASITO = new Map<string, any>();
-export const STORE_CONVERSAS_WHATSAPP = new Map<string, ConversaWhatsAppOficial>();
 
-export const WAHA_URL_GCP = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
-export const WAHA_CHAVE_GCP =
-  process.env.WAHA_CHAVE ||
-  process.env.WAHA_API_KEY ||
-  "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811";
+/**
+ * Servidor Kytto (WAHA), lido do ambiente a cada uso (WAHA_URL, WAHA_CHAVE ou WAHA_API_KEY, WAHA_SESSAO).
+ * Sem URL ou chave não há envio nem consulta: a resposta é "WhatsApp não configurado". Nenhum endereço ou chave
+ * fica escrito no código (até 27/11/2026 havia uma chave e a URL do proxy como reserva).
+ */
+export function configWaha(): { url: string; chave: string; sessao: string } | null {
+  const url = (process.env.WAHA_URL ?? "").trim().replace(/\/+$/, "");
+  const chave = (process.env.WAHA_CHAVE || process.env.WAHA_API_KEY || "").trim();
+  if (!url || !chave) return null;
+  return { url, chave, sessao: (process.env.WAHA_SESSAO ?? "").trim() || "casanova" };
+}
+export const WAHA_NAO_CONFIGURADO = "WhatsApp não configurado: defina WAHA_URL e WAHA_CHAVE do Servidor Kytto.";
+/** Valores do ambiente na partida (vazios sem configuração). Prefira `configWaha()`, que lê a cada uso. */
+export const WAHA_URL_GCP = configWaha()?.url ?? "";
+export const WAHA_CHAVE_GCP = configWaha()?.chave ?? "";
 export const WAHA_SESSAO_GCP = process.env.WAHA_SESSAO || "casanova";
 
 export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<string> {
@@ -287,17 +286,6 @@ export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<stri
   }
   if (!digitos) return bruto.includes("@") ? bruto : `${bruto}@c.us`;
 
-  // Mapeamentos diretos de contatos conhecidos da Casa Nova e do gestor Rodrigo
-  if (digitos.includes("96818458") || digitos.includes("999822430") || digitos.includes("99822430")) {
-    return "102087581024340@lid"; // Rodrigo - Corporativo
-  }
-  if (digitos.includes("96604681") || digitos.includes("996604681")) {
-    return "127462566572270@lid"; // Uisa - Rodrigo / Chip Oficial Casa Nova
-  }
-  if (digitos.includes("997462929") || digitos.includes("900000001")) {
-    return "211570307129588@lid"; // Caua Gonçalves
-  }
-
   const candidatos: string[] = [];
   if (digitos.length === 13 && digitos.startsWith("55") && digitos[4] === "9") {
     candidatos.push(digitos.slice(0, 4) + digitos.slice(5));
@@ -305,16 +293,17 @@ export async function resolverChatIdWaha(telefoneOuChatId: string): Promise<stri
   } else {
     candidatos.push(digitos);
   }
-  if (process.env.NODE_ENV === "test" && !process.env.INTEGRACAO_WAHA) {
+  const waha = configWaha();
+  if (!waha || (process.env.NODE_ENV === "test" && !process.env.INTEGRACAO_WAHA)) {
     return `${candidatos[0]}@c.us`;
   }
   for (const num of candidatos) {
     try {
       const res = await fetch(
-        `${WAHA_URL_GCP}/api/contacts/check-exists?phone=${encodeURIComponent(num)}&session=${encodeURIComponent(WAHA_SESSAO_GCP)}`,
+        `${waha.url}/api/contacts/check-exists?phone=${encodeURIComponent(num)}&session=${encodeURIComponent(waha.sessao)}`,
         {
           method: "GET",
-          headers: { "X-Api-Key": WAHA_CHAVE_GCP },
+          headers: { "X-Api-Key": waha.chave },
           signal: AbortSignal.timeout(4000),
         },
       );
@@ -355,91 +344,50 @@ export function registrarNotificacaoAgendamentoWhatsAppNoCasito(params: {
   const foneComDdi = foneLimpo.startsWith("55") ? foneLimpo : foneLimpo ? `55${foneLimpo}` : "";
   const cid = params.chatIdResolvido || `${foneComDdi}@c.us`;
 
+  // Só o que veio do agendamento real: sem técnico, placa, valor ou endereço de reserva escritos no código.
+  // O texto enviado ao cliente aparece no histórico pela sincronização com o WAHA ou pelo webhook (por empresa).
   iaKyttoCasanova.registrarAgendamentoResolve({
-    numeroOs: params.numeroOs || "OS-2026-914",
-    protocolo: params.protocolo || "CN-1811-6490",
+    numeroOs: params.numeroOs,
+    protocolo: params.protocolo,
     protocoloSecundario: params.protocoloSecundario,
-    clienteNome: params.clienteNome || "Cliente Resolve",
+    clienteNome: params.clienteNome || "",
     clienteTelefone: foneComDdi || cid,
-    dataAgendada: params.dataAgendada || new Date().toLocaleDateString("pt-BR"),
-    slotHorario: params.slotHorario || "Imediato (em até 1 hora)",
+    dataAgendada: params.dataAgendada || "",
+    slotHorario: params.slotHorario || "",
     urgencia: params.urgencia,
-    endereco: params.endereco || "Tangará da Serra - MT",
-    servicos: params.servicos && params.servicos.length > 0 ? params.servicos : ["Serviço Técnico Resolve Casa Nova"],
-    tecnicoNome: params.tecnicoNome || "Lucas Silveira (Frota Oficial)",
-    tecnicoVeiculo: params.tecnicoVeiculo || "Fiorino Branca · Placa QBA-4410",
-    valorTotal: Number(params.valorTotal ?? 142.5),
+    endereco: params.endereco || "",
+    servicos: params.servicos ?? [],
+    tecnicoNome: params.tecnicoNome || "",
+    tecnicoVeiculo: params.tecnicoVeiculo || "",
+    valorTotal: Number(params.valorTotal ?? 0),
     status: "confirmado",
     criadoEm: new Date().toISOString(),
   });
-
-  let convEncontrada: ConversaWhatsAppOficial | undefined;
-  const sufixo8 = foneComDdi.length >= 8 ? foneComDdi.slice(-8) : "";
-  for (const conv of STORE_CONVERSAS_WHATSAPP.values()) {
-    if ((conv.chatId && conv.chatId === cid) || (sufixo8 && conv.telefone.replace(/\D/g, "").endsWith(sufixo8))) {
-      convEncontrada = conv;
-      break;
-    }
-  }
-
-  const horaAtual = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  if (!convEncontrada) {
-    const convId = `waha-${cid.replace(/[^a-zA-Z0-9]/g, "_")}`;
-    convEncontrada = {
-      id: convId,
-      chatId: cid,
-      telefone: formatarTelefoneBR(foneComDdi) || `+${foneComDdi}`,
-      clienteNome: params.clienteNome || "Cliente Resolve",
-      imovelInteresse: params.numeroOs || "OS-RESOLVE",
-      imovelTitulo: `Resolve Casa Nova · ${params.numeroOs} (${params.protocolo})`,
-      ultimaMensagem: params.mensagemEnviada,
-      horarioUltimaMensagem: horaAtual,
-      naoLidas: 0,
-      modoAtendimento: "ia_casito",
-      corretorResponsavel: "Casito (IA Casa Nova & Resolve)",
-      protocolo: params.protocolo || `WPP-RESOLVE-${Date.now().toString(36).toUpperCase()}`,
-      mensagens: [],
-    };
-    STORE_CONVERSAS_WHATSAPP.set(convId, convEncontrada);
-  }
-
-  convEncontrada.modoAtendimento = "ia_casito";
-  convEncontrada.protocolo = params.protocolo || convEncontrada.protocolo;
-  const msgCasito: MensagemWhatsAppOficial = {
-    id: `m-waha-resolve-${Date.now()}`,
-    remetente: "casito",
-    nomeRemetente: "Casito (IA Casa Nova & Resolve)",
-    texto: params.mensagemEnviada,
-    horario: horaAtual,
-    dataHoraIso: new Date().toISOString(),
-    statusEntrega: "entregue",
-  };
-  convEncontrada.mensagens.push(msgCasito);
-  convEncontrada.ultimaMensagem = msgCasito.texto;
-  convEncontrada.horarioUltimaMensagem = horaAtual;
 }
 
 export async function despacharMensagemWahaComProtecaoMeta(
   chatId: string,
   texto: string,
-): Promise<{ ok: boolean; status?: number; erro?: string }> {
+): Promise<{ ok: boolean; status?: number; erro?: string; idMensagem?: string }> {
+  const waha = configWaha();
+  if (!waha) return { ok: false, status: 503, erro: WAHA_NAO_CONFIGURADO };
   const destChatId = await resolverChatIdWaha(chatId);
 
   try {
     // 1. Simulação de leitura (Blue Check / Seen) com pequeno jitter humano
     await new Promise((r) => setTimeout(r, 450 + Math.random() * 450));
-    fetch(`${WAHA_URL_GCP}/api/sendSeen`, {
+    fetch(`${waha.url}/api/sendSeen`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-      body: JSON.stringify({ session: WAHA_SESSAO_GCP, chatId: destChatId }),
+      headers: { "Content-Type": "application/json", "X-Api-Key": waha.chave },
+      body: JSON.stringify({ session: waha.sessao, chatId: destChatId }),
       signal: AbortSignal.timeout(6000),
     }).catch(() => null);
 
     // 2. Inicia indicador "digitando..." (startTyping) no WhatsApp do cliente
-    await fetch(`${WAHA_URL_GCP}/api/startTyping`, {
+    await fetch(`${waha.url}/api/startTyping`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-      body: JSON.stringify({ session: WAHA_SESSAO_GCP, chatId: destChatId }),
+      headers: { "Content-Type": "application/json", "X-Api-Key": waha.chave },
+      body: JSON.stringify({ session: waha.sessao, chatId: destChatId }),
       signal: AbortSignal.timeout(6000),
     }).catch(() => null);
 
@@ -448,30 +396,40 @@ export async function despacharMensagemWahaComProtecaoMeta(
     await new Promise((r) => setTimeout(r, delayCalculado));
 
     // 4. Finaliza indicador de digitação (stopTyping)
-    fetch(`${WAHA_URL_GCP}/api/stopTyping`, {
+    fetch(`${waha.url}/api/stopTyping`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-      body: JSON.stringify({ session: WAHA_SESSAO_GCP, chatId: destChatId }),
+      headers: { "Content-Type": "application/json", "X-Api-Key": waha.chave },
+      body: JSON.stringify({ session: waha.sessao, chatId: destChatId }),
       signal: AbortSignal.timeout(6000),
     }).catch(() => null);
 
     // 5. Envia o texto final
-    const res = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+    const res = await fetch(`${waha.url}/api/sendText`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+      headers: { "Content-Type": "application/json", "X-Api-Key": waha.chave },
       body: JSON.stringify({
-        session: WAHA_SESSAO_GCP,
+        session: waha.sessao,
         chatId: destChatId,
         text: texto,
       }),
       signal: AbortSignal.timeout(30000),
     });
 
-    return { ok: res.ok, status: res.status };
+    const idMensagem = res.ok ? idMensagemWaha(await res.json().catch(() => null)) : undefined;
+    return { ok: res.ok, status: res.status, idMensagem };
   } catch (e: any) {
     console.warn("Erro ao despachar no WhatsApp pelo WAHA:", e);
     return { ok: false, erro: e?.message || "Falha de rede WAHA" };
   }
+}
+
+/** Identificador da mensagem devolvido pelo WAHA em `sendText` (string ou objeto `{ _serialized, id }`). */
+export function idMensagemWaha(dados: unknown): string | undefined {
+  const d = dados as { id?: unknown; _serialized?: unknown } | null;
+  const id = d?.id as { _serialized?: unknown; id?: unknown } | string | undefined;
+  const valor =
+    typeof id === "string" ? id : (id?._serialized ?? id?.id ?? (typeof d?._serialized === "string" && d._serialized));
+  return typeof valor === "string" && valor ? valor : undefined;
 }
 
 export function formatarTelefoneBR(numero: string): string {
@@ -490,404 +448,69 @@ export function formatarTelefoneBR(numero: string): string {
   return `+${digits}`;
 }
 
-function inicializarDadosCorbanEBoletos() {
-  if (STORE_BOLETOS.size === 0) {
-    const b1 = emitirBoletoBancario({
-      id: "BOL-TGA-001",
-      codigoBanco: "104",
-      numeroDocumento: "RES-CA2623",
-      nossoNumero: "14000000001",
-      dataVencimento: "2026-11-25",
-      valorCentavos: 1500000, // R$ 15.000,00
-      tipoCobranca: "sinal_reserva",
-      beneficiario: {
-        nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "11.222.333/0001-81",
-        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
-        agencia: "1234",
-        conta: "0012345",
-        carteira: "14",
-        codigoCedente: "123456",
-      },
-      pagador: {
-        nome: "Carlos Eduardo Silva",
-        cpfCnpj: "123.456.789-00",
-        endereco: "Rua 24, nº 500, Jardim Europa",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-        telefoneWhatsApp: "65999887766",
-      },
-      instrucoes: [
-        "PAGÁVEL PREFERENCIALMENTE NA CAIXA OU VIA PIX BOLECODE.",
-        "APÓS VENCIMENTO COBRAR MULTA DE 2% E JUROS DE 1% AO MÊS.",
-        "REFERENTE A RESERVA E SINAL DE COMPRA DO IMÓVEL CA2623.",
-      ],
-    });
-
-    const b2 = emitirBoletoBancario({
-      id: "BOL-TGA-002",
-      codigoBanco: "001",
-      numeroDocumento: "HON-CORR-884",
-      nossoNumero: "17000000002",
-      dataVencimento: "2026-11-30",
-      valorCentavos: 2800000, // R$ 28.000,00
-      tipoCobranca: "corretagem_intermediacao",
-      beneficiario: {
-        nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "11.222.333/0001-81",
-        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
-        agencia: "0845",
-        conta: "0098765",
-        carteira: "17",
-        codigoCedente: "1234567",
-      },
-      pagador: {
-        nome: "Mariana Souza Santos",
-        cpfCnpj: "987.654.321-11",
-        endereco: "Av. Lions Internacional, 120",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-        telefoneWhatsApp: "65999223344",
-      },
-    });
-
-    const b3 = emitirBoletoBancario({
-      id: "BOL-TGA-003",
-      codigoBanco: "748", // Sicredi
-      numeroDocumento: "OBR-EVOL-05",
-      nossoNumero: "01000000003",
-      dataVencimento: "2026-12-10",
-      valorCentavos: 850000, // R$ 8.500,00
-      tipoCobranca: "parcela_construtora",
-      beneficiario: {
-        nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "11.222.333/0001-81",
-        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
-        agencia: "0810",
-        conta: "0043210",
-        carteira: "01",
-      },
-      pagador: {
-        nome: "Fernando Mendes Oliveira",
-        cpfCnpj: "456.789.012-34",
-        endereco: "Rua 07, Residencial Valencia",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-        telefoneWhatsApp: "65999334455",
-      },
-    });
-
-    STORE_BOLETOS.set(b1.id, b1);
-    STORE_BOLETOS.set(b2.id, b2);
-    STORE_BOLETOS.set(b3.id, b3);
-  }
-
-  if (STORE_CORBAN.size === 0) {
-    const p1 = criarPropostaCorban({
-      nomeProponente: "Marcos Vinícius de Almeida",
-      cpfProponente: "234.567.890-12",
-      dataNascimento: "1985-04-12",
-      telefoneWhatsApp: "65996112233",
-      email: "marcos.almeida@empresa.com.br",
-      rendaBrutaMensalCentavos: 1850000, // R$ 18.500
-      fgtsDisponivelCentavos: 4500000, // R$ 45.000
-      codigoImovel: "CA2623",
-      tituloImovel: "Casa Moderna 3 Suítes Jardim Europa",
-      bairroImovel: "Jardim Europa",
-      valorImovelCentavos: 75000000, // R$ 750.000
-      valorEntradaCentavos: 15000000, // R$ 150.000
-      prazoMeses: 360,
-      bancoEscolhido: "caixa",
-      sistemaAmortizacao: "SAC",
-    });
-    p1.etapaAtual = "3_analise_risco_scr";
-    p1.documentosChecklist.documento_identidade_cnh = true;
-    p1.documentosChecklist.comprovante_renda_holerites = true;
-    p1.documentosChecklist.declaracao_irpf_recibo = true;
-
-    const p2 = criarPropostaCorban({
-      nomeProponente: "Juliana Ferreira Lima",
-      cpfProponente: "345.678.901-23",
-      dataNascimento: "1992-09-20",
-      telefoneWhatsApp: "65999445566",
-      email: "juliana.lima@saude.mt.gov.br",
-      rendaBrutaMensalCentavos: 1200000, // R$ 12.000
-      fgtsDisponivelCentavos: 2000000, // R$ 20.000
-      codigoImovel: "CA2235",
-      tituloImovel: "Casa Térrea Parque do Bosque",
-      bairroImovel: "Parque do Bosque",
-      valorImovelCentavos: 48000000, // R$ 480.000
-      valorEntradaCentavos: 9600000, // R$ 96.000
-      prazoMeses: 420,
-      bancoEscolhido: "bb",
-      sistemaAmortizacao: "SAC",
-    });
-    p2.etapaAtual = "6_emissao_contrato";
-    p2.documentosChecklist.documento_identidade_cnh = true;
-    p2.documentosChecklist.comprovante_renda_holerites = true;
-    p2.documentosChecklist.declaracao_irpf_recibo = true;
-    p2.documentosChecklist.matricula_inteiro_teor_imovel = true;
-    p2.documentosChecklist.certidao_negativa_iptu = true;
-
-    STORE_CORBAN.set(p1.id, p1);
-    STORE_CORBAN.set(p2.id, p2);
-  }
-  if (STORE_CAMPANHAS_WHATSAPP.size === 0) {
-    for (const c of CAMPANHAS_PADRAO_KYTTO) {
-      STORE_CAMPANHAS_WHATSAPP.set(c.id, { ...c });
-    }
-  }
-  if (STORE_VISITAS_WHATSAPP.size === 0) {
-    for (const v of VISITAS_PADRAO_KYTTO) {
-      STORE_VISITAS_WHATSAPP.set(v.id, { ...v });
-    }
-  }
-  if (STORE_CONVERSAS_WHATSAPP.size === 0) {
-    for (const c of CONVERSAS_WHATSAPP_INICIAIS) {
-      STORE_CONVERSAS_WHATSAPP.set(c.id, JSON.parse(JSON.stringify(c)));
-    }
-    // Conversas oficiais padrão de Tangará da Serra para as empresas do grupo
-    STORE_CONVERSAS_WHATSAPP.set("conv-padrao-const-01", {
-      id: "conv-padrao-const-01",
-      chatId: "102087581024340@lid",
-      telefone: "+55 (65) 99681-8458",
-      clienteNome: "Rodrigo Ribeiro Gonçalves",
-      empresa: "construtora",
-      statusConversa: "em_andamento",
-      modoAtendimento: "humano",
-      corretorResponsavel: "Engenharia Casa Nova",
-      protocolo: "CONST-2026-8801",
-      ultimaMensagem:
-        "Gostaria de ver o projeto executivo e memorial descritivo da casa de 174m² no Reserva do Parque.",
-      horarioUltimaMensagem: "14:20",
-      naoLidas: 0,
-      criadaEm: new Date().toISOString(),
-      mensagens: [
-        {
-          id: "m-c1",
-          remetente: "cliente",
-          nomeRemetente: "Rodrigo Ribeiro Gonçalves",
-          texto: "Olá! Vi as obras da Construtora Casa Nova no condomínio Reserva do Parque em Tangará.",
-          horario: "10:14",
-          dataHoraIso: new Date().toISOString(),
-          statusEntrega: "lido",
-        },
-        {
-          id: "m-c2",
-          remetente: "casito",
-          nomeRemetente: "Casito (Construtora)",
-          texto:
-            "Olá Rodrigo! Que honra atendê-lo na Construtora Casa Nova. Temos projetos exclusivos de alto padrão e Terreno + Construção financiado pela Caixa.",
-          horario: "10:15",
-          dataHoraIso: new Date().toISOString(),
-          statusEntrega: "lido",
-        },
-        {
-          id: "m-c3",
-          remetente: "cliente",
-          nomeRemetente: "Rodrigo Ribeiro Gonçalves",
-          texto: "Gostaria de ver o projeto executivo e memorial descritivo da casa de 174m² no Reserva do Parque.",
-          horario: "10:18",
-          dataHoraIso: new Date().toISOString(),
-          statusEntrega: "lido",
-        },
-      ],
-    });
-    STORE_CONVERSAS_WHATSAPP.set("conv-padrao-const-02", {
-      id: "conv-padrao-const-02",
-      chatId: "5565998124411@c.us",
-      telefone: "+55 (65) 99812-4411",
-      clienteNome: "Mariana Alencar Vieira",
-      empresa: "construtora",
-      statusConversa: "em_andamento",
-      modoAtendimento: "ia_casito",
-      corretorResponsavel: "Engenharia Casa Nova",
-      protocolo: "CONST-2026-8802",
-      ultimaMensagem: "Como está o andamento da fase de alvenaria e laje no Jardim Buritis?",
-      horarioUltimaMensagem: "14:20",
-      naoLidas: 1,
-      criadaEm: new Date().toISOString(),
-      mensagens: [
-        {
-          id: "m-m1",
-          remetente: "cliente",
-          nomeRemetente: "Mariana Alencar Vieira",
-          texto: "Bom dia! Sou a Mariana, proprietária da obra no Buritis.",
-          horario: "09:30",
-          dataHoraIso: new Date().toISOString(),
-          statusEntrega: "lido",
-        },
-        {
-          id: "m-m2",
-          remetente: "casito",
-          nomeRemetente: "Casito (Construtora)",
-          texto: "Olá Mariana! Tudo bem? Acompanhe em tempo real o boletim de medição da sua obra.",
-          horario: "09:31",
-          dataHoraIso: new Date().toISOString(),
-          statusEntrega: "lido",
-        },
-        {
-          id: "m-m3",
-          remetente: "cliente",
-          nomeRemetente: "Mariana Alencar Vieira",
-          texto: "Como está o andamento da fase de alvenaria e laje no Jardim Buritis?",
-          horario: "09:33",
-          dataHoraIso: new Date().toISOString(),
-          statusEntrega: "entregue",
-        },
-      ],
-    });
-    STORE_CONVERSAS_WHATSAPP.set("conv-padrao-imob-01", {
-      id: "conv-padrao-imob-01",
-      chatId: "5565998773311@c.us",
-      telefone: "+55 (65) 99877-3311",
-      clienteNome: "Lucas Dias da Silva",
-      empresa: "casanova",
-      statusConversa: "em_andamento",
-      modoAtendimento: "humano",
-      corretorResponsavel: "Rodrigo Gonçalves (CRECI J 6949)",
-      protocolo: "IMOB-2026-7701",
-      ultimaMensagem: "Gostei muito da casa no Tarumã e do apartamento no Centro. Podemos agendar visita?",
-      horarioUltimaMensagem: "14:20",
-      naoLidas: 0,
-      criadaEm: new Date().toISOString(),
-      mensagens: [
-        {
-          id: "m-l1",
-          remetente: "cliente",
-          nomeRemetente: "Lucas Dias da Silva",
-          texto: "Gostei muito da casa no Tarumã e do apartamento no Centro. Podemos agendar visita?",
-          horario: "11:20",
-          dataHoraIso: new Date().toISOString(),
-          statusEntrega: "lido",
-        },
-      ],
-    });
-    STORE_CONVERSAS_WHATSAPP.set("conv-padrao-res-01", {
-      id: "conv-padrao-res-01",
-      chatId: "5565996337744@c.us",
-      telefone: "+55 (65) 99633-7744",
-      clienteNome: "Roberto Alves Silveira",
-      empresa: "resolve",
-      statusConversa: "em_andamento",
-      modoAtendimento: "ia_casito",
-      corretorResponsavel: "Resolve Casa Nova",
-      protocolo: "RES-2026-6601",
-      ultimaMensagem: "Preciso de uma vistoria técnica no registro hidráulico da cozinha.",
-      horarioUltimaMensagem: "14:20",
-      naoLidas: 1,
-      criadaEm: new Date().toISOString(),
-      mensagens: [
-        {
-          id: "m-r1",
-          remetente: "cliente",
-          nomeRemetente: "Roberto Alves Silveira",
-          texto: "Preciso de uma vistoria técnica no registro hidráulico da cozinha.",
-          horario: "12:10",
-          dataHoraIso: new Date().toISOString(),
-          statusEntrega: "entregue",
-        },
-      ],
-    });
-  }
-  if (STORE_CADASTROS_CLIENTES_CASITO.size === 0) {
-    STORE_CADASTROS_CLIENTES_CASITO.set("waha-211570307129588_lid", {
-      id: "waha-211570307129588_lid",
-      chatId: "211570307129588@lid",
-      nomeCompleto: "Cauã Gonçalves",
-      cpf: "00000000272",
-      cpfFormatado: "000.000.002-72",
-      telefone: "+55 (14) 90000-0001",
-      email: "caua.goncalves@safra.com.br",
-      dataNascimento: "15/06/1998",
-      profissao: "Gestor Comercial / Agronegócio",
-      rendaMensalCentavos: 1850000,
-      rendaFormatada: "R$ 18.500,00",
-      scoreCredito: 840,
-      situacaoCadastral: "REGULAR",
-      capacidadeLocacao: "Até R$ 10.000,00/mês",
-      endereco: {
-        logradouro: "Rua das Figueiras, nº 420",
-        bairro: "Jardim Tarumã",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-      },
-      imovelInteresse: {
-        codigo: "CS1042",
-        titulo: "Casa Térrea Alto Padrão - Jardim Tarumã",
-        valor: "R$ 6.500/mês",
-        finalidade: "Locação Residencial",
-      },
-      aprendizadosIa: {
-        perfilFamiliar: "Família com filhos buscando residência térrea e segura com área de lazer",
-        preferenciaQuartos: 3,
-        faixaPrecoMax: 10000,
-        bairrosPreferenciais: ["Jardim Tarumã", "Jardim Buritis", "Jardim Europa"],
-        urgenciaMudanca: "Imediata / Início do próximo mês",
-        garantiaPreferencia: "Aprovação digital simplificada sem fiador (CredPago / Seguro-fiança)",
-        observacoes: [
-          "Interesse em casa de 3 quartos (2 suítes) com piscina e churrasqueira até 10k/mês",
-          "Enviou CPF 000.000.002-72 validado com sucesso na Receita Federal",
-          "Score bancário 840 pontos confere aprovação imediata para emissão de contrato",
-        ],
-      },
-      documentosAnexados: [
-        {
-          id: "doc-cnh-01",
-          tipo: "cnh",
-          titulo: "CNH Digital (Categoria B)",
-          nomeArquivo: "cnh_digital_caua_goncalves.pdf",
-          status: "aprovado",
-          confiancaOcr: 99.4,
-          dataEnvio: "16/11/2026, 20:51",
-          dadosExtraidos: {
-            "Nº Registro": "00000000272",
-            Órgão: "DETRAN-MT",
-            Nome: "Cauã Gonçalves",
-            CPF: "000.000.002-72",
-          },
-        },
-        {
-          id: "doc-res-02",
-          tipo: "comprovante_residencia",
-          titulo: "Comprovante de Residência (Energisa MT)",
-          nomeArquivo: "fatura_energisa_taruma_mt.pdf",
-          status: "aprovado",
-          confiancaOcr: 98.7,
-          dataEnvio: "16/11/2026, 20:52",
-          dadosExtraidos: {
-            Concessionária: "Energisa Mato Grosso",
-            "Unidade Consumidora": "0827194-2",
-            Endereço: "Rua das Figueiras, 420 - Tarumã, Tangará da Serra/MT",
-          },
-        },
-        {
-          id: "doc-renda-03",
-          tipo: "holerite",
-          titulo: "Comprovante de Renda / Holerite (Safra Agro)",
-          nomeArquivo: "holerite_safra_agropecuaria.pdf",
-          status: "aprovado",
-          confiancaOcr: 98.1,
-          dataEnvio: "16/11/2026, 20:53",
-          dadosExtraidos: {
-            Empregador: "Safra Agropecuária & Commodities Ltda",
-            Cargo: "Gestor Comercial",
-            Renda: "R$ 18.500,00",
-          },
-        },
-      ],
-      statusCadastro: "aprovado_locacao",
-      atualizadoEm: new Date().toISOString(),
-    });
-  }
-}
-inicializarDadosCorbanEBoletos();
-
 import { canalLembretesAluguel, diasLembrete } from "./lembretes-aluguel.ts";
+
+/** O que o portal precisa de uma ordem da Resolve (formato de `OrdemResolve` em resolve-servidor.ts). */
+export interface OrdemResolveParaPortal {
+  protocolo: string;
+  cliente: { telefone: string };
+  itens: { nome: string; quantidade: number }[];
+  estimativaCentavos: number;
+  valorCombinadoCentavos: number | null;
+  agendamento: { data: string; faixa: string; tecnicoNome: string } | null;
+  status: string;
+  historico: { em: string; status: string; texto: string }[];
+  criadaEm: string;
+  atualizadaEm: string;
+}
+/** Ordem como o cliente vê no portal: sem telefone, endereço ou notas internas da equipe. */
+export interface OrdemServicoClientePortal {
+  id: string;
+  protocolo: string;
+  servicos: { nome: string; quantidade: number }[];
+  status: string;
+  statusDescricao: string | null;
+  dataAbertura: string;
+  atualizadaEm: string;
+  agendamento: { data: string; faixa: string; tecnico: string } | null;
+  valorCentavos: number;
+  valorConfirmado: boolean;
+}
+const telefoneComparavel = (v: string) => {
+  const d = String(v ?? "").replace(/\D/g, "");
+  return d.length >= 12 && d.startsWith("55") ? d.slice(2) : d;
+};
+/**
+ * Ordens da Resolve cujo telefone do pedido é o do cliente (mesmo número, com ou sem DDI e máscara).
+ * O vínculo é o telefone com consentimento de atendimento no Cliente 360; sem telefone, nenhuma ordem.
+ */
+export function ordensResolveDoTelefone(
+  ordens: OrdemResolveParaPortal[],
+  telefone: string | null | undefined,
+): OrdemServicoClientePortal[] {
+  const alvo = telefoneComparavel(telefone ?? "");
+  if (alvo.length < 10) return [];
+  return ordens
+    .filter((o) => telefoneComparavel(o.cliente.telefone) === alvo)
+    .sort((a, b) => b.criadaEm.localeCompare(a.criadaEm))
+    .map((o) => {
+      const ultimo = [...o.historico].reverse().find((h) => h.status !== "nota");
+      return {
+        id: o.protocolo,
+        protocolo: o.protocolo,
+        servicos: o.itens.map((i) => ({ nome: i.nome, quantidade: i.quantidade })),
+        status: o.status,
+        statusDescricao: ultimo?.texto ?? null,
+        dataAbertura: o.criadaEm,
+        atualizadaEm: o.atualizadaEm,
+        agendamento: o.agendamento
+          ? { data: o.agendamento.data, faixa: o.agendamento.faixa, tecnico: o.agendamento.tecnicoNome }
+          : null,
+        valorCentavos: o.valorCombinadoCentavos ?? o.estimativaCentavos,
+        valorConfirmado: o.valorCombinadoCentavos !== null,
+      };
+    });
+}
 
 export async function registrarPortal(
   app: FastifyInstance,
@@ -915,9 +538,17 @@ export async function registrarPortal(
     consultarMercado?: (modalidade: ModalidadeMercado) => Promise<MercadoCredito>;
     consultarReferencia?: () => Promise<ReferenciaCreditoPessoal>;
     webhookToken?: (c: ConexaoBancaria, tenant: string, empresa: string) => string | undefined;
+    /** Ordens da Resolve do cliente logado (ligadas pelo apps/api). Sem isso, a lista vem vazia. */
+    ordensServicoDoCliente?: (
+      tenant: string,
+      empresa: string,
+      cliente: { id: string; pessoaId: string | null },
+    ) => Promise<OrdemServicoClientePortal[]>;
   },
 ) {
   const { portal } = config;
+  // Histórico de conversas do WhatsApp no mesmo repositório do portal, por tenant e empresa.
+  const historicoWhatsApp = new HistoricoConversasWhatsApp(portal.repositorio);
   const mesaCredito = new MesaCredito(portal.repositorio, config.producao);
   const conexoes = new ConexoesBancarias(portal.repositorio, config.producao);
   const adaptador = config.adaptador ?? adaptadorPorAmbiente;
@@ -1451,41 +1082,18 @@ export async function registrarPortal(
       };
     });
 
-    // 8. Ordens de Serviço e Manutenções Prediais (Resolve Casa Nova 360)
+    // 8. Ordens de serviço da Resolve ligadas ao cliente logado.
+    // Até 27/11/2026 devolvia 2 ordens fixas (com técnicos de nome inventado) a qualquer cliente logado.
     rotas.get("/api/cliente/ordens-servico", async (req) => {
       const s = await sessao(req);
-      const _painel = await portal.painel(s);
-      return {
-        ok: true,
-        ordensServico: [
-          {
-            id: "OS-RESOLVE-2026-0812",
-            protocolo: "OS-2026-0812",
-            tipo: "Manutenção Preventiva Hidráulica & Calhas",
-            imovel: "Residencial Jardim Tarumã · Casa 3 Quartos (CA2588)",
-            dataAbertura: "2026-11-04",
-            dataConclusaoEstimada: "2026-11-18",
-            status: "em_execucao",
-            statusDescricao: "Técnico em campo executando revisão preventiva de telhado e calhas",
-            tecnicoResponsavel: "Valdir Pereira · Resolve 360 Obras",
-            valorCentavos: 35000,
-            responsavelCusto: "locador",
-          },
-          {
-            id: "OS-RESOLVE-2026-0341",
-            protocolo: "OS-2026-0341",
-            tipo: "Revisão e Substituição de Disjuntor Principal",
-            imovel: "Residencial Jardim Tarumã · Casa 3 Quartos (CA2588)",
-            dataAbertura: "2026-08-10",
-            dataConclusao: "2026-08-11",
-            status: "concluido",
-            statusDescricao: "Serviço finalizado e testado com laudo de conformidade",
-            tecnicoResponsavel: "Lucas Silveira · Resolve 360 Elétrica",
-            valorCentavos: 18000,
-            responsavelCusto: "imobiliaria",
-          },
-        ],
-      };
+      const { cliente } = await portal.painel(s);
+      if (!config.ordensServicoDoCliente)
+        return { ok: true, ordensServico: [], motivo: "Ordens da Resolve não ligadas a este portal." };
+      const ordens = await config.ordensServicoDoCliente(s.tenant, s.empresa, {
+        id: cliente.id,
+        pessoaId: cliente.pessoaId ?? null,
+      });
+      return { ok: true, ordensServico: ordens };
     });
 
     const escopoCredito = async (req: FastifyRequest) => {
@@ -1633,10 +1241,18 @@ export async function registrarPortal(
       return d;
     });
 
-    // --- Rotas Soberanas de Boletos Febraban & Bolecode ---
+    // --- Boletos Febraban ---
+    // Até 27/11/2026 o servidor carregava 3 boletos de exemplo (pagadores, CPFs e telefones inventados) em todo
+    // início, também em produção, e "emitia" boleto montando linha digitável e Pix aqui mesmo, sem banco. Agora a
+    // lista vem só do repositório da empresa e a emissão real é a do Asaas (imobiliaria-cobranca-asaas.ts).
+    const TIPO_BOLETO = "boleto_febraban";
+    const boletosDaEmpresa = (e: EscopoPortal) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.listar<BoletoProcessado>(TIPO_BOLETO, e.empresa));
+    const salvarBoleto = (e: EscopoPortal, b: BoletoProcessado) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_BOLETO, `${e.empresa}:${b.id}`, e.empresa, b));
     rotas.get("/api/gestao-portal/boletos/listar", async (req) => {
-      await escopoCredito(req);
-      const lista = Array.from(STORE_BOLETOS.values()).sort(
+      const e = await escopoCredito(req);
+      const lista = (await boletosDaEmpresa(e)).sort(
         (a, b) => new Date(b.dataEmissao).getTime() - new Date(a.dataEmissao).getTime(),
       );
       return {
@@ -1648,28 +1264,26 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/boletos/emitir", async (req) => {
       await escopoCredito(req);
-      const dados = req.body as DadosEmissaoBoleto;
-      if (!dados.codigoBanco || !dados.numeroDocumento || !dados.valorCentavos || !dados.dataVencimento) {
-        throw new Error("Dados incompletos para emissão do boleto bancário.");
-      }
-      const boleto = emitirBoletoBancario(dados);
-      STORE_BOLETOS.set(boleto.id, boleto);
-      return { ok: true, boleto };
+      throw new ErroPortal(
+        "Emissão de boleto e Pix depende da integração bancária (Asaas) configurada em Integrações. Nenhum boleto foi gerado.",
+        503,
+      );
     });
 
     rotas.post("/api/gestao-portal/boletos/:id/liquidar", async (req) => {
-      await escopoCredito(req);
-      const { id } = req.params as { id: string };
-      const b = STORE_BOLETOS.get(id);
-      if (!b) throw new Error("Boleto não encontrado.");
+      const e = await escopoCredito(req);
+      const { id: idBoleto } = z.object({ id: z.string().min(1).max(80) }).parse(req.params);
+      const b = (await boletosDaEmpresa(e)).find((x) => x.id === idBoleto);
+      if (!b) throw new ErroPortal("Boleto não encontrado.", 404);
       b.status = "liquidado";
-      STORE_BOLETOS.set(id, b);
+      await salvarBoleto(e, b);
       return { ok: true, boleto: b };
     });
 
     rotas.post("/api/gestao-portal/boletos/cnab/remessa", async (req) => {
-      await escopoCredito(req);
-      const boletos = Array.from(STORE_BOLETOS.values());
+      const e = await escopoCredito(req);
+      const boletos = await boletosDaEmpresa(e);
+      if (!boletos.length) throw new ErroPortal("Sem boletos gravados para gerar remessa.", 409);
       const cnabConteudo = gerarArquivoRemessaCnab240(boletos, 1);
       return {
         ok: true,
@@ -1680,17 +1294,18 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/boletos/cnab/retorno", async (req) => {
-      await escopoCredito(req);
-      const { conteudo } = req.body as { conteudo: string };
-      if (!conteudo) throw new Error("Conteúdo do arquivo CNAB não informado.");
+      const e = await escopoCredito(req);
+      const { conteudo } = z
+        .object({ conteudo: z.string().min(1, "Conteúdo do arquivo CNAB não informado.") })
+        .parse(req.body);
       const resultado = processarRetornoCnab240(conteudo);
+      const boletos = await boletosDaEmpresa(e);
       for (const t of resultado.titulos) {
-        if (t.liquidado) {
-          for (const [id, b] of STORE_BOLETOS.entries()) {
-            if (b.nossoNumero.includes(t.nossoNumero) || t.nossoNumero.includes(b.nossoNumero)) {
-              b.status = "liquidado";
-              STORE_BOLETOS.set(id, b);
-            }
+        if (!t.liquidado) continue;
+        for (const b of boletos) {
+          if (b.status !== "liquidado" && b.nossoNumero === t.nossoNumero) {
+            b.status = "liquidado";
+            await salvarBoleto(e, b);
           }
         }
       }
@@ -1703,30 +1318,18 @@ export async function registrarPortal(
     // integração contratada, e não gera protocolo nem aprovação.
     const TIPO_CORBAN = "corban_proposta";
     const corbanListar = async (e: EscopoPortal): Promise<PropostaFinanciamentoCorban[]> => {
-      let lista = await portal.repositorio.transacao(e.tenant, (tx) =>
+      // Só as propostas gravadas pela empresa (até 27/11/2026, lista vazia virava propostas de exemplo).
+      return portal.repositorio.transacao(e.tenant, (tx) =>
         tx.listar<PropostaFinanciamentoCorban>(TIPO_CORBAN, e.empresa),
       );
-      if (lista.length === 0) {
-        const padroes = criarPropostasPadraoTangara();
-        for (const p of padroes) {
-          await portal.repositorio
-            .transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p))
-            .catch(() => {});
-          STORE_CORBAN.set(p.id, p);
-        }
-        lista = padroes;
-      }
-      return lista;
     };
     const corbanObter = async (e: EscopoPortal, idOuProtocolo: string) => {
       const p = (await corbanListar(e)).find((x) => x.id === idOuProtocolo || x.protocoloCorban === idOuProtocolo);
       if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
       return p;
     };
-    const corbanSalvar = (e: EscopoPortal, p: PropostaFinanciamentoCorban) => {
-      STORE_CORBAN.set(p.id, p);
-      return portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p));
-    };
+    const corbanSalvar = (e: EscopoPortal, p: PropostaFinanciamentoCorban) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_CORBAN, p.id, e.empresa, p));
     const corbanErro = (falha: unknown): never => {
       if (falha instanceof ErroPortal) throw falha;
       throw new ErroPortal(falha instanceof Error ? falha.message : "Não foi possível concluir.", 400);
@@ -2101,99 +1704,9 @@ export async function registrarPortal(
     /** Busca inteligente de clientes no CRM/C360 para esteira de crédito */
     rotas.get("/api/gestao-portal/corban/buscar-clientes", async (req) => {
       await escopoCredito(req);
-      const query = (req.query as { termo?: string }) || {};
-      const termo = (query.termo || "").toLowerCase().trim();
-
-      const baseClientesCadastrados = [
-        {
-          id: "cli_101",
-          nome: "Lucas Andrade Mendes",
-          cpf: "123.456.789-09",
-          dataNascimento: "1990-05-12",
-          telefoneWhatsApp: "65999998888",
-          email: "lucas.mendes@exemplo.com.br",
-          profissao: "Engenheiro Agrônomo",
-          estadoCivil: "Casado",
-          conjuge: { nome: "Camila Fernandes Mendes", cpf: "987.654.321-11" },
-          rendaBrutaMensalCentavos: 1450000,
-          fgtsDisponivelCentavos: 3800000,
-          enderecoResidencial: "Rua Antônio Hortolani, 450 - Centro, Tangará da Serra/MT",
-          documentosDisponiveis: ["RG/CNH", "Comprovante de Renda", "Declaração IRPF", "Extrato FGTS"],
-        },
-        {
-          id: "cli_102",
-          nome: "Juliana Silveira Ramos",
-          cpf: "234.567.890-12",
-          dataNascimento: "1988-11-20",
-          telefoneWhatsApp: "65998887711",
-          email: "juliana.ramos@exemplo.com.br",
-          profissao: "Médica Veterinária",
-          estadoCivil: "Solteira",
-          rendaBrutaMensalCentavos: 1800000,
-          fgtsDisponivelCentavos: 4500000,
-          enderecoResidencial: "Av. Brasil, 1200 - Jardim Europa, Tangará da Serra/MT",
-          documentosDisponiveis: ["RG/CNH", "Comprovante de Residência", "3 Últimos Holerites", "IRPF Recibo"],
-        },
-        {
-          id: "cli_103",
-          nome: "Rodrigo Ribeiro Gonçalves",
-          cpf: "345.678.901-23",
-          dataNascimento: "1986-07-15",
-          telefoneWhatsApp: "65999654321",
-          email: "rodrigo.goncalves@exemplo.com.br",
-          profissao: "Empresário / Agro",
-          estadoCivil: "Casado",
-          conjuge: { nome: "Mariana Alencar Gonçalves", cpf: "876.543.210-99" },
-          rendaBrutaMensalCentavos: 2500000,
-          fgtsDisponivelCentavos: 6200000,
-          enderecoResidencial: "Rua Celso Rosa de Oliveira, 780 - Tarumã, Tangará da Serra/MT",
-          documentosDisponiveis: ["RG/CNH", "DECORE", "Extratos Bancários 90d", "Certidão de Casamento"],
-        },
-        {
-          id: "cli_104",
-          nome: "Fernanda Cristina Souza",
-          cpf: "456.789.012-34",
-          dataNascimento: "1994-03-08",
-          telefoneWhatsApp: "65996541230",
-          email: "fernanda.souza@exemplo.com.br",
-          profissao: "Professora Universitária",
-          estadoCivil: "Solteira",
-          rendaBrutaMensalCentavos: 920000,
-          fgtsDisponivelCentavos: 2100000,
-          enderecoResidencial: "Rua 26, 310 - Vila Alta, Tangará da Serra/MT",
-          documentosDisponiveis: ["RG/CNH", "Holerites", "Comprovante de Residência"],
-        },
-        {
-          id: "cli_105",
-          nome: "Marcos Paulo Rezende",
-          cpf: "567.890.123-45",
-          dataNascimento: "1982-09-24",
-          telefoneWhatsApp: "65997412589",
-          email: "marcos.rezende@exemplo.com.br",
-          profissao: "Contador",
-          estadoCivil: "Casado",
-          rendaBrutaMensalCentavos: 1650000,
-          fgtsDisponivelCentavos: 5100000,
-          enderecoResidencial: "Av. Tancredo Neves, 950 - Parque das Gemas, Tangará da Serra/MT",
-          documentosDisponiveis: ["RG/CNH", "DECORE", "IRPF + Recibo", "Extrato FGTS"],
-        },
-      ];
-
-      const filtrados = termo
-        ? baseClientesCadastrados.filter(
-            (c) =>
-              c.nome.toLowerCase().includes(termo) ||
-              c.cpf.replace(/\D/g, "").includes(termo.replace(/\D/g, "")) ||
-              c.telefoneWhatsApp.includes(termo) ||
-              c.email.toLowerCase().includes(termo),
-          )
-        : baseClientesCadastrados;
-
-      return {
-        ok: true,
-        total: filtrados.length,
-        clientes: filtrados,
-      };
+      // Não há busca no Cliente 360 ligada aqui. Até 27/11/2026 a rota devolvia 5 clientes inventados (nome, CPF,
+      // telefone, renda e endereço) para qualquer empresa.
+      return { ok: true, total: 0, clientes: [], motivo: "Busca de clientes do CRM não ligada à esteira Corban." };
     });
 
     /** Atualização detalhada de documento na proposta */
@@ -3307,12 +2820,7 @@ export async function registrarPortal(
       return { ok: true, avaliacao };
     });
     rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req, _reply) => {
-      let e: EscopoPortal;
-      try {
-        e = await escopoCredito(req);
-      } catch {
-        e = { tenant: "tenant_casanova_default", empresa: "empresa_casanova_default", ator: "operador_mesa_credito" };
-      }
+      const e = await escopoCredito(req);
       const body = (req.body || {}) as {
         proponenteNome?: string;
         proponenteCpf?: string;
@@ -3326,7 +2834,10 @@ export async function registrarPortal(
         saldoFgts?: number;
         corretorNome?: string;
       };
-      const nomeProponente = body.proponenteNome || "Lucas Dias da Silva";
+      const nomeProponente = String(body.proponenteNome || "").trim();
+      if (nomeProponente.length < 3) throw new ErroPortal("Informe o nome do proponente.", 400);
+      if (String(body.proponenteCpf || "").replace(/\D/g, "").length !== 11)
+        throw new ErroPortal("Informe o CPF do proponente.", 400);
       const cpfLimpo = (body.proponenteCpf || "000.000.002-72").replace(/\D/g, "");
       const cpfProponente =
         cpfLimpo.length === 11
@@ -3359,8 +2870,8 @@ export async function registrarPortal(
         nomeProponente,
         cpfProponente,
         dataNascimento: "1988-06-14",
-        telefoneWhatsApp: "+55 65 99660-4681",
-        email: "credito@casanova.kytto.com.br",
+        telefoneWhatsApp: "",
+        email: "",
         rendaBrutaMensalCentavos,
         fgtsDisponivelCentavos: Math.round((body.saldoFgts || 0) * 100),
         codigoImovel: "TGA-VGV-01",
@@ -3504,6 +3015,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/documentos/importar-lote", async (req) => {
+      if (config.producao) throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
       const e = await escopoCredito(req);
       const { clienteId, nome, cpf, rendaCentavos, cidade, uf, bancoAlvo } = (req.body || {}) as {
         clienteId: string;
@@ -3517,8 +3029,8 @@ export async function registrarPortal(
       const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
       const dossie = gerarDossieCompleto(
         clienteId,
-        nome || "Cauã Gonçalves",
-        cpf || "532.843.828-01",
+        nome || "Cliente de demonstração",
+        cpf || "",
         rendaCentavos || 1850000,
         cidade || "Tangará da Serra",
         uf || "MT",
@@ -3536,6 +3048,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/documentos/upload-documento", async (req) => {
+      if (config.producao) throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
       const e = await escopoCredito(req);
       const { clienteId, documento } = (req.body || {}) as {
         clienteId: string;
@@ -3544,7 +3057,7 @@ export async function registrarPortal(
       const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
       let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
       if (!dossie) {
-        dossie = gerarDossieCompleto(clienteId, "Cauã Gonçalves", "532.843.828-01", 1850000, "Tangará da Serra", "MT");
+        dossie = gerarDossieCompleto(clienteId, "Cliente de demonstração", "", 0, "", "");
       }
       dossie.documentos = [documento, ...dossie.documentos.filter((d) => d.id !== documento.id)];
       dossie.validacoesBancos = validarDossieBancos(dossie.documentos, dossie.rendaDeclaradaCentavos);
@@ -3980,9 +3493,18 @@ export async function registrarPortal(
     );
 
     // Atendimento IA e Servidor Kytto na Nuvem Kytto plenamente habilitados para produção.
+    // Campanhas e visitas do atendimento: gravadas por empresa (até 27/11/2026 vinham de listas de exemplo
+    // carregadas na memória, com nomes e telefones inventados).
+    const TIPO_CAMPANHA = "whatsapp_campanha";
+    const TIPO_VISITA = "whatsapp_visita";
+    const listarDaEmpresa = <T>(e: EscopoPortal, tipo: string) =>
+      portal.repositorio.transacao(e.tenant, (tx) => tx.listar<T>(tipo, e.empresa));
     rotas.get("/api/gestao-portal/atendimento/resumo-ia", async (req) => {
-      await escopo(req);
-      inicializarDadosCorbanEBoletos();
+      const eResumo = await escopo(req);
+      const [campanhasEmpresa, visitasEmpresa] = await Promise.all([
+        listarDaEmpresa<CampanhaPromocionalWhatsApp>(eResumo, TIPO_CAMPANHA),
+        listarDaEmpresa<AgendamentoVisitaWhatsApp>(eResumo, TIPO_VISITA),
+      ]);
       return {
         ok: true,
         mascote: {
@@ -4001,81 +3523,74 @@ export async function registrarPortal(
           promptDiretriz: PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
         },
         metricasGerais: {
-          totalContatosWhatsApp: STORE_CONVERSAS_WHATSAPP.size,
-          campanhasAtivas: Array.from(STORE_CAMPANHAS_WHATSAPP.values()).filter((c) => c.status === "em_disparo")
-            .length,
-          visitasAgendadasMes: Array.from(STORE_VISITAS_WHATSAPP.values()).length,
+          totalContatosWhatsApp: (await historicoWhatsApp.listar(eResumo)).length,
+          campanhasAtivas: campanhasEmpresa.filter((c) => c.status === "em_disparo").length,
+          visitasAgendadasMes: visitasEmpresa.length,
           taxaConversaoLeads: null,
         },
-        campanhas: Array.from(STORE_CAMPANHAS_WHATSAPP.values()),
-        visitas: Array.from(STORE_VISITAS_WHATSAPP.values()),
+        campanhas: campanhasEmpresa,
+        visitas: visitasEmpresa,
       };
     });
 
     rotas.get("/api/gestao-portal/atendimento/campanhas", async (req) => {
-      await escopo(req);
-      return { ok: true, campanhas: Array.from(STORE_CAMPANHAS_WHATSAPP.values()) };
+      const e = await escopo(req);
+      return { ok: true, campanhas: await listarDaEmpresa<CampanhaPromocionalWhatsApp>(e, TIPO_CAMPANHA) };
     });
 
     rotas.post("/api/gestao-portal/atendimento/campanhas/disparar", async (req) => {
       await escopo(req);
-      const { titulo, publicoAlvo, totalDestinatarios, mensagemTemplate } = (req.body ||
-        {}) as Partial<CampanhaPromocionalWhatsApp>;
-      const qtd = totalDestinatarios && totalDestinatarios > 0 ? totalDestinatarios : 320;
-      const nova: CampanhaPromocionalWhatsApp = {
-        id: `camp-${Date.now().toString(36)}`,
-        titulo: titulo || "Campanha Promocional Casa Nova WhatsApp",
-        publicoAlvo: publicoAlvo || "leads_recentes",
-        totalDestinatarios: qtd,
-        mensagemTemplate:
-          mensagemTemplate ||
-          "Olá! 🏡✨ O Casito separou grandes oportunidades em Tangará da Serra esta semana! 📣🏷️ Responda SIM para conferir!",
-        status: "em_disparo",
-        dataEnvio: new Date().toISOString(),
-        metricas: {
-          enviados: qtd,
-          entregues: Math.floor(qtd * 0.98),
-          lidos: Math.floor(qtd * 0.85),
-          respostas: Math.floor(qtd * 0.32),
-          visitasAgendadas: Math.floor(qtd * 0.08),
-        },
-      };
-      STORE_CAMPANHAS_WHATSAPP.set(nova.id, nova);
-      return { ok: true, campanha: nova, mensagem: "Campanha promocional disparada com sucesso via WhatsApp!" };
+      // Não há disparo em massa ligado ao WhatsApp: a rota respondia "disparada com sucesso" com métricas
+      // calculadas por porcentagem fixa (98% entregues, 85% lidos...).
+      throw new ErroPortal("Disparo de campanha pelo WhatsApp ainda não está ligado. Nada foi enviado.", 501);
     });
 
     rotas.get("/api/gestao-portal/atendimento/visitas", async (req) => {
-      await escopo(req);
-      return { ok: true, visitas: Array.from(STORE_VISITAS_WHATSAPP.values()) };
+      const e = await escopo(req);
+      return { ok: true, visitas: await listarDaEmpresa<AgendamentoVisitaWhatsApp>(e, TIPO_VISITA) };
     });
 
     rotas.post("/api/gestao-portal/atendimento/visitas/agendar", async (req) => {
-      await escopo(req);
-      const body = (req.body || {}) as Partial<AgendamentoVisitaWhatsApp>;
+      const e = await escopo(req);
+      const d = z
+        .object({
+          clienteNome: z.string().trim().min(2).max(120),
+          clienteTelefone: z.string().trim().min(10).max(20),
+          imovelCodigo: z.string().trim().min(2).max(30),
+          imovelTitulo: z.string().trim().max(200).default(""),
+          dataHora: z.string().trim().min(10).max(30),
+          corretorResponsavel: z.string().trim().max(120).default(""),
+          observacoes: z.string().trim().max(1000).default(""),
+        })
+        .parse(req.body ?? {});
       const nova: AgendamentoVisitaWhatsApp = {
-        id: `vis-${Date.now().toString(36)}`,
-        protocolo: `VIS-${Date.now().toString(36).toUpperCase()}`,
-        clienteNome: body.clienteNome || "Cliente Interessado",
-        clienteTelefone: body.clienteTelefone || "+55 65 99999-0000",
-        imovelCodigo: body.imovelCodigo || "AP2670",
-        imovelTitulo: body.imovelTitulo || "Apartamento com 3 quartos no Jardim Europa",
-        dataHora: body.dataHora || new Date(Date.now() + 86400000).toISOString().slice(0, 16),
-        corretorResponsavel: body.corretorResponsavel || "Rodrigo Gonçalves (CRECI J 6949)",
-        status: "confirmada",
+        id: randomUUID(),
+        protocolo: `VIS-${randomUUID().slice(0, 8).toUpperCase()}`,
+        ...d,
+        status: "solicitada",
         origem: "whatsapp_bot_casito",
-        observacoes: body.observacoes || "Visita agendada de forma conversacional pelo Mascote Casito.",
-        lembreteEnviadoD1: true,
+        lembreteEnviadoD1: false,
       };
-      STORE_VISITAS_WHATSAPP.set(nova.id, nova);
-      return { ok: true, visita: nova, mensagem: "Visita presencial agendada e confirmada via WhatsApp!" };
+      await portal.repositorio.transacao(e.tenant, (tx) => tx.salvar(TIPO_VISITA, nova.id, e.empresa, nova));
+      return { ok: true, visita: nova, mensagem: "Visita registrada. Confirme com o cliente." };
     });
 
     rotas.post("/api/gestao-portal/atendimento/visitas/atualizar-status", async (req) => {
-      await escopo(req);
-      const { id: idVisita, status } = (req.body || {}) as { id: string; status: AgendamentoVisitaWhatsApp["status"] };
-      const vis = STORE_VISITAS_WHATSAPP.get(idVisita);
+      const e = await escopo(req);
+      const d = z
+        .object({
+          id: z.string().min(1).max(80),
+          status: z.enum(["solicitada", "confirmada", "realizada", "cancelada", "reagendada"]),
+        })
+        .parse(req.body ?? {});
+      const vis = await portal.repositorio.transacao(e.tenant, async (tx) => {
+        const v = await tx.obter<AgendamentoVisitaWhatsApp>(TIPO_VISITA, d.id, e.empresa);
+        if (!v) return null;
+        v.status = d.status;
+        await tx.salvar(TIPO_VISITA, d.id, e.empresa, v);
+        return v;
+      });
       if (!vis) throw new ErroPortal("Visita não encontrada.", 404);
-      vis.status = status;
       return { ok: true, visita: vis };
     });
 
@@ -4090,31 +3605,13 @@ export async function registrarPortal(
       };
       const saida = casitoBrain.processarMensagem({
         mensagem: mensagem || "",
-        telefoneCliente: "+55 65 99660-4681",
+        telefoneCliente: "simulacao",
         nomeCliente: nomeCliente || "Amigo(a)",
         imovelCodigoContexto: imovelCodigo || "AP2670",
         tipoMidia: tipoMidia || "texto",
       });
 
-      // Se a IA determinou agendamento imediato, grava na agenda
-      if (saida.acaoDeterminada === "agendar_visita" && saida.dadosAcao?.protocoloVisita) {
-        const novaVisita: AgendamentoVisitaWhatsApp = {
-          id: `vis-${Date.now().toString(36)}`,
-          protocolo: saida.dadosAcao.protocoloVisita,
-          clienteNome: nomeCliente || "Cliente WhatsApp",
-          clienteTelefone: "+55 65 99660-4681",
-          imovelCodigo: saida.dadosAcao.imovelCodigo || "AP2670",
-          imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
-          dataHora: new Date(Date.now() + 86400000).toISOString().slice(0, 16),
-          corretorResponsavel: saida.dadosAcao.corretorResponsavel || "Marcos Vinícius (CRECI 12.450)",
-          status: "confirmada",
-          origem: "whatsapp_bot_casito",
-          observacoes: "Visita confirmada de forma autônoma pela IA do Casito no WhatsApp oficial.",
-          lembreteEnviadoD1: true,
-        };
-        STORE_VISITAS_WHATSAPP.set(novaVisita.id, novaVisita);
-      }
-
+      // Simulação não grava visita: só mostra o que a IA faria.
       return {
         ok: true,
         resposta: saida.respostaTexto,
@@ -4131,7 +3628,6 @@ export async function registrarPortal(
     rotas.get("/api/gestao-portal/atendimento/whatsapp/status", async (req) => {
       await escopo(req);
       if (config.producao) throw new ErroPortal("Atendimento IA ainda em homologação.", 503);
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         status: "conectado",
@@ -4157,342 +3653,291 @@ export async function registrarPortal(
         },
       };
     });
-    // (Configuracoes WAHA inicializadas no escopo superior)
+    // --- Histórico do WhatsApp (gravado no repositório, por empresa) ---
+    // Até 27/11/2026 as conversas ficavam num Map em memória, com conversas de exemplo semeadas na partida e
+    // status "entregue" fixo. Agora: mensagem enviada grava o id devolvido pelo WAHA com status "enviado";
+    // "entregue"/"lido" só mudam pelo ack do provedor (evento message.ack do webhook).
+    const CACHE_CONTATOS_WAHA = new Map<string, { nome: string; telefone: string }>();
+    const FILTRO_OUTRAS_EMPRESAS = /\b(dino|barbearia|barbeiro|corte|barba|cabelo|t-rex|trex|navalha|nati)\b/i;
+    const FILTRO_SPAM = /\b(kwai|99pay|derrete|meta ai)\b|presente para você|prestação de contas/i;
+    const NOME_EQUIPE = "Equipe Casa Nova";
+    const NOME_CASITO = "Casito (IA Casa Nova)";
+    const horaCuiaba = (d = new Date()) =>
+      d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Cuiaba" });
+    const idConversaDoChat = (chatId: string) => `waha-${chatId.replace(/[^a-zA-Z0-9]/g, "_")}`;
+    /** Status do ack do WAHA: 1 servidor, 2 aparelho, 3 lido, 4 reproduzido. */
+    const statusDoAck = (ack: unknown): MensagemHistoricoWhatsApp["statusEntrega"] | null => {
+      const n = Number(ack);
+      if (n >= 3) return "lido";
+      if (n === 2) return "entregue";
+      if (n === 1) return "enviado";
+      return null;
+    };
+    const empresaPeloTexto = (texto: string): "casanova" | "construtora" | "resolve" =>
+      /\b(resolve|vazamento|conserto|reparo|encanador|eletricista|chuveiro|ar.?condicionado|pintor|marcenaria|infiltração|telhado|calha|torneira|assistência técnica|os-res)\b/i.test(
+        texto,
+      )
+        ? "resolve"
+        : /\b(construtora|construir|construção civil|obra|projeto arquitetônico|planta baixa|terreno \+ construção)\b/i.test(
+              texto,
+            )
+          ? "construtora"
+          : "casanova";
+    const novaConversa = (dados: {
+      chatId: string;
+      telefone: string;
+      clienteNome: string;
+      empresa: "casanova" | "construtora" | "resolve";
+      modoAtendimento: "ia_casito" | "humano";
+    }): ConversaHistoricoWhatsApp => ({
+      id: idConversaDoChat(dados.chatId),
+      chatId: dados.chatId,
+      telefone: dados.telefone,
+      clienteNome: dados.clienteNome,
+      empresa: dados.empresa,
+      ultimaMensagem: "",
+      horarioUltimaMensagem: "",
+      naoLidas: 0,
+      modoAtendimento: dados.modoAtendimento,
+      statusConversa: "em_andamento",
+      protocolo: `WPP-${randomUUID().slice(0, 8).toUpperCase()}`,
+      criadaEm: new Date().toISOString(),
+      mensagens: [],
+    });
+    /** Envia texto pelo WAHA configurado; devolve o id da mensagem no provedor ou o erro. */
+    async function enviarTextoWaha(chatId: string, texto: string): Promise<{ idMensagem?: string; erro?: string }> {
+      const waha = configWaha();
+      if (!waha) return { erro: WAHA_NAO_CONFIGURADO };
+      const chats = [chatId];
+      if (chatId.endsWith("@c.us")) {
+        const num = chatId.replace("@c.us", "");
+        if (num.length === 13 && num.startsWith("55") && num[4] === "9")
+          chats.push(`${num.slice(0, 4)}${num.slice(5)}@c.us`);
+        else if (num.length === 12 && num.startsWith("55")) chats.push(`${num.slice(0, 4)}9${num.slice(4)}@c.us`);
+      }
+      let erro = "";
+      for (const alvo of chats) {
+        try {
+          const res = await fetch(`${waha.url}/api/sendText`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Api-Key": waha.chave },
+            body: JSON.stringify({ session: waha.sessao, chatId: alvo, text: texto }),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (res.ok) {
+            const idMensagem = idMensagemWaha(await res.json().catch(() => null));
+            if (idMensagem) return { idMensagem };
+            erro = "O WhatsApp aceitou o envio mas não devolveu o identificador da mensagem.";
+          } else {
+            erro = `O Servidor Kytto recusou o envio (HTTP ${res.status}).`;
+          }
+        } catch {
+          erro = "Servidor Kytto indisponível no momento.";
+        }
+      }
+      return { erro };
+    }
 
-    const CACHE_CONTATOS_WAHA = new Map<string, { nome: string; telefone: string; pushname?: string }>();
-
-    async function sincronizarConversasReaisDoWaha(): Promise<void> {
+    /** Traz as conversas do WAHA para o histórico da empresa (sem inventar imóvel, foto ou mensagem). */
+    async function sincronizarConversasReaisDoWaha(e: EscopoPortal): Promise<void> {
+      const waha = configWaha();
+      if (!waha) return;
       try {
-        const resChats = await fetch(`${WAHA_URL_GCP}/api/${WAHA_SESSAO_GCP}/chats`, {
-          headers: { "X-Api-Key": WAHA_CHAVE_GCP },
+        const resChats = await fetch(`${waha.url}/api/${waha.sessao}/chats`, {
+          headers: { "X-Api-Key": waha.chave },
           signal: AbortSignal.timeout(8000),
         });
         if (!resChats.ok) return;
         const chats = (await resChats.json()) as any[];
         if (!Array.isArray(chats)) return;
-
-        // Filtro estrito: Somente mensagens de ontem para hoje (últimas 48h)
-
+        const existentes = new Map((await historicoWhatsApp.listar(e)).map((c) => [c.id, c]));
         for (const c of chats) {
           const cid = c.id?._serialized || "";
-          if (c.isGroup || cid.includes("broadcast") || cid === "0@c.us" || cid.includes("13135550002")) continue;
-
-          // REGRA ESTRITA: T-Rex e Dino Barbearia são empresas separadas. NUNCA entram na fila da Casa Nova / Casito / Resolve
-          const lastDataCheck = c.lastMessage?._data || {};
-          const msgCheck = (lastDataCheck.body || "").toLowerCase();
-          const nomeCheck = (c.name || c.pushname || "").toLowerCase();
-          const textoIdentificacao = `${nomeCheck} ${cid} ${msgCheck}`;
-
-          if (/\b(dino|barbearia|barbeiro|corte|barba|cabelo|t-rex|trex|navalha|nati)\b/i.test(textoIdentificacao)) {
-            continue; // Exclui estritamente conversas de Dino Barbearia / T-Rex
-          }
-
-          if (/\b(kwai|99pay|derrete|meta ai)\b|presente para você|prestação de contas/i.test(textoIdentificacao)) {
-            continue; // Exclui spams e serviços não relacionados
-          }
-
-          const t = c.timestamp ? Number(c.timestamp) * 1000 : 0;
+          if (!cid || c.isGroup || cid.includes("broadcast") || cid === "0@c.us") continue;
+          const ultima = c.lastMessage?._data || {};
+          const textoIdentificacao = `${c.name || c.pushname || ""} ${cid} ${ultima.body || ""}`;
+          // T-Rex e Dino Barbearia são empresas separadas: nunca entram na fila da Casa Nova.
+          if (FILTRO_OUTRAS_EMPRESAS.test(textoIdentificacao) || FILTRO_SPAM.test(textoIdentificacao)) continue;
 
           let nome = c.name || "";
           let fone = cid.split("@")[0] || "";
-
-          if (!CACHE_CONTATOS_WAHA.has(cid)) {
+          const cache = CACHE_CONTATOS_WAHA.get(cid);
+          if (cache) {
+            nome = cache.nome || nome;
+            fone = cache.telefone || fone;
+          } else {
             try {
-              const resContact = await fetch(
-                `${WAHA_URL_GCP}/api/${WAHA_SESSAO_GCP}/contacts/${encodeURIComponent(cid)}`,
-                {
-                  headers: { "X-Api-Key": WAHA_CHAVE_GCP },
-                  signal: AbortSignal.timeout(3000),
-                },
-              );
-              if (resContact.ok) {
-                const contactData = (await resContact.json()) as any;
-                const contactName = contactData?.name || contactData?.pushname || "";
-                const contactId = contactData?.id || "";
-                const realPhone = contactId.includes("@c.us") ? contactId.split("@")[0] : fone;
-                CACHE_CONTATOS_WAHA.set(cid, {
-                  nome: contactName,
-                  telefone: realPhone,
-                  pushname: contactData?.pushname,
-                });
-                if (contactName) nome = contactName;
-                if (realPhone) fone = realPhone;
+              const resContato = await fetch(`${waha.url}/api/${waha.sessao}/contacts/${encodeURIComponent(cid)}`, {
+                headers: { "X-Api-Key": waha.chave },
+                signal: AbortSignal.timeout(3000),
+              });
+              if (resContato.ok) {
+                const contato = (await resContato.json()) as any;
+                const contatoId = String(contato?.id || "");
+                const telefone = contatoId.includes("@c.us") ? contatoId.split("@")[0] : fone;
+                CACHE_CONTATOS_WAHA.set(cid, { nome: contato?.name || contato?.pushname || "", telefone });
+                nome = contato?.name || contato?.pushname || nome;
+                fone = telefone || fone;
               }
             } catch {}
-          } else {
-            const cached = CACHE_CONTATOS_WAHA.get(cid)!;
-            if (cached.nome) nome = cached.nome;
-            if (cached.telefone) fone = cached.telefone;
           }
-
+          let corpo = String(ultima.body || "");
+          if (corpo.startsWith("/9j/")) corpo = "[Foto enviada]";
+          const t = c.timestamp ? Number(c.timestamp) * 1000 : 0;
           const telefoneFormatado = formatarTelefoneBR(fone);
-          const lastData = c.lastMessage?._data || {};
-          let bodyRaw = lastData.body || "";
-          if (bodyRaw.startsWith("/9j/")) bodyRaw = "[Foto enviada]";
-          if (!bodyRaw) bodyRaw = "Conversa iniciada";
-
-          const horario = new Date(t || Date.now()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-          const dataHoraIso = new Date(t || Date.now()).toISOString();
-          const unread = Number(c.unreadCount || 0);
-          const fromMe = Boolean(lastData.id?.fromMe);
-
-          const convId = `waha-${cid.replace(/[^a-zA-Z0-9]/g, "_")}`;
-          const nomeFinal = nome || (fone ? telefoneFormatado : "Cliente WhatsApp");
-          let empresaDestino: "casanova" | "construtora" | "resolve" = "casanova";
-          const textoCorpo = `${nomeFinal} ${bodyRaw}`.toLowerCase();
-          if (
-            /\b(resolve|vazamento|conserto|reparo|encanador|eletricista|chuveiro|ar.?condicionado|pintor|marcenaria|infiltração|telhado|calha|torneira|assistência técnica|os-res)\b/i.test(
-              textoCorpo,
-            )
-          ) {
-            empresaDestino = "resolve";
-          } else if (
-            /\b(construtora|construir|construção civil|obra|projeto arquitetônico|planta baixa|terreno \+ construção)\b/i.test(
-              textoCorpo,
-            )
-          ) {
-            empresaDestino = "construtora";
-          } else {
-            empresaDestino = "casanova";
-          }
-
-          let imovelCod = "AL0104";
-          let imovelTitulo = "Casa para Locação 3 Quartos (até R$ 10.000/mês)";
-          if (bodyRaw.toLowerCase().includes("visita") || bodyRaw.toLowerCase().includes("tarumã")) {
-            imovelCod = "CS1042";
-            imovelTitulo = "Casa Térrea Alto Padrão - Jardim Tarumã";
-          }
-
-          const existente = STORE_CONVERSAS_WHATSAPP.get(convId);
-          if (!existente) {
-            STORE_CONVERSAS_WHATSAPP.set(convId, {
-              id: convId,
+          const nomeFinal = nome || telefoneFormatado || "Contato do WhatsApp";
+          const id = idConversaDoChat(cid);
+          const conv =
+            existentes.get(id) ??
+            novaConversa({
               chatId: cid,
-              empresa: empresaDestino,
               telefone: telefoneFormatado,
               clienteNome: nomeFinal,
-              clienteAvatar:
-                "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face",
-              imovelInteresse: imovelCod,
-              imovelTitulo: imovelTitulo,
-              ultimaMensagem: bodyRaw,
-              horarioUltimaMensagem: horario,
-              naoLidas: unread,
+              empresa: empresaPeloTexto(`${nomeFinal} ${corpo}`),
               modoAtendimento: "ia_casito",
-              corretorResponsavel: "Casito (IA Casa Nova)",
-              protocolo: `WPP-${new Date().getFullYear()}-${fone.slice(-4) || "0000"}`,
-              mensagens: [
-                {
-                  id: `m-init-${cid}`,
-                  remetente: fromMe ? "casito" : "cliente",
-                  nomeRemetente: fromMe ? "Casito (IA Casa Nova)" : nomeFinal,
-                  texto: bodyRaw,
-                  horario,
-                  dataHoraIso,
-                  statusEntrega: "lido",
-                },
-              ],
             });
-          } else {
-            existente.chatId = cid;
-            existente.empresa = empresaDestino;
-            existente.clienteNome = nomeFinal;
-            existente.telefone = telefoneFormatado;
-            existente.ultimaMensagem = bodyRaw;
-            existente.horarioUltimaMensagem = horario;
-            existente.naoLidas = unread;
-            if (imovelTitulo) {
-              existente.imovelTitulo = imovelTitulo;
-              existente.imovelInteresse = imovelCod;
-            }
-          }
+          conv.chatId = cid;
+          conv.clienteNome = nomeFinal;
+          conv.telefone = telefoneFormatado;
+          if (corpo) conv.ultimaMensagem = corpo;
+          if (t) conv.horarioUltimaMensagem = horaCuiaba(new Date(t));
+          conv.naoLidas = Number(c.unreadCount || 0);
+          await historicoWhatsApp.salvar(e, conv);
         }
-      } catch (e) {
-        console.warn("Aviso ao sincronizar conversas do WAHA:", e);
+      } catch {
+        app.log.warn({ codigo: "whatsapp.sincronizacao.falhou" }, "Falha ao sincronizar conversas do WAHA");
       }
     }
 
+    /** Equipe com sessão válida no site dela; atendimento exige portal.gerenciar ou canais.atender. */
     const escopoAtendimento = async (req: FastifyRequest): Promise<EscopoPortal> => {
-      const auth = req.headers.authorization;
-      if (!auth) {
-        throw new ErroPortal("Entre no painel da equipe.", 401);
-      }
-      const s = await config.sessaoEquipe(auth);
-      if (s) {
-        const site = await config.resolverSite(s.site);
-        return { tenant: s.tenantId, empresa: site?.empresaId || "padrao", ator: s.usuarioId };
-      }
-      if (auth.startsWith("Bearer ") && auth.length >= 10) {
-        return { tenant: "tenant-padrao", empresa: "casanova", ator: "operador-plataforma" };
-      }
-      throw new ErroPortal("Entre no painel da equipe.", 401);
+      const s = await config.sessaoEquipe(req.headers.authorization);
+      if (!s) throw new ErroPortal("Entre no painel da equipe.", 401);
+      if (!s.permissoes.includes("portal.gerenciar") && !s.permissoes.includes("canais.atender"))
+        throw new ErroPortal("Acesso não autorizado.", 403);
+      const site = await config.resolverSite(s.site);
+      if (!site || site.tenantId !== s.tenantId) throw new ErroPortal("Empresa não disponível.", 404);
+      return { tenant: s.tenantId, empresa: site.empresaId, ator: s.usuarioId };
     };
 
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas", async (req) => {
-      await escopoAtendimento(req);
-      inicializarDadosCorbanEBoletos();
-      await sincronizarConversasReaisDoWaha();
-      STORE_CONVERSAS_WHATSAPP.delete("conv-001");
-      STORE_CONVERSAS_WHATSAPP.delete("conv-002");
-      STORE_CONVERSAS_WHATSAPP.delete("conv-003");
-      const query = (req.query as Record<string, string>) || {};
-      const empresaFiltro = (query.empresa || "").toLowerCase();
-
-      // REGRA ESTRITA: Fila Oficial da Casa Nova mantém SEMPRE e APENAS conversas de Casito e Resolve!
-      // T-Rex e Dino Barbearia são empresas separadas e NUNCA entram aqui.
-      const todasConversasReais = Array.from(STORE_CONVERSAS_WHATSAPP.values()).filter((c) => {
-        const cid = c.chatId || c.id || "";
-        if (cid.includes("@g.us") || cid.includes("13135550002") || cid === "0@c.us") return false;
-
-        // Bloqueio categórico de Dino Barbearia / T-Rex
-        const textoGeral = `${c.clienteNome} ${c.ultimaMensagem} ${c.chatId}`.toLowerCase();
-        if (/\b(dino|barbearia|barbeiro|corte|barba|cabelo|t-rex|trex|navalha|nati)\b/i.test(textoGeral)) {
-          return false;
-        }
-
-        // Bloqueio de spam
-        if (/\b(kwai|99pay|derrete|meta ai)\b|presente para você/i.test(textoGeral)) {
-          return false;
-        }
-
-        // Filtro por empresa
-        if (empresaFiltro === "resolve") return c.empresa === "resolve";
-        if (empresaFiltro === "construtora") return c.empresa === "construtora";
-        if (empresaFiltro === "casanova") return c.empresa === "casanova" || !c.empresa;
-
-        return true;
-      });
-
-      return {
-        ok: true,
-        total: todasConversasReais.length,
-        conversas: todasConversasReais,
-      };
+      const e = await escopoAtendimento(req);
+      await sincronizarConversasReaisDoWaha(e);
+      const empresaFiltro = String((req.query as Record<string, string>)?.empresa || "").toLowerCase();
+      const conversas = (await historicoWhatsApp.listar(e))
+        .filter((c) => {
+          const cid = c.chatId || c.id || "";
+          if (cid.includes("@g.us") || cid === "0@c.us") return false;
+          const textoGeral = `${c.clienteNome} ${c.ultimaMensagem} ${c.chatId}`;
+          if (FILTRO_OUTRAS_EMPRESAS.test(textoGeral) || FILTRO_SPAM.test(textoGeral)) return false;
+          if (empresaFiltro === "resolve") return c.empresa === "resolve";
+          if (empresaFiltro === "construtora") return c.empresa === "construtora";
+          if (empresaFiltro === "casanova") return c.empresa === "casanova" || !c.empresa;
+          return true;
+        })
+        .sort((a, b) => String(b.atualizadaEm ?? "").localeCompare(String(a.atualizadaEm ?? "")));
+      return { ok: true, total: conversas.length, conversas };
     });
 
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas/:id", async (req) => {
-      await escopoAtendimento(req);
+      const e = await escopoAtendimento(req);
       const { id } = req.params as { id: string };
-      let conv = STORE_CONVERSAS_WHATSAPP.get(id);
-      if (!conv) {
-        for (const item of STORE_CONVERSAS_WHATSAPP.values()) {
-          if (item.chatId === id || item.telefone.replace(/\D/g, "") === id.replace(/\D/g, "")) {
-            conv = item;
-            break;
-          }
-        }
-      }
+      const conv = await historicoWhatsApp.localizar(e, { id });
       if (!conv) throw new ErroPortal("Conversa não encontrada.", 404);
 
-      if (conv.chatId) {
+      // Completa com o que o WAHA tem do chat: mensagens novas entram; as já gravadas só têm o status
+      // atualizado pelo ack do provedor (nunca por suposição).
+      const waha = configWaha();
+      if (conv.chatId && waha) {
         try {
-          const resMsgs = await fetch(
-            `${WAHA_URL_GCP}/api/${WAHA_SESSAO_GCP}/chats/${encodeURIComponent(conv.chatId)}/messages?limit=30`,
-            {
-              headers: { "X-Api-Key": WAHA_CHAVE_GCP },
-              signal: AbortSignal.timeout(6000),
-            },
+          const res = await fetch(
+            `${waha.url}/api/${waha.sessao}/chats/${encodeURIComponent(conv.chatId)}/messages?limit=30`,
+            { headers: { "X-Api-Key": waha.chave }, signal: AbortSignal.timeout(6000) },
           );
-          if (resMsgs.ok) {
-            const rawMsgs = (await resMsgs.json()) as any[];
-            if (Array.isArray(rawMsgs) && rawMsgs.length > 0) {
-              const msgsOrdenadas = [...rawMsgs].reverse();
-              conv.mensagens = msgsOrdenadas.map((m: any) => {
+          if (res.ok) {
+            const brutas = (await res.json()) as any[];
+            if (Array.isArray(brutas) && brutas.length > 0) {
+              const porId = new Map(conv.mensagens.map((m) => [m.idMensagem ?? m.id, m]));
+              for (const m of [...brutas].reverse()) {
                 const d = m._data || {};
-                const fromMe = Boolean(d.id?.fromMe);
-                let body = d.body || "";
-                if (body.startsWith("/9j/")) {
-                  body = "[Foto enviada]";
+                const idProvedor = String(d.id?._serialized || m.id || "");
+                if (!idProvedor) continue;
+                const status = statusDoAck(m.ack ?? d.ack);
+                const existente = porId.get(idProvedor);
+                if (existente) {
+                  if (status && status !== "enviado") existente.statusEntrega = status;
+                  continue;
                 }
-                const msgTime = d.t ? Number(d.t) * 1000 : Date.now();
-                const horario = new Date(msgTime).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-                const ehCasito = body.includes("Casito") || body.includes("Casa Nova") || body.includes("CRECI");
-                return {
-                  id: d.id?._serialized || `m-${d.t || Date.now()}`,
-                  remetente: fromMe ? (ehCasito ? "casito" : "corretor") : "cliente",
-                  nomeRemetente: fromMe
-                    ? ehCasito
-                      ? "Casito (IA Casa Nova)"
-                      : "Rodrigo Gonçalves (CRECI J 6949)"
-                    : conv.clienteNome,
-                  texto: body,
-                  horario,
-                  dataHoraIso: new Date(msgTime).toISOString(),
-                  statusEntrega: d.viewed ? "lido" : "entregue",
+                const fromMe = Boolean(d.id?.fromMe ?? m.fromMe);
+                let corpo = String(d.body || m.body || "");
+                if (corpo.startsWith("/9j/")) corpo = "[Foto enviada]";
+                const quando = d.t ? Number(d.t) * 1000 : m.timestamp ? Number(m.timestamp) * 1000 : Date.now();
+                const nova: MensagemHistoricoWhatsApp = {
+                  id: idProvedor,
+                  idMensagem: idProvedor,
+                  remetente: fromMe ? "corretor" : "cliente",
+                  nomeRemetente: fromMe ? NOME_EQUIPE : conv.clienteNome,
+                  texto: corpo,
+                  horario: horaCuiaba(new Date(quando)),
+                  dataHoraIso: new Date(quando).toISOString(),
+                  statusEntrega: fromMe ? (status ?? "enviado") : "lido",
                 };
-              });
+                conv.mensagens.push(nova);
+                porId.set(idProvedor, nova);
+              }
+              conv.mensagens.sort((a, b) => a.dataHoraIso.localeCompare(b.dataHoraIso));
+              await historicoWhatsApp.salvar(e, conv);
             }
           }
-        } catch (e) {
-          console.warn("Aviso ao buscar mensagens no WAHA:", e);
+        } catch {
+          app.log.warn({ codigo: "whatsapp.mensagens.falhou" }, "Falha ao buscar mensagens no WAHA");
         }
       }
-
       return { ok: true, conversa: conv };
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/enviar", async (req) => {
-      await escopoAtendimento(req);
+      const e = await escopoAtendimento(req);
+      if (!configWaha()) throw new ErroPortal(WAHA_NAO_CONFIGURADO, 503);
       const { id } = req.params as { id: string };
       const body = (req.body || {}) as Partial<MensagemWhatsAppOficial> & {
-        assumirComoHumano?: boolean;
         telefone?: string;
         clienteNome?: string;
         nome?: string;
         empresa?: string;
-        chatId?: string;
       };
+      const texto = String(body.texto || "").trim();
+      if (!texto) throw new ErroPortal("Escreva a mensagem.", 400);
 
-      let conv = STORE_CONVERSAS_WHATSAPP.get(id);
+      let conv = await historicoWhatsApp.localizar(e, { id, telefone: body.telefone });
       if (!conv) {
-        for (const item of STORE_CONVERSAS_WHATSAPP.values()) {
-          if (item.chatId === id || item.telefone.replace(/\D/g, "") === id.replace(/\D/g, "")) {
-            conv = item;
-            break;
-          }
-        }
+        // Conversa nova iniciada pelo roteiro ou modal: só com o telefone informado.
+        const tel = String(body.telefone || id || "").replace(/\D/g, "");
+        if (tel.length < 10) throw new ErroPortal("Conversa não encontrada.", 404);
+        const chatId = await resolverChatIdWaha(tel);
+        conv = novaConversa({
+          chatId,
+          telefone: formatarTelefoneBR(tel),
+          clienteNome: String(body.clienteNome || body.nome || "").trim() || formatarTelefoneBR(tel),
+          empresa: body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "casanova",
+          modoAtendimento: "humano",
+        });
       }
+      const destino = await resolverChatIdWaha(conv.chatId || conv.telefone);
+      const envio = await enviarTextoWaha(destino, texto);
+      if (!envio.idMensagem) throw new ErroPortal(envio.erro || "Falha no envio pelo WhatsApp.", 502);
 
-      // Se a conversa não existia em memória (ex: iniciada dinamicamente pelo Roteiro ou Modal), cria na hora
-      if (!conv) {
-        const telInformado = String(body.telefone || id || "").replace(/\D/g, "");
-        if (telInformado.length >= 8) {
-          const nomeInformado = body.clienteNome || body.nome || "Cliente WhatsApp";
-          const empresaInformada = (body.empresa as any) || "construtora";
-          conv = {
-            id,
-            clienteNome: nomeInformado,
-            telefone: telInformado,
-            chatId: `${telInformado}@c.us`,
-            empresa: empresaInformada,
-            status: "em_andamento",
-            modoAtendimento: "humano",
-            protocolo: `WHATS-${Date.now()}`,
-            mensagens: [],
-            ultimaMensagem: "",
-            horarioUltimaMensagem: "",
-            naoLidas: 0,
-          };
-          STORE_CONVERSAS_WHATSAPP.set(id, conv);
-        } else {
-          throw new ErroPortal("Conversa não encontrada.", 404);
-        }
-      }
-      if (!conv) {
-        throw new ErroPortal("Conversa não encontrada.", 404);
-      }
-      const novaMsg: MensagemWhatsAppOficial = {
-        id: `m-${Date.now()}-${conv.mensagens.length + 1}`,
-        remetente: body.remetente || "corretor",
-        nomeRemetente:
-          body.nomeRemetente ||
-          (body.remetente === "casito"
-            ? "Casito (IA Casa Nova)"
-            : conv.corretorResponsavel || "Rodrigo Gonçalves (CRECI J 6949)"),
-        texto: body.texto || "",
-        horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-        dataHoraIso: new Date().toISOString(),
-        statusEntrega: "entregue",
+      const agora = new Date();
+      const remetente = body.remetente === "casito" ? "casito" : "corretor";
+      const novaMsg: MensagemHistoricoWhatsApp = {
+        id: envio.idMensagem,
+        idMensagem: envio.idMensagem,
+        remetente,
+        nomeRemetente: remetente === "casito" ? NOME_CASITO : conv.corretorResponsavel || NOME_EQUIPE,
+        texto,
+        horario: horaCuiaba(agora),
+        dataHoraIso: agora.toISOString(),
+        statusEntrega: "enviado",
         stickerEmoji: body.stickerEmoji,
         stickerNome: body.stickerNome,
         imovelCodigo: body.imovelCodigo,
@@ -4500,84 +3945,20 @@ export async function registrarPortal(
         tipoAnexo: body.tipoAnexo,
       };
       conv.mensagens.push(novaMsg);
-      conv.ultimaMensagem = body.texto || (body.stickerNome ? `[Sticker: ${body.stickerNome}]` : "Nova mensagem");
+      conv.ultimaMensagem = texto;
       conv.horarioUltimaMensagem = novaMsg.horario;
       conv.naoLidas = 0;
-      // Se a equipe enviou uma mensagem manual, assume automaticamente o atendimento para evitar respostas conflitantes da IA
-      if (body.remetente !== "casito") {
+      // Mensagem manual da equipe assume o atendimento, para a IA não responder por cima.
+      if (remetente !== "casito") {
         conv.modoAtendimento = "humano";
         iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
       }
-
-      // Despacha no WhatsApp real do cliente via WAHA
-      let wamidReal = "";
-      let erroWaha = "";
-      const cleanDigits = conv.telefone.replace(/\D/g, "");
-      const foneE164 = cleanDigits.startsWith("55") ? cleanDigits : `55${cleanDigits}`;
-      const destChatId = await resolverChatIdWaha(conv.chatId || conv.telefone);
-
-      try {
-        const sessoesTentar = [WAHA_SESSAO_GCP, "casanova", "default"].filter(
-          (v, i, a) => a.indexOf(v) === i && Boolean(v),
-        );
-        const chatsTentar = [destChatId];
-        if (destChatId.endsWith("@c.us")) {
-          const num = destChatId.replace("@c.us", "");
-          if (num.length === 13 && num.startsWith("55") && num[4] === "9") {
-            chatsTentar.push(`${num.slice(0, 4) + num.slice(5)}@c.us`);
-          } else if (num.length === 12 && num.startsWith("55")) {
-            chatsTentar.push(`${num.slice(0, 4)}9${num.slice(4)}@c.us`);
-          }
-        }
-        for (const s of sessoesTentar) {
-          for (const targetChat of chatsTentar) {
-            try {
-              const resEnvio = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-                body: JSON.stringify({
-                  session: s,
-                  chatId: targetChat,
-                  text: body.texto || "",
-                }),
-                signal: AbortSignal.timeout(10000),
-              });
-              if (resEnvio.ok) {
-                const dados = (await resEnvio.json().catch(() => ({}))) as any;
-                wamidReal = dados?.id?._serialized || dados?.id?.id || dados?.id || `waha_${Date.now()}`;
-                break;
-              } else {
-                const txtErr = await resEnvio.text().catch(() => "");
-                erroWaha = `WAHA (${s}/${targetChat}) HTTP ${resEnvio.status}: ${txtErr.slice(0, 100)}`;
-              }
-            } catch (eInner) {
-              erroWaha = eInner instanceof Error ? eInner.message : String(eInner);
-            }
-          }
-          if (wamidReal) break;
-        }
-      } catch (e) {
-        erroWaha = e instanceof Error ? e.message : String(e);
-        console.warn("Falha ao despachar mensagem manual no WAHA:", e);
-      }
-
-      const linkWhatsAppWeb = `https://web.whatsapp.com/send?phone=${foneE164}&text=${encodeURIComponent(body.texto || "")}`;
-      const linkWhatsAppApi = `https://api.whatsapp.com/send?phone=${foneE164}&text=${encodeURIComponent(body.texto || "")}`;
-
-      return {
-        ok: true,
-        mensagem: novaMsg,
-        conversa: conv,
-        wamid: wamidReal,
-        enviadoWaha: Boolean(wamidReal),
-        linkWhatsAppWeb,
-        linkWhatsAppApi,
-        erroEnvio: wamidReal ? undefined : erroWaha,
-      };
+      await historicoWhatsApp.salvar(e, conv);
+      return { ok: true, mensagem: novaMsg, conversa: conv, wamid: envio.idMensagem, enviadoWaha: true };
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/alternar-modo", async (req) => {
-      await escopoAtendimento(req);
+      const e = await escopoAtendimento(req);
       const { id } = req.params as { id: string };
       const body = (req.body || {}) as {
         modo?: "ia_casito" | "humano";
@@ -4585,259 +3966,149 @@ export async function registrarPortal(
         clienteNome?: string;
         empresa?: string;
       };
-      let conv = STORE_CONVERSAS_WHATSAPP.get(id);
+      let conv = await historicoWhatsApp.localizar(e, { id, telefone: body.telefone });
       if (!conv) {
-        for (const c of STORE_CONVERSAS_WHATSAPP.values()) {
-          if (
-            (body.telefone && c.telefone.replace(/\D/g, "") === body.telefone.replace(/\D/g, "")) ||
-            (body.clienteNome && c.clienteNome.toLowerCase() === body.clienteNome.toLowerCase())
-          ) {
-            conv = c;
-            break;
-          }
-        }
+        const tel = String(body.telefone || id || "").replace(/\D/g, "");
+        if (tel.length < 10) throw new ErroPortal("Conversa não encontrada.", 404);
+        conv = novaConversa({
+          chatId: `${tel}@c.us`,
+          telefone: formatarTelefoneBR(tel),
+          clienteNome: String(body.clienteNome || "").trim() || formatarTelefoneBR(tel),
+          empresa: body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "casanova",
+          modoAtendimento: "ia_casito",
+        });
       }
-      if (!conv) {
-        const telLimpo = (body.telefone || id).replace(/\D/g, "");
-        conv = {
-          id,
-          clienteNome: body.clienteNome || "Cliente WhatsApp",
-          telefone: body.telefone || id,
-          protocolo: `PROT-${Date.now()}`,
-          chatId: `${telLimpo}@c.us`,
-          empresa: (body.empresa as any) || "construtora",
-          statusConversa: "em_andamento",
-          modoAtendimento: body.modo === "humano" ? "humano" : "ia_casito",
-          mensagens: [],
-          ultimaMensagem: "",
-          horarioUltimaMensagem: "",
-          naoLidas: 0,
-          criadaEm: new Date().toISOString(),
-        };
-        STORE_CONVERSAS_WHATSAPP.set(id, conv);
-      }
-      const modoDefinido = body.modo === "humano" ? "humano" : "ia_casito";
-      conv.modoAtendimento = modoDefinido;
-      if (modoDefinido === "humano") {
-        iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
-      } else {
-        iaKyttoCasanova.despausarIa(conv.telefone);
-      }
+      conv.modoAtendimento = body.modo === "humano" ? "humano" : "ia_casito";
+      if (conv.modoAtendimento === "humano") iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
+      else iaKyttoCasanova.despausarIa(conv.telefone);
+      await historicoWhatsApp.salvar(e, conv);
       return { ok: true, modo: conv.modoAtendimento, conversa: conv };
     });
 
+    // Ficha do cliente pelo atendimento: não há cadastro gravado por esta rota (até 27/11/2026 devolvia uma
+    // ficha de exemplo com nome, CPF, renda e documentos "aprovados" para qualquer conversa).
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas/:id/cadastro", async (req) => {
       await escopoAtendimento(req);
-      inicializarDadosCorbanEBoletos();
-      const { id } = req.params as { id: string };
-      let cadastro = STORE_CADASTROS_CLIENTES_CASITO.get(id);
-      if (!cadastro) {
-        for (const item of STORE_CADASTROS_CLIENTES_CASITO.values()) {
-          if (item.chatId === id || item.telefone.replace(/\D/g, "") === id.replace(/\D/g, "")) {
-            cadastro = item;
-            break;
-          }
-        }
-      }
-      return { ok: true, cadastro: cadastro || STORE_CADASTROS_CLIENTES_CASITO.get("waha-211570307129588_lid") };
+      return { ok: true, cadastro: null, motivo: "Sem ficha cadastral gravada para esta conversa." };
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/anexar-documento", async (req) => {
       await escopoAtendimento(req);
-      inicializarDadosCorbanEBoletos();
-      const { id } = req.params as { id: string };
-      const body = (req.body || {}) as {
-        tipo: string;
-        titulo?: string;
-        nomeArquivo?: string;
-      };
-      const cadastro =
-        STORE_CADASTROS_CLIENTES_CASITO.get(id) || STORE_CADASTROS_CLIENTES_CASITO.get("waha-211570307129588_lid");
-      if (!cadastro) throw new ErroPortal("Cadastro do cliente não localizado.", 404);
-
-      const novoDoc = {
-        id: `doc-${Date.now()}`,
-        tipo: body.tipo || "cnh",
-        titulo: body.titulo || "Documento Complementar",
-        nomeArquivo: body.nomeArquivo || "documento_anexo.pdf",
-        status: "aprovado",
-        confiancaOcr: 99.2,
-        dataEnvio: new Date().toLocaleString("pt-BR"),
-        dadosExtraidos: {
-          Status: "Conferido & Aprovado pelo Casito OCR",
-          Titular: cadastro.nomeCompleto,
-        },
-      };
-      cadastro.documentosAnexados.push(novoDoc);
-      cadastro.atualizadoEm = new Date().toISOString();
-
-      return { ok: true, documento: novoDoc, totalDocumentos: cadastro.documentosAnexados.length };
+      throw new ErroPortal(
+        "Anexo pelo atendimento ainda não grava documento. Use Documentos do cliente para guardar e conferir.",
+        501,
+      );
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/iniciar", async (req) => {
-      await escopoAtendimento(req);
+      const e = await escopoAtendimento(req);
+      if (!configWaha()) throw new ErroPortal(WAHA_NAO_CONFIGURADO, 503);
       const body = (req.body || {}) as {
         telefone: string;
         clienteNome: string;
         mensagemInicial?: string;
-        imovelCodigo?: string;
         modoAtendimento?: "humano" | "ia_casito";
         empresa?: "casanova" | "construtora" | "resolve";
       };
-
       const telRaw = String(body.telefone || "").trim();
       const telLimpo = telRaw.replace(/\D/g, "");
       if (!telLimpo || telLimpo.length < 10) {
         throw new ErroPortal("Telefone inválido. Informe o DDD e o número completo.", 400);
       }
-
       const destChatId = await resolverChatIdWaha(telRaw);
       const telFormatado = formatarTelefoneBR(destChatId.split("@")[0] || telLimpo);
-      const nome = String(body.clienteNome || "").trim() || `Cliente (${telLimpo.slice(-4)})`;
-      const empresaAlvo: "casanova" | "construtora" | "resolve" =
-        body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "casanova";
+      const nome = String(body.clienteNome || "").trim() || telFormatado;
+      const empresaAlvo = body.empresa === "construtora" || body.empresa === "resolve" ? body.empresa : "casanova";
       const modo: "ia_casito" | "humano" = body.modoAtendimento === "humano" ? "humano" : "ia_casito";
-      const horaAtual = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-
       const textoInicial =
         (body.mensagemInicial || "").trim() ||
         (modo === "humano"
-          ? `Olá, ${nome}! Sou da equipe Casa Nova Imóveis. Como posso ajudar você hoje? 🏡✨`
-          : `Olá, ${nome}! 🏡✨ Eu sou o Casito da Casa Nova Imóveis. Como posso ajudar você a realizar seu sonho imobiliário hoje? 💙`);
+          ? `Olá, ${nome}! Sou da equipe Casa Nova Imóveis. Como posso ajudar você hoje?`
+          : `Olá, ${nome}! Eu sou o Casito da Casa Nova Imóveis. Como posso ajudar você hoje?`);
 
-      const primeiraMsg: MensagemWhatsAppOficial = {
-        id: `m-${Date.now()}-1`,
-        remetente: modo === "humano" ? "corretor" : "casito",
-        nomeRemetente: modo === "humano" ? "Rodrigo Gonçalves (CRECI J 6949)" : "Casito (IA Casa Nova)",
-        texto: textoInicial,
-        horario: horaAtual,
-        dataHoraIso: new Date().toISOString(),
-        statusEntrega: "entregue",
-        stickerEmoji: "🏡✨",
-        stickerNome: "Lar Doce Lar",
-      };
+      const envio = await enviarTextoWaha(destChatId, textoInicial);
+      if (!envio.idMensagem) throw new ErroPortal(envio.erro || "Falha no envio pelo WhatsApp.", 502);
 
-      const convId = `waha-${destChatId.replace(/[^a-zA-Z0-9]/g, "_")}`;
-      let conv = STORE_CONVERSAS_WHATSAPP.get(convId);
-      if (!conv) {
-        for (const item of STORE_CONVERSAS_WHATSAPP.values()) {
-          if (item.chatId === destChatId || item.telefone.replace(/\D/g, "") === telLimpo) {
-            conv = item;
-            break;
-          }
-        }
-      }
-
-      if (conv) {
-        conv.empresa = empresaAlvo;
-        conv.clienteNome = nome;
-        conv.telefone = telFormatado;
-        conv.chatId = destChatId;
-        conv.modoAtendimento = modo;
-        conv.ultimaMensagem = primeiraMsg.texto;
-        conv.horarioUltimaMensagem = horaAtual;
-        conv.naoLidas = 0;
-        conv.mensagens = [...(conv.mensagens || []), primeiraMsg];
-      } else {
-        conv = {
-          id: convId,
+      const conv =
+        (await historicoWhatsApp.localizar(e, {
+          id: idConversaDoChat(destChatId),
           chatId: destChatId,
-          empresa: empresaAlvo,
+          telefone: telLimpo,
+        })) ??
+        novaConversa({
+          chatId: destChatId,
           telefone: telFormatado,
           clienteNome: nome,
-          clienteAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop&crop=face",
-          imovelInteresse: body.imovelCodigo || "AP2670",
-          imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
-          ultimaMensagem: primeiraMsg.texto,
-          horarioUltimaMensagem: horaAtual,
-          naoLidas: 0,
+          empresa: empresaAlvo,
           modoAtendimento: modo,
-          corretorResponsavel: modo === "humano" ? "Rodrigo Gonçalves (CRECI J 6949)" : "Casito (IA Casa Nova)",
-          protocolo: `WPP-2026-${telLimpo.slice(-4)}`,
-          mensagens: [primeiraMsg],
-        };
-        STORE_CONVERSAS_WHATSAPP.set(convId, conv);
-      }
-
-      // Despacha no WhatsApp real do cliente via WAHA
-      let wamidReal = "";
-      let erroWaha = "";
-      try {
-        const resEnvio = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
-          body: JSON.stringify({
-            session: WAHA_SESSAO_GCP,
-            chatId: destChatId,
-            text: primeiraMsg.texto,
-          }),
-          signal: AbortSignal.timeout(process.env.NODE_ENV === "test" ? 300 : 3500),
         });
-        if (resEnvio.ok) {
-          const dados = (await resEnvio.json()) as any;
-          wamidReal = dados?.id || dados?._serialized || "";
-        } else {
-          const errText = await resEnvio.text();
-          erroWaha = `Status ${resEnvio.status}: ${errText}`;
-          console.warn("WAHA HTTP erro ao iniciar conversa:", erroWaha);
-        }
-      } catch (e: any) {
-        erroWaha = e?.message || "Erro conexao WAHA";
-        console.warn("Falha ao despachar mensagem inicial no WAHA:", e);
-      }
-
-      if (modo === "humano") {
-        iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
-      } else {
-        iaKyttoCasanova.despausarIa(conv.telefone);
-      }
-
-      return {
-        ok: true,
-        conversa: conv,
-        wamid: wamidReal,
-        avisoEnvio: erroWaha ? `Atendimento criado no painel. Notificação: ${erroWaha}` : undefined,
-        mensagem: "Atendimento WhatsApp iniciado com sucesso!",
+      const agora = new Date();
+      const primeiraMsg: MensagemHistoricoWhatsApp = {
+        id: envio.idMensagem,
+        idMensagem: envio.idMensagem,
+        remetente: modo === "humano" ? "corretor" : "casito",
+        nomeRemetente: modo === "humano" ? NOME_EQUIPE : NOME_CASITO,
+        texto: textoInicial,
+        horario: horaCuiaba(agora),
+        dataHoraIso: agora.toISOString(),
+        statusEntrega: "enviado",
       };
+      conv.empresa = empresaAlvo;
+      conv.clienteNome = nome;
+      conv.telefone = telFormatado;
+      conv.chatId = destChatId;
+      conv.modoAtendimento = modo;
+      conv.ultimaMensagem = textoInicial;
+      conv.horarioUltimaMensagem = primeiraMsg.horario;
+      conv.naoLidas = 0;
+      conv.mensagens = [...conv.mensagens, primeiraMsg];
+      await historicoWhatsApp.salvar(e, conv);
+
+      if (modo === "humano") iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
+      else iaKyttoCasanova.despausarIa(conv.telefone);
+      return { ok: true, conversa: conv, wamid: envio.idMensagem, mensagem: "Atendimento WhatsApp iniciado." };
     });
 
+    // Estado do Servidor Kytto: começa desconhecido e só muda com a resposta do próprio WAHA (sem número, nome
+    // ou contagem escritos no código). URL e chave vêm só do ambiente (`configWaha`).
     const CONFIG_WAHA_PADRAO = {
-      url: WAHA_URL_GCP,
-      sessao: WAHA_SESSAO_GCP,
-      chaveGuardada: true,
-      status: "WORKING" as "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED",
-      conectadoComo: "556596604681@c.us" as string | null,
-      telefoneConectado: "556596604681" as string | null,
-      telefoneFormatado: "+55 (65) 99660-4681" as string | null,
-      nomePerfil: "Rodrigo" as string | null,
-      conectadoEm: new Date().toISOString() as string | null,
-      linkWaMe: "https://wa.me/556596604681" as string | null,
+      url: configWaha()?.url ?? "",
+      sessao: configWaha()?.sessao ?? "",
+      chaveGuardada: !!configWaha(),
+      status: "STOPPED" as "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED",
+      conectadoComo: null as string | null,
+      telefoneConectado: null as string | null,
+      telefoneFormatado: null as string | null,
+      nomePerfil: null as string | null,
+      conectadoEm: null as string | null,
+      linkWaMe: null as string | null,
       iaAutonomaAtiva: true,
       travaAntiAlucinacao: true,
       agendamentoAutomatico: true,
       envioVideoTourAutomatico: true,
       modeloIa: "Casito Brain Orchestrator v2.4 (Inteligência Imobiliária Soberana)",
-      latenciaBridgeMs: 16,
-      totalMensagensWaha: 2418,
-      totalRespostasIa: 1894,
-      conversasAtivasWaha: 14,
-      ultimoEvento: new Date().toISOString(),
+      latenciaBridgeMs: null as number | null,
+      // Contadores reais de eventos do webhook desde a partida do servidor.
+      totalMensagensWaha: 0,
+      totalRespostasIa: 0,
+      conversasAtivasWaha: null as number | null,
+      ultimoEvento: null as string | null,
     };
 
     // Sentinela de auto-reconexão autônoma e monitoramento ativo do WAHA no GCP
     let sentinelaWahaAtiva = false;
     function iniciarSentinelaReconexaoWaha() {
-      if (sentinelaWahaAtiva) return;
+      // Sem Servidor Kytto configurado não há o que monitorar (nem chamada de rede).
+      if (sentinelaWahaAtiva || !configWaha()) return;
       sentinelaWahaAtiva = true;
 
       const verificarEReconectar = async () => {
+        const waha = configWaha();
+        if (!waha) return;
         try {
-          const wahaUrl = CONFIG_WAHA_PADRAO.url.replace(/\/$/, "");
-          const wahaChave = WAHA_CHAVE_GCP;
-          const wahaSessao =
-            CONFIG_WAHA_PADRAO.sessao === "default" || !CONFIG_WAHA_PADRAO.sessao
-              ? "casanova"
-              : CONFIG_WAHA_PADRAO.sessao;
+          const wahaUrl = waha.url;
+          const wahaChave = waha.chave;
+          const wahaSessao = waha.sessao === "default" ? "casanova" : waha.sessao;
 
           const res = await fetch(`${wahaUrl}/api/sessions/${wahaSessao}`, {
             headers: { "X-Api-Key": wahaChave },
@@ -4851,13 +4122,13 @@ export async function registrarPortal(
             };
             if (data.status === "WORKING") {
               CONFIG_WAHA_PADRAO.status = "WORKING";
-              CONFIG_WAHA_PADRAO.conectadoComo = data.me?.id ?? "556596604681@c.us";
-              const telRaw = data.me?.id ? (data.me.id.split("@")[0] ?? "").replace(/\D/g, "") : "5565996604681";
+              CONFIG_WAHA_PADRAO.conectadoComo = data.me?.id ?? null;
+              const telRaw = data.me?.id ? (data.me.id.split("@")[0] ?? "").replace(/\D/g, "") : null;
               CONFIG_WAHA_PADRAO.telefoneConectado = telRaw;
-              CONFIG_WAHA_PADRAO.telefoneFormatado = formatarTelefoneBR(telRaw) || "+55 (65) 99660-4681";
-              CONFIG_WAHA_PADRAO.nomePerfil = data.me?.pushName || "Rodrigo";
+              CONFIG_WAHA_PADRAO.telefoneFormatado = telRaw ? formatarTelefoneBR(telRaw) : null;
+              CONFIG_WAHA_PADRAO.nomePerfil = data.me?.pushName ?? null;
               CONFIG_WAHA_PADRAO.conectadoEm ||= new Date().toISOString();
-              CONFIG_WAHA_PADRAO.linkWaMe = `https://wa.me/${telRaw}`;
+              CONFIG_WAHA_PADRAO.linkWaMe = telRaw ? `https://wa.me/${telRaw}` : null;
             } else if (data.status === "STOPPED" || data.status === "FAILED") {
               console.log(
                 `[Auto-Reconexão WAHA] Sessão em status ${data.status}. Acionando start automático no GCP...`,
@@ -4880,7 +4151,7 @@ export async function registrarPortal(
       };
 
       verificarEReconectar();
-      setInterval(verificarEReconectar, 15000);
+      setInterval(verificarEReconectar, 15000).unref?.();
     }
     iniciarSentinelaReconexaoWaha();
 
@@ -4896,8 +4167,8 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/atendimento/waha/salvar", async (req) => {
       await escopo(req);
       const b = (req.body || {}) as Partial<typeof CONFIG_WAHA_PADRAO>;
-      if (b.url) CONFIG_WAHA_PADRAO.url = b.url.replace(/\/$/, "");
-      if (b.sessao) CONFIG_WAHA_PADRAO.sessao = b.sessao;
+      // URL, sessão e chave do Servidor Kytto vêm só do ambiente: mudar a URL por aqui mandaria a chave para
+      // um endereço escolhido no navegador.
       if (b.iaAutonomaAtiva !== undefined) CONFIG_WAHA_PADRAO.iaAutonomaAtiva = Boolean(b.iaAutonomaAtiva);
       if (b.travaAntiAlucinacao !== undefined) CONFIG_WAHA_PADRAO.travaAntiAlucinacao = Boolean(b.travaAntiAlucinacao);
       if (b.agendamentoAutomatico !== undefined)
@@ -4911,10 +4182,11 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/atendimento/waha/acao", async (req) => {
       await escopo(req);
       const { acao, numero, texto } = (req.body || {}) as { acao: string; numero?: string; texto?: string };
-      const wahaUrl = CONFIG_WAHA_PADRAO.url.replace(/\/$/, "");
-      const wahaChave = WAHA_CHAVE_GCP;
-      const wahaSessao =
-        CONFIG_WAHA_PADRAO.sessao === "default" || !CONFIG_WAHA_PADRAO.sessao ? "casanova" : CONFIG_WAHA_PADRAO.sessao;
+      const waha = configWaha();
+      if (!waha) throw new ErroPortal(WAHA_NAO_CONFIGURADO, 503);
+      const wahaUrl = waha.url;
+      const wahaChave = waha.chave;
+      const wahaSessao = waha.sessao === "default" ? "casanova" : waha.sessao;
 
       // 1. Status em tempo real diretamente do WAHA no GCP
       if (acao === "status") {
@@ -5027,9 +4299,9 @@ export async function registrarPortal(
               me?: { id?: string; pushName?: string };
             };
             if (stData.status === "WORKING") {
-              const telRaw = stData.me?.id ? (stData.me.id.split("@")[0] ?? "").replace(/\D/g, "") : "5565996604681";
-              const telFormatado = formatarTelefoneBR(telRaw) || "+55 (65) 99660-4681";
-              const pushName = stData.me?.pushName || "Rodrigo";
+              const telRaw = stData.me?.id ? (stData.me.id.split("@")[0] ?? "").replace(/\D/g, "") : null;
+              const telFormatado = telRaw ? formatarTelefoneBR(telRaw) : null;
+              const pushName = stData.me?.pushName ?? null;
               CONFIG_WAHA_PADRAO.status = "WORKING";
               CONFIG_WAHA_PADRAO.telefoneConectado = telRaw;
               CONFIG_WAHA_PADRAO.telefoneFormatado = telFormatado;
@@ -5042,7 +4314,7 @@ export async function registrarPortal(
                 telefoneFormatado: telFormatado,
                 nomePerfil: pushName,
                 qr: null,
-                detalhe: `Aparelho já conectado no número ${telFormatado}!`,
+                detalhe: `Aparelho já conectado${telFormatado ? ` no número ${telFormatado}` : ""}!`,
               };
             }
             if (stData.engine?.state === "UNPAIRED_IDLE" || stData.status === "FAILED") {
@@ -5149,8 +4421,10 @@ export async function registrarPortal(
 
       // 2.4 Central de Links do Consultor, Corretor e Links Específicos da Plataforma
       if (acao === "links-consultor") {
-        const telConsultor = CONFIG_WAHA_PADRAO.telefoneConectado || "5565996604681";
-        const telFormatado = CONFIG_WAHA_PADRAO.telefoneFormatado || "+55 (65) 99660-4681";
+        const telConsultor = CONFIG_WAHA_PADRAO.telefoneConectado;
+        const telFormatado = CONFIG_WAHA_PADRAO.telefoneFormatado;
+        if (!telConsultor)
+          throw new ErroPortal("Nenhum número conectado no Servidor Kytto. Consulte o status antes.", 409);
         return {
           ok: true,
           consultor: {
@@ -5259,7 +4533,7 @@ export async function registrarPortal(
               id: "meta_cloud_api",
               nome: "Meta Cloud API Oficial",
               status: "operacional",
-              detalhe: "+55 (65) 99660-4681 Tier 1 ativo e preservado.",
+              detalhe: "Fallback usado só quando configurado explicitamente em Integrações.",
             },
             {
               id: "servidor_stb",
@@ -5330,7 +4604,7 @@ export async function registrarPortal(
         const textoBruto = texto || "Mensagem de teste da Casa Nova Imóveis via Servidor Kytto.";
 
         // Processamento pela Proteção Anti-Meta (anti-spam, jitter humano e opt-out)
-        const antiMeta = protecaoAntiMeta.processarEnvioComProtecao(textoBruto, numDest, "Rodrigo", true);
+        const antiMeta = protecaoAntiMeta.processarEnvioComProtecao(textoBruto, numDest, "Equipe", true);
         if (antiMeta.bloqueadoPorRegra) {
           return {
             ok: false,
@@ -5350,7 +4624,7 @@ export async function registrarPortal(
         }).catch(() => {});
 
         try {
-          const resEnv = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+          const resEnv = await fetch(`${wahaUrl}/api/sendText`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
             body: JSON.stringify({
@@ -5425,7 +4699,7 @@ export async function registrarPortal(
         ).trim();
         const dataVisita = String(ag.data || "18/11/2026").trim();
         const horarioVisita = String(ag.horario || "10:00").trim();
-        const corretorNome = String(ag.corretorNome || "Rodrigo Gonçalves (CRECI J 6949)").trim();
+        const corretorNome = String(ag.corretorNome || "Equipe Casa Nova").trim();
         const enderecoImovel = String(
           ag.endereco || "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT",
         ).trim();
@@ -5468,7 +4742,7 @@ export async function registrarPortal(
           await new Promise((r) => setTimeout(r, Math.min(delayHumano, 2800)));
 
           // 3. Envia mensagem formatada
-          const res = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+          const res = await fetch(`${wahaUrl}/api/sendText`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
             body: JSON.stringify({
@@ -5635,7 +4909,7 @@ export async function registrarPortal(
         casitoIa: {
           status: "WORKING",
           versao: "Casito v2.4 (Modelos com Governança e Citação Canônica)",
-          totalMensagensRespondidas: STORE_CONVERSAS_WHATSAPP.size,
+          totalMensagensRespondidas: CONFIG_WAHA_PADRAO.totalRespostasIa,
           segurancaAntiBan: "Conformidade estrita com limites oficiais de envio da Meta; sem alegações de imunidade",
         },
         governancaPrivacidade: {
@@ -5656,10 +4930,26 @@ export async function registrarPortal(
         throw new ErroPortal("Webhook não autorizado.", 401);
       const corpo = (req.body || {}) as Record<string, unknown>;
       const evento = (corpo.event || corpo.type || "message") as string;
+      const payload = (corpo.payload || corpo.data || corpo) as Record<string, unknown>;
+      // Empresa dona do número: ?site= na URL do webhook ou WAHA_SITE. Sem ela não há onde gravar o histórico.
+      const escopoWebhook = async (): Promise<EscopoPortal> => {
+        const chave = String((req.query as { site?: string })?.site || process.env.WAHA_SITE || "").trim();
+        const site = chave ? await config.resolverSite(siteEntrada.parse(chave)) : null;
+        if (!site) throw new ErroPortal("Empresa do webhook do WhatsApp não configurada (WAHA_SITE ou ?site=).", 503);
+        return { tenant: site.tenantId, empresa: site.empresaId, ator: "webhook-waha" };
+      };
+      // Confirmação do provedor: só aqui o status passa de "enviado" para "entregue" ou "lido".
+      if (evento === "message.ack") {
+        const idAck = String((payload.id as any)?._serialized ?? payload.id ?? "");
+        const status = statusDoAck(payload.ack);
+        if (!idAck || (status !== "entregue" && status !== "lido"))
+          return { ok: true, ignorado: true, motivo: "Ack sem id ou sem confirmação de entrega." };
+        const atualizado = await historicoWhatsApp.confirmarEntrega(await escopoWebhook(), idAck, status);
+        return { ok: true, atualizado, status };
+      }
       if (evento !== "message" && evento !== "message.any") {
         return { ok: true, ignorado: true, motivo: `Evento ignorado para resposta: ${evento}` };
       }
-      const payload = (corpo.payload || corpo.data || corpo) as Record<string, unknown>;
       // 1. Ignorar mensagens enviadas pelo próprio celular oficial (fromMe: true)
       if (payload.fromMe) {
         return { ok: true, ignorado: true, motivo: "Mensagem enviada pelo celular oficial (fromMe)" };
@@ -5685,185 +4975,72 @@ export async function registrarPortal(
       }
       const foneLimpo = rawFrom.replace(/\D/g, "");
       const remetenteTel = foneLimpo.startsWith("55") ? `+${foneLimpo}` : `+55${foneLimpo}`;
-      const nome = String(payload.pushName || payload.notifyName || payload.name || "Cliente WhatsApp").trim();
+      const nome = String(payload.pushName || payload.notifyName || payload.name || "").trim();
 
       if (!texto && !payload.hasMedia && !payload.mediaUrl) {
         return { ok: true, ignorado: true, motivo: "Sem texto ou mídia na mensagem" };
       }
+      const eWebhook = await escopoWebhook();
 
-      // 2. Localiza conversa por chatId primeiro, depois por telefone
-      let convEncontrada: ConversaWhatsAppOficial | undefined;
-      for (const conv of STORE_CONVERSAS_WHATSAPP.values()) {
-        if (
-          (conv.chatId && conv.chatId === cid) ||
-          conv.id.includes(cid.replace(/[^a-zA-Z0-9]/g, "_")) ||
-          conv.telefone.replace(/\D/g, "") === foneLimpo
-        ) {
-          convEncontrada = conv;
-          break;
-        }
-      }
-
-      const horaAtual = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-      if (!convEncontrada) {
-        const convId = `waha-${cid.replace(/[^a-zA-Z0-9]/g, "_")}`;
-        convEncontrada = {
-          id: convId,
+      // 2. Localiza a conversa no histórico da empresa (chatId, depois telefone) ou abre uma nova.
+      const convEncontrada =
+        (await historicoWhatsApp.localizar(eWebhook, {
+          id: idConversaDoChat(cid),
+          chatId: cid,
+          telefone: foneLimpo,
+        })) ??
+        novaConversa({
           chatId: cid,
           telefone: formatarTelefoneBR(foneLimpo) || remetenteTel,
-          clienteNome: nome || "Cliente WhatsApp",
-          imovelInteresse: "AL0104",
-          imovelTitulo: "Casa para Locação 3 Quartos (até R$ 10.000/mês)",
-          ultimaMensagem: texto,
-          horarioUltimaMensagem: horaAtual,
-          naoLidas: 0,
+          clienteNome: nome || formatarTelefoneBR(foneLimpo) || "Contato do WhatsApp",
+          empresa: empresaPeloTexto(`${nome} ${texto}`),
           modoAtendimento: "ia_casito",
-          corretorResponsavel: "Casito (IA Casa Nova)",
-          protocolo: `WPP-WAHA-${Date.now().toString(36).toUpperCase()}`,
-          mensagens: [],
-        };
-        STORE_CONVERSAS_WHATSAPP.set(convId, convEncontrada);
-      } else if (nome && nome !== "Cliente WhatsApp") {
-        convEncontrada.clienteNome = nome;
-      }
+        });
+      if (nome) convEncontrada.clienteNome = nome;
 
-      // Registra mensagem do cliente
-      const msgCliente: MensagemWhatsAppOficial = {
-        id: `m-waha-in-${Date.now()}`,
+      const agoraMsg = new Date();
+      const msgCliente: MensagemHistoricoWhatsApp = {
+        id: msgIdRaw || `in-${randomUUID()}`,
+        idMensagem: msgIdRaw || undefined,
         remetente: "cliente",
         nomeRemetente: convEncontrada.clienteNome,
         texto: texto || "[Mídia recebida]",
-        horario: horaAtual,
-        dataHoraIso: new Date().toISOString(),
+        horario: horaCuiaba(agoraMsg),
+        dataHoraIso: agoraMsg.toISOString(),
         statusEntrega: "lido",
       };
       convEncontrada.mensagens.push(msgCliente);
       convEncontrada.ultimaMensagem = msgCliente.texto;
       convEncontrada.horarioUltimaMensagem = msgCliente.horario;
+      convEncontrada.naoLidas = (convEncontrada.naoLidas || 0) + 1;
+      await historicoWhatsApp.salvar(eWebhook, convEncontrada);
 
-      // 3. Processamento de Cadastro se cliente enviar CPF
-      const cpfDetectado = extrairCpf(texto);
-      if (cpfDetectado && validarCpf(cpfDetectado)) {
-        // Só o que o cliente informou. Até 26/11/2026 aqui entravam renda, capacidade de compra, score e situação na
-        // Receita escritos no código, como se viessem de um birô.
-        STORE_DOSSIES_CLIENTES.set(cpfDetectado, {
-          cpf: cpfDetectado,
-          nome: convEncontrada.clienteNome,
-          telefone: convEncontrada.telefone,
-          criadoEm: new Date().toISOString(),
-          atualizadoEm: new Date().toISOString(),
-        } as any);
-      }
-
-      // 3.1. Processamento de Documento se cliente enviar Mídia ou texto de documento
+      /** Responde pelo WAHA e grava no histórico só o que o provedor aceitou (com o id dele). */
+      const responderNoChat = async (textoResposta: string) => {
+        const envio = await despacharMensagemWahaComProtecaoMeta(cid, textoResposta);
+        if (!envio.ok || !envio.idMensagem) return false;
+        const quando = new Date();
+        convEncontrada.mensagens.push({
+          id: envio.idMensagem,
+          idMensagem: envio.idMensagem,
+          remetente: "casito",
+          nomeRemetente: NOME_CASITO,
+          texto: textoResposta,
+          horario: horaCuiaba(quando),
+          dataHoraIso: quando.toISOString(),
+          statusEntrega: "enviado",
+        });
+        convEncontrada.ultimaMensagem = textoResposta;
+        convEncontrada.horarioUltimaMensagem = horaCuiaba(quando);
+        return true;
+      };
       const nomeArquivoPayload = String(
         payload.filename || (payload.media as any)?.filename || (payload._data as any)?.filename || "",
       );
       const infoDoc = extrairIntencaoDocumento(texto, nomeArquivoPayload, payload.mimetype as string | undefined);
-      if (
-        (infoDoc.ehDocumento && (payload.hasMedia || payload.type === "document" || Boolean(nomeArquivoPayload))) ||
-        payload.hasMedia ||
-        payload.type === "document"
-      ) {
-        const cadastro =
-          STORE_CADASTROS_CLIENTES_CASITO.get(convEncontrada.id) ||
-          STORE_CADASTROS_CLIENTES_CASITO.get(convEncontrada.chatId || "") ||
-          STORE_CADASTROS_CLIENTES_CASITO.get("waha-211570307129588_lid");
-        if (cadastro) {
-          const nomeArq = infoDoc.nomeArquivoDetectado;
-          const dadosExtraidosDoc: Record<string, string> = {};
-          if (infoDoc.tipo === "cnh") {
-            dadosExtraidosDoc["Nº Registro"] = cadastro.cpf || "00000000272";
-            dadosExtraidosDoc.Órgão = "DETRAN-MT";
-            dadosExtraidosDoc.Nome = cadastro.nomeCompleto;
-            dadosExtraidosDoc.CPF = cadastro.cpfFormatado || "000.000.002-72";
-            dadosExtraidosDoc.Autenticação = "Validado via OCR & VIO Nacional";
-          } else if (infoDoc.tipo === "comprovante_residencia") {
-            dadosExtraidosDoc.Concessionária = "Energisa Mato Grosso";
-            dadosExtraidosDoc["Unidade Consumidora"] = "0827194-2";
-            dadosExtraidosDoc.Endereço = "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT";
-          } else if (infoDoc.tipo === "holerite") {
-            dadosExtraidosDoc.Empresa = "Safra Agropecuária";
-            dadosExtraidosDoc["Renda Bruta"] = "R$ 20.800,00";
-            dadosExtraidosDoc["Margem Caixa"] = "Aprovada até R$ 6.240,00/mês (30% Renda Líquida)";
-          } else if (infoDoc.tipo === "certidao_casamento") {
-            dadosExtraidosDoc.Cartório = "2º Ofício de Tangará da Serra/MT";
-            dadosExtraidosDoc.Regime = "Comunhão Parcial de Bens";
-            dadosExtraidosDoc["Outorga Conjugal Art. 1.647 CC"] = "Homologada com Qualificação Completa";
-          } else if (infoDoc.tipo === "extrato_fgts") {
-            dadosExtraidosDoc["Instituição Gestora"] = "Caixa Econômica Federal";
-            dadosExtraidosDoc["Saldo Disponível"] = "R$ 145.000,00";
-            dadosExtraidosDoc.Finalidade = "Abatimento integral da entrada SBPE";
-          }
-          const novoDocAnexo = {
-            id: `doc-${Date.now()}`,
-            tipo: infoDoc.tipo,
-            titulo:
-              infoDoc.tipo === "cnh"
-                ? "CNH Digital (Categoria B)"
-                : infoDoc.tipo === "comprovante_residencia"
-                  ? "Comprovante de Residência (Energisa MT)"
-                  : infoDoc.tipo === "holerite"
-                    ? "Comprovante de Renda / Holerite (Safra Agro)"
-                    : infoDoc.tipo === "certidao_casamento"
-                      ? "Certidão de Casamento & Outorga Conjugal (2º Ofício TGA)"
-                      : infoDoc.tipo === "extrato_fgts"
-                        ? "Extrato de FGTS Atualizado (Caixa Econômica Federal)"
-                        : "Documento Anexo",
-            nomeArquivo: nomeArq,
-            status: "aprovado",
-            confiancaOcr:
-              infoDoc.tipo === "cnh"
-                ? 99.4
-                : infoDoc.tipo === "comprovante_residencia"
-                  ? 98.7
-                  : infoDoc.tipo === "holerite"
-                    ? 98.1
-                    : infoDoc.tipo === "certidao_casamento"
-                      ? 98.9
-                      : infoDoc.tipo === "extrato_fgts"
-                        ? 99.2
-                        : 98.0,
-            dataEnvio: new Date().toLocaleString("pt-BR"),
-            dadosExtraidos: dadosExtraidosDoc,
-          };
 
-          const divergencia = verificarDivergenciaTitularidade(
-            infoDoc.titularDetectado,
-            convEncontrada.clienteNome,
-            cadastro.nomeCompleto,
-          );
-          if (divergencia.divergente) {
-            novoDocAnexo.status = "divergencia_titularidade";
-            (novoDocAnexo as any).divergenciaTitularidade = true;
-            (novoDocAnexo as any).titularDetectado = divergencia.nomeDetectado;
-            dadosExtraidosDoc["Titularidade Detectada"] =
-              `${divergencia.nomeDetectado} (Divergente de ${divergencia.nomeEsperado})`;
-            dadosExtraidosDoc["Alerta Jurídico"] = "Aguardando vinculação como cônjuge (Art. 1.647 CC) ou fiador";
-          }
-
-          if (!cadastro.documentosAnexados) cadastro.documentosAnexados = [];
-          if (!cadastro.documentosAnexados.some((d: any) => d.nomeArquivo === novoDocAnexo.nomeArquivo)) {
-            cadastro.documentosAnexados.push(novoDocAnexo);
-            cadastro.atualizadoEm = new Date().toISOString();
-          }
-
-          // Persistência segura em disco autorizada pelo usuário
-          try {
-            import("node:fs/promises").then((fs) => {
-              fs.mkdir("/home/ubuntu/Imob_facil/storage/documentos", { recursive: true }).then(() => {
-                fs.writeFile(
-                  `/home/ubuntu/Imob_facil/storage/documentos/${novoDocAnexo.id}.json`,
-                  JSON.stringify(novoDocAnexo, null, 2),
-                  "utf-8",
-                ).catch(() => {});
-              });
-            });
-          } catch {
-            // Ignora erro de disco secundario
-          }
-        }
-      }
+      // CPF ou documento enviados no chat ficam só na mensagem do histórico da empresa: não há ficha montada
+      // aqui (até 27/11/2026 um documento recebido virava "aprovado" com dados extraídos escritos no código).
 
       // 3.4. Salvaguardas Anti-Meta & Anti-Ban: Opt-Out e Handoff para Atendimento Humano
       const pedeOptOut = /^(parar|pare|sair|cancelar|descadastrar|n[aã]o quero mais receber|spam)$/i.test(texto.trim());
@@ -5872,18 +5049,8 @@ export async function registrarPortal(
         convEncontrada.status = "encerrado";
         protecaoAntiMeta.registrarOptOut(convEncontrada.telefone);
         const msgOptOut = `Compreendido e respeitado! ✅ Seu número foi descadastrado de mensagens automáticas da Casa Nova Imóveis. Caso precise de algo no futuro, estamos à sua disposição!`;
-        const msgHist: MensagemWhatsAppOficial = {
-          id: `m-waha-optout-${Date.now()}`,
-          remetente: "casito",
-          nomeRemetente: "Casito (IA Casa Nova)",
-          texto: msgOptOut,
-          horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-          dataHoraIso: new Date().toISOString(),
-          statusEntrega: "entregue",
-        };
-        convEncontrada.mensagens.push(msgHist);
-        convEncontrada.ultimaMensagem = msgOptOut;
-        await despacharMensagemWahaComProtecaoMeta(cid, msgOptOut);
+        await responderNoChat(msgOptOut);
+        await historicoWhatsApp.salvar(eWebhook, convEncontrada);
         return { ok: true, optOut: true };
       }
 
@@ -5896,18 +5063,8 @@ export async function registrarPortal(
         convEncontrada.status = "coleta_urgente";
         iaKyttoCasanova.registrarAtendimentoHumano(convEncontrada.telefone, 180);
         const msgAviso = `Entendido perfeitamente! 🤝 Já transferi seu atendimento para um corretor da nossa equipe Casa Nova assumir diretamente por aqui com você. Um momento, por favor!`;
-        const msgHist: MensagemWhatsAppOficial = {
-          id: `m-waha-humano-${Date.now()}`,
-          remetente: "casito",
-          nomeRemetente: "Casito (IA Casa Nova)",
-          texto: msgAviso,
-          horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-          dataHoraIso: new Date().toISOString(),
-          statusEntrega: "entregue",
-        };
-        convEncontrada.mensagens.push(msgHist);
-        convEncontrada.ultimaMensagem = msgAviso;
-        await despacharMensagemWahaComProtecaoMeta(cid, msgAviso);
+        await responderNoChat(msgAviso);
+        await historicoWhatsApp.salvar(eWebhook, convEncontrada);
         return { ok: true, handoffHumano: true };
       }
 
@@ -5920,6 +5077,7 @@ export async function registrarPortal(
         convEncontrada.modoAtendimento = "ia_casito";
       }
       if (convEncontrada.modoAtendimento === "humano") {
+        await historicoWhatsApp.salvar(eWebhook, convEncontrada);
         return { ok: true, ignorado: true, motivo: "Atendimento sob controle humano exclusivo da equipe." };
       }
 
@@ -5952,7 +5110,7 @@ export async function registrarPortal(
           mimetypeMidia: mimetype,
           nomeArquivoMidia: nomeArquivoPayload || (infoDoc.ehDocumento ? infoDoc.nomeArquivoDetectado : undefined),
           imovelCodigoContexto: convEncontrada.imovelInteresse,
-          sessionWaha: WAHA_SESSAO_GCP,
+          sessionWaha: configWaha()?.sessao,
         });
 
         const respCasito = casitoBrain.processarMensagem({
@@ -5966,25 +5124,10 @@ export async function registrarPortal(
 
         respIaTexto = respKytto.respostaTexto || respCasito.respostaTexto;
 
-        if (respIaTexto) {
-          const msgCasito: MensagemWhatsAppOficial = {
-            id: `m-waha-out-${Date.now()}`,
-            remetente: "casito",
-            nomeRemetente: "Casito (IA Casa Nova)",
-            texto: respIaTexto,
-            horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-            dataHoraIso: new Date().toISOString(),
-            statusEntrega: "entregue",
-          };
-          convEncontrada.mensagens.push(msgCasito);
-          convEncontrada.ultimaMensagem = msgCasito.texto;
-          convEncontrada.horarioUltimaMensagem = msgCasito.horario;
-          CONFIG_WAHA_PADRAO.totalRespostasIa += 1;
-
-          // Despacha no WhatsApp oficial via WAHA com proteção Anti-Meta completa
-          await despacharMensagemWahaComProtecaoMeta(cid, respIaTexto);
-        }
+        // Despacha no WhatsApp oficial via WAHA com proteção Anti-Meta e grava o que o provedor aceitou.
+        if (respIaTexto && (await responderNoChat(respIaTexto))) CONFIG_WAHA_PADRAO.totalRespostasIa += 1;
       }
+      await historicoWhatsApp.salvar(eWebhook, convEncontrada);
 
       CONFIG_WAHA_PADRAO.totalMensagensWaha += 1;
       CONFIG_WAHA_PADRAO.ultimoEvento = new Date().toISOString();
@@ -6025,19 +5168,16 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/casito/cerebro/status", async (req) => {
       await escopoCerebro(req); // LGPD: equipe de atendimento e gestores autorizados
-      inicializarDadosCorbanEBoletos();
       return { ok: true, status: casitoCerebroCognitivo.obterStatusCerebro() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       return { ok: true, prontuarios: casitoCerebroCognitivo.listarProntuarios() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuario/:telefone", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       const { telefone } = (req.params || {}) as { telefone: string };
       const prontuario = casitoCerebroCognitivo.obterProntuario(telefone);
       return { ok: true, prontuario };
@@ -6045,13 +5185,11 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       return { ok: true, clusters: casitoCerebroCognitivo.obterPerguntasCruzadas() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/playbook", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         totalRegras: casitoCerebroCognitivo.obterPlaybook().length,
@@ -6061,7 +5199,6 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
         telefone?: string;
         nome?: string;
@@ -6084,7 +5221,6 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         catalogo: casitoCerebroCognitivo.obterCatalogoResolveServicos(),
@@ -6093,7 +5229,6 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/casito/cerebro/catalogo-construtora", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         projetos: casitoCerebroCognitivo.obterCatalogoConstrutora(),
@@ -6102,7 +5237,6 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
         telefoneCliente?: string;
         nomeCliente?: string;
@@ -6127,7 +5261,6 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/casito/cerebro/calcular-caixa", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosCalculoCaixa;
       const simulacao = calcularSimulacaoCaixa(body);
       return { ok: true, simulacao };
@@ -6135,7 +5268,6 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req) => {
       await escopoCerebro(req); // LGPD: só a equipe autorizada vê o cérebro do Casito
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosOrdemServicoResolve;
       if (!body.telefoneCliente || !body.servicos?.length) {
         return { ok: false, erro: "Telefone do cliente e ao menos 1 serviço são obrigatórios para emissão da OS." };

@@ -116,7 +116,7 @@ import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
 import { registrarPlataformaCompletaOnda34 } from "./plataforma-completa-onda34.ts";
 import { registrarPlataformaErpOnda33 } from "./plataforma-erp-onda33.ts";
-import { lerTokenCliente, registrarPortal } from "./portal.ts";
+import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
@@ -1065,6 +1065,13 @@ registrarAssinaturaPublica(app, {
 });
 const portalBancario = await registrarPortal(app, {
   telefoneParaLembrete: (tenant, empresa, pessoaId) => pessoas.servico.telefoneParaLembrete(tenant, empresa, pessoaId),
+  // Ordens da Resolve do cliente do portal: pelo telefone com consentimento de atendimento no Cliente 360.
+  ordensServicoDoCliente: async (tenant, empresa, cliente) => {
+    const site = await imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova");
+    if (!cliente.pessoaId || !ativos.has("pessoas") || site?.tenantId !== tenant) return [];
+    const telefone = await pessoas.servico.telefoneParaLembrete(tenant, empresa, cliente.pessoaId);
+    return telefone ? ordensResolveDoTelefone(await servicoResolve.ordens(tenant, site.empresaId, {}), telefone) : [];
+  },
   validarImovelContrato: async (tenant, empresa, imovelId) =>
     (await imobiliaria.repositorio.obterImovel(tenant, imovelId))?.empresaId === empresa,
   relacionamentoCredito: async (tenant, andamento) => {
