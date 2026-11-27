@@ -10,7 +10,6 @@ describe("EstudioVideos - Estúdio de Vídeos e Renders 3D", () => {
         <EstudioVideos />
       </MemoryRouter>,
     );
-
     expect(html).toContain("Seu projeto, em movimento.");
     expect(html).toMatch(/Crie filmes com a identidade da (Casa Nova|Gama)/);
   });
@@ -21,7 +20,6 @@ describe("EstudioVideos - Estúdio de Vídeos e Renders 3D", () => {
         <EstudioVideos />
       </MemoryRouter>,
     );
-
     expect(html).toContain("Seu projeto, em movimento.");
   });
 });

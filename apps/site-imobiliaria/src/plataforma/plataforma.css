@@ -1946,6 +1946,7 @@ body.marca-gama .plat-bottom-item.ativo,
 
 body.marca-gama .plat-marca-icone,
 [data-marca="gama"] .plat-marca-icone {
-  background: #121212;
-  border: 1px solid #363229;
+  background: linear-gradient(135deg, #1e2430 0%, #11151c 100%);
+  border: 1.5px solid rgba(198, 161, 91, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }

@@ -1,3 +1,14 @@
+export const ROTULOS_CLEAN_GAMA: Record<string, string> = {
+  "Boletos Híbridos & CNAB Febraban": "Boletos & Cobrança Bancária",
+  "Conciliação Bancária OFX & Extratos": "Conciliação Bancária",
+  "Fluxo de Caixa Diário / Projetado": "Fluxo de Caixa",
+  "DRE Contábil & EBITDA (28.4%)": "DRE & Indicadores EBITDA",
+  "Consolidação Multi-Empresa": "Consolidação Holding Gama",
+  "Notas Fiscais de Serviço e Produto": "Notas Fiscais & Serviços",
+  "Centros de Custo & Plano de Contas": "Centros de Custo & Plano",
+  "Empresas & Instâncias (53 ativas)": "Empresas & Holding Gama",
+};
+
 /**
  * Regras do menu modular, sem React: em que seção, domínio e módulo cada endereço cai, o que cada usuário
  * enxerga e qual tela abrir ao trocar de módulo. Os dados vêm de navigation.config.ts.
@@ -87,7 +98,9 @@ export function secaoDaRota(caminho: string): NavSection | undefined {
 }
 
 export function dominioDaSecao(label: string): string | undefined {
-  return MENU_DOMAINS.find((d) => d.sections.includes(label))?.label;
+  return MENU_DOMAINS.find((d) =>
+    d.sections.some((s) => s === label || (ROTULOS_CLEAN_GAMA[s] && ROTULOS_CLEAN_GAMA[s] === label)),
+  )?.label;
 }
 
 export function moduloDoDominio(label: string): string | undefined {
@@ -152,7 +165,20 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
         l.includes("gestão de pedidos") ||
         l.includes("bloco k") ||
         l.includes("casa nova") ||
-        l.includes("marido de aluguel")
+        l.includes("marido de aluguel") ||
+        l.includes("tef") ||
+        l.includes("maquininhas") ||
+        l.includes("sincronização por eventos") ||
+        l.includes("sha-256") ||
+        l.includes("robô & automação") ||
+        l.includes("simulador tributário") ||
+        l.includes("icms-st") ||
+        l.includes("md-e sefaz") ||
+        l.includes("auditoria & trilha") ||
+        l.includes("painel de gestão avançado") ||
+        l.includes("desempenho da equipe") ||
+        l.includes("telemetria & circuitos") ||
+        l.includes("servidor mcp")
       ) {
         return false;
       }
@@ -166,9 +192,18 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
       }
     }
     return podeVer(acesso, s);
+  }).map((s) => {
+    if (ehGama && ROTULOS_CLEAN_GAMA[s.label]) {
+      return { ...s, label: ROTULOS_CLEAN_GAMA[s.label] };
+    }
+    return s;
   });
   const porLabel = new Map(visiveis.map((s) => [s.label, s]));
-  const mapeadas = new Set([...INICIO_SECTIONS, ...MENU_DOMAINS.flatMap((d) => d.sections)]);
+  const mapeadas = new Set([
+    ...INICIO_SECTIONS,
+    ...MENU_DOMAINS.flatMap((d) => d.sections),
+    ...Object.values(ROTULOS_CLEAN_GAMA),
+  ]);
   const modulos: ModuloMontado[] = [];
   for (const m of modulosFonte) {
     const dominios: DominioMontado[] = [];
@@ -194,7 +229,10 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
       )
         continue;
       const d = MENU_DOMAINS.find((x) => x.label === nome);
-      const secoes = (d?.sections ?? []).flatMap((l) => porLabel.get(l) ?? []);
+      const secoes = (d?.sections ?? []).flatMap((l) => {
+        const clean = ehGama && ROTULOS_CLEAN_GAMA[l] ? ROTULOS_CLEAN_GAMA[l] : l;
+        return porLabel.get(clean) ?? porLabel.get(l) ?? [];
+      });
       if (secoes.length) dominios.push({ label: nome, secoes });
     }
     if (dominios.length) modulos.push({ label: m.label, icon: m.icon, inicial: m.inicial, dominios });

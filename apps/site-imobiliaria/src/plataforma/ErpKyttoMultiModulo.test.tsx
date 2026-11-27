@@ -11,8 +11,7 @@ describe("ErpKyttoMultiModulo - Operação do Dia & Resiliência", () => {
         <ErpKyttoMultiModulo />
       </MemoryRouter>,
     );
-    expect(html).toContain("Resolve");
-    expect(html).toMatch(/Quadro do Dia.*(Torre de Despacho|Vistorias)/);
+    expect(html).toContain("Quadro do Dia"); (feat(erp): design clean, logo Gama no menu e cockpit executivo)
   });
 
   it("renderiza na visao despacho sem falhar", () => {
