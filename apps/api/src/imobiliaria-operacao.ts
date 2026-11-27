@@ -1491,36 +1491,37 @@ export async function registrarOperacaoImobiliaria(
 
       let wamidReal = "";
       let erroWaha = "";
-      const wahaUrl = (process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app").replace(
-        /\/$/,
-        "",
-      );
-      const wahaChave = process.env.WAHA_CHAVE_MESTRA || process.env.WAHA_API_KEY || "casanova-waha-secret-2026";
+      const wahaUrl = (process.env.WAHA_URL ?? "").replace(/\/$/, "");
+      const wahaChave = process.env.WAHA_CHAVE || process.env.WAHA_API_KEY || "";
+      const wahaSessao = process.env.WAHA_SESSAO || "casanova";
 
-      try {
-        const respWaha = await fetch(`${wahaUrl}/api/sendText`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Api-Key": wahaChave,
-          },
-          body: JSON.stringify({
-            session: "casanova",
-            chatId,
-            text: b.mensagem,
-          }),
-          signal: AbortSignal.timeout(6000),
-        });
+      if (!wahaUrl || !wahaChave) erroWaha = "WhatsApp não configurado (WAHA_URL e WAHA_CHAVE).";
+      else
+        try {
+          const respWaha = await fetch(`${wahaUrl}/api/sendText`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Api-Key": wahaChave,
+            },
+            body: JSON.stringify({
+              session: wahaSessao,
+              chatId,
+              text: b.mensagem,
+            }),
+            signal: AbortSignal.timeout(6000),
+          });
 
-        if (respWaha.ok) {
-          const dadosWaha = (await respWaha.json().catch(() => ({}))) as any;
-          wamidReal = dadosWaha?.id?._serialized || dadosWaha?.id?.id || dadosWaha?.id || `waha_roleta_${Date.now()}`;
-        } else {
-          erroWaha = `HTTP ${respWaha.status}`;
+          if (respWaha.ok) {
+            const dadosWaha = (await respWaha.json().catch(() => ({}))) as any;
+            wamidReal = String(dadosWaha?.id?._serialized || dadosWaha?.id?.id || dadosWaha?.id || "");
+            if (!wamidReal) erroWaha = "O WhatsApp não devolveu o id da mensagem.";
+          } else {
+            erroWaha = `HTTP ${respWaha.status}`;
+          }
+        } catch (errW) {
+          erroWaha = errW instanceof Error ? errW.message : String(errW);
         }
-      } catch (errW) {
-        erroWaha = errW instanceof Error ? errW.message : String(errW);
-      }
 
       await deps.crm.transacao(e.tenantId, async (tx) => {
         const atual = await tx.obter<DistribuicaoRoleta>("roleta_distribuicao", b.leadId, e.empresaId);
