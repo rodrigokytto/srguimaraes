@@ -90,8 +90,8 @@ export function Inicio() {
               <em>Viva seu próximo capítulo.</em>
             </h1>
             <p className="inicio-introducao">
-              Mais do que ver anúncios. Descubra o que combina com seus planos, entenda os custos e escolha com a Casa
-              Nova ao seu lado.
+              Mais do que ver anúncios. Descubra o que combina com seus planos, entenda os custos e escolha com a{" "}
+              {site.marca.nome} ao seu lado.
             </p>
             <nav className="inicio-caminhos" aria-label="Como você quer começar">
               <Link to="/imoveis?finalidade=venda">Comprar</Link>

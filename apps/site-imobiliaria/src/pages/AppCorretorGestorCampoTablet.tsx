@@ -945,7 +945,7 @@ export default function AppCorretorGestorCampoTablet() {
             <img
               src={modoSolForte ? "/marcas/gama/gama-logo-principal.svg" : "/marcas/gama/gama-logo-dourado-metal.svg"}
               alt="Gama Patrimonial"
-              className="h-8 w-auto object-contain hidden sm:inline-block"
+              style={{ height: 32, width: "auto", objectFit: "contain", display: "inline-block" }}
             />
           )}
           <div>
